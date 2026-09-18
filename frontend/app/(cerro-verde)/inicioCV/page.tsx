@@ -33,7 +33,7 @@ const MODULOS: ModuloCard[] = [
   {
     href: '/inicioCV/analisis-datos',
     titulo: 'Análisis de datos',
-    descripcion: 'Gráficos y totales de las cadenas del espacio por agente, estado y mes',
+    descripcion: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline',
     icon: <IconChartHistogram size={24} />,
     soloDemo: true,
   },

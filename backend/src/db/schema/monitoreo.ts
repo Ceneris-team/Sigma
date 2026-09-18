@@ -1,8 +1,8 @@
-import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, unique, check, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, unique, uniqueIndex, check, jsonb, bigserial, char } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
-import { proyectos, agentesMonitoreo, sedesMineras } from "./proyectos"
+import { proyectos, agentesMonitoreo, sedesMineras, programas } from "./proyectos"
 import { equipos } from "./equipos"
 
 export const fichasMonitoreo = pgTable("fichas_monitoreo", {
@@ -420,4 +420,69 @@ export const equiposFuenteVibracion = pgTable("equipos_fuente_vibracion", {
 }, (table) => [
 	index("idx_equipos_fuente_vibracion_sede").using("btree", table.sede.asc().nullsLast().op("text_ops")),
 	index("idx_equipos_fuente_vibracion_codigo").using("btree", table.codigo.asc().nullsLast().op("text_ops")),
+]);
+
+// ── "Análisis de datos" (Cerro Verde): detectores de gases ────────────────────
+// Ver drizzle/0074_gas_lecturas.sql.
+
+export const gasImportaciones = pgTable("gas_importaciones", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	nombreArchivo: varchar("nombre_archivo", { length: 300 }).notNull(),
+	filasTotal: integer("filas_total").default(0).notNull(),
+	filasImportadas: integer("filas_importadas").default(0).notNull(),
+	filasDuplicadas: integer("filas_duplicadas").default(0).notNull(),
+	filasOmitidas: integer("filas_omitidas").default(0).notNull(),
+	desde: timestamp({ mode: 'string' }),
+	hasta: timestamp({ mode: 'string' }),
+	creadoPor: uuid("creado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_gas_importaciones_programa").on(table.programaId, table.createdAt),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_importaciones_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_importaciones_creado_por_fkey" }).onDelete("set null"),
+]);
+
+export const gasLecturas = pgTable("gas_lecturas", {
+	id: bigserial({ mode: 'number' }).primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	importacionId: uuid("importacion_id").notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	usuario: varchar({ length: 200 }),
+	organizacion: varchar({ length: 200 }),
+	grupo: varchar({ length: 200 }),
+	zona: varchar({ length: 200 }),
+	/** Hora del reloj del detector (`zonaHoraria`), sin convertir a UTC. */
+	fechaLocal: timestamp("fecha_local", { mode: 'string' }).notNull(),
+	zonaHoraria: varchar("zona_horaria", { length: 60 }),
+	modo: varchar({ length: 80 }),
+	bomba: varchar({ length: 20 }),
+	valor: numeric({ precision: 12, scale: 4 }).notNull(),
+	unidad: varchar({ length: 20 }).notNull(),
+	longitud: numeric({ precision: 10, scale: 5 }),
+	latitud: numeric({ precision: 10, scale: 5 }),
+	hash: char({ length: 40 }).notNull(),
+}, (table) => [
+	uniqueIndex("gas_lecturas_programa_hash_key").on(table.programaId, table.hash),
+	index("idx_gas_lecturas_serie").on(table.programaId, table.equipo, table.gas, table.fechaLocal),
+	index("idx_gas_lecturas_importacion").on(table.importacionId),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_lecturas_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_lecturas_importacion_id_fkey" }).onDelete("cascade"),
+]);
+
+export const gasUmbrales = pgTable("gas_umbrales", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	unidad: varchar({ length: 20 }).notNull(),
+	limiteInferior: numeric("limite_inferior", { precision: 12, scale: 4 }),
+	limiteSuperior: numeric("limite_superior", { precision: 12, scale: 4 }),
+	stel: numeric({ precision: 12, scale: 4 }),
+	twa: numeric({ precision: 12, scale: 4 }),
+	umbralCambio: numeric("umbral_cambio", { precision: 12, scale: 4 }).default('1').notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_umbrales_programa_id_gas_key").on(table.programaId, table.gas),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_umbrales_programa_id_fkey" }).onDelete("cascade"),
 ]);

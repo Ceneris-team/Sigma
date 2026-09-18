@@ -1,184 +1,786 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as ExcelJS from 'exceljs';
+import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
-import { usuarios } from '../../db/schema/auth';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
+import { gasImportaciones, gasLecturas, gasUmbrales } from '../../db/schema/monitoreo';
+import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { codigoProgramaEfectivo } from '../../common/programa-contexto';
+import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util';
 
 /**
- * Módulo "Análisis de datos" (Cerro Verde): agregados sobre TODAS las cadenas
- * del espacio activo (no solo las aprobadas, como "Base de Datos"), listos
- * para graficar. Se calcula en memoria: el volumen de cadenas de un espacio
- * de CV (y con más razón de un demo) no amerita agregación en SQL todavía.
+ * Módulo "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las
+ * lecturas de detectores de gases (export Excel de Blackline).
  *
- * Como el resto de pantallas de CV, lleva el código cableado y
- * `codigoProgramaEfectivo` lo traduce al demo cuando se está dentro de uno,
- * así cada isla analiza únicamente sus propios datos.
+ * Toda la agregación (promedio ponderado por tiempo, cobertura real, huecos,
+ * cambio respecto a la hora previa) se resuelve en PostgreSQL con funciones
+ * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
+ *
+ * Aislamiento: cada fila lleva el `programa_id` real del espacio activo
+ * (`codigoProgramaEfectivo('CV')` → CV o el demo que lo replica).
  */
 
-export interface ConteoPorClave {
-  clave: string;
-  total: number;
+// ── Tipos que viajan al frontend ──────────────────────────────────────────────
+
+export interface Umbral {
+  gas: string;
+  unidad: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  umbralCambio: number;
 }
 
-export interface ConteoPorAgente {
-  agente: string;
-  total: number;
-  aprobadas: number;
-  /** Cadenas con `supera_limite = true`. */
-  excedencias: number;
+export interface Importacion {
+  id: string;
+  nombreArchivo: string;
+  filasTotal: number;
+  filasImportadas: number;
+  filasDuplicadas: number;
+  filasOmitidas: number;
+  desde: string | null;
+  hasta: string | null;
+  createdAt: string;
 }
 
-export interface ConteoPorMes {
-  /** `YYYY-MM`. */
-  mes: string;
-  total: number;
-  aprobadas: number;
+/** Una combinación equipo + gas con datos. */
+export interface SerieDisponible {
+  equipo: string;
+  usuario: string | null;
+  gas: string;
+  unidad: string;
+  lecturas: number;
+  desde: string;
+  hasta: string;
+  /** Lecturas < 0: señal de deriva de cero del sensor. */
+  negativas: number;
 }
 
-export interface AnalisisDatos {
-  totales: {
-    cadenas: number;
-    aprobadas: number;
-    enRevision: number;
-    observadas: number;
-    borradores: number;
-    anuladas: number;
-    excedencias: number;
-    trabajadores: number;
-    agentes: number;
-    proyectos: number;
+export interface Resumen {
+  importaciones: Importacion[];
+  series: SerieDisponible[];
+  umbrales: Umbral[];
+}
+
+export interface HoraAgregada {
+  /** Inicio de la hora, wall-clock del detector: `YYYY-MM-DDTHH:00:00`. */
+  hora: string;
+  lecturas: number;
+  coberturaMin: number;
+  minimo: number | null;
+  promedio: number | null;
+  maximo: number | null;
+  /** promedio − promedio de la hora previa CON datos (null en la primera). */
+  cambio: number | null;
+  /** Horas transcurridas desde la hora previa con datos (1 = contigua). */
+  horasDesdeAnterior: number | null;
+  fueraLimite: boolean;
+  inflexion: boolean;
+}
+
+export interface Exposicion {
+  pico: { valor: number; hora: string } | null;
+  minimo: { valor: number; hora: string } | null;
+  /** Media ponderada de 15 minutos más alta. */
+  stel: { valor: number; inicio: string; coberturaMin: number; confiable: boolean } | null;
+  /** Día de mayor exposición: media ponderada por tiempo del tiempo muestreado. */
+  twa: { valor: number; fecha: string; coberturaMin: number; confiable: boolean } | null;
+  /** Si el gas se evalúa por exposición (TWA/STEL) o por instantáneo (O₂, LEL). */
+  aplicaExposicion: boolean;
+  lecturas: number;
+  negativas: number;
+  coberturaMin: number;
+  /** Minutos entre la primera y la última lectura. */
+  periodoMin: number;
+}
+
+export interface Serie {
+  equipo: string;
+  gas: string;
+  unidad: string;
+  umbral: Umbral;
+  ventanaMin: number;
+  horas: HoraAgregada[];
+  exposicion: Exposicion;
+  /** Lecturas crudas `[fechaLocal, valor]` (muestreadas si superan `MAX_PUNTOS`). */
+  puntos: Array<[string, number]>;
+  puntosTotales: number;
+}
+
+export interface ParamsSerie {
+  equipo: string;
+  gas: string;
+  desde?: string;
+  hasta?: string;
+  /** Minutos que una lectura "vige" hasta la siguiente (tope). */
+  ventanaMin?: number;
+}
+
+export interface GuardarUmbralInput {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  umbralCambio: number;
+}
+
+export interface ResultadoImportacion {
+  importacion: Importacion;
+  series: SerieDisponible[];
+}
+
+// ── Constantes ────────────────────────────────────────────────────────────────
+
+const MAX_PUNTOS = 5000;
+const VENTANA_MIN_DEFECTO = 10;
+const LOTE_INSERT = 500;
+
+/** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
+const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
+
+/**
+ * Valores de referencia con los que se siembra `gas_umbrales` la primera vez
+ * que aparece un gas (D.S. 015-2005-SA para TWA/STEL; 19.5–23.5 %vol para O₂).
+ * Son solo el punto de partida: la tabla es la que manda y el ingeniero la
+ * edita desde la pantalla.
+ */
+const UMBRALES_REFERENCIA: Record<string, Omit<Umbral, 'gas' | 'unidad'>> = {
+  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, stel: null, twa: null, umbralCambio: 0.5 },
+  H2S: { limiteInferior: null, limiteSuperior: 10, stel: 15, twa: 10, umbralCambio: 1 },
+  SO2: { limiteInferior: null, limiteSuperior: 2, stel: 5, twa: 2, umbralCambio: 0.5 },
+  CO: { limiteInferior: null, limiteSuperior: 25, stel: null, twa: 25, umbralCambio: 5 },
+  LEL: { limiteInferior: null, limiteSuperior: 10, stel: null, twa: null, umbralCambio: 2 },
+};
+
+// ── Parseo del Excel ──────────────────────────────────────────────────────────
+
+interface FilaLectura {
+  gas: string;
+  equipo: string;
+  usuario: string | null;
+  organizacion: string | null;
+  grupo: string | null;
+  zona: string | null;
+  fechaLocal: string;
+  zonaHoraria: string | null;
+  modo: string | null;
+  bomba: string | null;
+  valor: number;
+  unidad: string;
+  longitud: number | null;
+  latitud: number | null;
+  hash: string;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/**
+ * Fecha/hora del export a `YYYY-MM-DDTHH:mm:ss` (wall-clock, sin zona).
+ * exceljs entrega las celdas de fecha como Date construido en UTC a partir del
+ * serial de Excel, así que los componentes UTC son la hora local del detector.
+ * También acepta el texto "2026-09-09 06:26 AM" y un serial numérico.
+ */
+function parseFechaLocal(v: unknown): string | null {
+  if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return null;
+    return `${v.getUTCFullYear()}-${pad2(v.getUTCMonth() + 1)}-${pad2(v.getUTCDate())}T${pad2(v.getUTCHours())}:${pad2(v.getUTCMinutes())}:${pad2(v.getUTCSeconds())}`;
+  }
+  if (typeof v === 'number' && Number.isFinite(v)) {
+    return parseFechaLocal(new Date(Math.round((v - 25569) * 86400 * 1000)));
+  }
+  const texto = cellText(v);
+  const m = texto.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/);
+  if (!m) return null;
+  let h = Number(m[4]);
+  const ampm = m[7]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  return `${m[1]}-${m[2]}-${m[3]}T${pad2(h)}:${m[5]}:${m[6] ?? '00'}`;
+}
+
+function parseNumero(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const t = cellText(v).replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+function textoONull(v: unknown, max: number): string | null {
+  const t = cellText(v).trim();
+  return t ? t.slice(0, max) : null;
+}
+
+/** Encabezados del export de Blackline → índice de columna (0-based). */
+function mapearColumnas(fila: ExcelJS.Row): Record<string, number> {
+  const idx: Record<string, number> = {};
+  fila.eachCell({ includeEmpty: false }, (cell, col) => {
+    idx[normalizarTexto(cellText(cell.value))] = col - 1;
+  });
+  return idx;
+}
+
+function columna(idx: Record<string, number>, ...nombres: string[]): number {
+  for (const n of nombres) {
+    const i = idx[n];
+    if (i !== undefined) return i;
+  }
+  return -1;
+}
+
+// ── Servicio ──────────────────────────────────────────────────────────────────
+
+function num(v: unknown): number | null {
+  if (v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
+  return {
+    gas: u.gas,
+    unidad: u.unidad,
+    limiteInferior: num(u.limiteInferior),
+    limiteSuperior: num(u.limiteSuperior),
+    stel: num(u.stel),
+    twa: num(u.twa),
+    umbralCambio: num(u.umbralCambio) ?? 1,
   };
-  porEstado: ConteoPorClave[];
-  porAgente: ConteoPorAgente[];
-  porMes: ConteoPorMes[];
-  porSuperintendencia: ConteoPorClave[];
-  porMonitorista: ConteoPorClave[];
-  porProyecto: ConteoPorClave[];
-  /** Fecha de campo más antigua y más reciente (`YYYY-MM-DD`) o null sin datos. */
-  rango: { desde: string | null; hasta: string | null };
 }
 
-/** Estados que cuentan como "en revisión" (ya salieron de campo, aún no aprobadas). */
-const ESTADOS_EN_REVISION = new Set(['completa', 'sincronizada', 'pendiente_oficina', 'con_incidencia']);
-
-function texto(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : '';
+function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
+  return {
+    id: i.id,
+    nombreArchivo: i.nombreArchivo,
+    filasTotal: i.filasTotal,
+    filasImportadas: i.filasImportadas,
+    filasDuplicadas: i.filasDuplicadas,
+    filasOmitidas: i.filasOmitidas,
+    desde: i.desde ? iso(i.desde) : null,
+    hasta: i.hasta ? iso(i.hasta) : null,
+    createdAt: i.createdAt,
+  };
 }
 
-function ordenarDesc<T extends { total: number }>(items: T[]): T[] {
-  return [...items].sort((a, b) => b.total - a.total);
-}
-
-function contar(mapa: Map<string, number>): ConteoPorClave[] {
-  return ordenarDesc([...mapa.entries()].map(([clave, total]) => ({ clave, total })));
-}
-
-function incrementar(mapa: Map<string, number>, clave: string): void {
-  mapa.set(clave, (mapa.get(clave) ?? 0) + 1);
+/** `timestamp` sin zona → `YYYY-MM-DDTHH:mm:ss` (postgres-js lo entrega como string con espacio). */
+function iso(v: unknown): string {
+  if (v instanceof Date) return parseFechaLocal(v) ?? '';
+  return String(v ?? '').replace(' ', 'T').slice(0, 19);
 }
 
 @Injectable()
 export class AnalisisDatosService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  async obtener(): Promise<AnalisisDatos> {
-    const filas = await this.db
-      .select({
-        estado: fichasMonitoreo.estado,
-        fechaCampo: fichasMonitoreo.fechaCampo,
-        dniEvaluado: fichasMonitoreo.dniEvaluado,
-        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
-        superaLimite: fichasMonitoreo.superaLimite,
-        datosAgente: fichasMonitoreo.datosAgente,
-        agenteNombre: agentesMonitoreo.nombre,
-        proyectoNombre: proyectos.nombre,
-        monitoristaNombres: usuarios.nombres,
-        monitoristaApellidos: usuarios.apellidos,
-      })
-      .from(fichasMonitoreo)
-      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .innerJoin(programas, eq(proyectos.programaId, programas.id))
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
-      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
-      .where(eq(programas.codigo, codigoProgramaEfectivo('CV')));
+  /** id del programa real del espacio activo (CV o su demo). */
+  private async programaId(): Promise<string> {
+    const codigo = codigoProgramaEfectivo('CV');
+    const [p] = await this.db.select({ id: programas.id }).from(programas).where(eq(programas.codigo, codigo)).limit(1);
+    if (!p) throw new NotFoundException(`No existe el programa "${codigo}".`);
+    return p.id;
+  }
 
-    const porEstado = new Map<string, number>();
-    const porAgente = new Map<string, ConteoPorAgente>();
-    const porMes = new Map<string, ConteoPorMes>();
-    const porSuperintendencia = new Map<string, number>();
-    const porMonitorista = new Map<string, number>();
-    const porProyecto = new Map<string, number>();
-    const trabajadores = new Set<string>();
-    let excedencias = 0;
-    let desde: string | null = null;
-    let hasta: string | null = null;
+  // ── Resumen ────────────────────────────────────────────────────────────────
 
-    for (const f of filas) {
-      const aprobada = f.estado === 'aprobada';
-      incrementar(porEstado, f.estado);
+  async resumen(): Promise<Resumen> {
+    const programaId = await this.programaId();
+    const [importaciones, series, umbrales] = await Promise.all([
+      this.db
+        .select()
+        .from(gasImportaciones)
+        .where(eq(gasImportaciones.programaId, programaId))
+        .orderBy(desc(gasImportaciones.createdAt)),
+      this.seriesDisponibles(programaId),
+      this.db.select().from(gasUmbrales).where(eq(gasUmbrales.programaId, programaId)).orderBy(gasUmbrales.gas),
+    ]);
+    return {
+      importaciones: importaciones.map(mapImportacion),
+      series,
+      umbrales: umbrales.map(mapUmbral),
+    };
+  }
 
-      const agente = porAgente.get(f.agenteNombre) ?? {
-        agente: f.agenteNombre,
-        total: 0,
-        aprobadas: 0,
-        excedencias: 0,
-      };
-      agente.total += 1;
-      if (aprobada) agente.aprobadas += 1;
-      if (f.superaLimite) agente.excedencias += 1;
-      porAgente.set(f.agenteNombre, agente);
+  private async seriesDisponibles(programaId: string): Promise<SerieDisponible[]> {
+    const filas = await this.db.execute<{
+      equipo: string;
+      usuario: string | null;
+      gas: string;
+      unidad: string;
+      lecturas: number;
+      desde: unknown;
+      hasta: unknown;
+      negativas: number;
+    }>(sql`
+      SELECT equipo, gas,
+             MODE() WITHIN GROUP (ORDER BY unidad) AS unidad,
+             MODE() WITHIN GROUP (ORDER BY usuario) AS usuario,
+             COUNT(*)::int AS lecturas,
+             to_char(MIN(fecha_local), 'YYYY-MM-DD"T"HH24:MI:SS') AS desde,
+             to_char(MAX(fecha_local), 'YYYY-MM-DD"T"HH24:MI:SS') AS hasta,
+             COUNT(*) FILTER (WHERE valor < 0)::int AS negativas
+      FROM gas_lecturas
+      WHERE programa_id = ${programaId}
+      GROUP BY equipo, gas
+      ORDER BY equipo, gas
+    `);
+    return filas.map((f) => ({
+      equipo: f.equipo,
+      usuario: f.usuario,
+      gas: f.gas,
+      unidad: f.unidad,
+      lecturas: f.lecturas,
+      desde: iso(f.desde),
+      hasta: iso(f.hasta),
+      negativas: f.negativas,
+    }));
+  }
 
-      // `fecha_campo` es `date` en modo string: `YYYY-MM-DD`.
-      const mes = f.fechaCampo.slice(0, 7);
-      const m = porMes.get(mes) ?? { mes, total: 0, aprobadas: 0 };
-      m.total += 1;
-      if (aprobada) m.aprobadas += 1;
-      porMes.set(mes, m);
-      if (!desde || f.fechaCampo < desde) desde = f.fechaCampo;
-      if (!hasta || f.fechaCampo > hasta) hasta = f.fechaCampo;
+  // ── Importación ────────────────────────────────────────────────────────────
 
-      const da = (f.datosAgente ?? {}) as Record<string, unknown>;
-      const superintendencia = texto(da.superintendencia);
-      if (superintendencia) incrementar(porSuperintendencia, superintendencia);
-
-      const monitorista = `${f.monitoristaNombres ?? ''} ${f.monitoristaApellidos ?? ''}`.trim();
-      if (monitorista) incrementar(porMonitorista, monitorista);
-
-      incrementar(porProyecto, f.proyectoNombre);
-
-      const trabajador = texto(f.dniEvaluado) || texto(f.nombreEvaluado);
-      if (trabajador) trabajadores.add(trabajador);
-      if (f.superaLimite) excedencias += 1;
+  async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null): Promise<ResultadoImportacion> {
+    const programaId = await this.programaId();
+    const { filas, total, omitidas } = await this.parsearExcel(buffer);
+    if (filas.length === 0) {
+      throw new BadRequestException(
+        'El archivo no tiene lecturas reconocibles. Se esperan las columnas del export de Blackline: "Sensor Type", "Date/Time", "Device ID", "Sensor Reading" y "Units".',
+      );
     }
 
-    const enRevision = [...porEstado.entries()]
-      .filter(([estado]) => ESTADOS_EN_REVISION.has(estado))
-      .reduce((acc, [, n]) => acc + n, 0);
+    const fechas = filas.map((f) => f.fechaLocal).sort();
+
+    const importacion = await this.db.transaction(async (tx) => {
+      const [imp] = await tx
+        .insert(gasImportaciones)
+        .values({
+          programaId,
+          nombreArchivo: nombreArchivo.slice(0, 300),
+          filasTotal: total,
+          filasOmitidas: omitidas,
+          desde: fechas[0],
+          hasta: fechas[fechas.length - 1],
+          creadoPor: usuarioId,
+        })
+        .returning();
+
+      let importadas = 0;
+      for (let i = 0; i < filas.length; i += LOTE_INSERT) {
+        const lote = filas.slice(i, i + LOTE_INSERT).map((f) => ({
+          programaId,
+          importacionId: imp.id,
+          gas: f.gas,
+          equipo: f.equipo,
+          usuario: f.usuario,
+          organizacion: f.organizacion,
+          grupo: f.grupo,
+          zona: f.zona,
+          fechaLocal: f.fechaLocal,
+          zonaHoraria: f.zonaHoraria,
+          modo: f.modo,
+          bomba: f.bomba,
+          valor: String(f.valor),
+          unidad: f.unidad,
+          longitud: f.longitud === null ? null : String(f.longitud),
+          latitud: f.latitud === null ? null : String(f.latitud),
+          hash: f.hash,
+        }));
+        const insertadas = await tx
+          .insert(gasLecturas)
+          .values(lote)
+          .onConflictDoNothing({ target: [gasLecturas.programaId, gasLecturas.hash] })
+          .returning({ id: gasLecturas.id });
+        importadas += insertadas.length;
+      }
+
+      const [final] = await tx
+        .update(gasImportaciones)
+        .set({ filasImportadas: importadas, filasDuplicadas: filas.length - importadas })
+        .where(eq(gasImportaciones.id, imp.id))
+        .returning();
+
+      // Siembra los umbrales de los gases nuevos para que la pantalla ya los
+      // tenga editables.
+      const gases = [...new Set(filas.map((f) => f.gas))];
+      for (const gas of gases) {
+        const unidad = filas.find((f) => f.gas === gas)?.unidad ?? '';
+        const ref = UMBRALES_REFERENCIA[gas] ?? { limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1 };
+        await tx
+          .insert(gasUmbrales)
+          .values({
+            programaId,
+            gas,
+            unidad,
+            limiteInferior: ref.limiteInferior === null ? null : String(ref.limiteInferior),
+            limiteSuperior: ref.limiteSuperior === null ? null : String(ref.limiteSuperior),
+            stel: ref.stel === null ? null : String(ref.stel),
+            twa: ref.twa === null ? null : String(ref.twa),
+            umbralCambio: String(ref.umbralCambio),
+          })
+          .onConflictDoNothing({ target: [gasUmbrales.programaId, gasUmbrales.gas] });
+      }
+
+      return final;
+    });
+
+    return { importacion: mapImportacion(importacion), series: await this.seriesDisponibles(programaId) };
+  }
+
+  private async parsearExcel(buffer: Buffer): Promise<{ filas: FilaLectura[]; total: number; omitidas: number }> {
+    const wb = new ExcelJS.Workbook();
+    try {
+      await wb.xlsx.load(buffer as unknown as ExcelJS.Buffer);
+    } catch {
+      throw new BadRequestException('No se pudo leer el archivo. Debe ser un Excel (.xlsx) exportado desde Blackline.');
+    }
+    const ws = wb.worksheets[0];
+    if (!ws) throw new BadRequestException('El libro no tiene hojas.');
+
+    const filasExcel: ExcelJS.Row[] = [];
+    ws.eachRow({ includeEmpty: false }, (row) => {
+      filasExcel.push(row);
+    });
+    if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0 };
+
+    // El encabezado puede no estar en la primera fila.
+    let idxEncabezado = -1;
+    let idx: Record<string, number> = {};
+    for (let i = 0; i < Math.min(filasExcel.length, 20); i++) {
+      const candidato = mapearColumnas(filasExcel[i]);
+      if (columna(candidato, 'sensor type') >= 0 && columna(candidato, 'sensor reading') >= 0) {
+        idxEncabezado = i;
+        idx = candidato;
+        break;
+      }
+    }
+    if (idxEncabezado < 0) return { filas: [], total: filasExcel.length, omitidas: filasExcel.length };
+
+    const cGas = columna(idx, 'sensor type');
+    const cFecha = columna(idx, 'date/time', 'date time', 'datetime', 'fecha/hora');
+    const cValor = columna(idx, 'sensor reading', 'reading');
+    const cUnidad = columna(idx, 'units', 'unit');
+    const cEquipo = columna(idx, 'device id', 'device');
+    const cUsuario = columna(idx, 'user');
+    const cOrg = columna(idx, 'organization');
+    const cGrupo = columna(idx, 'group');
+    const cZona = columna(idx, 'zone name', 'zone');
+    const cTz = columna(idx, 'time zone', 'timezone');
+    const cModo = columna(idx, 'mode');
+    const cBomba = columna(idx, 'pump');
+    const cLon = columna(idx, 'longitude');
+    const cLat = columna(idx, 'latitude');
+    if (cFecha < 0 || cEquipo < 0 || cUnidad < 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+
+    const celda = (row: ExcelJS.Row, c: number): unknown => (c < 0 ? null : row.getCell(c + 1).value);
+
+    const filas: FilaLectura[] = [];
+    let omitidas = 0;
+    const datos = filasExcel.slice(idxEncabezado + 1);
+    for (const row of datos) {
+      const gas = cellText(celda(row, cGas)).trim().toUpperCase().slice(0, 20);
+      const equipo = cellText(celda(row, cEquipo)).trim().slice(0, 60);
+      const fechaLocal = parseFechaLocal(celda(row, cFecha));
+      const valor = parseNumero(celda(row, cValor));
+      const unidad = cellText(celda(row, cUnidad)).trim().slice(0, 20);
+      if (!gas || !equipo || !fechaLocal || valor === null || !unidad) {
+        omitidas += 1;
+        continue;
+      }
+      const usuario = textoONull(celda(row, cUsuario), 200);
+      const longitud = parseNumero(celda(row, cLon));
+      const latitud = parseNumero(celda(row, cLat));
+      const hash = createHash('sha1')
+        .update([gas, equipo, fechaLocal, valor, unidad, usuario ?? '', longitud ?? '', latitud ?? ''].join('|'))
+        .digest('hex');
+      filas.push({
+        gas,
+        equipo,
+        usuario,
+        organizacion: textoONull(celda(row, cOrg), 200),
+        grupo: textoONull(celda(row, cGrupo), 200),
+        zona: textoONull(celda(row, cZona), 200),
+        fechaLocal,
+        zonaHoraria: textoONull(celda(row, cTz), 60),
+        modo: textoONull(celda(row, cModo), 80),
+        bomba: textoONull(celda(row, cBomba), 20),
+        valor,
+        unidad,
+        longitud,
+        latitud,
+        hash,
+      });
+    }
+    return { filas, total: datos.length, omitidas };
+  }
+
+  async eliminarImportacion(id: string): Promise<void> {
+    const programaId = await this.programaId();
+    const borradas = await this.db
+      .delete(gasImportaciones)
+      .where(and(eq(gasImportaciones.id, id), eq(gasImportaciones.programaId, programaId)))
+      .returning({ id: gasImportaciones.id });
+    if (borradas.length === 0) throw new NotFoundException('Importación no encontrada.');
+  }
+
+  // ── Umbrales ───────────────────────────────────────────────────────────────
+
+  async guardarUmbral(gas: string, input: GuardarUmbralInput): Promise<Umbral> {
+    const programaId = await this.programaId();
+    const gasLimpio = gas.trim().toUpperCase();
+    const [existente] = await this.db
+      .select()
+      .from(gasUmbrales)
+      .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
+      .limit(1);
+    if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
+    const aTexto = (v: number | null) => (v === null ? null : String(v));
+    const [actualizado] = await this.db
+      .update(gasUmbrales)
+      .set({
+        limiteInferior: aTexto(input.limiteInferior),
+        limiteSuperior: aTexto(input.limiteSuperior),
+        stel: aTexto(input.stel),
+        twa: aTexto(input.twa),
+        umbralCambio: String(input.umbralCambio),
+        updatedAt: sql`now()`,
+      })
+      .where(eq(gasUmbrales.id, existente.id))
+      .returning();
+    return mapUmbral(actualizado);
+  }
+
+  // ── Serie (agregación horaria + exposición) ────────────────────────────────
+
+  async serie(params: ParamsSerie): Promise<Serie> {
+    const programaId = await this.programaId();
+    const equipo = params.equipo.trim();
+    const gas = params.gas.trim().toUpperCase();
+    if (!equipo || !gas) throw new BadRequestException('Indica equipo y gas.');
+    const ventanaMin = Math.min(120, Math.max(1, Math.round(params.ventanaMin ?? VENTANA_MIN_DEFECTO)));
+    const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
+    // `hasta` es inclusivo por día: se corta al inicio del día siguiente.
+    const hasta = params.hasta
+      ? parseFechaLocal(params.hasta.length === 10 ? `${params.hasta} 00:00` : params.hasta)
+      : null;
+
+    const [umbralFila] = await this.db
+      .select()
+      .from(gasUmbrales)
+      .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)))
+      .limit(1);
+    const umbral: Umbral = umbralFila
+      ? mapUmbral(umbralFila)
+      : { gas, unidad: '', limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1 };
+
+    const ventanaSeg = ventanaMin * 60;
+    // Filtro común: lecturas de la serie en el rango. `hasta` (fecha) incluye
+    // todo ese día.
+    const filtro = sql`
+      programa_id = ${programaId} AND equipo = ${equipo} AND gas = ${gas}
+      AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
+      AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+    `;
+
+    // Cada lectura "vige" desde su instante hasta la siguiente, con tope de
+    // `ventana`; ese tramo es lo que pesa en el promedio ponderado y lo que
+    // cuenta como cobertura. Se recorta al final de la hora para que ningún
+    // tramo cruce el bucket.
+    const segmentos = sql`
+      lect AS (
+        SELECT fecha_local AS t, valor::float8 AS v,
+               LEAD(fecha_local) OVER (ORDER BY fecha_local, id) AS t_sig
+        FROM gas_lecturas
+        WHERE ${filtro}
+      ),
+      seg AS (
+        SELECT t, v,
+               GREATEST(1, EXTRACT(EPOCH FROM (
+                 LEAST(
+                   COALESCE(t_sig, t + make_interval(secs => ${ventanaSeg})),
+                   t + make_interval(secs => ${ventanaSeg}),
+                   date_trunc('hour', t) + interval '1 hour'
+                 ) - t
+               ))) AS dur
+        FROM lect
+      )
+    `;
+
+    const horasFilas = await this.db.execute<{
+      hora: unknown;
+      n: number | null;
+      cobertura_min: number | null;
+      minimo: number | null;
+      promedio: number | null;
+      maximo: number | null;
+      cambio: number | null;
+      horas_desde_anterior: number | null;
+    }>(sql`
+      WITH ${segmentos},
+      horas AS (
+        SELECT date_trunc('hour', t) AS hora,
+               COUNT(*)::int AS n,
+               (SUM(dur) / 60.0)::float8 AS cobertura_min,
+               MIN(v) AS minimo,
+               MAX(v) AS maximo,
+               (SUM(v * dur) / SUM(dur))::float8 AS promedio
+        FROM seg
+        GROUP BY 1
+      ),
+      con_cambio AS (
+        SELECT hora, n, cobertura_min, minimo, maximo, promedio,
+               promedio - LAG(promedio) OVER (ORDER BY hora) AS cambio,
+               EXTRACT(EPOCH FROM (hora - LAG(hora) OVER (ORDER BY hora))) / 3600.0 AS horas_desde_anterior
+        FROM horas
+      ),
+      grilla AS (
+        SELECT generate_series(MIN(hora), MAX(hora), interval '1 hour') AS hora FROM horas
+      )
+      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.cobertura_min, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
+      FROM grilla g
+      LEFT JOIN con_cambio c USING (hora)
+      ORDER BY g.hora
+    `);
+
+    const aplicaExposicion = !GASES_SIN_EXPOSICION.has(gas);
+    const inf = umbral.limiteInferior;
+    const sup = umbral.limiteSuperior;
+    const horas: HoraAgregada[] = horasFilas.map((h) => {
+      const minimo = num(h.minimo);
+      const maximo = num(h.maximo);
+      const cambio = num(h.cambio);
+      const fueraLimite = (inf !== null && minimo !== null && minimo < inf) || (sup !== null && maximo !== null && maximo > sup);
+      return {
+        hora: iso(h.hora),
+        lecturas: h.n ?? 0,
+        coberturaMin: Math.round((num(h.cobertura_min) ?? 0) * 10) / 10,
+        minimo,
+        promedio: num(h.promedio),
+        maximo,
+        cambio,
+        horasDesdeAnterior: num(h.horas_desde_anterior),
+        fueraLimite,
+        inflexion: cambio !== null && Math.abs(cambio) >= umbral.umbralCambio,
+      };
+    });
+
+    // Exposición: pico, mínimo, STEL (mejor ventana de 15 min) y TWA (día de
+    // mayor media ponderada). Con muestreo irregular, cada métrica reporta su
+    // cobertura y solo se marca "confiable" cuando el tramo está razonablemente
+    // muestreado (≥ 50 % del cuarto de hora; ≥ 6 h del día).
+    const [expo] = await this.db.execute<{
+      lecturas: number;
+      negativas: number;
+      cobertura_min: number | null;
+      periodo_min: number | null;
+      pico_valor: number | null;
+      pico_hora: unknown;
+      min_valor: number | null;
+      min_hora: unknown;
+      stel_valor: number | null;
+      stel_inicio: unknown;
+      stel_cobertura: number | null;
+      twa_valor: number | null;
+      twa_fecha: unknown;
+      twa_cobertura: number | null;
+    }>(sql`
+      WITH ${segmentos},
+      seg15 AS (
+        -- el tramo se recorta además al final del cuarto de hora
+        SELECT date_bin('15 minutes', t, TIMESTAMP '2000-01-01') AS cuarto, v,
+               LEAST(dur, GREATEST(1, EXTRACT(EPOCH FROM (date_bin('15 minutes', t, TIMESTAMP '2000-01-01') + interval '15 minutes' - t)))) AS dur
+        FROM seg
+      ),
+      cuartos AS (
+        SELECT cuarto, SUM(v * dur) / SUM(dur) AS prom, SUM(dur) / 60.0 AS cob
+        FROM seg15 GROUP BY cuarto
+      ),
+      stel AS (
+        SELECT cuarto, prom, cob FROM cuartos
+        ORDER BY (cob >= 7.5) DESC, prom DESC LIMIT 1
+      ),
+      dias AS (
+        SELECT date_trunc('day', t) AS dia, SUM(v * dur) / SUM(dur) AS prom, SUM(dur) / 60.0 AS cob
+        FROM seg GROUP BY 1
+      ),
+      twa AS (
+        SELECT dia, prom, cob FROM dias
+        ORDER BY (cob >= 360) DESC, prom DESC LIMIT 1
+      ),
+      pico AS (SELECT v, t FROM seg ORDER BY v DESC, t LIMIT 1),
+      minimo AS (SELECT v, t FROM seg ORDER BY v ASC, t LIMIT 1),
+      totales AS (
+        SELECT COUNT(*)::int AS lecturas,
+               COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
+               (SUM(dur) / 60.0)::float8 AS cobertura_min,
+               (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
+        FROM seg
+      )
+      SELECT totales.lecturas, totales.negativas, totales.cobertura_min, totales.periodo_min,
+             pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
+             minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
+             stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
+             twa.prom::float8 AS twa_valor, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
+      FROM totales
+      LEFT JOIN pico ON TRUE
+      LEFT JOIN minimo ON TRUE
+      LEFT JOIN stel ON TRUE
+      LEFT JOIN twa ON TRUE
+    `);
+
+    const redondear = (v: number | null, d = 1) => (v === null ? 0 : Math.round(v * 10 ** d) / 10 ** d);
+    const exposicion: Exposicion = {
+      pico: num(expo?.pico_valor) === null ? null : { valor: num(expo.pico_valor)!, hora: iso(expo.pico_hora) },
+      minimo: num(expo?.min_valor) === null ? null : { valor: num(expo.min_valor)!, hora: iso(expo.min_hora) },
+      stel:
+        num(expo?.stel_valor) === null
+          ? null
+          : {
+              valor: num(expo.stel_valor)!,
+              inicio: iso(expo.stel_inicio),
+              coberturaMin: redondear(num(expo.stel_cobertura)),
+              confiable: (num(expo.stel_cobertura) ?? 0) >= 7.5,
+            },
+      twa:
+        num(expo?.twa_valor) === null
+          ? null
+          : {
+              valor: num(expo.twa_valor)!,
+              fecha: iso(expo.twa_fecha).slice(0, 10),
+              coberturaMin: redondear(num(expo.twa_cobertura)),
+              confiable: (num(expo.twa_cobertura) ?? 0) >= 360,
+            },
+      aplicaExposicion,
+      lecturas: expo?.lecturas ?? 0,
+      negativas: expo?.negativas ?? 0,
+      coberturaMin: redondear(num(expo?.cobertura_min)),
+      periodoMin: redondear(num(expo?.periodo_min)),
+    };
+
+    // Lecturas crudas para el gráfico; si son demasiadas se muestrea una de
+    // cada N conservando siempre la primera y la última.
+    const puntosTotales = exposicion.lecturas;
+    const paso = Math.max(1, Math.ceil(puntosTotales / MAX_PUNTOS));
+    const puntosFilas = await this.db.execute<{ t: unknown; v: number }>(sql`
+      WITH ${segmentos},
+      numeradas AS (SELECT t, v, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM seg)
+      SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v FROM numeradas
+      WHERE ${paso} = 1 OR rn % ${paso} = 1 OR rn = total
+      ORDER BY t
+    `);
 
     return {
-      totales: {
-        cadenas: filas.length,
-        aprobadas: porEstado.get('aprobada') ?? 0,
-        enRevision,
-        observadas: porEstado.get('observado') ?? 0,
-        borradores: porEstado.get('borrador') ?? 0,
-        anuladas: porEstado.get('anulado') ?? 0,
-        excedencias,
-        trabajadores: trabajadores.size,
-        agentes: porAgente.size,
-        proyectos: porProyecto.size,
-      },
-      porEstado: contar(porEstado),
-      porAgente: ordenarDesc([...porAgente.values()]),
-      porMes: [...porMes.values()].sort((a, b) => a.mes.localeCompare(b.mes)),
-      porSuperintendencia: contar(porSuperintendencia),
-      porMonitorista: contar(porMonitorista),
-      porProyecto: contar(porProyecto),
-      rango: { desde, hasta },
+      equipo,
+      gas,
+      unidad: umbral.unidad,
+      umbral,
+      ventanaMin,
+      horas,
+      exposicion,
+      puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
+      puntosTotales,
     };
   }
 }

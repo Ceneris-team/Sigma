@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { MonitoreoController } from './monitoreo.controller';
+import { AnalisisDatosController } from './analisis-datos.controller';
 import { MonitoreoService } from './monitoreo.service';
 import { DrizzleModule } from '../../db/drizzle.module';
 import { InformesModule } from '../informes/informes.module';
@@ -65,7 +66,7 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     forwardRef(() => CadenasCustodiaModule),
     PushNotificationsModule,
   ],
-  controllers: [MonitoreoController],
+  controllers: [MonitoreoController, AnalisisDatosController],
   providers: [
     MonitoreoService,
     CodigosFichaService,

@@ -90,7 +90,6 @@ import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto
 import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { BaseDatosService } from './base-datos.service';
-import { AnalisisDatosService } from './analisis-datos.service';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
@@ -160,7 +159,6 @@ export class MonitoreoController {
     private readonly sonometriaPdfService: SonometriaPdfService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
     private readonly baseDatosService: BaseDatosService,
-    private readonly analisisDatosService: AnalisisDatosService,
   ) {}
 
   /**
@@ -1410,17 +1408,6 @@ export class MonitoreoController {
   @RequierePermiso('campo', 'fichas_revisar')
   listarFichasAprobadas() {
     return this.monitoreoService.listarFichasAprobadasParaAdminContrato();
-  }
-
-  /** "Análisis de datos" (Cerro Verde): agregados de todas las cadenas del
-   *  espacio activo (por estado, agente, mes, superintendencia, monitorista y
-   *  proyecto) para el tablero de gráficos. Solo lectura. */
-  @Get('analisis-datos')
-  @RequiereAuth()
-  @UseGuards(JwtAuthGuard, PermisosGuard)
-  @RequierePermiso('campo', 'fichas_revisar')
-  obtenerAnalisisDatos() {
-    return this.analisisDatosService.obtener();
   }
 
   /** "Base de Datos" (Cerro Verde): tabla plana en el formato auditado del

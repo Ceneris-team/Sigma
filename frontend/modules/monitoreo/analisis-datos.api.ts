@@ -1,48 +1,119 @@
 import { apiFetch } from '@/lib/api';
 
 // Espejo de `backend/src/modules/monitoreo/analisis-datos.service.ts`.
+// Todas las fechas son wall-clock del detector (`YYYY-MM-DDTHH:mm:ss`, sin zona).
 
-export interface ConteoPorClave {
-  clave: string;
-  total: number;
+export interface Umbral {
+  gas: string;
+  unidad: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  /** Cambio de promedio entre horas a partir del cual se marca una inflexión. */
+  umbralCambio: number;
 }
 
-export interface ConteoPorAgente {
-  agente: string;
-  total: number;
-  aprobadas: number;
-  excedencias: number;
+export interface Importacion {
+  id: string;
+  nombreArchivo: string;
+  filasTotal: number;
+  filasImportadas: number;
+  filasDuplicadas: number;
+  filasOmitidas: number;
+  desde: string | null;
+  hasta: string | null;
+  createdAt: string;
 }
 
-export interface ConteoPorMes {
-  /** `YYYY-MM`. */
-  mes: string;
-  total: number;
-  aprobadas: number;
+export interface SerieDisponible {
+  equipo: string;
+  usuario: string | null;
+  gas: string;
+  unidad: string;
+  lecturas: number;
+  desde: string;
+  hasta: string;
+  negativas: number;
 }
 
-export interface AnalisisDatos {
-  totales: {
-    cadenas: number;
-    aprobadas: number;
-    enRevision: number;
-    observadas: number;
-    borradores: number;
-    anuladas: number;
-    excedencias: number;
-    trabajadores: number;
-    agentes: number;
-    proyectos: number;
-  };
-  porEstado: ConteoPorClave[];
-  porAgente: ConteoPorAgente[];
-  porMes: ConteoPorMes[];
-  porSuperintendencia: ConteoPorClave[];
-  porMonitorista: ConteoPorClave[];
-  porProyecto: ConteoPorClave[];
-  rango: { desde: string | null; hasta: string | null };
+export interface Resumen {
+  importaciones: Importacion[];
+  series: SerieDisponible[];
+  umbrales: Umbral[];
 }
 
-export function obtenerAnalisisDatos(): Promise<AnalisisDatos> {
-  return apiFetch<AnalisisDatos>('/monitoreo/analisis-datos');
+export interface HoraAgregada {
+  hora: string;
+  lecturas: number;
+  coberturaMin: number;
+  minimo: number | null;
+  promedio: number | null;
+  maximo: number | null;
+  cambio: number | null;
+  horasDesdeAnterior: number | null;
+  fueraLimite: boolean;
+  inflexion: boolean;
+}
+
+export interface Exposicion {
+  pico: { valor: number; hora: string } | null;
+  minimo: { valor: number; hora: string } | null;
+  stel: { valor: number; inicio: string; coberturaMin: number; confiable: boolean } | null;
+  twa: { valor: number; fecha: string; coberturaMin: number; confiable: boolean } | null;
+  aplicaExposicion: boolean;
+  lecturas: number;
+  negativas: number;
+  coberturaMin: number;
+  periodoMin: number;
+}
+
+export interface Serie {
+  equipo: string;
+  gas: string;
+  unidad: string;
+  umbral: Umbral;
+  ventanaMin: number;
+  horas: HoraAgregada[];
+  exposicion: Exposicion;
+  puntos: Array<[string, number]>;
+  puntosTotales: number;
+}
+
+export interface ParamsSerie {
+  equipo: string;
+  gas: string;
+  desde?: string;
+  hasta?: string;
+  ventanaMin?: number;
+}
+
+export type GuardarUmbralInput = Omit<Umbral, 'gas' | 'unidad'>;
+
+const BASE = '/monitoreo/analisis-datos';
+
+export function obtenerResumen(): Promise<Resumen> {
+  return apiFetch<Resumen>(`${BASE}/resumen`);
+}
+
+export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
+  const q = new URLSearchParams({ equipo: params.equipo, gas: params.gas });
+  if (params.desde) q.set('desde', params.desde);
+  if (params.hasta) q.set('hasta', params.hasta);
+  if (params.ventanaMin) q.set('ventanaMin', String(params.ventanaMin));
+  return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
+}
+
+export function importarExcel(archivo: File): Promise<{ importacion: Importacion; series: SerieDisponible[] }> {
+  const fd = new FormData();
+  fd.append('archivo', archivo);
+  return apiFetch(`${BASE}/importar`, { method: 'POST', body: fd, isFormData: true });
+}
+
+export function eliminarImportacion(id: string): Promise<void> {
+  return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: 'DELETE' });
+}
+
+export function guardarUmbral(gas: string, input: GuardarUmbralInput): Promise<Umbral> {
+  return apiFetch<Umbral>(`${BASE}/umbrales/${encodeURIComponent(gas)}`, { method: 'PUT', body: input });
 }
