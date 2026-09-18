@@ -14,8 +14,10 @@ import {
   IconLogout,
   IconChevronLeft,
   IconUsersGroup,
+  IconChartHistogram,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useEsEntornoDemo } from '@/modules/espacios/useEntornoDemo';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { ROLES_EQUIPO_TRABAJO } from '@/modules/cerro-verde/equipo-trabajo.api';
 import { rolesEfectivosDeUsuario } from '@/modules/roles/hibrido';
@@ -29,6 +31,8 @@ interface NavItem {
   icon: React.ReactNode;
   /** Si se indica, el módulo solo aparece para estos roles. */
   roles?: string[];
+  /** Solo existe dentro de los entornos demo; en el Cerro Verde real no se muestra. */
+  soloDemo?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -78,12 +82,21 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['gabinete', 'administrador_contrato'],
   },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
+  // Tablero de gráficos sobre las cadenas del espacio. Nació en los demos de
+  // CV para probarlo con datos de juguete; el CV real no lo ve todavía.
+  {
+    label: 'Análisis de datos',
+    href: '/inicioCV/analisis-datos',
+    icon: <IconChartHistogram size={18} />,
+    soloDemo: true,
+  },
 ];
 
 export function CerroVerdeSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { usuario, logout } = useAuth();
+  const esDemo = useEsEntornoDemo();
 
   // `owner` es el dueño de la plataforma: ve todos los módulos de Cerro Verde,
   // aunque un módulo declare `roles` acotados (Base de Datos, Informes, etc.).
@@ -94,7 +107,9 @@ export function CerroVerdeSidebar() {
   // se reasigna a monitorista por esta vía. Ver `modules/roles/hibrido.ts`.
   const rolesUsuario = rolesEfectivosDeUsuario(usuario);
   const navItems = NAV_ITEMS.filter(
-    (item) => esOwner || !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol)),
+    (item) =>
+      (!item.soloDemo || esDemo) &&
+      (esOwner || !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol))),
   );
 
   const isActive = (href: string) =>

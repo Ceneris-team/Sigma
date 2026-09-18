@@ -1,24 +1,7 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
 import { IconFlask } from '@tabler/icons-react';
-import { getProgramaActivo } from '@/lib/programa-activo';
-import { authService } from '@/modules/auth/services/auth.service';
-
-// localStorage no existe en SSR: se lee solo en cliente (snapshot del servidor = null)
-// para no provocar un mismatch de hidratación.
-function leerNombreDemo(): string | null {
-  const activo = getProgramaActivo();
-  if (activo?.esDemo) return activo.nombre || activo.codigo;
-  const usuario = authService.getUsuario();
-  if (usuario?.programa?.esDemo) return usuario.programa.nombre || usuario.programa.codigo;
-  return null;
-}
-
-function suscribir(callback: () => void): () => void {
-  window.addEventListener('storage', callback);
-  return () => window.removeEventListener('storage', callback);
-}
+import { useNombreEntornoDemo } from '@/modules/espacios/useEntornoDemo';
 
 /**
  * Aviso "ENTORNO DEMO" en los dashboards. Se muestra cuando el espacio activo
@@ -26,7 +9,7 @@ function suscribir(callback: () => void): () => void {
  * para que nadie confunda los datos de prueba con los reales.
  */
 export function DemoBadge({ className = '' }: { className?: string }) {
-  const nombre = useSyncExternalStore(suscribir, leerNombreDemo, () => null);
+  const nombre = useNombreEntornoDemo();
 
   if (!nombre) return null;
 

@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { IconClipboardList, IconLink, IconArrowRight } from '@tabler/icons-react';
+import { IconClipboardList, IconLink, IconArrowRight, IconChartHistogram } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useEsEntornoDemo } from '@/modules/espacios/useEntornoDemo';
 import { PorCompletarWidget } from '@/components/cerro-verde/PorCompletarWidget';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -12,6 +13,8 @@ interface ModuloCard {
   titulo: string;
   descripcion: string;
   icon: React.ReactNode;
+  /** Solo dentro de los entornos demo (ver `CerroVerdeSidebar`). */
+  soloDemo?: boolean;
 }
 
 const MODULOS: ModuloCard[] = [
@@ -27,11 +30,20 @@ const MODULOS: ModuloCard[] = [
     descripcion: 'Generar una cadena de custodia para varias muestras',
     icon: <IconLink size={24} />,
   },
+  {
+    href: '/inicioCV/analisis-datos',
+    titulo: 'Análisis de datos',
+    descripcion: 'Gráficos y totales de las cadenas del espacio por agente, estado y mes',
+    icon: <IconChartHistogram size={24} />,
+    soloDemo: true,
+  },
 ];
 
 export default function InicioCerroVerdePage() {
   const { usuario } = useAuth();
   const esMonitorista = usuario?.rol?.nombre === 'monitorista';
+  const esDemo = useEsEntornoDemo();
+  const modulos = MODULOS.filter((m) => !m.soloDemo || esDemo);
 
   return (
     <div className="flex flex-col gap-8">
@@ -66,7 +78,7 @@ export default function InicioCerroVerdePage() {
           Módulos
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {MODULOS.map((m) => (
+          {modulos.map((m) => (
             <Link
               key={m.href}
               href={m.href}

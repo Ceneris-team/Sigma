@@ -14,6 +14,7 @@ const TITULOS: Record<string, string> = {
   '/inicioCV/catalogos': 'Catálogos',
   '/inicioCV/informes': 'Informes',
   '/inicioCV/cadena-multiple': 'Cadena múltiple',
+  '/inicioCV/analisis-datos': 'Análisis de datos',
 };
 
 function tituloPorRuta(pathname: string): string {
