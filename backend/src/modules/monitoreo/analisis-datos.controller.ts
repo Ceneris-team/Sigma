@@ -18,6 +18,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
+import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -79,5 +80,11 @@ export class AnalisisDatosController {
   @Put('umbrales/:gas')
   guardarUmbral(@Param('gas') gas: string, @Body() dto: GuardarUmbralGasDto) {
     return this.analisisDatosService.guardarUmbral(gas, dto);
+  }
+
+  /** Justificación de una hora (texto vacío la borra). */
+  @Put('justificaciones')
+  guardarJustificacion(@Body() dto: GuardarJustificacionGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    return this.analisisDatosService.guardarJustificacion(dto, user?.sub ?? null);
   }
 }

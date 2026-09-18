@@ -474,6 +474,23 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_lecturas_importacion_id_fkey" }).onDelete("cascade"),
 ]);
 
+/** Justificación escrita para una hora de una serie (equipo + gas): por qué se dio un pico / salida de límite. */
+export const gasJustificaciones = pgTable("gas_justificaciones", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	/** Inicio de la hora, wall-clock del detector. */
+	hora: timestamp({ mode: 'string' }).notNull(),
+	texto: text().notNull(),
+	creadoPor: uuid("creado_por"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_justificaciones_programa_id_equipo_gas_hora_key").on(table.programaId, table.equipo, table.gas, table.hora),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_justificaciones_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_justificaciones_creado_por_fkey" }).onDelete("set null"),
+]);
+
 export const gasUmbrales = pgTable("gas_umbrales", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),

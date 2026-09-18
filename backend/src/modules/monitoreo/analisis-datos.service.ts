@@ -4,7 +4,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
-import { gasImportaciones, gasLecturas, gasUmbrales } from '../../db/schema/monitoreo';
+import { gasImportaciones, gasJustificaciones, gasLecturas, gasUmbrales } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { codigoProgramaEfectivo } from '../../common/programa-contexto';
@@ -97,6 +97,22 @@ export interface HoraAgregada {
   horasDesdeAnterior: number | null;
   fueraLimite: boolean;
   inflexion: boolean;
+  /** Explicación escrita por el ingeniero de lo ocurrido en la hora (null si no hay). */
+  justificacion: string | null;
+}
+
+export interface GuardarJustificacionInput {
+  equipo: string;
+  gas: string;
+  hora: string;
+  texto: string;
+}
+
+export interface Justificacion {
+  equipo: string;
+  gas: string;
+  hora: string;
+  texto: string | null;
 }
 
 export interface Exposicion {
@@ -714,6 +730,31 @@ export class AnalisisDatosService {
     return mapUmbral(actualizado);
   }
 
+  // ── Justificaciones por hora ───────────────────────────────────────────────
+
+  /** Crea o reemplaza la justificación de una hora; texto vacío la borra. */
+  async guardarJustificacion(input: GuardarJustificacionInput, usuarioId: string | null): Promise<Justificacion> {
+    const programaId = await this.programaId();
+    const equipo = input.equipo.trim();
+    const gas = input.gas.trim().toUpperCase();
+    const hora = parseFechaLocal(input.hora);
+    if (!equipo || !gas || !hora) throw new BadRequestException('Indica equipo, gas y hora.');
+    const texto = input.texto.trim();
+    const filtro = and(eq(gasJustificaciones.programaId, programaId), eq(gasJustificaciones.equipo, equipo), eq(gasJustificaciones.gas, gas), eq(gasJustificaciones.hora, hora));
+    if (!texto) {
+      await this.db.delete(gasJustificaciones).where(filtro);
+      return { equipo, gas, hora, texto: null };
+    }
+    await this.db
+      .insert(gasJustificaciones)
+      .values({ programaId, equipo, gas, hora, texto, creadoPor: usuarioId })
+      .onConflictDoUpdate({
+        target: [gasJustificaciones.programaId, gasJustificaciones.equipo, gasJustificaciones.gas, gasJustificaciones.hora],
+        set: { texto, creadoPor: usuarioId, updatedAt: sql`now()` },
+      });
+    return { equipo, gas, hora, texto };
+  }
+
   // ── Serie (agregación horaria + exposición) ────────────────────────────────
 
   async serie(params: ParamsSerie): Promise<Serie> {
@@ -801,6 +842,12 @@ export class AnalisisDatosService {
     const aplicaExposicion = !GASES_SIN_EXPOSICION.has(gas);
     const inf = umbral.limiteInferior;
     const sup = umbral.limiteSuperior;
+    const justificaciones = await this.db
+      .select({ hora: gasJustificaciones.hora, texto: gasJustificaciones.texto })
+      .from(gasJustificaciones)
+      .where(and(eq(gasJustificaciones.programaId, programaId), eq(gasJustificaciones.equipo, equipo), eq(gasJustificaciones.gas, gas)));
+    const justificacionPorHora = new Map(justificaciones.map((j) => [iso(j.hora), j.texto]));
+
     const horas: HoraAgregada[] = horasFilas.map((h) => {
       const minimo = num(h.minimo);
       const maximo = num(h.maximo);
@@ -819,6 +866,7 @@ export class AnalisisDatosService {
         horasDesdeAnterior: num(h.horas_desde_anterior),
         fueraLimite,
         inflexion: cambio !== null && Math.abs(cambio) >= umbral.umbralCambio,
+        justificacion: justificacionPorHora.get(iso(h.hora)) ?? null,
       };
     });
 

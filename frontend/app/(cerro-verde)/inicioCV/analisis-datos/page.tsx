@@ -9,6 +9,7 @@ import {
   IconClock,
   IconFileSpreadsheet,
   IconFlask,
+  IconMessage2,
   IconRefresh,
   IconTrash,
   IconUpload,
@@ -16,6 +17,7 @@ import {
 import { getErrorMessage } from "@/lib/api";
 import {
   eliminarImportacion,
+  guardarJustificacion,
   guardarUmbral,
   importarExcel,
   obtenerResumen,
@@ -96,6 +98,33 @@ const btnSecundario =
   "inline-flex items-center gap-2 rounded-xl border border-[var(--lg-overlay-border)] px-3 py-2 text-sm text-[var(--lg-on-surface-variant)] transition-colors hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)] disabled:opacity-50";
 const btnPrimario =
   "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-black transition-opacity disabled:opacity-50";
+
+/** Pin de pico/mínimo: rojo y rotulado PELIGRO si el valor está fuera de límite. */
+function estiloPin(
+  v: number,
+  u: Umbral,
+  colorNormal: string,
+  colorPeligro: string,
+): { value: string; itemStyle: { color: string }; symbolSize?: number } {
+  const fuera =
+    (u.limiteSuperior !== null && v > u.limiteSuperior) ||
+    (u.limiteInferior !== null && v < u.limiteInferior);
+  return fuera
+    ? {
+        value: `PELIGRO
+${fmtValor(v)}`,
+        itemStyle: { color: colorPeligro },
+        symbolSize: 50,
+      }
+    : { value: fmtValor(v), itemStyle: { color: colorNormal } };
+}
+
+function escaparHtml(t: string): string {
+  return t.replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c,
+  );
+}
 
 function gasLabel(gas: string): string {
   return GAS_LABEL[gas] ?? gas;
@@ -831,8 +860,7 @@ function construirOpcionIntervalos(
     .map((i) => ({
       name: "Pico",
       coord: [i, valores[i] as number],
-      value: fmtValor(valores[i]),
-      itemStyle: { color: colores.maximo },
+      ...estiloPin(valores[i] as number, u, colores.maximo, colores.limite),
     }));
   let minimos: typeof picos = [];
   if (u.limiteInferior !== null && conDato.length > 0) {
@@ -841,8 +869,7 @@ function construirOpcionIntervalos(
       {
         name: "Mínimo",
         coord: [i, valores[i] as number],
-        value: fmtValor(valores[i]),
-        itemStyle: { color: colores.minimo },
+        ...estiloPin(valores[i] as number, u, colores.minimo, colores.limite),
       },
     ];
   }
@@ -1118,8 +1145,7 @@ function construirOpcionHoras(
     .map((h) => ({
       name: "Pico",
       coord: [indice.get(h.hora)!, h.maximo!],
-      value: fmtValor(h.maximo),
-      itemStyle: { color: colores.maximo },
+      ...estiloPin(h.maximo!, u, colores.maximo, colores.limite),
     }));
 
   // Inflexiones como rombo pequeño con el Δ debajo, para no tapar los picos.
@@ -1204,8 +1230,12 @@ function construirOpcionHoras(
                     indice.get(minimoGlobal.hora.slice(0, 13) + ":00:00") ?? 0,
                     minimoGlobal.valor,
                   ],
-                  value: fmtValor(minimoGlobal.valor),
-                  itemStyle: { color: colores.minimo },
+                  ...estiloPin(
+                    minimoGlobal.valor,
+                    u,
+                    colores.minimo,
+                    colores.limite,
+                  ),
                 },
               ],
             }
@@ -1288,11 +1318,14 @@ function construirOpcionHoras(
             ? `<br/>Δ vs hora previa: <b>${fmtCambio(h.cambio)}</b>`
             : "";
         const estado = h?.fueraLimite
-          ? '<br/><span style="color:#dc2626">Fuera de límite</span>'
+          ? '<br/><span style="color:#dc2626;font-weight:bold">⚠ PELIGRO: fuera de límite</span>'
           : h?.inflexion
             ? '<br/><span style="color:#b45309">Punto de inflexión</span>'
             : "";
-        return `${cab}<br/>${filasTip}${extra}${estado}`;
+        const just = h?.justificacion
+          ? `<br/><span style="opacity:.8">Justificación: ${escaparHtml(h.justificacion)}</span>`
+          : "";
+        return `${cab}<br/>${filasTip}${extra}${estado}${just}`;
       },
     },
     xAxis: {
@@ -1355,6 +1388,39 @@ export default function AnalisisDatosPage() {
   const [verLecturas, setVerLecturas] = useState(false);
 
   const [serie, setSerie] = useState<Serie | null>(null);
+  // Justificación en edición: hora + texto; null cuando no se edita ninguna.
+  const [edicionJust, setEdicionJust] = useState<{
+    hora: string;
+    texto: string;
+  } | null>(null);
+  const [guardandoJust, setGuardandoJust] = useState(false);
+  const [errorJust, setErrorJust] = useState<string | null>(null);
+
+  const guardarJust = (hora: string, texto: string) => {
+    if (!serie) return;
+    setGuardandoJust(true);
+    setErrorJust(null);
+    guardarJustificacion({ equipo: serie.equipo, gas: serie.gas, hora, texto })
+      .then((j) => {
+        setSerie((prev) =>
+          prev
+            ? {
+                ...prev,
+                horas: prev.horas.map((h) =>
+                  h.hora === hora ? { ...h, justificacion: j.texto } : h,
+                ),
+              }
+            : prev,
+        );
+        setEdicionJust(null);
+      })
+      .catch((e) =>
+        setErrorJust(
+          getErrorMessage(e, "No se pudo guardar la justificación."),
+        ),
+      )
+      .finally(() => setGuardandoJust(false));
+  };
   /** Clave de parámetros de la última serie cargada; si difiere de la actual, está cargando. */
   const [claveCargada, setClaveCargada] = useState("");
   const [errorSerie, setErrorSerie] = useState<string | null>(null);
@@ -1549,6 +1615,9 @@ export default function AnalisisDatosPage() {
   const horasConDatos = serie ? serie.horas.filter((h) => h.lecturas > 0) : [];
   const horasFuera = horasConDatos.filter((h) => h.fueraLimite).length;
   const horasInflexion = horasConDatos.filter((h) => h.inflexion).length;
+  const horasSinJustificar = horasConDatos.filter(
+    (h) => h.fueraLimite && !h.justificacion,
+  ).length;
   const sinDatos = !cargandoResumen && !!resumen && resumen.series.length === 0;
 
   return (
@@ -1798,6 +1867,67 @@ export default function AnalisisDatosPage() {
 
           {serie && expo && (
             <>
+              {/* Alerta de peligro: la serie salió de los límites */}
+              {horasFuera > 0 && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-3 rounded-xl border-2 border-red-500 bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-200"
+                >
+                  <IconAlertTriangle size={22} className="mt-0.5 shrink-0" />
+                  <div className="text-[13px]">
+                    <div className="text-[15px] font-bold uppercase tracking-wide">
+                      Peligro: {gasLabel(gas)} fuera de límite
+                    </div>
+                    <div className="mt-0.5">
+                      {expo.minimo &&
+                        serie.umbral.limiteInferior !== null &&
+                        expo.minimo.valor < serie.umbral.limiteInferior && (
+                          <span>
+                            Mínimo{" "}
+                            <b>
+                              {fmtValor(expo.minimo.valor)} {unidad}
+                            </b>{" "}
+                            el {fmtHora(expo.minimo.hora)} (límite inferior{" "}
+                            {fmtValor(serie.umbral.limiteInferior)}).{" "}
+                          </span>
+                        )}
+                      {expo.pico &&
+                        serie.umbral.limiteSuperior !== null &&
+                        expo.pico.valor > serie.umbral.limiteSuperior && (
+                          <span>
+                            Pico{" "}
+                            <b>
+                              {fmtValor(expo.pico.valor)} {unidad}
+                            </b>{" "}
+                            el {fmtHora(expo.pico.hora)} (límite superior{" "}
+                            {fmtValor(serie.umbral.limiteSuperior)}).{" "}
+                          </span>
+                        )}
+                      {horasFuera === 1
+                        ? "1 hora afectada"
+                        : `${horasFuera} horas afectadas`}
+                      {": "}
+                      {horasConDatos
+                        .filter((h) => h.fueraLimite)
+                        .map((h) => fmtHora(h.hora))
+                        .join(", ")}
+                      {"."}
+                      {horasSinJustificar > 0 && (
+                        <span>
+                          {" "}
+                          <b>
+                            {horasSinJustificar === 1
+                              ? "1 hora sin justificar"
+                              : `${horasSinJustificar} horas sin justificar`}
+                          </b>
+                          : anota en la tabla por qué se dio.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Avisos sobre la calidad del dato */}
               {expo.negativas > 0 && (
                 <Aviso tono="red">
@@ -2016,7 +2146,8 @@ export default function AnalisisDatosPage() {
                           <th className="pb-2 pr-4 text-right font-semibold">
                             Δ hora previa
                           </th>
-                          <th className="pb-2 font-semibold">Estado</th>
+                          <th className="pb-2 pr-4 font-semibold">Estado</th>
+                          <th className="pb-2 font-semibold">Justificación</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2027,7 +2158,7 @@ export default function AnalisisDatosPage() {
                               className="border-t border-dashed border-[var(--lg-overlay-border-strong)]"
                             >
                               <td
-                                colSpan={8}
+                                colSpan={9}
                                 className="py-1.5 text-center text-[11px] uppercase tracking-wide text-[var(--lg-on-surface-variant)]"
                               >
                                 Sin medición · {f.horas} h
@@ -2076,10 +2207,12 @@ export default function AnalisisDatosPage() {
                                   {fmtCambio(f.h.cambio)}
                                 </span>
                               </td>
-                              <td className="py-2">
+                              <td className="py-2 pr-4">
                                 <span className="inline-flex flex-wrap gap-1">
                                   {f.h.fueraLimite && (
-                                    <Chip tono="rojo">Fuera de límite</Chip>
+                                    <Chip tono="rojo">
+                                      ⚠ PELIGRO · fuera de límite
+                                    </Chip>
                                   )}
                                   {f.h.inflexion && (
                                     <Chip tono="ambar">Inflexión</Chip>
@@ -2091,6 +2224,103 @@ export default function AnalisisDatosPage() {
                                     <Chip tono="gris">Baja cobertura</Chip>
                                   )}
                                 </span>
+                              </td>
+                              <td className="min-w-[220px] max-w-[360px] py-2 align-top">
+                                {edicionJust?.hora === f.h.hora ? (
+                                  <div className="flex flex-col gap-1.5">
+                                    <textarea
+                                      className={`${inputCls} min-h-[64px] normal-case tracking-normal`}
+                                      value={edicionJust.texto}
+                                      autoFocus
+                                      maxLength={2000}
+                                      placeholder="¿Por qué se dio este pico / caída? (p. ej. apertura de válvula, ingreso a espacio confinado, calibración)"
+                                      onChange={(e) =>
+                                        setEdicionJust({
+                                          hora: f.h.hora,
+                                          texto: e.target.value,
+                                        })
+                                      }
+                                    />
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        className={btnPrimario}
+                                        disabled={guardandoJust}
+                                        onClick={() =>
+                                          guardarJust(
+                                            f.h.hora,
+                                            edicionJust.texto,
+                                          )
+                                        }
+                                      >
+                                        {guardandoJust
+                                          ? "Guardando…"
+                                          : "Guardar"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={btnSecundario}
+                                        disabled={guardandoJust}
+                                        onClick={() => setEdicionJust(null)}
+                                      >
+                                        Cancelar
+                                      </button>
+                                      {f.h.justificacion && (
+                                        <button
+                                          type="button"
+                                          className={btnSecundario}
+                                          disabled={guardandoJust}
+                                          onClick={() =>
+                                            guardarJust(f.h.hora, "")
+                                          }
+                                        >
+                                          Borrar
+                                        </button>
+                                      )}
+                                    </div>
+                                    {errorJust && (
+                                      <span className="text-[11px] text-red-600 dark:text-red-300">
+                                        {errorJust}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : f.h.justificacion ? (
+                                  <button
+                                    type="button"
+                                    className="group flex w-full items-start gap-1.5 text-left text-[12px] text-[var(--lg-on-surface)]"
+                                    title="Editar justificación"
+                                    onClick={() =>
+                                      setEdicionJust({
+                                        hora: f.h.hora,
+                                        texto: f.h.justificacion ?? "",
+                                      })
+                                    }
+                                  >
+                                    <IconMessage2
+                                      size={14}
+                                      className="mt-0.5 shrink-0 text-[var(--lg-on-surface-variant)]"
+                                    />
+                                    <span className="whitespace-pre-wrap">
+                                      {f.h.justificacion}
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className={`inline-flex items-center gap-1 text-[12px] underline-offset-2 hover:underline ${f.h.fueraLimite ? "font-semibold text-red-600 dark:text-red-300" : f.h.inflexion ? "text-amber-700 dark:text-amber-300" : "text-[var(--lg-on-surface-variant)]"}`}
+                                    onClick={() =>
+                                      setEdicionJust({
+                                        hora: f.h.hora,
+                                        texto: "",
+                                      })
+                                    }
+                                  >
+                                    <IconMessage2 size={14} />
+                                    {f.h.fueraLimite
+                                      ? "Justificar (pendiente)"
+                                      : "Justificar"}
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           ),

@@ -63,6 +63,24 @@ export interface HoraAgregada {
   horasDesdeAnterior: number | null;
   fueraLimite: boolean;
   inflexion: boolean;
+  /** Explicación escrita por el ingeniero de lo ocurrido en la hora. */
+  justificacion: string | null;
+}
+
+export interface GuardarJustificacionInput {
+  equipo: string;
+  gas: string;
+  /** Inicio de la hora: `YYYY-MM-DDTHH:00:00`. */
+  hora: string;
+  /** Vacío = borrar. */
+  texto: string;
+}
+
+export interface Justificacion {
+  equipo: string;
+  gas: string;
+  hora: string;
+  texto: string | null;
 }
 
 export interface Exposicion {
@@ -140,6 +158,15 @@ export function importarExcel(
 
 export function eliminarImportacion(id: string): Promise<void> {
   return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: "DELETE" });
+}
+
+export function guardarJustificacion(
+  input: GuardarJustificacionInput,
+): Promise<Justificacion> {
+  return apiFetch<Justificacion>(`${BASE}/justificaciones`, {
+    method: "PUT",
+    body: input,
+  });
 }
 
 export function guardarUmbral(

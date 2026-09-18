@@ -93,6 +93,7 @@ const MIGRATION_FILES = [
   '0073_programas_demo_tenancy.sql', // programas.es_demo/plantilla_codigo + programa_id en agentes/tipos_equipo/equipos/clientes/sedes/catalogo_opciones con UNIQUE por programa (entornos demo aislados)
   '0074_gas_lecturas.sql', // "Análisis de datos" (CV): lecturas de detectores de gases importadas del Excel Blackline + umbrales editables por gas
   '0075_gas_lecturas_origen.sql', // origen del export en gas_importaciones/gas_lecturas ('blackline' | 'crowcon')
+  '0076_gas_justificaciones.sql', // justificación escrita por hora de una serie (equipo + gas) en "Análisis de datos"
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
