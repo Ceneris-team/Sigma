@@ -154,18 +154,43 @@ function fmtBytesFilas(n: number): string {
 /** Máximos locales del máximo horario, para etiquetar los picos con su valor. */
 // ── Componentes de presentación ──────────────────────────────────────────────
 
+/** Insignia de origen: deja claro que la serie viene del export de Blackline. */
+function InsigniaBlackline({
+  cadenciaMin,
+  puntosPorHora,
+}: {
+  cadenciaMin: number;
+  puntosPorHora: number;
+}) {
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(255,225,108)]/60 bg-[rgb(255,225,108)]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--lg-on-surface)]"
+      title="Export reconocido por sus columnas Sensor Type / Date/Time / Device ID / Sensor Reading."
+    >
+      <span
+        className="h-2 w-2 rounded-full bg-[rgb(255,225,108)]"
+        aria-hidden
+      />
+      Datos Blackline · malla de {cadenciaMin} min · {puntosPorHora} pts/h
+    </span>
+  );
+}
+
 function Tarjeta({
   titulo,
+  insignia,
   extra,
   children,
 }: {
   titulo: string;
+  insignia?: React.ReactNode;
   extra?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {insignia}
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
           {titulo}
         </h3>
@@ -606,6 +631,21 @@ function rangoEje(
   };
 }
 
+/** Texto fijo en la esquina superior derecha del lienzo con el origen de los datos. */
+function rotuloOrigen(
+  serie: Serie,
+  colores: (typeof COLORES)["light"],
+): Pick<EChartOption, "title"> {
+  return {
+    title: {
+      text: `Datos Blackline · malla de ${serie.cadenciaMin} min (${serie.puntosPorHora} pts/h)`,
+      right: 24,
+      top: 4,
+      textStyle: { color: colores.eje, fontSize: 10, fontWeight: "bold" },
+    },
+  };
+}
+
 function lineasLimite(
   u: Umbral,
   unidad: string,
@@ -793,6 +833,7 @@ function construirOpcionIntervalos(
 
   return {
     animation: false,
+    ...rotuloOrigen(serie, colores),
     grid: { left: 56, right: 24, top: 40, bottom: 64 },
     legend: {
       top: 4,
@@ -999,7 +1040,8 @@ function construirOpcionHoras(
       .reverse()
       .find((f) => f !== null);
     if (!previa || previa.hora.slice(0, 10) !== h.hora.slice(0, 10)) {
-      const conEtiqueta = i - ultimoDivisor >= Math.max(4, Math.round(filas.length * 0.05));
+      const conEtiqueta =
+        i - ultimoDivisor >= Math.max(4, Math.round(filas.length * 0.05));
       if (conEtiqueta) ultimoDivisor = i;
       divisoresDia.push({
         xAxis: i,
@@ -1175,6 +1217,7 @@ function construirOpcionHoras(
 
   return {
     animation: false,
+    ...rotuloOrigen(serie, colores),
     color: [colores.maximo, colores.promedio, colores.minimo, colores.puntos],
     grid: { left: 56, right: 24, top: 44, bottom: 72 },
     legend: {
@@ -1858,6 +1901,12 @@ export default function AnalisisDatosPage() {
               {/* Gráfico */}
               <Tarjeta
                 titulo={`${gasLabel(gas)} · equipo ${serie.equipo} · ${vista === "intervalos" ? `concentración cada ${serie.cadenciaMin} min` : "mínimo, promedio y máximo por hora"}`}
+                insignia={
+                  <InsigniaBlackline
+                    cadenciaMin={serie.cadenciaMin}
+                    puntosPorHora={serie.puntosPorHora}
+                  />
+                }
                 extra={
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
