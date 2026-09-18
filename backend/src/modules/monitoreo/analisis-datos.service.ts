@@ -14,8 +14,12 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
  * Módulo "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las
  * lecturas de detectores de gases (export Excel de Blackline).
  *
- * Toda la agregación (promedio ponderado por tiempo, cobertura real, huecos,
- * cambio respecto a la hora previa) se resuelve en PostgreSQL con funciones
+ * El detector Blackline reporta cada 5 minutos, así que la serie se lleva a
+ * esa malla fija (12 intervalos por hora): cada intervalo vale el promedio de
+ * las lecturas crudas que caen en él (normalmente una) y un intervalo sin
+ * lectura es un corte. Sobre esos intervalos se calculan la hora (promedio de
+ * sus 12 puntos, mín/máx, cobertura = intervalos con dato × 5 min), el STEL
+ * (3 intervalos) y el TWA (día). Todo se resuelve en PostgreSQL con funciones
  * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
  *
  * Aislamiento: cada fila lleva el `programa_id` real del espacio activo
@@ -68,7 +72,11 @@ export interface Resumen {
 export interface HoraAgregada {
   /** Inicio de la hora, wall-clock del detector: `YYYY-MM-DDTHH:00:00`. */
   hora: string;
+  /** Lecturas crudas dentro de la hora. */
   lecturas: number;
+  /** Intervalos de 5 min con dato (de `PUNTOS_POR_HORA`). */
+  intervalos: number;
+  /** `intervalos × CADENCIA_MIN`. */
   coberturaMin: number;
   minimo: number | null;
   promedio: number | null;
@@ -84,9 +92,9 @@ export interface HoraAgregada {
 export interface Exposicion {
   pico: { valor: number; hora: string } | null;
   minimo: { valor: number; hora: string } | null;
-  /** Media ponderada de 15 minutos más alta. */
+  /** Cuarto de hora (3 intervalos) con mayor promedio. */
   stel: { valor: number; inicio: string; coberturaMin: number; confiable: boolean } | null;
-  /** Día de mayor exposición: media ponderada por tiempo del tiempo muestreado. */
+  /** Día de mayor exposición: promedio de sus intervalos con dato. */
   twa: { valor: number; fecha: string; coberturaMin: number; confiable: boolean } | null;
   /** Si el gas se evalúa por exposición (TWA/STEL) o por instantáneo (O₂, LEL). */
   aplicaExposicion: boolean;
@@ -102,9 +110,16 @@ export interface Serie {
   gas: string;
   unidad: string;
   umbral: Umbral;
-  ventanaMin: number;
+  /** Intervalo de reporte del detector (min). */
+  cadenciaMin: number;
+  puntosPorHora: number;
   horas: HoraAgregada[];
   exposicion: Exposicion;
+  /**
+   * Serie remuestreada a la malla de `cadenciaMin`: un punto por intervalo
+   * entre el primero y el último con dato, `null` donde no hubo lectura.
+   */
+  intervalos: Array<[string, number | null]>;
   /** Lecturas crudas `[fechaLocal, valor]` (muestreadas si superan `MAX_PUNTOS`). */
   puntos: Array<[string, number]>;
   puntosTotales: number;
@@ -115,8 +130,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  /** Minutos que una lectura "vige" hasta la siguiente (tope). */
-  ventanaMin?: number;
 }
 
 export interface GuardarUmbralInput {
@@ -135,8 +148,12 @@ export interface ResultadoImportacion {
 // ── Constantes ────────────────────────────────────────────────────────────────
 
 const MAX_PUNTOS = 5000;
-const VENTANA_MIN_DEFECTO = 10;
 const LOTE_INSERT = 500;
+/** Intervalo de reporte de los detectores Blackline. */
+const CADENCIA_MIN = 5;
+const PUNTOS_POR_HORA = 60 / CADENCIA_MIN;
+/** Tope de intervalos que devuelve `serie` (≈ 90 días a 5 min). */
+const MAX_INTERVALOS = 26_000;
 
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
@@ -559,7 +576,6 @@ export class AnalisisDatosService {
     const equipo = params.equipo.trim();
     const gas = params.gas.trim().toUpperCase();
     if (!equipo || !gas) throw new BadRequestException('Indica equipo y gas.');
-    const ventanaMin = Math.min(120, Math.max(1, Math.round(params.ventanaMin ?? VENTANA_MIN_DEFECTO)));
     const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
     // `hasta` es inclusivo por día: se corta al inicio del día siguiente.
     const hasta = params.hasta
@@ -575,7 +591,6 @@ export class AnalisisDatosService {
       ? mapUmbral(umbralFila)
       : { gas, unidad: '', limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1 };
 
-    const ventanaSeg = ventanaMin * 60;
     // Filtro común: lecturas de la serie en el rango. `hasta` (fecha) incluye
     // todo ese día.
     const filtro = sql`
@@ -584,53 +599,47 @@ export class AnalisisDatosService {
       AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
     `;
 
-    // Cada lectura "vige" desde su instante hasta la siguiente, con tope de
-    // `ventana`; ese tramo es lo que pesa en el promedio ponderado y lo que
-    // cuenta como cobertura. Se recorta al final de la hora para que ningún
-    // tramo cruce el bucket.
-    const segmentos = sql`
+    // Malla Blackline: cada lectura cae en el intervalo de `CADENCIA_MIN` que
+    // la contiene (alineado al reloj: :00, :05, :10…). Un intervalo con varias
+    // lecturas se promedia; mín/máx se conservan para marcar límites.
+    const cadencia = sql`make_interval(mins => ${CADENCIA_MIN})`;
+    const intervalos = sql`
       lect AS (
-        SELECT fecha_local AS t, valor::float8 AS v,
-               LEAD(fecha_local) OVER (ORDER BY fecha_local, id) AS t_sig
+        SELECT fecha_local AS t, valor::float8 AS v
         FROM gas_lecturas
         WHERE ${filtro}
       ),
-      seg AS (
-        SELECT t, v,
-               GREATEST(1, EXTRACT(EPOCH FROM (
-                 LEAST(
-                   COALESCE(t_sig, t + make_interval(secs => ${ventanaSeg})),
-                   t + make_interval(secs => ${ventanaSeg}),
-                   date_trunc('hour', t) + interval '1 hour'
-                 ) - t
-               ))) AS dur
+      bins AS (
+        SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
+               AVG(v) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n
         FROM lect
+        GROUP BY 1
       )
     `;
 
     const horasFilas = await this.db.execute<{
       hora: unknown;
       n: number | null;
-      cobertura_min: number | null;
+      intervalos: number | null;
       minimo: number | null;
       promedio: number | null;
       maximo: number | null;
       cambio: number | null;
       horas_desde_anterior: number | null;
     }>(sql`
-      WITH ${segmentos},
+      WITH ${intervalos},
       horas AS (
-        SELECT date_trunc('hour', t) AS hora,
-               COUNT(*)::int AS n,
-               (SUM(dur) / 60.0)::float8 AS cobertura_min,
-               MIN(v) AS minimo,
-               MAX(v) AS maximo,
-               (SUM(v * dur) / SUM(dur))::float8 AS promedio
-        FROM seg
+        SELECT date_trunc('hour', b) AS hora,
+               SUM(n)::int AS n,
+               COUNT(*)::int AS intervalos,
+               MIN(vmin) AS minimo,
+               MAX(vmax) AS maximo,
+               AVG(v)::float8 AS promedio
+        FROM bins
         GROUP BY 1
       ),
       con_cambio AS (
-        SELECT hora, n, cobertura_min, minimo, maximo, promedio,
+        SELECT hora, n, intervalos, minimo, maximo, promedio,
                promedio - LAG(promedio) OVER (ORDER BY hora) AS cambio,
                EXTRACT(EPOCH FROM (hora - LAG(hora) OVER (ORDER BY hora))) / 3600.0 AS horas_desde_anterior
         FROM horas
@@ -638,7 +647,7 @@ export class AnalisisDatosService {
       grilla AS (
         SELECT generate_series(MIN(hora), MAX(hora), interval '1 hour') AS hora FROM horas
       )
-      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.cobertura_min, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
+      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.intervalos, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
       FROM grilla g
       LEFT JOIN con_cambio c USING (hora)
       ORDER BY g.hora
@@ -652,10 +661,12 @@ export class AnalisisDatosService {
       const maximo = num(h.maximo);
       const cambio = num(h.cambio);
       const fueraLimite = (inf !== null && minimo !== null && minimo < inf) || (sup !== null && maximo !== null && maximo > sup);
+      const nIntervalos = h.intervalos ?? 0;
       return {
         hora: iso(h.hora),
         lecturas: h.n ?? 0,
-        coberturaMin: Math.round((num(h.cobertura_min) ?? 0) * 10) / 10,
+        intervalos: nIntervalos,
+        coberturaMin: nIntervalos * CADENCIA_MIN,
         minimo,
         promedio: num(h.promedio),
         maximo,
@@ -666,14 +677,14 @@ export class AnalisisDatosService {
       };
     });
 
-    // Exposición: pico, mínimo, STEL (mejor ventana de 15 min) y TWA (día de
-    // mayor media ponderada). Con muestreo irregular, cada métrica reporta su
-    // cobertura y solo se marca "confiable" cuando el tramo está razonablemente
-    // muestreado (≥ 50 % del cuarto de hora; ≥ 6 h del día).
+    // Exposición sobre la malla: pico y mínimo de las lecturas crudas; STEL =
+    // cuarto de hora (3 intervalos) de mayor promedio; TWA = día de mayor
+    // promedio. Cada métrica reporta cuántos minutos de malla tuvo dato y solo
+    // es "confiable" con ≥ 2 de 3 intervalos (STEL) o ≥ 6 h del día (TWA).
     const [expo] = await this.db.execute<{
       lecturas: number;
       negativas: number;
-      cobertura_min: number | null;
+      intervalos: number | null;
       periodo_min: number | null;
       pico_valor: number | null;
       pico_hora: unknown;
@@ -686,39 +697,34 @@ export class AnalisisDatosService {
       twa_fecha: unknown;
       twa_cobertura: number | null;
     }>(sql`
-      WITH ${segmentos},
-      seg15 AS (
-        -- el tramo se recorta además al final del cuarto de hora
-        SELECT date_bin('15 minutes', t, TIMESTAMP '2000-01-01') AS cuarto, v,
-               LEAST(dur, GREATEST(1, EXTRACT(EPOCH FROM (date_bin('15 minutes', t, TIMESTAMP '2000-01-01') + interval '15 minutes' - t)))) AS dur
-        FROM seg
-      ),
+      WITH ${intervalos},
       cuartos AS (
-        SELECT cuarto, SUM(v * dur) / SUM(dur) AS prom, SUM(dur) / 60.0 AS cob
-        FROM seg15 GROUP BY cuarto
+        SELECT date_bin('15 minutes', b, TIMESTAMP '2000-01-01') AS cuarto,
+               AVG(v) AS prom, COUNT(*) * ${CADENCIA_MIN} AS cob
+        FROM bins GROUP BY 1
       ),
       stel AS (
         SELECT cuarto, prom, cob FROM cuartos
-        ORDER BY (cob >= 7.5) DESC, prom DESC LIMIT 1
+        ORDER BY (cob >= 10) DESC, prom DESC LIMIT 1
       ),
       dias AS (
-        SELECT date_trunc('day', t) AS dia, SUM(v * dur) / SUM(dur) AS prom, SUM(dur) / 60.0 AS cob
-        FROM seg GROUP BY 1
+        SELECT date_trunc('day', b) AS dia, AVG(v) AS prom, COUNT(*) * ${CADENCIA_MIN} AS cob
+        FROM bins GROUP BY 1
       ),
       twa AS (
         SELECT dia, prom, cob FROM dias
         ORDER BY (cob >= 360) DESC, prom DESC LIMIT 1
       ),
-      pico AS (SELECT v, t FROM seg ORDER BY v DESC, t LIMIT 1),
-      minimo AS (SELECT v, t FROM seg ORDER BY v ASC, t LIMIT 1),
+      pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
+      minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
       totales AS (
         SELECT COUNT(*)::int AS lecturas,
                COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
-               (SUM(dur) / 60.0)::float8 AS cobertura_min,
+               (SELECT COUNT(*)::int FROM bins) AS intervalos,
                (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
-        FROM seg
+        FROM lect
       )
-      SELECT totales.lecturas, totales.negativas, totales.cobertura_min, totales.periodo_min,
+      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min,
              pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
              minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
              stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
@@ -741,7 +747,7 @@ export class AnalisisDatosService {
               valor: num(expo.stel_valor)!,
               inicio: iso(expo.stel_inicio),
               coberturaMin: redondear(num(expo.stel_cobertura)),
-              confiable: (num(expo.stel_cobertura) ?? 0) >= 7.5,
+              confiable: (num(expo.stel_cobertura) ?? 0) >= 10,
             },
       twa:
         num(expo?.twa_valor) === null
@@ -755,17 +761,36 @@ export class AnalisisDatosService {
       aplicaExposicion,
       lecturas: expo?.lecturas ?? 0,
       negativas: expo?.negativas ?? 0,
-      coberturaMin: redondear(num(expo?.cobertura_min)),
+      coberturaMin: (expo?.intervalos ?? 0) * CADENCIA_MIN,
       periodoMin: redondear(num(expo?.periodo_min)),
     };
 
-    // Lecturas crudas para el gráfico; si son demasiadas se muestrea una de
+    // Malla completa entre el primer y el último intervalo con dato (los
+    // huecos van como null → corte en la línea). Si el rango es enorme se
+    // devuelve vacía y el frontend pide acotar fechas.
+    const [tam] = await this.db.execute<{ total: number | null }>(sql`
+      WITH ${intervalos}
+      SELECT (EXTRACT(EPOCH FROM (MAX(b) - MIN(b))) / (${CADENCIA_MIN} * 60))::int + 1 AS total FROM bins
+    `);
+    const totalIntervalos = num(tam?.total) ?? 0;
+    const mallaFilas =
+      totalIntervalos > 0 && totalIntervalos <= MAX_INTERVALOS
+        ? await this.db.execute<{ t: unknown; v: number | null }>(sql`
+            WITH ${intervalos},
+            malla AS (SELECT generate_series(MIN(b), MAX(b), ${cadencia}) AS b FROM bins)
+            SELECT to_char(malla.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, bins.v::float8 AS v
+            FROM malla LEFT JOIN bins USING (b)
+            ORDER BY malla.b
+          `)
+        : [];
+
+    // Lecturas crudas para el detalle; si son demasiadas se muestrea una de
     // cada N conservando siempre la primera y la última.
     const puntosTotales = exposicion.lecturas;
     const paso = Math.max(1, Math.ceil(puntosTotales / MAX_PUNTOS));
     const puntosFilas = await this.db.execute<{ t: unknown; v: number }>(sql`
-      WITH ${segmentos},
-      numeradas AS (SELECT t, v, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM seg)
+      WITH ${intervalos},
+      numeradas AS (SELECT t, v, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM lect)
       SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v FROM numeradas
       WHERE ${paso} = 1 OR rn % ${paso} = 1 OR rn = total
       ORDER BY t
@@ -776,9 +801,11 @@ export class AnalisisDatosService {
       gas,
       unidad: umbral.unidad,
       umbral,
-      ventanaMin,
+      cadenciaMin: CADENCIA_MIN,
+      puntosPorHora: PUNTOS_POR_HORA,
       horas,
       exposicion,
+      intervalos: mallaFilas.map((p): [string, number | null] => [iso(p.t), num(p.v)]),
       puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
       puntosTotales,
     };

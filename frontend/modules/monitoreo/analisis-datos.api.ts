@@ -45,7 +45,11 @@ export interface Resumen {
 
 export interface HoraAgregada {
   hora: string;
+  /** Lecturas crudas dentro de la hora. */
   lecturas: number;
+  /** Intervalos de 5 min con dato (de `puntosPorHora`). */
+  intervalos: number;
+  /** `intervalos × cadenciaMin`. */
   coberturaMin: number;
   minimo: number | null;
   promedio: number | null;
@@ -73,9 +77,13 @@ export interface Serie {
   gas: string;
   unidad: string;
   umbral: Umbral;
-  ventanaMin: number;
+  /** Intervalo de reporte del detector Blackline (min). */
+  cadenciaMin: number;
+  puntosPorHora: number;
   horas: HoraAgregada[];
   exposicion: Exposicion;
+  /** Serie en la malla de `cadenciaMin`; `null` = intervalo sin lectura. */
+  intervalos: Array<[string, number | null]>;
   puntos: Array<[string, number]>;
   puntosTotales: number;
 }
@@ -85,7 +93,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  ventanaMin?: number;
 }
 
 export type GuardarUmbralInput = Omit<Umbral, 'gas' | 'unidad'>;
@@ -100,7 +107,6 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   const q = new URLSearchParams({ equipo: params.equipo, gas: params.gas });
   if (params.desde) q.set('desde', params.desde);
   if (params.hasta) q.set('hasta', params.hasta);
-  if (params.ventanaMin) q.set('ventanaMin', String(params.ventanaMin));
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
 

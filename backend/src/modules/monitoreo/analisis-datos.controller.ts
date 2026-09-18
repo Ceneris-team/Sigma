@@ -42,24 +42,20 @@ export class AnalisisDatosController {
     return this.analisisDatosService.resumen();
   }
 
-  /** Serie horaria + métricas de exposición de un equipo y gas. */
+  /** Serie en malla de 5 min, horas y métricas de exposición de un equipo y gas. */
   @Get('serie')
   serie(
     @Query('equipo') equipo: string | undefined,
     @Query('gas') gas: string | undefined,
     @Query('desde') desde: string | undefined,
     @Query('hasta') hasta: string | undefined,
-    @Query('ventanaMin') ventanaMin: string | undefined,
   ) {
     if (!equipo?.trim() || !gas?.trim()) throw new BadRequestException('Indica equipo y gas.');
-    const ventana = ventanaMin ? Number(ventanaMin) : undefined;
-    if (ventana !== undefined && !Number.isFinite(ventana)) throw new BadRequestException('ventanaMin inválido.');
     return this.analisisDatosService.serie({
       equipo,
       gas,
       desde: desde?.trim() || undefined,
       hasta: hasta?.trim() || undefined,
-      ventanaMin: ventana,
     });
   }
 
