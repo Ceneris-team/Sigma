@@ -17,6 +17,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AnalisisDatosService } from './analisis-datos.service';
+import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
+import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
 import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -35,7 +37,10 @@ const MAX_XLSX_BYTES = 25 * 1024 * 1024;
 @RequierePermiso('campo', 'fichas_revisar')
 @Controller('monitoreo/analisis-datos')
 export class AnalisisDatosController {
-  constructor(private readonly analisisDatosService: AnalisisDatosService) {}
+  constructor(
+    private readonly analisisDatosService: AnalisisDatosService,
+    private readonly asistente: AnalisisDatosAsistenteService,
+  ) {}
 
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
   @Get('resumen')
@@ -58,6 +63,18 @@ export class AnalisisDatosController {
       desde: desde?.trim() || undefined,
       hasta: hasta?.trim() || undefined,
     });
+  }
+
+  /**
+   * Asistente IA: sin `pregunta`, resumen + recomendaciones + decisión de la
+   * serie; con `pregunta`, respuesta libre sobre la misma serie.
+   */
+  @Post('asistente')
+  @HttpCode(HttpStatus.OK)
+  asistenteIa(@Body() dto: ConsultarAsistenteGasDto) {
+    const params = { equipo: dto.equipo, gas: dto.gas, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined };
+    if (dto.pregunta?.trim()) return this.asistente.preguntar({ ...params, pregunta: dto.pregunta, historial: dto.historial });
+    return this.asistente.analizar(params);
   }
 
   @Post('importar')

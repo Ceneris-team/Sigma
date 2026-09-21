@@ -44,6 +44,7 @@ import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 import { ClaveGrafico } from "./ClaveGrafico";
+import { AsistenteIA } from "./AsistenteIA";
 import {
   construirOpcion,
   construirPosiciones,
@@ -59,8 +60,8 @@ import {
  * backend lleva las lecturas a una malla de 5 min (12 puntos por hora) y
  * agrega hora a hora en SQL; aquí solo se elige la serie, se dibuja y se
  * editan los límites. La presentación vive en los archivos vecinos
- * (EstadoVacio, BarraFiltros, KpiGrid, BannerPeligro, TablaHoras, ui) y la
- * opción de ECharts se arma en `grafico.ts`.
+ * (EstadoVacio, BarraFiltros, KpiGrid, BannerPeligro, TablaHoras,
+ * AsistenteIA, ui) y la opción de ECharts se arma en `grafico.ts`.
  */
 
 type Vista = "intervalos" | "horas";
@@ -587,6 +588,17 @@ export default function AnalisisDatosPage() {
                 onEditar={setEdicionJust}
                 onGuardar={guardarJust}
               />
+              {horasConDatos.length > 0 && (
+                <AsistenteIA
+                  claveSerie={claveSerie}
+                  params={{
+                    equipo: serie.equipo,
+                    gas: serie.gas,
+                    desde: desde || undefined,
+                    hasta: hasta || undefined,
+                  }}
+                />
+              )}
             </>
           )}
         </>

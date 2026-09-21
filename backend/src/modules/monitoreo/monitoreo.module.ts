@@ -34,6 +34,7 @@ import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 import { BaseDatosService } from './base-datos.service';
 import { AnalisisDatosService } from './analisis-datos.service';
+import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { ArsenicoExportService } from './arsenico-export.service';
@@ -93,6 +94,7 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     FirmaAprobadorService,
     BaseDatosService,
     AnalisisDatosService,
+    AnalisisDatosAsistenteService,
     DosimetriaPdfExportService,
     VibracionCvPdfService,
     VibracionCvExportService,

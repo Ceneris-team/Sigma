@@ -197,3 +197,63 @@ export function guardarUmbral(
     body: input,
   });
 }
+
+// ── Asistente IA ─────────────────────────────────────────────────────────────
+// Espejo de `backend/src/modules/monitoreo/analisis-datos-asistente.service.ts`.
+
+export type PrioridadRecomendacion = "alta" | "media" | "baja";
+export type NivelRiesgo = "critico" | "alto" | "moderado" | "bajo";
+
+export interface Recomendacion {
+  prioridad: PrioridadRecomendacion;
+  titulo: string;
+  detalle: string;
+}
+
+export interface AnalisisAsistente {
+  /** "ia" si lo redactó Claude; "reglas" si salió del motor local. */
+  motor: "ia" | "reglas";
+  modelo: string | null;
+  /** Por qué se cayó a reglas (o null). */
+  aviso: string | null;
+  riesgo: NivelRiesgo;
+  resumen: string;
+  hallazgos: string[];
+  recomendaciones: Recomendacion[];
+  /** Una sola frase en imperativo. */
+  decision: string;
+  /** Preguntas de seguimiento sugeridas. */
+  sugerencias: string[];
+}
+
+export interface RespuestaAsistente {
+  modelo: string;
+  texto: string;
+}
+
+export interface TurnoAsistente {
+  rol: "usuario" | "asistente";
+  texto: string;
+}
+
+/** Resumen, hallazgos, recomendaciones y decisión sugerida de la serie. */
+export function analizarConAsistente(
+  params: ParamsSerie,
+): Promise<AnalisisAsistente> {
+  return apiFetch<AnalisisAsistente>(`${BASE}/asistente`, {
+    method: "POST",
+    body: params,
+  });
+}
+
+/** Pregunta libre sobre la serie, con el historial del chat como contexto. */
+export function preguntarAlAsistente(
+  params: ParamsSerie,
+  pregunta: string,
+  historial: TurnoAsistente[],
+): Promise<RespuestaAsistente> {
+  return apiFetch<RespuestaAsistente>(`${BASE}/asistente`, {
+    method: "POST",
+    body: { ...params, pregunta, historial },
+  });
+}
