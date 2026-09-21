@@ -72,7 +72,12 @@ export function TablaHoras({
                 <th className={`${th} text-right`}>Mín</th>
                 <th className={`${th} text-right`}>Prom</th>
                 <th className={`${th} text-right`}>Máx</th>
-                <th className={`${th} text-right`}>Δ</th>
+                <th
+                  className={`${th} text-right`}
+                  title="Cambio del promedio respecto a la hora previa"
+                >
+                  Δ
+                </th>
                 <th className={th}>Estado</th>
                 <th className={`${th} pr-0`}>Justificación</th>
               </tr>
@@ -143,6 +148,7 @@ function Fila({
   onEditar: (e: EdicionJust) => void;
   onGuardar: (hora: string, texto: string) => void;
 }) {
+  const u = serie.umbral;
   const rojo = "font-semibold text-red-600 dark:text-red-300";
   const bajaCobertura = h.coberturaMin < 15;
   return (
@@ -171,17 +177,44 @@ function Fila({
       <td
         className={`${tdNum} ${h.inflexion ? "font-medium" : "text-[var(--lg-on-surface-variant)]"}`}
       >
-        <span className="inline-flex items-center justify-end gap-0.5">
-          {h.cambio !== null && h.cambio > 0 && <IconArrowUpRight size={13} />}
-          {h.cambio !== null && h.cambio < 0 && (
-            <IconArrowDownRight size={13} />
-          )}
-          {fmtCambio(h.cambio)}
-        </span>
+        {h.cambio === null ? (
+          <span
+            className="text-[11px] uppercase tracking-wide"
+            title="Primera hora del rango: no hay hora previa con la que comparar"
+          >
+            Inicio
+          </span>
+        ) : (
+          <span
+            className="inline-flex items-center justify-end gap-0.5"
+            title={`Promedio ${fmtCambio(h.cambio)} ${serie.unidad} vs. hora previa`}
+          >
+            {h.cambio > 0 && <IconArrowUpRight size={13} />}
+            {h.cambio < 0 && <IconArrowDownRight size={13} />}
+            {fmtCambio(h.cambio)}
+          </span>
+        )}
       </td>
       <td className="py-2 pr-4">
         <span className="inline-flex flex-wrap gap-1">
-          {h.fueraLimite && <Chip tono="rojo">Fuera de límite</Chip>}
+          {h.fueraLimite && (
+            <Chip
+              tono="rojo"
+              title={
+                bajoMin
+                  ? `Mínimo ${fmtValor(h.minimo)} bajo el límite inferior ${fmtValor(u.limiteInferior)} ${serie.unidad}`
+                  : sobreMax
+                    ? `Máximo ${fmtValor(h.maximo)} sobre el límite superior ${fmtValor(u.limiteSuperior)} ${serie.unidad}`
+                    : undefined
+              }
+            >
+              {bajoMin
+                ? "Bajo mínimo"
+                : sobreMax
+                  ? "Sobre máximo"
+                  : "Fuera de límite"}
+            </Chip>
+          )}
           {h.inflexion && (
             <Chip
               tono="gris"
@@ -192,9 +225,12 @@ function Fila({
           )}
           {bajaCobertura && <Chip tono="ambar">Baja cobertura</Chip>}
           {!h.fueraLimite && !h.inflexion && !bajaCobertura && (
-            <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-              —
-            </span>
+            <Chip
+              tono="verde"
+              title={`Dentro de límites, sin inflexión (Δ < ${fmtValor(u.umbralCambio)} ${serie.unidad}) y cobertura completa`}
+            >
+              Normal
+            </Chip>
           )}
         </span>
       </td>

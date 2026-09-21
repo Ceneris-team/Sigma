@@ -968,7 +968,6 @@ function construirOpcionHoras(
   theme: "light" | "dark",
   unidad: string,
   escala: EscalaEje,
-  verLecturas: boolean,
 ): EChartOption {
   const colores = COLORES[theme];
   const u = serie.umbral;
@@ -1305,31 +1304,9 @@ function construirOpcionHoras(
           : undefined,
     },
   ];
-  if (verLecturas) {
-    // Cada lectura se sitúa dentro de su hora según el minuto (posición
-    // fraccionaria en el eje de categorías).
-    series.push({
-      name: "Lecturas",
-      type: "scatter",
-      data: serie.puntos.flatMap(([iso, v]) => {
-        const x = posicionLectura(iso);
-        return x === undefined ? [] : [[x, v]];
-      }),
-      symbolSize: 4,
-      itemStyle: { color: colores.puntos, opacity: 0.55 },
-      z: 2,
-    });
-  }
-
   if (alertas) series.push(alertas);
 
-  const auxiliares = new Set([
-    "Trazo",
-    "_base",
-    "_rango",
-    "Lecturas",
-    "Alertas",
-  ]);
+  const auxiliares = new Set(["Trazo", "_base", "_rango", "Alertas"]);
 
   return {
     animation: false,
@@ -1471,7 +1448,6 @@ export default function AnalisisDatosPage() {
   const [hasta, setHasta] = useState("");
   const [vista, setVista] = useState<Vista>("intervalos");
   const [escala, setEscala] = useState<EscalaEje>("limites");
-  const [verLecturas, setVerLecturas] = useState(false);
 
   const [serie, setSerie] = useState<Serie | null>(null);
   // Justificación en edición: hora + texto; null cuando no se edita ninguna.
@@ -1673,7 +1649,7 @@ export default function AnalisisDatosPage() {
   const opcion = !serie
     ? null
     : vista === "horas"
-      ? construirOpcionHoras(serie, theme, unidad, escala, verLecturas)
+      ? construirOpcionHoras(serie, theme, unidad, escala)
       : construirOpcionIntervalos(serie, theme, unidad, escala);
 
   // ── Filas de la tabla, con separadores en los huecos ──────────────────────
@@ -1791,14 +1767,11 @@ export default function AnalisisDatosPage() {
             hasta={hasta}
             serieActual={serieActual}
             escala={escala}
-            verLecturas={verLecturas}
-            mostrarVerLecturas={vista === "horas"}
             onEquipo={setEquipo}
             onGas={setGas}
             onDesde={setDesde}
             onHasta={setHasta}
             onEscala={setEscala}
-            onVerLecturas={setVerLecturas}
           />
 
           {errorSerie && <CvError>{errorSerie}</CvError>}

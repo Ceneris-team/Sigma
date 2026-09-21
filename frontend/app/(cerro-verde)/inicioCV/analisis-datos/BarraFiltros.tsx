@@ -24,14 +24,11 @@ export function BarraFiltros({
   hasta,
   serieActual,
   escala,
-  verLecturas,
-  mostrarVerLecturas,
   onEquipo,
   onGas,
   onDesde,
   onHasta,
   onEscala,
-  onVerLecturas,
 }: {
   equipos: SerieDisponible[];
   gases: SerieDisponible[];
@@ -41,14 +38,11 @@ export function BarraFiltros({
   hasta: string;
   serieActual: SerieDisponible | null;
   escala: EscalaEje;
-  verLecturas: boolean;
-  mostrarVerLecturas: boolean;
   onEquipo: (v: string) => void;
   onGas: (v: string) => void;
   onDesde: (v: string) => void;
   onHasta: (v: string) => void;
   onEscala: (v: EscalaEje) => void;
-  onVerLecturas: (v: boolean) => void;
 }) {
   const origen = ORIGEN[serieActual?.origen ?? "blackline"];
   return (
@@ -83,14 +77,16 @@ export function BarraFiltros({
             ))}
           </select>
         </label>
+        {/* Sin filtro, los campos muestran el rango completo de la serie;
+            vaciar uno vuelve a ese extremo. */}
         <label className={labelCls}>
           Desde
           <input
             type="date"
             className={inputCls}
-            value={desde}
+            value={desde || (serieActual?.desde.slice(0, 10) ?? "")}
             min={serieActual?.desde.slice(0, 10)}
-            max={serieActual?.hasta.slice(0, 10)}
+            max={hasta || serieActual?.hasta.slice(0, 10)}
             onChange={(e) => onDesde(e.target.value)}
           />
         </label>
@@ -99,8 +95,8 @@ export function BarraFiltros({
           <input
             type="date"
             className={inputCls}
-            value={hasta}
-            min={serieActual?.desde.slice(0, 10)}
+            value={hasta || (serieActual?.hasta.slice(0, 10) ?? "")}
+            min={desde || serieActual?.desde.slice(0, 10)}
             max={serieActual?.hasta.slice(0, 10)}
             onChange={(e) => onHasta(e.target.value)}
           />
@@ -140,16 +136,6 @@ export function BarraFiltros({
               ))}
             </span>
           </span>
-          {mostrarVerLecturas && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={verLecturas}
-                onChange={(e) => onVerLecturas(e.target.checked)}
-              />
-              Lecturas crudas
-            </label>
-          )}
           {(desde || hasta) && (
             <button
               type="button"
