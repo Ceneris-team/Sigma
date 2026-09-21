@@ -29,13 +29,20 @@ import {
   aFecha,
   escaparHtml,
   fmtCambio,
+  fmtDia,
   fmtEntero,
   fmtHora,
   fmtMinutos,
   fmtValor,
   gasLabel,
 } from "./formato";
-import { Aviso, Colapsable, Tarjeta, btnSecundario } from "./ui";
+import {
+  Aviso,
+  Colapsable,
+  Tarjeta,
+  btnSecundario,
+  type EscalaEje,
+} from "./ui";
 import { EstadoVacio } from "./EstadoVacio";
 import { ListaImportaciones } from "./ListaImportaciones";
 import { BarraFiltros } from "./BarraFiltros";
@@ -178,10 +185,12 @@ function ClaveGrafico({
   vista,
   theme,
   umbral,
+  aplicaExposicion,
 }: {
   vista: Vista;
   theme: "light" | "dark";
   umbral: Umbral;
+  aplicaExposicion: boolean;
 }) {
   const c = COLORES[theme];
   const hayLimites =
@@ -244,7 +253,13 @@ function ClaveGrafico({
   if (umbral.stel !== null || umbral.twa !== null)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: "STEL / TWA de referencia",
+      texto: "STEL / TWA de referencia (límite)",
+    });
+  if (aplicaExposicion)
+    items.push({
+      muestra: <Muestra tipo="area" color={c.exposicion} />,
+      texto:
+        "Ventana medida: cuarto de hora del STEL y día del TWA, con su valor",
     });
   if (umbral.limiteInferior !== null && umbral.limiteSuperior !== null)
     items.push({
@@ -288,15 +303,39 @@ function ClaveGrafico({
 
 type Vista = "intervalos" | "horas";
 
-/** Rango del eje Y: el dato con margen y, si se pide, también los límites. */
+/**
+ * Escala del eje Y:
+ * - "limites": dato + límites del gas (se ve la banda completa).
+ * - "datos": solo el dato medido.
+ * - "variacion": el grueso del dato (percentiles 10–90) ampliado, para ver
+ *   subidas y caídas pequeñas; lo que queda fuera se anuncia en el borde.
+ */
+
+/** Rango del eje Y según la escala elegida. */
 function rangoEje(
   valores: number[],
   u: Umbral,
-  verLimitesEnEje: boolean,
+  escala: EscalaEje,
 ): { yMin: number; yMax: number } {
+  if (escala === "variacion" && valores.length >= 4) {
+    const orden = [...valores].sort((a, b) => a - b);
+    const q = (pct: number) => orden[Math.round(pct * (orden.length - 1))];
+    let lo = q(0.1);
+    let hi = q(0.9);
+    if (hi - lo < 0.05) {
+      const m = (hi + lo) / 2;
+      lo = m - 0.05;
+      hi = m + 0.05;
+    }
+    const margen = (hi - lo) * 0.35;
+    return {
+      yMin: Math.floor((lo - margen) * 100) / 100,
+      yMax: Math.ceil((hi + margen) * 100) / 100,
+    };
+  }
   let yMin = Math.min(...valores);
   let yMax = Math.max(...valores);
-  if (verLimitesEnEje) {
+  if (escala === "limites") {
     for (const l of [u.limiteInferior, u.limiteSuperior, u.stel, u.twa]) {
       if (l !== null) {
         yMin = Math.min(yMin, l);
@@ -309,6 +348,66 @@ function rangoEje(
     yMin: Math.floor((yMin - margen) * 10) / 10,
     yMax: Math.ceil((yMax + margen) * 10) / 10,
   };
+}
+
+/**
+ * Lo que la escala dejó fuera del eje (límites o el pico/mínimo de la serie),
+ * anunciado en el borde para que nunca se pierda de vista.
+ */
+function avisosFueraDeEje(
+  serie: Serie,
+  unidad: string,
+  yMin: number,
+  yMax: number,
+  colores: (typeof COLORES)["light"],
+): MarkLineData {
+  const u = serie.umbral;
+  const avisos: MarkLineData = [];
+  const aviso = (borde: "arriba" | "abajo", texto: string, color: string) => {
+    avisos.push({
+      name: texto,
+      yAxis: borde === "arriba" ? yMax : yMin,
+      lineStyle: { color, type: "dotted", width: 1, opacity: 0.7 },
+      label: {
+        show: true,
+        formatter: "{b}",
+        position: borde === "arriba" ? "insideEndBottom" : "insideEndTop",
+        color,
+        fontSize: 10,
+        fontWeight: "bold",
+      },
+    });
+  };
+  if (u.limiteSuperior !== null && u.limiteSuperior > yMax)
+    aviso(
+      "arriba",
+      `▲ Límite superior ${fmtValor(u.limiteSuperior)} ${unidad} (fuera del eje)`,
+      colores.limite,
+    );
+  if (u.limiteInferior !== null && u.limiteInferior < yMin)
+    aviso(
+      "abajo",
+      `▼ Límite inferior ${fmtValor(u.limiteInferior)} ${unidad} (fuera del eje)`,
+      colores.limite,
+    );
+  const fuera = (v: number) =>
+    (u.limiteSuperior !== null && v > u.limiteSuperior) ||
+    (u.limiteInferior !== null && v < u.limiteInferior);
+  const pico = serie.exposicion.pico;
+  if (pico && pico.valor > yMax)
+    aviso(
+      "arriba",
+      `▲ ${fuera(pico.valor) ? "PELIGRO" : "Pico"} ${fmtValor(pico.valor)} ${unidad} · ${fmtHora(pico.hora)} (fuera del eje)`,
+      fuera(pico.valor) ? colores.limite : colores.maximo,
+    );
+  const minimo = serie.exposicion.minimo;
+  if (minimo && minimo.valor < yMin)
+    aviso(
+      "abajo",
+      `▼ ${fuera(minimo.valor) ? "PELIGRO" : "Mínimo"} ${fmtValor(minimo.valor)} ${unidad} · ${fmtHora(minimo.hora)} (fuera del eje)`,
+      fuera(minimo.valor) ? colores.limite : colores.minimo,
+    );
+  return avisos;
 }
 
 function lineasLimite(
@@ -341,7 +440,118 @@ function lineasLimite(
 
 /** Máximos locales de una serie de valores (índices), los `n` más altos,
  *  separados al menos `separacion` puntos para que los pines no se encimen. */
-function indicesPicos(valores: number[], n: number, separacion = 1): number[] {
+/** Último índice cuya etiqueta ISO es ≤ `iso` (las etiquetas van ordenadas). */
+function indiceHasta(etiquetas: string[], iso: string): number {
+  let r = -1;
+  for (let i = 0; i < etiquetas.length; i++) {
+    if (etiquetas[i] <= iso) r = i;
+    else break;
+  }
+  return r;
+}
+
+/**
+ * Ventanas de exposición medidas en la serie: el cuarto de hora del STEL y el
+ * día del TWA, sombreados con su valor. Solo si el gas se evalúa por
+ * exposición y el backend las calculó.
+ */
+function areasExposicion(
+  serie: Serie,
+  etiquetas: string[],
+  unidad: string,
+  colores: (typeof COLORES)["light"],
+): MarkAreaData {
+  const expo = serie.exposicion;
+  const areas: MarkAreaData = [];
+  if (!expo.aplicaExposicion) return areas;
+  const etiqueta = (texto: string) => ({
+    show: true,
+    formatter: texto,
+    position: "insideTop" as const,
+    color: colores.exposicion,
+    fontSize: 10,
+    fontWeight: "bold" as const,
+  });
+  if (expo.twa) {
+    const i0 = etiquetas.findIndex((e) => e.startsWith(expo.twa!.fecha));
+    const i1 = indiceHasta(etiquetas, `${expo.twa.fecha}T23:59:59`);
+    if (i0 >= 0 && i1 >= i0)
+      areas.push([
+        {
+          xAxis: i0,
+          name: "TWA",
+          itemStyle: { color: colores.exposicion, opacity: 0.06 },
+          label: etiqueta(
+            `TWA 8 h · ${fmtDia(expo.twa.fecha)} · ${fmtValor(expo.twa.valor)} ${unidad}${expo.twa.confiable ? "" : " (parcial)"}`,
+          ),
+        },
+        { xAxis: i1 },
+      ]);
+  }
+  if (expo.stel) {
+    const fin = new Date(aFecha(expo.stel.inicio).getTime() + 15 * 60000 - 1);
+    const i0 = Math.max(0, indiceHasta(etiquetas, expo.stel.inicio));
+    const i1 = indiceHasta(etiquetas, isoLocal(fin));
+    if (i1 >= i0)
+      areas.push([
+        {
+          xAxis: i0,
+          name: "STEL",
+          itemStyle: { color: colores.exposicion, opacity: 0.22 },
+          label: etiqueta(
+            `STEL 15 min · ${fmtValor(expo.stel.valor)} ${unidad}${expo.stel.confiable ? "" : " (parcial)"}`,
+          ),
+        },
+        { xAxis: i1 },
+      ]);
+  }
+  return areas;
+}
+
+/** Date → `YYYY-MM-DDTHH:mm:ss` en hora local, el mismo formato que usa el backend. */
+function isoLocal(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Pin del pico de la serie (máximo instantáneo, con su valor crudo). */
+function pinPicoGlobal(
+  serie: Serie,
+  etiquetas: string[],
+  valorEn: (i: number) => number | null,
+  colores: (typeof COLORES)["light"],
+) {
+  const pico = serie.exposicion.pico;
+  if (!pico) return [];
+  const i = indiceHasta(etiquetas, pico.hora);
+  const y = i >= 0 ? valorEn(i) : null;
+  if (y === null) return [];
+  const estilo = estiloPin(
+    pico.valor,
+    serie.umbral,
+    colores.maximo,
+    colores.limite,
+  );
+  return [
+    {
+      name: "Pico",
+      coord: [i, y] as [number, number],
+      ...estilo,
+      value: estilo.value.startsWith("PELIGRO")
+        ? estilo.value
+        : `Pico
+${fmtValor(pico.valor)}`,
+      symbolSize: Math.max(estilo.symbolSize ?? 0, 46),
+    },
+  ];
+}
+
+function indicesPicos(
+  valores: number[],
+  n: number,
+  separacion = 1,
+  prominenciaMin = 0,
+): number[] {
   const candidatos: number[] = [];
   for (let i = 0; i < valores.length; i++) {
     const v = valores[i];
@@ -351,8 +561,15 @@ function indicesPicos(valores: number[], n: number, separacion = 1): number[] {
       v >= prev &&
       v >= next &&
       (v > prev || v > next || valores.length === 1)
-    )
-      candidatos.push(i);
+    ) {
+      // Prominencia: cuánto sobresale del punto más bajo a cada lado dentro
+      // de la separación (un "pico" de 0.03 sobre una línea plana no se rotula).
+      const ventana = valores
+        .slice(Math.max(0, i - separacion), i + separacion + 1)
+        .filter((x) => Number.isFinite(x));
+      const base = Math.min(...ventana);
+      if (v - base >= prominenciaMin) candidatos.push(i);
+    }
   }
   candidatos.sort((a, b) => valores[b] - valores[a]);
   const picos: number[] = [];
@@ -374,7 +591,7 @@ function construirOpcionIntervalos(
   serie: Serie,
   theme: "light" | "dark",
   unidad: string,
-  verLimitesEnEje: boolean,
+  escala: EscalaEje,
 ): EChartOption {
   const colores = COLORES[theme];
   const u = serie.umbral;
@@ -458,7 +675,7 @@ function construirOpcionIntervalos(
   }
   const valores = puntos.map(([, v]) => v);
   const conDato = valores.filter((v): v is number => v !== null);
-  const { yMin, yMax } = rangoEje(conDato, u, verLimitesEnEje);
+  const { yMin, yMax } = rangoEje(conDato, u, escala);
 
   // Pines de pico separados al menos un 4 % del ancho de la serie (los nulls
   // se tratan como -∞ para que no cuenten como máximo local).
@@ -469,6 +686,7 @@ function construirOpcionIntervalos(
     valoresPicos,
     3,
     Math.max(2, Math.round(valores.length * 0.04)),
+    (yMax - yMin) * 0.03,
   )
     .filter((i) => valores[i] !== null)
     .map((i) => ({
@@ -476,6 +694,15 @@ function construirOpcionIntervalos(
       coord: [i, valores[i] as number],
       ...estiloPin(valores[i] as number, u, colores.maximo, colores.limite),
     }));
+  const etiquetasIntervalos = puntos.map(([iso]) => iso);
+  const picoGlobal = pinPicoGlobal(
+    serie,
+    etiquetasIntervalos,
+    (i) => valores[i],
+    colores,
+  );
+  const indicePicoGlobal = picoGlobal[0]?.coord[0];
+  const picosLocales = picos.filter((p) => p.coord[0] !== indicePicoGlobal);
   let minimos: typeof picos = [];
   if (u.limiteInferior !== null && conDato.length > 0) {
     const i = valores.indexOf(Math.min(...conDato));
@@ -488,6 +715,27 @@ function construirOpcionIntervalos(
     ];
   }
 
+  const areasIntervalos: MarkAreaData = [
+    ...(u.limiteInferior !== null && u.limiteSuperior !== null
+      ? [
+          [
+            {
+              yAxis: u.limiteInferior,
+              name: "Banda segura",
+              itemStyle: { color: colores.banda },
+              label: {
+                position: "insideBottomLeft",
+                color: colores.eje,
+                fontSize: 10,
+              },
+            },
+            { yAxis: u.limiteSuperior },
+          ] as MarkAreaData[number],
+        ]
+      : []),
+    ...areasExposicion(serie, etiquetasIntervalos, unidad, colores),
+  ];
+
   // Intervalos fuera de límite en rojo.
   const fuera = (v: number | null) =>
     v !== null &&
@@ -496,7 +744,7 @@ function construirOpcionIntervalos(
 
   return {
     animation: false,
-    grid: { left: 56, right: 24, top: 40, bottom: 64 },
+    grid: { left: 56, right: 40, top: 64, bottom: 64 },
     legend: {
       top: 4,
       textStyle: { color: colores.ink, fontSize: 12 },
@@ -585,6 +833,24 @@ function construirOpcionIntervalos(
         borderColor: colores.grid,
         textStyle: { color: colores.eje, fontSize: 10 },
       },
+      // Eje Y: rueda con Shift, o la barra vertical de la derecha, para ver la
+      // variación fina cuando la serie es casi plana frente a los límites.
+      {
+        type: "inside",
+        yAxisIndex: 0,
+        zoomOnMouseWheel: "shift",
+        moveOnMouseMove: false,
+        moveOnMouseWheel: false,
+      },
+      {
+        type: "slider",
+        yAxisIndex: 0,
+        width: 14,
+        right: 8,
+        borderColor: colores.grid,
+        textStyle: { color: colores.eje, fontSize: 10 },
+        showDetail: false,
+      },
     ],
     series: [
       {
@@ -607,31 +873,19 @@ function construirOpcionIntervalos(
           symbol: "none",
           data: [
             ...lineasLimite(u, unidad, colores),
+            ...avisosFueraDeEje(serie, unidad, yMin, yMax, colores),
             ...divisoresDia,
             ...huecos,
           ],
         },
-        markArea:
-          u.limiteInferior !== null && u.limiteSuperior !== null
-            ? {
-                silent: true,
-                data: [
-                  [
-                    {
-                      yAxis: u.limiteInferior,
-                      name: "Banda segura",
-                      itemStyle: { color: colores.banda },
-                    },
-                    { yAxis: u.limiteSuperior },
-                  ],
-                ],
-              }
-            : undefined,
+        markArea: areasIntervalos.length
+          ? { silent: true, data: areasIntervalos }
+          : undefined,
         markPoint: {
           symbol: "pin",
           symbolSize: 36,
           label: { fontSize: 10, color: "#fff", fontWeight: "bold" },
-          data: [...picos, ...minimos],
+          data: [...picoGlobal, ...picosLocales, ...minimos],
         },
       },
     ],
@@ -643,7 +897,7 @@ function construirOpcionHoras(
   serie: Serie,
   theme: "light" | "dark",
   unidad: string,
-  verLimitesEnEje: boolean,
+  escala: EscalaEje,
   verLecturas: boolean,
 ): EChartOption {
   const colores = COLORES[theme];
@@ -732,7 +986,7 @@ function construirOpcionHoras(
   const valores = conDato
     .flatMap((h) => [h.minimo, h.maximo])
     .filter((v): v is number => v !== null);
-  const { yMin, yMax } = rangoEje(valores, u, verLimitesEnEje);
+  const { yMin, yMax } = rangoEje(valores, u, escala);
 
   const limites = lineasLimite(u, unidad, colores);
 
@@ -743,16 +997,32 @@ function construirOpcionHoras(
         yAxis: u.limiteInferior,
         name: "Banda segura",
         itemStyle: { color: colores.banda },
+        label: {
+          position: "insideBottomLeft",
+          color: colores.eje,
+          fontSize: 10,
+        },
       },
       { yAxis: u.limiteSuperior },
     ]);
   }
+
+  banda.push(...areasExposicion(serie, etiquetas, unidad, colores));
+
+  const picoGlobalHoras = pinPicoGlobal(
+    serie,
+    etiquetas,
+    (i) => filas[i]?.maximo ?? null,
+    colores,
+  );
+  const indicePicoGlobalHoras = picoGlobalHoras[0]?.coord[0];
 
   const maximosPicos = filas.map((h) => h?.maximo ?? Number.NEGATIVE_INFINITY);
   const picos = indicesPicos(
     maximosPicos,
     3,
     Math.max(2, Math.round(filas.length * 0.04)),
+    (yMax - yMin) * 0.03,
   )
     .map((i) => filas[i]!)
     .map((h) => ({
@@ -761,8 +1031,13 @@ function construirOpcionHoras(
       ...estiloPin(h.maximo!, u, colores.maximo, colores.limite),
     }));
 
+  const picosHoras = [
+    ...picoGlobalHoras,
+    ...picos.filter((p) => p.coord[0] !== indicePicoGlobalHoras),
+  ];
+
   // Inflexiones como rombo pequeño con el Δ debajo, para no tapar los picos.
-  const horasPico = new Set(picos.map((p) => p.coord[0]));
+  const horasPico = new Set(picosHoras.map((p) => p.coord[0]));
   const inflexiones = conDato
     .filter(
       (h) =>
@@ -801,7 +1076,7 @@ function construirOpcionHoras(
         symbol: "circle",
         symbolSize: 34,
         label: { fontSize: 10, color: "#fff", fontWeight: "bold" },
-        data: picos,
+        data: picosHoras,
       },
     },
     {
@@ -816,7 +1091,12 @@ function construirOpcionHoras(
       markLine: {
         silent: true,
         symbol: "none",
-        data: [...limites, ...divisoresDia, ...huecos],
+        data: [
+          ...limites,
+          ...avisosFueraDeEje(serie, unidad, yMin, yMax, colores),
+          ...divisoresDia,
+          ...huecos,
+        ],
       },
       markArea: banda.length ? { silent: true, data: banda } : undefined,
       markPoint: inflexiones.length ? { data: inflexiones } : undefined,
@@ -883,7 +1163,7 @@ function construirOpcionHoras(
   return {
     animation: false,
     color: [colores.maximo, colores.promedio, colores.minimo, colores.puntos],
-    grid: { left: 56, right: 24, top: 44, bottom: 72 },
+    grid: { left: 56, right: 40, top: 64, bottom: 72 },
     legend: {
       top: 4,
       textStyle: { color: colores.ink, fontSize: 12 },
@@ -976,6 +1256,24 @@ function construirOpcionHoras(
         borderColor: colores.grid,
         textStyle: { color: colores.eje, fontSize: 10 },
       },
+      // Eje Y: rueda con Shift, o la barra vertical de la derecha, para ver la
+      // variación fina cuando la serie es casi plana frente a los límites.
+      {
+        type: "inside",
+        yAxisIndex: 0,
+        zoomOnMouseWheel: "shift",
+        moveOnMouseMove: false,
+        moveOnMouseWheel: false,
+      },
+      {
+        type: "slider",
+        yAxisIndex: 0,
+        width: 14,
+        right: 8,
+        borderColor: colores.grid,
+        textStyle: { color: colores.eje, fontSize: 10 },
+        showDetail: false,
+      },
     ],
     series,
   };
@@ -995,7 +1293,7 @@ export default function AnalisisDatosPage() {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [vista, setVista] = useState<Vista>("intervalos");
-  const [verLimitesEnEje, setVerLimitesEnEje] = useState(true);
+  const [escala, setEscala] = useState<EscalaEje>("limites");
   const [verLecturas, setVerLecturas] = useState(false);
 
   const [serie, setSerie] = useState<Serie | null>(null);
@@ -1198,8 +1496,8 @@ export default function AnalisisDatosPage() {
   const opcion = !serie
     ? null
     : vista === "horas"
-      ? construirOpcionHoras(serie, theme, unidad, verLimitesEnEje, verLecturas)
-      : construirOpcionIntervalos(serie, theme, unidad, verLimitesEnEje);
+      ? construirOpcionHoras(serie, theme, unidad, escala, verLecturas)
+      : construirOpcionIntervalos(serie, theme, unidad, escala);
 
   // ── Filas de la tabla, con separadores en los huecos ──────────────────────
   const filasTabla = useMemo(() => {
@@ -1315,14 +1613,14 @@ export default function AnalisisDatosPage() {
             desde={desde}
             hasta={hasta}
             serieActual={serieActual}
-            verLimitesEnEje={verLimitesEnEje}
+            escala={escala}
             verLecturas={verLecturas}
             mostrarVerLecturas={vista === "horas"}
             onEquipo={setEquipo}
             onGas={setGas}
             onDesde={setDesde}
             onHasta={setHasta}
-            onVerLimitesEnEje={setVerLimitesEnEje}
+            onEscala={setEscala}
             onVerLecturas={setVerLecturas}
           />
 
@@ -1436,6 +1734,7 @@ export default function AnalisisDatosPage() {
                           vista={vista}
                           theme={theme}
                           umbral={serie.umbral}
+                          aplicaExposicion={expo.aplicaExposicion}
                         />
                       </Colapsable>
                     </div>

@@ -2,7 +2,17 @@
 
 import type { SerieDisponible } from "@/modules/monitoreo/analisis-datos.api";
 import { ORIGEN, fmtEntero, fmtHora, gasLabel } from "./formato";
-import { inputCls, labelCls } from "./ui";
+import { inputCls, labelCls, type EscalaEje } from "./ui";
+
+const ESCALAS: Array<[EscalaEje, string, string]> = [
+  ["limites", "Límites", "El eje abarca el dato y los límites del gas"],
+  ["datos", "Datos", "El eje se ajusta solo al dato medido"],
+  [
+    "variacion",
+    "Variación",
+    "Amplía el grueso del dato para ver subidas y caídas pequeñas; lo que queda fuera se anuncia en el borde",
+  ],
+];
 
 /** Equipo · gas · desde · hasta en una fila; origen y resumen como texto secundario. */
 export function BarraFiltros({
@@ -13,14 +23,14 @@ export function BarraFiltros({
   desde,
   hasta,
   serieActual,
-  verLimitesEnEje,
+  escala,
   verLecturas,
   mostrarVerLecturas,
   onEquipo,
   onGas,
   onDesde,
   onHasta,
-  onVerLimitesEnEje,
+  onEscala,
   onVerLecturas,
 }: {
   equipos: SerieDisponible[];
@@ -30,14 +40,14 @@ export function BarraFiltros({
   desde: string;
   hasta: string;
   serieActual: SerieDisponible | null;
-  verLimitesEnEje: boolean;
+  escala: EscalaEje;
   verLecturas: boolean;
   mostrarVerLecturas: boolean;
   onEquipo: (v: string) => void;
   onGas: (v: string) => void;
   onDesde: (v: string) => void;
   onHasta: (v: string) => void;
-  onVerLimitesEnEje: (v: boolean) => void;
+  onEscala: (v: EscalaEje) => void;
   onVerLecturas: (v: boolean) => void;
 }) {
   const origen = ORIGEN[serieActual?.origen ?? "blackline"];
@@ -105,14 +115,31 @@ export function BarraFiltros({
           </span>
         )}
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <label className="inline-flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={verLimitesEnEje}
-              onChange={(e) => onVerLimitesEnEje(e.target.checked)}
-            />
-            Eje hasta los límites
-          </label>
+          <span className="inline-flex items-center gap-1.5">
+            Eje
+            <span
+              role="radiogroup"
+              className="inline-flex rounded-md bg-[var(--lg-overlay-soft)] p-0.5"
+            >
+              {ESCALAS.map(([v, etiqueta, ayuda]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={escala === v}
+                  title={ayuda}
+                  onClick={() => onEscala(v)}
+                  className={`rounded px-2 py-0.5 transition-colors ${
+                    escala === v
+                      ? "bg-[var(--lg-surface-container-highest)] font-semibold text-[var(--lg-on-surface)] shadow-sm"
+                      : "hover:text-[var(--lg-on-surface)]"
+                  }`}
+                >
+                  {etiqueta}
+                </button>
+              ))}
+            </span>
+          </span>
           {mostrarVerLecturas && (
             <label className="inline-flex cursor-pointer items-center gap-1.5">
               <input

@@ -55,6 +55,9 @@ export function Tarjeta({
   );
 }
 
+/** Escala del eje Y del gráfico: con límites, solo dato, o variación ampliada. */
+export type EscalaEje = "limites" | "datos" | "variacion";
+
 export type TonoKpi = "normal" | "alerta" | "peligro" | "apagado";
 
 /** KPI plano: valor grande, etiqueta pequeña. Solo se colorea si hay motivo. */
@@ -93,7 +96,10 @@ export function Kpi({
         )}
       </p>
       {detalle && (
-        <p className="mt-0.5 truncate text-[12px] text-[var(--lg-on-surface-variant)]">
+        <p
+          className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[var(--lg-on-surface-variant)]"
+          title={typeof detalle === "string" ? detalle : undefined}
+        >
           {detalle}
         </p>
       )}

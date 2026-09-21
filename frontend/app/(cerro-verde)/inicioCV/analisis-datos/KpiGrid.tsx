@@ -43,6 +43,9 @@ export function KpiGrid({
 }) {
   const u = serie.umbral;
   const [editando, setEditando] = useState(false);
+  // O₂ y LEL se evalúan por instantáneo: una media de 15 min u 8 h taparía el
+  // minuto en que la atmósfera dejó de ser segura.
+  const sinDosis = `No aplica: ${gasLabel(serie.gas)} se mide por instantáneo`;
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--lg-overlay-border)] py-4 md:grid-cols-4 xl:grid-cols-7">
@@ -81,7 +84,9 @@ export function KpiGrid({
           detalle={
             expo.aplicaExposicion && expo.stel
               ? `${fmtHora(expo.stel.inicio)} · ${fmtValor(expo.stel.coberturaMin, 0)}/15 min${expo.stel.confiable ? "" : " · cobertura insuficiente"}`
-              : "No aplica a este gas"
+              : expo.aplicaExposicion
+                ? "Sin datos suficientes"
+                : sinDosis
           }
           tono={
             !expo.aplicaExposicion
@@ -102,7 +107,9 @@ export function KpiGrid({
           detalle={
             expo.aplicaExposicion && expo.twa
               ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de 8 h${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
-              : "No aplica a este gas"
+              : expo.aplicaExposicion
+                ? "Sin datos suficientes"
+                : sinDosis
           }
           tono={
             !expo.aplicaExposicion
@@ -123,7 +130,7 @@ export function KpiGrid({
         <Kpi
           etiqueta="Horas marcadas"
           valor={`${horasFuera} / ${horasInflexion}`}
-          detalle={`${horasFuera} fuera de límite · ${horasInflexion} con inflexión`}
+          detalle={`${horasFuera} fuera de límite · ${horasInflexion} inflexión`}
           tono={horasFuera > 0 ? "peligro" : "normal"}
         />
         <div className="min-w-0 py-1">
