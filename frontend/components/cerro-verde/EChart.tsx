@@ -58,23 +58,37 @@ export type EChartOption = ComposeOption<
   | MarkAreaComponentOption
 >;
 
+/** Rango visible del primer dataZoom, en porcentaje del eje. */
+export interface RangoZoom {
+  start: number;
+  end: number;
+}
+
 /**
  * Envoltorio mínimo de ECharts (solo los módulos que usa "Análisis de
  * datos"): crea la instancia una vez, la redimensiona con el contenedor y
- * reemplaza la opción completa en cada cambio (`notMerge`) para que las
- * series que desaparecen no queden dibujadas.
+ * aplica cada opción con `replaceMerge: ["series"]`, de modo que las series
+ * que desaparecen no queden dibujadas pero el dataZoom conserve su estado
+ * (y su arrastre) cuando la opción se reconstruye durante el zoom.
  */
 export function EChart({
   option,
   alto = 420,
   className,
+  onZoom,
 }: {
   option: EChartOption;
   alto?: number;
   className?: string;
+  /** Rango visible tras un zoom del usuario (con un pequeño retardo). */
+  onZoom?: (rango: RangoZoom) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
+  const onZoomRef = useRef(onZoom);
+  useEffect(() => {
+    onZoomRef.current = onZoom;
+  }, [onZoom]);
 
   useEffect(() => {
     const el = ref.current;
@@ -83,7 +97,25 @@ export function EChart({
     chart.current = inst;
     const ro = new ResizeObserver(() => inst.resize());
     ro.observe(el);
+    let temporizador: ReturnType<typeof setTimeout> | null = null;
+    inst.on("datazoom", () => {
+      if (temporizador) clearTimeout(temporizador);
+      temporizador = setTimeout(() => {
+        temporizador = null;
+        if (inst.isDisposed()) return;
+        // Tras la acción el modelo ya tiene start/end en porcentaje, sea
+        // cual sea el dataZoom (inside o slider) que la originó.
+        const dz = (
+          inst.getOption() as {
+            dataZoom?: Array<{ start?: number; end?: number }>;
+          }
+        ).dataZoom?.[0];
+        if (dz && dz.start !== undefined && dz.end !== undefined)
+          onZoomRef.current?.({ start: dz.start, end: dz.end });
+      }, 120);
+    });
     return () => {
+      if (temporizador) clearTimeout(temporizador);
       ro.disconnect();
       inst.dispose();
       chart.current = null;
@@ -91,7 +123,7 @@ export function EChart({
   }, []);
 
   useEffect(() => {
-    chart.current?.setOption(option, { notMerge: true });
+    chart.current?.setOption(option, { replaceMerge: ["series"] });
   }, [option]);
 
   return (

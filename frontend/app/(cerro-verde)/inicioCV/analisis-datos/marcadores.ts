@@ -44,14 +44,16 @@ export interface ContextoMarcador {
   ink: string;
   yMin: number;
   yMax: number;
-  /** Número de posiciones del eje X (para decidir la alineación en los bordes). */
+  /** Número de posiciones visibles del eje X (para decidir la alineación en los bordes). */
   largo: number;
+  /** Primer índice visible (0 si no hay zoom). */
+  inicio?: number;
   umbral: Umbral;
   unidad: string;
 }
 
 type Lado = "top" | "bottom";
-type Alineado = "left" | "center" | "right";
+export type Alineado = "left" | "center" | "right";
 
 /** Fracción del eje Y que ocupa una pill de dos líneas con su puntero. */
 const ALTO_PILL = 0.16;
@@ -91,7 +93,7 @@ function ubicar(
     orden.find((l) => cabe(l) && !tapaLimite(l)) ??
     orden.find(cabe) ??
     preferido;
-  const fx = ctx.largo > 1 ? i / (ctx.largo - 1) : 0.5;
+  const fx = ctx.largo > 1 ? (i - (ctx.inicio ?? 0)) / (ctx.largo - 1) : 0.5;
   const align: Alineado = fx > 0.85 ? "right" : fx < 0.15 ? "left" : "center";
   return { lado, align };
 }
@@ -137,6 +139,8 @@ export interface OpcionesPico {
   /** "Máx" / "Mín"; null para la variante compacta (solo el valor). */
   titulo: "Máx" | "Mín" | null;
   hora: string;
+  /** Alineación forzada (anticolisión con otro callout cercano). */
+  align?: Alineado;
 }
 
 /** Callout informativo (Pico / Mínimo): punto 8 px con halo + pill translúcida. */
@@ -144,16 +148,13 @@ export function calloutPico(
   ctx: ContextoMarcador,
   coord: [number, number],
   valor: number,
-  { titulo, hora }: OpcionesPico,
+  { titulo, hora, align: alignForzado }: OpcionesPico,
 ): MarkPointItem[] {
   const esMin = titulo === "Mín";
   const color = esMin ? COLOR_MINIMO : COLOR_PICO;
-  const { lado, align } = ubicar(
-    ctx,
-    coord[0],
-    coord[1],
-    esMin ? "bottom" : "top",
-  );
+  const ubicado = ubicar(ctx, coord[0], coord[1], esMin ? "bottom" : "top");
+  const lado = ubicado.lado;
+  const align = alignForzado ?? ubicado.align;
   const tam = 8;
   const icono = esMin ? "▼" : "▲";
   const valorTxt = `${fmtValor(valor)} ${ctx.unidad}`;
@@ -332,7 +333,9 @@ export function serieAlertas(
       borderWidth: 2,
     },
     rippleEffect: { period: 1.5, scale: 3, brushType: "stroke", number: 2 },
-    showEffectOn: "render",
+    // Con muchas horas fuera de límite el pulso permanente es ruido: los
+    // puntos siguen en rojo y el anillo solo aparece al pasar el cursor.
+    showEffectOn: puntos.length > 12 ? "emphasis" : "render",
     z: 6,
     tooltip: { trigger: "item" },
     markPoint: {
