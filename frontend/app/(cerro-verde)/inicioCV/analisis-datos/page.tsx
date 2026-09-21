@@ -9,6 +9,7 @@ import {
   importarExcel,
   obtenerResumen,
   obtenerSerie,
+  type AlertaImportacion,
   type HoraAgregada,
   type Resumen,
   type Serie,
@@ -41,6 +42,7 @@ import { BarraFiltros } from "./BarraFiltros";
 import { BannerPeligro } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
+import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 
 /**
  * "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las lecturas
@@ -1037,6 +1039,11 @@ export default function AnalisisDatosPage() {
     texto: string;
   } | null>(null);
   const inputArchivo = useRef<HTMLInputElement>(null);
+  // Ventana emergente tras importar: series del archivo fuera de límite.
+  const [alertaImport, setAlertaImport] = useState<{
+    nombreArchivo: string;
+    alertas: AlertaImportacion[];
+  } | null>(null);
 
   // `cargandoResumen` arranca en true, así que la carga inicial no necesita
   // ningún setState síncrono dentro del efecto.
@@ -1142,6 +1149,9 @@ export default function AnalisisDatosPage() {
       });
       await cargarResumen();
       await cargarSerie();
+      if (r.alertas.length > 0) {
+        setAlertaImport({ nombreArchivo: archivo.name, alertas: r.alertas });
+      }
     } catch (e) {
       setMensajeImport({
         tono: "red",
@@ -1221,6 +1231,20 @@ export default function AnalisisDatosPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {alertaImport && (
+        <ModalAlertaImportacion
+          nombreArchivo={alertaImport.nombreArchivo}
+          alertas={alertaImport.alertas}
+          onCerrar={() => setAlertaImport(null)}
+          onVerSerie={(a) => {
+            setEquipo(a.equipo);
+            setGas(a.gas);
+            setDesde("");
+            setHasta("");
+            setAlertaImport(null);
+          }}
+        />
+      )}
       <CvPanelHero
         icon={<IconChartHistogram size={28} />}
         titulo="Análisis de datos"

@@ -144,9 +144,28 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
 
-export function importarExcel(
-  archivo: File,
-): Promise<{ importacion: Importacion; series: SerieDisponible[] }> {
+/** Serie del archivo recién importado con lecturas fuera de los límites del gas. */
+export interface AlertaImportacion {
+  equipo: string;
+  gas: string;
+  unidad: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  bajoLimite: number;
+  sobreLimite: number;
+  minimo: { valor: number; hora: string };
+  maximo: { valor: number; hora: string };
+  desde: string;
+  hasta: string;
+}
+
+export interface ResultadoImportacion {
+  importacion: Importacion;
+  series: SerieDisponible[];
+  alertas: AlertaImportacion[];
+}
+
+export function importarExcel(archivo: File): Promise<ResultadoImportacion> {
   const fd = new FormData();
   fd.append("archivo", archivo);
   return apiFetch(`${BASE}/importar`, {

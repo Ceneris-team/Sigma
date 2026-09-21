@@ -167,9 +167,32 @@ export interface GuardarUmbralInput {
   umbralCambio: number;
 }
 
+/**
+ * Serie del archivo recién importado cuyas lecturas salieron de los límites
+ * vigentes del gas. Se calcula sobre las filas del archivo (incluidas las que
+ * ya estaban) para que la alerta salga aunque se reimporte.
+ */
+export interface AlertaImportacion {
+  equipo: string;
+  gas: string;
+  unidad: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  /** Lecturas por debajo del límite inferior. */
+  bajoLimite: number;
+  /** Lecturas por encima del límite superior. */
+  sobreLimite: number;
+  minimo: { valor: number; hora: string };
+  maximo: { valor: number; hora: string };
+  /** Primera y última lectura fuera de límite. */
+  desde: string;
+  hasta: string;
+}
+
 export interface ResultadoImportacion {
   importacion: Importacion;
   series: SerieDisponible[];
+  alertas: AlertaImportacion[];
 }
 
 // ── Constantes ────────────────────────────────────────────────────────────────
@@ -530,7 +553,45 @@ export class AnalisisDatosService {
       return final;
     });
 
-    return { importacion: mapImportacion(importacion), series: await this.seriesDisponibles(programaId) };
+    const [series, alertas] = await Promise.all([this.seriesDisponibles(programaId), this.alertasDeImportacion(programaId, filas)]);
+    return { importacion: mapImportacion(importacion), series, alertas };
+  }
+
+  /** Series del archivo con lecturas fuera de los límites vigentes del gas. */
+  private async alertasDeImportacion(programaId: string, filas: FilaLectura[]): Promise<AlertaImportacion[]> {
+    const umbrales = new Map(
+      (await this.db.select().from(gasUmbrales).where(eq(gasUmbrales.programaId, programaId))).map((u) => [u.gas, mapUmbral(u)]),
+    );
+    const porSerie = new Map<string, AlertaImportacion>();
+    for (const f of filas) {
+      const u = umbrales.get(f.gas);
+      if (!u || (u.limiteInferior === null && u.limiteSuperior === null)) continue;
+      const bajo = u.limiteInferior !== null && f.valor < u.limiteInferior;
+      const sobre = u.limiteSuperior !== null && f.valor > u.limiteSuperior;
+      if (!bajo && !sobre) continue;
+      const clave = `${f.equipo}|${f.gas}`;
+      const a = porSerie.get(clave) ?? {
+        equipo: f.equipo,
+        gas: f.gas,
+        unidad: f.unidad,
+        limiteInferior: u.limiteInferior,
+        limiteSuperior: u.limiteSuperior,
+        bajoLimite: 0,
+        sobreLimite: 0,
+        minimo: { valor: f.valor, hora: f.fechaLocal },
+        maximo: { valor: f.valor, hora: f.fechaLocal },
+        desde: f.fechaLocal,
+        hasta: f.fechaLocal,
+      };
+      if (bajo) a.bajoLimite++;
+      if (sobre) a.sobreLimite++;
+      if (f.valor < a.minimo.valor) a.minimo = { valor: f.valor, hora: f.fechaLocal };
+      if (f.valor > a.maximo.valor) a.maximo = { valor: f.valor, hora: f.fechaLocal };
+      if (f.fechaLocal < a.desde) a.desde = f.fechaLocal;
+      if (f.fechaLocal > a.hasta) a.hasta = f.fechaLocal;
+      porSerie.set(clave, a);
+    }
+    return [...porSerie.values()].sort((x, y) => x.equipo.localeCompare(y.equipo) || x.gas.localeCompare(y.gas));
   }
 
   private async parsearExcel(buffer: Buffer): Promise<{ filas: FilaLectura[]; total: number; omitidas: number }> {
