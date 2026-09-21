@@ -1,0 +1,304 @@
+"use client";
+
+import { useState } from "react";
+import { IconPencil } from "@tabler/icons-react";
+import { getErrorMessage } from "@/lib/api";
+import {
+  guardarUmbral,
+  type Exposicion,
+  type GuardarUmbralInput,
+  type Serie,
+  type Umbral,
+} from "@/modules/monitoreo/analisis-datos.api";
+import { CvError } from "@/components/cerro-verde/CvPanelUi";
+import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
+import {
+  Kpi,
+  btnEnlace,
+  btnPrimario,
+  btnSecundario,
+  inputCls,
+  labelCls,
+} from "./ui";
+
+/** Métricas de la serie + límites del gas en una sola rejilla plana. */
+export function KpiGrid({
+  serie,
+  expo,
+  unidad,
+  cobertura,
+  horasConDatos,
+  horasFuera,
+  horasInflexion,
+  onUmbralGuardado,
+}: {
+  serie: Serie;
+  expo: Exposicion;
+  unidad: string;
+  cobertura: number | null;
+  horasConDatos: number;
+  horasFuera: number;
+  horasInflexion: number;
+  onUmbralGuardado: (u: Umbral) => void;
+}) {
+  const u = serie.umbral;
+  const [editando, setEditando] = useState(false);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--lg-overlay-border)] py-4 md:grid-cols-4 xl:grid-cols-7">
+        <Kpi
+          etiqueta="Pico"
+          valor={fmtValor(expo.pico?.valor ?? null)}
+          unidad={unidad}
+          detalle={expo.pico ? fmtHora(expo.pico.hora) : undefined}
+          tono={
+            expo.pico &&
+            u.limiteSuperior !== null &&
+            expo.pico.valor > u.limiteSuperior
+              ? "peligro"
+              : "normal"
+          }
+        />
+        <Kpi
+          etiqueta="Mínimo"
+          valor={fmtValor(expo.minimo?.valor ?? null)}
+          unidad={unidad}
+          detalle={expo.minimo ? fmtHora(expo.minimo.hora) : undefined}
+          tono={
+            expo.minimo &&
+            u.limiteInferior !== null &&
+            expo.minimo.valor < u.limiteInferior
+              ? "peligro"
+              : "normal"
+          }
+        />
+        <Kpi
+          etiqueta="STEL · 15 min"
+          valor={
+            expo.aplicaExposicion ? fmtValor(expo.stel?.valor ?? null) : "n/a"
+          }
+          unidad={unidad}
+          detalle={
+            expo.aplicaExposicion && expo.stel
+              ? `${fmtHora(expo.stel.inicio)} · ${fmtValor(expo.stel.coberturaMin, 0)}/15 min${expo.stel.confiable ? "" : " · cobertura insuficiente"}`
+              : "No aplica a este gas"
+          }
+          tono={
+            !expo.aplicaExposicion
+              ? "apagado"
+              : expo.stel && u.stel !== null && expo.stel.valor > u.stel
+                ? "peligro"
+                : expo.stel && !expo.stel.confiable
+                  ? "alerta"
+                  : "normal"
+          }
+        />
+        <Kpi
+          etiqueta="TWA · 8 h"
+          valor={
+            expo.aplicaExposicion ? fmtValor(expo.twa?.valor ?? null) : "n/a"
+          }
+          unidad={unidad}
+          detalle={
+            expo.aplicaExposicion && expo.twa
+              ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de 8 h${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
+              : "No aplica a este gas"
+          }
+          tono={
+            !expo.aplicaExposicion
+              ? "apagado"
+              : expo.twa && u.twa !== null && expo.twa.valor > u.twa
+                ? "peligro"
+                : expo.twa && !expo.twa.confiable
+                  ? "alerta"
+                  : "normal"
+          }
+        />
+        <Kpi
+          etiqueta="Cobertura"
+          valor={cobertura === null ? "—" : `${cobertura}%`}
+          detalle={`${expo.coberturaMin / serie.cadenciaMin} intervalos · ${horasConDatos} h con datos`}
+          tono={cobertura !== null && cobertura < 50 ? "alerta" : "normal"}
+        />
+        <Kpi
+          etiqueta="Horas marcadas"
+          valor={`${horasFuera} / ${horasInflexion}`}
+          detalle={`${horasFuera} fuera de límite · ${horasInflexion} con inflexión`}
+          tono={horasFuera > 0 ? "peligro" : "normal"}
+        />
+        <div className="min-w-0 py-1">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
+            Límites · {u.unidad}
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--lg-on-surface)]">
+            {u.limiteInferior !== null || u.limiteSuperior !== null ? (
+              <>
+                {fmtValor(u.limiteInferior)}
+                <span className="mx-1 text-sm font-normal text-[var(--lg-on-surface-variant)]">
+                  –
+                </span>
+                {fmtValor(u.limiteSuperior)}
+              </>
+            ) : (
+              <span className="text-[var(--lg-on-surface-variant)]">
+                sin límites
+              </span>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => setEditando((e) => !e)}
+            aria-expanded={editando}
+            className={`${btnEnlace} -ml-1.5 mt-0.5`}
+          >
+            <IconPencil size={13} />
+            {editando ? "Cerrar" : "Editar límites"}
+          </button>
+        </div>
+      </div>
+      {editando && (
+        <EditorUmbral
+          umbral={u}
+          onGuardado={(nuevo) => {
+            onUmbralGuardado(nuevo);
+            setEditando(false);
+          }}
+          onCancelar={() => setEditando(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Editor de umbrales ───────────────────────────────────────────────────────
+
+function EditorUmbral({
+  umbral,
+  onGuardado,
+  onCancelar,
+}: {
+  umbral: Umbral;
+  onGuardado: (u: Umbral) => void;
+  onCancelar: () => void;
+}) {
+  const [valores, setValores] = useState<
+    Record<keyof GuardarUmbralInput, string>
+  >({
+    limiteInferior: "",
+    limiteSuperior: "",
+    stel: "",
+    twa: "",
+    umbralCambio: "1",
+  });
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Al cambiar de gas se resiembra el formulario durante el render (patrón
+  // "adjusting state during rendering") para evitar setState en un efecto.
+  const [umbralBase, setUmbralBase] = useState<Umbral | null>(null);
+  if (umbralBase !== umbral) {
+    setUmbralBase(umbral);
+    setValores({
+      limiteInferior: umbral.limiteInferior?.toString() ?? "",
+      limiteSuperior: umbral.limiteSuperior?.toString() ?? "",
+      stel: umbral.stel?.toString() ?? "",
+      twa: umbral.twa?.toString() ?? "",
+      umbralCambio: umbral.umbralCambio.toString(),
+    });
+    setError(null);
+  }
+
+  const campo = (
+    clave: keyof GuardarUmbralInput,
+    etiqueta: string,
+    ayuda: string,
+  ) => (
+    <label className={labelCls}>
+      {etiqueta}
+      <input
+        type="number"
+        step="any"
+        inputMode="decimal"
+        className={inputCls}
+        value={valores[clave]}
+        placeholder="sin límite"
+        onChange={(e) => setValores((p) => ({ ...p, [clave]: e.target.value }))}
+      />
+      <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
+        {ayuda}
+      </span>
+    </label>
+  );
+
+  const guardar = async () => {
+    const num = (s: string): number | null =>
+      s.trim() === "" ? null : Number(s);
+    const input: GuardarUmbralInput = {
+      limiteInferior: num(valores.limiteInferior),
+      limiteSuperior: num(valores.limiteSuperior),
+      stel: num(valores.stel),
+      twa: num(valores.twa),
+      umbralCambio: num(valores.umbralCambio) ?? 0,
+    };
+    if (Object.values(input).some((v) => v !== null && !Number.isFinite(v))) {
+      setError("Revisa los valores: deben ser números.");
+      return;
+    }
+    setGuardando(true);
+    setError(null);
+    try {
+      onGuardado(await guardarUmbral(umbral.gas, input));
+    } catch (e) {
+      setError(getErrorMessage(e, "No se pudo guardar el umbral."));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4 rounded-xl bg-[var(--lg-overlay-soft)] p-4">
+      <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+        Límites de {gasLabel(umbral.gas)} ({umbral.unidad}). Se guardan en la
+        base de datos y aplican a todo el espacio.
+      </p>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        {campo(
+          "limiteInferior",
+          "Límite inferior",
+          `Marca en rojo por debajo (${umbral.unidad}).`,
+        )}
+        {campo(
+          "limiteSuperior",
+          "Límite superior",
+          `Marca en rojo por encima (${umbral.unidad}).`,
+        )}
+        {campo("stel", "STEL", "Media de 15 min de referencia.")}
+        {campo("twa", "TWA", "Media de 8 h de referencia.")}
+        {campo(
+          "umbralCambio",
+          "Umbral de cambio",
+          "Δ del promedio entre horas que marca una inflexión.",
+        )}
+      </div>
+      {error && <CvError>{error}</CvError>}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={guardar}
+          disabled={guardando}
+          className={btnPrimario}
+        >
+          {guardando ? "Guardando…" : "Guardar límites"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancelar}
+          disabled={guardando}
+          className={btnSecundario}
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}

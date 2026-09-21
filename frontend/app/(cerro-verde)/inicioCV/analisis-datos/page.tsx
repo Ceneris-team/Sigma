@@ -1,36 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  IconAlertTriangle,
-  IconArrowDownRight,
-  IconArrowUpRight,
-  IconChartHistogram,
-  IconClock,
-  IconFileSpreadsheet,
-  IconFlask,
-  IconMessage2,
-  IconRefresh,
-  IconTrash,
-  IconUpload,
-} from "@tabler/icons-react";
+import { IconChartHistogram, IconRefresh } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   eliminarImportacion,
   guardarJustificacion,
-  guardarUmbral,
   importarExcel,
   obtenerResumen,
   obtenerSerie,
-  type GuardarUmbralInput,
   type HoraAgregada,
   type Resumen,
   type Serie,
   type SerieDisponible,
   type Umbral,
-  type OrigenLecturas,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { useEsEntornoDemo } from "@/modules/espacios/useEntornoDemo";
 import { useTheme } from "@/modules/theme/ThemeContext";
 import {
   CvEsqueleto,
@@ -40,13 +24,31 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { EChart, type EChartOption } from "@/components/cerro-verde/EChart";
 import type { LineSeriesOption } from "echarts/charts";
+import {
+  aFecha,
+  escaparHtml,
+  fmtCambio,
+  fmtEntero,
+  fmtHora,
+  fmtMinutos,
+  fmtValor,
+  gasLabel,
+} from "./formato";
+import { Aviso, Colapsable, Tarjeta, btnSecundario } from "./ui";
+import { EstadoVacio } from "./EstadoVacio";
+import { ListaImportaciones } from "./ListaImportaciones";
+import { BarraFiltros } from "./BarraFiltros";
+import { BannerPeligro } from "./BannerPeligro";
+import { KpiGrid } from "./KpiGrid";
+import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 
 /**
  * "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las lecturas
- * de detectores de gases importadas del export de Blackline. El detector
- * reporta cada 5 min (12 puntos por hora): el backend lleva las lecturas a esa
- * malla y agrega hora a hora en SQL; aquí solo se elige la serie, se dibuja y
- * se editan los límites.
+ * de detectores de gases importadas del export de Blackline o Crowcon. El
+ * backend lleva las lecturas a una malla de 5 min (12 puntos por hora) y
+ * agrega hora a hora en SQL; aquí solo se elige la serie, se dibuja y se
+ * editan los límites. La presentación vive en los archivos vecinos
+ * (EstadoVacio, BarraFiltros, KpiGrid, BannerPeligro, TablaHoras, ui).
  */
 
 /** Colores validados en ambos fondos (#ffffff y #192121); no cambiar a ojo. */
@@ -79,26 +81,6 @@ const COLORES = {
   },
 };
 
-const GAS_LABEL: Record<string, string> = {
-  O2: "O₂",
-  H2S: "H₂S",
-  SO2: "SO₂",
-  CO: "CO",
-  LEL: "LEL",
-  CO2: "CO₂",
-  NO2: "NO₂",
-  PID: "COV (PID)",
-};
-
-const inputCls =
-  "mt-1 w-full rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container-high)] px-3 py-2 text-sm text-[var(--lg-on-surface)] focus:outline-none focus:ring-2 focus:ring-[rgba(255,225,108,0.45)]";
-const labelCls =
-  "block text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]";
-const btnSecundario =
-  "inline-flex items-center gap-2 rounded-xl border border-[var(--lg-overlay-border)] px-3 py-2 text-sm text-[var(--lg-on-surface-variant)] transition-colors hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)] disabled:opacity-50";
-const btnPrimario =
-  "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-black transition-opacity disabled:opacity-50";
-
 /** Pin de pico/mínimo: rojo y rotulado PELIGRO si el valor está fuera de límite. */
 function estiloPin(
   v: number,
@@ -117,232 +99,6 @@ ${fmtValor(v)}`,
         symbolSize: 50,
       }
     : { value: fmtValor(v), itemStyle: { color: colorNormal } };
-}
-
-function escaparHtml(t: string): string {
-  return t.replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c,
-  );
-}
-
-function gasLabel(gas: string): string {
-  return GAS_LABEL[gas] ?? gas;
-}
-
-const ORIGEN: Record<
-  OrigenLecturas,
-  { nombre: string; detalle: string; cadenciaMin: number }
-> = {
-  blackline: {
-    nombre: "Blackline",
-    detalle:
-      "Excel reconocido por sus columnas Sensor Type / Date/Time / Device ID / Sensor Reading. El detector reporta cada 5 min.",
-    cadenciaMin: 5,
-  },
-  crowcon: {
-    nombre: "Crowcon",
-    detalle:
-      'CSV reconocido por su columna Time y una columna por gas (p. ej. "O2 (%vol)"). El detector reporta cada minuto; se promedia en intervalos de 5 min.',
-    cadenciaMin: 1,
-  },
-};
-
-/** `YYYY-MM-DDTHH:mm:ss` (wall-clock) → Date en la zona del navegador, sin desplazar. */
-function aFecha(iso: string): Date {
-  return new Date(iso);
-}
-
-function fmtHora(iso: string): string {
-  const d = aFecha(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("es-PE", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
-
-function fmtDia(iso: string): string {
-  const d = aFecha(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("es-PE", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function fmtValor(v: number | null | undefined, decimales = 2): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
-  return v.toLocaleString("es-PE", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: decimales,
-  });
-}
-
-function fmtCambio(v: number | null): string {
-  if (v === null) return "—";
-  const s = fmtValor(Math.abs(v));
-  return v > 0 ? `+${s}` : v < 0 ? `−${s}` : s;
-}
-
-function fmtMinutos(min: number): string {
-  if (min < 60) return `${fmtValor(min, 0)} min`;
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
-  return m ? `${h} h ${m} min` : `${h} h`;
-}
-
-function fmtBytesFilas(n: number): string {
-  return n.toLocaleString("es-PE");
-}
-
-/** Máximos locales del máximo horario, para etiquetar los picos con su valor. */
-// ── Componentes de presentación ──────────────────────────────────────────────
-
-/** Insignia de origen: deja claro de qué detector viene la serie. */
-function InsigniaOrigen({
-  origen,
-  cadenciaMin,
-  puntosPorHora,
-}: {
-  origen: OrigenLecturas;
-  cadenciaMin: number;
-  puntosPorHora: number;
-}) {
-  const o = ORIGEN[origen];
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(255,225,108)]/60 bg-[rgb(255,225,108)]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--lg-on-surface)]"
-      title={o.detalle}
-    >
-      <span
-        className="h-2 w-2 rounded-full bg-[rgb(255,225,108)]"
-        aria-hidden
-      />
-      Datos {o.nombre} · malla de {cadenciaMin} min · {puntosPorHora} pts/h
-    </span>
-  );
-}
-
-function Tarjeta({
-  titulo,
-  insignia,
-  extra,
-  children,
-}: {
-  titulo: string;
-  insignia?: React.ReactNode;
-  extra?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        {insignia}
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
-          {titulo}
-        </h3>
-        {extra}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Kpi({
-  etiqueta,
-  valor,
-  unidad,
-  detalle,
-  tono = "normal",
-}: {
-  etiqueta: string;
-  valor: string;
-  unidad?: string;
-  detalle?: React.ReactNode;
-  tono?: "normal" | "alerta" | "peligro" | "apagado";
-}) {
-  const color =
-    tono === "peligro"
-      ? "text-red-600 dark:text-red-300"
-      : tono === "alerta"
-        ? "text-amber-700 dark:text-amber-300"
-        : tono === "apagado"
-          ? "text-[var(--lg-on-surface-variant)]"
-          : "text-[var(--lg-on-surface)]";
-  return (
-    <div className="rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
-        {etiqueta}
-      </p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${color}`}>
-        {valor}
-        {unidad && valor !== "—" && (
-          <span className="ml-1 text-sm font-normal text-[var(--lg-on-surface-variant)]">
-            {unidad}
-          </span>
-        )}
-      </p>
-      {detalle && (
-        <p className="mt-1 text-xs text-[var(--lg-on-surface-variant)]">
-          {detalle}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Aviso({
-  tono,
-  children,
-}: {
-  tono: "amber" | "red" | "info";
-  children: React.ReactNode;
-}) {
-  const cls =
-    tono === "red"
-      ? "border-red-400/40 bg-red-400/10 text-red-700 dark:text-red-200"
-      : tono === "amber"
-        ? "border-amber-400/40 bg-amber-400/10 text-amber-700 dark:text-amber-200"
-        : "border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] text-[var(--lg-on-surface-variant)]";
-  return (
-    <div
-      className={`flex items-start gap-2 rounded-xl border px-4 py-2.5 text-[13px] ${cls}`}
-    >
-      {tono === "info" ? (
-        <IconClock size={16} className="mt-0.5 shrink-0" />
-      ) : (
-        <IconAlertTriangle size={16} className="mt-0.5 shrink-0" />
-      )}
-      <div>{children}</div>
-    </div>
-  );
-}
-
-function Chip({
-  tono,
-  children,
-}: {
-  tono: "rojo" | "ambar" | "verde" | "gris";
-  children: React.ReactNode;
-}) {
-  const cls = {
-    rojo: "bg-red-500/15 text-red-700 dark:text-red-300",
-    ambar: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-    verde: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    gris: "bg-[var(--lg-overlay-medium)] text-[var(--lg-on-surface-variant)]",
-  }[tono];
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}
-    >
-      {children}
-    </span>
-  );
 }
 
 // ── Clave de lectura del gráfico ─────────────────────────────────────────────
@@ -513,7 +269,7 @@ function ClaveGrafico({
     });
   }
   return (
-    <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-[var(--lg-overlay-border)] pt-3 text-[11px] text-[var(--lg-on-surface-variant)]">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-[var(--lg-on-surface-variant)]">
       {items.map((i) => (
         <li key={i.texto} className="inline-flex items-center gap-2">
           <span className="inline-flex w-5 items-center justify-center">
@@ -523,135 +279,6 @@ function ClaveGrafico({
         </li>
       ))}
     </ul>
-  );
-}
-
-// ── Editor de umbrales ───────────────────────────────────────────────────────
-
-function EditorUmbral({
-  umbral,
-  onGuardado,
-}: {
-  umbral: Umbral;
-  onGuardado: (u: Umbral) => void;
-}) {
-  const [valores, setValores] = useState<
-    Record<keyof GuardarUmbralInput, string>
-  >({
-    limiteInferior: "",
-    limiteSuperior: "",
-    stel: "",
-    twa: "",
-    umbralCambio: "1",
-  });
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
-
-  // Al cambiar de gas se resiembra el formulario durante el render (patrón
-  // "adjusting state during rendering") para evitar setState en un efecto.
-  const [umbralBase, setUmbralBase] = useState<Umbral | null>(null);
-  if (umbralBase !== umbral) {
-    setUmbralBase(umbral);
-    setValores({
-      limiteInferior: umbral.limiteInferior?.toString() ?? "",
-      limiteSuperior: umbral.limiteSuperior?.toString() ?? "",
-      stel: umbral.stel?.toString() ?? "",
-      twa: umbral.twa?.toString() ?? "",
-      umbralCambio: umbral.umbralCambio.toString(),
-    });
-    setOk(false);
-    setError(null);
-  }
-
-  const campo = (
-    clave: keyof GuardarUmbralInput,
-    etiqueta: string,
-    ayuda: string,
-  ) => (
-    <label className={labelCls}>
-      {etiqueta}
-      <input
-        type="number"
-        step="any"
-        inputMode="decimal"
-        className={inputCls}
-        value={valores[clave]}
-        placeholder="sin límite"
-        onChange={(e) => setValores((p) => ({ ...p, [clave]: e.target.value }))}
-      />
-      <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
-        {ayuda}
-      </span>
-    </label>
-  );
-
-  const guardar = async () => {
-    const num = (s: string): number | null =>
-      s.trim() === "" ? null : Number(s);
-    const input: GuardarUmbralInput = {
-      limiteInferior: num(valores.limiteInferior),
-      limiteSuperior: num(valores.limiteSuperior),
-      stel: num(valores.stel),
-      twa: num(valores.twa),
-      umbralCambio: num(valores.umbralCambio) ?? 0,
-    };
-    if (Object.values(input).some((v) => v !== null && !Number.isFinite(v))) {
-      setError("Revisa los valores: deben ser números.");
-      return;
-    }
-    setGuardando(true);
-    setError(null);
-    try {
-      const u = await guardarUmbral(umbral.gas, input);
-      setOk(true);
-      onGuardado(u);
-    } catch (e) {
-      setError(getErrorMessage(e, "No se pudo guardar el umbral."));
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {campo(
-          "limiteInferior",
-          "Límite inferior",
-          `Marca en rojo por debajo (${umbral.unidad}).`,
-        )}
-        {campo(
-          "limiteSuperior",
-          "Límite superior",
-          `Marca en rojo por encima (${umbral.unidad}).`,
-        )}
-        {campo("stel", "STEL", "Media de 15 min de referencia.")}
-        {campo("twa", "TWA", "Media de 8 h de referencia.")}
-        {campo(
-          "umbralCambio",
-          "Umbral de cambio",
-          "Δ del promedio entre horas que marca una inflexión.",
-        )}
-      </div>
-      {error && <CvError>{error}</CvError>}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={guardar}
-          disabled={guardando}
-          className={btnPrimario}
-          style={{ background: "rgb(255, 225, 108)" }}
-        >
-          {guardando ? "Guardando…" : "Guardar límites"}
-        </button>
-        {ok && (
-          <span className="text-xs text-emerald-600 dark:text-emerald-300">
-            Guardado. La serie se recalculó con los nuevos límites.
-          </span>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -679,21 +306,6 @@ function rangoEje(
   return {
     yMin: Math.floor((yMin - margen) * 10) / 10,
     yMax: Math.ceil((yMax + margen) * 10) / 10,
-  };
-}
-
-/** Texto fijo en la esquina superior derecha del lienzo con el origen de los datos. */
-function rotuloOrigen(
-  serie: Serie,
-  colores: (typeof COLORES)["light"],
-): Pick<EChartOption, "title"> {
-  return {
-    title: {
-      text: `Datos ${ORIGEN[serie.origen].nombre} · malla de ${serie.cadenciaMin} min (${serie.puntosPorHora} pts/h)`,
-      right: 24,
-      top: 4,
-      textStyle: { color: colores.eje, fontSize: 10, fontWeight: "bold" },
-    },
   };
 }
 
@@ -853,7 +465,7 @@ function construirOpcionIntervalos(
   );
   const picos = indicesPicos(
     valoresPicos,
-    6,
+    3,
     Math.max(2, Math.round(valores.length * 0.04)),
   )
     .filter((i) => valores[i] !== null)
@@ -882,7 +494,6 @@ function construirOpcionIntervalos(
 
   return {
     animation: false,
-    ...rotuloOrigen(serie, colores),
     grid: { left: 56, right: 24, top: 40, bottom: 64 },
     legend: {
       top: 4,
@@ -1138,7 +749,7 @@ function construirOpcionHoras(
   const maximosPicos = filas.map((h) => h?.maximo ?? Number.NEGATIVE_INFINITY);
   const picos = indicesPicos(
     maximosPicos,
-    6,
+    3,
     Math.max(2, Math.round(filas.length * 0.04)),
   )
     .map((i) => filas[i]!)
@@ -1269,7 +880,6 @@ function construirOpcionHoras(
 
   return {
     animation: false,
-    ...rotuloOrigen(serie, colores),
     color: [colores.maximo, colores.promedio, colores.minimo, colores.puntos],
     grid: { left: 56, right: 24, top: 44, bottom: 72 },
     legend: {
@@ -1373,7 +983,6 @@ function construirOpcionHoras(
 
 export default function AnalisisDatosPage() {
   const { theme } = useTheme();
-  const esDemo = useEsEntornoDemo();
 
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [cargandoResumen, setCargandoResumen] = useState(true);
@@ -1389,10 +998,7 @@ export default function AnalisisDatosPage() {
 
   const [serie, setSerie] = useState<Serie | null>(null);
   // Justificación en edición: hora + texto; null cuando no se edita ninguna.
-  const [edicionJust, setEdicionJust] = useState<{
-    hora: string;
-    texto: string;
-  } | null>(null);
+  const [edicionJust, setEdicionJust] = useState<EdicionJust>(null);
   const [guardandoJust, setGuardandoJust] = useState(false);
   const [errorJust, setErrorJust] = useState<string | null>(null);
 
@@ -1525,12 +1131,12 @@ export default function AnalisisDatosPage() {
       setMensajeImport({
         tono: "info",
         texto:
-          `${archivo.name}: ${fmtBytesFilas(i.filasImportadas)} lecturas nuevas de ${fmtBytesFilas(i.filasTotal)} filas` +
+          `${archivo.name}: ${fmtEntero(i.filasImportadas)} lecturas nuevas de ${fmtEntero(i.filasTotal)} filas` +
           (i.filasDuplicadas
-            ? ` · ${fmtBytesFilas(i.filasDuplicadas)} ya estaban`
+            ? ` · ${fmtEntero(i.filasDuplicadas)} ya estaban`
             : "") +
           (i.filasOmitidas
-            ? ` · ${fmtBytesFilas(i.filasOmitidas)} sin lectura válida`
+            ? ` · ${fmtEntero(i.filasOmitidas)} sin lectura válida`
             : "") +
           ".",
       });
@@ -1550,7 +1156,7 @@ export default function AnalisisDatosPage() {
   const borrarImportacion = async (id: string, nombre: string) => {
     if (
       !window.confirm(
-        `¿Eliminar la importación "${nombre}" y todas sus lecturas?`,
+        `¿Limpiar la importación "${nombre}"? Se quitarán todas sus lecturas.`,
       )
     )
       return;
@@ -1561,7 +1167,7 @@ export default function AnalisisDatosPage() {
     } catch (e) {
       setMensajeImport({
         tono: "red",
-        texto: getErrorMessage(e, "No se pudo eliminar la importación."),
+        texto: getErrorMessage(e, "No se pudo limpiar la importación."),
       });
     }
   };
@@ -1576,7 +1182,6 @@ export default function AnalisisDatosPage() {
   };
 
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
-  const umbralActual = resumen?.umbrales.find((u) => u.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 
   // Sin useMemo manual: el React Compiler memoiza la llamada por sus dependencias.
@@ -1589,10 +1194,7 @@ export default function AnalisisDatosPage() {
   // ── Filas de la tabla, con separadores en los huecos ──────────────────────
   const filasTabla = useMemo(() => {
     if (!serie) return [];
-    const out: Array<
-      | { tipo: "hora"; h: HoraAgregada }
-      | { tipo: "hueco"; horas: number; clave: string }
-    > = [];
+    const out: FilaTabla[] = [];
     for (const h of serie.horas) {
       if (h.lecturas === 0) continue;
       if (h.horasDesdeAnterior !== null && h.horasDesdeAnterior > 1) {
@@ -1613,11 +1215,8 @@ export default function AnalisisDatosPage() {
       ? Math.min(100, Math.round((expo.coberturaMin / expo.periodoMin) * 100))
       : null;
   const horasConDatos = serie ? serie.horas.filter((h) => h.lecturas > 0) : [];
-  const horasFuera = horasConDatos.filter((h) => h.fueraLimite).length;
+  const horasFuera = horasConDatos.filter((h) => h.fueraLimite);
   const horasInflexion = horasConDatos.filter((h) => h.inflexion).length;
-  const horasSinJustificar = horasConDatos.filter(
-    (h) => h.fueraLimite && !h.justificacion,
-  ).length;
   const sinDatos = !cargandoResumen && !!resumen && resumen.series.length === 0;
 
   return (
@@ -1625,7 +1224,7 @@ export default function AnalisisDatosPage() {
       <CvPanelHero
         icon={<IconChartHistogram size={28} />}
         titulo="Análisis de datos"
-        descripcion="Concentración de gases en el tiempo, a partir del export de los detectores Blackline (Excel) o Crowcon (CSV): qué pasó hora a hora y cuándo se movió algo."
+        descripcion="Lecturas de detectores Blackline y Crowcon, hora a hora."
         acciones={
           <button
             type="button"
@@ -1642,441 +1241,143 @@ export default function AnalisisDatosPage() {
         }
       />
 
-      {esDemo && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-[13px] text-amber-700 dark:text-amber-200">
-          <IconFlask size={16} />
-          Este módulo analiza únicamente las lecturas importadas dentro de este
-          entorno demo.
-        </div>
-      )}
-
       {errorResumen && <CvError>{errorResumen}</CvError>}
 
-      {/* Importación */}
-      <Tarjeta
-        titulo="Importar export de Blackline o Crowcon"
-        extra={
-          <div className="flex items-center gap-2">
-            <input
-              ref={inputArchivo}
-              type="file"
-              accept=".xlsx,.csv"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void importar(f);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => inputArchivo.current?.click()}
-              disabled={importando}
-              className={btnPrimario}
-              style={{ background: "rgb(255, 225, 108)" }}
-            >
-              <IconUpload size={16} />
-              {importando ? "Importando…" : "Subir Excel o CSV"}
-            </button>
-          </div>
-        }
-      >
-        <p className="mb-3 text-[13px] text-[var(--lg-on-surface-variant)]">
-          <span className="font-medium">Blackline (.xlsx):</span> se leen las
-          columnas Sensor Type, Date/Time, Device ID, User, Sensor Reading,
-          Units y las coordenadas.{" "}
-          <span className="font-medium">Crowcon (.csv):</span> columna Time y
-          una columna por gas, p. ej. &quot;O2 (%vol)&quot;; el equipo toma el
-          nombre del archivo. Volver a subir el mismo archivo no duplica
-          lecturas.
-        </p>
-        {mensajeImport && (
-          <div className="mb-3">
-            <Aviso tono={mensajeImport.tono}>{mensajeImport.texto}</Aviso>
-          </div>
-        )}
-        {cargandoResumen && !resumen && <CvEsqueleto filas={2} alto="h-10" />}
-        {resumen && resumen.importaciones.length === 0 && (
-          <CvVacio>Todavía no se ha importado ningún archivo.</CvVacio>
-        )}
-        {resumen && resumen.importaciones.length > 0 && (
-          <ul className="divide-y divide-[var(--lg-overlay-border)]">
-            {resumen.importaciones.map((i) => (
-              <li
-                key={i.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-[13px]"
-              >
-                <IconFileSpreadsheet
-                  size={16}
-                  className="text-[var(--lg-on-surface-variant)]"
-                />
-                <span className="font-medium text-[var(--lg-on-surface)]">
-                  {i.nombreArchivo}
-                </span>
-                <span className="rounded-full border border-[var(--lg-overlay-border)] px-2 py-0.5 text-[11px] text-[var(--lg-on-surface-variant)]">
-                  {ORIGEN[i.origen].nombre}
-                </span>
-                <span className="text-[var(--lg-on-surface-variant)]">
-                  {fmtBytesFilas(i.filasImportadas)} lecturas
-                  {i.desde && i.hasta
-                    ? ` · ${fmtDia(i.desde)} → ${fmtDia(i.hasta)}`
-                    : ""}
-                  {" · subido "}
-                  {new Date(i.createdAt).toLocaleString("es-PE", {
-                    day: "2-digit",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void borrarImportacion(i.id, i.nombreArchivo)}
-                  className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-[var(--lg-on-surface-variant)] hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-300"
-                >
-                  <IconTrash size={14} /> Eliminar
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Tarjeta>
+      <input
+        ref={inputArchivo}
+        type="file"
+        accept=".xlsx,.csv"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void importar(f);
+        }}
+      />
 
-      {sinDatos && (
+      {cargandoResumen && !resumen && <CvEsqueleto filas={2} alto="h-10" />}
+
+      {resumen && resumen.importaciones.length === 0 && (
+        <EstadoVacio
+          importando={importando}
+          mensaje={mensajeImport}
+          onElegir={() => inputArchivo.current?.click()}
+          onArchivo={(f) => void importar(f)}
+        />
+      )}
+
+      {resumen && resumen.importaciones.length > 0 && (
+        <ListaImportaciones
+          importaciones={resumen.importaciones}
+          importando={importando}
+          mensaje={mensajeImport}
+          onElegir={() => inputArchivo.current?.click()}
+          onLimpiar={(id, nombre) => void borrarImportacion(id, nombre)}
+        />
+      )}
+
+      {sinDatos && resumen.importaciones.length > 0 && (
         <CvVacio>
-          Sube un export de Blackline o Crowcon para ver el análisis.
+          Los archivos importados no contienen lecturas válidas.
         </CvVacio>
       )}
 
       {resumen && resumen.series.length > 0 && (
         <>
-          {/* Selección de la serie */}
-          <Tarjeta titulo="Serie a analizar">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-              <label className={`${labelCls} md:col-span-2`}>
-                Equipo
-                <select
-                  className={inputCls}
-                  value={equipo}
-                  onChange={(e) => setEquipo(e.target.value)}
-                >
-                  {equipos.map((s) => (
-                    <option key={s.equipo} value={s.equipo}>
-                      {s.equipo}
-                      {s.usuario && s.usuario !== s.equipo
-                        ? ` · ${s.usuario}`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={labelCls}>
-                Gas
-                <select
-                  className={inputCls}
-                  value={gas}
-                  onChange={(e) => setGas(e.target.value)}
-                >
-                  {gasesDelEquipo.map((s) => (
-                    <option key={s.gas} value={s.gas}>
-                      {gasLabel(s.gas)} ({s.lecturas})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={labelCls}>
-                Desde
-                <input
-                  type="date"
-                  className={inputCls}
-                  value={desde}
-                  min={serieActual?.desde.slice(0, 10)}
-                  max={serieActual?.hasta.slice(0, 10)}
-                  onChange={(e) => setDesde(e.target.value)}
-                />
-              </label>
-              <label className={labelCls}>
-                Hasta
-                <input
-                  type="date"
-                  className={inputCls}
-                  value={hasta}
-                  min={serieActual?.desde.slice(0, 10)}
-                  max={serieActual?.hasta.slice(0, 10)}
-                  onChange={(e) => setHasta(e.target.value)}
-                />
-              </label>
-              <div className={labelCls}>
-                Origen
-                <div
-                  className={`${inputCls} flex items-center gap-2 normal-case tracking-normal`}
-                  title={ORIGEN[serieActual?.origen ?? "blackline"].detalle}
-                >
-                  <span
-                    className="h-2 w-2 rounded-full bg-[rgb(255,225,108)]"
-                    aria-hidden
-                  />
-                  {ORIGEN[serieActual?.origen ?? "blackline"].nombre} · lectura
-                  cada {ORIGEN[serieActual?.origen ?? "blackline"].cadenciaMin}{" "}
-                  min · malla 5 min · 12 pts/h
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[var(--lg-on-surface-variant)]">
-              {serieActual && (
-                <span>
-                  {fmtBytesFilas(serieActual.lecturas)} lecturas entre{" "}
-                  {fmtHora(serieActual.desde)} y {fmtHora(serieActual.hasta)}.
-                </span>
-              )}
-              <label className="inline-flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={verLimitesEnEje}
-                  onChange={(e) => setVerLimitesEnEje(e.target.checked)}
-                />
-                Ampliar el eje hasta los límites
-              </label>
-              {vista === "horas" && (
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={verLecturas}
-                    onChange={(e) => setVerLecturas(e.target.checked)}
-                  />
-                  Superponer lecturas crudas
-                </label>
-              )}
-              {(desde || hasta) && (
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => {
-                    setDesde("");
-                    setHasta("");
-                  }}
-                >
-                  Quitar filtro de fechas
-                </button>
-              )}
-            </div>
-          </Tarjeta>
+          <BarraFiltros
+            equipos={equipos}
+            gases={gasesDelEquipo}
+            equipo={equipo}
+            gas={gas}
+            desde={desde}
+            hasta={hasta}
+            serieActual={serieActual}
+            verLimitesEnEje={verLimitesEnEje}
+            verLecturas={verLecturas}
+            mostrarVerLecturas={vista === "horas"}
+            onEquipo={setEquipo}
+            onGas={setGas}
+            onDesde={setDesde}
+            onHasta={setHasta}
+            onVerLimitesEnEje={setVerLimitesEnEje}
+            onVerLecturas={setVerLecturas}
+          />
 
           {errorSerie && <CvError>{errorSerie}</CvError>}
           {cargandoSerie && !serie && <CvEsqueleto filas={3} alto="h-28" />}
 
           {serie && expo && (
             <>
-              {/* Alerta de peligro: la serie salió de los límites */}
-              {horasFuera > 0 && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-3 rounded-xl border-2 border-red-500 bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-200"
-                >
-                  <IconAlertTriangle size={22} className="mt-0.5 shrink-0" />
-                  <div className="text-[13px]">
-                    <div className="text-[15px] font-bold uppercase tracking-wide">
-                      Peligro: {gasLabel(gas)} fuera de límite
-                    </div>
-                    <div className="mt-0.5">
-                      {expo.minimo &&
-                        serie.umbral.limiteInferior !== null &&
-                        expo.minimo.valor < serie.umbral.limiteInferior && (
-                          <span>
-                            Mínimo{" "}
-                            <b>
-                              {fmtValor(expo.minimo.valor)} {unidad}
-                            </b>{" "}
-                            el {fmtHora(expo.minimo.hora)} (límite inferior{" "}
-                            {fmtValor(serie.umbral.limiteInferior)}).{" "}
-                          </span>
-                        )}
-                      {expo.pico &&
-                        serie.umbral.limiteSuperior !== null &&
-                        expo.pico.valor > serie.umbral.limiteSuperior && (
-                          <span>
-                            Pico{" "}
-                            <b>
-                              {fmtValor(expo.pico.valor)} {unidad}
-                            </b>{" "}
-                            el {fmtHora(expo.pico.hora)} (límite superior{" "}
-                            {fmtValor(serie.umbral.limiteSuperior)}).{" "}
-                          </span>
-                        )}
-                      {horasFuera === 1
-                        ? "1 hora afectada"
-                        : `${horasFuera} horas afectadas`}
-                      {": "}
-                      {horasConDatos
-                        .filter((h) => h.fueraLimite)
-                        .map((h) => fmtHora(h.hora))
-                        .join(", ")}
-                      {"."}
-                      {horasSinJustificar > 0 && (
-                        <span>
-                          {" "}
-                          <b>
-                            {horasSinJustificar === 1
-                              ? "1 hora sin justificar"
-                              : `${horasSinJustificar} horas sin justificar`}
-                          </b>
-                          : anota en la tabla por qué se dio.
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+              {horasFuera.length > 0 && (
+                <BannerPeligro
+                  gas={gas}
+                  unidad={unidad}
+                  umbral={serie.umbral}
+                  expo={expo}
+                  horasFuera={horasFuera}
+                />
               )}
 
               {/* Avisos sobre la calidad del dato */}
-              {expo.negativas > 0 && (
-                <Aviso tono="red">
-                  El sensor de {gasLabel(gas)} del equipo {serie.equipo} reporta{" "}
-                  <b>{expo.negativas}</b> lecturas negativas
-                  {expo.minimo
-                    ? ` (mínimo ${fmtValor(expo.minimo.valor)} ${unidad} el ${fmtHora(expo.minimo.hora)})`
-                    : ""}
-                  : señal de deriva de cero. Conviene calibrarlo antes de usar
-                  su dato.
-                </Aviso>
-              )}
-              {cobertura !== null && cobertura < 50 && (
-                <Aviso tono="amber">
-                  Muestreo irregular: solo el <b>{cobertura}%</b> de los
-                  intervalos de {serie.cadenciaMin} min del periodo tiene
-                  lectura ({fmtMinutos(expo.coberturaMin)} de{" "}
-                  {fmtMinutos(expo.periodoMin)}).
-                  {expo.aplicaExposicion
-                    ? " STEL y TWA se calculan sobre el tiempo muestreado y solo son orientativos."
-                    : ""}
-                </Aviso>
-              )}
-              {!expo.aplicaExposicion && (
-                <Aviso tono="info">
-                  {gasLabel(gas)} se evalúa por mínimo y máximo instantáneo, no
-                  por media de exposición: TWA y STEL no aplican.
-                </Aviso>
+              {(expo.negativas > 0 ||
+                (cobertura !== null && cobertura < 50) ||
+                !expo.aplicaExposicion) && (
+                <div className="flex flex-col gap-2">
+                  {expo.negativas > 0 && (
+                    <Aviso tono="red">
+                      El sensor de {gasLabel(gas)} del equipo {serie.equipo}{" "}
+                      reporta <b>{expo.negativas}</b> lecturas negativas
+                      {expo.minimo
+                        ? ` (mínimo ${fmtValor(expo.minimo.valor)} ${unidad} el ${fmtHora(expo.minimo.hora)})`
+                        : ""}
+                      : señal de deriva de cero. Conviene calibrarlo antes de
+                      usar su dato.
+                    </Aviso>
+                  )}
+                  {cobertura !== null && cobertura < 50 && (
+                    <Aviso tono="amber">
+                      Muestreo irregular: solo el <b>{cobertura}%</b> de los
+                      intervalos de {serie.cadenciaMin} min del periodo tiene
+                      lectura ({fmtMinutos(expo.coberturaMin)} de{" "}
+                      {fmtMinutos(expo.periodoMin)}).
+                      {expo.aplicaExposicion
+                        ? " STEL y TWA se calculan sobre el tiempo muestreado y solo son orientativos."
+                        : ""}
+                    </Aviso>
+                  )}
+                  {!expo.aplicaExposicion && (
+                    <Aviso tono="info">
+                      {gasLabel(gas)} se evalúa por mínimo y máximo instantáneo,
+                      no por media de exposición: TWA y STEL no aplican.
+                    </Aviso>
+                  )}
+                </div>
               )}
 
-              {/* Métricas */}
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-                <Kpi
-                  etiqueta="Pico máximo"
-                  valor={fmtValor(expo.pico?.valor ?? null)}
-                  unidad={unidad}
-                  detalle={expo.pico ? fmtHora(expo.pico.hora) : undefined}
-                  tono={
-                    expo.pico &&
-                    serie.umbral.limiteSuperior !== null &&
-                    expo.pico.valor > serie.umbral.limiteSuperior
-                      ? "peligro"
-                      : "normal"
-                  }
-                />
-                <Kpi
-                  etiqueta="Mínimo"
-                  valor={fmtValor(expo.minimo?.valor ?? null)}
-                  unidad={unidad}
-                  detalle={expo.minimo ? fmtHora(expo.minimo.hora) : undefined}
-                  tono={
-                    expo.minimo &&
-                    serie.umbral.limiteInferior !== null &&
-                    expo.minimo.valor < serie.umbral.limiteInferior
-                      ? "peligro"
-                      : "normal"
-                  }
-                />
-                <Kpi
-                  etiqueta="STEL (15 min)"
-                  valor={
-                    expo.aplicaExposicion
-                      ? fmtValor(expo.stel?.valor ?? null)
-                      : "n/a"
-                  }
-                  unidad={unidad}
-                  detalle={
-                    expo.aplicaExposicion && expo.stel
-                      ? `${fmtHora(expo.stel.inicio)} · ${fmtValor(expo.stel.coberturaMin, 0)}/15 min${expo.stel.confiable ? "" : " · cobertura insuficiente"}`
-                      : "No aplica a este gas"
-                  }
-                  tono={
-                    !expo.aplicaExposicion
-                      ? "apagado"
-                      : expo.stel &&
-                          serie.umbral.stel !== null &&
-                          expo.stel.valor > serie.umbral.stel
-                        ? "peligro"
-                        : expo.stel && !expo.stel.confiable
-                          ? "alerta"
-                          : "normal"
-                  }
-                />
-                <Kpi
-                  etiqueta="TWA (8 h)"
-                  valor={
-                    expo.aplicaExposicion
-                      ? fmtValor(expo.twa?.valor ?? null)
-                      : "n/a"
-                  }
-                  unidad={unidad}
-                  detalle={
-                    expo.aplicaExposicion && expo.twa
-                      ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de 8 h${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
-                      : "No aplica a este gas"
-                  }
-                  tono={
-                    !expo.aplicaExposicion
-                      ? "apagado"
-                      : expo.twa &&
-                          serie.umbral.twa !== null &&
-                          expo.twa.valor > serie.umbral.twa
-                        ? "peligro"
-                        : expo.twa && !expo.twa.confiable
-                          ? "alerta"
-                          : "normal"
-                  }
-                />
-                <Kpi
-                  etiqueta="Cobertura"
-                  valor={cobertura === null ? "—" : `${cobertura}%`}
-                  detalle={`${expo.coberturaMin / serie.cadenciaMin} intervalos de ${serie.cadenciaMin} min con lectura · ${horasConDatos.length} h con datos`}
-                  tono={
-                    cobertura !== null && cobertura < 50 ? "alerta" : "normal"
-                  }
-                />
-                <Kpi
-                  etiqueta="Horas marcadas"
-                  valor={`${horasFuera} / ${horasInflexion}`}
-                  detalle={`${horasFuera} fuera de límite · ${horasInflexion} con inflexión (Δ ≥ ${fmtValor(serie.umbral.umbralCambio)} ${unidad})`}
-                  tono={
-                    horasFuera > 0
-                      ? "peligro"
-                      : horasInflexion > 0
-                        ? "alerta"
-                        : "normal"
-                  }
-                />
-              </div>
+              <KpiGrid
+                serie={serie}
+                expo={expo}
+                unidad={unidad}
+                cobertura={cobertura}
+                horasConDatos={horasConDatos.length}
+                horasFuera={horasFuera.length}
+                horasInflexion={horasInflexion}
+                onUmbralGuardado={(u) => void onUmbralGuardado(u)}
+              />
 
               {/* Gráfico */}
               <Tarjeta
-                titulo={`${gasLabel(gas)} · equipo ${serie.equipo} · ${vista === "intervalos" ? `concentración cada ${serie.cadenciaMin} min` : "mínimo, promedio y máximo por hora"}`}
-                insignia={
-                  <InsigniaOrigen
-                    origen={serie.origen}
-                    cadenciaMin={serie.cadenciaMin}
-                    puntosPorHora={serie.puntosPorHora}
-                  />
-                }
+                titulo={`${gasLabel(gas)} · ${serie.equipo}`}
                 extra={
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
+                    <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
                       {vista === "intervalos"
-                        ? `${fmtBytesFilas(serie.puntosTotales)} lecturas promediadas en ${fmtBytesFilas(expo.coberturaMin / serie.cadenciaMin)} intervalos de ${serie.cadenciaMin} min; las rayas punteadas son periodos sin medición de más de 1 h.`
-                        : `${fmtBytesFilas(serie.horas.filter((h) => h.lecturas > 0).length)} horas con medición; las rayas punteadas son horas sin medición.`}{" "}
-                      Arrastra o usa la barra inferior para acercar.
+                        ? `Concentración cada ${serie.cadenciaMin} min · ${serie.puntosPorHora} pts/h`
+                        : "Mín / prom / máx por hora"}
                     </span>
-                    <div className="inline-flex rounded-lg border border-[var(--lg-overlay-border)] p-0.5 text-xs">
+                    <div
+                      role="tablist"
+                      className="inline-flex rounded-lg bg-[var(--lg-overlay-soft)] p-0.5 text-xs"
+                    >
                       {(
                         [
                           ["intervalos", "Cada 5 min"],
@@ -2086,8 +1387,14 @@ export default function AnalisisDatosPage() {
                         <button
                           key={v}
                           type="button"
+                          role="tab"
+                          aria-selected={vista === v}
                           onClick={() => setVista(v)}
-                          className={`rounded-md px-2.5 py-1 transition-colors ${vista === v ? "bg-[rgb(255,225,108)] font-semibold text-black" : "text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)]"}`}
+                          className={`rounded-md px-2.5 py-1 transition-colors ${
+                            vista === v
+                              ? "bg-[var(--lg-surface-container-highest)] font-semibold text-[var(--lg-on-surface)] shadow-sm"
+                              : "text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)]"
+                          }`}
                         >
                           {etiqueta}
                         </button>
@@ -2099,255 +1406,31 @@ export default function AnalisisDatosPage() {
                 {opcion && horasConDatos.length > 0 ? (
                   <>
                     <EChart option={opcion} alto={440} />
-                    <ClaveGrafico
-                      vista={vista}
-                      theme={theme}
-                      umbral={serie.umbral}
-                    />
+                    <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
+                      <Colapsable titulo="¿Cómo leer este gráfico?">
+                        <ClaveGrafico
+                          vista={vista}
+                          theme={theme}
+                          umbral={serie.umbral}
+                        />
+                      </Colapsable>
+                    </div>
                   </>
                 ) : (
                   <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
                 )}
               </Tarjeta>
 
-              {/* Tabla hora a hora */}
-              <Tarjeta
-                titulo="Detalle hora a hora"
-                extra={
-                  <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
-                    Promedio, mínimo y máximo de los {serie.puntosPorHora}{" "}
-                    intervalos de {serie.cadenciaMin} min de cada hora.
-                  </span>
-                }
-              >
-                {filasTabla.length === 0 ? (
-                  <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
-                ) : (
-                  <div className="max-h-[520px] overflow-auto">
-                    <table className="w-full text-[13px]">
-                      <thead className="sticky top-0 bg-[var(--lg-surface-container)]">
-                        <tr className="text-left text-[11px] uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
-                          <th className="pb-2 pr-4 font-semibold">Hora</th>
-                          <th className="pb-2 pr-4 text-right font-semibold">
-                            Lecturas
-                          </th>
-                          <th className="pb-2 pr-4 text-right font-semibold">
-                            Intervalos
-                          </th>
-                          <th className="pb-2 pr-4 text-right font-semibold">
-                            Mín
-                          </th>
-                          <th className="pb-2 pr-4 text-right font-semibold">
-                            Prom
-                          </th>
-                          <th className="pb-2 pr-4 text-right font-semibold">
-                            Máx
-                          </th>
-                          <th className="pb-2 pr-4 text-right font-semibold">
-                            Δ hora previa
-                          </th>
-                          <th className="pb-2 pr-4 font-semibold">Estado</th>
-                          <th className="pb-2 font-semibold">Justificación</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filasTabla.map((f) =>
-                          f.tipo === "hueco" ? (
-                            <tr
-                              key={f.clave}
-                              className="border-t border-dashed border-[var(--lg-overlay-border-strong)]"
-                            >
-                              <td
-                                colSpan={9}
-                                className="py-1.5 text-center text-[11px] uppercase tracking-wide text-[var(--lg-on-surface-variant)]"
-                              >
-                                Sin medición · {f.horas} h
-                              </td>
-                            </tr>
-                          ) : (
-                            <tr
-                              key={f.h.hora}
-                              className={`border-t border-[var(--lg-overlay-border)] text-[var(--lg-on-surface)] ${f.h.fueraLimite ? "bg-red-500/5" : f.h.inflexion ? "bg-amber-500/5" : ""}`}
-                            >
-                              <td className="py-2 pr-4 whitespace-nowrap">
-                                {fmtHora(f.h.hora)}
-                              </td>
-                              <td className="py-2 pr-4 text-right tabular-nums">
-                                {f.h.lecturas}
-                              </td>
-                              <td
-                                className={`py-2 pr-4 text-right tabular-nums ${f.h.coberturaMin < 15 ? "text-[var(--lg-on-surface-variant)]" : ""}`}
-                                title={`${f.h.coberturaMin} min con lectura`}
-                              >
-                                {f.h.intervalos}/{serie.puntosPorHora}
-                              </td>
-                              <td
-                                className={`py-2 pr-4 text-right tabular-nums ${serie.umbral.limiteInferior !== null && f.h.minimo !== null && f.h.minimo < serie.umbral.limiteInferior ? "font-semibold text-red-600 dark:text-red-300" : ""}`}
-                              >
-                                {fmtValor(f.h.minimo)}
-                              </td>
-                              <td className="py-2 pr-4 text-right font-medium tabular-nums">
-                                {fmtValor(f.h.promedio)}
-                              </td>
-                              <td
-                                className={`py-2 pr-4 text-right tabular-nums ${serie.umbral.limiteSuperior !== null && f.h.maximo !== null && f.h.maximo > serie.umbral.limiteSuperior ? "font-semibold text-red-600 dark:text-red-300" : ""}`}
-                              >
-                                {fmtValor(f.h.maximo)}
-                              </td>
-                              <td
-                                className={`py-2 pr-4 text-right tabular-nums ${f.h.inflexion ? "font-semibold text-amber-700 dark:text-amber-300" : ""}`}
-                              >
-                                <span className="inline-flex items-center justify-end gap-1">
-                                  {f.h.cambio !== null && f.h.cambio > 0 && (
-                                    <IconArrowUpRight size={13} />
-                                  )}
-                                  {f.h.cambio !== null && f.h.cambio < 0 && (
-                                    <IconArrowDownRight size={13} />
-                                  )}
-                                  {fmtCambio(f.h.cambio)}
-                                </span>
-                              </td>
-                              <td className="py-2 pr-4">
-                                <span className="inline-flex flex-wrap gap-1">
-                                  {f.h.fueraLimite && (
-                                    <Chip tono="rojo">
-                                      ⚠ PELIGRO · fuera de límite
-                                    </Chip>
-                                  )}
-                                  {f.h.inflexion && (
-                                    <Chip tono="ambar">Inflexión</Chip>
-                                  )}
-                                  {!f.h.fueraLimite && !f.h.inflexion && (
-                                    <Chip tono="verde">Normal</Chip>
-                                  )}
-                                  {f.h.coberturaMin < 15 && (
-                                    <Chip tono="gris">Baja cobertura</Chip>
-                                  )}
-                                </span>
-                              </td>
-                              <td className="min-w-[220px] max-w-[360px] py-2 align-top">
-                                {edicionJust?.hora === f.h.hora ? (
-                                  <div className="flex flex-col gap-1.5">
-                                    <textarea
-                                      className={`${inputCls} min-h-[64px] normal-case tracking-normal`}
-                                      value={edicionJust.texto}
-                                      autoFocus
-                                      maxLength={2000}
-                                      placeholder="¿Por qué se dio este pico / caída? (p. ej. apertura de válvula, ingreso a espacio confinado, calibración)"
-                                      onChange={(e) =>
-                                        setEdicionJust({
-                                          hora: f.h.hora,
-                                          texto: e.target.value,
-                                        })
-                                      }
-                                    />
-                                    <div className="flex items-center gap-2">
-                                      <button
-                                        type="button"
-                                        className={btnPrimario}
-                                        disabled={guardandoJust}
-                                        onClick={() =>
-                                          guardarJust(
-                                            f.h.hora,
-                                            edicionJust.texto,
-                                          )
-                                        }
-                                      >
-                                        {guardandoJust
-                                          ? "Guardando…"
-                                          : "Guardar"}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className={btnSecundario}
-                                        disabled={guardandoJust}
-                                        onClick={() => setEdicionJust(null)}
-                                      >
-                                        Cancelar
-                                      </button>
-                                      {f.h.justificacion && (
-                                        <button
-                                          type="button"
-                                          className={btnSecundario}
-                                          disabled={guardandoJust}
-                                          onClick={() =>
-                                            guardarJust(f.h.hora, "")
-                                          }
-                                        >
-                                          Borrar
-                                        </button>
-                                      )}
-                                    </div>
-                                    {errorJust && (
-                                      <span className="text-[11px] text-red-600 dark:text-red-300">
-                                        {errorJust}
-                                      </span>
-                                    )}
-                                  </div>
-                                ) : f.h.justificacion ? (
-                                  <button
-                                    type="button"
-                                    className="group flex w-full items-start gap-1.5 text-left text-[12px] text-[var(--lg-on-surface)]"
-                                    title="Editar justificación"
-                                    onClick={() =>
-                                      setEdicionJust({
-                                        hora: f.h.hora,
-                                        texto: f.h.justificacion ?? "",
-                                      })
-                                    }
-                                  >
-                                    <IconMessage2
-                                      size={14}
-                                      className="mt-0.5 shrink-0 text-[var(--lg-on-surface-variant)]"
-                                    />
-                                    <span className="whitespace-pre-wrap">
-                                      {f.h.justificacion}
-                                    </span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    className={`inline-flex items-center gap-1 text-[12px] underline-offset-2 hover:underline ${f.h.fueraLimite ? "font-semibold text-red-600 dark:text-red-300" : f.h.inflexion ? "text-amber-700 dark:text-amber-300" : "text-[var(--lg-on-surface-variant)]"}`}
-                                    onClick={() =>
-                                      setEdicionJust({
-                                        hora: f.h.hora,
-                                        texto: "",
-                                      })
-                                    }
-                                  >
-                                    <IconMessage2 size={14} />
-                                    {f.h.fueraLimite
-                                      ? "Justificar (pendiente)"
-                                      : "Justificar"}
-                                  </button>
-                                )}
-                              </td>
-                            </tr>
-                          ),
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Tarjeta>
-            </>
-          )}
-
-          {/* Umbrales */}
-          {umbralActual && (
-            <Tarjeta
-              titulo={`Límites de ${gasLabel(gas)} (${umbralActual.unidad})`}
-              extra={
-                <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
-                  Se guardan en la base de datos y aplican a todo el espacio.
-                </span>
-              }
-            >
-              <EditorUmbral
-                umbral={umbralActual}
-                onGuardado={(u) => void onUmbralGuardado(u)}
+              <TablaHoras
+                serie={serie}
+                filas={filasTabla}
+                edicion={edicionJust}
+                guardando={guardandoJust}
+                error={errorJust}
+                onEditar={setEdicionJust}
+                onGuardar={guardarJust}
               />
-            </Tarjeta>
+            </>
           )}
         </>
       )}
