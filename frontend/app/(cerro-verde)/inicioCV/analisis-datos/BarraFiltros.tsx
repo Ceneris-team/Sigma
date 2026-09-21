@@ -10,7 +10,7 @@ const ESCALAS: Array<[EscalaEje, string, string]> = [
   [
     "variacion",
     "Variación",
-    "Amplía el grueso del dato para ver subidas y caídas pequeñas; lo que queda fuera se anuncia en el borde",
+    "Amplía el grueso del dato para ver subidas y caídas pequeñas; las lecturas fuera de límite siempre entran en el eje y el resto se anuncia en el borde",
   ],
 ];
 

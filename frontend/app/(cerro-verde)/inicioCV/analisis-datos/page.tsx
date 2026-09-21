@@ -50,6 +50,18 @@ import { BannerPeligro } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
+import {
+  COLOR_MINIMO,
+  COLOR_PELIGRO,
+  COLOR_PICO,
+  calloutPico,
+  desviacion,
+  serieAlertas,
+  tooltipMarcadores,
+  type ContextoMarcador,
+  type MarkPointItem,
+  type PuntoPeligro,
+} from "./marcadores";
 
 /**
  * "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las lecturas
@@ -70,6 +82,7 @@ const COLORES = {
     limite: "#dc2626",
     exposicion: "#b45309",
     banda: "rgba(12, 163, 12, 0.08)",
+    rango: "rgba(42, 120, 214, 0.14)",
     grid: "#e5e7eb",
     eje: "#6b7280",
     ink: "#111827",
@@ -83,32 +96,13 @@ const COLORES = {
     limite: "#f87171",
     exposicion: "#fbbf24",
     banda: "rgba(12, 163, 12, 0.12)",
+    rango: "rgba(90, 162, 240, 0.18)",
     grid: "#2c3435",
     eje: "#8fa3a3",
     ink: "#dce4e4",
     fondoTooltip: "#232b2c",
   },
 };
-
-/** Pin de pico/mínimo: rojo y rotulado PELIGRO si el valor está fuera de límite. */
-function estiloPin(
-  v: number,
-  u: Umbral,
-  colorNormal: string,
-  colorPeligro: string,
-): { value: string; itemStyle: { color: string }; symbolSize?: number } {
-  const fuera =
-    (u.limiteSuperior !== null && v > u.limiteSuperior) ||
-    (u.limiteInferior !== null && v < u.limiteInferior);
-  return fuera
-    ? {
-        value: `PELIGRO
-${fmtValor(v)}`,
-        itemStyle: { color: colorPeligro },
-        symbolSize: 50,
-      }
-    : { value: fmtValor(v), itemStyle: { color: colorNormal } };
-}
 
 // ── Clave de lectura del gráfico ─────────────────────────────────────────────
 
@@ -203,22 +197,23 @@ function ClaveGrafico({
             texto: "Concentración por intervalo de 5 min (12 por hora)",
           },
           {
-            muestra: <Muestra tipo="pin" color={c.maximo} />,
-            texto: "Pico (máximo local) con su valor",
+            muestra: <Muestra tipo="pin" color={COLOR_PICO} />,
+            texto: "▲ Máx: pico de la serie; picos locales solo con su valor",
           },
           ...(umbral.limiteInferior !== null
             ? [
                 {
-                  muestra: <Muestra tipo="pin" color={c.minimo} />,
-                  texto: "Intervalo mínimo de la serie",
+                  muestra: <Muestra tipo="pin" color={COLOR_MINIMO} />,
+                  texto: "▼ Mín: intervalo mínimo de la serie",
                 },
               ]
             : []),
           ...(hayLimites
             ? [
                 {
-                  muestra: <Muestra tipo="punto" color={c.limite} />,
-                  texto: "Intervalo fuera de límite",
+                  muestra: <Muestra tipo="punto" color={COLOR_PELIGRO} />,
+                  texto:
+                    "Fuera de límite: punto pulsante; el más crítico con etiqueta ⚠ PELIGRO",
                 },
               ]
             : []),
@@ -237,9 +232,34 @@ function ClaveGrafico({
             texto: "Mínimo de la hora",
           },
           {
-            muestra: <Muestra tipo="pin" color={c.maximo} />,
-            texto: "Pico con su valor",
+            muestra: <Muestra tipo="area" color={c.rango} />,
+            texto: "Rango mín–máx de la hora",
           },
+          {
+            muestra: <Muestra tipo="linea" color={c.puntos} />,
+            texto: "Trazo tenue: lecturas de 5 min detrás de las agregadas",
+          },
+          {
+            muestra: <Muestra tipo="pin" color={COLOR_PICO} />,
+            texto: "▲ Máx: pico de la serie; picos locales solo con su valor",
+          },
+          ...(umbral.limiteInferior !== null
+            ? [
+                {
+                  muestra: <Muestra tipo="pin" color={COLOR_MINIMO} />,
+                  texto: "▼ Mín: mínimo de la serie",
+                },
+              ]
+            : []),
+          ...(hayLimites
+            ? [
+                {
+                  muestra: <Muestra tipo="punto" color={COLOR_PELIGRO} />,
+                  texto:
+                    "Hora fuera de límite: punto pulsante; la más crítica con etiqueta ⚠ PELIGRO",
+                },
+              ]
+            : []),
           {
             muestra: <Muestra tipo="pin" color={c.exposicion} />,
             texto: "Punto de inflexión (Δ vs. hora previa)",
@@ -308,7 +328,8 @@ type Vista = "intervalos" | "horas";
  * - "limites": dato + límites del gas (se ve la banda completa).
  * - "datos": solo el dato medido.
  * - "variacion": el grueso del dato (percentiles 10–90) ampliado, para ver
- *   subidas y caídas pequeñas; lo que queda fuera se anuncia en el borde.
+ *   subidas y caídas pequeñas; lo que queda fuera se anuncia en el borde,
+ *   salvo las lecturas fuera de límite, que siempre entran en el eje.
  */
 
 /** Rango del eje Y según la escala elegida. */
@@ -328,9 +349,22 @@ function rangoEje(
       hi = m + 0.05;
     }
     const margen = (hi - lo) * 0.35;
+    lo -= margen;
+    hi += margen;
+    // Una salida de la banda segura nunca se oculta: el eje se abre hasta la
+    // lectura fuera de límite y el límite que cruza, para ver la caída o
+    // subida completa (la variación fina queda para el zoom vertical).
+    const bajo = valores.filter(
+      (v) => u.limiteInferior !== null && v < u.limiteInferior,
+    );
+    const sobre = valores.filter(
+      (v) => u.limiteSuperior !== null && v > u.limiteSuperior,
+    );
+    if (bajo.length) lo = Math.min(lo, Math.min(...bajo) - (hi - lo) * 0.08);
+    if (sobre.length) hi = Math.max(hi, Math.max(...sobre) + (hi - lo) * 0.08);
     return {
-      yMin: Math.floor((lo - margen) * 100) / 100,
-      yMax: Math.ceil((hi + margen) * 100) / 100,
+      yMin: Math.floor(lo * 100) / 100,
+      yMax: Math.ceil(hi * 100) / 100,
     };
   }
   let yMin = Math.min(...valores);
@@ -362,51 +396,68 @@ function avisosFueraDeEje(
   colores: (typeof COLORES)["light"],
 ): MarkLineData {
   const u = serie.umbral;
-  const avisos: MarkLineData = [];
-  const aviso = (borde: "arriba" | "abajo", texto: string, color: string) => {
-    avisos.push({
-      name: texto,
-      yAxis: borde === "arriba" ? yMax : yMin,
-      lineStyle: { color, type: "dotted", width: 1, opacity: 0.7 },
-      label: {
-        show: true,
-        formatter: "{b}",
-        position: borde === "arriba" ? "insideEndBottom" : "insideEndTop",
-        color,
-        fontSize: 10,
-        fontWeight: "bold",
-      },
-    });
-  };
-  if (u.limiteSuperior !== null && u.limiteSuperior > yMax)
-    aviso(
-      "arriba",
-      `▲ Límite superior ${fmtValor(u.limiteSuperior)} ${unidad} (fuera del eje)`,
-      colores.limite,
-    );
-  if (u.limiteInferior !== null && u.limiteInferior < yMin)
-    aviso(
-      "abajo",
-      `▼ Límite inferior ${fmtValor(u.limiteInferior)} ${unidad} (fuera del eje)`,
-      colores.limite,
-    );
+  // Un solo rótulo por borde (los tramos van en rich text con su color) para
+  // que límite y pico/mínimo no se pisen cuando ambos quedan fuera.
+  const bordes: Record<
+    "arriba" | "abajo",
+    Array<{ texto: string; color: string }>
+  > = { arriba: [], abajo: [] };
   const fuera = (v: number) =>
     (u.limiteSuperior !== null && v > u.limiteSuperior) ||
     (u.limiteInferior !== null && v < u.limiteInferior);
+  if (u.limiteSuperior !== null && u.limiteSuperior > yMax)
+    bordes.arriba.push({
+      texto: `Límite superior ${fmtValor(u.limiteSuperior)} ${unidad}`,
+      color: colores.limite,
+    });
   const pico = serie.exposicion.pico;
   if (pico && pico.valor > yMax)
-    aviso(
-      "arriba",
-      `▲ ${fuera(pico.valor) ? "PELIGRO" : "Pico"} ${fmtValor(pico.valor)} ${unidad} · ${fmtHora(pico.hora)} (fuera del eje)`,
-      fuera(pico.valor) ? colores.limite : colores.maximo,
-    );
+    bordes.arriba.push({
+      texto: `${fuera(pico.valor) ? "PELIGRO" : "Pico"} ${fmtValor(pico.valor)} ${unidad} · ${fmtHora(pico.hora)}`,
+      color: fuera(pico.valor) ? colores.limite : colores.maximo,
+    });
+  if (u.limiteInferior !== null && u.limiteInferior < yMin)
+    bordes.abajo.push({
+      texto: `Límite inferior ${fmtValor(u.limiteInferior)} ${unidad}`,
+      color: colores.limite,
+    });
   const minimo = serie.exposicion.minimo;
   if (minimo && minimo.valor < yMin)
-    aviso(
-      "abajo",
-      `▼ ${fuera(minimo.valor) ? "PELIGRO" : "Mínimo"} ${fmtValor(minimo.valor)} ${unidad} · ${fmtHora(minimo.hora)} (fuera del eje)`,
-      fuera(minimo.valor) ? colores.limite : colores.minimo,
+    bordes.abajo.push({
+      texto: `${fuera(minimo.valor) ? "PELIGRO" : "Mínimo"} ${fmtValor(minimo.valor)} ${unidad} · ${fmtHora(minimo.hora)}`,
+      color: fuera(minimo.valor) ? colores.limite : colores.minimo,
+    });
+
+  const avisos: MarkLineData = [];
+  for (const borde of ["arriba", "abajo"] as const) {
+    const tramos = bordes[borde];
+    if (tramos.length === 0) continue;
+    const flecha = borde === "arriba" ? "▲" : "▼";
+    const rich = Object.fromEntries(
+      tramos.map((tr, k) => [
+        `t${k}`,
+        { color: tr.color, fontSize: 10, fontWeight: "bold" as const },
+      ]),
     );
+    avisos.push({
+      name: "fuera del eje",
+      yAxis: borde === "arriba" ? yMax : yMin,
+      lineStyle: {
+        color: tramos[0].color,
+        type: "dotted",
+        width: 1,
+        opacity: 0.7,
+      },
+      label: {
+        show: true,
+        formatter:
+          `{t0|${flecha} Fuera del eje: }` +
+          tramos.map((tr, k) => `{t${k}|${tr.texto}}`).join("{t0| · }"),
+        position: borde === "arriba" ? "insideEndBottom" : "insideEndTop",
+        rich,
+      },
+    });
+  }
   return avisos;
 }
 
@@ -512,38 +563,6 @@ function areasExposicion(
 function isoLocal(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-
-/** Pin del pico de la serie (máximo instantáneo, con su valor crudo). */
-function pinPicoGlobal(
-  serie: Serie,
-  etiquetas: string[],
-  valorEn: (i: number) => number | null,
-  colores: (typeof COLORES)["light"],
-) {
-  const pico = serie.exposicion.pico;
-  if (!pico) return [];
-  const i = indiceHasta(etiquetas, pico.hora);
-  const y = i >= 0 ? valorEn(i) : null;
-  if (y === null) return [];
-  const estilo = estiloPin(
-    pico.valor,
-    serie.umbral,
-    colores.maximo,
-    colores.limite,
-  );
-  return [
-    {
-      name: "Pico",
-      coord: [i, y] as [number, number],
-      ...estilo,
-      value: estilo.value.startsWith("PELIGRO")
-        ? estilo.value
-        : `Pico
-${fmtValor(pico.valor)}`,
-      symbolSize: Math.max(estilo.symbolSize ?? 0, 46),
-    },
-  ];
 }
 
 function indicesPicos(
@@ -682,38 +701,88 @@ function construirOpcionIntervalos(
   const valoresPicos = valores.map((v) =>
     v === null ? Number.NEGATIVE_INFINITY : v,
   );
-  const picos = indicesPicos(
+  const etiquetasIntervalos = puntos.map(([iso]) => iso);
+  const ctxMarcador: ContextoMarcador = {
+    theme,
+    ink: colores.ink,
+    yMin,
+    yMax,
+    largo: puntos.length,
+    umbral: u,
+    unidad,
+  };
+  // Los intervalos fuera de límite van a la serie de alertas (anillo
+  // pulsante; callout solo en el más crítico); picos y mínimo dentro de
+  // límites llevan callout informativo.
+  const dentro = (v: number) => desviacion(v, u) === null;
+  const puntosPeligro: PuntoPeligro[] = valores.flatMap((v, i) =>
+    v !== null && !dentro(v)
+      ? [{ coord: [i, v], valor: v, hora: puntos[i][0] }]
+      : [],
+  );
+  const pico = serie.exposicion.pico;
+  const indicePicoGlobal = pico
+    ? indiceHasta(etiquetasIntervalos, pico.hora)
+    : -1;
+  const callouts: MarkPointItem[] = [];
+  const valoresVistos = new Set<string>(pico ? [fmtValor(pico.valor)] : []);
+  if (
+    pico &&
+    indicePicoGlobal >= 0 &&
+    valores[indicePicoGlobal] !== null &&
+    dentro(pico.valor)
+  )
+    callouts.push(
+      ...calloutPico(
+        ctxMarcador,
+        [indicePicoGlobal, valores[indicePicoGlobal] as number],
+        pico.valor,
+        {
+          titulo: "Máx",
+          hora: pico.hora,
+        },
+      ),
+    );
+  indicesPicos(
     valoresPicos,
     3,
     Math.max(2, Math.round(valores.length * 0.04)),
     (yMax - yMin) * 0.03,
   )
-    .filter((i) => valores[i] !== null)
-    .map((i) => ({
-      name: "Pico",
-      coord: [i, valores[i] as number],
-      ...estiloPin(valores[i] as number, u, colores.maximo, colores.limite),
-    }));
-  const etiquetasIntervalos = puntos.map(([iso]) => iso);
-  const picoGlobal = pinPicoGlobal(
-    serie,
-    etiquetasIntervalos,
-    (i) => valores[i],
-    colores,
-  );
-  const indicePicoGlobal = picoGlobal[0]?.coord[0];
-  const picosLocales = picos.filter((p) => p.coord[0] !== indicePicoGlobal);
-  let minimos: typeof picos = [];
+    .filter(
+      (i) =>
+        i !== indicePicoGlobal &&
+        valores[i] !== null &&
+        dentro(valores[i] as number) &&
+        // Un pico local con el mismo valor mostrado que otro callout no aporta.
+        !valoresVistos.has(fmtValor(valores[i] as number)) &&
+        valoresVistos.add(fmtValor(valores[i] as number)),
+    )
+    .forEach((i) =>
+      callouts.push(
+        ...calloutPico(
+          ctxMarcador,
+          [i, valores[i] as number],
+          valores[i] as number,
+          {
+            titulo: null,
+            hora: puntos[i][0],
+          },
+        ),
+      ),
+    );
   if (u.limiteInferior !== null && conDato.length > 0) {
     const i = valores.indexOf(Math.min(...conDato));
-    minimos = [
-      {
-        name: "Mínimo",
-        coord: [i, valores[i] as number],
-        ...estiloPin(valores[i] as number, u, colores.minimo, colores.limite),
-      },
-    ];
+    const v = valores[i] as number;
+    if (dentro(v))
+      callouts.push(
+        ...calloutPico(ctxMarcador, [i, v], v, {
+          titulo: "Mín",
+          hora: puntos[i][0],
+        }),
+      );
   }
+  const alertas = serieAlertas(ctxMarcador, puntosPeligro);
 
   const areasIntervalos: MarkAreaData = [
     ...(u.limiteInferior !== null && u.limiteSuperior !== null
@@ -742,10 +811,13 @@ function construirOpcionIntervalos(
     ((u.limiteSuperior !== null && v > u.limiteSuperior) ||
       (u.limiteInferior !== null && v < u.limiteInferior));
 
+  const nombreSerie = `${gasLabel(serie.gas)} (${unidad}) · cada ${cadencia} min`;
+
   return {
     animation: false,
     grid: { left: 56, right: 40, top: 64, bottom: 64 },
     legend: {
+      data: [nombreSerie],
       top: 4,
       textStyle: { color: colores.ink, fontSize: 12 },
       icon: "circle",
@@ -854,7 +926,7 @@ function construirOpcionIntervalos(
     ],
     series: [
       {
-        name: `${gasLabel(serie.gas)} (${unidad}) · cada ${cadencia} min`,
+        name: nombreSerie,
         type: "line",
         connectNulls: false,
         data: valores.map((v) => ({
@@ -881,13 +953,11 @@ function construirOpcionIntervalos(
         markArea: areasIntervalos.length
           ? { silent: true, data: areasIntervalos }
           : undefined,
-        markPoint: {
-          symbol: "pin",
-          symbolSize: 36,
-          label: { fontSize: 10, color: "#fff", fontWeight: "bold" },
-          data: [...picoGlobal, ...picosLocales, ...minimos],
-        },
+        markPoint: callouts.length
+          ? { data: callouts, tooltip: tooltipMarcadores }
+          : undefined,
       },
+      ...(alertas ? [alertas] : []),
     ],
   };
 }
@@ -1009,35 +1079,79 @@ function construirOpcionHoras(
 
   banda.push(...areasExposicion(serie, etiquetas, unidad, colores));
 
-  const picoGlobalHoras = pinPicoGlobal(
-    serie,
-    etiquetas,
-    (i) => filas[i]?.maximo ?? null,
-    colores,
-  );
-  const indicePicoGlobalHoras = picoGlobalHoras[0]?.coord[0];
+  const ctxMarcador: ContextoMarcador = {
+    theme,
+    ink: colores.ink,
+    yMin,
+    yMax,
+    largo: filas.length,
+    umbral: u,
+    unidad,
+  };
+  const dentro = (v: number) => desviacion(v, u) === null;
 
+  // Horas fuera de límite: anillo pulsante en el extremo que infringe el
+  // límite (máximo si se pasa por arriba, mínimo si por abajo); callout
+  // completo solo en la más crítica.
+  const puntosPeligro: PuntoPeligro[] = filas.flatMap((h, i) => {
+    if (!h || !h.fueraLimite) return [];
+    const extremo = [h.maximo, h.minimo].find(
+      (v): v is number => v !== null && !dentro(v),
+    );
+    return extremo === undefined
+      ? []
+      : [{ coord: [i, extremo], valor: extremo, hora: h.hora }];
+  });
+  const alertas = serieAlertas(ctxMarcador, puntosPeligro);
+
+  // Pico global (valor crudo) y picos locales de la línea de máximos, solo
+  // dentro de límites; fuera de ellos ya los cubre la serie de alertas.
+  const pico = serie.exposicion.pico;
+  const indicePicoGlobalHoras = pico ? indiceHasta(etiquetas, pico.hora) : -1;
+  const calloutsMax: MarkPointItem[] = [];
+  const valoresVistos = new Set<string>(pico ? [fmtValor(pico.valor)] : []);
+  const horasPico = new Set<number>();
+  if (
+    pico &&
+    indicePicoGlobalHoras >= 0 &&
+    filas[indicePicoGlobalHoras]?.maximo != null &&
+    dentro(pico.valor)
+  ) {
+    horasPico.add(indicePicoGlobalHoras);
+    calloutsMax.push(
+      ...calloutPico(
+        ctxMarcador,
+        [indicePicoGlobalHoras, filas[indicePicoGlobalHoras]!.maximo!],
+        pico.valor,
+        { titulo: "Máx", hora: pico.hora },
+      ),
+    );
+  }
   const maximosPicos = filas.map((h) => h?.maximo ?? Number.NEGATIVE_INFINITY);
-  const picos = indicesPicos(
+  indicesPicos(
     maximosPicos,
     3,
     Math.max(2, Math.round(filas.length * 0.04)),
     (yMax - yMin) * 0.03,
   )
-    .map((i) => filas[i]!)
-    .map((h) => ({
-      name: "Pico",
-      coord: [indice.get(h.hora)!, h.maximo!],
-      ...estiloPin(h.maximo!, u, colores.maximo, colores.limite),
-    }));
-
-  const picosHoras = [
-    ...picoGlobalHoras,
-    ...picos.filter((p) => p.coord[0] !== indicePicoGlobalHoras),
-  ];
+    .filter(
+      (i) =>
+        i !== indicePicoGlobalHoras &&
+        dentro(filas[i]!.maximo!) &&
+        !valoresVistos.has(fmtValor(filas[i]!.maximo!)) &&
+        valoresVistos.add(fmtValor(filas[i]!.maximo!)),
+    )
+    .forEach((i) => {
+      horasPico.add(i);
+      calloutsMax.push(
+        ...calloutPico(ctxMarcador, [i, filas[i]!.maximo!], filas[i]!.maximo!, {
+          titulo: null,
+          hora: filas[i]!.hora,
+        }),
+      );
+    });
 
   // Inflexiones como rombo pequeño con el Δ debajo, para no tapar los picos.
-  const horasPico = new Set(picosHoras.map((p) => p.coord[0]));
   const inflexiones = conDato
     .filter(
       (h) =>
@@ -1060,9 +1174,84 @@ function construirOpcionHoras(
       },
     }));
 
+  // Mínimo global (valor crudo) sobre la línea de mínimos, solo si hay límite
+  // inferior que lo haga relevante y está dentro de límites.
   const minimoGlobal = serie.exposicion.minimo;
+  const indiceMinimo = minimoGlobal
+    ? (indice.get(minimoGlobal.hora.slice(0, 13) + ":00:00") ?? -1)
+    : -1;
+  const calloutMin: MarkPointItem[] =
+    minimoGlobal &&
+    u.limiteInferior !== null &&
+    indiceMinimo >= 0 &&
+    filas[indiceMinimo]?.minimo != null &&
+    dentro(minimoGlobal.valor)
+      ? calloutPico(
+          ctxMarcador,
+          [indiceMinimo, filas[indiceMinimo]!.minimo!],
+          minimoGlobal.valor,
+          { titulo: "Mín", hora: minimoGlobal.hora },
+        )
+      : [];
+
+  // Posición fraccionaria de cada lectura dentro de su hora (eje de categorías).
+  const posicionLectura = (iso: string): number | undefined => {
+    const i = indice.get(iso.slice(0, 13) + ":00:00");
+    return i === undefined
+      ? undefined
+      : i + (Number(iso.slice(14, 16)) + Number(iso.slice(17, 19)) / 60) / 60;
+  };
+
+  // Curva suave que no sobrepasa los valores reales (importa en mín/máx).
+  const suave = { smooth: 0.3, smoothMonotone: "x" as const };
 
   const series: NonNullable<EChartOption["series"]> = [
+    // Trazo tenue de las lecturas crudas: da forma a la vista aunque haya
+    // pocas horas, sin competir con las agregadas.
+    {
+      name: "Trazo",
+      type: "line",
+      data: serie.puntos.flatMap(([iso, v]) => {
+        const x = posicionLectura(iso);
+        return x === undefined ? [] : [[x, v]];
+      }),
+      showSymbol: false,
+      silent: true,
+      sampling: "lttb",
+      lineStyle: { width: 1, color: colores.puntos, opacity: 0.4 },
+      z: 0,
+    },
+    // Banda mín–máx: base invisible en el mínimo + relleno apilado hasta el
+    // máximo. No entran en la leyenda ni en el tooltip.
+    {
+      name: "_base",
+      type: "line",
+      data: datosMin,
+      stack: "rango",
+      connectNulls: false,
+      showSymbol: false,
+      silent: true,
+      lineStyle: { opacity: 0 },
+      ...suave,
+      z: 1,
+    },
+    {
+      name: "_rango",
+      type: "line",
+      data: filas.map((h) =>
+        h && h.minimo !== null && h.maximo !== null
+          ? h.maximo - h.minimo
+          : null,
+      ),
+      stack: "rango",
+      connectNulls: false,
+      showSymbol: false,
+      silent: true,
+      lineStyle: { opacity: 0 },
+      areaStyle: { color: colores.rango },
+      ...suave,
+      z: 1,
+    },
     {
       name: "Máximo",
       type: "line",
@@ -1070,14 +1259,12 @@ function construirOpcionHoras(
       connectNulls: false,
       showSymbol: true,
       symbolSize: 5,
+      ...suave,
       lineStyle: { width: 1.5, color: colores.maximo },
       itemStyle: { color: colores.maximo },
-      markPoint: {
-        symbol: "circle",
-        symbolSize: 34,
-        label: { fontSize: 10, color: "#fff", fontWeight: "bold" },
-        data: picosHoras,
-      },
+      markPoint: calloutsMax.length
+        ? { data: calloutsMax, tooltip: tooltipMarcadores }
+        : undefined,
     },
     {
       name: "Promedio",
@@ -1086,6 +1273,7 @@ function construirOpcionHoras(
       connectNulls: false,
       showSymbol: true,
       symbolSize: 5,
+      ...suave,
       lineStyle: { width: 2.5, color: colores.promedio },
       itemStyle: { color: colores.promedio },
       markLine: {
@@ -1108,30 +1296,12 @@ function construirOpcionHoras(
       connectNulls: false,
       showSymbol: true,
       symbolSize: 5,
+      ...suave,
       lineStyle: { width: 1.5, color: colores.minimo, type: "dashed" },
       itemStyle: { color: colores.minimo },
       markPoint:
-        minimoGlobal && u.limiteInferior !== null
-          ? {
-              symbol: "circle",
-              symbolSize: 34,
-              label: { fontSize: 10, color: "#fff", fontWeight: "bold" },
-              data: [
-                {
-                  name: "Mínimo",
-                  coord: [
-                    indice.get(minimoGlobal.hora.slice(0, 13) + ":00:00") ?? 0,
-                    minimoGlobal.valor,
-                  ],
-                  ...estiloPin(
-                    minimoGlobal.valor,
-                    u,
-                    colores.minimo,
-                    colores.limite,
-                  ),
-                },
-              ],
-            }
+        calloutMin.length > 0
+          ? { data: calloutMin, tooltip: tooltipMarcadores }
           : undefined,
     },
   ];
@@ -1142,29 +1312,30 @@ function construirOpcionHoras(
       name: "Lecturas",
       type: "scatter",
       data: serie.puntos.flatMap(([iso, v]) => {
-        const i = indice.get(iso.slice(0, 13) + ":00:00");
-        return i === undefined
-          ? []
-          : [
-              [
-                i +
-                  (Number(iso.slice(14, 16)) + Number(iso.slice(17, 19)) / 60) /
-                    60,
-                v,
-              ],
-            ];
+        const x = posicionLectura(iso);
+        return x === undefined ? [] : [[x, v]];
       }),
       symbolSize: 4,
       itemStyle: { color: colores.puntos, opacity: 0.55 },
-      z: 1,
+      z: 2,
     });
   }
 
+  if (alertas) series.push(alertas);
+
+  const auxiliares = new Set([
+    "Trazo",
+    "_base",
+    "_rango",
+    "Lecturas",
+    "Alertas",
+  ]);
+
   return {
     animation: false,
-    color: [colores.maximo, colores.promedio, colores.minimo, colores.puntos],
     grid: { left: 56, right: 40, top: 64, bottom: 72 },
     legend: {
+      data: ["Máximo", "Promedio", "Mínimo"],
       top: 4,
       textStyle: { color: colores.ink, fontSize: 12 },
       icon: "circle",
@@ -1193,7 +1364,7 @@ function construirOpcionHoras(
           value: number | null | [number, number];
           color: string;
         }>;
-        const lineas = lista.filter((p) => p.seriesName !== "Lecturas");
+        const lineas = lista.filter((p) => !auxiliares.has(p.seriesName));
         if (lineas.length === 0) return "";
         const h = filas[lineas[0].dataIndex];
         if (!h) return "Periodo sin medición";
@@ -1247,10 +1418,16 @@ function construirOpcionHoras(
       splitLine: { lineStyle: { color: colores.grid, type: "dashed" } },
     },
     dataZoom: [
-      { type: "inside", xAxisIndex: 0 },
+      // El eje es de categorías (una por hora): la ventana se redondea a
+      // índices enteros, así que no se filtra (se perderían las lecturas con
+      // posición fraccionaria y el segmento que entra desde fuera) y se exige
+      // un mínimo de dos horas visibles para que siempre haya algo que trazar.
+      { type: "inside", xAxisIndex: 0, filterMode: "none", minValueSpan: 1 },
       {
         type: "slider",
         xAxisIndex: 0,
+        filterMode: "none",
+        minValueSpan: 1,
         height: 22,
         bottom: 12,
         borderColor: colores.grid,
