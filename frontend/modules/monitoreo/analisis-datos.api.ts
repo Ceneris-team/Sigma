@@ -56,6 +56,9 @@ export interface HoraAgregada {
   intervalos: number;
   /** `intervalos × cadenciaMin`. */
   coberturaMin: number;
+  /** Hora de reloj de la primera y la última lectura de la hora (`HH:MM`). */
+  primeraLectura: string | null;
+  ultimaLectura: string | null;
   minimo: number | null;
   promedio: number | null;
   maximo: number | null;
@@ -63,7 +66,7 @@ export interface HoraAgregada {
   horasDesdeAnterior: number | null;
   fueraLimite: boolean;
   inflexion: boolean;
-  /** Explicación escrita por el ingeniero de lo ocurrido en la hora. */
+  /** Nota de lo ocurrido en la hora, registrada desde la tabla. */
   justificacion: string | null;
 }
 

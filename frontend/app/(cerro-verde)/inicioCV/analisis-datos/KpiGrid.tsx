@@ -12,6 +12,7 @@ import {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
+import { Ayuda, Glosario, terminosKpi } from "./Glosario";
 import {
   Kpi,
   btnEnlace,
@@ -46,11 +47,17 @@ export function KpiGrid({
   // O₂ y LEL se evalúan por instantáneo: una media de 15 min u 8 h taparía el
   // minuto en que la atmósfera dejó de ser segura.
   const sinDosis = `No aplica: ${gasLabel(serie.gas)} se mide por instantáneo`;
+  const terminos = terminosKpi(serie);
+  const ayuda = (clave: string) => {
+    const t = terminos.find((x) => x.clave === clave);
+    return t ? <Ayuda termino={t} /> : null;
+  };
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--lg-overlay-border)] py-4 md:grid-cols-4 xl:grid-cols-7">
         <Kpi
           etiqueta="Pico"
+          ayuda={ayuda("pico")}
           valor={fmtValor(expo.pico?.valor ?? null)}
           unidad={unidad}
           detalle={expo.pico ? fmtHora(expo.pico.hora) : undefined}
@@ -64,6 +71,7 @@ export function KpiGrid({
         />
         <Kpi
           etiqueta="Mínimo"
+          ayuda={ayuda("minimo")}
           valor={fmtValor(expo.minimo?.valor ?? null)}
           unidad={unidad}
           detalle={expo.minimo ? fmtHora(expo.minimo.hora) : undefined}
@@ -77,6 +85,7 @@ export function KpiGrid({
         />
         <Kpi
           etiqueta="STEL · 15 min"
+          ayuda={ayuda("stel")}
           valor={
             expo.aplicaExposicion ? fmtValor(expo.stel?.valor ?? null) : "n/a"
           }
@@ -100,6 +109,7 @@ export function KpiGrid({
         />
         <Kpi
           etiqueta="TWA · 8 h"
+          ayuda={ayuda("twa")}
           valor={
             expo.aplicaExposicion ? fmtValor(expo.twa?.valor ?? null) : "n/a"
           }
@@ -123,19 +133,22 @@ export function KpiGrid({
         />
         <Kpi
           etiqueta="Cobertura"
+          ayuda={ayuda("cobertura")}
           valor={cobertura === null ? "—" : `${cobertura}%`}
           detalle={`${expo.coberturaMin / serie.cadenciaMin} intervalos · ${horasConDatos} h con datos`}
           tono={cobertura !== null && cobertura < 50 ? "alerta" : "normal"}
         />
         <Kpi
           etiqueta="Horas marcadas"
+          ayuda={ayuda("horasMarcadas")}
           valor={`${horasFuera} / ${horasInflexion}`}
           detalle={`${horasFuera} fuera de límite · ${horasInflexion} inflexión`}
           tono={horasFuera > 0 ? "peligro" : "normal"}
         />
         <div className="min-w-0 py-1">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
+          <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
             Límites · {u.unidad}
+            {ayuda("limites")}
           </p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--lg-on-surface)]">
             {u.limiteInferior !== null || u.limiteSuperior !== null ? (
@@ -163,6 +176,7 @@ export function KpiGrid({
           </button>
         </div>
       </div>
+      <Glosario terminos={terminos} />
       {editando && (
         <EditorUmbral
           umbral={u}

@@ -88,6 +88,9 @@ export interface HoraAgregada {
   intervalos: number;
   /** `intervalos × CADENCIA_MIN`. */
   coberturaMin: number;
+  /** Hora de reloj de la primera y la última lectura de la hora (`HH:MM`). */
+  primeraLectura: string | null;
+  ultimaLectura: string | null;
   minimo: number | null;
   promedio: number | null;
   maximo: number | null;
@@ -97,7 +100,7 @@ export interface HoraAgregada {
   horasDesdeAnterior: number | null;
   fueraLimite: boolean;
   inflexion: boolean;
-  /** Explicación escrita por el ingeniero de lo ocurrido en la hora (null si no hay). */
+  /** Nota de lo ocurrido en la hora, registrada desde la tabla (null si no hay). */
   justificacion: string | null;
 }
 
@@ -858,7 +861,8 @@ export class AnalisisDatosService {
       ),
       bins AS (
         SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
-               AVG(v) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n
+               AVG(v) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
+               MIN(t) AS tmin, MAX(t) AS tmax
         FROM lect
         GROUP BY 1
       )
@@ -868,6 +872,8 @@ export class AnalisisDatosService {
       hora: unknown;
       n: number | null;
       intervalos: number | null;
+      primera: string | null;
+      ultima: string | null;
       minimo: number | null;
       promedio: number | null;
       maximo: number | null;
@@ -879,6 +885,8 @@ export class AnalisisDatosService {
         SELECT date_trunc('hour', b) AS hora,
                SUM(n)::int AS n,
                COUNT(*)::int AS intervalos,
+               to_char(MIN(tmin), 'HH24:MI') AS primera,
+               to_char(MAX(tmax), 'HH24:MI') AS ultima,
                MIN(vmin) AS minimo,
                MAX(vmax) AS maximo,
                AVG(v)::float8 AS promedio
@@ -886,7 +894,7 @@ export class AnalisisDatosService {
         GROUP BY 1
       ),
       con_cambio AS (
-        SELECT hora, n, intervalos, minimo, maximo, promedio,
+        SELECT hora, n, intervalos, primera, ultima, minimo, maximo, promedio,
                promedio - LAG(promedio) OVER (ORDER BY hora) AS cambio,
                EXTRACT(EPOCH FROM (hora - LAG(hora) OVER (ORDER BY hora))) / 3600.0 AS horas_desde_anterior
         FROM horas
@@ -894,7 +902,7 @@ export class AnalisisDatosService {
       grilla AS (
         SELECT generate_series(MIN(hora), MAX(hora), interval '1 hour') AS hora FROM horas
       )
-      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.intervalos, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
+      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.intervalos, c.primera, c.ultima, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
       FROM grilla g
       LEFT JOIN con_cambio c USING (hora)
       ORDER BY g.hora
@@ -920,6 +928,8 @@ export class AnalisisDatosService {
         lecturas: h.n ?? 0,
         intervalos: nIntervalos,
         coberturaMin: nIntervalos * CADENCIA_MIN,
+        primeraLectura: h.primera ?? null,
+        ultimaLectura: h.ultima ?? null,
         minimo,
         promedio: num(h.promedio),
         maximo,

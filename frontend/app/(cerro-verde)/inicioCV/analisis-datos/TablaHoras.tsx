@@ -12,6 +12,7 @@ import type {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvVacio } from "@/components/cerro-verde/CvPanelUi";
 import { fmtCambio, fmtHora, fmtValor } from "./formato";
+import { Ayuda, Glosario, terminosTabla } from "./Glosario";
 import {
   Chip,
   Tarjeta,
@@ -49,6 +50,16 @@ export function TablaHoras({
   onGuardar: (hora: string, texto: string) => void;
 }) {
   const u = serie.umbral;
+  const terminos = terminosTabla(serie);
+  const cab = (texto: string, clave: string) => {
+    const t = terminos.find((x) => x.clave === clave);
+    return (
+      <span className="inline-flex items-center gap-1">
+        {texto}
+        {t && <Ayuda termino={t} />}
+      </span>
+    );
+  };
   return (
     <Tarjeta
       titulo="Detalle hora a hora"
@@ -66,20 +77,23 @@ export function TablaHoras({
           <table className="w-full text-[13px]">
             <thead className="sticky top-0 bg-[var(--lg-surface-container)]">
               <tr className="text-left text-[var(--lg-on-surface-variant)]">
-                <th className={th}>Hora</th>
-                <th className={`${th} text-right`}>Lect.</th>
-                <th className={`${th} text-right`}>Interv.</th>
-                <th className={`${th} text-right`}>Mín</th>
+                <th className={th}>{cab("Hora", "hora")}</th>
+                <th className={`${th} text-right`}>
+                  {cab("Lect.", "lecturas")}
+                </th>
+                <th className={`${th} text-right`}>
+                  {cab("Interv.", "intervalos")}
+                </th>
+                <th className={`${th} text-right`}>
+                  {cab("Mín", "minPromMax")}
+                </th>
                 <th className={`${th} text-right`}>Prom</th>
                 <th className={`${th} text-right`}>Máx</th>
-                <th
-                  className={`${th} text-right`}
-                  title="Cambio del promedio respecto a la hora previa"
-                >
-                  Δ
+                <th className={`${th} text-right`}>{cab("Δ", "delta")}</th>
+                <th className={th}>{cab("Estado", "estado")}</th>
+                <th className={`${th} pr-0`}>
+                  {cab("Justificación", "justificacion")}
                 </th>
-                <th className={th}>Estado</th>
-                <th className={`${th} pr-0`}>Justificación</th>
               </tr>
             </thead>
             <tbody>
@@ -123,6 +137,9 @@ export function TablaHoras({
           </table>
         </div>
       )}
+      <div className="mt-4">
+        <Glosario terminos={terminos} />
+      </div>
     </Tarjeta>
   );
 }
@@ -151,19 +168,38 @@ function Fila({
   const u = serie.umbral;
   const rojo = "font-semibold text-red-600 dark:text-red-300";
   const bajaCobertura = h.coberturaMin < 15;
+  const horaParcial = h.intervalos < serie.puntosPorHora;
+  // Rango real medido dentro de la hora: explica por sí solo un 3/12 u 8/12.
+  const rango =
+    h.primeraLectura && h.ultimaLectura
+      ? `${h.primeraLectura}–${h.ultimaLectura}`
+      : null;
   return (
     <tr
       className={`border-t border-[var(--lg-overlay-border)] text-[var(--lg-on-surface)] ${h.fueraLimite ? "bg-red-500/[0.04]" : ""}`}
     >
       <td className="py-2 pr-4 whitespace-nowrap tabular-nums">
         {fmtHora(h.hora)}
+        {horaParcial && rango && (
+          <span
+            className="block text-[11px] text-[var(--lg-on-surface-variant)]"
+            title="Primera y última lectura del equipo dentro de esta hora"
+          >
+            medido {rango}
+          </span>
+        )}
       </td>
-      <td className={`${tdNum} text-[var(--lg-on-surface-variant)]`}>
+      <td
+        className={`${tdNum} text-[var(--lg-on-surface-variant)]`}
+        title={
+          rango ? `${h.lecturas} lecturas del equipo entre ${rango}` : undefined
+        }
+      >
         {h.lecturas}
       </td>
       <td
         className={`${tdNum} ${bajaCobertura ? "text-amber-800 dark:text-amber-300" : "text-[var(--lg-on-surface-variant)]"}`}
-        title={`${h.coberturaMin} min con lectura`}
+        title={`${h.intervalos} de ${serie.puntosPorHora} bloques de ${serie.cadenciaMin} min con lectura (${h.coberturaMin} min)${rango ? ` · medido ${rango}` : ""}`}
       >
         {h.intervalos}/{serie.puntosPorHora}
       </td>

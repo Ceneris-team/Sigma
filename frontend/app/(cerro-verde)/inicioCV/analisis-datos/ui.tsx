@@ -67,12 +67,15 @@ export function Kpi({
   unidad,
   detalle,
   tono = "normal",
+  ayuda,
 }: {
   etiqueta: string;
   valor: string;
   unidad?: string;
   detalle?: React.ReactNode;
   tono?: TonoKpi;
+  /** ⓘ con la definición del indicador, a la derecha de la etiqueta. */
+  ayuda?: React.ReactNode;
 }) {
   const color =
     tono === "peligro"
@@ -84,8 +87,9 @@ export function Kpi({
           : "text-[var(--lg-on-surface)]";
   return (
     <div className="min-w-0 py-1">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
+      <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
         {etiqueta}
+        {ayuda}
       </p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${color}`}>
         {valor}
