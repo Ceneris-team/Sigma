@@ -153,6 +153,28 @@ export interface Serie {
   /** Lecturas crudas `[fechaLocal, valor]` (muestreadas si superan `MAX_PUNTOS`). */
   puntos: Array<[string, number]>;
   puntosTotales: number;
+  /**
+   * Media móvil de 15 min alineada con `puntos`. Para los gases que se evalúan
+   * por exposición es el STEL; para O₂ y LEL, que se evalúan por instantáneo,
+   * es solo el suavizado que deja ver la tendencia bajo el ruido.
+   */
+  media15: Array<[string, number]>;
+  /**
+   * Tercer trazo: cómo se acumula la jornada. `twa` = dosis acumulada
+   * normalizada a `jornadaHoras`; `minimo`/`maximo` = el peor valor visto
+   * hasta ese instante, que es lo que importa en O₂ y LEL.
+   */
+  acumulado: Array<[string, number]>;
+  tipoAcumulado: 'twa' | 'minimo' | 'maximo';
+  jornadaHoras: number;
+  /** Eventos del export (alarma, calibración, encendido) para marcar el gráfico. */
+  eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
+  /**
+   * Tramos donde el detector bajó a cadencia alta (≤ 15 s entre lecturas): por
+   * alarma o por rastreo GPS en movimiento. Es donde el gráfico tiene detalle
+   * real y fuera de ellos solo hay un punto cada ~5 min.
+   */
+  rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
 }
 
 export interface ParamsSerie {
@@ -160,6 +182,8 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
+  /** Jornada legal sobre la que se normaliza el TWA (8 o 12 h). */
+  jornadaHoras?: number;
 }
 
 export interface GuardarUmbralInput {
@@ -207,6 +231,11 @@ const CADENCIA_MIN = 5;
 const PUNTOS_POR_HORA = 60 / CADENCIA_MIN;
 /** Tope de intervalos que devuelve `serie` (≈ 90 días a 5 min). */
 const MAX_INTERVALOS = 26_000;
+
+/** Ventana del STEL: 15 min móviles, como la define la norma. */
+const STEL_MIN = 15;
+/** Jornadas legales admitidas para normalizar el TWA. */
+const JORNADAS_HORAS = [8, 12];
 
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
@@ -264,6 +293,18 @@ const PRIORIDAD_EVENTO: Record<string, number> = {
   'check-in': 20,
   location: 10,
 };
+
+/**
+ * Identidad de una lectura: qué gas midió qué equipo, cuándo y cuánto. El
+ * usuario y las coordenadas quedan fuera a propósito, porque los cinco exports
+ * de la misma jornada los escriben distinto — el mismo 20.8 %vol de las
+ * 05:39:25 llega con User "3571044063", "Unassigned" y vacío, y con la
+ * latitud a 5 o a 7 decimales. Metiéndolos en el hash, importar los cinco
+ * archivos triplicaba cada lectura en vez de fusionarla.
+ */
+function hashLectura(gas: string, equipo: string, fechaLocal: string, valor: number, unidad: string): string {
+  return createHash('sha1').update([gas, equipo, fechaLocal, valor, unidad].join('|')).digest('hex');
+}
 
 function prioridadEvento(evento: string | null): number {
   if (!evento) return 0;
@@ -633,12 +674,30 @@ export class AnalisisDatosService {
           twaEquipo: f.twaEquipo === null ? null : String(f.twaEquipo),
           hash: f.hash,
         }));
-        const insertadas = await tx
+        // Cada export describe la misma lectura con distinto detalle: el Device
+        // Log trae el Event Type, el export largo el STEL/TWA del equipo y el
+        // Device Report las coordenadas finas. En vez de descartar la fila
+        // repetida se completa lo que a la guardada le falta, y `xmax = 0`
+        // distingue las realmente nuevas de las que solo se enriquecieron.
+        const escritas = await tx
           .insert(gasLecturas)
           .values(lote)
-          .onConflictDoNothing({ target: [gasLecturas.programaId, gasLecturas.hash] })
-          .returning({ id: gasLecturas.id });
-        importadas += insertadas.length;
+          .onConflictDoUpdate({
+            target: [gasLecturas.programaId, gasLecturas.hash],
+            set: {
+              evento: sql`COALESCE(gas_lecturas.evento, EXCLUDED.evento)`,
+              esPrueba: sql`gas_lecturas.es_prueba OR EXCLUDED.es_prueba`,
+              stelEquipo: sql`COALESCE(gas_lecturas.stel_equipo, EXCLUDED.stel_equipo)`,
+              twaEquipo: sql`COALESCE(gas_lecturas.twa_equipo, EXCLUDED.twa_equipo)`,
+              latitud: sql`COALESCE(gas_lecturas.latitud, EXCLUDED.latitud)`,
+              longitud: sql`COALESCE(gas_lecturas.longitud, EXCLUDED.longitud)`,
+              usuario: sql`COALESCE(gas_lecturas.usuario, EXCLUDED.usuario)`,
+              zona: sql`COALESCE(gas_lecturas.zona, EXCLUDED.zona)`,
+              modo: sql`COALESCE(gas_lecturas.modo, EXCLUDED.modo)`,
+            },
+          })
+          .returning({ id: gasLecturas.id, nueva: sql<boolean>`(xmax = 0)` });
+        importadas += escritas.filter((r) => r.nueva).length;
       }
 
       const [final] = await tx
@@ -795,9 +854,7 @@ export class AnalisisDatosService {
       // "Peak Reading" no trae un número sino la marca "Peak": es el instante
       // que el detector guardó como pico del episodio.
       const evento = textoONull(celda(row, cEvento), 60) ?? (cellText(celda(row, cPico)).trim() ? 'Peak reading' : null);
-      const hash = createHash('sha1')
-        .update([gas, equipo, fechaLocal, valor, unidad, usuario ?? '', longitud ?? '', latitud ?? ''].join('|'))
-        .digest('hex');
+      const hash = hashLectura(gas, equipo, fechaLocal, valor, unidad);
       filas.push({
         gas,
         equipo,
@@ -910,9 +967,7 @@ export class AnalisisDatosService {
         // Sin nombre de gas la lectura no se puede atribuir a nada (Sensor 4
         // del Device Log): se descarta en silencio, no es un error de la fila.
         if (!gas || valor === null || !unidad) continue;
-        const hash = createHash('sha1')
-          .update([gas, equipo, fechaLocal, valor, unidad, usuario ?? '', longitud ?? '', latitud ?? ''].join('|'))
-          .digest('hex');
+        const hash = hashLectura(gas, equipo, fechaLocal, valor, unidad);
         filas.push({
           gas,
           equipo,
@@ -988,9 +1043,7 @@ export class AnalisisDatosService {
         const valor = parseNumero(celdas[g.col]);
         if (valor === null) continue;
         alguna = true;
-        const hash = createHash('sha1')
-          .update([g.gas, equipo, fechaLocal, valor, g.unidad, '', '', ''].join('|'))
-          .digest('hex');
+        const hash = hashLectura(g.gas, equipo, fechaLocal, valor, g.unidad);
         filas.push({
           gas: g.gas,
           equipo,
@@ -1087,6 +1140,7 @@ export class AnalisisDatosService {
     const equipo = params.equipo.trim();
     const gas = params.gas.trim().toUpperCase();
     if (!equipo || !gas) throw new BadRequestException('Indica equipo y gas.');
+    const jornadaHoras = JORNADAS_HORAS.includes(Number(params.jornadaHoras)) ? Number(params.jornadaHoras) : JORNADAS_HORAS[0];
     const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
     // `hasta` es inclusivo por día: se corta al inicio del día siguiente.
     const hasta = params.hasta
@@ -1118,7 +1172,9 @@ export class AnalisisDatosService {
       lect AS (
         SELECT fecha_local AS t, valor::float8 AS v
         FROM gas_lecturas
-        WHERE ${filtro}
+        -- El Gas bump es gas patrón soplado al sensor: si entra aquí se
+        -- convierte en el pico del día y arrastra el TWA.
+        WHERE ${filtro} AND NOT es_prueba
       ),
       bins AS (
         SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
@@ -1313,12 +1369,69 @@ export class AnalisisDatosService {
     // cada N conservando siempre la primera y la última.
     const puntosTotales = exposicion.lecturas;
     const paso = Math.max(1, Math.ceil(puntosTotales / MAX_PUNTOS));
-    const puntosFilas = await this.db.execute<{ t: unknown; v: number }>(sql`
+    // Los tres trazos del gráfico salen de una sola pasada sobre las lecturas
+    // crudas, así quedan alineados al mismo instante:
+    //   v        lectura instantánea,
+    //   media15  media móvil de 15 min (el STEL donde aplica),
+    //   acum     cómo va la jornada — dosis acumulada normalizada a
+    //            `jornadaHoras` en los gases de exposición, o el peor valor
+    //            visto hasta ese instante en O₂ y LEL.
+    //
+    // La dosis pondera cada lectura por el tiempo que estuvo vigente (hasta la
+    // siguiente), topado en la cadencia nominal: los 26 min que el equipo pasó
+    // apagado son tiempo no medido, no exposición sostenida.
+    const acumSql = aplicaExposicion
+      ? sql`SUM(v * dt) OVER (ORDER BY t) / (${jornadaHoras} * 3600.0)`
+      : gas === 'LEL'
+        ? sql`MAX(v) OVER (ORDER BY t)`
+        : sql`MIN(v) OVER (ORDER BY t)`;
+    const puntosFilas = await this.db.execute<{ t: unknown; v: number; media15: number | null; acum: number | null }>(sql`
       WITH ${intervalos},
-      numeradas AS (SELECT t, v, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM lect)
-      SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v FROM numeradas
+      dur AS (
+        -- LEAST ignora los NULL, así que sin el CASE la última lectura se
+        -- llevaría una cadencia entera de exposición que nunca ocurrió.
+        SELECT t, v,
+               CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
+                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
+        FROM lect
+      ),
+      trazos AS (
+        SELECT t, v,
+               AVG(v) OVER (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)::float8 AS media15,
+               (${acumSql})::float8 AS acum
+        FROM dur
+      ),
+      numeradas AS (SELECT t, v, media15, acum, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM trazos)
+      SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v, media15, acum FROM numeradas
       WHERE ${paso} = 1 OR rn % ${paso} = 1 OR rn = total
       ORDER BY t
+    `);
+
+    // Eventos del export: lo que el detector registró por sí mismo. 'Location'
+    // es el latido de rutina (202 de 216 filas del Device Log) y no se marca.
+    const eventosFilas = await this.db.execute<{ t: unknown; evento: string; v: number; es_prueba: boolean }>(sql`
+      SELECT to_char(fecha_local, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, evento, valor::float8 AS v, es_prueba
+      FROM gas_lecturas
+      WHERE ${filtro} AND evento IS NOT NULL AND evento <> 'Location'
+      ORDER BY fecha_local
+      LIMIT 500
+    `);
+
+    // Tramos de cadencia alta: donde hay detalle real de segundos. Un tramo se
+    // cierra en cuanto pasan más de 15 s entre lecturas.
+    const rafagasFilas = await this.db.execute<{ inicio: unknown; fin: unknown; n: number }>(sql`
+      WITH ${intervalos},
+      saltos AS (
+        SELECT t, CASE WHEN EXTRACT(EPOCH FROM (t - LAG(t) OVER (ORDER BY t))) <= 15 THEN 0 ELSE 1 END AS corte
+        FROM (SELECT DISTINCT t FROM lect) d
+      ),
+      tramos AS (SELECT t, SUM(corte) OVER (ORDER BY t) AS tramo FROM saltos)
+      SELECT to_char(MIN(t), 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+             to_char(MAX(t), 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+             COUNT(*)::int AS n
+      FROM tramos GROUP BY tramo HAVING COUNT(*) >= 3
+      ORDER BY MIN(t)
+      LIMIT 200
     `);
 
     const [origenFila] = await this.db.execute<{ origen: OrigenLecturas | null }>(sql`
@@ -1338,6 +1451,12 @@ export class AnalisisDatosService {
       intervalos: mallaFilas.map((p): [string, number | null] => [iso(p.t), num(p.v)]),
       puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
       puntosTotales,
+      media15: puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
+      acumulado: puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
+      tipoAcumulado: aplicaExposicion ? 'twa' : gas === 'LEL' ? 'maximo' : 'minimo',
+      jornadaHoras,
+      eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),
+      rafagas: rafagasFilas.map((r) => ({ inicio: iso(r.inicio), fin: iso(r.fin), lecturas: Number(r.n) })),
     };
   }
 }

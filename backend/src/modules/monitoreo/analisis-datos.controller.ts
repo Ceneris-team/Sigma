@@ -48,13 +48,18 @@ export class AnalisisDatosController {
     return this.analisisDatosService.resumen();
   }
 
-  /** Serie en malla de 5 min, horas y métricas de exposición de un equipo y gas. */
+  /**
+   * Serie de un equipo y gas: lecturas crudas, media móvil de 15 min y
+   * acumulado de la jornada, más horas y métricas de exposición.
+   * `jornadaHoras` (8 o 12) es la jornada legal sobre la que se normaliza el TWA.
+   */
   @Get('serie')
   serie(
     @Query('equipo') equipo: string | undefined,
     @Query('gas') gas: string | undefined,
     @Query('desde') desde: string | undefined,
     @Query('hasta') hasta: string | undefined,
+    @Query('jornadaHoras') jornadaHoras: string | undefined,
   ) {
     if (!equipo?.trim() || !gas?.trim()) throw new BadRequestException('Indica equipo y gas.');
     return this.analisisDatosService.serie({
@@ -62,6 +67,7 @@ export class AnalisisDatosController {
       gas,
       desde: desde?.trim() || undefined,
       hasta: hasta?.trim() || undefined,
+      jornadaHoras: jornadaHoras ? Number(jornadaHoras) : undefined,
     });
   }
 
