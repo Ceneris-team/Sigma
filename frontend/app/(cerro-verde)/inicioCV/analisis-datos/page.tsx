@@ -27,6 +27,7 @@ import {
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
 import { EChart, type RangoZoom } from "@/components/cerro-verde/EChart";
+import { GraficoExposicion } from "./GraficoExposicion";
 import { fmtEntero, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import {
   Aviso,
@@ -88,6 +89,8 @@ export default function AnalisisDatosPage() {
   const [hasta, setHasta] = useState("");
   const [vista, setVista] = useState<Vista>("intervalos");
   const [escala, setEscala] = useState<EscalaEje>("limites");
+  /** Jornada legal con la que se normaliza el TWA: la fija el grupo. */
+  const [jornadaHoras, setJornadaHoras] = useState(8);
   // Rango visible del zoom, en tiempo, compartido por las dos vistas.
   const [ventana, setVentana] = useState<Ventana | null>(null);
 
@@ -197,7 +200,7 @@ export default function AnalisisDatosPage() {
     [resumen, equipo],
   );
 
-  const claveSerie = equipo && gas ? [equipo, gas, desde, hasta].join("|") : "";
+  const claveSerie = equipo && gas ? [equipo, gas, desde, hasta, jornadaHoras].join("|") : "";
   const cargandoSerie = claveSerie !== "" && claveSerie !== claveCargada;
 
   // Otra serie: el zoom anterior no significa nada sobre ella (ajuste de
@@ -215,6 +218,7 @@ export default function AnalisisDatosPage() {
       gas,
       desde: desde || undefined,
       hasta: hasta || undefined,
+      jornadaHoras,
     })
       .then((s) => {
         setSerie(s);
@@ -224,7 +228,7 @@ export default function AnalisisDatosPage() {
         setErrorSerie(getErrorMessage(e, "No se pudo cargar la serie.")),
       )
       .finally(() => setClaveCargada(claveSerie));
-  }, [claveSerie, equipo, gas, desde, hasta]);
+  }, [claveSerie, equipo, gas, desde, hasta, jornadaHoras]);
 
   useEffect(() => {
     void cargarSerie();
@@ -579,6 +583,17 @@ export default function AnalisisDatosPage() {
                   <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
                 )}
               </Tarjeta>
+
+              {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
+              {horasConDatos.length > 0 && (
+                <GraficoExposicion
+                  serie={serie}
+                  tema={theme}
+                  jornadaHoras={jornadaHoras}
+                  onJornadaChange={setJornadaHoras}
+                />
+              )}
+
               <TablaHoras
                 serie={serie}
                 filas={filasTabla}

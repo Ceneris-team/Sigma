@@ -123,6 +123,25 @@ export interface Serie {
   intervalos: Array<[string, number | null]>;
   puntos: Array<[string, number]>;
   puntosTotales: number;
+  /**
+   * Media móvil de 15 min alineada con `puntos`. Es el STEL en los gases que
+   * se evalúan por exposición; en O₂ y LEL, solo el suavizado de la tendencia.
+   */
+  media15: Array<[string, number]>;
+  /**
+   * Cómo se acumula la jornada: dosis normalizada a `jornadaHoras` (`twa`), o
+   * el peor valor visto hasta ese instante (`minimo` en O₂, `maximo` en LEL).
+   */
+  acumulado: Array<[string, number]>;
+  tipoAcumulado: "twa" | "minimo" | "maximo";
+  jornadaHoras: number;
+  /** Lo que registró el propio detector: alarmas, calibración, encendido. */
+  eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
+  /**
+   * Tramos de cadencia alta (≤ 15 s entre lecturas), por alarma o por rastreo
+   * GPS en movimiento: es donde el gráfico tiene detalle de segundos.
+   */
+  rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
 }
 
 export interface ParamsSerie {
@@ -130,6 +149,8 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
+  /** Jornada legal sobre la que se normaliza el TWA: 8 o 12 h. */
+  jornadaHoras?: number;
 }
 
 export type GuardarUmbralInput = Omit<Umbral, "gas" | "unidad">;
@@ -144,6 +165,7 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   const q = new URLSearchParams({ equipo: params.equipo, gas: params.gas });
   if (params.desde) q.set("desde", params.desde);
   if (params.hasta) q.set("hasta", params.hasta);
+  if (params.jornadaHoras) q.set("jornadaHoras", String(params.jornadaHoras));
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
 
