@@ -9,6 +9,7 @@ import {
   type GuardarUmbralInput,
   type Serie,
   type Umbral,
+  type UmbralEquipo,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
@@ -172,8 +173,13 @@ export function KpiGrid({
             className={`${btnEnlace} -ml-1.5 mt-0.5`}
           >
             <IconPencil size={13} />
-            {editando ? "Cerrar" : "Editar límites"}
+            {editando ? "Cerrar" : "Configurar límites"}
           </button>
+          {!editando && u.equipo && (
+            <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
+              El export trae otros
+            </p>
+          )}
         </div>
       </div>
       <Glosario terminos={terminos} />
@@ -187,6 +193,74 @@ export function KpiGrid({
           onCancelar={() => setEditando(false)}
         />
       )}
+    </div>
+  );
+}
+
+// ── Lo que declara el equipo ─────────────────────────────────────────────────
+
+/**
+ * Los límites que vienen dentro del export, al lado de los vigentes. Se
+ * enseñan pero no se aplican solos: en el archivo del 2026-08-24, O₂ llega con
+ * "Low Limit" 25 %vol y "High Limit" 22.5 —el mínimo por encima del máximo, y
+ * un 25 %vol de oxígeno es imposible—, y el "High Limit" de H2S y SO2 resulta
+ * ser exactamente su "TWA Limit". Son límites de exposición mal etiquetados,
+ * no los setpoints con los que suena la alarma del detector.
+ */
+function AvisoLimitesEquipo({
+  umbral,
+  equipo,
+}: {
+  umbral: Umbral;
+  equipo: UmbralEquipo;
+}) {
+  const campos: Array<[string, number | null]> = [
+    ["Low Limit", equipo.limiteInferior],
+    ["High Limit", equipo.limiteSuperior],
+    ["STEL Limit", equipo.stel],
+    ["TWA Limit", equipo.twa],
+    ["Over Limit", equipo.sobreLimite],
+  ];
+  const traidos = campos.filter(([, v]) => v !== null);
+  const invertidos =
+    equipo.limiteInferior !== null &&
+    equipo.limiteSuperior !== null &&
+    equipo.limiteInferior > equipo.limiteSuperior;
+
+  return (
+    <div className="rounded-lg border border-[var(--lg-overlay-border)] p-3">
+      <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
+        Lo que trae el export
+      </p>
+      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--lg-on-surface)]">
+        {traidos.map(([etiqueta, valor]) => (
+          <span key={etiqueta}>
+            <span className="text-[var(--lg-on-surface-variant)]">
+              {etiqueta}:
+            </span>{" "}
+            <b className="tabular-nums">{fmtValor(valor)}</b> {umbral.unidad}
+          </span>
+        ))}
+      </p>
+      <p className="mt-2 text-[11px] leading-relaxed text-[var(--lg-on-surface-variant)]">
+        {equipo.fuente ? <>De «{equipo.fuente}». </> : null}
+        {invertidos ? (
+          <>
+            Ojo: el archivo declara un mínimo ({fmtValor(equipo.limiteInferior)}
+            ) mayor que el máximo ({fmtValor(equipo.limiteSuperior)}), así que
+            no pueden ser los setpoints de alarma del detector; son límites de
+            exposición con el nombre cambiado. Cópialos solo si sabes lo que
+            significan.
+          </>
+        ) : (
+          <>
+            No se aplican solos: en estos exports el «High Limit» coincide con
+            el «TWA Limit», así que son límites de exposición, no los setpoints
+            con los que suena el equipo. Usa «usar» campo por campo si son los
+            que quieres.
+          </>
+        )}
+      </p>
     </div>
   );
 }
@@ -229,27 +303,56 @@ function EditorUmbral({
     setError(null);
   }
 
+  const eq = umbral.equipo;
+  /** Lo que ese mismo campo trae en el export, si el archivo lo declaraba. */
+  const delEquipo = (clave: keyof GuardarUmbralInput): number | null => {
+    if (!eq) return null;
+    if (clave === "umbralCambio") return null;
+    return eq[clave];
+  };
+
   const campo = (
     clave: keyof GuardarUmbralInput,
     etiqueta: string,
     ayuda: string,
-  ) => (
-    <label className={labelCls}>
-      {etiqueta}
-      <input
-        type="number"
-        step="any"
-        inputMode="decimal"
-        className={inputCls}
-        value={valores[clave]}
-        placeholder="sin límite"
-        onChange={(e) => setValores((p) => ({ ...p, [clave]: e.target.value }))}
-      />
-      <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
-        {ayuda}
-      </span>
-    </label>
-  );
+  ) => {
+    const valorEquipo = delEquipo(clave);
+    return (
+      <label className={labelCls}>
+        {etiqueta}
+        <input
+          type="number"
+          step="any"
+          inputMode="decimal"
+          className={inputCls}
+          value={valores[clave]}
+          placeholder="sin límite"
+          onChange={(e) =>
+            setValores((p) => ({ ...p, [clave]: e.target.value }))
+          }
+        />
+        <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
+          {ayuda}
+        </span>
+        {valorEquipo !== null && (
+          <span className="mt-1 flex items-center gap-1 text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
+            Equipo: <b className="tabular-nums">{fmtValor(valorEquipo)}</b>
+            {valores[clave].trim() !== String(valorEquipo) && (
+              <button
+                type="button"
+                className={btnEnlace}
+                onClick={() =>
+                  setValores((p) => ({ ...p, [clave]: String(valorEquipo) }))
+                }
+              >
+                usar
+              </button>
+            )}
+          </span>
+        )}
+      </label>
+    );
+  };
 
   const guardar = async () => {
     const num = (s: string): number | null =>
@@ -279,9 +382,12 @@ function EditorUmbral({
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-[var(--lg-overlay-soft)] p-4">
       <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-        Límites de {gasLabel(umbral.gas)} ({umbral.unidad}). Se guardan en la
-        base de datos y aplican a todo el espacio.
+        Límites de {gasLabel(umbral.gas)} ({umbral.unidad}). Son los que manda
+        la pantalla: con ellos se pintan las líneas del gráfico y se marcan las
+        horas fuera de límite. Se guardan en la base de datos y aplican a todo
+        el espacio.
       </p>
+      {eq && <AvisoLimitesEquipo umbral={umbral} equipo={eq} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {campo(
           "limiteInferior",

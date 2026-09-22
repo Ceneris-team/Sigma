@@ -250,7 +250,12 @@ export default function AnalisisDatosPage() {
           (i.filasOmitidas
             ? ` · ${fmtEntero(i.filasOmitidas)} sin lectura válida`
             : "") +
-          ".",
+          "." +
+          // El export de TWA no trae lecturas pero sí el TWA Limit del equipo:
+          // sin decirlo, importarlo parecería no haber hecho nada.
+          (r.limitesEquipo.length > 0
+            ? ` Trae los límites del equipo para ${r.limitesEquipo.map((l) => gasLabel(l.gas)).join(", ")}: míralos en "Configurar límites".`
+            : ""),
       });
       await cargarResumen();
       await cargarSerie();

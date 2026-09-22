@@ -511,6 +511,15 @@ export const gasUmbrales = pgTable("gas_umbrales", {
 	stel: numeric({ precision: 12, scale: 4 }),
 	twa: numeric({ precision: 12, scale: 4 }),
 	umbralCambio: numeric("umbral_cambio", { precision: 12, scale: 4 }).default('1').notNull(),
+	/** Lo que trae el export de Blackline, para compararlo con los vigentes. Ojo: sus
+	 *  "Low/High Limit" son límites de exposición mal etiquetados, no setpoints. */
+	limiteInferiorEquipo: numeric("limite_inferior_equipo", { precision: 12, scale: 4 }),
+	limiteSuperiorEquipo: numeric("limite_superior_equipo", { precision: 12, scale: 4 }),
+	stelEquipo: numeric("stel_equipo", { precision: 12, scale: 4 }),
+	twaEquipo: numeric("twa_equipo", { precision: 12, scale: 4 }),
+	sobreLimiteEquipo: numeric("sobre_limite_equipo", { precision: 12, scale: 4 }),
+	fuenteEquipo: varchar("fuente_equipo", { length: 300 }),
+	equipoVistoEn: timestamp("equipo_visto_en", { withTimezone: true, mode: 'string' }),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	unique("gas_umbrales_programa_id_gas_key").on(table.programaId, table.gas),

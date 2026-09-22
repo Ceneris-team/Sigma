@@ -41,6 +41,27 @@ export interface Umbral {
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  /** Lo que trae el export del detector, para comparar. Nunca se aplica solo. */
+  equipo: UmbralEquipo | null;
+}
+
+/**
+ * Límites tal como vienen en el export de Blackline. Se guardan aparte de los
+ * vigentes porque no son lo mismo: sus "Low/High Limit" son límites de
+ * exposición mal etiquetados —el "High" coincide exactamente con el "TWA
+ * Limit"— y adoptarlos como setpoints de alarma le pondría a O₂ un mínimo de
+ * 25 %vol. El ingeniero los ve al lado de los suyos y decide cuál copia.
+ */
+export interface UmbralEquipo {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  /** "Over Limit": holgura por encima del límite que el equipo tolera. */
+  sobreLimite: number | null;
+  /** Archivo del que salieron. */
+  fuente: string | null;
+  vistoEn: string | null;
 }
 
 /** De qué detector viene el export. */
@@ -220,6 +241,17 @@ export interface ResultadoImportacion {
   importacion: Importacion;
   series: SerieDisponible[];
   alertas: AlertaImportacion[];
+  /** Límites que el archivo declaraba, guardados como "lo que dice el equipo". */
+  limitesEquipo: LimiteEquipoImportado[];
+}
+
+export interface LimiteEquipoImportado {
+  gas: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  sobreLimite: number | null;
 }
 
 // ── Constantes ────────────────────────────────────────────────────────────────
@@ -246,7 +278,7 @@ const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
  * Son solo el punto de partida: la tabla es la que manda y el ingeniero la
  * edita desde la pantalla.
  */
-const UMBRALES_REFERENCIA: Record<string, Omit<Umbral, 'gas' | 'unidad'>> = {
+const UMBRALES_REFERENCIA: Record<string, Omit<Umbral, 'gas' | 'unidad' | 'equipo'>> = {
   O2: { limiteInferior: 19.5, limiteSuperior: 23.5, stel: null, twa: null, umbralCambio: 0.5 },
   H2S: { limiteInferior: null, limiteSuperior: 10, stel: 15, twa: 10, umbralCambio: 1 },
   SO2: { limiteInferior: null, limiteSuperior: 2, stel: 5, twa: 2, umbralCambio: 0.5 },
@@ -363,6 +395,25 @@ interface FilaLectura {
   stelEquipo: number | null;
   twaEquipo: number | null;
   hash: string;
+}
+
+/** Límites que el export trae en columnas, ya agrupados por gas. */
+interface LimitesLeidos {
+  gas: string;
+  unidad: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  sobreLimite: number | null;
+}
+
+interface ResultadoParseo {
+  filas: FilaLectura[];
+  total: number;
+  omitidas: number;
+  /** Solo las tablas dinámicas de la consola traen columnas de límite. */
+  limites?: LimitesLeidos[];
 }
 
 function pad2(n: number): string {
@@ -505,6 +556,56 @@ function columna(idx: Record<string, number>, ...nombres: string[]): number {
   return -1;
 }
 
+/**
+ * Columnas de límite de las tablas dinámicas de la consola. La tabla las
+ * escribe con el prefijo del agregado ("Promedio de Low Limit") aunque el
+ * valor sea constante para todo el gas.
+ */
+const NOMBRES_LIMITE = {
+  inferior: ['low limit', 'promedio de low limit', 'low alarm', 'low set point'],
+  superior: ['high limit', 'promedio de high limit', 'high alarm', 'high set point'],
+  stel: ['stel limit', 'promedio de stel limit'],
+  twa: ['twa limit', 'promedio de twa limit'],
+  sobre: ['over limit', 'promedio de over limit'],
+};
+
+/**
+ * Lee los límites que el propio export declara, uno por gas. No se aplican:
+ * se guardan para enseñárselos al ingeniero junto a los vigentes, porque el
+ * "Low Limit" de O₂ llega como 25 %vol —imposible como setpoint— y el "High
+ * Limit" resulta ser el mismo número que el "TWA Limit".
+ */
+function leerLimitesEquipo(datos: ExcelJS.Row[], idx: Record<string, number>): LimitesLeidos[] {
+  const cGas = columna(idx, 'sensor type');
+  const cUnidad = columna(idx, 'units', 'unit', 'sensor units', 'sensor unit');
+  const cols = {
+    limiteInferior: columna(idx, ...NOMBRES_LIMITE.inferior),
+    limiteSuperior: columna(idx, ...NOMBRES_LIMITE.superior),
+    stel: columna(idx, ...NOMBRES_LIMITE.stel),
+    twa: columna(idx, ...NOMBRES_LIMITE.twa),
+    sobreLimite: columna(idx, ...NOMBRES_LIMITE.sobre),
+  };
+  const claves = Object.keys(cols) as Array<keyof typeof cols>;
+  if (cGas < 0 || claves.every((k) => cols[k] < 0)) return [];
+
+  const porGas = new Map<string, LimitesLeidos>();
+  for (const row of datos) {
+    const gas = cellText(row.getCell(cGas + 1).value).trim().toUpperCase().slice(0, 20);
+    if (!gas) continue;
+    const l =
+      porGas.get(gas) ??
+      { gas, unidad: '', limiteInferior: null, limiteSuperior: null, stel: null, twa: null, sobreLimite: null };
+    // El primer valor no nulo manda: la tabla repite el mismo límite en todas
+    // las filas del gas, pero deja en blanco las de los gases que no lo tienen.
+    for (const clave of claves) {
+      if (l[clave] === null && cols[clave] >= 0) l[clave] = parseNumero(row.getCell(cols[clave] + 1).value);
+    }
+    if (!l.unidad && cUnidad >= 0) l.unidad = normalizarUnidad(cellText(row.getCell(cUnidad + 1).value)).slice(0, 20);
+    porGas.set(gas, l);
+  }
+  return [...porGas.values()].filter((l) => claves.some((k) => l[k] !== null));
+}
+
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
 function num(v: unknown): number | null {
@@ -513,7 +614,27 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Número → columna `numeric` de postgres (que drizzle recibe como texto). */
+function texto(v: number | null | undefined): string | null {
+  return v === null || v === undefined ? null : String(v);
+}
+
 function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
+  const equipo: UmbralEquipo = {
+    limiteInferior: num(u.limiteInferiorEquipo),
+    limiteSuperior: num(u.limiteSuperiorEquipo),
+    stel: num(u.stelEquipo),
+    twa: num(u.twaEquipo),
+    sobreLimite: num(u.sobreLimiteEquipo),
+    fuente: u.fuenteEquipo,
+    vistoEn: u.equipoVistoEn,
+  };
+  const traeAlgo =
+    equipo.limiteInferior !== null ||
+    equipo.limiteSuperior !== null ||
+    equipo.stel !== null ||
+    equipo.twa !== null ||
+    equipo.sobreLimite !== null;
   return {
     gas: u.gas,
     unidad: u.unidad,
@@ -522,6 +643,7 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     stel: num(u.stel),
     twa: num(u.twa),
     umbralCambio: num(u.umbralCambio) ?? 1,
+    equipo: traeAlgo ? equipo : null,
   };
 }
 
@@ -622,8 +744,10 @@ export class AnalisisDatosService {
     const programaId = await this.programaId();
     const esCsv = /\.csv$/i.test(nombreArchivo);
     const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const { filas, total, omitidas } = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
-    if (filas.length === 0) {
+    const { filas, total, omitidas, limites = [] } = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
+    // es un error: se registra igual y aporta los límites que declara el equipo.
+    if (filas.length === 0 && limites.length === 0) {
       throw new BadRequestException(
         esCsv
           ? 'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".'
@@ -642,8 +766,8 @@ export class AnalisisDatosService {
           origen,
           filasTotal: total,
           filasOmitidas: omitidas,
-          desde: fechas[0],
-          hasta: fechas[fechas.length - 1],
+          desde: fechas[0] ?? null,
+          hasta: fechas[fechas.length - 1] ?? null,
           creadoPor: usuarioId,
         })
         .returning();
@@ -707,31 +831,61 @@ export class AnalisisDatosService {
         .returning();
 
       // Siembra los umbrales de los gases nuevos para que la pantalla ya los
-      // tenga editables.
-      const gases = [...new Set(filas.map((f) => f.gas))];
+      // tenga editables, y guarda aparte los que declara el archivo.
+      const porGas = new Map(limites.map((l) => [l.gas, l]));
+      const gases = [...new Set([...filas.map((f) => f.gas), ...porGas.keys()])];
+      const ahora = new Date().toISOString();
       for (const gas of gases) {
-        const unidad = filas.find((f) => f.gas === gas)?.unidad ?? '';
+        const lim = porGas.get(gas) ?? null;
+        const unidad = filas.find((f) => f.gas === gas)?.unidad ?? lim?.unidad ?? '';
         const ref = UMBRALES_REFERENCIA[gas] ?? { limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1 };
-        await tx
-          .insert(gasUmbrales)
-          .values({
-            programaId,
-            gas,
-            unidad,
-            limiteInferior: ref.limiteInferior === null ? null : String(ref.limiteInferior),
-            limiteSuperior: ref.limiteSuperior === null ? null : String(ref.limiteSuperior),
-            stel: ref.stel === null ? null : String(ref.stel),
-            twa: ref.twa === null ? null : String(ref.twa),
-            umbralCambio: String(ref.umbralCambio),
-          })
-          .onConflictDoNothing({ target: [gasUmbrales.programaId, gasUmbrales.gas] });
+        const valores = {
+          programaId,
+          gas,
+          unidad,
+          limiteInferior: ref.limiteInferior === null ? null : String(ref.limiteInferior),
+          limiteSuperior: ref.limiteSuperior === null ? null : String(ref.limiteSuperior),
+          stel: ref.stel === null ? null : String(ref.stel),
+          twa: ref.twa === null ? null : String(ref.twa),
+          umbralCambio: String(ref.umbralCambio),
+          limiteInferiorEquipo: texto(lim?.limiteInferior),
+          limiteSuperiorEquipo: texto(lim?.limiteSuperior),
+          stelEquipo: texto(lim?.stel),
+          twaEquipo: texto(lim?.twa),
+          sobreLimiteEquipo: texto(lim?.sobreLimite),
+          fuenteEquipo: lim ? nombreArchivo.slice(0, 300) : null,
+          equipoVistoEn: lim ? ahora : null,
+        };
+        const insercion = tx.insert(gasUmbrales).values(valores);
+        // Los vigentes no se tocan nunca al importar: solo se completa la
+        // columna "lo que dice el equipo", y cada archivo aporta lo suyo (el
+        // de promedios trae Low/High, el de TWA trae el TWA Limit).
+        await (lim
+          ? insercion.onConflictDoUpdate({
+              target: [gasUmbrales.programaId, gasUmbrales.gas],
+              set: {
+                limiteInferiorEquipo: sql`COALESCE(EXCLUDED.limite_inferior_equipo, gas_umbrales.limite_inferior_equipo)`,
+                limiteSuperiorEquipo: sql`COALESCE(EXCLUDED.limite_superior_equipo, gas_umbrales.limite_superior_equipo)`,
+                stelEquipo: sql`COALESCE(EXCLUDED.stel_equipo, gas_umbrales.stel_equipo)`,
+                twaEquipo: sql`COALESCE(EXCLUDED.twa_equipo, gas_umbrales.twa_equipo)`,
+                sobreLimiteEquipo: sql`COALESCE(EXCLUDED.sobre_limite_equipo, gas_umbrales.sobre_limite_equipo)`,
+                fuenteEquipo: sql`EXCLUDED.fuente_equipo`,
+                equipoVistoEn: sql`EXCLUDED.equipo_visto_en`,
+              },
+            })
+          : insercion.onConflictDoNothing({ target: [gasUmbrales.programaId, gasUmbrales.gas] }));
       }
 
       return final;
     });
 
     const [series, alertas] = await Promise.all([this.seriesDisponibles(programaId), this.alertasDeImportacion(programaId, filas)]);
-    return { importacion: mapImportacion(importacion), series, alertas };
+    return {
+      importacion: mapImportacion(importacion),
+      series,
+      alertas,
+      limitesEquipo: limites.map(({ unidad: _unidad, ...l }) => l),
+    };
   }
 
   /** Series del archivo con lecturas fuera de los límites vigentes del gas. */
@@ -771,7 +925,7 @@ export class AnalisisDatosService {
     return [...porSerie.values()].sort((x, y) => x.equipo.localeCompare(y.equipo) || x.gas.localeCompare(y.gas));
   }
 
-  private async parsearExcel(buffer: Buffer): Promise<{ filas: FilaLectura[]; total: number; omitidas: number }> {
+  private async parsearExcel(buffer: Buffer): Promise<ResultadoParseo> {
     const wb = new ExcelJS.Workbook();
     try {
       await wb.xlsx.load(buffer as unknown as ExcelJS.Buffer);
@@ -799,11 +953,15 @@ export class AnalisisDatosService {
       }
     }
     if (idxEncabezado < 0) {
-      // Antes de rendirse: el export de TWA trae "Sensor Type" y el acumulado,
-      // pero ninguna lectura instantánea, así que no puede ser una serie.
+      // El export de TWA trae "Sensor Type" y el acumulado, pero ninguna
+      // lectura instantánea: no puede ser una serie. Aun así vale la pena
+      // importarlo, porque es el único que declara el "TWA Limit" del equipo.
       for (let i = 0; i < Math.min(filasExcel.length, 20); i++) {
         const candidato = mapearColumnas(filasExcel[i]);
         if (columna(candidato, 'sensor type') >= 0 && columna(candidato, 'twa reading', 'promedio de twa reading') >= 0) {
+          const datos = filasExcel.slice(i + 1);
+          const limites = leerLimitesEquipo(datos, candidato);
+          if (limites.length > 0) return { filas: [], total: datos.length, omitidas: datos.length, limites };
           throw new BadRequestException(
             'Este export solo trae el TWA acumulado, no la lectura instantánea, así que no se puede dibujar como serie. El TWA ya viene dentro del export con "STEL Reading"/"TWA Reading": importa ese archivo.',
           );
@@ -878,7 +1036,7 @@ export class AnalisisDatosService {
         hash,
       });
     }
-    return { filas: deduplicarFilas(filas), total: datos.length, omitidas };
+    return { filas: deduplicarFilas(filas), total: datos.length, omitidas, limites: leerLimitesEquipo(datos, idx) };
   }
 
 
@@ -894,7 +1052,7 @@ export class AnalisisDatosService {
    * 0.0000 ppm y sin tipo). Las filas de servicio ("Logged on", "Device
    * status") no traen ninguna lectura: cuentan como omitidas, no como error.
    */
-  private parsearFilasAncho(filasExcel: ExcelJS.Row[]): { filas: FilaLectura[]; total: number; omitidas: number } {
+  private parsearFilasAncho(filasExcel: ExcelJS.Row[]): ResultadoParseo {
     const nombresFecha = ['date/time', 'date time', 'datetime', 'user_datetime', 'user datetime', 'fecha/hora'];
 
     let idxEncabezado = -1;
@@ -1002,7 +1160,7 @@ export class AnalisisDatosService {
    * fila siguiente es una lectura por minuto de todos los gases a la vez. No
    * trae identificador de equipo, así que el equipo es el nombre del archivo.
    */
-  private parsearCsvCrowcon(buffer: Buffer, nombreArchivo: string): { filas: FilaLectura[]; total: number; omitidas: number } {
+  private parsearCsvCrowcon(buffer: Buffer, nombreArchivo: string): ResultadoParseo {
     const texto = buffer.toString('utf8').replace(/^\uFEFF/, '');
     const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== '');
     if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0 };
@@ -1154,7 +1312,7 @@ export class AnalisisDatosService {
       .limit(1);
     const umbral: Umbral = umbralFila
       ? mapUmbral(umbralFila)
-      : { gas, unidad: '', limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1 };
+      : { gas, unidad: '', limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1, equipo: null };
 
     // Filtro común: lecturas de la serie en el rango. `hasta` (fecha) incluye
     // todo ese día.

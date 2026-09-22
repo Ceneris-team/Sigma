@@ -12,6 +12,25 @@ export interface Umbral {
   twa: number | null;
   /** Cambio de promedio entre horas a partir del cual se marca una inflexión. */
   umbralCambio: number;
+  /** Lo que declara el export del detector. Se muestra, no se aplica. */
+  equipo: UmbralEquipo | null;
+}
+
+/**
+ * Límites tal como vienen en el export de Blackline. Sus "Low/High Limit" son
+ * límites de exposición mal etiquetados (el "High" coincide con el "TWA
+ * Limit"), así que se enseñan al lado de los vigentes y el ingeniero decide.
+ */
+export interface UmbralEquipo {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  /** "Over Limit": holgura por encima del límite que el equipo tolera. */
+  sobreLimite: number | null;
+  /** Archivo del que salieron. */
+  fuente: string | null;
+  vistoEn: string | null;
 }
 
 /** De qué detector viene el export. */
@@ -153,7 +172,7 @@ export interface ParamsSerie {
   jornadaHoras?: number;
 }
 
-export type GuardarUmbralInput = Omit<Umbral, "gas" | "unidad">;
+export type GuardarUmbralInput = Omit<Umbral, "gas" | "unidad" | "equipo">;
 
 const BASE = "/monitoreo/analisis-datos";
 
@@ -188,6 +207,17 @@ export interface ResultadoImportacion {
   importacion: Importacion;
   series: SerieDisponible[];
   alertas: AlertaImportacion[];
+  /** Límites que el archivo declaraba, guardados como "lo que dice el equipo". */
+  limitesEquipo: LimiteEquipoImportado[];
+}
+
+export interface LimiteEquipoImportado {
+  gas: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  stel: number | null;
+  twa: number | null;
+  sobreLimite: number | null;
 }
 
 export function importarExcel(archivo: File): Promise<ResultadoImportacion> {

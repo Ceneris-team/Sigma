@@ -12,7 +12,7 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
   // El parser no toca la base de datos.
   const svc = new AnalisisDatosService(null as never);
   const parsear = (wb: ExcelJS.Workbook) =>
-    wb.xlsx.writeBuffer().then((b) => (svc as never as { parsearExcel(x: Buffer): Promise<{ filas: FilaParseada[]; total: number; omitidas: number }> }).parsearExcel(Buffer.from(b)));
+    wb.xlsx.writeBuffer().then((b) => (svc as never as { parsearExcel(x: Buffer): Promise<{ filas: FilaParseada[]; total: number; omitidas: number; limites?: unknown[] }> }).parsearExcel(Buffer.from(b)));
 
   interface FilaParseada {
     gas: string;
@@ -127,6 +127,36 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     await expect(
       parsear(libro(['User', 'Incident Date', 'Sensor Type', 'Promedio de TWA Reading', 'Units'], [['3571044063', '2026-08-24 05:39 AM', 'H2S', 0, 'ppm']])),
     ).rejects.toThrow(/solo trae el TWA acumulado/);
+  });
+
+  it('importa el export de TWA por sus límites cuando trae la columna "TWA Limit"', async () => {
+    // No puede ser una serie (no hay lectura instantánea), pero es el único
+    // archivo que declara el TWA Limit del equipo, así que se acepta por eso.
+    const r = await parsear(
+      libro(
+        ['User', 'Incident Date', 'Sensor Type', 'Promedio de TWA Reading', 'Units', 'Promedio de TWA Limit', 'Over Limit'],
+        [
+          ['3571044063', '2026-08-24 05:39 AM', 'H2S', 0, 'ppm', 10, 12],
+          ['3571044063', '2026-08-24 05:39 AM', 'O2', null, '%vol', null, null],
+        ],
+      ),
+    );
+    expect(r.filas).toHaveLength(0);
+    expect(r.limites).toEqual([{ gas: 'H2S', unidad: 'ppm', limiteInferior: null, limiteSuperior: null, stel: null, twa: 10, sobreLimite: 12 }]);
+  });
+
+  it('guarda los Low/High Limit del export sin aplicarlos como umbral', async () => {
+    const r = await parsear(
+      libro(
+        ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units', 'Promedio de Low Limit', 'Promedio de High Limit', 'Over Limit'],
+        [['3571044063', '2026-08-24 05:39 AM', 'O2', 20.8, '%vol', 25, 22.5, 27]],
+      ),
+    );
+    expect(r.filas).toHaveLength(1);
+    // Tal cual vienen, aunque el "low" (25 %vol) sea imposible como setpoint.
+    expect(r.limites).toEqual([
+      { gas: 'O2', unidad: '%vol', limiteInferior: 25, limiteSuperior: 22.5, stel: null, twa: null, sobreLimite: 27 },
+    ]);
   });
 
   it('acepta la tabla dinámica de la consola, que no trae Device ID', async () => {

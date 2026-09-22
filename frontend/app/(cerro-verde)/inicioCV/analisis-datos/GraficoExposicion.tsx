@@ -8,6 +8,7 @@ import {
   definirTrazos,
   duracionJornadaMin,
   eventosMarcados,
+  limitesFueraDeEscala,
   opcionCombinada,
   opcionTrazo,
 } from "./grafico-exposicion";
@@ -40,6 +41,16 @@ export function GraficoExposicion({
   const porExposicion = serie.tipoAcumulado === "twa";
   const final = serie.acumulado.at(-1)?.[1] ?? null;
   const limiteFinal = defs[2].limite;
+  const fueraDeEscala = limitesFueraDeEscala(serie, defs);
+  // Para explicar el límite que no cabe hace falta contra qué compararlo: el
+  // peor valor del día, que en O₂ es el mínimo y en los demás el máximo.
+  const valores = serie.puntos.map(([, v]) => v);
+  const extremoMedido =
+    valores.length === 0
+      ? 0
+      : serie.tipoAcumulado === "minimo"
+        ? Math.min(...valores)
+        : Math.max(...valores);
 
   if (serie.puntos.length < 2)
     return (
@@ -185,6 +196,16 @@ export function GraficoExposicion({
           limpia el acumulado vale centésimas de lo que marca un pico, y con un
           solo eje quedaría pegado al suelo.
         </p>
+        {fueraDeEscala.length > 0 && (
+          <p className="mt-1 text-xs text-[var(--lg-on-surface-variant)]">
+            Fuera de escala:{" "}
+            <b>{fueraDeEscala.map((l) => l.etiqueta).join(" · ")}</b>. La
+            jornada no se acercó (
+            {serie.tipoAcumulado === "minimo" ? "mínimo" : "máximo"} medido{" "}
+            {fmtValor(extremoMedido)} {serie.unidad}) y estirar el eje hasta
+            esa altura dejaría la curva plana.
+          </p>
+        )}
       </Tarjeta>
     </div>
   );

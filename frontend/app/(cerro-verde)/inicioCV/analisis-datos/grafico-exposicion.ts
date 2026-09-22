@@ -17,24 +17,104 @@ import { aFecha, escaparHtml, fmtValor, gasLabel } from "./formato";
 
 export type Trazo = "lectura" | "media15" | "acumulado";
 
+/** Una línea de referencia del gráfico. */
+export interface Limite {
+  valor: number;
+  etiqueta: string;
+}
+
 /** Qué es cada trazo para este gas, en palabras del ingeniero. */
 export interface DefTrazo {
   trazo: Trazo;
   titulo: string;
   descripcion: string;
-  /** Límite aplicable, si el gas lo tiene configurado. */
+  /** Límite principal, el que resume el trazo (null si el gas no lo tiene). */
   limite: number | null;
   etiquetaLimite: string | null;
+  /**
+   * Todas las líneas de referencia del trazo. La lectura instantánea tiene
+   * dos en O₂ —se puede estar fuera por abajo y por arriba— y el resumen de
+   * arriba solo podía quedarse con una.
+   */
+  limites: Limite[];
   color: string;
 }
 
 const MS_MIN = 60_000;
+
+/**
+ * Hasta dónde puede estirarse el eje para enseñar un límite. Tres veces el
+ * rango medido: con más, la curva se aplasta contra el suelo y deja de verse
+ * lo que pasó —un día de H2S entre 0 y 1.4 ppm contra un límite de 10 sería
+ * una raya recta— y entonces es más honesto decirlo con palabras.
+ */
+const VECES_RANGO = 3;
+
+function extremos(datos: Array<[number, number]>): [number, number] | null {
+  if (datos.length === 0) return null;
+  let min = datos[0][1];
+  let max = datos[0][1];
+  for (const [, v] of datos) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return [min, max];
+}
+
+function cabeEnEscala(valor: number, [min, max]: [number, number]): boolean {
+  const holgura = VECES_RANGO * Math.max(max - min, Math.abs(max) * 0.1, 1e-6);
+  return valor >= min - holgura && valor <= max + holgura;
+}
+
+/** Los límites que caben sobre estos datos y los que quedarían fuera. */
+function repartirLimites(
+  limites: Limite[],
+  datos: Array<[number, number]>,
+): { dentro: Limite[]; fuera: Limite[] } {
+  const rango = extremos(datos);
+  if (!rango) return { dentro: [], fuera: limites };
+  const dentro: Limite[] = [];
+  const fuera: Limite[] = [];
+  for (const l of limites) (cabeEnEscala(l.valor, rango) ? dentro : fuera).push(l);
+  return { dentro, fuera };
+}
+
+/**
+ * Eje Y que abarca los datos y los límites dibujados, con un 5 % de aire.
+ * Sin esto ECharts encuadra solo los datos y la línea del límite se queda
+ * fuera del recuadro: el gráfico dice "sin límite" cuando sí lo hay.
+ */
+function ejeY(datos: Array<[number, number]>, limites: Limite[]): { min?: number; max?: number } {
+  const rango = extremos(datos);
+  // Sin líneas que encuadrar, ECharts elige mejor que nosotros: deja números
+  // redondos en el eje en vez de un 0.4899999994.
+  if (!rango || limites.length === 0) return {};
+  const min = Math.min(rango[0], ...limites.map((l) => l.valor));
+  const max = Math.max(rango[1], ...limites.map((l) => l.valor));
+  const aire = (max - min) * 0.05;
+  // Se redondea hacia fuera a medio orden de magnitud para no arrastrar los
+  // decimales del aire al eje.
+  const paso = Math.pow(10, Math.floor(Math.log10(Math.max(max - min, 1e-9)))) / 2;
+  return {
+    min: Math.floor((min - aire) / paso) * paso,
+    max: Math.ceil((max + aire) / paso) * paso,
+  };
+}
 
 export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   const c = COLORES[tema];
   const u = serie.unidad;
   const { umbral, tipoAcumulado, jornadaHoras } = serie;
   const porExposicion = tipoAcumulado === "twa";
+
+  const linea = (valor: number | null, etiqueta: string): Limite[] =>
+    valor === null ? [] : [{ valor, etiqueta: `${etiqueta} ${fmtValor(valor)} ${u}` }];
+  // En O₂ se puede estar fuera por los dos lados: falta de oxígeno por abajo y
+  // atmósfera enriquecida por arriba. Las dos líneas se dibujan siempre.
+  const limitesInstantaneos = [
+    ...linea(umbral.limiteInferior, "Mínimo"),
+    ...linea(umbral.limiteSuperior, "Límite"),
+  ];
 
   return [
     {
@@ -49,6 +129,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
           : umbral.limiteInferior !== null
             ? `Mínimo ${fmtValor(umbral.limiteInferior)} ${u}`
             : null,
+      limites: limitesInstantaneos,
       color: c.promedio,
     },
     {
@@ -64,6 +145,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
         porExposicion && umbral.stel !== null
           ? `STEL ${fmtValor(umbral.stel)} ${u}`
           : null,
+      limites: porExposicion ? linea(umbral.stel, "STEL") : limitesInstantaneos,
       color: c.exposicion,
     },
     {
@@ -92,6 +174,11 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
           : umbral.limiteSuperior !== null
             ? `Límite ${fmtValor(umbral.limiteSuperior)} ${u}`
             : null,
+      limites: porExposicion
+        ? linea(umbral.twa, `TWA ${jornadaHoras} h`)
+        : tipoAcumulado === "minimo"
+          ? linea(umbral.limiteInferior, "Mínimo")
+          : linea(umbral.limiteSuperior, "Límite"),
       color: tipoAcumulado === "minimo" ? c.limite : "#7c3aed",
     },
   ];
@@ -207,6 +294,43 @@ function lineasCalibracion(serie: Serie, tema: Tema) {
     }));
 }
 
+/**
+ * Líneas de referencia de cada eje del gráfico combinado, sin repetir un mismo
+ * valor. Cuando el acumulado comparte el eje izquierdo (O₂, LEL) su límite es
+ * el mismo número que el de la lectura, y dibujarlo dos veces solo apila dos
+ * etiquetas en el mismo píxel.
+ */
+function limitesEje(serie: Serie, defs: DefTrazo[], eje: "izquierdo" | "derecho"): Limite[] {
+  const [dLectura, dMedia, dAcum] = defs;
+  const ejePropio = serie.tipoAcumulado === "twa";
+  const fuente =
+    eje === "derecho"
+      ? ejePropio
+        ? dAcum.limites
+        : []
+      : [...dLectura.limites, ...dMedia.limites, ...(ejePropio ? [] : dAcum.limites)];
+  const vistos = new Set<number>();
+  return fuente.filter((l) => {
+    if (vistos.has(l.valor)) return false;
+    vistos.add(l.valor);
+    return true;
+  });
+}
+
+/** Línea horizontal punteada con su etiqueta, al borde derecho del gráfico. */
+function marcaLimite(l: Limite, color: string) {
+  return {
+    yAxis: l.valor,
+    lineStyle: { color, type: "dashed" as const, width: 1 },
+    label: {
+      formatter: l.etiqueta,
+      color,
+      fontSize: 10,
+      position: "insideEndTop" as const,
+    },
+  };
+}
+
 interface OpcionesTrazo {
   serie: Serie;
   def: DefTrazo;
@@ -226,21 +350,9 @@ export function opcionTrazo({
   const u = serie.unidad;
   const eventos = eventosMarcados(serie);
 
-  const lineasLimite =
-    def.limite !== null
-      ? [
-          {
-            yAxis: def.limite,
-            lineStyle: { color: c.limite, type: "dashed" as const, width: 1 },
-            label: {
-              formatter: def.etiquetaLimite ?? "",
-              color: c.limite,
-              fontSize: 10,
-              position: "insideEndTop" as const,
-            },
-          },
-        ]
-      : [];
+  const puntos = datos(serie, def.trazo);
+  const { dentro } = repartirLimites(def.limites, puntos);
+  const lineasLimite = dentro.map((l) => marcaLimite(l, c.limite));
 
   return {
     animation: false,
@@ -280,6 +392,7 @@ export function opcionTrazo({
     yAxis: {
       type: "value",
       scale: true,
+      ...ejeY(puntos, dentro),
       name: compacto ? "" : u,
       nameTextStyle: { color: c.eje, fontSize: 10 },
       axisLabel: { color: c.eje, fontSize: 10 },
@@ -289,7 +402,7 @@ export function opcionTrazo({
       {
         type: "line",
         name: def.titulo,
-        data: datos(serie, def.trazo),
+        data: puntos,
         showSymbol: false,
         symbolSize: 4,
         lineStyle: {
@@ -342,18 +455,15 @@ export function opcionCombinada({
   const eventos = eventosMarcados(serie);
   const ejePropio = serie.tipoAcumulado === "twa";
 
-  const limitesIzq = [dLectura, dMedia]
-    .filter((d) => d.limite !== null)
-    .map((d) => ({
-      yAxis: d.limite as number,
-      lineStyle: { color: c.limite, type: "dashed" as const, width: 1 },
-      label: {
-        formatter: d.etiquetaLimite ?? "",
-        color: c.limite,
-        fontSize: 10,
-        position: "insideEndTop" as const,
-      },
-    }));
+  const datosDer = datos(serie, "acumulado");
+  const datosIzq = [
+    ...datos(serie, "lectura"),
+    ...datos(serie, "media15"),
+    ...(ejePropio ? [] : datosDer),
+  ];
+  const { dentro: limIzq } = repartirLimites(limitesEje(serie, defs, "izquierdo"), datosIzq);
+  const { dentro: limDer } = repartirLimites(limitesEje(serie, defs, "derecho"), datosDer);
+  const limitesIzq = limIzq.map((l) => marcaLimite(l, c.limite));
 
   return {
     animation: false,
@@ -413,6 +523,7 @@ export function opcionCombinada({
       {
         type: "value",
         scale: true,
+        ...ejeY(datosIzq, limIzq),
         name: `Concentración (${u})`,
         nameTextStyle: { color: c.eje, fontSize: 10 },
         axisLabel: { color: c.eje, fontSize: 10 },
@@ -423,6 +534,7 @@ export function opcionCombinada({
             {
               type: "value" as const,
               scale: true,
+              ...ejeY(datosDer, limDer),
               name: dAcum.titulo.split(" · ")[0],
               nameTextStyle: { color: dAcum.color, fontSize: 10 },
               axisLabel: { color: dAcum.color, fontSize: 10 },
@@ -459,14 +571,39 @@ export function opcionCombinada({
         type: "line",
         name: dAcum.titulo,
         yAxisIndex: ejePropio ? 1 : 0,
-        data: datos(serie, "acumulado"),
+        data: datosDer,
         showSymbol: false,
         lineStyle: { color: dAcum.color, width: 2 },
         itemStyle: { color: dAcum.color },
         areaStyle: ejePropio ? { color: dAcum.color, opacity: 0.1 } : undefined,
+        // El límite de la dosis vive en el eje derecho, así que su línea tiene
+        // que colgar de esta serie y no de la lectura.
+        markLine: ejePropio
+          ? { silent: true, symbol: "none", data: limDer.map((l) => marcaLimite(l, dAcum.color)) }
+          : undefined,
       },
     ],
   } as EChartOption;
+}
+
+/**
+ * Límites que no se dibujan porque estirar el eje hasta ellos dejaría la curva
+ * pegada al suelo. No se ocultan sin más: la pantalla los dice con palabras,
+ * que para "el máximo del día fue 1.4 de un límite de 10" es más claro que una
+ * raya recta.
+ */
+export function limitesFueraDeEscala(serie: Serie, defs: DefTrazo[]): Limite[] {
+  const ejePropio = serie.tipoAcumulado === "twa";
+  const datosDer = datos(serie, "acumulado");
+  const datosIzq = [
+    ...datos(serie, "lectura"),
+    ...datos(serie, "media15"),
+    ...(ejePropio ? [] : datosDer),
+  ];
+  return [
+    ...repartirLimites(limitesEje(serie, defs, "izquierdo"), datosIzq).fuera,
+    ...repartirLimites(limitesEje(serie, defs, "derecho"), datosDer).fuera,
+  ];
 }
 
 /** Minutos entre la primera y la última lectura de la serie. */

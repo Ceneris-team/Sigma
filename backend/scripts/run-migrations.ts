@@ -95,6 +95,7 @@ const MIGRATION_FILES = [
   '0075_gas_lecturas_origen.sql', // origen del export en gas_importaciones/gas_lecturas ('blackline' | 'crowcon')
   '0076_gas_justificaciones.sql', // justificación escrita por hora de una serie (equipo + gas) en "Análisis de datos"
   '0077_gas_lecturas_evento.sql', // evento/es_prueba/stel_equipo/twa_equipo en gas_lecturas + jornada_horas en gas_importaciones (ráfagas de 10 s, alarmas y calibración del export Blackline)
+  '0078_gas_umbrales_equipo.sql', // límites que trae el export de Blackline (Low/High/TWA Limit) guardados aparte de los vigentes en gas_umbrales
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
