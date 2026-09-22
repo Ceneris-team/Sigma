@@ -225,6 +225,77 @@ const UMBRALES_REFERENCIA: Record<string, Omit<Umbral, 'gas' | 'unidad'>> = {
   LEL: { limiteInferior: null, limiteSuperior: 10, stel: null, twa: null, umbralCambio: 2 },
 };
 
+/**
+ * Columna de la lectura instantánea. El export crudo la llama "Sensor Reading";
+ * la tabla dinámica de la consola, "Promedio de Sensor Reading (Err Adj)" —
+ * mismo dato agrupado por minuto, así que las ráfagas de 10 s se aplastan.
+ */
+const NOMBRES_LECTURA = ['sensor reading', 'reading', 'promedio de sensor reading (err adj)', 'promedio de sensor reading', 'sensor reading (err adj)'];
+
+/** Sensores por fila que se leen en el export ancho (DeviceLog llega a 11). */
+const MAX_SENSORES_ANCHO = 12;
+
+/**
+ * Eventos que son una prueba del equipo, no exposición del trabajador. El
+ * "Gas bump" del 2026-08-24 05:59 (H2S 5.2 / SO2 6.6 / O₂ 18.9 ppm) es la
+ * verificación con gas patrón: si entra crudo a la serie se convierte en la
+ * peor excedencia del día.
+ */
+const EVENTOS_PRUEBA = new Set(['gas bump', 'bump test', 'bump', 'calibration', 'calibracion', 'cal check', 'gas calibration']);
+
+/**
+ * El export repite el mismo instante con varios eventos: las 06:39:28 llegan
+ * como "Peak reading", "High threshold ended" y "All sensor threshold events
+ * ended" con la misma lectura. Al deduplicar se conserva el más informativo.
+ */
+const PRIORIDAD_EVENTO: Record<string, number> = {
+  'gas bump': 100,
+  'high threshold detected': 90,
+  'low threshold detected': 90,
+  'peak reading': 80,
+  'secondary mode peak reading': 75,
+  'high threshold ended': 70,
+  'low threshold ended': 70,
+  'all sensor threshold events ended': 60,
+  'changed mode': 50,
+  'device status': 40,
+  'logged on': 30,
+  'logged off': 30,
+  'check-in': 20,
+  location: 10,
+};
+
+function prioridadEvento(evento: string | null): number {
+  if (!evento) return 0;
+  return PRIORIDAD_EVENTO[normalizarTexto(evento)] ?? 15;
+}
+
+/**
+ * El mismo sensor de O₂ llega como "%vol" en el Device Log y como "vol" en el
+ * Device Report. Sin unificar, la pantalla los trata como dos series.
+ */
+function normalizarUnidad(unidad: string): string {
+  const t = unidad.trim();
+  if (normalizarTexto(t) === 'vol') return '%vol';
+  return t;
+}
+
+/**
+ * Quita las lecturas repetidas dentro de un mismo archivo conservando la fila
+ * con más contexto (evento más informativo, STEL/TWA del equipo). Va antes del
+ * hash a propósito: el evento no entra en el hash, así que sin esto el mismo
+ * pico entraría tres veces y el gráfico dibujaría tres puntos encima.
+ */
+function deduplicarFilas(filas: FilaLectura[]): FilaLectura[] {
+  const mejor = new Map<string, FilaLectura>();
+  const peso = (f: FilaLectura) => prioridadEvento(f.evento) + (f.stelEquipo === null ? 0 : 1) + (f.twaEquipo === null ? 0 : 1);
+  for (const f of filas) {
+    const previa = mejor.get(f.hash);
+    if (!previa || peso(f) > peso(previa)) mejor.set(f.hash, f);
+  }
+  return [...mejor.values()];
+}
+
 // ── Parseo del Excel ──────────────────────────────────────────────────────────
 
 interface FilaLectura {
@@ -243,6 +314,13 @@ interface FilaLectura {
   unidad: string;
   longitud: number | null;
   latitud: number | null;
+  /** Event Type del export ancho ('Location', 'High threshold detected'…). */
+  evento: string | null;
+  /** Fila de calibración (Gas bump): no es exposición del trabajador. */
+  esPrueba: boolean;
+  /** STEL y TWA que calculó el propio detector, cuando el export los trae. */
+  stelEquipo: number | null;
+  twaEquipo: number | null;
   hash: string;
 }
 
@@ -343,6 +421,39 @@ function mapearColumnas(fila: ExcelJS.Row): Record<string, number> {
     idx[normalizarTexto(cellText(cell.value))] = col - 1;
   });
   return idx;
+}
+
+/**
+ * Igual que `mapearColumnas` pero unificando los dos dialectos del formato
+ * ancho: el Device Log escribe "Sensor 1 Type" y el Device Report
+ * "Sensor_1_Gas". Los guiones bajos pasan a espacios y los espacios repetidos
+ * se colapsan, así una sola lista de nombres cubre ambos.
+ */
+function mapearColumnasAncho(fila: ExcelJS.Row): Record<string, number> {
+  const idx: Record<string, number> = {};
+  fila.eachCell({ includeEmpty: false }, (cell, col) => {
+    idx[normalizarTexto(cellText(cell.value)).replace(/_/g, ' ').replace(/\s+/g, ' ')] = col - 1;
+  });
+  return idx;
+}
+
+/**
+ * Fecha del Device Report: "8/24/26 5:35" (M/D/YY, sin segundos). Solo se usa
+ * cuando `parseFechaLocal` no reconoce la celda.
+ */
+function parseFechaCorta(texto: string): string | null {
+  const m = texto.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/);
+  if (!m) return null;
+  const mes = Number(m[1]);
+  const dia = Number(m[2]);
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+  const anio = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  let h = Number(m[4]);
+  const ampm = m[7]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  if (h > 23) return null;
+  return `${anio}-${pad2(mes)}-${pad2(dia)}T${pad2(h)}:${m[5]}:${m[6] ?? '00'}`;
 }
 
 function columna(idx: Record<string, number>, ...nombres: string[]): number {
@@ -475,7 +586,7 @@ export class AnalisisDatosService {
       throw new BadRequestException(
         esCsv
           ? 'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".'
-          : 'El archivo no tiene lecturas reconocibles. Se esperan las columnas del export de Blackline: "Sensor Type", "Date/Time", "Device ID", "Sensor Reading" y "Units".',
+          : 'El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").',
       );
     }
 
@@ -516,6 +627,10 @@ export class AnalisisDatosService {
           unidad: f.unidad,
           longitud: f.longitud === null ? null : String(f.longitud),
           latitud: f.latitud === null ? null : String(f.latitud),
+          evento: f.evento,
+          esPrueba: f.esPrueba,
+          stelEquipo: f.stelEquipo === null ? null : String(f.stelEquipo),
+          twaEquipo: f.twaEquipo === null ? null : String(f.twaEquipo),
           hash: f.hash,
         }));
         const insertadas = await tx
@@ -618,19 +733,36 @@ export class AnalisisDatosService {
     let idx: Record<string, number> = {};
     for (let i = 0; i < Math.min(filasExcel.length, 20); i++) {
       const candidato = mapearColumnas(filasExcel[i]);
-      if (columna(candidato, 'sensor type') >= 0 && columna(candidato, 'sensor reading') >= 0) {
+      if (columna(candidato, 'sensor type') >= 0 && columna(candidato, ...NOMBRES_LECTURA) >= 0) {
         idxEncabezado = i;
         idx = candidato;
         break;
       }
     }
-    if (idxEncabezado < 0) return { filas: [], total: filasExcel.length, omitidas: filasExcel.length };
+    if (idxEncabezado < 0) {
+      // Antes de rendirse: el export de TWA trae "Sensor Type" y el acumulado,
+      // pero ninguna lectura instantánea, así que no puede ser una serie.
+      for (let i = 0; i < Math.min(filasExcel.length, 20); i++) {
+        const candidato = mapearColumnas(filasExcel[i]);
+        if (columna(candidato, 'sensor type') >= 0 && columna(candidato, 'twa reading', 'promedio de twa reading') >= 0) {
+          throw new BadRequestException(
+            'Este export solo trae el TWA acumulado, no la lectura instantánea, así que no se puede dibujar como serie. El TWA ya viene dentro del export con "STEL Reading"/"TWA Reading": importa ese archivo.',
+          );
+        }
+      }
+      return this.parsearFilasAncho(filasExcel);
+    }
 
     const cGas = columna(idx, 'sensor type');
-    const cFecha = columna(idx, 'date/time', 'date time', 'datetime', 'fecha/hora');
-    const cValor = columna(idx, 'sensor reading', 'reading');
-    const cUnidad = columna(idx, 'units', 'unit');
-    const cEquipo = columna(idx, 'device id', 'device');
+    const cFecha = columna(idx, 'date/time', 'date time', 'datetime', 'fecha/hora', 'incident date');
+    const cValor = columna(idx, ...NOMBRES_LECTURA);
+    const cUnidad = columna(idx, 'units', 'unit', 'sensor units', 'sensor unit');
+    const cStel = columna(idx, 'stel reading', 'stel', 'promedio de stel reading');
+    const cTwa = columna(idx, 'twa reading', 'twa', 'promedio de twa reading');
+    const cPico = columna(idx, 'peak reading');
+    const cEvento = columna(idx, 'event type', 'event_type');
+    // La tabla dinámica no trae "Device ID": el número de equipo va en "User".
+    const cEquipo = columna(idx, 'device id', 'device', 'user');
     const cUsuario = columna(idx, 'user');
     const cOrg = columna(idx, 'organization');
     const cGrupo = columna(idx, 'group');
@@ -640,7 +772,7 @@ export class AnalisisDatosService {
     const cBomba = columna(idx, 'pump');
     const cLon = columna(idx, 'longitude');
     const cLat = columna(idx, 'latitude');
-    if (cFecha < 0 || cEquipo < 0 || cUnidad < 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+    if (cFecha < 0 || cEquipo < 0 || cUnidad < 0) return this.parsearFilasAncho(filasExcel);
 
     const celda = (row: ExcelJS.Row, c: number): unknown => (c < 0 ? null : row.getCell(c + 1).value);
 
@@ -652,7 +784,7 @@ export class AnalisisDatosService {
       const equipo = cellText(celda(row, cEquipo)).trim().slice(0, 60);
       const fechaLocal = parseFechaLocal(celda(row, cFecha));
       const valor = parseNumero(celda(row, cValor));
-      const unidad = cellText(celda(row, cUnidad)).trim().slice(0, 20);
+      const unidad = normalizarUnidad(cellText(celda(row, cUnidad))).slice(0, 20);
       if (!gas || !equipo || !fechaLocal || valor === null || !unidad) {
         omitidas += 1;
         continue;
@@ -660,6 +792,9 @@ export class AnalisisDatosService {
       const usuario = textoONull(celda(row, cUsuario), 200);
       const longitud = parseNumero(celda(row, cLon));
       const latitud = parseNumero(celda(row, cLat));
+      // "Peak Reading" no trae un número sino la marca "Peak": es el instante
+      // que el detector guardó como pico del episodio.
+      const evento = textoONull(celda(row, cEvento), 60) ?? (cellText(celda(row, cPico)).trim() ? 'Peak reading' : null);
       const hash = createHash('sha1')
         .update([gas, equipo, fechaLocal, valor, unidad, usuario ?? '', longitud ?? '', latitud ?? ''].join('|'))
         .digest('hex');
@@ -679,10 +814,132 @@ export class AnalisisDatosService {
         unidad,
         longitud,
         latitud,
+        evento,
+        esPrueba: EVENTOS_PRUEBA.has(normalizarTexto(evento ?? '')),
+        stelEquipo: parseNumero(celda(row, cStel)),
+        twaEquipo: parseNumero(celda(row, cTwa)),
         hash,
       });
     }
-    return { filas, total: datos.length, omitidas };
+    return { filas: deduplicarFilas(filas), total: datos.length, omitidas };
+  }
+
+
+  /**
+   * Formato ancho de Blackline: un instante por fila y los sensores repartidos
+   * en columnas ("Sensor 1 Type"/"Sensor 1 Reading"/"Sensor 1 Unit" en el
+   * Device Log, "Sensor_1_Gas"/"Sensor_1_Reading"/"Sensor_1_Unit" en el Device
+   * Report). Es el único formato que trae "Event Type", y por tanto las
+   * alarmas, el Gas bump y las ráfagas de 10 s con su contexto.
+   *
+   * El Device Log declara hasta 11 sensores aunque solo 3 estén conectados: un
+   * par sin nombre de gas se descarta aunque traiga lectura (Sensor 4 llega con
+   * 0.0000 ppm y sin tipo). Las filas de servicio ("Logged on", "Device
+   * status") no traen ninguna lectura: cuentan como omitidas, no como error.
+   */
+  private parsearFilasAncho(filasExcel: ExcelJS.Row[]): { filas: FilaLectura[]; total: number; omitidas: number } {
+    const nombresFecha = ['date/time', 'date time', 'datetime', 'user_datetime', 'user datetime', 'fecha/hora'];
+
+    let idxEncabezado = -1;
+    let idx: Record<string, number> = {};
+    for (let i = 0; i < Math.min(filasExcel.length, 20); i++) {
+      const candidato = mapearColumnasAncho(filasExcel[i]);
+      const tieneFecha = columna(candidato, ...nombresFecha) >= 0;
+      const tieneSensor = columna(candidato, 'sensor 1 type', 'sensor 1 gas') >= 0 && columna(candidato, 'sensor 1 reading') >= 0;
+      if (tieneFecha && tieneSensor) {
+        idxEncabezado = i;
+        idx = candidato;
+        break;
+      }
+    }
+    if (idxEncabezado < 0) return { filas: [], total: filasExcel.length, omitidas: filasExcel.length };
+
+    const cFecha = columna(idx, ...nombresFecha);
+    const cEquipo = columna(idx, 'device id', 'unit_id', 'unit id', 'device');
+    const cEvento = columna(idx, 'event type', 'event_type');
+    const cUsuario = columna(idx, 'user', 'device_user_name', 'device user name');
+    const cOrg = columna(idx, 'organization');
+    const cGrupo = columna(idx, 'group');
+    const cZona = columna(idx, 'zone name', 'zone');
+    const cTz = columna(idx, 'time zone', 'timezone');
+    const cModo = columna(idx, 'mode');
+    const cBomba = columna(idx, 'pump');
+    const cLon = columna(idx, 'longitude');
+    const cLat = columna(idx, 'latitude');
+    if (cEquipo < 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+
+    // Columnas de cada sensor, resueltas una sola vez.
+    const sensores: { cTipo: number; cValor: number; cUnidad: number }[] = [];
+    for (let n = 1; n <= MAX_SENSORES_ANCHO; n++) {
+      const cTipo = columna(idx, `sensor ${n} type`, `sensor ${n} gas`);
+      const cValor = columna(idx, `sensor ${n} reading`);
+      const cUnidad = columna(idx, `sensor ${n} unit`, `sensor ${n} units`);
+      if (cTipo >= 0 && cValor >= 0) sensores.push({ cTipo, cValor, cUnidad });
+    }
+    if (sensores.length === 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+
+    const celda = (row: ExcelJS.Row, c: number): unknown => (c < 0 ? null : row.getCell(c + 1).value);
+
+    const filas: FilaLectura[] = [];
+    let omitidas = 0;
+    const datos = filasExcel.slice(idxEncabezado + 1);
+    for (const row of datos) {
+      const equipo = cellText(celda(row, cEquipo)).trim().slice(0, 60);
+      const fechaLocal = parseFechaLocal(celda(row, cFecha)) ?? parseFechaCorta(cellText(celda(row, cFecha)));
+      if (!equipo || !fechaLocal) {
+        omitidas += 1;
+        continue;
+      }
+      const evento = textoONull(celda(row, cEvento), 60);
+      const esPrueba = EVENTOS_PRUEBA.has(normalizarTexto(evento ?? ''));
+      const usuario = textoONull(celda(row, cUsuario), 200);
+      const longitud = parseNumero(celda(row, cLon));
+      const latitud = parseNumero(celda(row, cLat));
+      const organizacion = textoONull(celda(row, cOrg), 200);
+      const grupo = textoONull(celda(row, cGrupo), 200);
+      const zona = textoONull(celda(row, cZona), 200);
+      const zonaHoraria = textoONull(celda(row, cTz), 60);
+      const modo = textoONull(celda(row, cModo), 80);
+      const bomba = textoONull(celda(row, cBomba), 20);
+
+      let leidas = 0;
+      for (const sensor of sensores) {
+        const gas = cellText(celda(row, sensor.cTipo)).trim().toUpperCase().slice(0, 20);
+        const valor = parseNumero(celda(row, sensor.cValor));
+        const unidad = normalizarUnidad(cellText(celda(row, sensor.cUnidad))).slice(0, 20);
+        // Sin nombre de gas la lectura no se puede atribuir a nada (Sensor 4
+        // del Device Log): se descarta en silencio, no es un error de la fila.
+        if (!gas || valor === null || !unidad) continue;
+        const hash = createHash('sha1')
+          .update([gas, equipo, fechaLocal, valor, unidad, usuario ?? '', longitud ?? '', latitud ?? ''].join('|'))
+          .digest('hex');
+        filas.push({
+          gas,
+          equipo,
+          origen: 'blackline',
+          usuario,
+          organizacion,
+          grupo,
+          zona,
+          fechaLocal,
+          zonaHoraria,
+          modo,
+          bomba,
+          valor,
+          unidad,
+          longitud,
+          latitud,
+          evento,
+          esPrueba,
+          stelEquipo: null,
+          twaEquipo: null,
+          hash,
+        });
+        leidas += 1;
+      }
+      if (leidas === 0) omitidas += 1;
+    }
+    return { filas: deduplicarFilas(filas), total: datos.length, omitidas };
   }
 
   /**
@@ -750,6 +1007,10 @@ export class AnalisisDatosService {
           unidad: g.unidad,
           longitud: null,
           latitud: null,
+          evento: null,
+          esPrueba: false,
+          stelEquipo: null,
+          twaEquipo: null,
           hash,
         });
       }

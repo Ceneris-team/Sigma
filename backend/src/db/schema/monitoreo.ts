@@ -438,6 +438,8 @@ export const gasImportaciones = pgTable("gas_importaciones", {
 	desde: timestamp({ mode: 'string' }),
 	hasta: timestamp({ mode: 'string' }),
 	creadoPor: uuid("creado_por"),
+	/** Jornada legal sobre la que se normaliza el TWA: 8 o 12 h según el grupo. */
+	jornadaHoras: smallint("jornada_horas").default(8).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("idx_gas_importaciones_programa").on(table.programaId, table.createdAt),
@@ -465,6 +467,14 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	unidad: varchar({ length: 20 }).notNull(),
 	longitud: numeric({ precision: 10, scale: 5 }),
 	latitud: numeric({ precision: 10, scale: 5 }),
+	/** Event Type del export ancho: 'Location', 'High threshold detected', 'Gas bump'… */
+	evento: varchar({ length: 60 }),
+	/** Fila de calibración (Gas bump): fuera de KPIs, TWA, STEL y alertas. */
+	esPrueba: boolean("es_prueba").default(false).notNull(),
+	/** STEL que calculó el propio detector para esa lectura. */
+	stelEquipo: numeric("stel_equipo", { precision: 12, scale: 4 }),
+	/** TWA acumulado por el propio detector hasta esa lectura. */
+	twaEquipo: numeric("twa_equipo", { precision: 12, scale: 4 }),
 	hash: char({ length: 40 }).notNull(),
 }, (table) => [
 	uniqueIndex("gas_lecturas_programa_hash_key").on(table.programaId, table.hash),
