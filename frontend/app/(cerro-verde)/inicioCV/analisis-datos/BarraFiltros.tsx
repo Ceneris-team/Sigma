@@ -4,12 +4,24 @@ import type { SerieDisponible } from "@/modules/monitoreo/analisis-datos.api";
 import { ORIGEN, fmtEntero, fmtHora, gasLabel } from "./formato";
 import { inputCls, labelCls, type EscalaEje } from "./ui";
 
-const ESCALAS: Array<[EscalaEje, string, string]> = [
-  ["limites", "Límites", "El eje abarca el dato y los límites del gas"],
-  ["datos", "Datos", "El eje se ajusta solo al dato medido"],
+/** Valor, etiqueta, para qué sirve (visible) y detalle (tooltip). */
+const ESCALAS: Array<[EscalaEje, string, string, string]> = [
+  [
+    "limites",
+    "Límites",
+    "para reportar: el umbral se ve junto a la lectura",
+    "El eje abarca el dato y los límites del gas. Un límite tan lejano que aplastaría la serie no se dibuja: se anuncia en el borde con ↑/↓",
+  ],
+  [
+    "datos",
+    "Datos",
+    "para comparar: manda la forma de la curva",
+    "El eje se ajusta solo al dato medido, sin límites que estiren la vista",
+  ],
   [
     "variacion",
     "Variación",
+    "para investigar: deriva, escalones y ruido del sensor",
     "Amplía el grueso del dato para ver subidas y caídas pequeñas; las lecturas fuera de límite siempre entran en el eje y el resto se anuncia en el borde",
   ],
 ];
@@ -112,12 +124,12 @@ export function BarraFiltros({
         )}
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
-            Eje
+            Eje Y:
             <span
               role="radiogroup"
               className="inline-flex rounded-md bg-[var(--lg-overlay-soft)] p-0.5"
             >
-              {ESCALAS.map(([v, etiqueta, ayuda]) => (
+              {ESCALAS.map(([v, etiqueta, , ayuda]) => (
                 <button
                   key={v}
                   type="button"
@@ -134,6 +146,9 @@ export function BarraFiltros({
                   {etiqueta}
                 </button>
               ))}
+            </span>
+            <span className="text-[var(--lg-on-surface-variant)]">
+              {ESCALAS.find(([v]) => v === escala)?.[2]}
             </span>
           </span>
           {(desde || hasta) && (

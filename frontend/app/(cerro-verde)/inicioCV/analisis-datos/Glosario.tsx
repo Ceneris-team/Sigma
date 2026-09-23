@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconHelpCircle } from "@tabler/icons-react";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
@@ -37,64 +37,62 @@ export function terminosKpi(serie: Serie): Termino[] {
     {
       clave: "pico",
       titulo: "Pico",
-      que: `Lectura más alta de todo el periodo, tal cual la registró el equipo (dato crudo, sin promediar), con la fecha y hora en que ocurrió.`,
+      que: "La lectura más alta del periodo, con su fecha y hora. Dato crudo, sin promediar.",
       como:
         serie.umbral.limiteSuperior === null
           ? "Sin límite superior definido no puede marcarse en rojo (Editar límites)."
           : `Se pinta en rojo si supera el límite superior (${fmtValor(serie.umbral.limiteSuperior)} ${u}).`,
-      para: "Responde «¿cuál fue el peor momento y cuándo?». Es el primer dato a justificar cuando hay una excedencia.",
+      para: "El peor momento del periodo: el primer dato a justificar.",
     },
     {
       clave: "minimo",
       titulo: "Mínimo",
-      que: "Lectura más baja del periodo, también cruda, con su hora.",
+      que: "La lectura más baja del periodo, con su hora. También cruda.",
       como:
         serie.umbral.limiteInferior === null
           ? "Sin límite inferior definido no puede marcarse en rojo (Editar límites)."
           : `Se pinta en rojo si cae por debajo del límite inferior (${fmtValor(serie.umbral.limiteInferior)} ${u}).`,
       para:
         serie.gas === "O2"
-          ? "En O₂ el peligro es la deficiencia: bajo 19,5 %vol la atmósfera ya no es respirable, por eso aquí importa más el mínimo que el pico."
-          : "Un mínimo negativo o muy por debajo de lo normal suele indicar deriva de cero del sensor (necesita calibración), no una condición real.",
+          ? "En O₂ el riesgo es la falta: bajo 19,5 %vol el aire deja de ser respirable. Aquí manda el mínimo, no el pico."
+          : "Un mínimo negativo suele ser deriva de cero del sensor, no una condición real.",
     },
     {
       clave: "stel",
       titulo: "STEL · 15 min",
       que: (
         <>
-          {b("Short-Term Exposure Limit")}: concentración promedio a la que un
-          trabajador puede exponerse durante {b("15 minutos")} sin efectos
-          agudos (irritación, mareo). No debe superarse en ningún momento del
-          turno.
+          {b("Short-Term Exposure Limit")}: máximo promedio admisible en{" "}
+          {b("15 minutos")} seguidos. Protege de efectos agudos (irritación,
+          mareo) y no debe superarse en todo el turno.
         </>
       ),
       como: inst
-        ? `No aplica a ${gas}: se evalúa por mínimo y máximo instantáneo, porque un promedio de 15 min taparía el minuto en que la atmósfera dejó de ser segura.`
-        : `Se toma el cuarto de hora (3 intervalos de ${serie.cadenciaMin} min) con mayor promedio del periodo. Es confiable si tuvo al menos 10 de los 15 min con lectura; si no, se avisa «cobertura insuficiente».`,
-      para: "Compara contra el STEL del gas (Editar límites). Si lo supera hay riesgo de efecto agudo y corresponde intervenir la fuente o el acceso.",
+        ? `No aplica a ${gas}: se evalúa por mínimo y máximo instantáneo. Un promedio de 15 min taparía el minuto inseguro.`
+        : `Se toma el cuarto de hora de mayor promedio. Confiable con al menos 10 de los 15 min medidos; si no, se avisa «cobertura insuficiente».`,
+      para: "Si supera el STEL del gas (Editar límites), hay riesgo agudo: intervenir la fuente o el acceso.",
     },
     {
       clave: "twa",
       titulo: "TWA · 8 h",
       que: (
         <>
-          {b("Time-Weighted Average")}: promedio ponderado en el tiempo para una
-          jornada de {b("8 horas")}. Es la «dosis» del turno: lo que en promedio
-          respira el trabajador. Es el límite de exposición ocupacional de
-          referencia (D.S. 015-2005-SA en Perú, ACGIH).
+          {b("Time-Weighted Average")}: promedio de una jornada de{" "}
+          {b("8 horas")}, la «dosis» del turno. Es el límite ocupacional de
+          referencia (D.S. 015-2005-SA, ACGIH).
         </>
       ),
       como: inst
-        ? `No aplica a ${gas} por la misma razón que el STEL.`
-        : "Se toma el día con mayor promedio del periodo. Es confiable con al menos 6 h medidas ese día; con menos, es solo orientativo.",
-      para: "Si se acerca o supera el TWA del gas, la exposición acumulada del turno es el problema, aunque ningún pico aislado haya sido alto.",
+        ? `No aplica a ${gas}, por lo mismo que el STEL.`
+        : "Se toma el día de mayor promedio. Confiable con al menos 6 h medidas; con menos, solo orientativo.",
+      para: "Delata exposición acumulada del turno aunque ningún pico haya sido alto.",
     },
     {
       clave: "cobertura",
       titulo: "Cobertura",
-      que: `Porcentaje de los intervalos de ${serie.cadenciaMin} min del periodo que tienen al menos una lectura.`,
-      como: "100 % = el equipo midió sin cortes entre la primera y la última lectura. Debajo de 50 % se avisa «muestreo irregular».",
-      para: "Dice cuánto se puede confiar en el resto de números: con baja cobertura el STEL y el TWA se calculan solo sobre lo medido y una excedencia pudo quedar sin registrar.",
+      que: `Qué parte del periodo tiene dato: intervalos de ${serie.cadenciaMin} min con al menos una lectura.`,
+      como: "100 % = midió sin cortes. Bajo 50 % se avisa «muestreo irregular».",
+      para: "Mide la confianza en el resto: con poca cobertura, una excedencia pudo quedar sin registrar.",
     },
     {
       clave: "horasMarcadas",
@@ -105,34 +103,31 @@ export function terminosKpi(serie: Serie): Termino[] {
           {b("inflexión")}.
         </>
       ),
-      como: `Fuera de límite: alguna lectura de la hora quedó bajo el mínimo o sobre el máximo. Inflexión: el promedio de la hora cambió ${fmtValor(serie.umbral.umbralCambio)} ${u} o más respecto a la hora anterior (umbral de cambio, editable).`,
-      para: "Las primeras son excedencias y deben justificarse; las segundas son cambios bruscos que conviene explicar (apertura de válvula, ingreso a un espacio, calibración).",
+      como: `Fuera de límite: alguna lectura cruzó el mínimo o el máximo. Inflexión: el promedio cambió ${fmtValor(serie.umbral.umbralCambio)} ${u} o más respecto a la hora anterior (umbral editable).`,
+      para: "Las primeras hay que justificarlas; las segundas, explicarlas (válvula, ingreso, calibración).",
     },
     {
       clave: "limites",
       titulo: "Límites",
       que: (
         <>
-          Tres niveles, en {u}. {b("Acción")} es el punto de ajuste de la alarma
-          baja: entre sus cotas la atmósfera se considera segura para {gas}, y
-          al cruzarlo hay que actuar. {b("Evacuación")} es la alarma alta: se
-          retira a quien no lleve el EPP necesario para permanecer en el área.{" "}
-          {b("Aviso")} es un margen propio, por delante del punto de ajuste,
-          para verlo venir.
+          Tres niveles, en {u}. {b("Acción")}: alarma baja; dentro de sus cotas
+          la atmósfera es segura para {gas} y al cruzarla hay que actuar.{" "}
+          {b("Evacuación")}: alarma alta; se retira a quien no lleve el EPP del
+          área. {b("Aviso")}: margen propio, antes de la acción, para verlo
+          venir.
         </>
       ),
       como: (
         <>
-          Salen del estándar de la mina ({b("SSOst0026 §6.1.5.A")}), que fija la
-          alarma baja y la alta de cada gas. El nivel de acción define el rojo
-          en toda la pantalla (KPIs, gráfico, tabla y alerta). Se editan aquí y
-          aplican a todo el espacio; junto con ellos se guardan el STEL, el TWA
-          y el umbral de cambio.
+          Salen del estándar de la mina ({b("SSOst0026 §6.1.5.A")}). El nivel de
+          acción define el rojo de toda la pantalla. Se editan aquí, para todo
+          el espacio, junto con el STEL, el TWA y el umbral de cambio.
           {serie.umbral.fuenteNorma === null &&
-            " Estos valores ya se editaron a mano, así que no corresponden al estándar tal cual."}
+            " Ya se editaron a mano: no son los del estándar."}
         </>
       ),
-      para: "Si el área usa otro estándar, se cambian aquí; si están vacíos, la pantalla no puede marcar excedencias.",
+      para: "Sin límites, la pantalla no puede marcar excedencias.",
     },
   ];
 }
@@ -145,34 +140,34 @@ export function terminosTabla(serie: Serie): Termino[] {
     {
       clave: "hora",
       titulo: "Hora",
-      que: "Cada fila es una hora de reloj del detector: la fila 14:00 reúne todas las lecturas registradas entre 14:00:00 y 14:59:59. No se eligen ni se filtran lecturas; se agrupan por la hora en que ocurrieron.",
-      como: "Si la fila es parcial, debajo de la hora se indica «medido hh:mm–hh:mm»: la primera y la última lectura reales de esa hora. Una fila «Sin medición · N h» marca cuántas horas seguidas no hubo dato.",
+      que: "Cada fila agrupa las lecturas de una hora de reloj: la de 14:00 va de 14:00:00 a 14:59:59. Nada se filtra.",
+      como: "«medido hh:mm–hh:mm» = primera y última lectura reales de una hora parcial. «Sin medición · N h» = horas seguidas sin dato.",
     },
     {
       clave: "lecturas",
       titulo: "Lect.",
-      que: "Cuántas lecturas registró el equipo dentro de esa hora. Es un conteo, no una selección: si hay 15 es porque el equipo grabó 15 veces en esa hora.",
-      como: `El ${ORIGEN[serie.origen].nombre} graba cada ${ORIGEN[serie.origen].cadenciaMin} min, así que una hora completa trae ${60 / ORIGEN[serie.origen].cadenciaMin} lecturas. Menos que eso significa que empezó o terminó de medir dentro de esa hora, o que se apagó un rato (p. ej. 15 lecturas = midió solo de 14:45 a 14:59).`,
+      que: "Cuántas veces grabó el equipo en esa hora. Es un conteo, no una selección.",
+      como: `El ${ORIGEN[serie.origen].nombre} graba cada ${ORIGEN[serie.origen].cadenciaMin} min: una hora completa trae ${60 / ORIGEN[serie.origen].cadenciaMin}. Menos = empezó, terminó o se apagó dentro de la hora.`,
     },
     {
       clave: "intervalos",
       titulo: "Interv.",
-      que: `La hora se divide en ${n} bloques fijos de ${serie.cadenciaMin} min (hh:00, hh:05, … hh:55). Interv. dice cuántos de esos ${n} bloques recibieron al menos una lectura.`,
-      como: `3/12 = solo hubo lecturas en 3 bloques (p. ej. 14:45, 14:50 y 14:55, porque el equipo empezó a las 14:45); 8/12 = midió hasta el bloque de las 15:35 y luego se cortó. Cada bloque vale el promedio de sus lecturas y es el punto que se ve en el gráfico «Cada 5 min». Con menos de 15 min medidos la fila se marca «Baja cobertura».`,
-      para: "Es la cobertura de esa hora: con pocos bloques, mín/prom/máx describen solo esos minutos, no la hora entera.",
+      que: `La hora se parte en ${n} bloques de ${serie.cadenciaMin} min; cuenta cuántos recibieron lectura.`,
+      como: `3/${n} = solo tres bloques con dato. Cada bloque vale el promedio de sus lecturas y es un punto del gráfico «Cada 5 min». Bajo 15 min medidos, la fila se marca «Baja cobertura».`,
+      para: "Es la cobertura de la hora: con pocos bloques, mín/prom/máx describen solo esos minutos.",
     },
     {
       clave: "minPromMax",
       titulo: "Mín · Prom · Máx",
-      que: `Menor, promedio y mayor concentración de la hora en ${u}, calculados sobre las lecturas que realmente hubo en esa hora (las que cuenta Lect.).`,
-      como: "Mín y Máx son lecturas reales del equipo (la más baja y la más alta de la hora), con su valor tal cual se registró. Prom es el promedio de los bloques de 5 min con dato. Por eso el valor de un bloque en el gráfico (p. ej. 21.07) puede diferir un poco del Prom de la hora (21.06). Mín se pinta en rojo si queda bajo el límite inferior; Máx, si supera el superior.",
-      para: "El rango mín–máx dice qué tan estable fue la hora: si es amplio, hubo un evento puntual aunque el promedio se vea normal.",
+      que: `Menor, promedio y mayor de la hora en ${u}, sobre las lecturas que hubo (las que cuenta Lect.).`,
+      como: "Mín y Máx son lecturas reales; Prom promedia los bloques de 5 min, por eso puede diferir en centésimas de un punto del gráfico. Rojo si cruzan su límite.",
+      para: "Un rango mín–máx amplio delata un evento puntual aunque el promedio se vea normal.",
     },
     {
       clave: "delta",
       titulo: "Δ",
-      que: "Diferencia del promedio de la hora respecto al promedio de la hora anterior (↗ sube, ↘ baja).",
-      como: `«Inicio» en la primera hora del rango, que no tiene con qué compararse. Si |Δ| ≥ ${fmtValor(serie.umbral.umbralCambio)} ${u} la hora se marca como Inflexión.`,
+      que: "Cuánto cambió el promedio respecto a la hora anterior (↗ sube, ↘ baja).",
+      como: `«Inicio» en la primera hora, que no tiene con qué compararse. Con |Δ| ≥ ${fmtValor(serie.umbral.umbralCambio)} ${u} la hora se marca Inflexión.`,
     },
     {
       clave: "estado",
@@ -189,8 +184,8 @@ export function terminosTabla(serie: Serie): Termino[] {
             <Chip tono="rojo">Bajo mínimo</Chip>
             <Chip tono="rojo">Sobre máximo</Chip>
             <span>
-              alguna lectura de la hora cruzó el límite inferior / superior.
-              Excedencia: requiere justificación.
+              alguna lectura cruzó el límite inferior / superior. Excedencia:
+              requiere justificación.
             </span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
@@ -209,9 +204,9 @@ export function terminosTabla(serie: Serie): Termino[] {
     {
       clave: "justificacion",
       titulo: "Justificación",
-      que: "Nota libre sobre lo que pasó en esa hora: la causa del pico, de la caída o del corte de datos (apertura de válvula, ingreso a espacio confinado, calibración, falla del sensor, equipo apagado…).",
-      como: "Las horas fuera de límite aparecen como «Justificar · pendiente» hasta que alguien registra la nota. Se guarda por equipo, gas y hora, y queda visible para todos.",
-      para: "Es la trazabilidad de la excedencia: convierte un número rojo en un evento con causa conocida, que es lo que pide una auditoría o una investigación de incidente.",
+      que: "Nota libre con la causa del pico, la caída o el corte (válvula, ingreso a espacio confinado, calibración, equipo apagado…).",
+      como: "Una hora fuera de límite queda «Justificar · pendiente» hasta que alguien la escribe. Se guarda por equipo, gas y hora, visible para todos.",
+      para: "Convierte un número rojo en un evento con causa: es lo que pide una auditoría.",
     },
   ];
 }
@@ -245,33 +240,76 @@ function CuerpoTermino({ t }: { t: Termino }) {
 const ANCHO = 320;
 
 /**
+ * Panel de ayuda abierto ahora mismo, si hay alguno. Abrir uno cierra el
+ * anterior: si no, el panel queda tapado por el de al lado (los ⓘ de la
+ * rejilla de KPIs están a pocos píxeles y el panel es más ancho que su celda).
+ */
+let idActivo: string | null = null;
+let cerrarActivo: (() => void) | null = null;
+
+/**
  * Ícono ⓘ junto a una etiqueta. Al pasar el cursor o hacer clic abre la
  * definición en un panel `fixed` (no lo recorta el scroll de la tabla ni el
  * borde de la rejilla; va en un portal para no anidarse en el <p> de la
  * etiqueta). Se cierra con Esc, clic fuera o al hacer scroll.
  */
 export function Ayuda({ termino }: { termino: Termino }) {
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{
+    top: number;
+    left: number;
+    /** Clase del tema del que cuelga el ⓘ: el portal sale de su alcance. */
+    tema: string;
+  } | null>(null);
   // Con clic queda fijado (táctil / teclado); con solo hover se cierra al salir.
   const [fijado, setFijado] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const cierre = useRef<number | null>(null);
   const id = useId();
   const abierto = pos !== null;
 
+  const cancelarCierre = () => {
+    if (cierre.current !== null) {
+      window.clearTimeout(cierre.current);
+      cierre.current = null;
+    }
+  };
   const abrir = () => {
+    cancelarCierre();
+    // Un solo panel abierto a la vez: el de al lado se cierra al abrir este.
+    if (idActivo !== null && idActivo !== id) cerrarActivo?.();
     const r = boton.current?.getBoundingClientRect();
     if (!r) return;
     const left = Math.max(
       8,
       Math.min(r.left - 8, window.innerWidth - ANCHO - 8),
     );
-    setPos({ top: r.bottom + 6, left });
+    idActivo = id;
+    cerrarActivo = cerrar;
+    // Los tokens --lg-* viven en .lumina-glass / .lumina-light; como el panel
+    // se porta a <body> hay que llevarle la clase o queda sin fondo.
+    const tema = boton.current?.closest(".lumina-light")
+      ? "lumina-light"
+      : "lumina-glass";
+    setPos({ top: r.bottom + 6, left, tema });
   };
-  const cerrar = () => {
+  const cerrar = useCallback(() => {
+    cancelarCierre();
+    if (idActivo === id) {
+      idActivo = null;
+      cerrarActivo = null;
+    }
     setPos(null);
     setFijado(false);
+  }, [id]);
+  /** Cierre diferido: da tiempo a llevar el cursor del ⓘ al panel y volver. */
+  const programarCierre = () => {
+    if (fijado) return;
+    cancelarCierre();
+    cierre.current = window.setTimeout(cerrar, 140);
   };
+
+  useEffect(() => cancelarCierre, []);
 
   useEffect(() => {
     if (!abierto) return;
@@ -290,13 +328,13 @@ export function Ayuda({ termino }: { termino: Termino }) {
       window.removeEventListener("scroll", cerrar, true);
       window.removeEventListener("resize", cerrar);
     };
-  }, [abierto]);
+  }, [abierto, cerrar]);
 
   return (
     <span
       className="relative inline-flex"
-      onMouseEnter={() => !abierto && abrir()}
-      onMouseLeave={() => !fijado && cerrar()}
+      onMouseEnter={() => (abierto ? cancelarCierre() : abrir())}
+      onMouseLeave={programarCierre}
     >
       <button
         ref={boton}
@@ -323,10 +361,11 @@ export function Ayuda({ termino }: { termino: Termino }) {
           <div
             ref={panel}
             id={id}
-            onMouseEnter={() => setFijado(true)}
+            onMouseEnter={cancelarCierre}
+            onMouseLeave={programarCierre}
             role="tooltip"
             style={{ top: pos.top, left: pos.left, width: ANCHO }}
-            className="fixed z-50 rounded-xl border border-[var(--lg-overlay-border-strong)] bg-[var(--lg-surface-container-high)] p-3 shadow-xl normal-case tracking-normal"
+            className={`${pos.tema} fixed z-50 rounded-xl border border-[var(--lg-overlay-border-strong)] bg-[var(--lg-surface-container-high)] p-3 shadow-xl normal-case tracking-normal`}
           >
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
               {termino.titulo}
