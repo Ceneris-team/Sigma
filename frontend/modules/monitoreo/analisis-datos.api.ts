@@ -424,38 +424,20 @@ export interface AnalisisAsistente {
   recomendaciones: Recomendacion[];
   /** Una sola frase en imperativo. */
   decision: string;
-  /** Preguntas de seguimiento sugeridas. */
-  sugerencias: string[];
-}
-
-export interface RespuestaAsistente {
-  modelo: string;
-  texto: string;
-}
-
-export interface TurnoAsistente {
-  rol: "usuario" | "asistente";
-  texto: string;
+  /** Verdadero cuando el texto venía guardado en BD: no costó una llamada a la IA. */
+  cacheado: boolean;
+  /** Cuándo se redactó el análisis guardado (ISO), o null si es recién hecho. */
+  generadoEn: string | null;
 }
 
 /** Resumen, hallazgos, recomendaciones y decisión sugerida de la serie. */
 export function analizarConAsistente(
   params: ParamsSerie,
+  /** Ignora el análisis guardado y paga una llamada nueva a la IA. */
+  refrescar = false,
 ): Promise<AnalisisAsistente> {
   return apiFetch<AnalisisAsistente>(`${BASE}/asistente`, {
     method: "POST",
-    body: params,
-  });
-}
-
-/** Pregunta libre sobre la serie, con el historial del chat como contexto. */
-export function preguntarAlAsistente(
-  params: ParamsSerie,
-  pregunta: string,
-  historial: TurnoAsistente[],
-): Promise<RespuestaAsistente> {
-  return apiFetch<RespuestaAsistente>(`${BASE}/asistente`, {
-    method: "POST",
-    body: { ...params, pregunta, historial },
+    body: { ...params, refrescar },
   });
 }

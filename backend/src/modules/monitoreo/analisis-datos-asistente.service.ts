@@ -1,18 +1,27 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AnalisisDatosService, HoraAgregada, ParamsSerie, Serie } from './analisis-datos.service';
+import { and, eq, sql } from 'drizzle-orm';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { createHash } from 'crypto';
+import * as schema from '../../db/schema';
+import { gasAnalisisIa } from '../../db/schema/monitoreo';
+import { DB } from '../../db/tokens';
+import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
 
 /**
  * Asistente de decisiones de "Análisis de datos" (Cerro Verde): a partir de la
- * serie ya calculada en SQL (`AnalisisDatosService.serie`) arma un paquete de
- * hechos compacto (nunca las lecturas crudas) y pide a Claude un resumen,
- * hallazgos, recomendaciones priorizadas y una decisión sugerida, en JSON.
- * También responde preguntas libres sobre la misma serie.
+ * serie ya calculada en SQL (`AnalisisDatosService.serie`) y del registro de
+ * las jornadas arma un paquete de hechos compacto (nunca las lecturas crudas)
+ * y pide a Claude un resumen, hallazgos, recomendaciones y una decisión, en
+ * JSON. Las recomendaciones van solo de comunicación: a quién se avisa y en
+ * qué momento; las medidas de control las decide el área.
  *
  * Sin `ANTHROPIC_API_KEY`, o si la API falla, el análisis sale de un motor de
  * reglas local con la misma forma (`motor: 'reglas'`), para que la pantalla
- * siempre tenga algo útil que mostrar. Las preguntas libres sí requieren la
- * clave.
+ * siempre tenga algo útil que mostrar.
+ *
+ * Lo que redacta la IA se guarda en `gas_analisis_ia` y se reutiliza mientras
+ * los hechos no cambien: cada llamada se paga por tokens.
  */
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
@@ -39,20 +48,10 @@ export interface Analisis {
   recomendaciones: Recomendacion[];
   /** Una sola decisión, en imperativo, para el responsable del área. */
   decision: string;
-  /** Preguntas de seguimiento sugeridas para el chat. */
-  sugerencias: string[];
-}
-
-export interface Respuesta {
-  modelo: string;
-  texto: string;
-}
-
-export interface ConsultaAsistente extends ParamsSerie {
-  /** Pregunta libre; si falta, se devuelve el análisis estructurado. */
-  pregunta?: string;
-  /** Turnos previos del chat (para dar contexto a la pregunta). */
-  historial?: Array<{ rol: 'usuario' | 'asistente'; texto: string }>;
+  /** Verdadero cuando el texto sale de la caché en BD: no se llamó (ni se pagó) a la IA. */
+  cacheado: boolean;
+  /** Cuándo se redactó el análisis guardado. Null si se acaba de generar. */
+  generadoEn: string | null;
 }
 
 // ── Hechos que ve el modelo ───────────────────────────────────────────────────
@@ -63,6 +62,26 @@ interface HoraFuera {
   minimo: number | null;
   maximo: number | null;
   justificacion: string | null;
+}
+
+/**
+ * Una jornada vista desde la comunicación: cuándo se cruzó la alarma, si se
+ * evacuó y a quién se avisó. `demoraComunicacionMin` es lo que más pesa en el
+ * sustento: SSOst0026 pide comunicar al cruzar la alarma alta, y una hora de
+ * desfase entre el cruce y el aviso es justo lo que hay que corregir.
+ */
+interface JornadaComunicacion {
+  fecha: string;
+  /** Primer cruce del gas analizado ese día, por nivel. `HH:MM`. */
+  alarmaAlta: { hora: string; valor: number } | null;
+  alarmaBaja: { hora: string; valor: number } | null;
+  evacuacion: boolean;
+  evacuacionHora: string | null;
+  comunicadoA: string | null;
+  comunicacionHora: string | null;
+  /** Minutos entre el cruce de alarma alta y el aviso. Null si falta alguno de los dos. */
+  demoraComunicacionMin: number | null;
+  acompanante: string | null;
 }
 
 interface Hechos {
@@ -95,10 +114,48 @@ interface Hechos {
   porDia: Array<{ fecha: string; promedio: number; maximo: number; minimo: number; horasFuera: number }>;
   tendencia: 'sube' | 'baja' | 'estable' | 'sin dato';
   justificaciones: Array<{ hora: string; texto: string }>;
+  /**
+   * Alarmas que registró el propio detector, separando las pruebas de equipo
+   * (bump test, calibración) de lo que vivió el trabajador.
+   */
+  alarmas: {
+    total: number;
+    pruebas: number;
+    detalle: Array<{ hora: string; evento: string; valor: number }>;
+  };
+  /**
+   * Tramos en los que el detector bajó a cadencia alta: es donde de verdad
+   * pasó algo y donde el minuto a minuto tiene detalle.
+   */
+  rafagas: { cantidad: number; detalle: Array<{ inicio: string; minutos: number; lecturas: number }> };
+  /**
+   * Lo que la persona registró de cada jornada: si evacuó y a quién comunicó.
+   * Es la materia prima de las recomendaciones, que van solo de comunicar.
+   */
+  comunicacion: {
+    /**
+     * Destinatarios ya usados en este equipo. El asistente solo puede nombrar
+     * a estos: quién es el jefe de guardia no está en ningún dato, así que
+     * inventarlo sería peor que no decirlo.
+     */
+    destinatariosUsados: string[];
+    /** Jornadas con cruce de alarma alta y sin evacuación declarada. */
+    sinEvacuar: number;
+    /** Jornadas con cruce de alarma alta y sin destinatario registrado. */
+    sinComunicar: number;
+    jornadas: JornadaComunicacion[];
+  };
 }
 
 const MAX_DETALLE_FUERA = 24;
 const MAX_JUSTIFICACIONES = 12;
+const MAX_ALARMAS = 20;
+const MAX_RAFAGAS = 12;
+const MAX_JORNADAS = 20;
+const MAX_DESTINATARIOS = 10;
+const MAX_RECOMENDACIONES = 6;
+/** A partir de aquí el aviso llega tarde respecto al cruce de alarma alta. */
+const DEMORA_ACEPTABLE_MIN = 15;
 const MODELO_POR_DEFECTO = 'claude-sonnet-5';
 const TIMEOUT_MS = 60_000;
 
@@ -107,6 +164,18 @@ function redondear(v: number, dec = 2): number {
   return Math.round(v * f) / f;
 }
 
+
+/**
+ * Minutos entre dos horas de reloj `HH:MM` del mismo día. Negativo si el aviso
+ * es anterior al cruce, que también es información: significa que se comunicó
+ * por otra cosa.
+ */
+function minutosEntre(desde: string, hasta: string): number | null {
+  const a = /^(\d{1,2}):(\d{2})/.exec(desde);
+  const b = /^(\d{1,2}):(\d{2})/.exec(hasta);
+  if (!a || !b) return null;
+  return (Number(b[1]) * 60 + Number(b[2])) - (Number(a[1]) * 60 + Number(a[2]));
+}
 function porcentajeDe(valor: number, limite: number | null): number | null {
   return limite === null || limite === 0 ? null : Math.round((valor / limite) * 100);
 }
@@ -119,7 +188,7 @@ function severidad(h: HoraAgregada, inf: number | null, sup: number | null): num
   return s;
 }
 
-export function construirHechos(serie: Serie): Hechos {
+export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = []): Hechos {
   const { umbral, exposicion: e } = serie;
   const conDatos = serie.horas.filter((h) => h.lecturas > 0);
   const fuera = conDatos.filter((h) => h.fueraLimite);
@@ -181,6 +250,57 @@ export function construirHechos(serie: Serie): Hechos {
   const justificadas = fuera.filter((h) => h.justificacion).length;
   const primera = conDatos[0]?.hora ?? null;
   const ultima = conDatos[conDatos.length - 1]?.hora ?? null;
+
+  // ── Alarmas del detector ───────────────────────────────────────────────────
+  // El export marca con `esPrueba` los bump test y calibraciones: esas no son
+  // exposición de nadie y no se comunican, así que van contadas aparte.
+  const alarmasReales = serie.eventos.filter((ev) => !ev.esPrueba && /alarm/i.test(ev.evento));
+  const alarmas = {
+    total: alarmasReales.length,
+    pruebas: serie.eventos.filter((ev) => ev.esPrueba).length,
+    detalle: alarmasReales
+      .slice(0, MAX_ALARMAS)
+      .map((ev) => ({ hora: ev.t, evento: ev.evento, valor: redondear(ev.valor) })),
+  };
+
+  // ── Ráfagas ────────────────────────────────────────────────────────────────
+  const rafagas = {
+    cantidad: serie.rafagas.length,
+    detalle: serie.rafagas.slice(0, MAX_RAFAGAS).map((r) => ({
+      inicio: r.inicio,
+      minutos: Math.max(1, Math.round((new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 60000)),
+      lecturas: r.lecturas,
+    })),
+  };
+
+  // ── Comunicación: lo que registró la persona, no el sensor ─────────────────
+  const jornadasGas = jornadas.map((j): JornadaComunicacion => {
+    const delGas = j.cruces.filter((c) => c.gas === serie.gas);
+    const alta = delGas.find((c) => c.nivel === 'alta') ?? null;
+    const baja = delGas.find((c) => c.nivel === 'baja') ?? null;
+    const r = j.registro;
+    return {
+      fecha: j.fecha,
+      alarmaAlta: alta ? { hora: alta.hora, valor: redondear(alta.valor) } : null,
+      alarmaBaja: baja ? { hora: baja.hora, valor: redondear(baja.valor) } : null,
+      evacuacion: r?.evacuacion ?? false,
+      evacuacionHora: r?.evacuacionHora ?? null,
+      comunicadoA: r?.comunicadoA ?? null,
+      comunicacionHora: r?.comunicacionHora ?? null,
+      demoraComunicacionMin: alta && r?.comunicacionHora ? minutosEntre(alta.hora, r.comunicacionHora) : null,
+      acompanante: r?.acompanante ?? null,
+    };
+  });
+  const conAlta = jornadasGas.filter((j) => j.alarmaAlta !== null);
+  const comunicacion = {
+    destinatariosUsados: [
+      ...new Set(jornadas.map((j) => j.registro?.comunicadoA?.trim()).filter((d): d is string => !!d)),
+    ].slice(0, MAX_DESTINATARIOS),
+    sinEvacuar: conAlta.filter((j) => !j.evacuacion).length,
+    sinComunicar: conAlta.filter((j) => !j.comunicadoA).length,
+    // Las jornadas con alarma alta primero: son las que obligan a comunicar.
+    jornadas: [...conAlta, ...jornadasGas.filter((j) => j.alarmaAlta === null)].slice(0, MAX_JORNADAS),
+  };
 
   return {
     equipo: serie.equipo,
@@ -245,6 +365,9 @@ export function construirHechos(serie: Serie): Hechos {
       .filter((h): h is HoraAgregada & { justificacion: string } => !!h.justificacion)
       .slice(0, MAX_JUSTIFICACIONES)
       .map((h) => ({ hora: h.hora, texto: h.justificacion })),
+    alarmas,
+    rafagas,
+    comunicacion,
   };
 }
 
@@ -278,7 +401,11 @@ function fmt(v: number | null, unidad: string): string {
 /** Nivel de riesgo a partir de los hechos; lo usa el motor de reglas y sirve de piso para la IA. */
 function riesgoDe(h: Hechos): NivelRiesgo {
   const sinLimites = h.limites.inferior === null && h.limites.superior === null;
-  if (sinLimites) return h.lecturas.negativas > 0 ? 'moderado' : 'bajo';
+  // Cruzar la alarma alta es el nivel de evacuación de SSOst0026 §6.1.5.A: pasó
+  // algo que había que comunicar, lo diga o no el promedio horario. El riesgo
+  // no puede quedar por debajo de "alto" aunque ninguna hora salga de límite.
+  const conAlarmaAlta = h.comunicacion.jornadas.some((j) => j.alarmaAlta !== null);
+  if (sinLimites) return conAlarmaAlta ? 'alto' : h.lecturas.negativas > 0 ? 'moderado' : 'bajo';
   const twaSobre =
     h.twa?.porcentajeDelLimite !== null && h.twa?.porcentajeDelLimite !== undefined && h.twa.porcentajeDelLimite >= 100;
   const stelSobre =
@@ -286,7 +413,7 @@ function riesgoDe(h: Hechos): NivelRiesgo {
     h.stel?.porcentajeDelLimite !== undefined &&
     h.stel.porcentajeDelLimite >= 100;
   if (twaSobre || h.horas.rachaMaximaFuera >= 3 || h.horas.porcentajeFuera >= 25) return 'critico';
-  if (stelSobre || h.horas.fueraLimite > 0) return 'alto';
+  if (stelSobre || h.horas.fueraLimite > 0 || conAlarmaAlta) return 'alto';
   const twaCerca =
     h.twa?.porcentajeDelLimite !== null && h.twa?.porcentajeDelLimite !== undefined && h.twa.porcentajeDelLimite >= 50;
   if (twaCerca || h.lecturas.negativas > 0 || (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50))
@@ -294,12 +421,108 @@ function riesgoDe(h: Hechos): NivelRiesgo {
   return 'bajo';
 }
 
+/**
+ * Cómo se nombra al destinatario sin inventarlo. El único sitio donde consta a
+ * quién se avisa de verdad es el registro de las jornadas; si nadie lo ha
+ * llenado todavía, se dice así en vez de suponer un cargo.
+ */
+function aQuienComunicar(c: Hechos['comunicacion']): string {
+  const [primero, ...resto] = c.destinatariosUsados;
+  if (!primero) return 'al destinatario que corresponda (no hay ninguno registrado en este equipo)';
+  return resto.length ? `a ${primero} (o a ${resto.join(', ')}, que también figuran en el registro)` : `a ${primero}`;
+}
+
+/**
+ * Recomendaciones del motor de reglas. Solo de comunicación: a quién se avisa,
+ * en qué momento y qué queda registrado. Las medidas de control (ventilación,
+ * EPP, restringir el ingreso, calibrar) las decide el área, no este asistente.
+ */
+function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: string): Recomendacion[] {
+  const rec: Recomendacion[] = [];
+  const c = h.comunicacion;
+  const destino = aQuienComunicar(c);
+  const jornadasAlta = c.jornadas.filter((j) => j.alarmaAlta !== null);
+
+  // Lo primero es lo que falta registrar: sin eso no hay con qué sustentar que
+  // se comunicó, por muy bien que se haya hecho en el campo.
+  if (c.sinComunicar > 0)
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Registrar a quién se comunicó la alarma',
+      detalle: `${c.sinComunicar} jornada${c.sinComunicar === 1 ? '' : 's'} con alarma alta de ${gas} no tiene${c.sinComunicar === 1 ? '' : 'n'} destinatario registrado. Completar en el registro de la jornada a quién se avisó y a qué hora.`,
+    });
+  if (c.sinEvacuar > 0)
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Declarar la evacuación de esas jornadas',
+      detalle: `${c.sinEvacuar} jornada${c.sinEvacuar === 1 ? '' : 's'} cruzó la alarma alta sin evacuación declarada. Registrar si se evacuó y a qué hora, que es lo que pide SSOst0026 §6.1.5.A.`,
+    });
+
+  // Desfase entre el cruce y el aviso: el cuándo, con cifras del registro.
+  const tardias = c.jornadas
+    .filter((j) => j.alarmaAlta && j.demoraComunicacionMin !== null && j.demoraComunicacionMin > DEMORA_ACEPTABLE_MIN)
+    .sort((a, b) => (b.demoraComunicacionMin ?? 0) - (a.demoraComunicacionMin ?? 0));
+  const peorDemora = tardias[0];
+  if (peorDemora?.alarmaAlta)
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Avisar en el momento del cruce',
+      detalle: `El ${peorDemora.fecha} la alarma alta se cruzó a las ${peorDemora.alarmaAlta.hora} y la comunicación quedó registrada a las ${peorDemora.comunicacionHora}: ${peorDemora.demoraComunicacionMin} min después. El aviso va al cruzar la alarma, no al cierre de la jornada.`,
+    });
+
+  // Qué toca comunicar ahora, según lo que dice la serie.
+  if (h.horas.fueraLimite > 0) {
+    const peor = h.detalleFuera[0];
+    rec.push({
+      prioridad: riesgo === 'critico' ? 'alta' : 'media',
+      titulo: 'Informar las horas fuera de límite',
+      detalle: `Comunicar ${destino} que ${h.horas.fueraLimite} de ${h.horas.conDatos} horas salieron de límite, con la peor el ${fmtHora(peor.hora)} (máx ${fmt(peor.maximo, h.unidad)}), antes del siguiente turno del equipo ${h.equipo}.`,
+    });
+  } else if (jornadasAlta.length > 0) {
+    // Sin horas fuera de límite pero con cruces de alarma: el promedio horario
+    // los diluye, y aun así hubo que evacuar y avisar. Se informan igual.
+    const primera = jornadasAlta[0];
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Informar los cruces de alarma alta',
+      detalle: `El detector cruzó la alarma alta en ${jornadasAlta.length} jornada${jornadasAlta.length === 1 ? '' : 's'}; la primera el ${primera.fecha} a las ${primera.alarmaAlta?.hora} (${primera.alarmaAlta?.valor} ${h.unidad}). Comunicar ${destino} esos cruces con su hora, aunque el promedio horario no salga de límite.`,
+    });
+  } else {
+    rec.push({
+      prioridad: 'baja',
+      titulo: 'Informar el resultado del periodo',
+      detalle: `Comunicar ${destino}, en el reporte del periodo, que el monitoreo de ${gas} del equipo ${h.equipo} no registró horas fuera de límite. No hay nada que avisar de inmediato.`,
+    });
+  }
+
+  // Quien reciba el dato tiene que saber si es orientativo.
+  const dudoso = h.lecturas.negativas > 0 || (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50);
+  if (dudoso)
+    rec.push({
+      prioridad: 'media',
+      titulo: 'Advertir de que el dato es orientativo',
+      detalle:
+        h.lecturas.negativas > 0
+          ? `Al comunicar el resultado, dejar dicho que el sensor de ${h.gas} dio ${h.lecturas.negativas} lecturas negativas y que los valores bajos no son confiables.`
+          : `Al comunicar el resultado, dejar dicho que solo el ${h.cobertura.porcentaje} % del periodo tiene lectura y que los promedios son orientativos.`,
+    });
+
+  // Si quedaron horas sin explicar, esa explicación es parte de lo que se informa.
+  if (h.horas.sinJustificar > 0)
+    rec.push({
+      prioridad: 'media',
+      titulo: 'Adjuntar la explicación de cada hora',
+      detalle: `${h.horas.sinJustificar} hora${h.horas.sinJustificar === 1 ? '' : 's'} fuera de límite no tiene${h.horas.sinJustificar === 1 ? '' : 'n'} justificación escrita. Sin ella, quien reciba el informe no sabe qué pasó en esa franja.`,
+    });
+
+  return rec.slice(0, MAX_RECOMENDACIONES);
+}
+
 export function analisisPorReglas(h: Hechos, aviso: string | null = null): Analisis {
   const u = h.unidad;
   const gas = nombreGas(h.gas);
   const riesgo = riesgoDe(h);
   const hallazgos: string[] = [];
-  const recomendaciones: Recomendacion[] = [];
   const sinLimites = h.limites.inferior === null && h.limites.superior === null;
 
   // Periodo y calidad del dato.
@@ -316,37 +539,19 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
     hallazgos.push(
       `Muestreo irregular: solo el ${h.cobertura.porcentaje} % del periodo tiene lectura${cortesTxt}. ${promediosTxt} orientativos.`,
     );
-    recomendaciones.push({
-      prioridad: 'media',
-      titulo: 'Completar la cobertura del monitoreo',
-      detalle:
-        'Verificar que el detector permanezca encendido y con el trabajador durante todo el turno; repetir el monitoreo en las franjas sin dato antes de concluir sobre la exposición diaria.',
-    });
   } else if (h.huecos.cantidad > 0) {
     hallazgos.push(
       `${h.huecos.cantidad} corte${h.huecos.cantidad === 1 ? '' : 's'} sin medición (${h.huecos.horasSinMedir} h en total, el mayor de ${h.huecos.mayorHoras} h).`,
     );
   }
-  if (h.lecturas.negativas > 0) {
+  if (h.lecturas.negativas > 0)
     hallazgos.push(`${h.lecturas.negativas} lecturas negativas: el sensor de ${gas} presenta deriva de cero.`);
-    recomendaciones.push({
-      prioridad: h.horas.fueraLimite > 0 ? 'alta' : 'media',
-      titulo: 'Calibrar el sensor antes de usar el dato',
-      detalle: `Realizar bump test y calibración del sensor de ${h.gas} del equipo ${h.equipo}; hasta entonces tratar los valores bajos como no confiables.`,
-    });
-  }
 
   // Límites.
   if (sinLimites) {
     hallazgos.push(
       `No hay límites configurados para ${h.gas}: no es posible clasificar las horas como fuera de límite.`,
     );
-    recomendaciones.push({
-      prioridad: 'alta',
-      titulo: 'Definir los límites del gas',
-      detalle:
-        'Configurar límite inferior/superior (y STEL/TWA si aplica) según el estándar de la unidad minera para que el análisis marque excedencias.',
-    });
   } else if (h.horas.fueraLimite > 0) {
     const peor = h.detalleFuera[0];
     hallazgos.push(
@@ -354,36 +559,23 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
         h.horas.rachaMaximaFuera > 1 ? `, con una racha de ${h.horas.rachaMaximaFuera} h seguidas` : ''
       }. Peor hora: ${fmtHora(peor.hora)} (mín ${fmt(peor.minimo, u)}, máx ${fmt(peor.maximo, u)}).`,
     );
-    if (h.horas.sinJustificar > 0) {
+    if (h.horas.sinJustificar > 0)
       hallazgos.push(
         `${h.horas.sinJustificar} hora${h.horas.sinJustificar === 1 ? '' : 's'} fuera de límite sin justificación registrada.`,
       );
-      recomendaciones.push({
-        prioridad: 'media',
-        titulo: 'Justificar cada hora fuera de límite',
-        detalle:
-          'Registrar en la tabla qué ocurrió en cada hora excedida (tarea, ubicación, ventilación, uso de EPR) para sustentar el informe y descartar fallas del sensor.',
-      });
-    }
-    recomendaciones.unshift({
-      prioridad: 'alta',
-      titulo:
-        h.gas === 'O2'
-          ? 'Restringir el ingreso hasta normalizar la atmósfera'
-          : 'Controlar la fuente y proteger al personal expuesto',
-      detalle:
-        h.gas === 'O2'
-          ? 'Tratar la zona como atmósfera deficiente/enriquecida: ventilación forzada, medición previa al ingreso y permiso de espacio confinado; investigar la causa de la variación de oxígeno.'
-          : `Identificar la tarea o fuente que coincide con las horas excedidas, reforzar ventilación y controles de ingeniería, y exigir protección respiratoria adecuada para ${gas} mientras persista la condición.`,
-    });
-    recomendaciones.push({
-      prioridad: 'alta',
-      titulo: 'Investigar las horas más severas',
-      detalle: `Revisar con el supervisor del área qué se hacía el ${fmtHora(peor.hora)} y en las demás horas listadas; verificar si otros equipos del mismo frente registraron lo mismo.`,
-    });
   } else {
     hallazgos.push(`Ninguna de las ${h.horas.conDatos} horas con datos salió de los límites configurados.`);
   }
+
+  // Alarmas del propio detector y jornadas sin registrar.
+  if (h.alarmas.total > 0)
+    hallazgos.push(
+      `El detector registró ${h.alarmas.total} alarma${h.alarmas.total === 1 ? '' : 's'} propia${h.alarmas.total === 1 ? '' : 's'}${h.alarmas.pruebas > 0 ? ` (aparte de ${h.alarmas.pruebas} evento${h.alarmas.pruebas === 1 ? '' : 's'} de prueba del equipo)` : ''}.`,
+    );
+  if (h.comunicacion.sinComunicar > 0 || h.comunicacion.sinEvacuar > 0)
+    hallazgos.push(
+      `Jornadas con alarma alta sin registro completo: ${h.comunicacion.sinEvacuar} sin evacuación declarada y ${h.comunicacion.sinComunicar} sin destinatario de la comunicación.`,
+    );
 
   // Exposición.
   if (h.twa) {
@@ -391,33 +583,12 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
     hallazgos.push(
       `TWA del día ${h.twa.fecha}: ${fmt(h.twa.valor, u)}${p !== null ? ` (${p} % del límite ${fmt(h.limites.twa, u)})` : ''}${h.twa.confiable ? '' : ', con cobertura insuficiente'}.`,
     );
-    if (p !== null && p >= 100)
-      recomendaciones.unshift({
-        prioridad: 'alta',
-        titulo: 'Exposición diaria por encima del TWA',
-        detalle:
-          'Reducir el tiempo de exposición (rotación de personal), reforzar controles de ingeniería y notificar a Salud Ocupacional para vigilancia médica del trabajador.',
-      });
-    else if (p !== null && p >= 50)
-      recomendaciones.push({
-        prioridad: 'media',
-        titulo: 'Nivel de acción alcanzado (≥ 50 % del TWA)',
-        detalle:
-          'Programar monitoreos de seguimiento y revisar controles: la exposición está en zona de vigilancia aunque no supere el límite.',
-      });
   }
   if (h.stel) {
     const p = h.stel.porcentajeDelLimite;
     hallazgos.push(
       `STEL máximo ${fmt(h.stel.valor, u)} a las ${fmtHora(h.stel.inicio)}${p !== null ? ` (${p} % del límite)` : ''}.`,
     );
-    if (p !== null && p >= 100)
-      recomendaciones.push({
-        prioridad: 'alta',
-        titulo: 'Excedencia de corta duración (STEL)',
-        detalle:
-          'Identificar la operación puntual que generó el pico de 15 min y establecer un control específico (aislamiento, ventilación local o EPR) para esa tarea.',
-      });
   }
 
   // Tendencia.
@@ -434,22 +605,20 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
       `${h.horas.inflexiones} cambio${h.horas.inflexiones === 1 ? '' : 's'} brusco${h.horas.inflexiones === 1 ? '' : 's'} entre horas consecutivas.`,
     );
 
-  if (recomendaciones.length === 0)
-    recomendaciones.push({
-      prioridad: 'baja',
-      titulo: 'Mantener el monitoreo de rutina',
-      detalle:
-        'Conservar la frecuencia de monitoreo actual y archivar esta serie como evidencia de cumplimiento del periodo.',
-    });
+  const recomendaciones = recomendacionesDeComunicacion(h, riesgo, gas);
+  const destino = aQuienComunicar(h.comunicacion);
 
+  // La decisión también es de comunicación: qué se informa, a quién y cuándo.
   const decision =
     riesgo === 'critico'
-      ? `Detener o restringir el trabajo en el área cubierta por el equipo ${h.equipo} hasta corregir la condición de ${gas} y validar con una nueva medición.`
+      ? `Comunicar hoy mismo ${destino} que el equipo ${h.equipo} registró ${h.horas.fueraLimite} horas de ${gas} fuera de límite, antes de que empiece el siguiente turno.`
       : riesgo === 'alto'
-        ? `Continuar solo con controles reforzados (ventilación, EPP, permiso de trabajo) e investigar las horas excedidas antes del siguiente turno.`
+        ? h.horas.fueraLimite > 0
+          ? `Comunicar ${destino} las horas excedidas de ${gas} al cierre de esta jornada, con la hora exacta de cada cruce.`
+          : `Comunicar ${destino} los cruces de alarma alta de ${gas} y dejar registrada en cada jornada la hora del aviso.`
         : riesgo === 'moderado'
-          ? `Continuar la operación, pero corregir la calidad del dato (sensor/cobertura) y programar un monitoreo de seguimiento.`
-          : `Continuar la operación con el monitoreo de rutina; la serie puede archivarse como evidencia de cumplimiento.`;
+          ? `Informar ${destino}, en el reporte del periodo, el resultado de ${gas} advirtiendo de las limitaciones del dato.`
+          : `Informar ${destino} el resultado de ${gas} en el reporte del periodo; no hay nada que comunicar de inmediato.`;
 
   const resumen =
     `Serie de ${gas} del equipo ${h.equipo} (${h.origen}), ${periodoTxt}, ${h.horas.conDatos} horas con datos` +
@@ -470,40 +639,82 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
     hallazgos,
     recomendaciones,
     decision,
-    sugerencias: [
-      '¿Qué hora debería investigar primero y por qué?',
-      '¿Puedo dar por válida esta serie para el informe mensual?',
-      '¿Qué controles conviene aplicar en el área?',
-    ],
+    cacheado: false,
+    generadoEn: null,
   };
 }
 
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
-const SYSTEM_ANALISIS = `Eres un higienista industrial senior que asesora a supervisores de una unidad minera (Cerro Verde, Perú) sobre monitoreo de gases con detectores portátiles. Recibes un JSON con hechos ya calculados de una serie (un equipo, un gas): límites configurados, pico/mínimo, STEL/TWA, horas fuera de límite, cortes de medición, cobertura, lecturas negativas, tendencia y justificaciones escritas por el ingeniero.
+const SYSTEM_ANALISIS = `Eres un higienista industrial senior que asesora a supervisores de una unidad minera (Cerro Verde, Perú) sobre monitoreo de gases con detectores portátiles. Recibes un JSON con hechos ya calculados de una serie (un equipo, un gas): límites configurados, pico/mínimo, STEL/TWA, horas fuera de límite, cortes de medición, cobertura, lecturas negativas, tendencia, justificaciones escritas por el ingeniero, las alarmas que registró el propio detector y, en "comunicacion", lo que la persona anotó de cada jornada: si evacuó y a quién avisó.
 
-Tu trabajo es ayudar a decidir qué hacer con esa información. Responde en español de Perú, tono profesional y directo, sin relleno.
+Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Responde en español de Perú, tono profesional y directo, sin relleno.
 
 Reglas:
-- Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo y recomienda definirlo.
+- Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo.
 - Para O2 y LEL la evaluación es instantánea (mín/máx); para el resto, por exposición (TWA/STEL). No cites TWA/STEL cuando no aplican.
-- Las lecturas negativas indican deriva de cero del sensor: pon en duda los valores bajos y recomienda calibrar.
-- Cobertura < 50 % o cortes largos vuelven orientativos los promedios y el TWA.
+- Las lecturas negativas indican deriva de cero del sensor: pon en duda los valores bajos y dilo al comunicar el resultado.
+- Cobertura < 50 % o cortes largos vuelven orientativos los promedios y el TWA: quien reciba el dato tiene que saberlo.
 - Distingue riesgo para las personas (excedencias) de problemas del dato (sensor, cobertura).
-- Las recomendaciones deben ser acciones concretas y ejecutables por el supervisor del área o el higienista (controles de ingeniería, EPP, restricción de ingreso, calibración, repetir monitoreo, justificar horas, escalar a Salud Ocupacional), ordenadas por prioridad.
-- "decision" es UNA sola frase en imperativo: qué hacer ahora con el área/actividad.
+- LAS RECOMENDACIONES SON SOLO DE COMUNICACIÓN: a quién avisar, en qué momento, con qué dato concreto y qué dejar registrado. NO recomiendes medidas de control: nada de ventilación, EPP o protección respiratoria, controles de ingeniería, restringir el ingreso, detener la actividad, calibrar ni repetir el monitoreo. Esas decisiones no son de este asistente.
+- Para el destinatario usa SOLO los nombres de "comunicacion.destinatariosUsados", que son los que ya se han usado en este equipo. Si la lista está vacía, di que no hay destinatario registrado y recomienda dejarlo registrado; nunca inventes un cargo ni una persona.
+- El momento se dice con horas del JSON: inmediato al cruce de alarma alta, al cierre de la jornada o en el reporte del periodo. Si "demoraComunicacionMin" muestra desfase entre el cruce y el aviso, señálalo con la cifra.
+- Si hay jornadas en "sinEvacuar" o "sinComunicar", esa es la recomendación de prioridad alta: falta el registro que sustenta que se comunicó.
+- "decision" es UNA sola frase en imperativo sobre comunicar: qué se informa, a quién y cuándo.
 
 Devuelve SOLO un objeto JSON válido (sin markdown, sin texto fuera del JSON) con esta forma exacta:
 {
   "riesgo": "critico" | "alto" | "moderado" | "bajo",
   "resumen": string (2 a 4 oraciones: qué se midió, cuándo, cómo se comportó y el dato más importante),
   "hallazgos": string[] (3 a 6 frases concretas con cifras y horas),
-  "recomendaciones": [{ "prioridad": "alta" | "media" | "baja", "titulo": string (máx. 8 palabras), "detalle": string (1 a 2 oraciones) }] (3 a 6),
-  "decision": string,
-  "sugerencias": string[] (3 preguntas cortas que el usuario podría hacer a continuación)
+  "recomendaciones": [{ "prioridad": "alta" | "media" | "baja", "titulo": string (máx. 8 palabras), "detalle": string (1 a 2 oraciones) }] (3 a 6, todas de comunicación),
+  "decision": string
 }`;
 
-const SYSTEM_PREGUNTA = `Eres un higienista industrial senior que asesora a supervisores de una unidad minera (Cerro Verde, Perú) sobre monitoreo de gases con detectores portátiles. Tienes un JSON con los hechos ya calculados de una serie (un equipo, un gas). Responde en español de Perú, de forma breve (máximo 6 oraciones o una lista corta), con cifras y horas del JSON cuando ayuden a decidir. No inventes datos ni normas; si algo no está en los hechos, dilo. Sin markdown salvo guiones para listas.`;
+// ── Caché del análisis en BD ─────────────────────────────────────────────────
+
+/** Jornadas legales admitidas para normalizar el TWA (igual que en la serie). */
+const JORNADAS_HORAS_CACHE = [8, 12];
+
+export interface OpcionesAnalisis {
+  /** Ignora lo guardado y vuelve a pedírselo a la IA (y a pagarlo). */
+  refrescar?: boolean;
+  /** Quién lo pidió, para dejar rastro de quién gastó la llamada. */
+  usuarioId?: string | null;
+}
+
+/**
+ * Qué serie identifica a un análisis guardado. El rango va como texto, con ''
+ * cuando no se acotó: en PostgreSQL dos NULL no chocan en un UNIQUE y aquí
+ * tienen que hacerlo, o cada consulta sin fechas crearía una fila nueva.
+ */
+interface ClaveCache {
+  equipo: string;
+  gas: string;
+  desde: string;
+  hasta: string;
+  jornadaHoras: number;
+}
+
+function claveCache(params: ParamsSerie): ClaveCache {
+  const jornada = Number(params.jornadaHoras);
+  return {
+    equipo: params.equipo.trim(),
+    gas: params.gas.trim().toUpperCase(),
+    desde: params.desde?.trim() ?? '',
+    hasta: params.hasta?.trim() ?? '',
+    jornadaHoras: JORNADAS_HORAS_CACHE.includes(jornada) ? jornada : JORNADAS_HORAS_CACHE[0],
+  };
+}
+
+/**
+ * Huella de lo que vio el modelo. Mientras no cambie, el texto guardado sigue
+ * siendo válido; si se reimporta el periodo y las cifras se mueven, cambia y
+ * el análisis se vuelve a redactar solo.
+ */
+function huellaHechos(hechos: Hechos): string {
+  return createHash('sha256').update(JSON.stringify(hechos)).digest('hex');
+}
 
 @Injectable()
 export class AnalisisDatosAsistenteService {
@@ -513,52 +724,103 @@ export class AnalisisDatosAsistenteService {
 
   constructor(
     private readonly analisisDatos: AnalisisDatosService,
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     config: ConfigService,
   ) {
     this.apiKey = config.get<string>('ANTHROPIC_API_KEY')?.trim() || null;
     this.modelo = config.get<string>('ANTHROPIC_MODEL')?.trim() || MODELO_POR_DEFECTO;
   }
 
-  /** Análisis estructurado de la serie: IA si hay clave, si no reglas. */
-  async analizar(params: ParamsSerie): Promise<Analisis> {
-    const serie = await this.analisisDatos.serie(params);
-    const hechos = construirHechos(serie);
+  /**
+   * Análisis estructurado de la serie: IA si hay clave, si no reglas.
+   *
+   * Lo que redacta la IA se guarda en BD y se reutiliza mientras los hechos no
+   * cambien: cada llamada se paga por tokens y una serie ya importada no se
+   * mueve, así que abrirla diez veces no puede costar diez análisis. Con
+   * `refrescar` se ignora lo guardado y se vuelve a pagar, que es justo lo que
+   * pide el botón "Volver a analizar".
+   */
+  async analizar(params: ParamsSerie, opciones: OpcionesAnalisis = {}): Promise<Analisis> {
+    const [serie, jornadas] = await Promise.all([
+      this.analisisDatos.serie(params),
+      // El registro de la jornada es lo único que dice a quién se comunicó y
+      // cuándo: sin él, el asistente no puede recomendar nada sobre comunicar.
+      this.analisisDatos.seguridad({ equipo: params.equipo, desde: params.desde, hasta: params.hasta }),
+    ]);
+    const hechos = construirHechos(serie, jornadas);
     if (!this.apiKey)
       return analisisPorReglas(hechos, 'IA no configurada (falta ANTHROPIC_API_KEY): análisis por reglas.');
+
+    const clave = claveCache(params);
+    const huella = huellaHechos(hechos);
+    if (!opciones.refrescar) {
+      const guardado = await this.leerCache(clave, huella);
+      if (guardado) return guardado;
+    }
+
     try {
       const texto = await this.completar(SYSTEM_ANALISIS, [
         { role: 'user', content: `Hechos de la serie:\n${JSON.stringify(hechos)}` },
       ]);
-      return this.parsearAnalisis(texto, hechos);
+      const analisis = this.parsearAnalisis(texto, hechos);
+      await this.guardarCache(clave, huella, analisis, opciones.usuarioId ?? null);
+      return analisis;
     } catch (e) {
       this.logger.warn(`Análisis IA falló, se usa reglas: ${(e as Error).message}`);
       return analisisPorReglas(hechos, 'La IA no respondió; se muestra el análisis por reglas.');
     }
   }
 
-  /** Pregunta libre sobre la serie (requiere IA). */
-  async preguntar(consulta: ConsultaAsistente): Promise<Respuesta> {
-    if (!this.apiKey)
-      throw new ServiceUnavailableException('El asistente IA no está configurado (falta ANTHROPIC_API_KEY).');
-    const serie = await this.analisisDatos.serie(consulta);
-    const hechos = construirHechos(serie);
-    const mensajes: MensajeApi[] = [
-      { role: 'user', content: `Hechos de la serie:\n${JSON.stringify(hechos)}` },
-      { role: 'assistant', content: 'Entendido. Tengo los hechos de la serie. ¿Qué necesitas decidir?' },
-    ];
-    for (const t of (consulta.historial ?? []).slice(-8)) {
-      mensajes.push({ role: t.rol === 'usuario' ? 'user' : 'assistant', content: t.texto });
-    }
-    mensajes.push({ role: 'user', content: consulta.pregunta?.trim() || '¿Qué debería hacer con esta serie?' });
+  /** Análisis guardado de esta serie, si todavía describe los mismos hechos. */
+  private async leerCache(clave: ClaveCache, huella: string): Promise<Analisis | null> {
     try {
-      const texto = await this.completar(SYSTEM_PREGUNTA, mensajes);
-      return { modelo: this.modelo, texto: texto.trim() };
+      const programaId = await this.analisisDatos.programaId();
+      const [fila] = await this.db
+        .select()
+        .from(gasAnalisisIa)
+        .where(
+          and(
+            eq(gasAnalisisIa.programaId, programaId),
+            eq(gasAnalisisIa.equipo, clave.equipo),
+            eq(gasAnalisisIa.gas, clave.gas),
+            eq(gasAnalisisIa.desde, clave.desde),
+            eq(gasAnalisisIa.hasta, clave.hasta),
+            eq(gasAnalisisIa.jornadaHoras, clave.jornadaHoras),
+          ),
+        )
+        .limit(1);
+      // Huella distinta: se reimportó el periodo y el texto guardado ya no
+      // describe estos datos. Se descarta y se vuelve a redactar.
+      if (!fila || fila.hechosHash !== huella) return null;
+      return { ...(fila.analisis as Analisis), cacheado: true, generadoEn: fila.createdAt };
     } catch (e) {
-      this.logger.warn(`Pregunta IA falló: ${(e as Error).message}`);
-      throw new ServiceUnavailableException('El asistente IA no respondió. Intenta de nuevo en unos segundos.');
+      this.logger.warn(`No se pudo leer la caché del análisis: ${(e as Error).message}`);
+      return null;
     }
   }
 
+  /** Guarda lo recién redactado. Si falla, la pantalla recibe el análisis igual. */
+  private async guardarCache(clave: ClaveCache, huella: string, analisis: Analisis, usuarioId: string | null) {
+    try {
+      const programaId = await this.analisisDatos.programaId();
+      await this.db
+        .insert(gasAnalisisIa)
+        .values({ programaId, ...clave, hechosHash: huella, modelo: this.modelo, analisis, creadoPor: usuarioId })
+        .onConflictDoUpdate({
+          target: [
+            gasAnalisisIa.programaId,
+            gasAnalisisIa.equipo,
+            gasAnalisisIa.gas,
+            gasAnalisisIa.desde,
+            gasAnalisisIa.hasta,
+            gasAnalisisIa.jornadaHoras,
+          ],
+          set: { hechosHash: huella, modelo: this.modelo, analisis, creadoPor: usuarioId, createdAt: sql`now()` },
+        });
+    } catch (e) {
+      this.logger.warn(`No se pudo guardar la caché del análisis: ${(e as Error).message}`);
+    }
+  }
   private parsearAnalisis(texto: string, hechos: Hechos): Analisis {
     // El modelo debe devolver JSON puro; por si envuelve en ``` se recorta al primer { … último }.
     const ini = texto.indexOf('{');
@@ -598,7 +860,8 @@ export class AnalisisDatosAsistenteService {
       recomendaciones,
       decision:
         typeof j.decision === 'string' && j.decision.trim() ? j.decision.trim() : analisisPorReglas(hechos).decision,
-      sugerencias: textos(j.sugerencias, 4),
+      cacheado: false,
+      generadoEn: null,
     };
   }
 

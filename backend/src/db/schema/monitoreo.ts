@@ -579,3 +579,34 @@ export const gasUmbrales = pgTable("gas_umbrales", {
 	unique("gas_umbrales_programa_id_gas_key").on(table.programaId, table.gas),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_umbrales_programa_id_fkey" }).onDelete("cascade"),
 ]);
+
+/**
+ * Caché del análisis redactado por la IA para una serie (equipo + gas + rango).
+ * Cada análisis es una llamada de pago a Anthropic; una serie ya importada no
+ * cambia, así que se guarda y se reutiliza en lugar de pagar por cada clic.
+ * `hechosHash` es la huella del paquete de hechos que vio el modelo: si se
+ * reimporta el periodo y las cifras cambian, la huella deja de coincidir y el
+ * texto guardado se descarta solo. Ver drizzle/0082_gas_analisis_ia.sql.
+ */
+export const gasAnalisisIa = pgTable("gas_analisis_ia", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	/** Rango pedido, tal cual llegó: '' cuando no se acotó (toda la serie). */
+	desde: varchar({ length: 19 }).default('').notNull(),
+	hasta: varchar({ length: 19 }).default('').notNull(),
+	/** Jornada legal sobre la que se normalizó el TWA (8 o 12 h). */
+	jornadaHoras: smallint("jornada_horas").default(8).notNull(),
+	/** SHA-256 del JSON de hechos enviado al modelo. */
+	hechosHash: char("hechos_hash", { length: 64 }).notNull(),
+	modelo: varchar({ length: 60 }).notNull(),
+	/** El objeto `Analisis` completo tal como lo consume la pantalla. */
+	analisis: jsonb().notNull(),
+	creadoPor: uuid("creado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_analisis_ia_programa_id_equipo_gas_desde_hasta_jornada_key").on(table.programaId, table.equipo, table.gas, table.desde, table.hasta, table.jornadaHoras),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_analisis_ia_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_analisis_ia_creado_por_fkey" }).onDelete("set null"),
+]);

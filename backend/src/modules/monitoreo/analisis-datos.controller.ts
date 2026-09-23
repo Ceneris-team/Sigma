@@ -135,16 +135,13 @@ export class AnalisisDatosController {
     );
   }
 
-  /**
-   * Asistente IA: sin `pregunta`, resumen + recomendaciones + decisión de la
-   * serie; con `pregunta`, respuesta libre sobre la misma serie.
-   */
+  /** Asistente IA: resumen, hallazgos, recomendaciones de comunicación y decisión de la serie. */
   @Post('asistente')
   @HttpCode(HttpStatus.OK)
-  asistenteIa(@Body() dto: ConsultarAsistenteGasDto) {
+  asistenteIa(@Body() dto: ConsultarAsistenteGasDto, @CurrentUser() user: JwtPayload | undefined) {
     const params = { equipo: dto.equipo, gas: dto.gas, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined };
-    if (dto.pregunta?.trim()) return this.asistente.preguntar({ ...params, pregunta: dto.pregunta, historial: dto.historial });
-    return this.asistente.analizar(params);
+    // El análisis se cachea por serie; `refrescar` es el botón "Volver a analizar".
+    return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null });
   }
 
   @Post('importar')
