@@ -48,7 +48,7 @@ import { BannerPeligro } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
-import { ClaveGrafico } from "./ClaveGrafico";
+import { ClaveGrafico, textoVista } from "./ClaveGrafico";
 import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
 import { AsistenteIA } from "./AsistenteIA";
@@ -645,6 +645,11 @@ export default function AnalisisDatosPage() {
               >
                 {opcion && horasConDatos.length > 0 ? (
                   <>
+                    {/* Qué es el gráfico, a la vista: lo desplegable es el
+                        detalle, no la explicación de qué se está mirando. */}
+                    <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+                      {textoVista(nivel !== "intervalo")}
+                    </p>
                     <EChart option={opcion} alto={440} onZoom={onZoom} />
                     <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
                       <Colapsable titulo="¿Cómo leer este gráfico?">

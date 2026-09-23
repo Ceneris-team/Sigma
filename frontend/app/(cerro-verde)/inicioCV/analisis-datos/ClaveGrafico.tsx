@@ -18,11 +18,15 @@ function textoEje(escala: EscalaEje, hayLimites: boolean): string {
   return "Eje Y · Datos — el eje se ajusta solo a lo medido: la curva llena la pantalla y los límites que quedan lejos no salen.";
 }
 
-/** Qué es cada punto según la vista, y qué consecuencia tiene al compararlo. */
-function textoVista(conBanda: boolean): string {
+/**
+ * Qué es este gráfico, en una frase que se lee sin desplegar nada: qué
+ * representa cada punto y qué consecuencia tiene al compararlo con los
+ * indicadores. Va arriba del gráfico, como en los trazos de la jornada.
+ */
+export function textoVista(conBanda: boolean): string {
   return conBanda
-    ? "Por hora — cada punto es el promedio de esa hora, y la banda va de su lectura más baja a la más alta. Por eso la línea se ve suave."
-    : "Cada 5 min — cada punto es el promedio de esos 5 minutos. Si el detector grabó varias lecturas seguidas, todas caen en el mismo bloque y se promedian: por eso el mínimo del gráfico puede salir más alto que el de los indicadores, que es la lectura tal cual la tomó el equipo.";
+    ? "Cómo se movió el gas en el rango elegido, resumido hora a hora: cada punto es el promedio de esa hora y la banda gris va de su lectura más baja a la más alta. Por eso la línea se ve suave, y un pico de segundos aparece solo como un ensanche de la banda."
+    : "Cómo se movió el gas en el rango elegido, resumido en bloques de 5 minutos: cada punto es el promedio de ese bloque. Si el detector grabó varias lecturas seguidas, todas caen en el mismo bloque y se promedian, así que el mínimo del gráfico puede salir más alto que el de los indicadores, que es la lectura tal cual la tomó el equipo.";
 }
 
 /** Muestra de color/trazo para la clave. */
@@ -174,7 +178,6 @@ export function ClaveGrafico({
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-col gap-1 text-[11px] text-[var(--lg-on-surface-variant)]">
         <p>{textoEje(escala, hayLimites)}</p>
-        <p>{textoVista(conBanda)}</p>
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-[var(--lg-on-surface-variant)]">
         {items.map((i) => (
