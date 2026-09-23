@@ -4,7 +4,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
-import { gasImportaciones, gasJustificaciones, gasLecturas, gasUmbrales } from '../../db/schema/monitoreo';
+import { gasImportaciones, gasJustificaciones, gasLecturaFuentes, gasLecturas, gasUmbrales } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { codigoProgramaEfectivo } from '../../common/programa-contexto';
@@ -213,6 +213,39 @@ export interface Serie {
    * real y fuera de ellos solo hay un punto cada ~5 min.
    */
   rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
+  /** Qué aportó cada archivo importado a esta serie. */
+  fuentes: FuenteSerie[];
+  /** Una curva de lecturas crudas por archivo. `null` si no se pidió comparar. */
+  comparacion: CurvaFuente[] | null;
+}
+
+/**
+ * Presencia de un archivo en una serie (equipo + gas + rango). Los 5 exports
+ * de Blackline describen el mismo stream con distinto detalle, así que lo
+ * interesante no es cuántas lecturas trae cada uno sino cuáles trae **solo
+ * él** y con qué finura las muestrea.
+ */
+export interface FuenteSerie {
+  importacionId: string;
+  nombreArchivo: string;
+  origen: OrigenLecturas;
+  /** Lecturas de esta serie que el archivo contiene. */
+  lecturas: number;
+  /** Las que no están en ningún otro archivo: lo que se perdería al borrarlo. */
+  exclusivas: number;
+  desde: string | null;
+  hasta: string | null;
+  /**
+   * Mediana del salto entre lecturas consecutivas del archivo, en segundos.
+   * Separa a los que conservan las ráfagas (10 s) de los que las aplastan: el
+   * pivot por minuto de PROMEDIO.xlsx da 60 s midiendo lo mismo.
+   */
+  intervaloMedianoSeg: number | null;
+}
+
+export interface CurvaFuente {
+  importacionId: string;
+  puntos: Array<[string, number]>;
 }
 
 export interface ParamsSerie {
@@ -222,6 +255,8 @@ export interface ParamsSerie {
   hasta?: string;
   /** Jornada legal sobre la que se normaliza el TWA (8 o 12 h). */
   jornadaHoras?: number;
+  /** Añade una curva por archivo de origen para contrastarlos entre sí. */
+  comparar?: boolean;
 }
 
 export interface GuardarUmbralInput {
@@ -276,6 +311,8 @@ export interface LimiteEquipoImportado {
 // ── Constantes ────────────────────────────────────────────────────────────────
 
 const MAX_PUNTOS = 5000;
+/** Tope por curva al comparar orígenes: son varias a la vez en el mismo eje. */
+const MAX_PUNTOS_FUENTE = 2000;
 const LOTE_INSERT = 500;
 /** Intervalo de reporte de los detectores Blackline. */
 const CADENCIA_MIN = 5;
@@ -885,6 +922,16 @@ export class AnalisisDatosService {
           })
           .returning({ id: gasLecturas.id, nueva: sql<boolean>`(xmax = 0)` });
         importadas += escritas.filter((r) => r.nueva).length;
+        // Qué archivo trajo cada lectura. `importacion_id` se queda con el que
+        // llegó primero, así que sin esta tabla puente la procedencia del
+        // segundo export en adelante se perdería y no habría con qué comparar
+        // los orígenes ni a qué reasignar la lectura si se borra un archivo.
+        if (escritas.length > 0) {
+          await tx
+            .insert(gasLecturaFuentes)
+            .values(escritas.map((r) => ({ lecturaId: r.id, importacionId: imp.id })))
+            .onConflictDoNothing();
+        }
       }
 
       const [final] = await tx
@@ -1296,13 +1343,44 @@ export class AnalisisDatosService {
     return { filas, total: datos.length, omitidas };
   }
 
+  /**
+   * Borra un archivo sin llevarse lo que otro también trae. Una lectura vive
+   * en tantos exports como la contengan (`gas_lectura_fuentes`), pero
+   * `gas_lecturas.importacion_id` apunta a uno solo y borra en cascada: sin
+   * reasignar antes las supervivientes, borrar el archivo que llegó primero
+   * se llevaría lecturas que siguen respaldadas por los otros cuatro.
+   */
   async eliminarImportacion(id: string): Promise<void> {
     const programaId = await this.programaId();
-    const borradas = await this.db
-      .delete(gasImportaciones)
-      .where(and(eq(gasImportaciones.id, id), eq(gasImportaciones.programaId, programaId)))
-      .returning({ id: gasImportaciones.id });
-    if (borradas.length === 0) throw new NotFoundException('Importación no encontrada.');
+    await this.db.transaction(async (tx) => {
+      const [existe] = await tx
+        .select({ id: gasImportaciones.id })
+        .from(gasImportaciones)
+        .where(and(eq(gasImportaciones.id, id), eq(gasImportaciones.programaId, programaId)))
+        .limit(1);
+      if (!existe) throw new NotFoundException('Importación no encontrada.');
+
+      await tx.delete(gasLecturaFuentes).where(eq(gasLecturaFuentes.importacionId, id));
+
+      // Las que ya no están en ningún archivo se van; las que sí, pasan a
+      // apuntar a cualquiera de los que las conservan.
+      await tx.execute(sql`
+        DELETE FROM gas_lecturas l
+        WHERE l.programa_id = ${programaId} AND l.importacion_id = ${id}
+          AND NOT EXISTS (SELECT 1 FROM gas_lectura_fuentes f WHERE f.lectura_id = l.id)
+      `);
+      await tx.execute(sql`
+        UPDATE gas_lecturas l
+        SET importacion_id = f.importacion_id
+        FROM (
+          SELECT lectura_id, MIN(importacion_id::text)::uuid AS importacion_id
+          FROM gas_lectura_fuentes GROUP BY lectura_id
+        ) f
+        WHERE f.lectura_id = l.id AND l.programa_id = ${programaId} AND l.importacion_id = ${id}
+      `);
+
+      await tx.delete(gasImportaciones).where(and(eq(gasImportaciones.id, id), eq(gasImportaciones.programaId, programaId)));
+    });
   }
 
   // ── Umbrales ───────────────────────────────────────────────────────────────
@@ -1389,6 +1467,13 @@ export class AnalisisDatosService {
       programa_id = ${programaId} AND equipo = ${equipo} AND gas = ${gas}
       AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
       AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+    `;
+    // El mismo filtro calificado, para las consultas que unen `gas_lecturas`
+    // con la tabla puente de procedencia.
+    const filtroL = sql`
+      l.programa_id = ${programaId} AND l.equipo = ${equipo} AND l.gas = ${gas}
+      AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
+      AND (${hasta}::timestamp IS NULL OR l.fecha_local < (${hasta}::timestamp + interval '1 day'))
     `;
 
     // Malla Blackline: cada lectura cae en el intervalo de `CADENCIA_MIN` que
@@ -1661,6 +1746,85 @@ export class AnalisisDatosService {
       LIMIT 200
     `);
 
+    // Procedencia: qué archivo trajo qué. Como los exports se solapan, lo que
+    // distingue a uno no es su número de lecturas sino cuántas trae en
+    // exclusiva y cada cuánto muestrea (la mediana del salto delata al pivot
+    // por minuto frente al que conserva las ráfagas de 10 s).
+    const fuentesFilas = await this.db.execute<{
+      importacion_id: string;
+      nombre_archivo: string;
+      origen: OrigenLecturas;
+      lecturas: number;
+      exclusivas: number;
+      desde: unknown;
+      hasta: unknown;
+      dt_mediana: number | null;
+    }>(sql`
+      WITH lect AS (
+        SELECT l.id, l.fecha_local AS t FROM gas_lecturas l WHERE ${filtroL} AND NOT l.es_prueba
+      ),
+      presencia AS (
+        SELECT f.importacion_id, f.lectura_id, lect.t,
+               COUNT(*) OVER (PARTITION BY f.lectura_id) AS archivos
+        FROM gas_lectura_fuentes f JOIN lect ON lect.id = f.lectura_id
+      ),
+      saltos AS (
+        SELECT importacion_id,
+               EXTRACT(EPOCH FROM (t - LAG(t) OVER (PARTITION BY importacion_id ORDER BY t))) AS dt
+        FROM presencia
+      ),
+      medianas AS (
+        SELECT importacion_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY dt)::float8 AS dt_mediana
+        FROM saltos WHERE dt IS NOT NULL GROUP BY 1
+      ),
+      resumen AS (
+        SELECT importacion_id,
+               COUNT(*)::int AS lecturas,
+               COUNT(*) FILTER (WHERE archivos = 1)::int AS exclusivas,
+               MIN(t) AS desde, MAX(t) AS hasta
+        FROM presencia GROUP BY 1
+      )
+      SELECT r.importacion_id, i.nombre_archivo, i.origen, r.lecturas, r.exclusivas,
+             to_char(r.desde, 'YYYY-MM-DD"T"HH24:MI:SS') AS desde,
+             to_char(r.hasta, 'YYYY-MM-DD"T"HH24:MI:SS') AS hasta,
+             m.dt_mediana
+      FROM resumen r
+      JOIN gas_importaciones i ON i.id = r.importacion_id
+      LEFT JOIN medianas m USING (importacion_id)
+      ORDER BY r.lecturas DESC, i.nombre_archivo
+    `);
+
+    // Una curva por archivo, muestreada aparte: al dibujarlas juntas se ve
+    // dónde un export aplana lo que otro registró.
+    const comparacionFilas = params.comparar
+      ? await this.db.execute<{ importacion_id: string; t: unknown; v: number }>(sql`
+          WITH lect AS (
+            SELECT l.id, l.fecha_local AS t, l.valor::float8 AS v
+            FROM gas_lecturas l WHERE ${filtroL} AND NOT l.es_prueba
+          ),
+          p AS (
+            SELECT f.importacion_id, lect.t, lect.v,
+                   ROW_NUMBER() OVER (PARTITION BY f.importacion_id ORDER BY lect.t) AS rn,
+                   COUNT(*) OVER (PARTITION BY f.importacion_id) AS total
+            FROM gas_lectura_fuentes f JOIN lect ON lect.id = f.lectura_id
+          )
+          SELECT importacion_id, to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v
+          FROM p
+          WHERE total <= ${MAX_PUNTOS_FUENTE}
+             -- El módulo exige enteros del mismo tipo: sin el cast, Postgres
+             -- rechaza "bigint % double precision".
+             OR rn % CEIL(total::float8 / ${MAX_PUNTOS_FUENTE})::bigint = 1
+             OR rn = total
+          ORDER BY importacion_id, t
+        `)
+      : [];
+    const curvas = new Map<string, Array<[string, number]>>();
+    for (const p of comparacionFilas) {
+      const curva = curvas.get(p.importacion_id) ?? [];
+      curva.push([iso(p.t), Number(p.v)]);
+      curvas.set(p.importacion_id, curva);
+    }
+
     const [origenFila] = await this.db.execute<{ origen: OrigenLecturas | null }>(sql`
       SELECT MODE() WITHIN GROUP (ORDER BY origen) AS origen FROM gas_lecturas WHERE ${filtro}
     `);
@@ -1684,6 +1848,17 @@ export class AnalisisDatosService {
       jornadaHoras,
       eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),
       rafagas: rafagasFilas.map((r) => ({ inicio: iso(r.inicio), fin: iso(r.fin), lecturas: Number(r.n) })),
+      fuentes: fuentesFilas.map((f) => ({
+        importacionId: f.importacion_id,
+        nombreArchivo: f.nombre_archivo,
+        origen: f.origen,
+        lecturas: Number(f.lecturas),
+        exclusivas: Number(f.exclusivas),
+        desde: f.desde ? iso(f.desde) : null,
+        hasta: f.hasta ? iso(f.hasta) : null,
+        intervaloMedianoSeg: num(f.dt_mediana),
+      })),
+      comparacion: params.comparar ? fuentesFilas.map((f) => ({ importacionId: f.importacion_id, puntos: curvas.get(f.importacion_id) ?? [] })) : null,
     };
   }
 }

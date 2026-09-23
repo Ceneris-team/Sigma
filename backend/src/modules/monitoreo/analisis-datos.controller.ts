@@ -60,6 +60,7 @@ export class AnalisisDatosController {
     @Query('desde') desde: string | undefined,
     @Query('hasta') hasta: string | undefined,
     @Query('jornadaHoras') jornadaHoras: string | undefined,
+    @Query('comparar') comparar: string | undefined,
   ) {
     if (!equipo?.trim() || !gas?.trim()) throw new BadRequestException('Indica equipo y gas.');
     return this.analisisDatosService.serie({
@@ -68,6 +69,7 @@ export class AnalisisDatosController {
       desde: desde?.trim() || undefined,
       hasta: hasta?.trim() || undefined,
       jornadaHoras: jornadaHoras ? Number(jornadaHoras) : undefined,
+      comparar: comparar === '1' || comparar === 'true',
     });
   }
 

@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, unique, uniqueIndex, check, jsonb, bigserial, char } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, primaryKey, unique, uniqueIndex, check, jsonb, bigint, bigserial, char } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -482,6 +482,22 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	index("idx_gas_lecturas_importacion").on(table.importacionId),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_lecturas_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_lecturas_importacion_id_fkey" }).onDelete("cascade"),
+]);
+
+/**
+ * De qué archivo salió cada lectura. Los exports de Blackline se solapan y la
+ * misma lectura llega en varios, así que `gas_lecturas.importacion_id` solo
+ * guarda el que llegó primero: la procedencia completa vive aquí. Permite
+ * comparar orígenes y borrar un archivo sin llevarse lo que otro también trae.
+ */
+export const gasLecturaFuentes = pgTable("gas_lectura_fuentes", {
+	lecturaId: bigint("lectura_id", { mode: 'number' }).notNull(),
+	importacionId: uuid("importacion_id").notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.lecturaId, table.importacionId], name: "gas_lectura_fuentes_pkey" }),
+	index("idx_gas_lectura_fuentes_importacion").on(table.importacionId),
+	foreignKey({ columns: [table.lecturaId], foreignColumns: [gasLecturas.id], name: "gas_lectura_fuentes_lectura_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_lectura_fuentes_importacion_id_fkey" }).onDelete("cascade"),
 ]);
 
 /** Justificación escrita para una hora de una serie (equipo + gas): por qué se dio un pico / salida de límite. */

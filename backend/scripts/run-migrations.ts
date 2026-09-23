@@ -97,6 +97,7 @@ const MIGRATION_FILES = [
   '0077_gas_lecturas_evento.sql', // evento/es_prueba/stel_equipo/twa_equipo en gas_lecturas + jornada_horas en gas_importaciones (ráfagas de 10 s, alarmas y calibración del export Blackline)
   '0078_gas_umbrales_equipo.sql', // límites que trae el export de Blackline (Low/High/TWA Limit) guardados aparte de los vigentes en gas_umbrales
   '0079_gas_umbrales_setpoints.sql', // setpoints oficiales SSOst0026 §6.1.5.A: alarma alta (evacuación) + holgura + procedencia, y siembra de los gases del estándar que faltaban
+  '0080_gas_lectura_fuentes.sql', // tabla puente lectura ↔ archivo: conserva de qué export salió cada lectura cuando varios traen la misma
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -171,6 +171,33 @@ export interface Serie {
    * GPS en movimiento: es donde el gráfico tiene detalle de segundos.
    */
   rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
+  /** Qué aportó cada archivo importado a esta serie. */
+  fuentes: FuenteSerie[];
+  /** Una curva de lecturas crudas por archivo; `null` si no se pidió comparar. */
+  comparacion: CurvaFuente[] | null;
+}
+
+/**
+ * Presencia de un archivo en la serie. Los exports de Blackline se solapan, así
+ * que lo que distingue a uno no es cuántas lecturas trae sino cuáles trae solo
+ * él y cada cuánto muestrea.
+ */
+export interface FuenteSerie {
+  importacionId: string;
+  nombreArchivo: string;
+  origen: OrigenLecturas;
+  lecturas: number;
+  /** Las que no están en ningún otro archivo: lo que se perdería al borrarlo. */
+  exclusivas: number;
+  desde: string | null;
+  hasta: string | null;
+  /** Mediana del salto entre lecturas (s): 60 delata al pivot por minuto. */
+  intervaloMedianoSeg: number | null;
+}
+
+export interface CurvaFuente {
+  importacionId: string;
+  puntos: Array<[string, number]>;
 }
 
 export interface ParamsSerie {
@@ -180,6 +207,8 @@ export interface ParamsSerie {
   hasta?: string;
   /** Jornada legal sobre la que se normaliza el TWA: 8 o 12 h. */
   jornadaHoras?: number;
+  /** Trae además una curva por archivo de origen. */
+  comparar?: boolean;
 }
 
 /** `fuenteNorma` no se envía: el backend la deduce de si los valores siguen siendo los del estándar. */
@@ -199,6 +228,7 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   if (params.desde) q.set("desde", params.desde);
   if (params.hasta) q.set("hasta", params.hasta);
   if (params.jornadaHoras) q.set("jornadaHoras", String(params.jornadaHoras));
+  if (params.comparar) q.set("comparar", "1");
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
 

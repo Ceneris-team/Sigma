@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   IconChartHistogram,
+  IconFileSpreadsheet,
   IconRefresh,
   IconZoomReset,
 } from "@tabler/icons-react";
@@ -46,6 +47,7 @@ import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 import { ClaveGrafico } from "./ClaveGrafico";
+import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { AsistenteIA } from "./AsistenteIA";
 import {
   construirOpcion,
@@ -92,6 +94,9 @@ export default function AnalisisDatosPage() {
   const [escala, setEscala] = useState<EscalaEje>("limites");
   /** Jornada legal con la que se normaliza el TWA: la fija el grupo. */
   const [jornadaHoras, setJornadaHoras] = useState(8);
+  // Separar la serie en una curva por archivo importado. Cuesta una consulta
+  // más, así que solo se pide cuando está activo.
+  const [compararOrigenes, setCompararOrigenes] = useState(false);
   // Rango visible del zoom, en tiempo, compartido por las dos vistas.
   const [ventana, setVentana] = useState<Ventana | null>(null);
 
@@ -201,14 +206,18 @@ export default function AnalisisDatosPage() {
     [resumen, equipo],
   );
 
-  const claveSerie = equipo && gas ? [equipo, gas, desde, hasta, jornadaHoras].join("|") : "";
+  const claveDatos = equipo && gas ? [equipo, gas, desde, hasta].join("|") : "";
+  const claveSerie = claveDatos
+    ? [claveDatos, jornadaHoras, compararOrigenes ? "cmp" : ""].join("|")
+    : "";
   const cargandoSerie = claveSerie !== "" && claveSerie !== claveCargada;
 
   // Otra serie: el zoom anterior no significa nada sobre ella (ajuste de
-  // estado durante el render, sin efecto).
-  const [claveVentana, setClaveVentana] = useState(claveSerie);
-  if (claveVentana !== claveSerie) {
-    setClaveVentana(claveSerie);
+  // estado durante el render, sin efecto). Cambiar la jornada o pedir la
+  // comparación no mueve el eje de tiempo, así que ahí el zoom se conserva.
+  const [claveVentana, setClaveVentana] = useState(claveDatos);
+  if (claveVentana !== claveDatos) {
+    setClaveVentana(claveDatos);
     setVentana(null);
   }
 
@@ -220,6 +229,7 @@ export default function AnalisisDatosPage() {
       desde: desde || undefined,
       hasta: hasta || undefined,
       jornadaHoras,
+      comparar: compararOrigenes,
     })
       .then((s) => {
         setSerie(s);
@@ -229,7 +239,7 @@ export default function AnalisisDatosPage() {
         setErrorSerie(getErrorMessage(e, "No se pudo cargar la serie.")),
       )
       .finally(() => setClaveCargada(claveSerie));
-  }, [claveSerie, equipo, gas, desde, hasta, jornadaHoras]);
+  }, [claveSerie, equipo, gas, desde, hasta, jornadaHoras, compararOrigenes]);
 
   useEffect(() => {
     void cargarSerie();
@@ -561,6 +571,22 @@ export default function AnalisisDatosPage() {
                         </button>
                       ))}
                     </div>
+                    <button
+                      type="button"
+                      aria-pressed={compararOrigenes}
+                      onClick={() => setCompararOrigenes((v) => !v)}
+                      className={
+                        compararOrigenes
+                          ? `${btnEnlace} bg-[var(--lg-overlay-medium)] text-[var(--lg-on-surface)]`
+                          : btnEnlace
+                      }
+                      title="Dibuja una curva por archivo importado para ver qué aporta cada export"
+                    >
+                      <IconFileSpreadsheet size={14} />
+                      {compararOrigenes
+                        ? "Ocultar orígenes"
+                        : "Comparar orígenes"}
+                    </button>
                     {ventana && (
                       <button
                         type="button"
@@ -592,6 +618,11 @@ export default function AnalisisDatosPage() {
                   <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
                 )}
               </Tarjeta>
+
+              {/* Qué aportó cada archivo, cuando se pide contrastarlos. */}
+              {compararOrigenes && (
+                <ComparacionOrigenes serie={serie} tema={theme} />
+              )}
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
               {horasConDatos.length > 0 && (
