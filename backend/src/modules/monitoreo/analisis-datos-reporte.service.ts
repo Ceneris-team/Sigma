@@ -303,7 +303,7 @@ export class AnalisisDatosReporteService {
     const cerrado = new Promise<void>((resolve) => doc.on('end', () => resolve()));
 
     this.portada(doc, bloques, params);
-    for (const bloque of bloques) this.bloqueEquipo(doc, bloque, umbrales);
+    bloques.forEach((bloque, i) => this.bloqueEquipo(doc, bloque, umbrales, i === 0));
     this.numerarPaginas(doc);
 
     doc.end();
@@ -312,15 +312,15 @@ export class AnalisisDatosReporteService {
   }
 
   private portada(doc: PDFKit.PDFDocument, bloques: BloqueEquipo[], params: ParamsReporte) {
-    doc.rect(0, 0, PAGINA.ancho, 116).fill(FONDO_BLOQUE);
+    doc.rect(0, 0, PAGINA.ancho, 92).fill(FONDO_BLOQUE);
     doc
       .fillColor('#ffffff')
       .font('Helvetica-Bold')
       .fontSize(18)
-      .text('REPORTE TECNICO EJECUTIVO', PAGINA.margen, 38, { width: UTIL });
+      .text('REPORTE TECNICO EJECUTIVO', PAGINA.margen, 26, { width: UTIL });
     doc.fontSize(12).font('Helvetica').text('Monitoreo de gases con detectores personales', { width: UTIL });
     doc.fontSize(9).text(`Emitido el ${fechaLarga(new Date())}`, { width: UTIL });
-    doc.fillColor('#000000').y = 150;
+    doc.fillColor('#000000').y = 110;
 
     const periodo =
       params.desde || params.hasta
@@ -377,9 +377,22 @@ export class AnalisisDatosReporteService {
     );
   }
 
-  private bloqueEquipo(doc: PDFKit.PDFDocument, bloque: BloqueEquipo, umbrales: Array<typeof gasUmbrales.$inferSelect>) {
+  private bloqueEquipo(
+    doc: PDFKit.PDFDocument,
+    bloque: BloqueEquipo,
+    umbrales: Array<typeof gasUmbrales.$inferSelect>,
+    primero: boolean,
+  ) {
     const { cabecera, jornadas, resumen, episodios, minutos } = bloque;
-    doc.addPage();
+    // El primer equipo sigue en la hoja de la portada si le queda sitio: con un
+    // solo equipo y sin alarmas el reporte entero cabe en una hoja. Los demas
+    // abren hoja propia, como en el reporte de alarmas que se imita.
+    if (primero) {
+      doc.moveDown(0.8);
+      this.saltoSiNoCabe(doc, 170);
+    } else {
+      doc.addPage();
+    }
 
     this.franja(doc, `INFORMACION DEL MONITOREO  ·  EQUIPO ${cabecera.equipo}`);
     this.campos(doc, [
