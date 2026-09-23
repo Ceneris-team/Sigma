@@ -31,6 +31,31 @@ export type EdicionJust = { hora: string; texto: string } | null;
 const th = "pb-2 pr-4 text-[11px] font-semibold uppercase tracking-wide";
 const tdNum = "py-2 pr-4 text-right tabular-nums";
 
+/**
+ * El límite que acepta el equipo, bajo la cabecera de Mín o Máx: sin él la
+ * columna se lee sin saber contra qué se está pintando el rojo.
+ */
+function Limite({
+  valor,
+  unidad,
+  bajo,
+}: {
+  valor: number | null;
+  unidad: string;
+  bajo?: boolean;
+}) {
+  if (valor === null) return null;
+  return (
+    <span
+      className="block text-[10px] font-normal normal-case tracking-normal text-[var(--lg-on-surface-variant)]"
+      title={`Se pinta en rojo la hora que llega a ${fmtValor(valor)} ${unidad} o ${bajo ? "baja de ahí" : "lo pasa"}`}
+    >
+      {bajo ? "acepta > " : "acepta < "}
+      {fmtValor(valor)}
+    </span>
+  );
+}
+
 /** Detalle hora a hora: mín / prom / máx, estado y justificación por fila. */
 export function TablaHoras({
   serie,
@@ -86,9 +111,13 @@ export function TablaHoras({
                 </th>
                 <th className={`${th} text-right`}>
                   {cab("Mín", "minPromMax")}
+                  <Limite valor={u.limiteInferior} unidad={serie.unidad} bajo />
                 </th>
                 <th className={`${th} text-right`}>Prom</th>
-                <th className={`${th} text-right`}>Máx</th>
+                <th className={`${th} text-right`}>
+                  Máx
+                  <Limite valor={u.limiteSuperior} unidad={serie.unidad} />
+                </th>
                 <th className={`${th} text-right`}>{cab("Δ", "delta")}</th>
                 <th className={th}>{cab("Estado", "estado")}</th>
                 <th className={`${th} pr-0`}>
@@ -123,12 +152,12 @@ export function TablaHoras({
                     bajoMin={
                       u.limiteInferior !== null &&
                       f.h.minimo !== null &&
-                      f.h.minimo < u.limiteInferior
+                      f.h.minimo <= u.limiteInferior
                     }
                     sobreMax={
                       u.limiteSuperior !== null &&
                       f.h.maximo !== null &&
-                      f.h.maximo > u.limiteSuperior
+                      f.h.maximo >= u.limiteSuperior
                     }
                   />
                 ),
@@ -235,9 +264,9 @@ function Fila({
               tono="rojo"
               title={
                 bajoMin
-                  ? `Mínimo ${fmtValor(h.minimo)} bajo el límite inferior ${fmtValor(u.limiteInferior)} ${serie.unidad}`
+                  ? `Mínimo ${fmtValor(h.minimo)} ${h.minimo === u.limiteInferior ? "en" : "bajo"} el límite inferior ${fmtValor(u.limiteInferior)} ${serie.unidad}`
                   : sobreMax
-                    ? `Máximo ${fmtValor(h.maximo)} sobre el límite superior ${fmtValor(u.limiteSuperior)} ${serie.unidad}`
+                    ? `Máximo ${fmtValor(h.maximo)} ${h.maximo === u.limiteSuperior ? "en" : "sobre"} el límite superior ${fmtValor(u.limiteSuperior)} ${serie.unidad}`
                     : undefined
               }
             >
