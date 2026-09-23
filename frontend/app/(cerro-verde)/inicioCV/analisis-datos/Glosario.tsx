@@ -409,8 +409,8 @@ export function terminosOrigenDatos(): TerminoContrastado[] {
           Formato ancho: un instante por fila y los sensores repartidos en
           columnas ({b("Sensor N Type")} / {b("Sensor N Reading")}). Es, junto
           al Device Report, el único que trae {b("Event Type")}, o sea las
-          alarmas y el contexto de las ráfagas. Declara hasta 11 sensores
-          aunque solo haya 3 conectados.
+          alarmas y el contexto de las ráfagas. Declara hasta 11 sensores aunque
+          solo haya 3 conectados.
         </>
       ),
       discrepa:
@@ -472,8 +472,7 @@ export function terminosOrigenDatos(): TerminoContrastado[] {
         <>
           Formato ancho como el Device Log, pero con otro vocabulario (
           {b("Sensor_N_Gas")} en vez de «Sensor N Type»). Es el único que trae
-          la fila {b("Gas bump")}: gas patrón soplado al sensor para
-          calibrarlo.
+          la fila {b("Gas bump")}: gas patrón soplado al sensor para calibrarlo.
         </>
       ),
       discrepa:
@@ -505,8 +504,8 @@ export function terminosOrigenDatos(): TerminoContrastado[] {
           El archivo confirma más que eso: el {b("High Limit")} es idéntico al{" "}
           {b("TWA Limit")} (H₂S 10, SO₂ 2) y el {b("Over Limit")} coincide en
           ambos. No son puntos de ajuste de alarma sino{" "}
-          {b("límites de exposición mal etiquetados")}, y por eso el «low» de
-          O₂ sale 25 %vol, que es imposible.
+          {b("límites de exposición mal etiquetados")}, y por eso el «low» de O₂
+          sale 25 %vol, que es imposible.
         </>
       ),
     },
@@ -579,10 +578,9 @@ export function GlosarioOrigenes({
     >
       <div className="flex flex-col gap-3 text-[12px] leading-snug">
         <p className="text-[var(--lg-on-surface-variant)]">
-          Dos lecturas de lo mismo: cómo se explicó en la reunión del
-          22-09-2026 y lo que se comprobó abriendo los archivos. La pantalla
-          calcula con lo segundo; lo primero es el vocabulario con que se habla
-          en mina.
+          Dos lecturas de lo mismo: cómo se explicó en la reunión del 22-09-2026
+          y lo que se comprobó abriendo los archivos. La pantalla calcula con lo
+          segundo; lo primero es el vocabulario con que se habla en mina.
         </p>
         <div className="hidden gap-8 md:grid md:grid-cols-2">
           <p className={cabeceraCol}>{COL_JENNY}</p>

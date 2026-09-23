@@ -39,6 +39,7 @@ import {
 } from "./ui";
 import { EstadoVacio } from "./EstadoVacio";
 import { ListaImportaciones } from "./ListaImportaciones";
+import { GlosarioOrigenes } from "./Glosario";
 import { BarraFiltros } from "./BarraFiltros";
 import { BannerPeligro } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
@@ -430,13 +431,16 @@ export default function AnalisisDatosPage() {
       )}
 
       {resumen && resumen.importaciones.length > 0 && (
-        <ListaImportaciones
-          importaciones={resumen.importaciones}
-          importando={importando}
-          mensaje={mensajeImport}
-          onElegir={() => inputArchivo.current?.click()}
-          onLimpiar={(id, nombre) => void borrarImportacion(id, nombre)}
-        />
+        <div className="flex flex-col gap-3">
+          <ListaImportaciones
+            importaciones={resumen.importaciones}
+            importando={importando}
+            mensaje={mensajeImport}
+            onElegir={() => inputArchivo.current?.click()}
+            onLimpiar={(id, nombre) => void borrarImportacion(id, nombre)}
+          />
+          <GlosarioOrigenes />
+        </div>
       )}
 
       {sinDatos && resumen.importaciones.length > 0 && (
