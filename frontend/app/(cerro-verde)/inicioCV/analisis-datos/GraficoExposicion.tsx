@@ -134,7 +134,7 @@ export function GraficoExposicion({
         </p>
 
         {alarmas.length > 0 && (
-          <Aviso tono="red">
+          <Aviso tono="alarma">
             {alarmas.length === 1
               ? "El detector registró una alarma: "
               : `El detector registró ${alarmas.length} eventos de alarma. El primero: `}
@@ -202,8 +202,8 @@ export function GraficoExposicion({
             <b>{fueraDeEscala.map((l) => l.etiqueta).join(" · ")}</b>. La
             jornada no se acercó (
             {serie.tipoAcumulado === "minimo" ? "mínimo" : "máximo"} medido{" "}
-            {fmtValor(extremoMedido)} {serie.unidad}) y estirar el eje hasta
-            esa altura dejaría la curva plana.
+            {fmtValor(extremoMedido)} {serie.unidad}) y estirar el eje hasta esa
+            altura dejaría la curva plana.
           </p>
         )}
       </Tarjeta>

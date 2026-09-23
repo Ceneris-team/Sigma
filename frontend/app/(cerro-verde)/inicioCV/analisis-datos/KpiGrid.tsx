@@ -65,7 +65,7 @@ export function KpiGrid({
           tono={
             expo.pico &&
             u.limiteSuperior !== null &&
-            expo.pico.valor > u.limiteSuperior
+            expo.pico.valor >= u.limiteSuperior
               ? "peligro"
               : "normal"
           }
@@ -79,7 +79,7 @@ export function KpiGrid({
           tono={
             expo.minimo &&
             u.limiteInferior !== null &&
-            expo.minimo.valor < u.limiteInferior
+            expo.minimo.valor <= u.limiteInferior
               ? "peligro"
               : "normal"
           }

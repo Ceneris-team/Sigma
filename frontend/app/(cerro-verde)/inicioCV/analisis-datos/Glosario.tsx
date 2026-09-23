@@ -41,7 +41,7 @@ export function terminosKpi(serie: Serie): Termino[] {
       como:
         serie.umbral.limiteSuperior === null
           ? "Sin límite superior definido no puede marcarse en rojo (Editar límites)."
-          : `Se pinta en rojo si supera el límite superior (${fmtValor(serie.umbral.limiteSuperior)} ${u}).`,
+          : `Se pinta en rojo si llega al límite superior (${fmtValor(serie.umbral.limiteSuperior)} ${u}) o lo pasa.`,
       para: "El peor momento del periodo: el primer dato a justificar.",
     },
     {
@@ -51,7 +51,7 @@ export function terminosKpi(serie: Serie): Termino[] {
       como:
         serie.umbral.limiteInferior === null
           ? "Sin límite inferior definido no puede marcarse en rojo (Editar límites)."
-          : `Se pinta en rojo si cae por debajo del límite inferior (${fmtValor(serie.umbral.limiteInferior)} ${u}).`,
+          : `Se pinta en rojo si baja hasta el límite inferior (${fmtValor(serie.umbral.limiteInferior)} ${u}) o por debajo.`,
       para:
         serie.gas === "O2"
           ? "En O₂ el riesgo es la falta: bajo 19,5 %vol el aire deja de ser respirable. Aquí manda el mínimo, no el pico."

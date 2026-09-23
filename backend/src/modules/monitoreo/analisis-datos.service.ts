@@ -136,6 +136,7 @@ export interface HoraAgregada {
   cambio: number | null;
   /** Horas transcurridas desde la hora previa con datos (1 = contigua). */
   horasDesdeAnterior: number | null;
+  /** La hora llegó al punto de ajuste o lo pasó (tocarlo ya cuenta). */
   fueraLimite: boolean;
   inflexion: boolean;
   /** Nota de lo ocurrido en la hora, registrada desde la tabla (null si no hay). */
@@ -1105,8 +1106,10 @@ export class AnalisisDatosService {
     for (const f of filas) {
       const u = umbrales.get(f.gas);
       if (!u || (u.limiteInferior === null && u.limiteSuperior === null)) continue;
-      const bajo = u.limiteInferior !== null && f.valor < u.limiteInferior;
-      const sobre = u.limiteSuperior !== null && f.valor > u.limiteSuperior;
+      // Tocar el punto de ajuste ya es excedencia, no pasarlo por un decimal: el propio detector
+      // registró su evento de alarma con la lectura justo en 19.5 %vol de O₂.
+      const bajo = u.limiteInferior !== null && f.valor <= u.limiteInferior;
+      const sobre = u.limiteSuperior !== null && f.valor >= u.limiteSuperior;
       if (!bajo && !sobre) continue;
       const clave = `${f.equipo}|${f.gas}`;
       const a = porSerie.get(clave) ?? {
@@ -1780,7 +1783,7 @@ export class AnalisisDatosService {
       const minimo = num(h.minimo);
       const maximo = num(h.maximo);
       const cambio = num(h.cambio);
-      const fueraLimite = (inf !== null && minimo !== null && minimo < inf) || (sup !== null && maximo !== null && maximo > sup);
+      const fueraLimite = (inf !== null && minimo !== null && minimo <= inf) || (sup !== null && maximo !== null && maximo >= sup);
       const nIntervalos = h.intervalos ?? 0;
       return {
         hora: iso(h.hora),

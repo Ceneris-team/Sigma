@@ -199,24 +199,39 @@ export function calloutPico(
   ];
 }
 
-/** Punto fuera de límite: cuánto se sale y contra qué límite. */
+/**
+ * Punto fuera de límite: cuánto se sale y contra qué límite. Tocar el límite
+ * ya cuenta (el detector alarma en ese mismo valor), así que la magnitud
+ * puede ser 0.
+ */
 export function desviacion(
   valor: number,
   u: Umbral,
 ): { magnitud: number; bajo: boolean; limite: number } | null {
-  if (u.limiteSuperior !== null && valor > u.limiteSuperior)
+  if (u.limiteSuperior !== null && valor >= u.limiteSuperior)
     return {
       magnitud: valor - u.limiteSuperior,
       bajo: false,
       limite: u.limiteSuperior,
     };
-  if (u.limiteInferior !== null && valor < u.limiteInferior)
+  if (u.limiteInferior !== null && valor <= u.limiteInferior)
     return {
       magnitud: u.limiteInferior - valor,
       bajo: true,
       limite: u.limiteInferior,
     };
   return null;
+}
+
+/** Cómo se dice contra qué límite, incluida la lectura que lo toca exacto. */
+export function contraLimite(d: {
+  magnitud: number;
+  bajo: boolean;
+  limite: number;
+}): string {
+  return d.magnitud === 0
+    ? `en el límite ${fmtValor(d.limite)}`
+    : `${d.bajo ? "bajo" : "sobre"} ${fmtValor(d.limite)}`;
 }
 
 /** Callout de alerta (PELIGRO): punto 10 px + pill roja sólida con sombra. */
@@ -235,7 +250,7 @@ export function calloutPeligro(
     d.bajo ? "bottom" : "top",
   );
   const tam = 10;
-  const contra = `${d.bajo ? "bajo" : "sobre"} ${fmtValor(d.limite)}`;
+  const contra = contraLimite(d);
   const linea2 = `${fmtValor(valor)} ${ctx.unidad} · ${contra}`;
   // Letter-spacing simulado con espacios finos (el rich text no lo soporta).
   const rotulo = "PELIGRO".split("").join(" ");
@@ -312,9 +327,7 @@ export function serieAlertas(
             p.hora,
             p.valor,
             ctx,
-            d
-              ? `Límite infringido: ${d.bajo ? "bajo" : "sobre"} ${fmtValor(d.limite)}`
-              : undefined,
+            d ? `Límite infringido: ${contraLimite(d)}` : undefined,
           );
         },
       },

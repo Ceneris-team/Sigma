@@ -303,10 +303,10 @@ function rangoEje(
     lo -= margen;
     hi += margen;
     const bajo = valores.filter(
-      (v) => u.limiteInferior !== null && v < u.limiteInferior,
+      (v) => u.limiteInferior !== null && v <= u.limiteInferior,
     );
     const sobre = valores.filter(
-      (v) => u.limiteSuperior !== null && v > u.limiteSuperior,
+      (v) => u.limiteSuperior !== null && v >= u.limiteSuperior,
     );
     if (bajo.length) lo = Math.min(lo, Math.min(...bajo) - (hi - lo) * 0.08);
     if (sobre.length) hi = Math.max(hi, Math.max(...sobre) + (hi - lo) * 0.08);

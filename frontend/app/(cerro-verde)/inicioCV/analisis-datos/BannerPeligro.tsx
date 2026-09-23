@@ -28,13 +28,13 @@ export function BannerPeligro({
   const bajoMinimo =
     expo.minimo &&
     umbral.limiteInferior !== null &&
-    expo.minimo.valor < umbral.limiteInferior
+    expo.minimo.valor <= umbral.limiteInferior
       ? expo.minimo
       : null;
   const sobreMaximo =
     expo.pico &&
     umbral.limiteSuperior !== null &&
-    expo.pico.valor > umbral.limiteSuperior
+    expo.pico.valor >= umbral.limiteSuperior
       ? expo.pico
       : null;
 
@@ -104,11 +104,11 @@ export function BannerPeligro({
               {fmtHora(h.hora)}
               {h.minimo !== null &&
                 umbral.limiteInferior !== null &&
-                h.minimo < umbral.limiteInferior &&
+                h.minimo <= umbral.limiteInferior &&
                 ` · mín ${fmtValor(h.minimo)}`}
               {h.maximo !== null &&
                 umbral.limiteSuperior !== null &&
-                h.maximo > umbral.limiteSuperior &&
+                h.maximo >= umbral.limiteSuperior &&
                 ` · máx ${fmtValor(h.maximo)}`}
               {!h.justificacion && (
                 <span className="ml-1 text-amber-800 dark:text-amber-300">

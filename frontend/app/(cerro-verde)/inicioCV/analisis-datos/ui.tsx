@@ -111,12 +111,13 @@ export function Kpi({
   );
 }
 
-/** Aviso en línea. "info" no lleva fondo: es texto gris con ícono. */
+/** Aviso en línea. "info" no lleva fondo: es texto gris con ícono; "alarma"
+ *  es caja con contorno rojo, para lo que no puede pasar desapercibido. */
 export function Aviso({
   tono,
   children,
 }: {
-  tono: "amber" | "red" | "info";
+  tono: "amber" | "red" | "alarma" | "info";
   children: React.ReactNode;
 }) {
   if (tono === "info")
@@ -125,6 +126,18 @@ export function Aviso({
         <IconInfoCircle size={16} className="mt-0.5 shrink-0" />
         <span>{children}</span>
       </p>
+    );
+  // La alarma que disparó el detector compite con el gráfico que tiene al
+  // lado: necesita caja y contorno, no un filete al margen.
+  if (tono === "alarma")
+    return (
+      <div
+        role="alert"
+        className="flex items-start gap-2.5 rounded-lg border border-red-500 bg-red-500/10 px-3 py-2.5 text-[13px] font-medium text-red-700 shadow-[0_0_0_3px_rgba(239,68,68,0.12)] dark:text-red-200"
+      >
+        <IconAlertTriangle size={17} className="mt-px shrink-0" />
+        <div>{children}</div>
+      </div>
     );
   const cls =
     tono === "red"
