@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import { descargar } from "./export.api";
 
 // Espejo de `backend/src/modules/monitoreo/analisis-datos.service.ts`.
 // Todas las fechas son wall-clock del detector (`YYYY-MM-DDTHH:mm:ss`, sin zona).
@@ -375,6 +376,28 @@ export function guardarRegistroSeguridad(
     method: "PUT",
     body: input,
   });
+}
+
+// ── Reporte técnico ejecutivo ────────────────────────────────────────────────
+
+/**
+ * Descarga el PDF con el formato del reporte de alarmas que hoy se entrega a
+ * mano: portada, un bloque por equipo y la tabla minuto a minuto alrededor de
+ * cada alarma. Sin `equipo` entra un bloque por cada uno con lecturas.
+ */
+export function descargarReporteTecnico(params: {
+  equipo?: string;
+  desde?: string;
+  hasta?: string;
+}): Promise<void> {
+  const q = new URLSearchParams();
+  if (params.equipo) q.set("equipo", params.equipo);
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
+  return descargar(
+    `${BASE}/reporte?${q.toString()}`,
+    "reporte-tecnico-monitoreo-gases.pdf",
+  );
 }
 
 // ── Asistente IA ─────────────────────────────────────────────────────────────

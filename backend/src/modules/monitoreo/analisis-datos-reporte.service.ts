@@ -1,0 +1,731 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { eq, sql } from 'drizzle-orm';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import PDFDocument = require('pdfkit');
+import * as schema from '../../db/schema';
+import { gasUmbrales } from '../../db/schema/monitoreo';
+import { DB } from '../../db/tokens';
+import { AnalisisDatosService, JornadaSeguridad } from './analisis-datos.service';
+
+/**
+ * "Reporte técnico ejecutivo" de Análisis de datos (Cerro Verde): el PDF que
+ * hoy se arma a mano y que la plataforma debe entregar.
+ *
+ * El formato lo fija el entregable que trajo la ing. Jenny Zarate —"REPORTE DE
+ * ALARMAS DE EQUIPOS C1"—: portada, un bloque por equipo con la información
+ * del monitoreo y la configuración de alarma, y la tabla minuto a minuto
+ * alrededor de cada alarma. Ese reporte sale de detectores MSA ALTAIR 4X, otra
+ * familia distinta de Blackline, así que se imita la estructura, no las
+ * columnas: aquí los gases son los que traiga el export y no hay temperatura,
+ * porque el detector no la reporta.
+ *
+ * Qué es una alarma aquí: un tramo continuo de lecturas que cruzan un nivel de
+ * SSOst0026 §6.1.5.A. Dos lecturas separadas por más de `CORTE_EPISODIO_MIN`
+ * son dos alarmas distintas, no una que duró todo el turno.
+ */
+
+/** Minutos de silencio que separan dos alarmas del mismo gas y nivel. */
+const CORTE_EPISODIO_MIN = 10;
+/** Minutos a cada lado del episodio que entran en la tabla minuto a minuto. */
+const VENTANA_MIN = 10;
+/** Topes para que un rango largo no produzca un PDF inmanejable. */
+const MAX_EQUIPOS = 20;
+const MAX_EPISODIOS = 40;
+const MAX_FILAS_MINUTO = 60;
+
+export interface ParamsReporte {
+  /** Si no se indica, entra un bloque por cada equipo con lecturas en el rango. */
+  equipo?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+type CabeceraEquipo = {
+  equipo: string;
+  origen: string;
+  usuario: string | null;
+  organizacion: string | null;
+  grupo: string | null;
+  zona: string | null;
+  desde: string;
+  hasta: string;
+  lecturas: number;
+  gases: string[];
+};
+
+type ResumenGasDia = {
+  fecha: string;
+  gas: string;
+  unidad: string;
+  lecturas: number;
+  minimo: number;
+  promedio: number;
+  maximo: number;
+};
+
+/** Tramo continuo de lecturas cruzando un nivel de alarma. */
+type Episodio = {
+  gas: string;
+  unidad: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  umbral: number;
+  inicio: string;
+  fin: string;
+  lecturas: number;
+  /** El peor valor del tramo y cuándo se dio. */
+  pico: number;
+  picoEn: string;
+};
+
+interface FilaMinuto {
+  minuto: string;
+  /** gas → estadísticos de ese minuto. */
+  porGas: Record<string, { minimo: number; promedio: number; maximo: number }>;
+}
+
+interface BloqueEquipo {
+  cabecera: CabeceraEquipo;
+  jornadas: JornadaSeguridad[];
+  resumen: ResumenGasDia[];
+  episodios: Episodio[];
+  /** Filas minuto a minuto de cada episodio, en el mismo orden. */
+  minutos: FilaMinuto[][];
+}
+
+// ── Geometría y estilo de la hoja ────────────────────────────────────────────
+
+const PAGINA = { ancho: 595.28, alto: 841.89, margen: 36 };
+const UTIL = PAGINA.ancho - PAGINA.margen * 2;
+const PIE = 28;
+const FONDO_BLOQUE = '#1f2933';
+const FONDO_CABECERA = '#e4e7eb';
+const CEBRA = '#f5f7fa';
+const LINEA = '#c9cfd6';
+const TEXTO_TENUE = '#52606d';
+const ROJO = '#a61b1b';
+const AMBAR = '#8a5a00';
+
+interface Columna {
+  titulo: string;
+  ancho: number;
+  alinear?: 'left' | 'right' | 'center';
+}
+
+interface FilaTabla {
+  celdas: string[];
+  color?: string;
+  negrita?: boolean;
+}
+
+@Injectable()
+export class AnalisisDatosReporteService {
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly analisis: AnalisisDatosService,
+  ) {}
+
+  async generarPdf(params: ParamsReporte): Promise<{ buffer: Buffer; nombreArchivo: string }> {
+    const bloques = await this.reunirDatos(params);
+    const buffer = await this.dibujar(bloques, params);
+    const sufijo = params.equipo ? `-${params.equipo}` : '';
+    return { buffer, nombreArchivo: `reporte-tecnico-monitoreo-gases${sufijo}-${hoy()}.pdf` };
+  }
+
+  // ── Datos ──────────────────────────────────────────────────────────────────
+
+  private async reunirDatos(params: ParamsReporte): Promise<BloqueEquipo[]> {
+    const programaId = await this.analisis.programaId();
+    const desde = params.desde?.trim() || null;
+    const hasta = params.hasta?.trim() || null;
+    const rango = (alias: string) => sql`
+      ${sql.raw(alias)}.programa_id = ${programaId} AND NOT ${sql.raw(alias)}.es_prueba
+      AND (${desde}::date IS NULL OR ${sql.raw(alias)}.fecha_local >= ${desde}::date)
+      AND (${hasta}::date IS NULL OR ${sql.raw(alias)}.fecha_local < (${hasta}::date + interval '1 day'))
+    `;
+
+    const equipos = params.equipo?.trim()
+      ? [params.equipo.trim()]
+      : (
+          await this.db.execute<{ equipo: string }>(sql`
+            SELECT l.equipo FROM gas_lecturas l
+            WHERE ${rango('l')}
+            GROUP BY l.equipo ORDER BY COUNT(*) DESC LIMIT ${MAX_EQUIPOS}
+          `)
+        ).map((r) => r.equipo);
+
+    const bloques: BloqueEquipo[] = [];
+    for (const equipo of equipos) {
+      const filtro = sql`${rango('l')} AND l.equipo = ${equipo}`;
+
+      const [cabecera] = await this.db.execute<CabeceraEquipo>(sql`
+        SELECT ${equipo}::text AS equipo,
+               MIN(l.origen) AS origen,
+               -- Un mismo detector puede ir cambiando de portador o de zona a lo
+               -- largo del periodo: se informa el más frecuente, no el primero.
+               MODE() WITHIN GROUP (ORDER BY l.usuario) AS usuario,
+               MODE() WITHIN GROUP (ORDER BY l.organizacion) AS organizacion,
+               MODE() WITHIN GROUP (ORDER BY l.grupo) AS grupo,
+               MODE() WITHIN GROUP (ORDER BY l.zona) AS zona,
+               to_char(MIN(l.fecha_local), 'YYYY-MM-DD HH24:MI') AS desde,
+               to_char(MAX(l.fecha_local), 'YYYY-MM-DD HH24:MI') AS hasta,
+               COUNT(*)::int AS lecturas,
+               ARRAY_AGG(DISTINCT l.gas ORDER BY l.gas) AS gases
+        FROM gas_lecturas l WHERE ${filtro}
+      `);
+      if (!cabecera || cabecera.lecturas === 0) continue;
+
+      const resumen = await this.db.execute<ResumenGasDia>(sql`
+        SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha, l.gas, MIN(l.unidad) AS unidad,
+               COUNT(*)::int AS lecturas,
+               MIN(l.valor)::float8 AS minimo, AVG(l.valor)::float8 AS promedio, MAX(l.valor)::float8 AS maximo
+        FROM gas_lecturas l WHERE ${filtro}
+        GROUP BY 1, 2 ORDER BY 1, 2
+      `);
+
+      // Islas y huecos: se numera un episodio nuevo cada vez que el salto entre
+      // dos cruces del mismo gas y nivel pasa de `CORTE_EPISODIO_MIN`.
+      const episodios = await this.db.execute<Episodio>(sql`
+        WITH cruces AS (
+          SELECT l.fecha_local AS t, l.gas, l.unidad, l.valor::float8 AS v,
+                 CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
+                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+                 CASE
+                   WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
+                   WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN u.limite_inferior
+                   ELSE u.limite_superior
+                 END::float8 AS umbral
+          FROM gas_lecturas l
+          JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
+          WHERE ${filtro}
+            AND (
+              (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
+              OR (u.limite_superior IS NOT NULL AND l.valor > u.limite_superior)
+              OR (u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior)
+            )
+        ),
+        marcada AS (
+          SELECT c.*,
+                 CASE
+                   WHEN t - LAG(t) OVER (PARTITION BY gas, nivel, sentido ORDER BY t)
+                        <= make_interval(mins => ${CORTE_EPISODIO_MIN}) THEN 0 ELSE 1
+                 END AS corte
+          FROM cruces c
+        ),
+        episodios AS (
+          SELECT m.*, SUM(corte) OVER (PARTITION BY gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
+        )
+        SELECT gas, MIN(unidad) AS unidad, nivel, sentido, MIN(umbral) AS umbral,
+               to_char(MIN(t), 'YYYY-MM-DD HH24:MI:SS') AS inicio,
+               to_char(MAX(t), 'YYYY-MM-DD HH24:MI:SS') AS fin,
+               COUNT(*)::int AS lecturas,
+               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS pico,
+               to_char(
+                 (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1],
+                 'YYYY-MM-DD HH24:MI:SS'
+               ) AS "picoEn"
+        FROM episodios
+        GROUP BY gas, nivel, sentido, ep
+        ORDER BY MIN(t)
+        LIMIT ${MAX_EPISODIOS}
+      `);
+
+      const minutos = episodios.length > 0 ? await this.minutosDeEpisodios(filtro, episodios) : [];
+      bloques.push({
+        cabecera: { ...cabecera, equipo },
+        jornadas: await this.analisis.seguridad({ equipo, desde: desde ?? undefined, hasta: hasta ?? undefined }),
+        resumen,
+        episodios,
+        minutos,
+      });
+    }
+    return bloques;
+  }
+
+  /**
+   * Las filas minuto a minuto de todas las ventanas en una sola consulta: se
+   * unen las lecturas contra la lista de ventanas y se agrega por minuto.
+   */
+  private async minutosDeEpisodios(filtro: ReturnType<typeof sql>, episodios: Episodio[]): Promise<FilaMinuto[][]> {
+    const ventanas = episodios.map(
+      (e, i) => sql`(${i}::int, ${e.inicio}::timestamp - make_interval(mins => ${VENTANA_MIN}), ${e.fin}::timestamp + make_interval(mins => ${VENTANA_MIN}))`,
+    );
+    const filas = await this.db.execute<{
+      ep: number;
+      minuto: string;
+      gas: string;
+      minimo: number;
+      promedio: number;
+      maximo: number;
+    }>(sql`
+      WITH ventanas(ep, ini, fin) AS (VALUES ${sql.join(ventanas, sql`, `)})
+      SELECT v.ep, to_char(date_trunc('minute', l.fecha_local), 'YYYY-MM-DD HH24:MI') AS minuto, l.gas,
+             MIN(l.valor)::float8 AS minimo, AVG(l.valor)::float8 AS promedio, MAX(l.valor)::float8 AS maximo
+      FROM ventanas v
+      JOIN gas_lecturas l ON l.fecha_local >= v.ini AND l.fecha_local <= v.fin
+      WHERE ${filtro}
+      GROUP BY v.ep, 2, l.gas
+      ORDER BY v.ep, 2, l.gas
+    `);
+
+    const porEpisodio: FilaMinuto[][] = episodios.map(() => []);
+    const indice = new Map<string, FilaMinuto>();
+    for (const f of filas) {
+      const clave = `${f.ep}|${f.minuto}`;
+      let fila = indice.get(clave);
+      if (!fila) {
+        fila = { minuto: f.minuto, porGas: {} };
+        indice.set(clave, fila);
+        porEpisodio[f.ep]?.push(fila);
+      }
+      fila.porGas[f.gas] = { minimo: f.minimo, promedio: f.promedio, maximo: f.maximo };
+    }
+    return porEpisodio.map((filas) => filas.slice(0, MAX_FILAS_MINUTO));
+  }
+
+  // ── Dibujo ─────────────────────────────────────────────────────────────────
+
+  private async dibujar(bloques: BloqueEquipo[], params: ParamsReporte): Promise<Buffer> {
+    const umbrales = await this.db
+      .select()
+      .from(gasUmbrales)
+      .where(eq(gasUmbrales.programaId, await this.analisis.programaId()))
+      .orderBy(gasUmbrales.gas);
+
+    const doc = new PDFDocument({
+      size: [PAGINA.ancho, PAGINA.alto],
+      margin: PAGINA.margen,
+      bufferPages: true,
+      info: { Title: 'Reporte tecnico ejecutivo - Monitoreo de gases' },
+    });
+    const trozos: Buffer[] = [];
+    doc.on('data', (t: Buffer) => trozos.push(t));
+    const cerrado = new Promise<void>((resolve) => doc.on('end', () => resolve()));
+
+    this.portada(doc, bloques, params);
+    for (const bloque of bloques) this.bloqueEquipo(doc, bloque, umbrales);
+    this.numerarPaginas(doc);
+
+    doc.end();
+    await cerrado;
+    return Buffer.concat(trozos);
+  }
+
+  private portada(doc: PDFKit.PDFDocument, bloques: BloqueEquipo[], params: ParamsReporte) {
+    doc.rect(0, 0, PAGINA.ancho, 116).fill(FONDO_BLOQUE);
+    doc
+      .fillColor('#ffffff')
+      .font('Helvetica-Bold')
+      .fontSize(18)
+      .text('REPORTE TECNICO EJECUTIVO', PAGINA.margen, 38, { width: UTIL });
+    doc.fontSize(12).font('Helvetica').text('Monitoreo de gases con detectores personales', { width: UTIL });
+    doc.fontSize(9).text(`Emitido el ${fechaLarga(new Date())}`, { width: UTIL });
+    doc.fillColor('#000000').y = 150;
+
+    const periodo =
+      params.desde || params.hasta
+        ? `${params.desde ? fechaCorta(params.desde) : 'inicio'} a ${params.hasta ? fechaCorta(params.hasta) : 'fin'}`
+        : 'todo lo importado';
+    this.campos(doc, [
+      ['Periodo', periodo],
+      ['Equipos', params.equipo ? params.equipo : `${bloques.length} con lecturas en el periodo`],
+      ['Origen del dato', 'Exports de los detectores importados en Analisis de datos'],
+    ]);
+
+    doc.moveDown(0.8);
+    this.franja(doc, 'RESUMEN DEL PERIODO');
+    const anchos = [0.22, 0.13, 0.13, 0.22, 0.15, 0.15].map((p) => p * UTIL);
+    this.tabla(
+      doc,
+      [
+        { titulo: 'Equipo', ancho: anchos[0] },
+        { titulo: 'Jornadas', ancho: anchos[1], alinear: 'right' },
+        { titulo: 'Lecturas', ancho: anchos[2], alinear: 'right' },
+        { titulo: 'Gases', ancho: anchos[3] },
+        { titulo: 'Alarmas altas', ancho: anchos[4], alinear: 'right' },
+        { titulo: 'Alarmas bajas', ancho: anchos[5], alinear: 'right' },
+      ],
+      bloques.map((b) => {
+        const altas = b.episodios.filter((e) => e.nivel === 'alta').length;
+        const bajas = b.episodios.filter((e) => e.nivel === 'baja').length;
+        return {
+          celdas: [
+            b.cabecera.equipo,
+            String(b.jornadas.length),
+            entero(b.cabecera.lecturas),
+            b.cabecera.gases.join(', '),
+            String(altas),
+            String(bajas),
+          ],
+          color: altas > 0 ? ROJO : bajas > 0 ? AMBAR : undefined,
+        };
+      }),
+    );
+
+    doc.moveDown(0.8);
+    this.nota(
+      doc,
+      'Los niveles de alarma son los del estandar SSOst0026 seccion 6.1.5.A: la alarma baja es el punto de ajuste ' +
+        'donde hay que actuar y la alarma alta es el nivel de evacuacion del personal sin EPP para permanecer en el ' +
+        'area. Los limites que declara el propio detector en su export no se aplican: vienen mal ajustados de fabrica ' +
+        'y se conservan aparte solo para consulta.',
+    );
+    doc.moveDown(0.4);
+    this.nota(
+      doc,
+      'Las filas de calibracion (gas patron soplado al sensor) quedan fuera de todo el reporte: no son atmosfera del area.',
+    );
+  }
+
+  private bloqueEquipo(doc: PDFKit.PDFDocument, bloque: BloqueEquipo, umbrales: Array<typeof gasUmbrales.$inferSelect>) {
+    const { cabecera, jornadas, resumen, episodios, minutos } = bloque;
+    doc.addPage();
+
+    this.franja(doc, `INFORMACION DEL MONITOREO  ·  EQUIPO ${cabecera.equipo}`);
+    this.campos(doc, [
+      ['Detector', `${cabecera.equipo} (${cabecera.origen})`],
+      ['Personal', cabecera.usuario ?? 'no declarado en el export'],
+      ['Empresa', cabecera.organizacion ?? 'no declarada en el export'],
+      ['Grupo', cabecera.grupo ?? '—'],
+      ['Zona', cabecera.zona ?? '—'],
+      ['Periodo medido', `${cabecera.desde} a ${cabecera.hasta}`],
+      ['Lecturas', `${entero(cabecera.lecturas)} en ${jornadas.length} ${jornadas.length === 1 ? 'jornada' : 'jornadas'}`],
+      ['Gases', cabecera.gases.join(', ')],
+    ]);
+
+    // Configuracion de alarma: solo los gases que este equipo mide.
+    doc.moveDown(0.6);
+    this.franja(doc, 'CONFIGURACION DE ALARMA');
+    const delEquipo = umbrales.filter((u) => cabecera.gases.includes(u.gas));
+    const anchoCfg = [0.12, 0.12, 0.16, 0.16, 0.14, 0.14, 0.16].map((p) => p * UTIL);
+    this.tabla(
+      doc,
+      [
+        { titulo: 'Gas', ancho: anchoCfg[0] },
+        { titulo: 'Unidad', ancho: anchoCfg[1] },
+        { titulo: 'Alarma baja', ancho: anchoCfg[2], alinear: 'right' },
+        { titulo: 'Alarma alta', ancho: anchoCfg[3], alinear: 'right' },
+        { titulo: 'STEL', ancho: anchoCfg[4], alinear: 'right' },
+        { titulo: 'TWA', ancho: anchoCfg[5], alinear: 'right' },
+        { titulo: 'Procedencia', ancho: anchoCfg[6] },
+      ],
+      delEquipo.map((u) => ({
+        celdas: [
+          u.gas,
+          u.unidad,
+          // El O2 se sale por deficiencia: su punto de ajuste es el inferior.
+          u.gas === 'O2' ? `${valor(u.limiteInferior)} (min.)` : valor(u.limiteSuperior),
+          valor(u.evacuacion),
+          valor(u.stel),
+          valor(u.twa),
+          u.fuenteNorma ?? 'ajustado a mano',
+        ],
+      })),
+    );
+
+    doc.moveDown(0.6);
+    this.franja(doc, 'JORNADAS');
+    const anchoJor = [0.16, 0.16, 0.16, 0.24, 0.28].map((p) => p * UTIL);
+    this.tabla(
+      doc,
+      [
+        { titulo: 'Fecha', ancho: anchoJor[0] },
+        { titulo: 'Jornada', ancho: anchoJor[1] },
+        { titulo: 'Medido', ancho: anchoJor[2] },
+        { titulo: 'Acompanante', ancho: anchoJor[3] },
+        { titulo: 'Evacuacion', ancho: anchoJor[4] },
+      ],
+      jornadas.map((j) => {
+        const r = j.registro;
+        const hayAlta = j.cruces.some((c) => c.nivel === 'alta');
+        const evacuacion = r?.evacuacion
+          ? `Si${r.evacuacionHora ? ` ${r.evacuacionHora}` : ''}${r.comunicadoA ? ` · ${r.comunicadoA}` : ''}`
+          : hayAlta
+            ? 'PENDIENTE de registrar'
+            : 'no aplica';
+        return {
+          celdas: [
+            fechaCorta(j.fecha),
+            r?.horaInicio && r?.horaFin ? `${r.horaInicio}-${r.horaFin}` : 'sin declarar',
+            `${j.primeraLectura}-${j.ultimaLectura}`,
+            r?.acompanante ?? 'sin declarar',
+            evacuacion,
+          ],
+          color: r?.evacuacion ? undefined : hayAlta ? ROJO : undefined,
+        };
+      }),
+    );
+    doc.moveDown(0.3);
+    this.nota(
+      doc,
+      '"Jornada" es lo declarado por quien monitoreo (SSOst0026 6.1.4.C.e y 6.1.4.D); "Medido" es la primera y la ' +
+        'ultima lectura del detector, que no son lo mismo: se enciende antes de empezar y se apaga despues de terminar.',
+    );
+
+    doc.moveDown(0.6);
+    this.franja(doc, 'RESUMEN POR DIA Y GAS');
+    const anchoRes = [0.18, 0.12, 0.14, 0.14, 0.14, 0.14, 0.14].map((p) => p * UTIL);
+    this.tabla(
+      doc,
+      [
+        { titulo: 'Fecha', ancho: anchoRes[0] },
+        { titulo: 'Gas', ancho: anchoRes[1] },
+        { titulo: 'Lecturas', ancho: anchoRes[2], alinear: 'right' },
+        { titulo: 'Minimo', ancho: anchoRes[3], alinear: 'right' },
+        { titulo: 'Promedio', ancho: anchoRes[4], alinear: 'right' },
+        { titulo: 'Maximo', ancho: anchoRes[5], alinear: 'right' },
+        { titulo: 'Unidad', ancho: anchoRes[6] },
+      ],
+      resumen.map((r) => ({
+        celdas: [
+          fechaCorta(r.fecha),
+          r.gas,
+          entero(r.lecturas),
+          numero(r.minimo),
+          numero(r.promedio),
+          numero(r.maximo),
+          r.unidad,
+        ],
+      })),
+    );
+
+    doc.moveDown(0.6);
+    this.franja(doc, 'ALARMAS');
+    if (episodios.length === 0) {
+      doc.moveDown(0.3);
+      this.nota(doc, 'Sin cruces de alarma en el periodo: ninguna lectura salio de los niveles configurados arriba.');
+      return;
+    }
+
+    episodios.forEach((e, i) => {
+      this.episodio(doc, e, minutos[i] ?? [], bloque.cabecera.gases);
+    });
+    if (episodios.length === MAX_EPISODIOS) {
+      doc.moveDown(0.3);
+      this.nota(doc, `El reporte corta en ${MAX_EPISODIOS} alarmas por equipo. Acota el rango de fechas para ver el resto.`);
+    }
+  }
+
+  private episodio(doc: PDFKit.PDFDocument, e: Episodio, filas: FilaMinuto[], gases: string[]) {
+    this.saltoSiNoCabe(doc, 120);
+    doc.moveDown(0.6);
+    const color = e.nivel === 'alta' ? ROJO : AMBAR;
+    const titulo =
+      `${e.gas} · ALARMA ${e.nivel === 'alta' ? 'ALTA (evacuacion)' : 'BAJA (punto de ajuste)'} · ` +
+      `${e.sentido === 'bajo' ? 'por debajo de' : 'por encima de'} ${numero(e.umbral)} ${e.unidad}`;
+    doc.font('Helvetica-Bold').fontSize(9).fillColor(color).text(titulo, PAGINA.margen, doc.y, { width: UTIL });
+    doc
+      .font('Helvetica')
+      .fontSize(8)
+      .fillColor(TEXTO_TENUE)
+      .text(
+        `Desde ${hora(e.inicio)} hasta ${hora(e.fin)} (${duracion(e.inicio, e.fin)}, ${entero(e.lecturas)} lecturas fuera de nivel) · ` +
+          `pico ${numero(e.pico)} ${e.unidad} a las ${soloHora(e.picoEn)}`,
+        { width: UTIL },
+      );
+    doc.fillColor('#000000').moveDown(0.3);
+
+    // Una columna por estadistico y gas, como en el reporte en papel. El O2 lleva
+    // ademas el minimo, que es por donde se sale.
+    const columnas: Columna[] = [{ titulo: 'Minuto', ancho: 0 }];
+    const llaves: Array<{ gas: string; stat: 'minimo' | 'promedio' | 'maximo' }> = [];
+    for (const g of gases) {
+      if (g === 'O2') {
+        columnas.push({ titulo: `Min ${g}`, ancho: 0, alinear: 'right' });
+        llaves.push({ gas: g, stat: 'minimo' });
+      }
+      columnas.push({ titulo: `Prom ${g}`, ancho: 0, alinear: 'right' });
+      llaves.push({ gas: g, stat: 'promedio' });
+      columnas.push({ titulo: `Max ${g}`, ancho: 0, alinear: 'right' });
+      llaves.push({ gas: g, stat: 'maximo' });
+    }
+    const anchoMinuto = 76;
+    const resto = (UTIL - anchoMinuto) / (columnas.length - 1);
+    columnas[0].ancho = anchoMinuto;
+    for (let i = 1; i < columnas.length; i++) columnas[i].ancho = resto;
+
+    this.tabla(
+      doc,
+      columnas,
+      filas.map((f) => ({
+        celdas: [
+          f.minuto.slice(11),
+          ...llaves.map((k) => {
+            const v = f.porGas[k.gas];
+            return v ? numero(v[k.stat]) : '—';
+          }),
+        ],
+        // Resalta los minutos dentro del episodio, frente a los de contexto.
+        negrita: f.minuto >= e.inicio.slice(0, 16) && f.minuto <= e.fin.slice(0, 16),
+      })),
+      7,
+    );
+    doc.moveDown(0.2);
+    this.nota(
+      doc,
+      `Minutos de ${hora(`${filas[0]?.minuto ?? e.inicio}`)} en adelante, con ${VENTANA_MIN} min de contexto a cada lado; ` +
+        'en negrita, los minutos con lecturas fuera de nivel. Cada fila resume las lecturas de ese minuto, que durante ' +
+        'una alarma son muchas: el detector baja a cadencia de segundos. El export no trae temperatura, asi que no hay ' +
+        'columna de grados.',
+    );
+  }
+
+  // ── Piezas de dibujo ───────────────────────────────────────────────────────
+
+  private franja(doc: PDFKit.PDFDocument, texto: string) {
+    this.saltoSiNoCabe(doc, 40);
+    const alto = 16;
+    // `text()` con posición explícita deja `doc.y` al final del texto, así que
+    // la altura de cada banda se fija a mano: si no, la hoja avanza dos veces.
+    const y = doc.y;
+    doc.rect(PAGINA.margen, y, UTIL, alto).fill(FONDO_BLOQUE);
+    doc
+      .fillColor('#ffffff')
+      .font('Helvetica-Bold')
+      .fontSize(8.5)
+      .text(texto, PAGINA.margen + 6, y + 4.5, { width: UTIL - 12, lineBreak: false });
+    doc.fillColor('#000000');
+    doc.y = y + alto + 6;
+  }
+
+  private campos(doc: PDFKit.PDFDocument, pares: Array<[string, string]>) {
+    doc.moveDown(0.3);
+    const anchoEtiqueta = 96;
+    for (const [etiqueta, valorTexto] of pares) {
+      this.saltoSiNoCabe(doc, 16);
+      const y = doc.y;
+      doc.font('Helvetica-Bold').fontSize(8).fillColor(TEXTO_TENUE).text(`${etiqueta}`, PAGINA.margen, y, { width: anchoEtiqueta });
+      doc
+        .font('Helvetica')
+        .fontSize(8.5)
+        .fillColor('#000000')
+        .text(valorTexto, PAGINA.margen + anchoEtiqueta, y, { width: UTIL - anchoEtiqueta });
+      doc.y = Math.max(doc.y, y + 12);
+    }
+  }
+
+  private nota(doc: PDFKit.PDFDocument, texto: string) {
+    this.saltoSiNoCabe(doc, 30);
+    doc.font('Helvetica').fontSize(7.5).fillColor(TEXTO_TENUE).text(texto, PAGINA.margen, doc.y, { width: UTIL });
+    doc.fillColor('#000000');
+  }
+
+  /** Tabla con cabecera gris, cebra y salto de pagina que repite la cabecera. */
+  private tabla(doc: PDFKit.PDFDocument, columnas: Columna[], filas: FilaTabla[], tamano = 8) {
+    if (filas.length === 0) {
+      this.nota(doc, 'Sin datos.');
+      return;
+    }
+    const altoFila = tamano + 6;
+    const cabecera = () => {
+      const y = doc.y;
+      doc.rect(PAGINA.margen, y, UTIL, altoFila).fill(FONDO_CABECERA);
+      let x = PAGINA.margen;
+      doc.font('Helvetica-Bold').fontSize(tamano - 0.5).fillColor('#000000');
+      for (const c of columnas) {
+        doc.text(c.titulo, x + 3, y + 3.5, { width: c.ancho - 6, align: c.alinear ?? 'left', lineBreak: false });
+        x += c.ancho;
+      }
+      doc.y = y + altoFila;
+    };
+    cabecera();
+
+    filas.forEach((fila, i) => {
+      if (doc.y + altoFila > PAGINA.alto - PAGINA.margen - PIE) {
+        doc.addPage();
+        cabecera();
+      }
+      const y = doc.y;
+      if (i % 2 === 1) doc.rect(PAGINA.margen, y, UTIL, altoFila).fill(CEBRA);
+      let x = PAGINA.margen;
+      doc.font(fila.negrita ? 'Helvetica-Bold' : 'Helvetica').fontSize(tamano).fillColor(fila.color ?? '#000000');
+      fila.celdas.forEach((celda, j) => {
+        const c = columnas[j];
+        doc.text(celda, x + 3, y + 3.5, { width: c.ancho - 6, align: c.alinear ?? 'left', lineBreak: false, ellipsis: true });
+        x += c.ancho;
+      });
+      doc.y = y + altoFila;
+    });
+
+    doc
+      .moveTo(PAGINA.margen, doc.y)
+      .lineTo(PAGINA.margen + UTIL, doc.y)
+      .lineWidth(0.5)
+      .strokeColor(LINEA)
+      .stroke();
+    doc.fillColor('#000000').y += 2;
+  }
+
+  private saltoSiNoCabe(doc: PDFKit.PDFDocument, alto: number) {
+    if (doc.y + alto > PAGINA.alto - PAGINA.margen - PIE) doc.addPage();
+  }
+
+  private numerarPaginas(doc: PDFKit.PDFDocument) {
+    const rango = doc.bufferedPageRange();
+    for (let i = 0; i < rango.count; i++) {
+      doc.switchToPage(rango.start + i);
+      // Escribir dentro del margen inferior haría que pdfkit abriera otra
+      // página por desbordamiento, y cada pie crearía una hoja en blanco.
+      const margenInferior = doc.page.margins.bottom;
+      doc.page.margins.bottom = 0;
+      doc
+        .font('Helvetica')
+        .fontSize(7.5)
+        .fillColor(TEXTO_TENUE)
+        .text(
+          `Analisis de datos · Cerro Verde · pagina ${i + 1} de ${rango.count}`,
+          PAGINA.margen,
+          PAGINA.alto - PAGINA.margen - 8,
+          { width: UTIL, align: 'center', lineBreak: false },
+        );
+      doc.page.margins.bottom = margenInferior;
+    }
+  }
+}
+
+// ── Formato ──────────────────────────────────────────────────────────────────
+
+function entero(n: number): string {
+  return n.toLocaleString('es-PE');
+}
+
+function numero(v: number | null): string {
+  if (v === null || !Number.isFinite(v)) return '—';
+  return v.toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+/** Numerico de la base (viene como texto en las columnas `numeric`). */
+function valor(v: string | null): string {
+  return v === null ? '—' : numero(Number(v));
+}
+
+function hoy(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function fechaLarga(d: Date): string {
+  return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+/** `YYYY-MM-DD` → `DD/MM/YYYY`, sin pasar por Date (son wall-clock del detector). */
+function fechaCorta(iso: string): string {
+  const [a, m, d] = iso.slice(0, 10).split('-');
+  return d ? `${d}/${m}/${a}` : iso;
+}
+
+/** `YYYY-MM-DD HH:MM:SS` → `DD/MM HH:MM`. */
+function hora(t: string): string {
+  return `${t.slice(8, 10)}/${t.slice(5, 7)} ${t.slice(11, 16)}`;
+}
+
+function soloHora(t: string): string {
+  return t.slice(11, 19);
+}
+
+function duracion(inicio: string, fin: string): string {
+  const min = Math.max(0, Math.round((Date.parse(fin.replace(' ', 'T')) - Date.parse(inicio.replace(' ', 'T'))) / 60000));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}

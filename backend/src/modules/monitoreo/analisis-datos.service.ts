@@ -867,8 +867,8 @@ function iso(v: unknown): string {
 export class AnalisisDatosService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  /** id del programa real del espacio activo (CV o su demo). */
-  private async programaId(): Promise<string> {
+  /** id del programa real del espacio activo (CV o su demo). Lo usa también el reporte. */
+  async programaId(): Promise<string> {
     const codigo = codigoProgramaEfectivo('CV');
     const [p] = await this.db.select({ id: programas.id }).from(programas).where(eq(programas.codigo, codigo)).limit(1);
     if (!p) throw new NotFoundException(`No existe el programa "${codigo}".`);

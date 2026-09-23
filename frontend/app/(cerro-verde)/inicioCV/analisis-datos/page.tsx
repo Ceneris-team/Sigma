@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   IconChartHistogram,
   IconFileSpreadsheet,
+  IconFileTypePdf,
   IconRefresh,
   IconZoomReset,
 } from "@tabler/icons-react";
@@ -13,6 +14,7 @@ import {
   guardarJustificacion,
   importarExcel,
   obtenerResumen,
+  descargarReporteTecnico,
   obtenerSerie,
   type AlertaImportacion,
   type Resumen,
@@ -135,6 +137,9 @@ export default function AnalisisDatosPage() {
   /** Clave de parámetros de la última serie cargada; si difiere de la actual, está cargando. */
   const [claveCargada, setClaveCargada] = useState("");
   const [errorSerie, setErrorSerie] = useState<string | null>(null);
+
+  const [generandoReporte, setGenerandoReporte] = useState(false);
+  const [errorReporte, setErrorReporte] = useState<string | null>(null);
 
   const [importando, setImportando] = useState(false);
   const [mensajeImport, setMensajeImport] = useState<{
@@ -304,6 +309,26 @@ export default function AnalisisDatosPage() {
     }
   };
 
+  /**
+   * Reporte técnico ejecutivo del equipo y el rango que se están viendo. El
+   * PDF lo arma el backend; aquí solo se dispara la descarga.
+   */
+  const descargarReporte = async () => {
+    setGenerandoReporte(true);
+    setErrorReporte(null);
+    try {
+      await descargarReporteTecnico({
+        equipo: equipo || undefined,
+        desde: desde || undefined,
+        hasta: hasta || undefined,
+      });
+    } catch (e) {
+      setErrorReporte(getErrorMessage(e, "No se pudo generar el reporte."));
+    } finally {
+      setGenerandoReporte(false);
+    }
+  };
+
   const onUmbralGuardado = async (u: Umbral) => {
     setResumen((r) =>
       r
@@ -402,22 +427,39 @@ export default function AnalisisDatosPage() {
         titulo="Análisis de datos"
         descripcion="Lecturas de detectores Blackline y Crowcon, hora a hora."
         acciones={
-          <button
-            type="button"
-            onClick={() => void cargarResumen().then(cargarSerie)}
-            disabled={cargandoResumen || cargandoSerie}
-            className={btnSecundario}
-          >
-            <IconRefresh
-              size={16}
-              className={cargandoResumen || cargandoSerie ? "animate-spin" : ""}
-            />
-            Actualizar
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void cargarResumen().then(cargarSerie)}
+              disabled={cargandoResumen || cargandoSerie}
+              className={btnSecundario}
+            >
+              <IconRefresh
+                size={16}
+                className={
+                  cargandoResumen || cargandoSerie ? "animate-spin" : ""
+                }
+              />
+              Actualizar
+            </button>
+            {resumen && resumen.series.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void descargarReporte()}
+                disabled={generandoReporte}
+                className={btnSecundario}
+                title="PDF con el formato del reporte de alarmas que hoy se entrega a mano"
+              >
+                <IconFileTypePdf size={16} />
+                {generandoReporte ? "Generando…" : "Reporte técnico"}
+              </button>
+            )}
+          </div>
         }
       />
 
       {errorResumen && <CvError>{errorResumen}</CvError>}
+      {errorReporte && <CvError>{errorReporte}</CvError>}
 
       <input
         ref={inputArchivo}

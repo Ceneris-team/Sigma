@@ -11,13 +11,16 @@ import {
   Post,
   Put,
   Query,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
+import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
 import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
 import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
@@ -41,6 +44,7 @@ export class AnalisisDatosController {
   constructor(
     private readonly analisisDatosService: AnalisisDatosService,
     private readonly asistente: AnalisisDatosAsistenteService,
+    private readonly reporteService: AnalisisDatosReporteService,
   ) {}
 
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
@@ -72,6 +76,29 @@ export class AnalisisDatosController {
       jornadaHoras: jornadaHoras ? Number(jornadaHoras) : undefined,
       comparar: comparar === '1' || comparar === 'true',
     });
+  }
+
+  /**
+   * Reporte técnico ejecutivo en PDF, con el formato del reporte de alarmas
+   * que hoy se entrega a mano: portada, un bloque por equipo y la tabla minuto
+   * a minuto alrededor de cada alarma. Sin `equipo` entra un bloque por cada
+   * uno con lecturas en el rango.
+   */
+  @Get('reporte')
+  async reporte(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.reporteService.generarPdf({
+      equipo: equipo?.trim() || undefined,
+      desde: desde?.trim() || undefined,
+      hasta: hasta?.trim() || undefined,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
   }
 
   /**
