@@ -166,6 +166,11 @@ export function KpiGrid({
               </span>
             )}
           </p>
+          {u.evacuacion !== null && (
+            <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
+              Evacuación a {fmtValor(u.evacuacion)} {u.unidad}
+            </p>
+          )}
           <button
             type="button"
             onClick={() => setEditando((e) => !e)}
@@ -281,6 +286,8 @@ function EditorUmbral({
   >({
     limiteInferior: "",
     limiteSuperior: "",
+    evacuacion: "",
+    holgura: "",
     stel: "",
     twa: "",
     umbralCambio: "1",
@@ -296,6 +303,8 @@ function EditorUmbral({
     setValores({
       limiteInferior: umbral.limiteInferior?.toString() ?? "",
       limiteSuperior: umbral.limiteSuperior?.toString() ?? "",
+      evacuacion: umbral.evacuacion?.toString() ?? "",
+      holgura: umbral.holgura?.toString() ?? "",
       stel: umbral.stel?.toString() ?? "",
       twa: umbral.twa?.toString() ?? "",
       umbralCambio: umbral.umbralCambio.toString(),
@@ -307,7 +316,9 @@ function EditorUmbral({
   /** Lo que ese mismo campo trae en el export, si el archivo lo declaraba. */
   const delEquipo = (clave: keyof GuardarUmbralInput): number | null => {
     if (!eq) return null;
-    if (clave === "umbralCambio") return null;
+    // El export no trae equivalente de la alarma alta ni del margen de aviso.
+    if (clave === "umbralCambio" || clave === "evacuacion" || clave === "holgura")
+      return null;
     return eq[clave];
   };
 
@@ -360,6 +371,8 @@ function EditorUmbral({
     const input: GuardarUmbralInput = {
       limiteInferior: num(valores.limiteInferior),
       limiteSuperior: num(valores.limiteSuperior),
+      evacuacion: num(valores.evacuacion),
+      holgura: num(valores.holgura),
       stel: num(valores.stel),
       twa: num(valores.twa),
       umbralCambio: num(valores.umbralCambio) ?? 0,
@@ -387,20 +400,39 @@ function EditorUmbral({
         horas fuera de límite. Se guardan en la base de datos y aplican a todo
         el espacio.
       </p>
+      {umbral.fuenteNorma && (
+        <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+          Los valores actuales son los de{" "}
+          <b className="font-semibold text-[var(--lg-on-surface)]">
+            {umbral.fuenteNorma}
+          </b>
+          . Si cambias alguno, la pantalla deja de citarlos como tales.
+        </p>
+      )}
       {eq && <AvisoLimitesEquipo umbral={umbral} equipo={eq} />}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {campo(
           "limiteInferior",
-          "Límite inferior",
-          `Marca en rojo por debajo (${umbral.unidad}).`,
+          "Alarma baja (mín.)",
+          `Punto de ajuste por deficiencia: marca en rojo por debajo (${umbral.unidad}).`,
         )}
         {campo(
           "limiteSuperior",
-          "Límite superior",
-          `Marca en rojo por encima (${umbral.unidad}).`,
+          "Alarma baja (máx.)",
+          `Punto de ajuste: marca en rojo por encima (${umbral.unidad}).`,
+        )}
+        {campo(
+          "evacuacion",
+          "Alarma alta · evacuación",
+          "Nivel al que se retira a quien no lleva EPP para permanecer.",
+        )}
+        {campo(
+          "holgura",
+          "Margen de aviso",
+          "Línea tenue antes del punto de ajuste, para verlo venir.",
         )}
         {campo("stel", "STEL", "Media de 15 min de referencia.")}
-        {campo("twa", "TWA", "Media de 8 h de referencia.")}
+        {campo("twa", "TWA", "Media de la jornada de referencia.")}
         {campo(
           "umbralCambio",
           "Umbral de cambio",

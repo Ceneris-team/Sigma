@@ -506,11 +506,19 @@ export const gasUmbrales = pgTable("gas_umbrales", {
 	programaId: uuid("programa_id").notNull(),
 	gas: varchar({ length: 20 }).notNull(),
 	unidad: varchar({ length: 20 }).notNull(),
+	/** Alarma baja / punto de ajuste por abajo (O₂: deficiencia). SSOst0026 §6.1.5.A. */
 	limiteInferior: numeric("limite_inferior", { precision: 12, scale: 4 }),
+	/** Alarma baja / punto de ajuste por arriba: donde hay que actuar. */
 	limiteSuperior: numeric("limite_superior", { precision: 12, scale: 4 }),
+	/** Alarma alta: nivel al que se evacúa a quien no lleva EPP para quedarse. */
+	evacuacion: numeric({ precision: 12, scale: 4 }),
+	/** Margen de alerta previo al punto de ajuste. No lo pide la norma. */
+	holgura: numeric({ precision: 12, scale: 4 }),
 	stel: numeric({ precision: 12, scale: 4 }),
 	twa: numeric({ precision: 12, scale: 4 }),
 	umbralCambio: numeric("umbral_cambio", { precision: 12, scale: 4 }).default('1').notNull(),
+	/** De dónde salen estos valores: 'SSOst0026 6.1.5.A', 'Config. detectores C1'… */
+	fuenteNorma: varchar("fuente_norma", { length: 120 }),
 	/** Lo que trae el export de Blackline, para compararlo con los vigentes. Ojo: sus
 	 *  "Low/High Limit" son límites de exposición mal etiquetados, no setpoints. */
 	limiteInferiorEquipo: numeric("limite_inferior_equipo", { precision: 12, scale: 4 }),

@@ -3,15 +3,25 @@ import { apiFetch } from "@/lib/api";
 // Espejo de `backend/src/modules/monitoreo/analisis-datos.service.ts`.
 // Todas las fechas son wall-clock del detector (`YYYY-MM-DDTHH:mm:ss`, sin zona).
 
+/**
+ * Los tres niveles de SSOst0026 §6.1.5.A: `limiteInferior`/`limiteSuperior`
+ * son la alarma baja (punto de ajuste donde se actúa), `evacuacion` es la
+ * alarma alta (se retira a quien no lleva EPP para quedarse) y `holgura` es
+ * un aviso previo que no sale de la norma.
+ */
 export interface Umbral {
   gas: string;
   unidad: string;
   limiteInferior: number | null;
   limiteSuperior: number | null;
+  evacuacion: number | null;
+  holgura: number | null;
   stel: number | null;
   twa: number | null;
   /** Cambio de promedio entre horas a partir del cual se marca una inflexión. */
   umbralCambio: number;
+  /** De dónde salen los valores mientras nadie los haya cambiado. */
+  fuenteNorma: string | null;
   /** Lo que declara el export del detector. Se muestra, no se aplica. */
   equipo: UmbralEquipo | null;
 }
@@ -172,7 +182,11 @@ export interface ParamsSerie {
   jornadaHoras?: number;
 }
 
-export type GuardarUmbralInput = Omit<Umbral, "gas" | "unidad" | "equipo">;
+/** `fuenteNorma` no se envía: el backend la deduce de si los valores siguen siendo los del estándar. */
+export type GuardarUmbralInput = Omit<
+  Umbral,
+  "gas" | "unidad" | "equipo" | "fuenteNorma"
+>;
 
 const BASE = "/monitoreo/analisis-datos";
 

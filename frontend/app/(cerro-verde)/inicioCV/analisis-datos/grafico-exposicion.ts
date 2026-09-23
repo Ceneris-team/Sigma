@@ -17,10 +17,19 @@ import { aFecha, escaparHtml, fmtValor, gasLabel } from "./formato";
 
 export type Trazo = "lectura" | "media15" | "acumulado";
 
+/**
+ * Severidad de una línea de referencia, que decide con qué fuerza se pinta:
+ * `evacuacion` en rojo, `accion` (el punto de ajuste y los límites de
+ * exposición) en ámbar y `margen` —el aviso previo— apenas insinuada, para
+ * que no compita con las dos que sí son normativas.
+ */
+export type TonoLimite = "evacuacion" | "accion" | "margen";
+
 /** Una línea de referencia del gráfico. */
 export interface Limite {
   valor: number;
   etiqueta: string;
+  tono: TonoLimite;
 }
 
 /** Qué es cada trazo para este gas, en palabras del ingeniero. */
@@ -107,13 +116,25 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   const { umbral, tipoAcumulado, jornadaHoras } = serie;
   const porExposicion = tipoAcumulado === "twa";
 
-  const linea = (valor: number | null, etiqueta: string): Limite[] =>
-    valor === null ? [] : [{ valor, etiqueta: `${etiqueta} ${fmtValor(valor)} ${u}` }];
-  // En O₂ se puede estar fuera por los dos lados: falta de oxígeno por abajo y
-  // atmósfera enriquecida por arriba. Las dos líneas se dibujan siempre.
+  const linea = (
+    valor: number | null,
+    etiqueta: string,
+    tono: TonoLimite = "accion",
+  ): Limite[] =>
+    valor === null
+      ? []
+      : [{ valor, etiqueta: `${etiqueta} ${fmtValor(valor)} ${u}`, tono }];
+  // Los tres niveles de SSOst0026 sobre la lectura cruda. En O₂ se puede estar
+  // fuera por los dos lados —falta de oxígeno por abajo y atmósfera enriquecida
+  // por arriba—, así que sus dos líneas se dibujan siempre y hay que decir cuál
+  // es cuál; los gases tóxicos solo tienen techo y ahí "Acción" basta.
+  const dosCotas =
+    umbral.limiteInferior !== null && umbral.limiteSuperior !== null;
   const limitesInstantaneos = [
-    ...linea(umbral.limiteInferior, "Mínimo"),
-    ...linea(umbral.limiteSuperior, "Límite"),
+    ...linea(umbral.holgura, "Aviso", "margen"),
+    ...linea(umbral.limiteInferior, dosCotas ? "Acción mín." : "Acción"),
+    ...linea(umbral.limiteSuperior, dosCotas ? "Acción máx." : "Acción"),
+    ...linea(umbral.evacuacion, "Evacuación", "evacuacion"),
   ];
 
   return [
@@ -122,12 +143,17 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
       titulo: "Lectura instantánea",
       descripcion:
         "Lo que marcó el sensor en cada transmisión. El detector envía cada ~5 min y baja a 10 s durante una alarma o cuando se mueve, así que la línea tiene detalle de segundos solo dentro de las ráfagas sombreadas.",
-      limite: umbral.limiteSuperior ?? umbral.limiteInferior,
-      etiquetaLimite:
-        umbral.limiteSuperior !== null
-          ? `Límite ${fmtValor(umbral.limiteSuperior)} ${u}`
+      // En O₂ el setpoint que importa es el de abajo: el peligro es la
+      // deficiencia, y el techo de 23.5 solo acota la atmósfera enriquecida.
+      limite: dosCotas
+        ? umbral.limiteInferior
+        : (umbral.limiteSuperior ?? umbral.limiteInferior),
+      etiquetaLimite: dosCotas
+        ? `Acción ${fmtValor(umbral.limiteInferior)}–${fmtValor(umbral.limiteSuperior)} ${u}`
+        : umbral.limiteSuperior !== null
+          ? `Acción ${fmtValor(umbral.limiteSuperior)} ${u}`
           : umbral.limiteInferior !== null
-            ? `Mínimo ${fmtValor(umbral.limiteInferior)} ${u}`
+            ? `Acción ${fmtValor(umbral.limiteInferior)} ${u}`
             : null,
       limites: limitesInstantaneos,
       color: c.promedio,
@@ -169,16 +195,19 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
           : null
         : tipoAcumulado === "minimo"
           ? umbral.limiteInferior !== null
-            ? `Mínimo ${fmtValor(umbral.limiteInferior)} ${u}`
+            ? `Acción ${fmtValor(umbral.limiteInferior)} ${u}`
             : null
           : umbral.limiteSuperior !== null
-            ? `Límite ${fmtValor(umbral.limiteSuperior)} ${u}`
+            ? `Acción ${fmtValor(umbral.limiteSuperior)} ${u}`
             : null,
       limites: porExposicion
         ? linea(umbral.twa, `TWA ${jornadaHoras} h`)
         : tipoAcumulado === "minimo"
-          ? linea(umbral.limiteInferior, "Mínimo")
-          : linea(umbral.limiteSuperior, "Límite"),
+          ? linea(umbral.limiteInferior, "Acción")
+          : [
+              ...linea(umbral.limiteSuperior, "Acción"),
+              ...linea(umbral.evacuacion, "Evacuación", "evacuacion"),
+            ],
       color: tipoAcumulado === "minimo" ? c.limite : "#7c3aed",
     },
   ];
@@ -317,15 +346,27 @@ function limitesEje(serie: Serie, defs: DefTrazo[], eje: "izquierdo" | "derecho"
   });
 }
 
+/** Color y trazo de cada severidad, sobre la paleta del tema. */
+export function estiloLimite(tono: TonoLimite, tema: Tema) {
+  const c = COLORES[tema];
+  if (tono === "evacuacion")
+    return { color: c.limite, type: "dashed" as const, opacity: 1 };
+  if (tono === "accion")
+    return { color: c.exposicion, type: "dashed" as const, opacity: 1 };
+  return { color: c.eje, type: "dotted" as const, opacity: 0.65 };
+}
+
 /** Línea horizontal punteada con su etiqueta, al borde derecho del gráfico. */
-function marcaLimite(l: Limite, color: string) {
+function marcaLimite(l: Limite, tema: Tema) {
+  const { color, type, opacity } = estiloLimite(l.tono, tema);
   return {
     yAxis: l.valor,
-    lineStyle: { color, type: "dashed" as const, width: 1 },
+    lineStyle: { color, type, width: 1, opacity },
     label: {
       formatter: l.etiqueta,
       color,
       fontSize: 10,
+      opacity,
       position: "insideEndTop" as const,
     },
   };
@@ -352,7 +393,7 @@ export function opcionTrazo({
 
   const puntos = datos(serie, def.trazo);
   const { dentro } = repartirLimites(def.limites, puntos);
-  const lineasLimite = dentro.map((l) => marcaLimite(l, c.limite));
+  const lineasLimite = dentro.map((l) => marcaLimite(l, tema));
 
   return {
     animation: false,
@@ -463,7 +504,7 @@ export function opcionCombinada({
   ];
   const { dentro: limIzq } = repartirLimites(limitesEje(serie, defs, "izquierdo"), datosIzq);
   const { dentro: limDer } = repartirLimites(limitesEje(serie, defs, "derecho"), datosDer);
-  const limitesIzq = limIzq.map((l) => marcaLimite(l, c.limite));
+  const limitesIzq = limIzq.map((l) => marcaLimite(l, tema));
 
   return {
     animation: false,
@@ -579,7 +620,7 @@ export function opcionCombinada({
         // El límite de la dosis vive en el eje derecho, así que su línea tiene
         // que colgar de esta serie y no de la lectura.
         markLine: ejePropio
-          ? { silent: true, symbol: "none", data: limDer.map((l) => marcaLimite(l, dAcum.color)) }
+          ? { silent: true, symbol: "none", data: limDer.map((l) => marcaLimite(l, tema)) }
           : undefined,
       },
     ],

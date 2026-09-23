@@ -96,6 +96,7 @@ const MIGRATION_FILES = [
   '0076_gas_justificaciones.sql', // justificación escrita por hora de una serie (equipo + gas) en "Análisis de datos"
   '0077_gas_lecturas_evento.sql', // evento/es_prueba/stel_equipo/twa_equipo en gas_lecturas + jornada_horas en gas_importaciones (ráfagas de 10 s, alarmas y calibración del export Blackline)
   '0078_gas_umbrales_equipo.sql', // límites que trae el export de Blackline (Low/High/TWA Limit) guardados aparte de los vigentes en gas_umbrales
+  '0079_gas_umbrales_setpoints.sql', // setpoints oficiales SSOst0026 §6.1.5.A: alarma alta (evacuación) + holgura + procedencia, y siembra de los gases del estándar que faltaban
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

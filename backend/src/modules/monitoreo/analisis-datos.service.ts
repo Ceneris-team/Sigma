@@ -33,14 +33,31 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
 
+/**
+ * Los tres niveles con los que se lee una serie, tal como los define
+ * SSOst0026 §6.1.5.A ("Valores para el ajuste de la alarma"):
+ *
+ * - `limiteInferior` / `limiteSuperior`: la **alarma baja**, el punto de
+ *   ajuste donde hay que actuar. Los gases tóxicos solo tienen techo; el O₂
+ *   tiene los dos, porque se puede estar fuera por deficiencia y por
+ *   atmósfera enriquecida.
+ * - `evacuacion`: la **alarma alta**, donde se retira a quien no lleva EPP
+ *   para permanecer en el área. El estándar no le da valor al O₂.
+ * - `holgura`: un aviso antes del punto de ajuste. No sale de la norma; lo
+ *   pidió el ingeniero para ver venir la excedencia.
+ */
 export interface Umbral {
   gas: string;
   unidad: string;
   limiteInferior: number | null;
   limiteSuperior: number | null;
+  evacuacion: number | null;
+  holgura: number | null;
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  /** De dónde salen los valores sembrados, para poder citarlos. */
+  fuenteNorma: string | null;
   /** Lo que trae el export del detector, para comparar. Nunca se aplica solo. */
   equipo: UmbralEquipo | null;
 }
@@ -210,6 +227,8 @@ export interface ParamsSerie {
 export interface GuardarUmbralInput {
   limiteInferior: number | null;
   limiteSuperior: number | null;
+  evacuacion: number | null;
+  holgura: number | null;
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
@@ -272,18 +291,47 @@ const JORNADAS_HORAS = [8, 12];
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
 
+type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo'>;
+
+/** Etiqueta de procedencia de los valores que trae el estándar de la mina. */
+const NORMA_CV = 'SSOst0026 6.1.5.A';
+
 /**
- * Valores de referencia con los que se siembra `gas_umbrales` la primera vez
- * que aparece un gas (D.S. 015-2005-SA para TWA/STEL; 19.5–23.5 %vol para O₂).
- * Son solo el punto de partida: la tabla es la que manda y el ingeniero la
- * edita desde la pantalla.
+ * Valores con los que se siembra `gas_umbrales` la primera vez que aparece un
+ * gas. Son la tabla de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**, el
+ * estándar de Cerro Verde: alarma baja (punto de ajuste) y alarma alta
+ * (evacuación), válidas igual para detectores personales y sensores fijos.
+ * El STEL y el TWA de H2S y SO2 vienen del D.S. 024-2016-EM.
+ *
+ * El LEL no está en el estándar: sus valores son los que tienen configurados
+ * los detectores del turno C1 (`1: COMB_ALARMA_BAJA (>= 10 %LEL)`).
+ *
+ * Son el punto de partida: la tabla es la que manda y el ingeniero la edita
+ * desde la pantalla. Esto se mantiene a mano en paralelo con la migración
+ * 0079, que siembra lo mismo en la base.
  */
-const UMBRALES_REFERENCIA: Record<string, Omit<Umbral, 'gas' | 'unidad' | 'equipo'>> = {
-  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, stel: null, twa: null, umbralCambio: 0.5 },
-  H2S: { limiteInferior: null, limiteSuperior: 10, stel: 15, twa: 10, umbralCambio: 1 },
-  SO2: { limiteInferior: null, limiteSuperior: 2, stel: 5, twa: 2, umbralCambio: 0.5 },
-  CO: { limiteInferior: null, limiteSuperior: 25, stel: null, twa: 25, umbralCambio: 5 },
-  LEL: { limiteInferior: null, limiteSuperior: 10, stel: null, twa: null, umbralCambio: 2 },
+const UMBRALES_REFERENCIA: Record<string, UmbralSembrado> = {
+  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, evacuacion: null, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
+  H2S: { limiteInferior: null, limiteSuperior: 10, evacuacion: 15, holgura: null, stel: 15, twa: 10, umbralCambio: 1, fuenteNorma: NORMA_CV },
+  SO2: { limiteInferior: null, limiteSuperior: 2, evacuacion: 5, holgura: null, stel: 5, twa: 2, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
+  CO: { limiteInferior: null, limiteSuperior: 25, evacuacion: 50, holgura: null, stel: null, twa: 25, umbralCambio: 5, fuenteNorma: NORMA_CV },
+  CO2: { limiteInferior: null, limiteSuperior: 5000, evacuacion: 30000, holgura: null, stel: null, twa: null, umbralCambio: 250, fuenteNorma: NORMA_CV },
+  CL2: { limiteInferior: null, limiteSuperior: 0.5, evacuacion: 1, holgura: null, stel: null, twa: null, umbralCambio: 0.1, fuenteNorma: NORMA_CV },
+  NH3: { limiteInferior: null, limiteSuperior: 25, evacuacion: 35, holgura: null, stel: null, twa: null, umbralCambio: 5, fuenteNorma: NORMA_CV },
+  NOX: { limiteInferior: null, limiteSuperior: 3, evacuacion: 5, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
+  CS2: { limiteInferior: null, limiteSuperior: 10, evacuacion: 30, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: NORMA_CV },
+  LEL: { limiteInferior: null, limiteSuperior: 10, evacuacion: 20, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: 'Config. detectores C1' },
+};
+
+const SIN_REFERENCIA: UmbralSembrado = {
+  limiteInferior: null,
+  limiteSuperior: null,
+  evacuacion: null,
+  holgura: null,
+  stel: null,
+  twa: null,
+  umbralCambio: 1,
+  fuenteNorma: null,
 };
 
 /**
@@ -619,6 +667,18 @@ function texto(v: number | null | undefined): string | null {
   return v === null || v === undefined ? null : String(v);
 }
 
+/**
+ * ¿Los límites que se van a guardar siguen siendo los del estándar? Solo se
+ * miran los valores normativos: la holgura y el umbral de cambio son ajustes
+ * de la pantalla y no invalidan la cita.
+ */
+function sigueSiendoNorma(gas: string, input: GuardarUmbralInput): boolean {
+  const ref = UMBRALES_REFERENCIA[gas];
+  if (!ref) return false;
+  const campos = ['limiteInferior', 'limiteSuperior', 'evacuacion', 'stel', 'twa'] as const;
+  return campos.every((c) => ref[c] === input[c]);
+}
+
 function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
   const equipo: UmbralEquipo = {
     limiteInferior: num(u.limiteInferiorEquipo),
@@ -640,9 +700,12 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     unidad: u.unidad,
     limiteInferior: num(u.limiteInferior),
     limiteSuperior: num(u.limiteSuperior),
+    evacuacion: num(u.evacuacion),
+    holgura: num(u.holgura),
     stel: num(u.stel),
     twa: num(u.twa),
     umbralCambio: num(u.umbralCambio) ?? 1,
+    fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
   };
 }
@@ -838,16 +901,19 @@ export class AnalisisDatosService {
       for (const gas of gases) {
         const lim = porGas.get(gas) ?? null;
         const unidad = filas.find((f) => f.gas === gas)?.unidad ?? lim?.unidad ?? '';
-        const ref = UMBRALES_REFERENCIA[gas] ?? { limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1 };
+        const ref = UMBRALES_REFERENCIA[gas] ?? SIN_REFERENCIA;
         const valores = {
           programaId,
           gas,
           unidad,
-          limiteInferior: ref.limiteInferior === null ? null : String(ref.limiteInferior),
-          limiteSuperior: ref.limiteSuperior === null ? null : String(ref.limiteSuperior),
-          stel: ref.stel === null ? null : String(ref.stel),
-          twa: ref.twa === null ? null : String(ref.twa),
+          limiteInferior: texto(ref.limiteInferior),
+          limiteSuperior: texto(ref.limiteSuperior),
+          evacuacion: texto(ref.evacuacion),
+          holgura: texto(ref.holgura),
+          stel: texto(ref.stel),
+          twa: texto(ref.twa),
           umbralCambio: String(ref.umbralCambio),
+          fuenteNorma: ref.fuenteNorma,
           limiteInferiorEquipo: texto(lim?.limiteInferior),
           limiteSuperiorEquipo: texto(lim?.limiteSuperior),
           stelEquipo: texto(lim?.stel),
@@ -1250,15 +1316,20 @@ export class AnalisisDatosService {
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
       .limit(1);
     if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
-    const aTexto = (v: number | null) => (v === null ? null : String(v));
     const [actualizado] = await this.db
       .update(gasUmbrales)
       .set({
-        limiteInferior: aTexto(input.limiteInferior),
-        limiteSuperior: aTexto(input.limiteSuperior),
-        stel: aTexto(input.stel),
-        twa: aTexto(input.twa),
+        limiteInferior: texto(input.limiteInferior),
+        limiteSuperior: texto(input.limiteSuperior),
+        evacuacion: texto(input.evacuacion),
+        holgura: texto(input.holgura),
+        stel: texto(input.stel),
+        twa: texto(input.twa),
         umbralCambio: String(input.umbralCambio),
+        // La procedencia solo se sostiene mientras los valores sigan siendo
+        // los del estándar: en cuanto el ingeniero cambia uno, deja de ser
+        // citable y la pantalla no debe seguir diciendo "SSOst0026".
+        fuenteNorma: sigueSiendoNorma(gasLimpio, input) ? (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma ?? null) : null,
         updatedAt: sql`now()`,
       })
       .where(eq(gasUmbrales.id, existente.id))
@@ -1310,9 +1381,7 @@ export class AnalisisDatosService {
       .from(gasUmbrales)
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)))
       .limit(1);
-    const umbral: Umbral = umbralFila
-      ? mapUmbral(umbralFila)
-      : { gas, unidad: '', limiteInferior: null, limiteSuperior: null, stel: null, twa: null, umbralCambio: 1, equipo: null };
+    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null };
 
     // Filtro común: lecturas de la serie en el rango. `hasta` (fecha) incluye
     // todo ese día.

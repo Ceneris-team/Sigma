@@ -293,7 +293,14 @@ function rangoEje(
     // Un límite entra en el eje solo si el eje resultante no supera 4 veces
     // el rango del dato (con un rango mínimo de 0.5 para series planas).
     const span = Math.max(datoMax - datoMin, 0.5);
-    for (const l of [u.limiteInferior, u.limiteSuperior, u.stel, u.twa]) {
+    for (const l of [
+      u.limiteInferior,
+      u.limiteSuperior,
+      u.evacuacion,
+      u.holgura,
+      u.stel,
+      u.twa,
+    ]) {
       if (l === null) continue;
       if (Math.max(datoMax, l) - Math.min(datoMin, l) <= span * 4) {
         yMin = Math.min(yMin, l);
@@ -328,6 +335,9 @@ function lineasLimite(
     corto: string,
     valor: number | null,
     color: string,
+    // El aviso previo va punteado y a media tinta: no es normativo y no debe
+    // competir con el punto de ajuste ni con la línea de evacuación.
+    tenue = false,
   ) => {
     if (valor === null) return;
     if (valor > yMax) arriba.push(`${corto} ${fmtValor(valor)} ↑`);
@@ -336,18 +346,27 @@ function lineasLimite(
       lineas.push({
         name: `${nombre} ${fmtValor(valor)} ${unidad}`,
         yAxis: valor,
-        lineStyle: { color, type: "dashed", width: 1 },
+        lineStyle: {
+          color,
+          type: tenue ? "dotted" : "dashed",
+          width: 1,
+          opacity: tenue ? 0.65 : 1,
+        },
         label: {
           show: true,
           formatter: "{b}",
           position: "insideEndTop",
           color,
           fontSize: 10,
+          opacity: tenue ? 0.65 : 1,
         },
       });
   };
-  agregar("Límite inferior", "Límite inf.", u.limiteInferior, colores.limite);
-  agregar("Límite superior", "Límite sup.", u.limiteSuperior, colores.limite);
+  // Los tres niveles de SSOst0026 §6.1.5.A, de menos a más grave.
+  agregar("Aviso", "Aviso", u.holgura, colores.eje, true);
+  agregar("Acción (mín.)", "Acción mín.", u.limiteInferior, colores.exposicion);
+  agregar("Acción (máx.)", "Acción máx.", u.limiteSuperior, colores.exposicion);
+  agregar("Evacuación", "Evacuación", u.evacuacion, colores.limite);
   agregar("STEL", "STEL", u.stel, colores.exposicion);
   agregar("TWA", "TWA", u.twa, colores.exposicion);
   const borde = (textos: string[], y: number, arribaDelEje: boolean) => ({

@@ -106,9 +106,19 @@ export function ClaveGrafico({
     });
   if (hayLimites)
     items.push({
-      muestra: <Muestra tipo="punteada" color={c.limite} />,
+      muestra: <Muestra tipo="punteada" color={c.exposicion} />,
       texto:
-        "Límite inferior / superior; si queda fuera del eje se indica en el borde con ↑/↓",
+        "Acción: punto de ajuste de la alarma baja; si queda fuera del eje se indica en el borde con ↑/↓",
+    });
+  if (umbral.evacuacion !== null)
+    items.push({
+      muestra: <Muestra tipo="punteada" color={c.limite} />,
+      texto: "Evacuación: alarma alta, se retira a quien no lleve EPP",
+    });
+  if (umbral.holgura !== null)
+    items.push({
+      muestra: <Muestra tipo="punteada" color={c.eje} />,
+      texto: "Aviso: margen previo al punto de ajuste",
     });
   if (umbral.stel !== null || umbral.twa !== null)
     items.push({
