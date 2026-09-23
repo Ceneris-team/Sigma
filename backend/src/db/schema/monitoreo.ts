@@ -517,6 +517,36 @@ export const gasJustificaciones = pgTable("gas_justificaciones", {
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_justificaciones_creado_por_fkey" }).onDelete("set null"),
 ]);
 
+/**
+ * Lo que SSOst0026 pide registrar del monitoreo y el export no puede traer,
+ * porque no es dato del sensor sino de quien monitoreó: hora de inicio y fin
+ * (§6.1.4.C.e), acompañante (§6.1.4.D) y, si se cruzó la alarma alta, la
+ * evacuación y a quién se comunicó. Una fila por equipo y día.
+ * Ver drizzle/0081_gas_registro_seguridad.sql.
+ */
+export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	/** Día de la jornada, en el reloj del detector. */
+	fecha: date().notNull(),
+	horaInicio: time("hora_inicio"),
+	horaFin: time("hora_fin"),
+	acompanante: varchar({ length: 200 }),
+	/** Falso mientras nadie la declare, aunque haya habido cruce de alarma alta. */
+	evacuacion: boolean().default(false).notNull(),
+	evacuacionHora: time("evacuacion_hora"),
+	comunicadoA: varchar("comunicado_a", { length: 200 }),
+	comunicacionHora: time("comunicacion_hora"),
+	observaciones: text(),
+	creadoPor: uuid("creado_por"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_registro_seguridad_programa_id_equipo_fecha_key").on(table.programaId, table.equipo, table.fecha),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_registro_seguridad_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_registro_seguridad_creado_por_fkey" }).onDelete("set null"),
+]);
+
 export const gasUmbrales = pgTable("gas_umbrales", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),

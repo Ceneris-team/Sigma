@@ -4,7 +4,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
-import { gasImportaciones, gasJustificaciones, gasLecturaFuentes, gasLecturas, gasUmbrales } from '../../db/schema/monitoreo';
+import { gasImportaciones, gasJustificaciones, gasLecturaFuentes, gasLecturas, gasRegistroSeguridad, gasUmbrales } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { codigoProgramaEfectivo } from '../../common/programa-contexto';
@@ -257,6 +257,76 @@ export interface ParamsSerie {
   jornadaHoras?: number;
   /** Añade una curva por archivo de origen para contrastarlos entre sí. */
   comparar?: boolean;
+}
+
+// ── Seguridad: lo que registra la persona, no el detector ────────────────────
+
+/**
+ * Cruce de un nivel de alarma dentro de una jornada, ya agrupado por gas.
+ * `nivel` es el de SSOst0026 §6.1.5.A: `alta` es el de evacuación y `baja` el
+ * punto de ajuste donde hay que actuar. `sentido` hace falta por el O₂, que se
+ * sale por deficiencia: ahí el valor que importa es el mínimo, no el máximo.
+ */
+export interface CruceAlarma {
+  gas: string;
+  unidad: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  umbral: number;
+  /** Primer instante del día en que se cruzó (`HH:MM`). */
+  hora: string;
+  /** El peor valor del día en ese cruce. */
+  valor: number;
+  lecturas: number;
+}
+
+/** Lo registrado a mano para una jornada (equipo + día). */
+export interface RegistroSeguridad {
+  /** `HH:MM`; el archivo da la primera lectura, esto es la jornada declarada. */
+  horaInicio: string | null;
+  horaFin: string | null;
+  acompanante: string | null;
+  evacuacion: boolean;
+  evacuacionHora: string | null;
+  comunicadoA: string | null;
+  comunicacionHora: string | null;
+  observaciones: string | null;
+  actualizadoEn: string;
+}
+
+/** Un día de monitoreo de un equipo: lo medido, lo registrado y lo que falta. */
+export interface JornadaSeguridad {
+  /** `YYYY-MM-DD`. */
+  fecha: string;
+  gases: string[];
+  lecturas: number;
+  /** Primera y última lectura del archivo (`HH:MM`), que no son la jornada. */
+  primeraLectura: string;
+  ultimaLectura: string;
+  /** `null` mientras nadie haya registrado nada de ese día. */
+  registro: RegistroSeguridad | null;
+  /** Cruces de alarma del día: los de nivel `alta` obligan a registrar la evacuación. */
+  cruces: CruceAlarma[];
+}
+
+export interface ParamsSeguridad {
+  equipo: string;
+  desde?: string;
+  hasta?: string;
+}
+
+export interface GuardarRegistroSeguridadInput {
+  equipo: string;
+  /** `YYYY-MM-DD`. */
+  fecha: string;
+  horaInicio: string | null;
+  horaFin: string | null;
+  acompanante: string | null;
+  evacuacion: boolean;
+  evacuacionHora: string | null;
+  comunicadoA: string | null;
+  comunicacionHora: string | null;
+  observaciones: string | null;
 }
 
 export interface GuardarUmbralInput {
@@ -744,6 +814,31 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     umbralCambio: num(u.umbralCambio) ?? 1,
     fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
+  };
+}
+
+/** `HH:MM` o `HH:MM:SS` → `HH:MM`; cualquier otra cosa, null. El DTO ya validó el formato. */
+function hora(v: string | null | undefined): string | null {
+  const t = (v ?? '').trim();
+  return /^\d{2}:\d{2}(:\d{2})?$/.test(t) ? t.slice(0, 5) : null;
+}
+
+function textoLimpio(v: string | null | undefined, max: number): string | null {
+  const t = (v ?? '').trim();
+  return t ? t.slice(0, max) : null;
+}
+
+function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): RegistroSeguridad {
+  return {
+    horaInicio: hora(r.horaInicio),
+    horaFin: hora(r.horaFin),
+    acompanante: r.acompanante,
+    evacuacion: r.evacuacion,
+    evacuacionHora: hora(r.evacuacionHora),
+    comunicadoA: r.comunicadoA,
+    comunicacionHora: hora(r.comunicacionHora),
+    observaciones: r.observaciones,
+    actualizadoEn: iso(r.updatedAt),
   };
 }
 
@@ -1438,6 +1533,141 @@ export class AnalisisDatosService {
         set: { texto, creadoPor: usuarioId, updatedAt: sql`now()` },
       });
     return { equipo, gas, hora, texto };
+  }
+
+  // ── Seguridad de la jornada (SSOst0026) ────────────────────────────────────
+
+  /**
+   * Jornadas de un equipo: una por cada día con lecturas, con lo que registró
+   * la persona (hora de inicio y fin, acompañante, evacuación) y los cruces de
+   * alarma del día, que son los que obligan a registrarla. Días sin lectura no
+   * aparecen: si no hubo monitoreo no hay nada que declarar.
+   */
+  async seguridad(params: ParamsSeguridad): Promise<JornadaSeguridad[]> {
+    const programaId = await this.programaId();
+    const equipo = params.equipo.trim();
+    if (!equipo) throw new BadRequestException('Indica el equipo.');
+    const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
+    const hasta = params.hasta ? parseFechaLocal(params.hasta.length === 10 ? `${params.hasta} 00:00` : params.hasta) : null;
+
+    // El Gas bump queda fuera igual que en la serie: es gas patrón soplado al
+    // sensor, no atmósfera del área, y dispararía cruces de alarma falsos.
+    const filtro = sql`
+      l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba
+      AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
+      AND (${hasta}::timestamp IS NULL OR l.fecha_local < (${hasta}::timestamp + interval '1 day'))
+    `;
+
+    const [dias, cruces, registros] = await Promise.all([
+      this.db.execute<{ fecha: string; lecturas: number; primera: string; ultima: string; gases: string[] }>(sql`
+        SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha,
+               COUNT(*)::int AS lecturas,
+               to_char(MIN(l.fecha_local), 'HH24:MI') AS primera,
+               to_char(MAX(l.fecha_local), 'HH24:MI') AS ultima,
+               ARRAY_AGG(DISTINCT l.gas ORDER BY l.gas) AS gases
+        FROM gas_lecturas l
+        WHERE ${filtro}
+        GROUP BY 1
+        ORDER BY 1 DESC
+      `),
+      this.db.execute<{
+        fecha: string;
+        gas: string;
+        unidad: string;
+        nivel: 'alta' | 'baja';
+        sentido: 'sobre' | 'bajo';
+        umbral: number;
+        hora: string;
+        valor: number;
+        lecturas: number;
+      }>(sql`
+        WITH cruces AS (
+          SELECT l.fecha_local::date AS fecha, l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v,
+                 CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
+                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+                 CASE
+                   WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
+                   WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN u.limite_inferior
+                   ELSE u.limite_superior
+                 END::float8 AS umbral
+          FROM gas_lecturas l
+          JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
+          WHERE ${filtro}
+            AND (
+              (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
+              OR (u.limite_superior IS NOT NULL AND l.valor > u.limite_superior)
+              OR (u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior)
+            )
+        )
+        SELECT to_char(fecha, 'YYYY-MM-DD') AS fecha, gas, MIN(unidad) AS unidad, nivel, sentido,
+               MIN(umbral) AS umbral,
+               to_char(MIN(t), 'HH24:MI') AS hora,
+               -- El O₂ se sale por deficiencia: ahí el peor valor es el mínimo.
+               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS valor,
+               COUNT(*)::int AS lecturas
+        FROM cruces
+        GROUP BY fecha, gas, nivel, sentido
+        ORDER BY fecha DESC, gas
+      `),
+      this.db
+        .select()
+        .from(gasRegistroSeguridad)
+        .where(and(eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo))),
+    ]);
+
+    const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
+    const crucesPorFecha = new Map<string, CruceAlarma[]>();
+    for (const c of cruces) {
+      const lista = crucesPorFecha.get(c.fecha) ?? [];
+      lista.push({
+        gas: c.gas,
+        unidad: c.unidad,
+        nivel: c.nivel,
+        sentido: c.sentido,
+        umbral: Number(c.umbral),
+        hora: c.hora,
+        valor: Number(c.valor),
+        lecturas: c.lecturas,
+      });
+      crucesPorFecha.set(c.fecha, lista);
+    }
+
+    return dias.map((d) => ({
+      fecha: d.fecha,
+      gases: d.gases ?? [],
+      lecturas: d.lecturas,
+      primeraLectura: d.primera,
+      ultimaLectura: d.ultima,
+      registro: registroPorFecha.get(d.fecha) ?? null,
+      cruces: crucesPorFecha.get(d.fecha) ?? [],
+    }));
+  }
+
+  /** Crea o reemplaza el registro de una jornada (equipo + día). */
+  async guardarRegistroSeguridad(input: GuardarRegistroSeguridadInput, usuarioId: string | null): Promise<RegistroSeguridad> {
+    const programaId = await this.programaId();
+    const equipo = input.equipo.trim();
+    if (!equipo) throw new BadRequestException('Indica el equipo.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha)) throw new BadRequestException('La fecha de la jornada debe ser YYYY-MM-DD.');
+    const valores = {
+      horaInicio: hora(input.horaInicio),
+      horaFin: hora(input.horaFin),
+      acompanante: textoLimpio(input.acompanante, 200),
+      evacuacion: input.evacuacion === true,
+      evacuacionHora: hora(input.evacuacionHora),
+      comunicadoA: textoLimpio(input.comunicadoA, 200),
+      comunicacionHora: hora(input.comunicacionHora),
+      observaciones: textoLimpio(input.observaciones, 2000),
+    };
+    const [fila] = await this.db
+      .insert(gasRegistroSeguridad)
+      .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })
+      .onConflictDoUpdate({
+        target: [gasRegistroSeguridad.programaId, gasRegistroSeguridad.equipo, gasRegistroSeguridad.fecha],
+        set: { ...valores, creadoPor: usuarioId, updatedAt: sql`now()` },
+      })
+      .returning();
+    return mapRegistroSeguridad(fila);
   }
 
   // ── Serie (agregación horaria + exposición) ────────────────────────────────

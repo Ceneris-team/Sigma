@@ -21,6 +21,7 @@ import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.servic
 import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
 import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
+import { GuardarRegistroSeguridadGasDto } from './dto/guardar-registro-seguridad-gas.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -71,6 +72,40 @@ export class AnalisisDatosController {
       jornadaHoras: jornadaHoras ? Number(jornadaHoras) : undefined,
       comparar: comparar === '1' || comparar === 'true',
     });
+  }
+
+  /**
+   * Jornadas de un equipo con lo que pide registrar SSOst0026 (hora de inicio
+   * y fin, acompañante, evacuación) y los cruces de alarma que lo obligan.
+   */
+  @Get('seguridad')
+  seguridad(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+  ) {
+    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
+    return this.analisisDatosService.seguridad({ equipo, desde: desde?.trim() || undefined, hasta: hasta?.trim() || undefined });
+  }
+
+  /** Crea o reemplaza el registro de una jornada (equipo + día). */
+  @Put('seguridad')
+  guardarRegistroSeguridad(@Body() dto: GuardarRegistroSeguridadGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    return this.analisisDatosService.guardarRegistroSeguridad(
+      {
+        equipo: dto.equipo,
+        fecha: dto.fecha,
+        horaInicio: dto.horaInicio ?? null,
+        horaFin: dto.horaFin ?? null,
+        acompanante: dto.acompanante ?? null,
+        evacuacion: dto.evacuacion ?? false,
+        evacuacionHora: dto.evacuacionHora ?? null,
+        comunicadoA: dto.comunicadoA ?? null,
+        comunicacionHora: dto.comunicacionHora ?? null,
+        observaciones: dto.observaciones ?? null,
+      },
+      user?.sub ?? null,
+    );
   }
 
   /**

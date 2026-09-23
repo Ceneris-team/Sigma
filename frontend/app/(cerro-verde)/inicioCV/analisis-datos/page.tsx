@@ -48,6 +48,7 @@ import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 import { ClaveGrafico } from "./ClaveGrafico";
 import { ComparacionOrigenes } from "./ComparacionOrigenes";
+import { SeguridadJornadas } from "./SeguridadJornadas";
 import { AsistenteIA } from "./AsistenteIA";
 import {
   construirOpcion,
@@ -643,6 +644,14 @@ export default function AnalisisDatosPage() {
                 onEditar={setEdicionJust}
                 onGuardar={guardarJust}
               />
+              {/* Lo que pide SSOst0026 y el export no trae: quién monitoreó,
+                  de qué hora a qué hora y qué se hizo al saltar la alarma. */}
+              <SeguridadJornadas
+                equipo={serie.equipo}
+                desde={desde}
+                hasta={hasta}
+              />
+
               {horasConDatos.length > 0 && (
                 <AsistenteIA
                   claveSerie={claveSerie}

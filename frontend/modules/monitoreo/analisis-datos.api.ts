@@ -165,7 +165,12 @@ export interface Serie {
   tipoAcumulado: "twa" | "minimo" | "maximo";
   jornadaHoras: number;
   /** Lo que registró el propio detector: alarmas, calibración, encendido. */
-  eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
+  eventos: Array<{
+    t: string;
+    evento: string;
+    valor: number;
+    esPrueba: boolean;
+  }>;
   /**
    * Tramos de cadencia alta (≤ 15 s entre lecturas), por alarma o por rastreo
    * GPS en movimiento: es donde el gráfico tiene detalle de segundos.
@@ -292,6 +297,81 @@ export function guardarUmbral(
   input: GuardarUmbralInput,
 ): Promise<Umbral> {
   return apiFetch<Umbral>(`${BASE}/umbrales/${encodeURIComponent(gas)}`, {
+    method: "PUT",
+    body: input,
+  });
+}
+
+// ── Seguridad de la jornada ──────────────────────────────────────────────────
+// Lo que pide registrar SSOst0026 y el export del detector no puede traer,
+// porque no es dato del sensor sino de quien monitoreó.
+
+/**
+ * Cruce de un nivel de alarma dentro de un día. `nivel` es el de SSOst0026
+ * §6.1.5.A: `alta` es el de evacuación y `baja` el punto de ajuste donde hay
+ * que actuar. `sentido` hace falta por el O₂, que se sale por deficiencia.
+ */
+export interface CruceAlarma {
+  gas: string;
+  unidad: string;
+  nivel: "alta" | "baja";
+  sentido: "sobre" | "bajo";
+  umbral: number;
+  /** Primer instante del día en que se cruzó (`HH:MM`). */
+  hora: string;
+  valor: number;
+  lecturas: number;
+}
+
+export interface RegistroSeguridad {
+  /** `HH:MM`. La jornada declarada, no la primera lectura del archivo. */
+  horaInicio: string | null;
+  horaFin: string | null;
+  acompanante: string | null;
+  evacuacion: boolean;
+  evacuacionHora: string | null;
+  comunicadoA: string | null;
+  comunicacionHora: string | null;
+  observaciones: string | null;
+  actualizadoEn: string;
+}
+
+export interface JornadaSeguridad {
+  /** `YYYY-MM-DD`. */
+  fecha: string;
+  gases: string[];
+  lecturas: number;
+  /** Primera y última lectura del archivo (`HH:MM`): no son la jornada. */
+  primeraLectura: string;
+  ultimaLectura: string;
+  /** `null` mientras nadie haya registrado nada de ese día. */
+  registro: RegistroSeguridad | null;
+  cruces: CruceAlarma[];
+}
+
+export interface GuardarRegistroSeguridadInput extends Omit<
+  RegistroSeguridad,
+  "actualizadoEn"
+> {
+  equipo: string;
+  fecha: string;
+}
+
+export function obtenerSeguridad(params: {
+  equipo: string;
+  desde?: string;
+  hasta?: string;
+}): Promise<JornadaSeguridad[]> {
+  const q = new URLSearchParams({ equipo: params.equipo });
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
+  return apiFetch<JornadaSeguridad[]>(`${BASE}/seguridad?${q.toString()}`);
+}
+
+export function guardarRegistroSeguridad(
+  input: GuardarRegistroSeguridadInput,
+): Promise<RegistroSeguridad> {
+  return apiFetch<RegistroSeguridad>(`${BASE}/seguridad`, {
     method: "PUT",
     body: input,
   });
