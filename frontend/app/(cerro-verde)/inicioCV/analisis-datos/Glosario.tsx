@@ -147,7 +147,7 @@ export function terminosTabla(serie: Serie): Termino[] {
       clave: "lecturas",
       titulo: "Lect.",
       que: "Cuántas veces grabó el equipo en esa hora. Es un conteo, no una selección.",
-      como: `El ${ORIGEN[serie.origen].nombre} graba cada ${ORIGEN[serie.origen].cadenciaMin} min: una hora completa trae ${60 / ORIGEN[serie.origen].cadenciaMin}. Menos = empezó, terminó o se apagó dentro de la hora.`,
+      como: `El ${ORIGEN[serie.origen].nombre} graba cada ${ORIGEN[serie.origen].cadenciaMin} min: una hora completa trae ${60 / ORIGEN[serie.origen].cadenciaMin}. Menos = empezó, terminó o se apagó dentro de la hora; más = ráfaga, grabó más seguido durante un evento.`,
     },
     {
       clave: "intervalos",

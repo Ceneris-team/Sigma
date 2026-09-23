@@ -13,6 +13,8 @@ import {
 } from "./formato";
 import type { EscalaEje } from "./ui";
 import {
+  COLOR_MINIMO,
+  COLOR_PICO,
   calloutPico,
   desviacion,
   serieAlertas,
@@ -246,6 +248,34 @@ export function rangoVisible(
 // ── Eje Y ────────────────────────────────────────────────────────────────────
 
 /**
+ * Paso "redondo" (1, 2 o 5 × 10ⁿ) para unas ocho divisiones del eje.
+ */
+function pasoEje(span: number): number {
+  const bruto = Math.max(span, 1e-6) / 8;
+  const exp = 10 ** Math.floor(Math.log10(bruto));
+  const n = bruto / exp;
+  return (n <= 1.5 ? 1 : n <= 3 ? 2 : n <= 7 ? 5 : 10) * exp;
+}
+
+/**
+ * Cierra el eje en múltiplos del paso. Con los extremos sin redondear, la
+ * marca del borde (20.94) cae junto a la redonda de al lado (20.9) y las dos
+ * etiquetas se pisan.
+ */
+function ajustarEje(
+  lo: number,
+  hi: number,
+): { yMin: number; yMax: number; intervalo: number } {
+  const intervalo = pasoEje(hi - lo);
+  const redondo = (v: number) => Number(v.toFixed(6));
+  return {
+    yMin: redondo(Math.floor(lo / intervalo) * intervalo),
+    yMax: redondo(Math.ceil(hi / intervalo) * intervalo),
+    intervalo,
+  };
+}
+
+/**
  * Rango del eje Y según la escala elegida:
  * - "limites": dato + límites del gas, salvo los que quedan tan lejos que
  *   aplastarían la serie (se anuncian en el borde con ↑/↓).
@@ -257,7 +287,7 @@ function rangoEje(
   valores: number[],
   u: Umbral,
   escala: EscalaEje,
-): { yMin: number; yMax: number } {
+): { yMin: number; yMax: number; intervalo?: number } {
   if (valores.length === 0) return { yMin: 0, yMax: 1 };
   if (escala === "variacion" && valores.length >= 4) {
     const orden = [...valores].sort((a, b) => a - b);
@@ -280,10 +310,7 @@ function rangoEje(
     );
     if (bajo.length) lo = Math.min(lo, Math.min(...bajo) - (hi - lo) * 0.08);
     if (sobre.length) hi = Math.max(hi, Math.max(...sobre) + (hi - lo) * 0.08);
-    return {
-      yMin: Math.floor(lo * 100) / 100,
-      yMax: Math.ceil(hi * 100) / 100,
-    };
+    return ajustarEje(lo, hi);
   }
   const datoMin = Math.min(...valores);
   const datoMax = Math.max(...valores);
@@ -309,10 +336,7 @@ function rangoEje(
     }
   }
   const margen = Math.max((yMax - yMin) * 0.12, 0.1);
-  return {
-    yMin: Math.floor((yMin - margen) * 10) / 10,
-    yMax: Math.ceil((yMax + margen) * 10) / 10,
-  };
+  return ajustarEje(yMin - margen, yMax + margen);
 }
 
 /**
@@ -484,7 +508,7 @@ export function construirOpcion({
   const valoresEje = datosVisibles
     .flatMap(({ p }) => (conBanda ? [p.min, p.max] : [p.prom]))
     .filter((v): v is number => v !== null && Number.isFinite(v));
-  const { yMin, yMax } = rangoEje(valoresEje, u, escala);
+  const { yMin, yMax, intervalo } = rangoEje(valoresEje, u, escala);
   const enEje = (v: number) => v >= yMin && v <= yMax;
   const dentro = (v: number) => desviacion(v, u) === null;
 
@@ -622,6 +646,33 @@ export function construirOpcion({
         align: alignMin,
       }),
     );
+
+  // Variación recorta a propósito el grueso del dato, así que el máximo o el
+  // mínimo del periodo pueden caer fuera del eje y su pin no se dibuja. Se
+  // anuncian en el borde izquierdo (los límites usan el derecho) para que la
+  // línea cortada no se lea como si ahí estuviera el extremo real.
+  // La línea va punteada y tenue como la de los límites: con `opacity: 0`
+  // ECharts no pinta tampoco su rótulo.
+  const anunciarExtremo = (valor: number, arribaDelEje: boolean) => {
+    const color = arribaDelEje ? COLOR_PICO : COLOR_MINIMO;
+    lineas.push({
+      name: `${arribaDelEje ? "Máx" : "Mín"} ${fmtValor(valor)} ${unidad} ${
+        arribaDelEje ? "↑" : "↓"
+      }`,
+      yAxis: arribaDelEje ? yMax : yMin,
+      lineStyle: { color, type: "dotted", width: 1, opacity: 0.5 },
+      label: {
+        show: true,
+        formatter: "{b}",
+        position: arribaDelEje ? "insideStartBottom" : "insideStartTop",
+        color,
+        fontSize: 10,
+        fontWeight: "bold",
+      },
+    });
+  };
+  if (iMax >= 0 && !enEje(vMax)) anunciarExtremo(vMax, true);
+  if (iMin >= 0 && iMin !== iMax && !enEje(vMin)) anunciarExtremo(vMin, false);
 
   // ── Alertas: cada posición fuera de límite en rojo; callout en la crítica ──
   const puntosPeligro: PuntoPeligro[] = posiciones.flatMap((p, i) => {
@@ -848,6 +899,7 @@ export function construirOpcion({
       type: "value",
       min: yMin,
       max: yMax,
+      interval: intervalo,
       name: unidad,
       nameTextStyle: { color: colores.eje, fontSize: 11, align: "right" },
       axisLabel: { color: colores.eje, fontSize: 11 },

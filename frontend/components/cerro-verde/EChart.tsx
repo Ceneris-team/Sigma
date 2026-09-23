@@ -123,7 +123,11 @@ export function EChart({
   }, []);
 
   useEffect(() => {
-    chart.current?.setOption(option, { replaceMerge: ["series"] });
+    // `notMerge` y no `replaceMerge: ["series"]`: reemplazando solo las series
+    // sobrevivían marcadores del render anterior (el pin del mínimo quedaba
+    // dibujado sobre un eje que ya no lo contenía). El estado del zoom no se
+    // pierde porque viaja dentro del propio `option`.
+    chart.current?.setOption(option, { notMerge: true });
   }, [option]);
 
   return (
