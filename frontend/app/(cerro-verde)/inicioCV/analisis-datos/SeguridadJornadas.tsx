@@ -21,6 +21,7 @@ import {
   Chip,
   Colapsable,
   Tarjeta,
+  btnEnlace,
   btnPrimario,
   inputCls,
   labelCls,
@@ -363,7 +364,23 @@ export function SeguridadJornadas({
                   <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
                     El detector registró de {j.primeraLectura} a{" "}
                     {j.ultimaLectura} ({fmtEntero(j.lecturas)} lecturas): es el
-                    tiempo que estuvo encendido, no la jornada declarada.
+                    tiempo que estuvo encendido, no la jornada declarada.{" "}
+                    {/* Las horas se declaran a mano a propósito, pero casi
+                        siempre se parecen a lo medido: esto las copia como
+                        punto de partida y se corrigen encima. */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBorrador((b) => ({
+                          ...b,
+                          horaInicio: j.primeraLectura,
+                          horaFin: j.ultimaLectura,
+                        }))
+                      }
+                      className={btnEnlace}
+                    >
+                      Copiar estas horas
+                    </button>
                   </p>
 
                   <div className="rounded-xl border border-[var(--lg-overlay-border)] p-3">
