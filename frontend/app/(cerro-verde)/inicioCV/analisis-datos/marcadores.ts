@@ -98,11 +98,6 @@ function ubicar(
   return { lado, align };
 }
 
-/** En los bordes la pill se corre para que el puntero no caiga en su esquina. */
-function desplazamiento(align: Alineado): [number, number] {
-  return [align === "right" ? 12 : align === "left" ? -12 : 0, 0];
-}
-
 /** Triángulo que une la pill con el dato (apunta hacia el punto). */
 function puntero(
   coord: [number, number],
@@ -178,7 +173,6 @@ export function calloutPico(
         show: true,
         position: lado,
         align,
-        offset: desplazamiento(align),
         distance: 10,
         formatter: titulo
           ? `{ico|${icono}} {tit|${titulo}}\n{val|${valorTxt}}`
@@ -263,7 +257,6 @@ export function calloutPeligro(
         show: true,
         position: lado,
         align,
-        offset: desplazamiento(align),
         distance: 10,
         formatter: `{ico|⚠} {tit|${rotulo}}\n{val|${linea2}}`,
         backgroundColor: COLOR_PELIGRO,
