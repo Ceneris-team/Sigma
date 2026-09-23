@@ -13,7 +13,7 @@ import {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
-import { Ayuda, Glosario, terminosKpi } from "./Glosario";
+import { Ayuda, terminosKpi } from "./Glosario";
 import {
   Kpi,
   btnEnlace,
@@ -187,7 +187,6 @@ export function KpiGrid({
           )}
         </div>
       </div>
-      <Glosario terminos={terminos} />
       {editando && (
         <EditorUmbral
           umbral={u}
@@ -317,7 +316,11 @@ function EditorUmbral({
   const delEquipo = (clave: keyof GuardarUmbralInput): number | null => {
     if (!eq) return null;
     // El export no trae equivalente de la alarma alta ni del margen de aviso.
-    if (clave === "umbralCambio" || clave === "evacuacion" || clave === "holgura")
+    if (
+      clave === "umbralCambio" ||
+      clave === "evacuacion" ||
+      clave === "holgura"
+    )
       return null;
     return eq[clave];
   };

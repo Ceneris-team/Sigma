@@ -9,8 +9,8 @@ const ESCALAS: Array<[EscalaEje, string, string, string]> = [
   [
     "limites",
     "Límites",
-    "para reportar: el umbral se ve junto a la lectura",
-    "El eje abarca el dato y los límites del gas. Un límite tan lejano que aplastaría la serie no se dibuja: se anuncia en el borde con ↑/↓",
+    "para reportar: el límite se ve junto a la lectura",
+    "El eje llega hasta los límites del gas. Un límite tan lejos que aplastaría la curva no se dibuja: se avisa en el borde con ↑/↓",
   ],
   [
     "datos",
@@ -21,8 +21,8 @@ const ESCALAS: Array<[EscalaEje, string, string, string]> = [
   [
     "variacion",
     "Variación",
-    "para investigar: deriva, escalones y ruido del sensor",
-    "Amplía el grueso del dato para ver subidas y caídas pequeñas; las lecturas fuera de límite siempre entran en el eje y el resto se anuncia en el borde",
+    "para investigar: subidas y bajadas pequeñas",
+    "El eje se acerca a la franja donde está casi todo el dato; las lecturas fuera de límite siempre entran en el eje y lo que quede fuera se avisa en el borde",
   ],
 ];
 

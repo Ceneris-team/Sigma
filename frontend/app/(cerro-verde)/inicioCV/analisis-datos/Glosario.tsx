@@ -378,41 +378,6 @@ export function Ayuda({ termino }: { termino: Termino }) {
   );
 }
 
-// ── Lista plegable completa ─────────────────────────────────────────────────
-
-/** "¿Qué significa cada indicador?" plegado bajo una sección. */
-export function Glosario({
-  terminos,
-  titulo = "¿Qué significa cada indicador?",
-}: {
-  terminos: Termino[];
-  titulo?: string;
-}) {
-  return (
-    <Colapsable
-      titulo={
-        <span className="inline-flex items-center gap-1.5">
-          <IconHelpCircle size={14} />
-          {titulo}
-        </span>
-      }
-    >
-      <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-        {terminos.map((t) => (
-          <div key={t.clave} className="min-w-0">
-            <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--lg-on-surface)]">
-              {t.titulo}
-            </dt>
-            <dd>
-              <CuerpoTermino t={t} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Colapsable>
-  );
-}
-
 // ── Contraste: lo explicado en reunión vs. lo que dice el archivo ────────────
 
 /**

@@ -652,6 +652,7 @@ export default function AnalisisDatosPage() {
                           nivel={nivel}
                           theme={theme}
                           umbral={serie.umbral}
+                          escala={escala}
                           aplicaExposicion={expo.aplicaExposicion}
                         />
                       </Colapsable>

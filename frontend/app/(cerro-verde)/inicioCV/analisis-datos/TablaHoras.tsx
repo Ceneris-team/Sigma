@@ -12,7 +12,7 @@ import type {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvVacio } from "@/components/cerro-verde/CvPanelUi";
 import { fmtCambio, fmtHora, fmtValor } from "./formato";
-import { Ayuda, Glosario, terminosTabla } from "./Glosario";
+import { Ayuda, terminosTabla } from "./Glosario";
 import {
   Chip,
   Tarjeta,
@@ -137,9 +137,6 @@ export function TablaHoras({
           </table>
         </div>
       )}
-      <div className="mt-4">
-        <Glosario terminos={terminos} />
-      </div>
     </Tarjeta>
   );
 }

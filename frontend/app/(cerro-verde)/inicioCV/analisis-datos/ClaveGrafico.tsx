@@ -3,6 +3,27 @@
 import type { Umbral } from "@/modules/monitoreo/analisis-datos.api";
 import { COLOR_MINIMO, COLOR_PELIGRO, COLOR_PICO } from "./marcadores";
 import { COLORES, type Nivel, type Tema } from "./grafico";
+import type { EscalaEje } from "./ui";
+
+/**
+ * Qué mira el eje Y y por qué el gráfico sale así. El mismo dato cambia de
+ * forma con la escala, y quien lo lee necesita saber si la curva es chata
+ * porque no pasó nada o porque el eje llega hasta el umbral.
+ */
+function textoEje(escala: EscalaEje, hayLimites: boolean): string {
+  if (escala === "variacion")
+    return "Eje Y · Variación — el eje se acerca a la franja donde está casi todo el dato, para ver subidas y bajadas pequeñas. Si el máximo o el mínimo quedan fuera del eje, se avisan en el borde con ↑/↓.";
+  if (escala === "limites" && hayLimites)
+    return "Eje Y · Límites — el eje llega hasta los límites del gas, así que la curva se ve plana y abajo: ese espacio vacío es lo que faltó para llegar al límite.";
+  return "Eje Y · Datos — el eje se ajusta solo a lo medido: la curva llena la pantalla y los límites que quedan lejos no salen.";
+}
+
+/** Qué es cada punto según la vista, y qué consecuencia tiene al compararlo. */
+function textoVista(conBanda: boolean): string {
+  return conBanda
+    ? "Por hora — cada punto es el promedio de esa hora, y la banda va de su lectura más baja a la más alta. Por eso la línea se ve suave."
+    : "Cada 5 min — cada punto es el promedio de esos 5 minutos. Si el detector grabó varias lecturas seguidas, todas caen en el mismo bloque y se promedian: por eso el mínimo del gráfico puede salir más alto que el de los indicadores, que es la lectura tal cual la tomó el equipo.";
+}
 
 /** Muestra de color/trazo para la clave. */
 function Muestra({
@@ -65,11 +86,13 @@ export function ClaveGrafico({
   nivel,
   theme,
   umbral,
+  escala,
   aplicaExposicion,
 }: {
   nivel: Nivel;
   theme: Tema;
   umbral: Umbral;
+  escala: EscalaEje;
   aplicaExposicion: boolean;
 }) {
   const c = COLORES[theme];
@@ -81,7 +104,7 @@ export function ClaveGrafico({
       muestra: <Muestra tipo="linea" color={c.promedio} />,
       texto: conBanda
         ? "Promedio de cada hora"
-        : "Concentración por intervalo de 5 min (12 por hora)",
+        : "Promedio de cada bloque de 5 min",
     },
   ];
   if (conBanda)
@@ -148,15 +171,21 @@ export function ClaveGrafico({
     texto: "Cambio de día (la fecha va en el eje)",
   });
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-[var(--lg-on-surface-variant)]">
-      {items.map((i) => (
-        <li key={i.texto} className="inline-flex items-center gap-2">
-          <span className="inline-flex w-5 items-center justify-center">
-            {i.muestra}
-          </span>
-          {i.texto}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1 text-[11px] text-[var(--lg-on-surface-variant)]">
+        <p>{textoEje(escala, hayLimites)}</p>
+        <p>{textoVista(conBanda)}</p>
+      </div>
+      <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-[var(--lg-on-surface-variant)]">
+        {items.map((i) => (
+          <li key={i.texto} className="inline-flex items-center gap-2">
+            <span className="inline-flex w-5 items-center justify-center">
+              {i.muestra}
+            </span>
+            {i.texto}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
