@@ -495,16 +495,38 @@ function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: stri
     });
   }
 
+  // La deriva de cero va aparte y con cifras: una lectura negativa no es una
+  // condición de la atmósfera —no existe el SO2 negativo— sino un sensor
+  // corrido, y lo que hay que comunicar es cuánto podría estar restando. Si se
+  // calibra o no lo decide quien administra el equipo; aquí solo se avisa.
+  if (h.lecturas.negativas > 0) {
+    const negativo = h.minimo && h.minimo.valor < 0 ? h.minimo : null;
+    const deriva = negativo ? Math.abs(negativo.valor) : null;
+    const referencia = h.limites.superior ?? h.limites.inferior;
+    const pct = deriva !== null ? porcentajeDe(deriva, referencia) : null;
+    const cuanto =
+      deriva !== null && referencia !== null
+        ? ` El sensor puede estar restando hasta ${fmt(deriva, h.unidad)}${pct !== null ? `, un ${pct} % del punto de ajuste de ${fmt(referencia, h.unidad)}` : ''}, así que una exposición real pudo quedar registrada más baja.`
+        : ' Los valores bajos del periodo no son confiables.';
+    const cuando = negativo
+      ? ` (mínimo ${fmt(negativo.valor, h.unidad)} el ${fmtHora(negativo.hora)})`
+      : '';
+    const plural = h.lecturas.negativas === 1 ? '' : 's';
+    rec.push({
+      // Si la deriva es una fracción apreciable del punto de ajuste deja de ser
+      // un detalle del informe: todo el dato del turno se apoya en ese cero.
+      prioridad: pct !== null && pct >= 25 ? 'alta' : 'media',
+      titulo: 'Avisar de la deriva de cero del sensor',
+      detalle: `Comunicar ${destino}, y a quien administra el equipo ${h.equipo}, que su sensor de ${h.gas} dio ${h.lecturas.negativas} lectura${plural} negativa${plural}${cuando}: es deriva del cero, no gas.${cuanto} Dejarlo escrito en el informe del periodo y trasladarlo antes del siguiente turno.`,
+    });
+  }
+
   // Quien reciba el dato tiene que saber si es orientativo.
-  const dudoso = h.lecturas.negativas > 0 || (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50);
-  if (dudoso)
+  if (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50)
     rec.push({
       prioridad: 'media',
       titulo: 'Advertir de que el dato es orientativo',
-      detalle:
-        h.lecturas.negativas > 0
-          ? `Al comunicar el resultado, dejar dicho que el sensor de ${h.gas} dio ${h.lecturas.negativas} lecturas negativas y que los valores bajos no son confiables.`
-          : `Al comunicar el resultado, dejar dicho que solo el ${h.cobertura.porcentaje} % del periodo tiene lectura y que los promedios son orientativos.`,
+      detalle: `Al comunicar el resultado, dejar dicho que solo el ${h.cobertura.porcentaje} % del periodo tiene lectura y que los promedios son orientativos.`,
     });
 
   // Si quedaron horas sin explicar, esa explicación es parte de lo que se informa.
@@ -653,7 +675,7 @@ Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Res
 Reglas:
 - Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo.
 - Para O2 y LEL la evaluación es instantánea (mín/máx); para el resto, por exposición (TWA/STEL). No cites TWA/STEL cuando no aplican.
-- Las lecturas negativas indican deriva de cero del sensor: pon en duda los valores bajos y dilo al comunicar el resultado.
+- Las lecturas negativas indican deriva de cero del sensor, no una condición de la atmósfera. Cuando las haya, una de las recomendaciones tiene que ser avisar de ello con la cifra: cuánto puede estar restando el sensor frente al punto de ajuste, y que por eso una exposición real pudo quedar registrada más baja. Se avisa a quien recibe el dato y a quien administra el equipo; qué se haga con el equipo no lo decides tú.
 - Cobertura < 50 % o cortes largos vuelven orientativos los promedios y el TWA: quien reciba el dato tiene que saberlo.
 - Distingue riesgo para las personas (excedencias) de problemas del dato (sensor, cobertura).
 - LAS RECOMENDACIONES SON SOLO DE COMUNICACIÓN: a quién avisar, en qué momento, con qué dato concreto y qué dejar registrado. NO recomiendes medidas de control: nada de ventilación, EPP o protección respiratoria, controles de ingeniería, restringir el ingreso, detener la actividad, calibrar ni repetir el monitoreo. Esas decisiones no son de este asistente.

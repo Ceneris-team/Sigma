@@ -4,13 +4,16 @@ import { EChart } from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
 import type { Tema } from "./grafico";
-import type { ClaseLimite, DefTrazo } from "./grafico-exposicion";
+import type { ClaseLimite, DefTrazo, Limite } from "./grafico-exposicion";
 import {
   definirTrazos,
+  dentroDeEscalaTrazo,
   duracionJornadaMin,
+  estiloLimite,
   extremoTrazo,
   fueraDeEscalaTrazo,
   eventosMarcados,
+  limitesDibujadosCombinado,
   limitesFueraDeEscala,
   opcionCombinada,
   opcionTrazo,
@@ -31,6 +34,104 @@ const QUE_SIGNIFICA: Record<ClaseLimite, string> = {
   stel: "lo máximo que se puede respirar durante 15 minutos seguidos.",
   twa: "el promedio máximo de toda la jornada. Es el número con el que se compara la línea morada del acumulado, no los picos sueltos.",
 };
+
+/**
+ * La misma idea en corto, para la leyenda: qué pasa cuando la curva toca esa
+ * raya. Va pegado al color porque el número solo ("5 ppm") no dice si eso es
+ * el aviso o la evacuación.
+ */
+const QUE_PASA_AHI: Record<ClaseLimite, string> = {
+  aviso: "aviso temprano, todavía no suena nada",
+  accion: "aquí suena el detector y hay que actuar",
+  evacuacion: "alarma alta: se sale de inmediato",
+  stel: "techo de 15 minutos seguidos",
+  twa: "promedio máximo de la jornada",
+};
+
+/** Un trazo de muestra del color y el estilo con que está dibujado. */
+function Muestra({
+  color,
+  tipo,
+}: {
+  color: string;
+  tipo: "solid" | "dashed" | "dotted";
+}) {
+  return (
+    <span
+      aria-hidden
+      className="inline-block h-0 w-5 shrink-0 border-t-2"
+      style={{ borderColor: color, borderTopStyle: tipo }}
+    />
+  );
+}
+
+/**
+ * Qué es cada color del dibujo. La tarjeta suelta no lleva leyenda de ECharts
+ * y las rayas solo llevan su número pegado al borde derecho: viendo el pico de
+ * una alarma no hay forma de saber si la disparó la amarilla o la roja, que es
+ * justo lo que hay que saber para responder.
+ */
+function LeyendaTrazo({
+  serie,
+  def,
+  tema,
+}: {
+  serie: Serie;
+  def: DefTrazo;
+  tema: Tema;
+}) {
+  const eventos = eventosMarcados(serie);
+  const conAlarma = def.trazo === "lectura" && eventos.some((e) => e.esAlarma);
+  const conCalibracion = eventos.some((e) => e.esPrueba);
+  const lineas = [
+    { color: def.color, tipo: "solid" as const, texto: def.titulo },
+    ...dentroDeEscalaTrazo(serie, def).map((l) => {
+      const e = estiloLimite(l.tono, tema);
+      return {
+        color: e.color,
+        tipo: e.type,
+        texto: `${l.etiqueta} — ${QUE_PASA_AHI[l.clase]}`,
+      };
+    }),
+  ];
+  return (
+    <ul className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--lg-on-surface-variant)]">
+      {lineas.map((l) => (
+        <li key={l.texto} className="inline-flex items-center gap-1.5">
+          <Muestra color={l.color} tipo={l.tipo} />
+          {l.texto}
+        </li>
+      ))}
+      {conAlarma && (
+        <li className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="inline-block h-2 w-2 shrink-0 rotate-45 bg-red-500"
+          />
+          Marca de alarma: el instante en que el detector la disparó.
+        </li>
+      )}
+      {conCalibracion && (
+        <li className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="inline-block h-3 w-0 shrink-0 border-l border-dotted border-[var(--lg-on-surface-variant)]"
+          />
+          Raya vertical: prueba con gas patrón, no es exposición.
+        </li>
+      )}
+      {serie.rafagas.length > 0 && (
+        <li className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="inline-block h-3 w-2.5 shrink-0 rounded-[2px] bg-[var(--lg-on-surface-variant)]/30"
+          />
+          Franja sombreada: ahí el detector midió cada 10 s.
+        </li>
+      )}
+    </ul>
+  );
+}
 
 /**
  * Aviso de que este gráfico no lleva línea de límite, y por qué. Va en texto y
@@ -62,6 +163,50 @@ function NotaSinLinea({ serie, def }: { serie: Serie; def: DefTrazo }) {
 }
 
 /**
+ * Dónde están las rayas de límite del gráfico combinado —o por qué no hay
+ * ninguna—, dicho encima del dibujo. Debajo no sirve: la pregunta "¿y el
+ * límite?" se hace mirando el recuadro, y para entonces ya se buscó en vano.
+ */
+function LeyendaCombinada({
+  serie,
+  dibujados,
+  tema,
+}: {
+  serie: Serie;
+  dibujados: { izquierdo: Limite[]; derecho: Limite[] };
+  tema: Tema;
+}) {
+  const dosEjes = serie.tipoAcumulado === "twa";
+  const items = [
+    ...dibujados.izquierdo.map((l) => ({
+      l,
+      eje: dosEjes ? "eje izq." : null,
+    })),
+    ...dibujados.derecho.map((l) => ({ l, eje: dosEjes ? "eje der." : null })),
+  ];
+  // Sin ninguna raya, quien habla es el bloque de "no caben": repetirlo aquí
+  // sería decir dos veces lo mismo justo encima del dibujo.
+  if (items.length === 0) return null;
+  return (
+    <ul className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--lg-on-surface-variant)]">
+      {items.map(({ l, eje }) => {
+        const e = estiloLimite(l.tono, tema);
+        return (
+          <li
+            key={`${l.clase}-${l.valor}`}
+            className="inline-flex items-center gap-1.5"
+          >
+            <Muestra color={e.color} tipo={e.type} />
+            {l.etiqueta} — {QUE_PASA_AHI[l.clase]}
+            {eje ? ` (${eje})` : ""}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
  * Los tres trazos de la jornada, primero uno por uno y luego superpuestos.
  *
  * Separarlos no es decoración: cada uno responde una pregunta distinta y con
@@ -89,15 +234,10 @@ export function GraficoExposicion({
   const final = serie.acumulado.at(-1)?.[1] ?? null;
   const limiteFinal = defs[2].limite;
   const fueraDeEscala = limitesFueraDeEscala(serie, defs);
-  // Para explicar el límite que no cabe hace falta contra qué compararlo: el
-  // peor valor del día, que en O₂ es el mínimo y en los demás el máximo.
-  const valores = serie.puntos.map(([, v]) => v);
-  const extremoMedido =
-    valores.length === 0
-      ? 0
-      : serie.tipoAcumulado === "minimo"
-        ? Math.min(...valores)
-        : Math.max(...valores);
+  const dibujados = limitesDibujadosCombinado(serie, defs);
+  const sinNingunaRaya =
+    dibujados.izquierdo.length + dibujados.derecho.length === 0;
+  const porAbajo = serie.tipoAcumulado === "minimo";
 
   if (serie.puntos.length < 2)
     return (
@@ -220,6 +360,7 @@ export function GraficoExposicion({
           <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
             {def.descripcion}
           </p>
+          <LeyendaTrazo serie={serie} def={def} tema={tema} />
           <NotaSinLinea serie={serie} def={def} />
           <EChart
             option={opcionTrazo({ serie, def, tema, compacto: true })}
@@ -238,34 +379,46 @@ export function GraficoExposicion({
           </span>
         }
       >
+        <LeyendaCombinada serie={serie} dibujados={dibujados} tema={tema} />
+        {fueraDeEscala.length > 0 && (
+          <div className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
+            <p>
+              <b>
+                {sinNingunaRaya
+                  ? "En este recuadro no hay ninguna raya de límite: no es que el gas no los tenga, es que ninguno cabe en estas escalas."
+                  : fueraDeEscala.length === 1
+                    ? "Falta una raya: uno de los límites de este gas no cabe en el recuadro."
+                    : "Faltan rayas: algunos límites de este gas no caben en el recuadro."}
+              </b>{" "}
+              Siguen vigentes; lo que pasa es que estirar el eje hasta{" "}
+              {fueraDeEscala.length === 1 ? "él" : "ellos"} dejaría la curva
+              pegada al suelo.{" "}
+              {fueraDeEscala.length === 1 ? "Es este" : "Son estos"}, con la
+              curva contra la que se compara cada uno:
+            </p>
+            <ul className="mt-1 grid gap-0.5">
+              {fueraDeEscala.map(({ limite: l, alcanzado, esAcumulado }) => (
+                <li key={`${l.clase}-${l.valor}`}>
+                  <b className="text-[var(--lg-on-surface)]">{l.etiqueta}</b> —{" "}
+                  {QUE_SIGNIFICA[l.clase]} Queda muy{" "}
+                  {porAbajo ? "por debajo" : "por encima"} de lo que llegó a
+                  marcar{" "}
+                  {esAcumulado
+                    ? "la curva del acumulado"
+                    : "la concentración medida"}{" "}
+                  ({porAbajo ? "mínimo" : "máximo"} {fmtValor(alcanzado ?? 0)}{" "}
+                  {serie.unidad}).
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <EChart option={opcionCombinada({ serie, tema, defs })} alto={420} />
         <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
           Los dos ejes tienen escalas distintas a propósito: en una jornada
           limpia el acumulado vale centésimas de lo que marca un pico, y con un
           solo eje quedaría pegado al suelo.
         </p>
-        {fueraDeEscala.length > 0 && (
-          <div className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-            <p>
-              <b>
-                Este gas sí tiene límites; lo que pasa es que no caben aquí.
-              </b>{" "}
-              Quedan muy por encima de lo que se midió (
-              {serie.tipoAcumulado === "minimo" ? "mínimo" : "máximo"} del día{" "}
-              {fmtValor(extremoMedido)} {serie.unidad}): estirar el eje hasta
-              ellos dejaría la curva pegada al suelo. Son estos, y significan
-              esto:
-            </p>
-            <ul className="mt-1 grid gap-0.5">
-              {fueraDeEscala.map((l) => (
-                <li key={`${l.clase}-${l.valor}`}>
-                  <b className="text-[var(--lg-on-surface)]">{l.etiqueta}</b> —{" "}
-                  {QUE_SIGNIFICA[l.clase]}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </Tarjeta>
     </div>
   );

@@ -354,6 +354,13 @@ function lineasLimite(
   const lineas: MarkLineData = [];
   const arriba: string[] = [];
   const abajo: string[] = [];
+  // Los límites que caben se agrupan por altura antes de dibujarse: en SO₂ la
+  // acción y el TWA valen los dos 2 ppm, y dos markLine a la misma altura
+  // pintan la raya dos veces y escriben una etiqueta encima de la otra.
+  const dentro = new Map<
+    number,
+    { nombres: string[]; color: string; tenue: boolean }
+  >();
   const agregar = (
     nombre: string,
     corto: string,
@@ -364,27 +371,18 @@ function lineasLimite(
     tenue = false,
   ) => {
     if (valor === null) return;
-    if (valor > yMax) arriba.push(`${corto} ${fmtValor(valor)} ↑`);
-    else if (valor < yMin) abajo.push(`${corto} ${fmtValor(valor)} ↓`);
-    else
-      lineas.push({
-        name: `${nombre} ${fmtValor(valor)} ${unidad}`,
-        yAxis: valor,
-        lineStyle: {
-          color,
-          type: tenue ? "dotted" : "dashed",
-          width: 1,
-          opacity: tenue ? 0.65 : 1,
-        },
-        label: {
-          show: true,
-          formatter: "{b}",
-          position: "insideEndTop",
-          color,
-          fontSize: 10,
-          opacity: tenue ? 0.65 : 1,
-        },
-      });
+    if (valor > yMax) return void arriba.push(`${corto} ${fmtValor(valor)} ↑`);
+    if (valor < yMin) return void abajo.push(`${corto} ${fmtValor(valor)} ↓`);
+    const grupo = dentro.get(valor);
+    if (!grupo)
+      return void dentro.set(valor, { nombres: [nombre], color, tenue });
+    grupo.nombres.push(nombre);
+    // Manda el más grave de los que comparten altura: el aviso deja de ser
+    // tenue si resulta que coincide con un punto de ajuste.
+    if (!tenue && grupo.tenue) {
+      grupo.color = color;
+      grupo.tenue = false;
+    }
   };
   // Los tres niveles de SSOst0026 §6.1.5.A, de menos a más grave.
   agregar("Aviso", "Aviso", u.holgura, colores.eje, true);
@@ -393,6 +391,25 @@ function lineasLimite(
   agregar("Evacuación", "Evacuación", u.evacuacion, colores.limite);
   agregar("STEL", "STEL", u.stel, colores.exposicion);
   agregar("TWA", "TWA", u.twa, colores.exposicion);
+  for (const [valor, g] of dentro)
+    lineas.push({
+      name: `${g.nombres.join(" · ")} ${fmtValor(valor)} ${unidad}`,
+      yAxis: valor,
+      lineStyle: {
+        color: g.color,
+        type: g.tenue ? "dotted" : "dashed",
+        width: 1,
+        opacity: g.tenue ? 0.65 : 1,
+      },
+      label: {
+        show: true,
+        formatter: "{b}",
+        position: "insideEndTop",
+        color: g.color,
+        fontSize: 10,
+        opacity: g.tenue ? 0.65 : 1,
+      },
+    });
   const borde = (textos: string[], y: number, arribaDelEje: boolean) => ({
     name: textos.join(" · "),
     yAxis: y,

@@ -425,6 +425,16 @@ export function fueraDeEscalaTrazo(serie: Serie, def: DefTrazo): Limite[] {
 }
 
 /**
+ * Los límites de este trazo que sí acabaron dibujados. La tarjeta los nombra
+ * fuera del gráfico: dentro, cada raya lleva solo su número al borde derecho,
+ * y viendo una alarma no hay forma de saber si la disparó la amarilla o la
+ * roja, que es justo lo que hay que saber.
+ */
+export function dentroDeEscalaTrazo(serie: Serie, def: DefTrazo): Limite[] {
+  return repartirLimites(def.limites, datos(serie, def.trazo)).dentro;
+}
+
+/**
  * Lo más alto que llegó a marcar este trazo —lo más bajo en O₂, que es donde
  * el peligro está abajo—. Es contra esto y no contra la lectura instantánea
  * con lo que hay que comparar un límite que no cupo: el STEL y el acumulado
@@ -712,12 +722,28 @@ export function opcionCombinada({
 }
 
 /**
- * Límites que no se dibujan porque estirar el eje hasta ellos dejaría la curva
- * pegada al suelo. No se ocultan sin más: la pantalla los dice con palabras,
- * que para "el máximo del día fue 1.4 de un límite de 10" es más claro que una
- * raya recta.
+ * Un límite que no se dibujó, junto con la curva contra la que hay que leerlo.
+ * El eje derecho lleva su propia escala —el acumulado vale centésimas de lo que
+ * marca un pico—, así que comparar su límite con el máximo de la concentración
+ * da un número que no tiene nada que ver con la línea que falta.
  */
-export function limitesFueraDeEscala(serie: Serie, defs: DefTrazo[]): Limite[] {
+export interface LimiteAusente {
+  limite: Limite;
+  /** Lo más lejos que llegó su propia curva: el mínimo en O₂, el máximo en el resto. */
+  alcanzado: number | null;
+  esAcumulado: boolean;
+}
+
+/**
+ * Los límites que el gráfico combinado sí acaba dibujando, por eje. Es la
+ * misma cuenta que hace `opcionCombinada`; se expone aparte porque la tarjeta
+ * tiene que poder decir "aquí no hay ninguna raya" antes del dibujo, y no
+ * después de que el ingeniero la haya buscado.
+ */
+export function limitesDibujadosCombinado(
+  serie: Serie,
+  defs: DefTrazo[],
+): { izquierdo: Limite[]; derecho: Limite[] } {
   const ejePropio = serie.tipoAcumulado === "twa";
   const datosDer = datos(serie, "acumulado");
   const datosIzq = [
@@ -725,11 +751,53 @@ export function limitesFueraDeEscala(serie: Serie, defs: DefTrazo[]): Limite[] {
     ...datos(serie, "media15"),
     ...(ejePropio ? [] : datosDer),
   ];
+  return {
+    izquierdo: repartirLimites(limitesEje(serie, defs, "izquierdo"), datosIzq)
+      .dentro,
+    derecho: repartirLimites(limitesEje(serie, defs, "derecho"), datosDer)
+      .dentro,
+  };
+}
+
+/**
+ * Límites que no se dibujan porque estirar el eje hasta ellos dejaría la curva
+ * pegada al suelo. No se ocultan sin más: la pantalla los dice con palabras,
+ * que para "el máximo del día fue 1.4 de un límite de 10" es más claro que una
+ * raya recta.
+ */
+export function limitesFueraDeEscala(
+  serie: Serie,
+  defs: DefTrazo[],
+): LimiteAusente[] {
+  const ejePropio = serie.tipoAcumulado === "twa";
+  const datosDer = datos(serie, "acumulado");
+  const datosIzq = [
+    ...datos(serie, "lectura"),
+    ...datos(serie, "media15"),
+    ...(ejePropio ? [] : datosDer),
+  ];
+  const peor = (ds: Array<[number, number]>): number | null => {
+    if (ds.length === 0) return null;
+    const v = ds.map(([, x]) => x);
+    return serie.tipoAcumulado === "minimo" ? Math.min(...v) : Math.max(...v);
+  };
   return [
-    ...repartirLimites(limitesEje(serie, defs, "izquierdo", false), datosIzq)
-      .fuera,
-    ...repartirLimites(limitesEje(serie, defs, "derecho", false), datosDer)
-      .fuera,
+    ...repartirLimites(
+      limitesEje(serie, defs, "izquierdo", false),
+      datosIzq,
+    ).fuera.map((limite) => ({
+      limite,
+      alcanzado: peor(datosIzq),
+      esAcumulado: false,
+    })),
+    ...repartirLimites(
+      limitesEje(serie, defs, "derecho", false),
+      datosDer,
+    ).fuera.map((limite) => ({
+      limite,
+      alcanzado: peor(datosDer),
+      esAcumulado: true,
+    })),
   ];
 }
 
