@@ -59,20 +59,21 @@ export function EstadoVacio({
   importando,
   mensaje,
   onElegir,
-  onArchivo,
+  onArchivos,
 }: {
   importando: boolean;
-  mensaje: { tono: "info" | "red"; texto: string } | null;
+  mensaje: { tono: "info" | "red"; texto: React.ReactNode } | null;
   onElegir: () => void;
-  onArchivo: (f: File) => void;
+  onArchivos: (f: File[]) => void;
 }) {
   const [arrastrando, setArrastrando] = useState(false);
 
+  // Se sueltan los cinco exports de la jornada a la vez, no uno.
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setArrastrando(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f && !importando) onArchivo(f);
+    const archivos = [...(e.dataTransfer.files ?? [])];
+    if (archivos.length > 0 && !importando) onArchivos(archivos);
   };
 
   return (
@@ -95,10 +96,11 @@ export function EstadoVacio({
         </div>
         <div>
           <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">
-            Importa un archivo de detector
+            Importa los exports del detector
           </h2>
           <p className="mt-1 text-[13px] text-[var(--lg-on-surface-variant)]">
-            Arrastra aquí el export o elígelo desde tu equipo.
+            Arrastra aquí los exports o elígelos desde tu equipo. Blackline
+            suelta cinco archivos por jornada y se suben juntos.
           </p>
         </div>
         <ChipsFormato />
@@ -109,7 +111,7 @@ export function EstadoVacio({
           className={`${btnPrimario} mt-2`}
         >
           <IconUpload size={16} />
-          {importando ? "Importando…" : "Subir archivo"}
+          {importando ? "Importando…" : "Subir archivos"}
         </button>
       </div>
       {mensaje && <Aviso tono={mensaje.tono}>{mensaje.texto}</Aviso>}

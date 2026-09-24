@@ -100,6 +100,7 @@ const MIGRATION_FILES = [
   '0080_gas_lectura_fuentes.sql', // tabla puente lectura ↔ archivo: conserva de qué export salió cada lectura cuando varios traen la misma
   '0081_gas_registro_seguridad.sql', // lo que pide SSOst0026 y no está en el export: hora de inicio/fin, acompañante y evacuación
   '0082_gas_analisis_ia.sql', // caché del análisis redactado por la IA: una llamada de pago por serie, no por clic
+  '0083_gas_importaciones_tipo.sql', // qué export de Blackline era cada archivo: sin eso no se puede decir qué falta por subir
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

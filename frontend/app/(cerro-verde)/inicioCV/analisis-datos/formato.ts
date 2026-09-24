@@ -1,4 +1,8 @@
-import type { OrigenLecturas } from "@/modules/monitoreo/analisis-datos.api";
+import type {
+  AporteExport,
+  OrigenLecturas,
+  TipoExport,
+} from "@/modules/monitoreo/analisis-datos.api";
 
 /** Formato y etiquetas compartidas entre la página y sus piezas de presentación. */
 
@@ -35,6 +39,83 @@ export const ORIGEN: Record<
       'CSV reconocido por su columna Time y una columna por gas (p. ej. "O2 (%vol)"). El detector reporta cada minuto; se promedia en intervalos de 5 min.',
     cadenciaMin: 1,
   },
+};
+
+/**
+ * Qué es cada export de la consola y qué aporta. Los nombres de archivo son
+ * orientativos a propósito: "PROMEDIO", "STEL" y "TWA" no son nombres de
+ * Blackline sino los que alguien escribió al armar el pivot, así que la
+ * plataforma reconoce el archivo por sus columnas, no por cómo se llame.
+ */
+export const TIPO_EXPORT: Record<
+  TipoExport,
+  { nombre: string; aporta: string }
+> = {
+  "device-log": {
+    nombre: "Device Log",
+    aporta: "El registro completo de la jornada con el tipo de evento.",
+  },
+  "device-report": {
+    nombre: "Device Report",
+    aporta:
+      "Eventos del detector y la prueba con gas patrón, que se marca aparte.",
+  },
+  largo: {
+    nombre: "Export con Sensor Reading",
+    aporta: "El único que trae el STEL y el TWA de cada lectura.",
+  },
+  "pivot-promedio": {
+    nombre: "Tabla de promedios",
+    aporta:
+      "Solo los límites del equipo: su serie está promediada por minuto y no es la del detector.",
+  },
+  "pivot-twa": {
+    nombre: "Tabla de TWA",
+    aporta: "Solo el TWA Limit del equipo: no trae lectura instantánea.",
+  },
+  crowcon: { nombre: "CSV de Crowcon", aporta: "Lecturas por minuto." },
+  desconocido: { nombre: "Sin reconocer", aporta: "" },
+};
+
+/** Los cuatro aportes que el checklist de cobertura vigila. */
+export const APORTE: Record<
+  AporteExport,
+  { nombre: string; falta: string }
+> = {
+  lecturas: {
+    nombre: "Lecturas",
+    falta: "Sin lecturas no hay serie que dibujar.",
+  },
+  eventos: {
+    nombre: "Eventos del detector",
+    falta:
+      "Faltan las alarmas que registró el propio equipo y no se puede separar la prueba con gas patrón.",
+  },
+  exposicion: {
+    nombre: "STEL y TWA por lectura",
+    falta:
+      "La exposición se calcula solo con lo medido, sin el acumulado que traía el equipo.",
+  },
+  limites: {
+    nombre: "Límites del equipo",
+    falta:
+      "No se puede comparar el límite configurado en la plataforma con el que trae el detector.",
+  },
+};
+
+/** Qué sacar de cada consola, en el orden en que conviene subirlo. */
+export const EXPORTS_CONSOLA: Record<
+  OrigenLecturas,
+  { archivo: string; para: string }[]
+> = {
+  blackline: [
+    { archivo: "Device Log", para: "el registro completo con los eventos" },
+    { archivo: "Device Report", para: "los eventos y la prueba con gas" },
+    { archivo: "Export con Sensor Reading", para: "el STEL y el TWA" },
+    { archivo: "Tabla de promedios", para: "los límites del equipo" },
+    { archivo: "Tabla de TWA", para: "el TWA Limit" },
+  ],
+  crowcon: [{ archivo: "Export CSV", para: "las lecturas por minuto" }],
 };
 
 export function escaparHtml(t: string): string {

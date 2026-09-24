@@ -84,10 +84,39 @@ export interface UmbralEquipo {
 /** De qué detector viene el export. */
 export type OrigenLecturas = 'blackline' | 'crowcon';
 
+/**
+ * Cuál de los exports de la consola es el archivo. No es una etiqueta
+ * decorativa: decide si sus filas entran como serie y qué aporta al conjunto.
+ * Se reconoce por las columnas, nunca por el nombre — "PROMEDIO", "STEL" y
+ * "TWA" no son nombres de Blackline sino los que alguien escribió al armar el
+ * pivot en la consola, y cambian entre operadores.
+ */
+export type TipoExport = 'device-log' | 'device-report' | 'largo' | 'pivot-promedio' | 'pivot-twa' | 'crowcon' | 'desconocido';
+
+/** Qué cubre cada tipo de export. Es lo que el checklist compara. */
+export type AporteExport = 'lecturas' | 'eventos' | 'exposicion' | 'limites';
+
+/**
+ * Qué aporta cada export, medido sobre la jornada del 2026-08-24 (ver
+ * drizzle/0083). Ninguno es prescindible del todo y ninguno basta solo:
+ * DeviceLog trae el stream más completo pero le faltan 62 lecturas que solo
+ * están en el Device Report, y el STEL/TWA por lectura solo lo trae el largo.
+ */
+const APORTES: Record<TipoExport, AporteExport[]> = {
+  'device-log': ['lecturas', 'eventos'],
+  'device-report': ['lecturas', 'eventos'],
+  largo: ['lecturas', 'exposicion'],
+  'pivot-promedio': ['limites'],
+  'pivot-twa': ['limites'],
+  crowcon: ['lecturas'],
+  desconocido: [],
+};
+
 export interface Importacion {
   id: string;
   nombreArchivo: string;
   origen: OrigenLecturas;
+  tipoExport: TipoExport;
   filasTotal: number;
   filasImportadas: number;
   filasDuplicadas: number;
@@ -368,6 +397,42 @@ export interface ResultadoImportacion {
   alertas: AlertaImportacion[];
   /** Límites que el archivo declaraba, guardados como "lo que dice el equipo". */
   limitesEquipo: LimiteEquipoImportado[];
+  /** Por qué un archivo válido no dejó lecturas (los pivots de la consola). */
+  nota: string | null;
+}
+
+/**
+ * Resultado de subir varios archivos de una vez. Los cinco exports de una
+ * jornada describen el mismo turno: se procesan juntos para dar un solo aviso
+ * de excedencias en vez de cinco ventanas seguidas con el mismo hallazgo.
+ */
+export interface ResultadoLoteImportacion {
+  archivos: ArchivoLote[];
+  /** Excedencias de todo el lote, ya fusionadas por equipo + gas. */
+  alertas: AlertaImportacion[];
+  series: SerieDisponible[];
+  limitesEquipo: LimiteEquipoImportado[];
+  cobertura: Cobertura;
+}
+
+export interface ArchivoLote {
+  nombreArchivo: string;
+  /** null si el archivo se rechazó; entonces `error` dice por qué. */
+  importacion: Importacion | null;
+  tipoExport: TipoExport;
+  nota: string | null;
+  error: string | null;
+}
+
+/**
+ * Qué cubre lo importado hasta ahora y qué falta. Es informativo, nunca
+ * bloquea: quien solo tiene dos de los cinco exports tiene que poder trabajar
+ * con ellos, pero sabiendo qué se está perdiendo.
+ */
+export interface Cobertura {
+  origen: OrigenLecturas;
+  cubierto: AporteExport[];
+  falta: AporteExport[];
 }
 
 export interface LimiteEquipoImportado {
@@ -447,7 +512,17 @@ const SIN_REFERENCIA: UmbralSembrado = {
  * la tabla dinámica de la consola, "Promedio de Sensor Reading (Err Adj)" —
  * mismo dato agrupado por minuto, así que las ráfagas de 10 s se aplastan.
  */
-const NOMBRES_LECTURA = ['sensor reading', 'reading', 'promedio de sensor reading (err adj)', 'promedio de sensor reading', 'sensor reading (err adj)'];
+/** Lectura instantánea tal como la transmitió el detector. */
+const NOMBRES_LECTURA_CRUDA = ['sensor reading', 'reading', 'sensor reading (err adj)'];
+/**
+ * Lectura ya agregada por la tabla dinámica de la consola. No es la misma
+ * medida: el pivot agrupa por minuto, así que aplasta las ráfagas de 10 s. El
+ * mínimo real de O₂ del 2026-08-24 —19.5 %vol, el que hizo sonar la alarma—
+ * sale de ahí como 19.55, un valor que el detector nunca midió y que además
+ * cae del lado bueno del setpoint.
+ */
+const NOMBRES_LECTURA_PROMEDIADA = ['promedio de sensor reading (err adj)', 'promedio de sensor reading'];
+const NOMBRES_LECTURA = [...NOMBRES_LECTURA_CRUDA, ...NOMBRES_LECTURA_PROMEDIADA];
 
 /** Sensores por fila que se leen en el export ancho (DeviceLog llega a 11). */
 const MAX_SENSORES_ANCHO = 12;
@@ -570,6 +645,12 @@ interface ResultadoParseo {
   omitidas: number;
   /** Solo las tablas dinámicas de la consola traen columnas de límite. */
   limites?: LimitesLeidos[];
+  tipo: TipoExport;
+  /**
+   * Por qué el archivo no dejó lecturas aunque se importara bien. Sin esto, un
+   * pivot se anuncia como "405 filas sin lectura válida", que suena a error.
+   */
+  nota?: string;
 }
 
 function pad2(n: number): string {
@@ -843,11 +924,59 @@ function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): Regi
   };
 }
 
+function esTipoExport(v: string | null): v is TipoExport {
+  return v !== null && v in APORTES;
+}
+
+/**
+ * Une las excedencias que los distintos exports de la misma jornada cuentan
+ * por separado. La alarma de O₂ del 2026-08-24 aparece en cuatro archivos: sin
+ * fusionar, el aviso del lote la enseñaría cuatro veces.
+ *
+ * Los contadores no se suman —serían la misma lectura contada varias veces—:
+ * se toma el mayor, que es el del export que más lecturas trajo de esa serie.
+ */
+function fusionarAlertas(alertas: AlertaImportacion[]): AlertaImportacion[] {
+  const porSerie = new Map<string, AlertaImportacion>();
+  for (const a of alertas) {
+    const previa = porSerie.get(`${a.equipo}|${a.gas}`);
+    if (!previa) {
+      porSerie.set(`${a.equipo}|${a.gas}`, { ...a });
+      continue;
+    }
+    previa.bajoLimite = Math.max(previa.bajoLimite, a.bajoLimite);
+    previa.sobreLimite = Math.max(previa.sobreLimite, a.sobreLimite);
+    if (a.minimo.valor < previa.minimo.valor) previa.minimo = a.minimo;
+    if (a.maximo.valor > previa.maximo.valor) previa.maximo = a.maximo;
+    if (a.desde < previa.desde) previa.desde = a.desde;
+    if (a.hasta > previa.hasta) previa.hasta = a.hasta;
+  }
+  return [...porSerie.values()].sort((x, y) => x.equipo.localeCompare(y.equipo) || x.gas.localeCompare(y.gas));
+}
+
+/** Un gas por fila: los pivots de límite del lote hablan del mismo equipo. */
+function fusionarLimitesEquipo(limites: LimiteEquipoImportado[]): LimiteEquipoImportado[] {
+  const porGas = new Map<string, LimiteEquipoImportado>();
+  for (const l of limites) {
+    const previa = porGas.get(l.gas);
+    if (!previa) {
+      porGas.set(l.gas, { ...l });
+      continue;
+    }
+    // El primer valor no nulo manda, igual que al leerlos del archivo.
+    for (const k of ['limiteInferior', 'limiteSuperior', 'stel', 'twa', 'sobreLimite'] as const) {
+      if (previa[k] === null) previa[k] = l[k];
+    }
+  }
+  return [...porGas.values()].sort((x, y) => x.gas.localeCompare(y.gas));
+}
+
 function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
   return {
     id: i.id,
     nombreArchivo: i.nombreArchivo,
     origen: i.origen === 'crowcon' ? 'crowcon' : 'blackline',
+    tipoExport: esTipoExport(i.tipoExport) ? i.tipoExport : 'desconocido',
     filasTotal: i.filasTotal,
     filasImportadas: i.filasImportadas,
     filasDuplicadas: i.filasDuplicadas,
@@ -940,7 +1069,7 @@ export class AnalisisDatosService {
     const programaId = await this.programaId();
     const esCsv = /\.csv$/i.test(nombreArchivo);
     const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const { filas, total, omitidas, limites = [] } = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    const { filas, total, omitidas, limites = [], tipo, nota } = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
     // es un error: se registra igual y aporta los límites que declara el equipo.
     if (filas.length === 0 && limites.length === 0) {
@@ -960,6 +1089,7 @@ export class AnalisisDatosService {
           programaId,
           nombreArchivo: nombreArchivo.slice(0, 300),
           origen,
+          tipoExport: tipo,
           filasTotal: total,
           filasOmitidas: omitidas,
           desde: fechas[0] ?? null,
@@ -1094,6 +1224,87 @@ export class AnalisisDatosService {
       series,
       alertas,
       limitesEquipo: limites.map(({ unidad: _unidad, ...l }) => l),
+      nota: nota ?? null,
+    };
+  }
+
+  /**
+   * Sube varios archivos como un lote. Los cinco exports de Blackline son la
+   * misma jornada vista de cinco maneras, así que se importan seguidos y se da
+   * un único resultado: una sola lista de excedencias —fusionada por equipo y
+   * gas, porque si no la misma alarma de O₂ sale repetida hasta cuatro veces— y
+   * el checklist de lo que cubre el conjunto.
+   *
+   * Un archivo que falle no tumba el lote: se anota su error y se sigue con el
+   * resto, porque lo habitual es que sobre uno, no que falten todos.
+   */
+  async importarLote(
+    archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
+    usuarioId: string | null,
+  ): Promise<ResultadoLoteImportacion> {
+    if (archivos.length === 0) throw new BadRequestException('No llegó ningún archivo.');
+
+    const resultados: ArchivoLote[] = [];
+    const alertas: AlertaImportacion[] = [];
+    const limitesEquipo: LimiteEquipoImportado[] = [];
+    for (const a of archivos) {
+      try {
+        const r = await this.importar(a.buffer, a.nombreArchivo, usuarioId);
+        resultados.push({
+          nombreArchivo: a.nombreArchivo,
+          importacion: r.importacion,
+          tipoExport: r.importacion.tipoExport,
+          nota: r.nota,
+          error: null,
+        });
+        alertas.push(...r.alertas);
+        limitesEquipo.push(...r.limitesEquipo);
+      } catch (e) {
+        resultados.push({
+          nombreArchivo: a.nombreArchivo,
+          importacion: null,
+          tipoExport: 'desconocido',
+          nota: null,
+          error: e instanceof BadRequestException ? e.message : 'No se pudo importar el archivo.',
+        });
+      }
+    }
+    if (resultados.every((r) => r.importacion === null)) {
+      throw new BadRequestException(resultados[0].error ?? 'No se pudo importar ninguno de los archivos.');
+    }
+
+    return {
+      archivos: resultados,
+      alertas: fusionarAlertas(alertas),
+      series: await this.seriesDisponibles(await this.programaId()),
+      limitesEquipo: fusionarLimitesEquipo(limitesEquipo),
+      cobertura: await this.cobertura(),
+    };
+  }
+
+  /**
+   * Qué aporte tiene cubierto el programa con todo lo importado y qué le
+   * falta. Se mira sobre el histórico, no sobre el último lote: subir hoy el
+   * Device Log y mañana el largo deja el conjunto completo igual.
+   */
+  async cobertura(): Promise<Cobertura> {
+    const programaId = await this.programaId();
+    const filas = await this.db
+      .select({ origen: gasImportaciones.origen, tipo: gasImportaciones.tipoExport })
+      .from(gasImportaciones)
+      .where(eq(gasImportaciones.programaId, programaId));
+
+    const origen: OrigenLecturas = filas.length > 0 && filas.every((f) => f.origen === 'crowcon') ? 'crowcon' : 'blackline';
+    const cubierto = new Set<AporteExport>();
+    for (const f of filas) if (esTipoExport(f.tipo)) for (const a of APORTES[f.tipo]) cubierto.add(a);
+
+    // Crowcon es un solo CSV y no declara ni eventos ni límites: pedírselos
+    // sería marcarle para siempre un hueco que su consola no puede llenar.
+    const esperados: AporteExport[] = origen === 'crowcon' ? ['lecturas'] : ['lecturas', 'eventos', 'exposicion', 'limites'];
+    return {
+      origen,
+      cubierto: esperados.filter((a) => cubierto.has(a)),
+      falta: esperados.filter((a) => !cubierto.has(a)),
     };
   }
 
@@ -1104,6 +1315,10 @@ export class AnalisisDatosService {
     );
     const porSerie = new Map<string, AlertaImportacion>();
     for (const f of filas) {
+      // El Gas bump queda fuera igual que en la serie y en las jornadas: es gas patrón soplado
+      // al sensor en la prueba de respuesta, no atmósfera del área. Sin esto el único archivo
+      // que trae esa fila (el Device Report) avisa de una excedencia que nadie respiró.
+      if (f.esPrueba) continue;
       const u = umbrales.get(f.gas);
       if (!u || (u.limiteInferior === null && u.limiteSuperior === null)) continue;
       // Tocar el punto de ajuste ya es excedencia, no pasarlo por un decimal: el propio detector
@@ -1150,7 +1365,7 @@ export class AnalisisDatosService {
     ws.eachRow({ includeEmpty: false }, (row) => {
       filasExcel.push(row);
     });
-    if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0 };
+    if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'desconocido' };
 
     // El encabezado puede no estar en la primera fila.
     let idxEncabezado = -1;
@@ -1172,13 +1387,47 @@ export class AnalisisDatosService {
         if (columna(candidato, 'sensor type') >= 0 && columna(candidato, 'twa reading', 'promedio de twa reading') >= 0) {
           const datos = filasExcel.slice(i + 1);
           const limites = leerLimitesEquipo(datos, candidato);
-          if (limites.length > 0) return { filas: [], total: datos.length, omitidas: datos.length, limites };
+          if (limites.length > 0)
+            return {
+              filas: [],
+              total: datos.length,
+              omitidas: datos.length,
+              limites,
+              tipo: 'pivot-twa',
+              nota: 'Este export trae el TWA acumulado, no la lectura instantánea: no se importa como serie. Sí aporta el "TWA Limit" que declara el equipo.',
+            };
           throw new BadRequestException(
             'Este export solo trae el TWA acumulado, no la lectura instantánea, así que no se puede dibujar como serie. El TWA ya viene dentro del export con "STEL Reading"/"TWA Reading": importa ese archivo.',
           );
         }
       }
       return this.parsearFilasAncho(filasExcel);
+    }
+
+    // El pivot de "Promedio de Sensor Reading" mide otra cosa que el detector:
+    // agrupa por minuto y aplasta las ráfagas de 10 s. Importarlo como serie
+    // mete una lectura que nunca existió al lado de la buena —el 06:39:14 del
+    // 2026-08-24 llega como O₂ 19.55 mientras los otros tres exports traen el
+    // 19.5 que disparó la alarma— y como el valor entra en el hash de
+    // identidad, las dos conviven en el mismo segundo. Se importa solo por sus
+    // columnas de límite, igual que el de TWA.
+    const datosPivot = filasExcel.slice(idxEncabezado + 1);
+    if (columna(idx, ...NOMBRES_LECTURA_CRUDA) < 0 && columna(idx, ...NOMBRES_LECTURA_PROMEDIADA) >= 0) {
+      const limites = leerLimitesEquipo(datosPivot, idx);
+      if (limites.length > 0)
+        return {
+          filas: [],
+          total: datosPivot.length,
+          omitidas: datosPivot.length,
+          limites,
+          tipo: 'pivot-promedio',
+          nota:
+            'Este export promedia las lecturas por minuto, así que no es la serie del detector: no se importa como tal. ' +
+            'Sí aporta los límites que declara el equipo. La serie real está en el export con "Sensor Reading".',
+        };
+      throw new BadRequestException(
+        'Este export trae la lectura promediada por minuto, no la que transmitió el detector, así que no se puede dibujar como serie. Importa el export con "Sensor Reading" (el que además trae "STEL Reading"/"TWA Reading").',
+      );
     }
 
     const cGas = columna(idx, 'sensor type');
@@ -1247,7 +1496,7 @@ export class AnalisisDatosService {
         hash,
       });
     }
-    return { filas: deduplicarFilas(filas), total: datos.length, omitidas, limites: leerLimitesEquipo(datos, idx) };
+    return { filas: deduplicarFilas(filas), total: datos.length, omitidas, limites: leerLimitesEquipo(datos, idx), tipo: 'largo' };
   }
 
 
@@ -1278,7 +1527,13 @@ export class AnalisisDatosService {
         break;
       }
     }
-    if (idxEncabezado < 0) return { filas: [], total: filasExcel.length, omitidas: filasExcel.length };
+    if (idxEncabezado < 0) return { filas: [], total: filasExcel.length, omitidas: filasExcel.length, tipo: 'desconocido' };
+
+    // Los dos exports anchos se distinguen por cómo nombran el sensor: el
+    // Device Report escribe "Sensor_1_Gas" y el Device Log "Sensor 1 Type".
+    // Importa saberlo porque solo el Report trae la fila de "Gas bump", y
+    // porque cada uno tiene lecturas que al otro le faltan.
+    const tipo: TipoExport = columna(idx, 'sensor 1 gas') >= 0 ? 'device-report' : 'device-log';
 
     const cFecha = columna(idx, ...nombresFecha);
     const cEquipo = columna(idx, 'device id', 'unit_id', 'unit id', 'device');
@@ -1292,7 +1547,7 @@ export class AnalisisDatosService {
     const cBomba = columna(idx, 'pump');
     const cLon = columna(idx, 'longitude');
     const cLat = columna(idx, 'latitude');
-    if (cEquipo < 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+    if (cEquipo < 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1, tipo };
 
     // Columnas de cada sensor, resueltas una sola vez.
     const sensores: { cTipo: number; cValor: number; cUnidad: number }[] = [];
@@ -1302,7 +1557,7 @@ export class AnalisisDatosService {
       const cUnidad = columna(idx, `sensor ${n} unit`, `sensor ${n} units`);
       if (cTipo >= 0 && cValor >= 0) sensores.push({ cTipo, cValor, cUnidad });
     }
-    if (sensores.length === 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+    if (sensores.length === 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1, tipo };
 
     const celda = (row: ExcelJS.Row, c: number): unknown => (c < 0 ? null : row.getCell(c + 1).value);
 
@@ -1363,7 +1618,7 @@ export class AnalisisDatosService {
       }
       if (leidas === 0) omitidas += 1;
     }
-    return { filas: deduplicarFilas(filas), total: datos.length, omitidas };
+    return { filas: deduplicarFilas(filas), total: datos.length, omitidas, tipo };
   }
 
   /**
@@ -1374,7 +1629,7 @@ export class AnalisisDatosService {
   private parsearCsvCrowcon(buffer: Buffer, nombreArchivo: string): ResultadoParseo {
     const texto = buffer.toString('utf8').replace(/^\uFEFF/, '');
     const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== '');
-    if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0 };
+    if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'crowcon' };
 
     // Encabezado: "Time" y columnas "GAS (unidad)".
     let idxEncabezado = -1;
@@ -1394,7 +1649,7 @@ export class AnalisisDatosService {
       gases = candidatos;
       break;
     }
-    if (idxEncabezado < 0) return { filas: [], total: lineas.length, omitidas: lineas.length };
+    if (idxEncabezado < 0) return { filas: [], total: lineas.length, omitidas: lineas.length, tipo: 'crowcon' };
 
     const equipo = `Crowcon · ${nombreArchivo.replace(/\.csv$/i, '').trim()}`.slice(0, 60);
     const filas: FilaLectura[] = [];
@@ -1438,7 +1693,7 @@ export class AnalisisDatosService {
       }
       if (!alguna) omitidas += 1;
     }
-    return { filas, total: datos.length, omitidas };
+    return { filas, total: datos.length, omitidas, tipo: 'crowcon' };
   }
 
   /**

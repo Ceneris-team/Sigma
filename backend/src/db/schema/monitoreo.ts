@@ -431,6 +431,8 @@ export const gasImportaciones = pgTable("gas_importaciones", {
 	nombreArchivo: varchar("nombre_archivo", { length: 300 }).notNull(),
 	/** 'blackline' (Excel) | 'crowcon' (CSV). */
 	origen: varchar({ length: 20 }).default('blackline').notNull(),
+	/** Qué export era: 'device-log' | 'device-report' | 'largo' | 'pivot-promedio' | 'pivot-twa' | 'crowcon'. Ver drizzle/0083. */
+	tipoExport: varchar("tipo_export", { length: 30 }),
 	filasTotal: integer("filas_total").default(0).notNull(),
 	filasImportadas: integer("filas_importadas").default(0).notNull(),
 	filasDuplicadas: integer("filas_duplicadas").default(0).notNull(),

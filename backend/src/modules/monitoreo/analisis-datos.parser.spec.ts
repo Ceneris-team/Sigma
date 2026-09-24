@@ -12,10 +12,11 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
   // El parser no toca la base de datos.
   const svc = new AnalisisDatosService(null as never);
   const parsear = (wb: ExcelJS.Workbook) =>
-    wb.xlsx.writeBuffer().then((b) => (svc as never as { parsearExcel(x: Buffer): Promise<{ filas: FilaParseada[]; total: number; omitidas: number; limites?: unknown[] }> }).parsearExcel(Buffer.from(b)));
+    wb.xlsx.writeBuffer().then((b) => (svc as never as { parsearExcel(x: Buffer): Promise<{ filas: FilaParseada[]; total: number; omitidas: number; limites?: unknown[]; tipo: string; nota?: string }> }).parsearExcel(Buffer.from(b)));
 
   interface FilaParseada {
     gas: string;
+    equipo: string;
     valor: number;
     unidad: string;
     fechaLocal: string;
@@ -98,6 +99,21 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     expect(r.filas.every((f) => f.esPrueba)).toBe(true);
   });
 
+  it('distingue los dos exports anchos por cómo nombran el sensor', async () => {
+    // Solo el Device Report trae la fila de "Gas bump", así que saber cuál es
+    // cada uno decide qué se le puede pedir al conjunto.
+    const log = await parsear(libro(ANCHO, [['2026-08-24 06:38:24', 'Location', '3571044063', 'O2', 19.8, '%vol', '', '', '']]));
+    expect(log.tipo).toBe('device-log');
+
+    const report = await parsear(
+      libro(
+        ['User_DateTime', 'Event_Type', 'Unit_ID', 'Sensor_1_Gas', 'Sensor_1_Reading', 'Sensor_1_Unit'],
+        [['2026-08-24 06:38:24', 'Location', '3571044063', 'O2', 20.8, 'vol']],
+      ),
+    );
+    expect(report.tipo).toBe('device-report');
+  });
+
   it('unifica la unidad de O₂: el Device Report escribe "vol" y el Device Log "%vol"', async () => {
     const r = await parsear(
       libro(
@@ -145,28 +161,45 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     expect(r.limites).toEqual([{ gas: 'H2S', unidad: 'ppm', limiteInferior: null, limiteSuperior: null, stel: null, twa: 10, sobreLimite: 12 }]);
   });
 
-  it('guarda los Low/High Limit del export sin aplicarlos como umbral', async () => {
+  it('guarda los Low/High Limit del pivot de promedios sin importar su serie', async () => {
     const r = await parsear(
       libro(
         ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units', 'Promedio de Low Limit', 'Promedio de High Limit', 'Over Limit'],
         [['3571044063', '2026-08-24 05:39 AM', 'O2', 20.8, '%vol', 25, 22.5, 27]],
       ),
     );
-    expect(r.filas).toHaveLength(1);
+    // La lectura del pivot está promediada por minuto: no es la que transmitió
+    // el detector y compite con la buena, así que el archivo entra solo por sus
+    // columnas de límite.
+    expect(r.filas).toHaveLength(0);
+    expect(r.tipo).toBe('pivot-promedio');
     // Tal cual vienen, aunque el "low" (25 %vol) sea imposible como setpoint.
     expect(r.limites).toEqual([
       { gas: 'O2', unidad: '%vol', limiteInferior: 25, limiteSuperior: 22.5, stel: null, twa: null, sobreLimite: 27 },
     ]);
   });
 
-  it('acepta la tabla dinámica de la consola, que no trae Device ID', async () => {
+  it('rechaza con un mensaje accionable el pivot de promedios que no trae ni límites', async () => {
+    // Sin columnas de límite no aporta nada: su única serie es la promediada.
+    await expect(
+      parsear(
+        libro(
+          ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units'],
+          [['3571044063', '2026-08-24 05:39 AM', 'O2', 20.8, '%vol']],
+        ),
+      ),
+    ).rejects.toThrow(/promediada por minuto/);
+  });
+
+  it('acepta el export largo que no trae Device ID: el equipo va en "User"', async () => {
     const r = await parsear(
       libro(
-        ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units'],
+        ['User', 'Incident Date', 'Sensor Type', 'Sensor Reading', 'Units'],
         [['3571044063', '2026-08-24 05:39 AM', 'O2', 20.8, '%vol']],
       ),
     );
     expect(r.filas).toHaveLength(1);
     expect(r.filas[0].gas).toBe('O2');
+    expect(r.filas[0].equipo).toBe('3571044063');
   });
 });

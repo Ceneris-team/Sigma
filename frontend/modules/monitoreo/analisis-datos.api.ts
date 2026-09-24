@@ -47,10 +47,24 @@ export interface UmbralEquipo {
 /** De qué detector viene el export. */
 export type OrigenLecturas = "blackline" | "crowcon";
 
+/** Cuál de los exports de la consola era el archivo. Se reconoce por columnas. */
+export type TipoExport =
+  | "device-log"
+  | "device-report"
+  | "largo"
+  | "pivot-promedio"
+  | "pivot-twa"
+  | "crowcon"
+  | "desconocido";
+
+/** Qué cubre cada export. Es lo que compara el checklist de cobertura. */
+export type AporteExport = "lecturas" | "eventos" | "exposicion" | "limites";
+
 export interface Importacion {
   id: string;
   nombreArchivo: string;
   origen: OrigenLecturas;
+  tipoExport: TipoExport;
   filasTotal: number;
   filasImportadas: number;
   filasDuplicadas: number;
@@ -259,6 +273,33 @@ export interface ResultadoImportacion {
   alertas: AlertaImportacion[];
   /** Límites que el archivo declaraba, guardados como "lo que dice el equipo". */
   limitesEquipo: LimiteEquipoImportado[];
+  /** Por qué un archivo válido no dejó lecturas (los pivots de la consola). */
+  nota: string | null;
+}
+
+/** Subida de varios archivos de una jornada en una sola operación. */
+export interface ResultadoLoteImportacion {
+  archivos: ArchivoLote[];
+  /** Excedencias de todo el lote, ya fusionadas por equipo + gas. */
+  alertas: AlertaImportacion[];
+  series: SerieDisponible[];
+  limitesEquipo: LimiteEquipoImportado[];
+  cobertura: Cobertura;
+}
+
+export interface ArchivoLote {
+  nombreArchivo: string;
+  importacion: Importacion | null;
+  tipoExport: TipoExport;
+  nota: string | null;
+  error: string | null;
+}
+
+/** Qué cubre lo importado y qué falta. Informativo: nunca bloquea la subida. */
+export interface Cobertura {
+  origen: OrigenLecturas;
+  cubierto: AporteExport[];
+  falta: AporteExport[];
 }
 
 export interface LimiteEquipoImportado {
@@ -278,6 +319,27 @@ export function importarExcel(archivo: File): Promise<ResultadoImportacion> {
     body: fd,
     isFormData: true,
   });
+}
+
+/**
+ * Sube varios archivos de una jornada de una vez. Es la vía normal en
+ * Blackline, que exporta cinco archivos del mismo turno: de uno en uno se
+ * abrían cinco avisos seguidos contando la misma excedencia.
+ */
+export function importarLote(
+  archivos: File[],
+): Promise<ResultadoLoteImportacion> {
+  const fd = new FormData();
+  for (const a of archivos) fd.append("archivos", a);
+  return apiFetch(`${BASE}/importar-lote`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
+}
+
+export function obtenerCobertura(): Promise<Cobertura> {
+  return apiFetch<Cobertura>(`${BASE}/cobertura`);
 }
 
 export function eliminarImportacion(id: string): Promise<void> {

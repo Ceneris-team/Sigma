@@ -5,8 +5,9 @@ import {
   IconTrash,
   IconUpload,
 } from "@tabler/icons-react";
-import type { Resumen } from "@/modules/monitoreo/analisis-datos.api";
-import { ORIGEN, fmtDia, fmtEntero } from "./formato";
+import type { Cobertura, Resumen } from "@/modules/monitoreo/analisis-datos.api";
+import { CoberturaExports } from "./CoberturaExports";
+import { ORIGEN, TIPO_EXPORT, fmtDia, fmtEntero } from "./formato";
 import { Aviso, Colapsable, btnEnlace, btnSecundario } from "./ui";
 
 type Importacion = Resumen["importaciones"][number];
@@ -16,12 +17,14 @@ export function ListaImportaciones({
   importaciones,
   importando,
   mensaje,
+  cobertura,
   onElegir,
   onLimpiar,
 }: {
   importaciones: Importacion[];
   importando: boolean;
-  mensaje: { tono: "info" | "red"; texto: string } | null;
+  mensaje: { tono: "info" | "red"; texto: React.ReactNode } | null;
+  cobertura: Cobertura | null;
   onElegir: () => void;
   onLimpiar: (id: string, nombre: string) => void;
 }) {
@@ -45,10 +48,10 @@ export function ListaImportaciones({
             onClick={onElegir}
             disabled={importando}
             className={btnSecundario}
-            title="Blackline (.xlsx) o Crowcon (.csv). Volver a subir el mismo archivo no duplica lecturas."
+            title="Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
           >
             <IconUpload size={16} />
-            {importando ? "Importando…" : "Subir archivo"}
+            {importando ? "Importando…" : "Subir archivos"}
           </button>
         }
       >
@@ -63,7 +66,12 @@ export function ListaImportaciones({
                 <span className="font-medium text-[var(--lg-on-surface)]">
                   {i.nombreArchivo}
                 </span>
-                <span className="ml-2">{ORIGEN[i.origen].nombre}</span>
+                <span className="ml-2">
+                  {ORIGEN[i.origen].nombre}
+                  {i.tipoExport !== "desconocido" &&
+                    i.tipoExport !== "crowcon" &&
+                    ` · ${TIPO_EXPORT[i.tipoExport].nombre}`}
+                </span>
               </span>
               <span className="hidden whitespace-nowrap tabular-nums sm:inline">
                 {i.desde && i.hasta
@@ -85,6 +93,7 @@ export function ListaImportaciones({
         </ul>
       </Colapsable>
       {mensaje && <Aviso tono={mensaje.tono}>{mensaje.texto}</Aviso>}
+      {cobertura && <CoberturaExports cobertura={cobertura} />}
     </div>
   );
 }

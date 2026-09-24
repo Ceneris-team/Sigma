@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   IconChartHistogram,
   IconFileSpreadsheet,
@@ -12,11 +12,13 @@ import { getErrorMessage } from "@/lib/api";
 import {
   eliminarImportacion,
   guardarJustificacion,
-  importarExcel,
+  importarLote,
+  obtenerCobertura,
   obtenerResumen,
   descargarReporteTecnico,
   obtenerSerie,
   type AlertaImportacion,
+  type Cobertura,
   type Resumen,
   type Serie,
   type SerieDisponible,
@@ -31,7 +33,7 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { EChart, type RangoZoom } from "@/components/cerro-verde/EChart";
 import { GraficoExposicion } from "./GraficoExposicion";
-import { fmtEntero, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
+import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import {
   Aviso,
   Colapsable,
@@ -48,6 +50,8 @@ import { BannerPeligro } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
+import { ModalSubirArchivos } from "./ModalSubirArchivos";
+import { ResumenLote } from "./ResumenLote";
 import { ClaveGrafico, textoVista } from "./ClaveGrafico";
 import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
@@ -144,12 +148,16 @@ export default function AnalisisDatosPage() {
   const [importando, setImportando] = useState(false);
   const [mensajeImport, setMensajeImport] = useState<{
     tono: "info" | "red";
-    texto: string;
+    texto: React.ReactNode;
   } | null>(null);
-  const inputArchivo = useRef<HTMLInputElement>(null);
-  // Ventana emergente tras importar: series del archivo fuera de límite.
+  const [subirAbierto, setSubirAbierto] = useState(false);
+  // Qué exports cubre lo importado y qué falta. Informativo, nunca bloquea.
+  const [coberturaExports, setCoberturaExports] = useState<Cobertura | null>(
+    null,
+  );
+  // Ventana emergente tras importar: series del lote fuera de límite.
   const [alertaImport, setAlertaImport] = useState<{
-    nombreArchivo: string;
+    subtitulo: string;
     alertas: AlertaImportacion[];
   } | null>(null);
 
@@ -161,6 +169,11 @@ export default function AnalisisDatosPage() {
         .then((r) => {
           setResumen(r);
           setErrorResumen(null);
+          // La cobertura se calcula sobre todo lo importado, así que sigue al
+          // resumen: también cambia al limpiar una importación.
+          void obtenerCobertura()
+            .then(setCoberturaExports)
+            .catch(() => setCoberturaExports(null));
         })
         .catch((e) =>
           setErrorResumen(getErrorMessage(e, "No se pudo cargar el resumen.")),
@@ -251,42 +264,43 @@ export default function AnalisisDatosPage() {
     void cargarSerie();
   }, [cargarSerie]);
 
-  const importar = async (archivo: File) => {
+  /**
+   * Sube los archivos como un lote. Blackline exporta cinco archivos de la
+   * misma jornada, así que el resultado se cuenta por archivo pero las
+   * excedencias llegan ya fusionadas: un solo aviso en vez de cinco seguidos
+   * repitiendo la misma alarma.
+   */
+  const importar = async (archivos: File[]) => {
+    if (archivos.length === 0) return;
     setImportando(true);
     setMensajeImport(null);
     try {
-      const r = await importarExcel(archivo);
-      const i = r.importacion;
+      const r = await importarLote(archivos);
+      setSubirAbierto(false);
+      setCoberturaExports(r.cobertura);
       setMensajeImport({
-        tono: "info",
-        texto:
-          `${archivo.name}: ${fmtEntero(i.filasImportadas)} lecturas nuevas de ${fmtEntero(i.filasTotal)} filas` +
-          (i.filasDuplicadas
-            ? ` · ${fmtEntero(i.filasDuplicadas)} ya estaban`
-            : "") +
-          (i.filasOmitidas
-            ? ` · ${fmtEntero(i.filasOmitidas)} sin lectura válida`
-            : "") +
-          "." +
-          // El export de TWA no trae lecturas pero sí el TWA Limit del equipo:
-          // sin decirlo, importarlo parecería no haber hecho nada.
-          (r.limitesEquipo.length > 0
-            ? ` Trae los límites del equipo para ${r.limitesEquipo.map((l) => gasLabel(l.gas)).join(", ")}: míralos en "Configurar límites".`
-            : ""),
+        tono: r.archivos.some((a) => a.error) ? "red" : "info",
+        texto: <ResumenLote archivos={r.archivos} />,
       });
       await cargarResumen();
       await cargarSerie();
       if (r.alertas.length > 0) {
-        setAlertaImport({ nombreArchivo: archivo.name, alertas: r.alertas });
+        const ok = r.archivos.filter((a) => a.importacion).length;
+        setAlertaImport({
+          subtitulo:
+            ok === 1
+              ? (r.archivos.find((a) => a.importacion)?.nombreArchivo ?? "")
+              : `${ok} archivos importados`,
+          alertas: r.alertas,
+        });
       }
     } catch (e) {
       setMensajeImport({
         tono: "red",
-        texto: getErrorMessage(e, "No se pudo importar el archivo."),
+        texto: getErrorMessage(e, "No se pudo importar."),
       });
     } finally {
       setImportando(false);
-      if (inputArchivo.current) inputArchivo.current.value = "";
     }
   };
 
@@ -410,7 +424,7 @@ export default function AnalisisDatosPage() {
     <div className="flex flex-col gap-6">
       {alertaImport && (
         <ModalAlertaImportacion
-          nombreArchivo={alertaImport.nombreArchivo}
+          subtitulo={alertaImport.subtitulo}
           alertas={alertaImport.alertas}
           onCerrar={() => setAlertaImport(null)}
           onVerSerie={(a) => {
@@ -461,16 +475,13 @@ export default function AnalisisDatosPage() {
       {errorResumen && <CvError>{errorResumen}</CvError>}
       {errorReporte && <CvError>{errorReporte}</CvError>}
 
-      <input
-        ref={inputArchivo}
-        type="file"
-        accept=".xlsx,.csv"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void importar(f);
-        }}
-      />
+      {subirAbierto && (
+        <ModalSubirArchivos
+          importando={importando}
+          onImportar={(archivos) => void importar(archivos)}
+          onCerrar={() => setSubirAbierto(false)}
+        />
+      )}
 
       {cargandoResumen && !resumen && <CvEsqueleto filas={2} alto="h-10" />}
 
@@ -478,8 +489,8 @@ export default function AnalisisDatosPage() {
         <EstadoVacio
           importando={importando}
           mensaje={mensajeImport}
-          onElegir={() => inputArchivo.current?.click()}
-          onArchivo={(f) => void importar(f)}
+          onElegir={() => setSubirAbierto(true)}
+          onArchivos={(f) => void importar(f)}
         />
       )}
 
@@ -489,7 +500,8 @@ export default function AnalisisDatosPage() {
             importaciones={resumen.importaciones}
             importando={importando}
             mensaje={mensajeImport}
-            onElegir={() => inputArchivo.current?.click()}
+            cobertura={coberturaExports}
+            onElegir={() => setSubirAbierto(true)}
             onLimpiar={(id, nombre) => void borrarImportacion(id, nombre)}
           />
           <GlosarioOrigenes />

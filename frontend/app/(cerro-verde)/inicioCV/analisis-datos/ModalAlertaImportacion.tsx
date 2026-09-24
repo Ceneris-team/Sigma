@@ -13,12 +13,13 @@ import { btnPrimario, btnSecundario } from "./ui";
  * interrumpe: el resto de la pantalla usa el banner y la tabla.
  */
 export function ModalAlertaImportacion({
-  nombreArchivo,
+  subtitulo,
   alertas,
   onVerSerie,
   onCerrar,
 }: {
-  nombreArchivo: string;
+  /** De dónde salieron: el nombre del archivo, o el recuento del lote. */
+  subtitulo: string;
   alertas: AlertaImportacion[];
   onVerSerie: (a: AlertaImportacion) => void;
   onCerrar: () => void;
@@ -66,7 +67,7 @@ export function ModalAlertaImportacion({
               Alerta: lecturas fuera de límite
             </h2>
             <p className="mt-0.5 truncate text-[12px] text-[var(--lg-on-surface-variant)]">
-              {nombreArchivo}
+              {subtitulo}
             </p>
           </div>
         </div>

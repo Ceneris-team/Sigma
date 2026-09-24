@@ -13,10 +13,11 @@ import {
   Query,
   Res,
   UploadedFile,
+  UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
@@ -31,6 +32,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 
 const MAX_XLSX_BYTES = 25 * 1024 * 1024;
+/** Blackline suelta cinco exports por jornada; el margen cubre subir dos turnos. */
+const MAX_ARCHIVOS_LOTE = 12;
 
 /**
  * "Análisis de datos" (Cerro Verde): importación del export de Blackline y
@@ -153,6 +156,32 @@ export class AnalisisDatosController {
       throw new BadRequestException('Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).');
     }
     return this.analisisDatosService.importar(archivo.buffer, archivo.originalname, user?.sub ?? null);
+  }
+
+  /**
+   * Varios archivos de una vez. Blackline suelta cinco exports por jornada y
+   * son la misma jornada vista de cinco maneras: subirlos de uno en uno abría
+   * cinco avisos seguidos con el mismo hallazgo.
+   */
+  @Post('importar-lote')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, { limits: { fileSize: MAX_XLSX_BYTES } }))
+  importarLote(@UploadedFiles() archivos: Express.Multer.File[] | undefined, @CurrentUser() user: JwtPayload | undefined) {
+    if (!archivos?.length) throw new BadRequestException('No se recibió ningún archivo. Usa el campo "archivos".');
+    const invalido = archivos.find((a) => !/\.(xlsx|csv)$/i.test(a.originalname));
+    if (invalido) {
+      throw new BadRequestException(`"${invalido.originalname}": solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).`);
+    }
+    return this.analisisDatosService.importarLote(
+      archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: a.originalname })),
+      user?.sub ?? null,
+    );
+  }
+
+  /** Qué aportes cubre lo ya importado y cuáles faltan. */
+  @Get('cobertura')
+  cobertura() {
+    return this.analisisDatosService.cobertura();
   }
 
   @Delete('importaciones/:id')
