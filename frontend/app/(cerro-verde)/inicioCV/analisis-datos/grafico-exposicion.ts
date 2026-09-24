@@ -92,7 +92,8 @@ function repartirLimites(
   if (!rango) return { dentro: [], fuera: limites };
   const dentro: Limite[] = [];
   const fuera: Limite[] = [];
-  for (const l of limites) (cabeEnEscala(l.valor, rango) ? dentro : fuera).push(l);
+  for (const l of limites)
+    (cabeEnEscala(l.valor, rango) ? dentro : fuera).push(l);
   return { dentro, fuera };
 }
 
@@ -101,7 +102,10 @@ function repartirLimites(
  * Sin esto ECharts encuadra solo los datos y la línea del límite se queda
  * fuera del recuadro: el gráfico dice "sin límite" cuando sí lo hay.
  */
-function ejeY(datos: Array<[number, number]>, limites: Limite[]): { min?: number; max?: number } {
+function ejeY(
+  datos: Array<[number, number]>,
+  limites: Limite[],
+): { min?: number; max?: number } {
   const rango = extremos(datos);
   // Sin líneas que encuadrar, ECharts elige mejor que nosotros: deja números
   // redondos en el eje en vez de un 0.4899999994.
@@ -111,7 +115,8 @@ function ejeY(datos: Array<[number, number]>, limites: Limite[]): { min?: number
   const aire = (max - min) * 0.05;
   // Se redondea hacia fuera a medio orden de magnitud para no arrastrar los
   // decimales del aire al eje.
-  const paso = Math.pow(10, Math.floor(Math.log10(Math.max(max - min, 1e-9)))) / 2;
+  const paso =
+    Math.pow(10, Math.floor(Math.log10(Math.max(max - min, 1e-9)))) / 2;
   return {
     min: Math.floor((min - aire) / paso) * paso,
     max: Math.ceil((max + aire) / paso) * paso,
@@ -193,7 +198,9 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
         porExposicion && umbral.stel !== null
           ? `STEL ${fmtValor(umbral.stel)} ${u}`
           : null,
-      limites: porExposicion ? linea(umbral.stel, "STEL", "stel") : limitesInstantaneos,
+      limites: porExposicion
+        ? linea(umbral.stel, "STEL", "stel")
+        : limitesInstantaneos,
       color: c.exposicion,
     },
     {
@@ -350,8 +357,17 @@ function lineasCalibracion(serie: Serie, tema: Tema) {
  * valor. Cuando el acumulado comparte el eje izquierdo (O₂, LEL) su límite es
  * el mismo número que el de la lectura, y dibujarlo dos veces solo apila dos
  * etiquetas en el mismo píxel.
+ *
+ * `porValor` es lo que hace falta para dibujar; para explicar con palabras no
+ * sirve, porque en H₂S la evacuación y el STEL valen los dos 15 ppm y quedarse
+ * con uno borra un límite entero de la lista. Ahí se agrupa por clase.
  */
-function limitesEje(serie: Serie, defs: DefTrazo[], eje: "izquierdo" | "derecho"): Limite[] {
+function limitesEje(
+  serie: Serie,
+  defs: DefTrazo[],
+  eje: "izquierdo" | "derecho",
+  porValor = true,
+): Limite[] {
   const [dLectura, dMedia, dAcum] = defs;
   const ejePropio = serie.tipoAcumulado === "twa";
   const fuente =
@@ -359,11 +375,16 @@ function limitesEje(serie: Serie, defs: DefTrazo[], eje: "izquierdo" | "derecho"
       ? ejePropio
         ? dAcum.limites
         : []
-      : [...dLectura.limites, ...dMedia.limites, ...(ejePropio ? [] : dAcum.limites)];
-  const vistos = new Set<number>();
+      : [
+          ...dLectura.limites,
+          ...dMedia.limites,
+          ...(ejePropio ? [] : dAcum.limites),
+        ];
+  const vistos = new Set<string>();
   return fuente.filter((l) => {
-    if (vistos.has(l.valor)) return false;
-    vistos.add(l.valor);
+    const clave = porValor ? String(l.valor) : `${l.clase}|${l.valor}`;
+    if (vistos.has(clave)) return false;
+    vistos.add(clave);
     return true;
   });
 }
@@ -401,6 +422,20 @@ function marcaLimite(l: Limite, tema: Tema) {
  */
 export function fueraDeEscalaTrazo(serie: Serie, def: DefTrazo): Limite[] {
   return repartirLimites(def.limites, datos(serie, def.trazo)).fuera;
+}
+
+/**
+ * Lo más alto que llegó a marcar este trazo —lo más bajo en O₂, que es donde
+ * el peligro está abajo—. Es contra esto y no contra la lectura instantánea
+ * con lo que hay que comparar un límite que no cupo: el STEL y el acumulado
+ * son promedios y nunca llegan tan arriba como un pico suelto.
+ */
+export function extremoTrazo(serie: Serie, def: DefTrazo): number | null {
+  const valores = datos(serie, def.trazo).map(([, v]) => v);
+  if (valores.length === 0) return null;
+  return serie.tipoAcumulado === "minimo"
+    ? Math.min(...valores)
+    : Math.max(...valores);
 }
 
 interface OpcionesTrazo {
@@ -488,7 +523,11 @@ export function opcionTrazo({
           def.trazo === "acumulado" && serie.tipoAcumulado === "twa"
             ? { color: def.color, opacity: 0.12 }
             : undefined,
-        markLine: { silent: true, symbol: "none", data: [...lineasLimite, ...lineasCalibracion(serie, tema)] },
+        markLine: {
+          silent: true,
+          symbol: "none",
+          data: [...lineasLimite, ...lineasCalibracion(serie, tema)],
+        },
         markArea: { silent: true, data: areasRafaga(serie, tema) },
         markPoint:
           def.trazo === "lectura"
@@ -533,8 +572,14 @@ export function opcionCombinada({
     ...datos(serie, "media15"),
     ...(ejePropio ? [] : datosDer),
   ];
-  const { dentro: limIzq } = repartirLimites(limitesEje(serie, defs, "izquierdo"), datosIzq);
-  const { dentro: limDer } = repartirLimites(limitesEje(serie, defs, "derecho"), datosDer);
+  const { dentro: limIzq } = repartirLimites(
+    limitesEje(serie, defs, "izquierdo"),
+    datosIzq,
+  );
+  const { dentro: limDer } = repartirLimites(
+    limitesEje(serie, defs, "derecho"),
+    datosDer,
+  );
   const limitesIzq = limIzq.map((l) => marcaLimite(l, tema));
 
   return {
@@ -624,7 +669,11 @@ export function opcionCombinada({
         lineStyle: { color: dLectura.color, width: 1.1, opacity: 0.75 },
         itemStyle: { color: dLectura.color },
         markArea: { silent: true, data: areasRafaga(serie, tema) },
-        markLine: { silent: true, symbol: "none", data: [...limitesIzq, ...lineasCalibracion(serie, tema)] },
+        markLine: {
+          silent: true,
+          symbol: "none",
+          data: [...limitesIzq, ...lineasCalibracion(serie, tema)],
+        },
         markPoint: {
           symbol: "pin",
           symbolSize: 22,
@@ -677,8 +726,10 @@ export function limitesFueraDeEscala(serie: Serie, defs: DefTrazo[]): Limite[] {
     ...(ejePropio ? [] : datosDer),
   ];
   return [
-    ...repartirLimites(limitesEje(serie, defs, "izquierdo"), datosIzq).fuera,
-    ...repartirLimites(limitesEje(serie, defs, "derecho"), datosDer).fuera,
+    ...repartirLimites(limitesEje(serie, defs, "izquierdo", false), datosIzq)
+      .fuera,
+    ...repartirLimites(limitesEje(serie, defs, "derecho", false), datosDer)
+      .fuera,
   ];
 }
 

@@ -1,8 +1,12 @@
 "use client";
 
-import type { Umbral } from "@/modules/monitoreo/analisis-datos.api";
 import { COLOR_MINIMO, COLOR_PELIGRO, COLOR_PICO } from "./marcadores";
-import { COLORES, type Nivel, type Tema } from "./grafico";
+import {
+  COLORES,
+  type ElementosGrafico,
+  type Nivel,
+  type Tema,
+} from "./grafico";
 import type { EscalaEje } from "./ui";
 
 /**
@@ -10,11 +14,18 @@ import type { EscalaEje } from "./ui";
  * forma con la escala, y quien lo lee necesita saber si la curva es chata
  * porque no pasó nada o porque el eje llega hasta el umbral.
  */
-function textoEje(escala: EscalaEje, hayLimites: boolean): string {
+function textoEje(escala: EscalaEje, e: ElementosGrafico): string {
   if (escala === "variacion")
     return "Eje Y · Variación — el eje se acerca a la franja donde está casi todo el dato, para ver subidas y bajadas pequeñas. Si el máximo o el mínimo quedan fuera del eje, se avisan en el borde con ↑/↓.";
-  if (escala === "limites" && hayLimites)
+  const algunLimiteDentro =
+    e.accionMin || e.accionMax || e.evacuacion || e.aviso || e.stelTwa;
+  if (escala === "limites" && algunLimiteDentro)
     return "Eje Y · Límites — el eje llega hasta los límites del gas, así que la curva se ve plana y abajo: ese espacio vacío es lo que faltó para llegar al límite.";
+  // El eje se pidió "hasta los límites" pero ninguno cupo: estirarlo tanto
+  // habría dejado la curva pegada al suelo. Decirlo, en vez de prometer una
+  // raya que no está.
+  if (escala === "limites" && e.limitesEnElBorde)
+    return "Eje Y · Límites — los límites de este gas quedan tan por encima de lo medido que estirar el eje hasta ellos dejaría la curva pegada al suelo. Siguen vigentes: van anunciados con ↑/↓ en el borde, no como raya dentro del recuadro.";
   return "Eje Y · Datos — el eje se ajusta solo a lo medido: la curva llena la pantalla y los límites que quedan lejos no salen.";
 }
 
@@ -85,24 +96,25 @@ function Muestra({
   }
 }
 
-/** Qué significa cada color y trazo del gráfico, con los mismos colores del tema. */
+/**
+ * Qué significa cada color y trazo del gráfico, con los mismos colores del
+ * tema. Cada entrada se muestra solo si su elemento está realmente dibujado:
+ * una clave que nombra rayas ausentes se lee como que el gráfico las perdió.
+ */
 export function ClaveGrafico({
   nivel,
   theme,
-  umbral,
   escala,
-  aplicaExposicion,
+  elementos,
 }: {
   nivel: Nivel;
   theme: Tema;
-  umbral: Umbral;
   escala: EscalaEje;
-  aplicaExposicion: boolean;
+  elementos: ElementosGrafico;
 }) {
   const c = COLORES[theme];
   const conBanda = nivel !== "intervalo";
-  const hayLimites =
-    umbral.limiteInferior !== null || umbral.limiteSuperior !== null;
+  const e = elementos;
   const items: Array<{ muestra: React.ReactNode; texto: string }> = [
     {
       muestra: <Muestra tipo="linea" color={c.promedio} />,
@@ -116,43 +128,62 @@ export function ClaveGrafico({
       muestra: <Muestra tipo="area" color={c.rango} borde={c.rangoLeyenda} />,
       texto: "Rango mín–máx de cada hora",
     });
-  items.push(
-    {
-      muestra: <Muestra tipo="pin" color={COLOR_PICO} />,
-      texto: "▲ Máx: máximo del rango visible",
-    },
-    {
-      muestra: <Muestra tipo="pin" color={COLOR_MINIMO} />,
-      texto: "▼ Mín: mínimo del rango visible",
-    },
-  );
-  if (hayLimites)
+  if (e.pines)
+    items.push(
+      {
+        muestra: <Muestra tipo="pin" color={COLOR_PICO} />,
+        texto: "▲ Máx: máximo del rango visible",
+      },
+      {
+        muestra: <Muestra tipo="pin" color={COLOR_MINIMO} />,
+        texto: "▼ Mín: mínimo del rango visible",
+      },
+    );
+  if (e.extremosEnElBorde)
+    items.push({
+      muestra: <Muestra tipo="punteada" color={COLOR_PICO} />,
+      texto:
+        "Máx/Mín ↑↓ en el borde izquierdo: el extremo del periodo no cabe en el eje",
+    });
+  if (e.peligro)
     items.push({
       muestra: <Muestra tipo="punto" color={COLOR_PELIGRO} />,
       texto: `${conBanda ? "Hora" : "Intervalo"} fuera de límite en rojo; el más crítico con etiqueta ⚠ PELIGRO`,
     });
-  if (hayLimites)
-    items.push({
-      muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto:
-        "Acción: punto de ajuste de la alarma baja; si queda fuera del eje se indica en el borde con ↑/↓",
-    });
-  if (umbral.evacuacion !== null)
-    items.push({
-      muestra: <Muestra tipo="punteada" color={c.limite} />,
-      texto: "Evacuación: alarma alta, se retira a quien no lleve EPP",
-    });
-  if (umbral.holgura !== null)
+  if (e.aviso)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.eje} />,
       texto: "Aviso: margen previo al punto de ajuste",
     });
-  if (umbral.stel !== null || umbral.twa !== null)
+  if (e.accionMin)
+    items.push({
+      muestra: <Muestra tipo="punteada" color={c.exposicion} />,
+      texto: "Acción mín.: punto de ajuste de la alarma baja",
+    });
+  if (e.accionMax)
+    items.push({
+      muestra: <Muestra tipo="punteada" color={c.exposicion} />,
+      texto: "Acción máx.: punto de ajuste de la alarma alta",
+    });
+  if (e.evacuacion)
+    items.push({
+      muestra: <Muestra tipo="punteada" color={c.limite} />,
+      texto: "Evacuación: alarma alta, se retira a quien no lleve EPP",
+    });
+  if (e.stelTwa)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
       texto: "STEL / TWA de referencia (límite)",
     });
-  if (aplicaExposicion)
+  // Los límites que no cupieron sí dejan rastro: la raya del borde con ↑/↓.
+  // Es lo único que se puede cruzar sin que signifique nada, así que se dice.
+  if (e.limitesEnElBorde)
+    items.push({
+      muestra: <Muestra tipo="punteada" color={c.limite} />,
+      texto:
+        "Límites ↑↓ pegados al borde: siguen vigentes, pero quedan fuera del eje y esa raya no es el límite",
+    });
+  if (e.ventanasExposicion)
     items.push({
       muestra: (
         <Muestra tipo="area" color={c.exposicion} borde={c.exposicion} />
@@ -160,24 +191,26 @@ export function ClaveGrafico({
       texto:
         "Ventana medida: cuarto de hora del STEL y día del TWA, con su valor",
     });
-  if (hayLimites)
+  if (e.zonaFueraLimite)
     items.push({
       muestra: <Muestra tipo="area" color={c.fueraLimite} borde={c.limite} />,
       texto: "Zona fuera de límite (tinte rojo)",
     });
-  items.push({
-    muestra: <Muestra tipo="area" color={c.hueco} borde={c.grid} />,
-    texto:
-      "Periodo sin medición (⋯ en el eje); la duración sale al pasar el cursor",
-  });
-  items.push({
-    muestra: <Muestra tipo="raya" color={c.eje} />,
-    texto: "Cambio de día (la fecha va en el eje)",
-  });
+  if (e.huecos)
+    items.push({
+      muestra: <Muestra tipo="area" color={c.hueco} borde={c.grid} />,
+      texto:
+        "Periodo sin medición (⋯ en el eje); la duración sale al pasar el cursor",
+    });
+  if (e.cambioDeDia)
+    items.push({
+      muestra: <Muestra tipo="raya" color={c.eje} />,
+      texto: "Cambio de día (la fecha va en el eje)",
+    });
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-col gap-1 text-[11px] text-[var(--lg-on-surface-variant)]">
-        <p>{textoEje(escala, hayLimites)}</p>
+        <p>{textoEje(escala, e)}</p>
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-[var(--lg-on-surface-variant)]">
         {items.map((i) => (

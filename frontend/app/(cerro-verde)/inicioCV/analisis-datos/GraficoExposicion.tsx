@@ -4,10 +4,11 @@ import { EChart } from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
 import type { Tema } from "./grafico";
-import type { ClaseLimite, Limite } from "./grafico-exposicion";
+import type { ClaseLimite, DefTrazo } from "./grafico-exposicion";
 import {
   definirTrazos,
   duracionJornadaMin,
+  extremoTrazo,
   fueraDeEscalaTrazo,
   eventosMarcados,
   limitesFueraDeEscala,
@@ -37,26 +38,25 @@ const QUE_SIGNIFICA: Record<ClaseLimite, string> = {
  * un umbral que la curva podría estar cruzando, y aquí lo que hay que decir es
  * justo lo contrario —el límite está tan arriba que no cabe—.
  */
-function NotaSinLinea({
-  fuera,
-  serie,
-}: {
-  fuera: Limite[];
-  serie: Serie;
-}) {
+function NotaSinLinea({ serie, def }: { serie: Serie; def: DefTrazo }) {
+  const fuera = fueraDeEscalaTrazo(serie, def);
   if (fuera.length === 0) return null;
-  const valores = serie.puntos.map(([, v]) => v);
-  const alcanzado = valores.length === 0 ? 0 : Math.max(...valores);
+  // La comparación es contra esta curva, no contra la lectura instantánea: el
+  // STEL y el acumulado son promedios, y decir "1.4 ppm" en un gráfico que no
+  // pasa de 0.5 hace dudar de los dos números.
+  const alcanzado = extremoTrazo(serie, def) ?? 0;
+  const porAbajo = serie.tipoAcumulado === "minimo";
   return (
     <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
       <span className="font-medium text-[var(--lg-on-surface)]">
         El límite sigue vigente, pero no cabe en el gráfico.
       </span>{" "}
       {fuera.map((l) => l.etiqueta).join(" y ")}{" "}
-      {fuera.length === 1 ? "está" : "están"} muy por encima de lo que llegó a
-      marcar el detector ({fmtValor(alcanzado)} {serie.unidad} como máximo del
-      día), así que la raya caería fuera del recuadro. Por eso no la ves: no
-      porque falte, sino porque la jornada no se le acercó.
+      {fuera.length === 1 ? "queda" : "quedan"} muy{" "}
+      {porAbajo ? "por debajo" : "por encima"} de lo que llegó a marcar esta
+      curva ({porAbajo ? "mínimo" : "máximo"} {fmtValor(alcanzado)}{" "}
+      {serie.unidad}), así que la raya caería fuera del recuadro. Por eso no la
+      ves: no porque falte, sino porque la jornada no se le acercó.
     </p>
   );
 }
@@ -220,7 +220,7 @@ export function GraficoExposicion({
           <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
             {def.descripcion}
           </p>
-          <NotaSinLinea fuera={fueraDeEscalaTrazo(serie, def)} serie={serie} />
+          <NotaSinLinea serie={serie} def={def} />
           <EChart
             option={opcionTrazo({ serie, def, tema, compacto: true })}
             alto={190}
@@ -247,7 +247,9 @@ export function GraficoExposicion({
         {fueraDeEscala.length > 0 && (
           <div className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
             <p>
-              <b>Este gas sí tiene límites; lo que pasa es que no caben aquí.</b>{" "}
+              <b>
+                Este gas sí tiene límites; lo que pasa es que no caben aquí.
+              </b>{" "}
               Quedan muy por encima de lo que se midió (
               {serie.tipoAcumulado === "minimo" ? "mínimo" : "máximo"} del día{" "}
               {fmtValor(extremoMedido)} {serie.unidad}): estirar el eje hasta

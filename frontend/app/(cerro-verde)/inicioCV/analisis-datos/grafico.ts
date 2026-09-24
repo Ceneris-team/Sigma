@@ -471,6 +471,131 @@ function areasExposicion(
   return areas;
 }
 
+/** Primera posición con dato de su día (mirando la posición con dato previa). */
+function esInicioDia(posiciones: Posicion[], i: number): boolean {
+  const p = posiciones[i];
+  if (!p || p.tipo !== "dato") return false;
+  for (let j = i - 1; j >= 0; j--) {
+    const q = posiciones[j];
+    if (q.tipo === "dato") return q.clave.slice(0, 10) !== p.clave.slice(0, 10);
+  }
+  return true;
+}
+
+/** Las posiciones con dato que caen dentro de la ventana visible. */
+function datosEnVentana(
+  posiciones: Posicion[],
+  ventana: Ventana | null,
+): {
+  i0: number;
+  i1: number;
+  largoVisible: number;
+  datosVisibles: DatoVisible[];
+} {
+  const { i0, i1 } = rangoVisible(posiciones, ventana);
+  const datosVisibles: DatoVisible[] = [];
+  for (let i = i0; i <= i1; i++) {
+    const p = posiciones[i];
+    if (p?.tipo === "dato") datosVisibles.push({ i, p });
+  }
+  return { i0, i1, largoVisible: Math.max(1, i1 - i0 + 1), datosVisibles };
+}
+
+type DatoVisible = { i: number; p: PosDato };
+
+/** Lo que el eje Y tiene que cubrir: la banda si la hay, si no el promedio. */
+function valoresDelEje(datosVisibles: DatoVisible[], conBanda: boolean) {
+  return datosVisibles
+    .flatMap(({ p }) => (conBanda ? [p.min, p.max] : [p.prom]))
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+}
+
+/**
+ * Qué acabó dibujando el gráfico. La clave de abajo se construía a partir de
+ * lo que el gas *tiene* configurado, y por eso en una jornada limpia prometía
+ * cosas que no estaban: rayas de límite que no cupieron en el eje, el tinte
+ * rojo de la zona prohibida o el punto de PELIGRO. Quien lee la clave y no las
+ * encuentra acaba dudando del gráfico, así que se le dice solo lo que hay.
+ */
+export interface ElementosGrafico {
+  /** Límites con raya propia dentro del recuadro. */
+  accionMin: boolean;
+  accionMax: boolean;
+  evacuacion: boolean;
+  aviso: boolean;
+  stelTwa: boolean;
+  /** Límites que no cupieron y se anuncian pegados al borde con ↑/↓. */
+  limitesEnElBorde: boolean;
+  /** El máx./mín. del periodo tampoco cupo y se anuncia igual. */
+  extremosEnElBorde: boolean;
+  /** Pines ▲/▼ del máximo y el mínimo visibles. */
+  pines: boolean;
+  /** Alguna posición quedó fuera de límite: sale en rojo. */
+  peligro: boolean;
+  /** Tinte rojo de la franja prohibida. */
+  zonaFueraLimite: boolean;
+  huecos: boolean;
+  cambioDeDia: boolean;
+  ventanasExposicion: boolean;
+}
+
+export function elementosGrafico({
+  serie,
+  posiciones,
+  nivel,
+  escala,
+  ventana,
+}: Omit<ParamsOpcion, "theme" | "unidad">): ElementosGrafico {
+  const u = serie.umbral;
+  const conBanda = nivel === "hora";
+  const { datosVisibles } = datosEnVentana(posiciones, ventana);
+  const { yMin, yMax } = rangoEje(
+    valoresDelEje(datosVisibles, conBanda),
+    u,
+    escala,
+  );
+  const cabe = (v: number | null) => v !== null && v >= yMin && v <= yMax;
+  const fuera = (v: number | null) => v !== null && (v < yMin || v > yMax);
+  const extremos = datosVisibles.flatMap(({ p }) =>
+    conBanda ? [p.max, p.min] : [p.prom],
+  );
+  const visibles = extremos.filter(
+    (v): v is number => v !== null && Number.isFinite(v),
+  );
+  const vMax = visibles.length ? Math.max(...visibles) : null;
+  const vMin = visibles.length ? Math.min(...visibles) : null;
+  const sano = (v: number | null) => v !== null && desviacion(v, u) === null;
+  const expo = serie.exposicion;
+  return {
+    accionMin: cabe(u.limiteInferior),
+    accionMax: cabe(u.limiteSuperior),
+    evacuacion: cabe(u.evacuacion),
+    aviso: cabe(u.holgura),
+    stelTwa: cabe(u.stel) || cabe(u.twa),
+    limitesEnElBorde: [
+      u.holgura,
+      u.limiteInferior,
+      u.limiteSuperior,
+      u.evacuacion,
+      u.stel,
+      u.twa,
+    ].some(fuera),
+    extremosEnElBorde:
+      (vMax !== null && fuera(vMax)) || (vMin !== null && fuera(vMin)),
+    pines: (sano(vMax) && cabe(vMax)) || (sano(vMin) && cabe(vMin)),
+    peligro: visibles.some((v) => desviacion(v, u) !== null),
+    zonaFueraLimite:
+      (u.limiteSuperior !== null && u.limiteSuperior < yMax) ||
+      (u.limiteInferior !== null && u.limiteInferior > yMin),
+    huecos: posiciones.some((p) => p.tipo === "hueco"),
+    cambioDeDia: posiciones.some((_, i) => i > 0 && esInicioDia(posiciones, i)),
+    // Las ventanas se dibujan si el backend las calculó; que su tramo caiga o
+    // no dentro del zoom lo decide ECharts, no hace falta afinar más.
+    ventanasExposicion:
+      expo.aplicaExposicion && (expo.twa !== null || expo.stel !== null),
+  };
+}
+
 // ── Opción ───────────────────────────────────────────────────────────────────
 
 export interface ParamsOpcion {
@@ -497,32 +622,14 @@ export function construirOpcion({
   const n = posiciones.length;
   const claves = posiciones.map((p) => p.clave);
   const conBanda = nivel === "hora";
-  const { i0, i1 } = rangoVisible(posiciones, ventana);
-  const largoVisible = Math.max(1, i1 - i0 + 1);
-  const datosVisibles: Array<{ i: number; p: PosDato }> = [];
-  for (let i = i0; i <= i1; i++) {
-    const p = posiciones[i];
-    if (p?.tipo === "dato") datosVisibles.push({ i, p });
-  }
-
-  const valoresEje = datosVisibles
-    .flatMap(({ p }) => (conBanda ? [p.min, p.max] : [p.prom]))
-    .filter((v): v is number => v !== null && Number.isFinite(v));
+  const { i0, i1, largoVisible, datosVisibles } = datosEnVentana(
+    posiciones,
+    ventana,
+  );
+  const valoresEje = valoresDelEje(datosVisibles, conBanda);
   const { yMin, yMax, intervalo } = rangoEje(valoresEje, u, escala);
   const enEje = (v: number) => v >= yMin && v <= yMax;
   const dentro = (v: number) => desviacion(v, u) === null;
-
-  /** Primera posición con dato de su día (mirando la posición con dato previa). */
-  const esInicioDia = (i: number): boolean => {
-    const p = posiciones[i];
-    if (!p || p.tipo !== "dato") return false;
-    for (let j = i - 1; j >= 0; j--) {
-      const q = posiciones[j];
-      if (q.tipo === "dato")
-        return q.clave.slice(0, 10) !== p.clave.slice(0, 10);
-    }
-    return true;
-  };
 
   // ── Datos de las series ──
   const datosProm = posiciones.map((p) => (p.tipo === "dato" ? p.prom : null));
@@ -570,7 +677,7 @@ export function construirOpcion({
   // ── Líneas: límites y cambio de día (tenue, la fecha va en el eje) ──
   const lineas: MarkLineData = lineasLimite(u, unidad, yMin, yMax, colores);
   for (let i = 1; i < n; i++)
-    if (esInicioDia(i))
+    if (esInicioDia(posiciones, i))
       lineas.push({
         xAxis: i,
         lineStyle: {
@@ -876,14 +983,14 @@ export function construirOpcion({
           const p = posiciones[i];
           if (!p) return false;
           if (p.tipo === "hueco") return true;
-          if (esInicioDia(i)) return true;
+          if (esInicioDia(posiciones, i)) return true;
           return (i - i0) % paso === 0;
         },
         formatter: (_v: string, i: number) => {
           const p = posiciones[i];
           if (!p) return "";
           if (p.tipo === "hueco") return "{g|⋯}";
-          return esInicioDia(i)
+          return esInicioDia(posiciones, i)
             ? `{d|${fmtDiaCorto(p.clave)}}`
             : `{h|${p.clave.slice(11, 16)}}`;
         },

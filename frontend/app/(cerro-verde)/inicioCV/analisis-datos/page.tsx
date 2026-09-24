@@ -58,6 +58,7 @@ import { SeguridadJornadas } from "./SeguridadJornadas";
 import { AsistenteIA } from "./AsistenteIA";
 import {
   construirOpcion,
+  elementosGrafico,
   construirPosiciones,
   duracionPosicion,
   sumarMinutos,
@@ -374,6 +375,11 @@ export default function AnalisisDatosPage() {
         escala,
         ventana,
       });
+  // Lo que el gráfico acabó dibujando, para que la clave no nombre elementos
+  // que no están.
+  const elementos = !serie
+    ? null
+    : elementosGrafico({ serie, posiciones, nivel, escala, ventana });
 
   /** Zoom del usuario (porcentaje del eje) → ventana en tiempo. */
   const onZoom = ({ start, end }: RangoZoom) => {
@@ -655,7 +661,7 @@ export default function AnalisisDatosPage() {
                   </div>
                 }
               >
-                {opcion && horasConDatos.length > 0 ? (
+                {opcion && elementos && horasConDatos.length > 0 ? (
                   <>
                     {/* Qué es el gráfico, a la vista: lo desplegable es el
                         detalle, no la explicación de qué se está mirando. */}
@@ -668,9 +674,8 @@ export default function AnalisisDatosPage() {
                         <ClaveGrafico
                           nivel={nivel}
                           theme={theme}
-                          umbral={serie.umbral}
                           escala={escala}
-                          aplicaExposicion={expo.aplicaExposicion}
+                          elementos={elementos}
                         />
                       </Colapsable>
                     </div>
