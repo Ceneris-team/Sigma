@@ -184,6 +184,12 @@ export class AnalisisDatosController {
     return this.analisisDatosService.cobertura();
   }
 
+  /** Vacía el módulo: se van todos los archivos y sus lecturas; los umbrales y las notas se quedan. */
+  @Delete('importaciones')
+  limpiarImportaciones() {
+    return this.analisisDatosService.limpiarImportaciones();
+  }
+
   @Delete('importaciones/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async eliminarImportacion(@Param('id', ParseUUIDPipe) id: string) {

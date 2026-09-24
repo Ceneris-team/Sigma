@@ -11,6 +11,7 @@ import {
 import { getErrorMessage } from "@/lib/api";
 import {
   eliminarImportacion,
+  limpiarImportaciones,
   guardarJustificacion,
   importarLote,
   obtenerCobertura,
@@ -325,6 +326,46 @@ export default function AnalisisDatosPage() {
   };
 
   /**
+   * Vaciar el módulo entero y volver a la pantalla de subida. Es la salida
+   * cuando lo importado es de otra jornada o de otro equipo y estorba: quitar
+   * cinco exports de uno en uno no es una salida.
+   *
+   * Hay que soltar también la selección y la serie en memoria. El resumen que
+   * vuelve ya no tiene ese equipo ni ese gas, y dejarlos puestos pediría al
+   * backend una serie que ya no existe.
+   */
+  const limpiarTodo = async () => {
+    const n = resumen?.importaciones.length ?? 0;
+    const cuantos =
+      n === 1 ? "el archivo importado" : `los ${n} archivos importados`;
+    if (
+      !window.confirm(
+        `¿Limpiar el módulo? Se quitan ${cuantos} y todas sus lecturas, y se vuelve a la pantalla de subida.\n\nLos límites configurados y las notas escritas en las horas se conservan: si vuelves a subir los mismos exports, siguen donde estaban.`,
+      )
+    )
+      return;
+    try {
+      await limpiarImportaciones();
+      setEquipo("");
+      setGas("");
+      setDesde("");
+      setHasta("");
+      setSerie(null);
+      setClaveCargada("");
+      setVentana(null);
+      setErrorSerie(null);
+      setMensajeImport(null);
+      setAlertaImport(null);
+      await cargarResumen();
+    } catch (e) {
+      setMensajeImport({
+        tono: "red",
+        texto: getErrorMessage(e, "No se pudo limpiar el módulo."),
+      });
+    }
+  };
+
+  /**
    * Reporte técnico ejecutivo del equipo y el rango que se están viendo. El
    * PDF lo arma el backend; aquí solo se dispara la descarga.
    */
@@ -509,6 +550,7 @@ export default function AnalisisDatosPage() {
             cobertura={coberturaExports}
             onElegir={() => setSubirAbierto(true)}
             onLimpiar={(id, nombre) => void borrarImportacion(id, nombre)}
+            onLimpiarTodo={() => void limpiarTodo()}
           />
           <GlosarioOrigenes />
         </div>

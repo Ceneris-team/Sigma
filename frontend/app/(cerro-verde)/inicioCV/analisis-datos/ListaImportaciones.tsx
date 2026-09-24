@@ -12,7 +12,14 @@ import { Aviso, Colapsable, btnEnlace, btnSecundario } from "./ui";
 
 type Importacion = Resumen["importaciones"][number];
 
-/** Archivos importados: una fila por archivo, plegable, con subir como acción secundaria. */
+/**
+ * Archivos importados: una fila por archivo, plegable, con subir y limpiar como
+ * acciones secundarias.
+ *
+ * Las dos acciones viven en la cabecera y no dentro del plegable: con cinco
+ * exports la lista arranca cerrada, y un "quitar" que solo aparece al desplegar
+ * es un "quitar" que no existe para quien mira la pantalla.
+ */
 export function ListaImportaciones({
   importaciones,
   importando,
@@ -20,6 +27,7 @@ export function ListaImportaciones({
   cobertura,
   onElegir,
   onLimpiar,
+  onLimpiarTodo,
 }: {
   importaciones: Importacion[];
   importando: boolean;
@@ -27,6 +35,7 @@ export function ListaImportaciones({
   cobertura: Cobertura | null;
   onElegir: () => void;
   onLimpiar: (id: string, nombre: string) => void;
+  onLimpiarTodo: () => void;
 }) {
   const lecturas = importaciones.reduce((s, i) => s + i.filasImportadas, 0);
   const n = importaciones.length;
@@ -43,16 +52,28 @@ export function ListaImportaciones({
           </>
         }
         extra={
-          <button
-            type="button"
-            onClick={onElegir}
-            disabled={importando}
-            className={btnSecundario}
-            title="Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
-          >
-            <IconUpload size={16} />
-            {importando ? "Importando…" : "Subir archivos"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onLimpiarTodo}
+              disabled={importando}
+              className={`${btnSecundario} hover:text-red-600 dark:hover:text-red-300`}
+              title="Quita todos los archivos y sus lecturas, y devuelve el módulo a la pantalla de subida. Los límites configurados y las notas de las horas se conservan."
+            >
+              <IconTrash size={16} />
+              Limpiar todo
+            </button>
+            <button
+              type="button"
+              onClick={onElegir}
+              disabled={importando}
+              className={btnSecundario}
+              title="Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
+            >
+              <IconUpload size={16} />
+              {importando ? "Importando…" : "Subir archivos"}
+            </button>
+          </div>
         }
       >
         <ul className="divide-y divide-[var(--lg-overlay-border)] border-t border-[var(--lg-overlay-border)]">
@@ -84,9 +105,10 @@ export function ListaImportaciones({
               <button
                 type="button"
                 onClick={() => onLimpiar(i.id, i.nombreArchivo)}
+                title="Quita solo este archivo. Las lecturas que también traiga otro se quedan."
                 className={`${btnEnlace} hover:text-red-600 dark:hover:text-red-300`}
               >
-                <IconTrash size={14} /> Limpiar
+                <IconTrash size={14} /> Quitar
               </button>
             </li>
           ))}

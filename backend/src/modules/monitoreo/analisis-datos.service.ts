@@ -1736,6 +1736,24 @@ export class AnalisisDatosService {
     });
   }
 
+  /**
+   * Deja el módulo como antes de la primera subida: se van los archivos y sus
+   * lecturas, y nada más. Lo que escribió una persona —umbrales, notas de hora,
+   * registro de jornada— no sale de aquí: si mañana se vuelve a subir el mismo
+   * día, las notas siguen puestas donde estaban.
+   *
+   * No hace falta recorrer las lecturas: `gas_lecturas` y `gas_lectura_fuentes`
+   * cuelgan de la importación con `on delete cascade`.
+   */
+  async limpiarImportaciones(): Promise<{ eliminadas: number }> {
+    const programaId = await this.programaId();
+    const borradas = await this.db
+      .delete(gasImportaciones)
+      .where(eq(gasImportaciones.programaId, programaId))
+      .returning({ id: gasImportaciones.id });
+    return { eliminadas: borradas.length };
+  }
+
   // ── Umbrales ───────────────────────────────────────────────────────────────
 
   async guardarUmbral(gas: string, input: GuardarUmbralInput): Promise<Umbral> {

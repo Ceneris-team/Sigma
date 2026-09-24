@@ -346,6 +346,17 @@ export function eliminarImportacion(id: string): Promise<void> {
   return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: "DELETE" });
 }
 
+/**
+ * Vacía el módulo entero. Devuelve cuántos archivos se fueron; los umbrales y
+ * las notas de hora no se tocan, así que volver a subir el mismo día las
+ * recupera donde estaban.
+ */
+export function limpiarImportaciones(): Promise<{ eliminadas: number }> {
+  return apiFetch<{ eliminadas: number }>(`${BASE}/importaciones`, {
+    method: "DELETE",
+  });
+}
+
 export function guardarJustificacion(
   input: GuardarJustificacionInput,
 ): Promise<Justificacion> {
