@@ -457,6 +457,23 @@ interface OpcionesTrazo {
 }
 
 /** Un solo trazo, para verlo aislado. */
+/**
+ * Los valores distintos que un trazo tiene en el instante del tooltip.
+ *
+ * El detector deja dos lecturas en el mismo segundo cuando salta una alarma —la
+ * que la disparó y la del envío periódico— y las dos se conservan: la baja es
+ * justo la que cruzó el límite. ECharts entonces manda un punto por cada una y
+ * el tooltip escribía la misma curva dos veces. Cuando los dos números son el
+ * mismo (la media móvil y el acumulado no cambian dentro del segundo) queda uno
+ * solo; cuando difieren de verdad se enseñan los dos, porque esconder el menor
+ * sería esconder la lectura que activó el detector.
+ */
+function valoresDelInstante(puntos: Array<{ value: [number, number] }>): string {
+  const vistos: number[] = [];
+  for (const p of puntos) if (!vistos.includes(p.value[1])) vistos.push(p.value[1]);
+  return vistos.map(fmtValor).join(" y ");
+}
+
 export function opcionTrazo({
   serie,
   def,
@@ -487,11 +504,11 @@ export function opcionTrazo({
       formatter: (params: unknown) => {
         const arr = params as Array<{ value: [number, number] }>;
         if (!arr.length) return "";
-        const [ms, v] = arr[0].value;
+        const ms = arr[0].value[0];
         const ev = eventos.find((e) => Math.abs(e.t - ms) < 1000);
         return [
           `<b>${hhmmss(ms)}</b>`,
-          `${escaparHtml(def.titulo)}: <b>${fmtValor(v)} ${escaparHtml(u)}</b>`,
+          `${escaparHtml(def.titulo)}: <b>${valoresDelInstante(arr)} ${escaparHtml(u)}</b>`,
           ev
             ? `<span style="color:${ev.esPrueba ? c.eje : c.limite}">${escaparHtml(ev.texto)}${ev.esPrueba ? " · no es exposición" : ""}</span>`
             : "",
@@ -614,9 +631,22 @@ export function opcionCombinada({
         if (!arr.length) return "";
         const ms = arr[0].value[0];
         const ev = eventos.find((e) => Math.abs(e.t - ms) < 1000);
-        const filas = arr.map(
-          (p) =>
-            `<span style="color:${p.color}">●</span> ${escaparHtml(p.seriesName)}: <b>${fmtValor(p.value[1])} ${escaparHtml(u)}</b>`,
+        // Una fila por trazo, no por punto: si el instante trae dos lecturas,
+        // ECharts manda las tres curvas repetidas y el tooltip parecía tener
+        // los datos duplicados.
+        const porTrazo = new Map<string, { color: string; valores: number[] }>();
+        for (const p of arr) {
+          const g = porTrazo.get(p.seriesName);
+          if (!g)
+            porTrazo.set(p.seriesName, {
+              color: p.color,
+              valores: [p.value[1]],
+            });
+          else if (!g.valores.includes(p.value[1])) g.valores.push(p.value[1]);
+        }
+        const filas = [...porTrazo].map(
+          ([nombre, g]) =>
+            `<span style="color:${g.color}">●</span> ${escaparHtml(nombre)}: <b>${g.valores.map(fmtValor).join(" y ")} ${escaparHtml(u)}</b>`,
         );
         return [
           `<b>${hhmmss(ms)}</b>`,
