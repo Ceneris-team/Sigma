@@ -25,10 +25,18 @@ export type Trazo = "lectura" | "media15" | "acumulado";
  */
 export type TonoLimite = "evacuacion" | "accion" | "margen";
 
+/**
+ * Qué clase de límite es. No es lo mismo que el tono: el tono dice cómo se
+ * pinta, la clase dice qué significa, y la pantalla necesita las dos para
+ * poder explicar en palabras un límite que no cupo en el eje.
+ */
+export type ClaseLimite = "aviso" | "accion" | "evacuacion" | "stel" | "twa";
+
 /** Una línea de referencia del gráfico. */
 export interface Limite {
   valor: number;
   etiqueta: string;
+  clase: ClaseLimite;
   tono: TonoLimite;
 }
 
@@ -116,14 +124,28 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   const { umbral, tipoAcumulado, jornadaHoras } = serie;
   const porExposicion = tipoAcumulado === "twa";
 
+  // El tono sale de la clase: el aviso previo se insinúa, la evacuación grita
+  // y todo lo demás —punto de ajuste y límites de exposición— va en ámbar.
   const linea = (
     valor: number | null,
     etiqueta: string,
-    tono: TonoLimite = "accion",
+    clase: ClaseLimite = "accion",
   ): Limite[] =>
     valor === null
       ? []
-      : [{ valor, etiqueta: `${etiqueta} ${fmtValor(valor)} ${u}`, tono }];
+      : [
+          {
+            valor,
+            etiqueta: `${etiqueta} ${fmtValor(valor)} ${u}`,
+            clase,
+            tono:
+              clase === "aviso"
+                ? "margen"
+                : clase === "evacuacion"
+                  ? "evacuacion"
+                  : "accion",
+          },
+        ];
   // Los tres niveles de SSOst0026 sobre la lectura cruda. En O₂ se puede estar
   // fuera por los dos lados —falta de oxígeno por abajo y atmósfera enriquecida
   // por arriba—, así que sus dos líneas se dibujan siempre y hay que decir cuál
@@ -131,7 +153,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   const dosCotas =
     umbral.limiteInferior !== null && umbral.limiteSuperior !== null;
   const limitesInstantaneos = [
-    ...linea(umbral.holgura, "Aviso", "margen"),
+    ...linea(umbral.holgura, "Aviso", "aviso"),
     ...linea(umbral.limiteInferior, dosCotas ? "Acción mín." : "Acción"),
     ...linea(umbral.limiteSuperior, dosCotas ? "Acción máx." : "Acción"),
     ...linea(umbral.evacuacion, "Evacuación", "evacuacion"),
@@ -171,7 +193,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
         porExposicion && umbral.stel !== null
           ? `STEL ${fmtValor(umbral.stel)} ${u}`
           : null,
-      limites: porExposicion ? linea(umbral.stel, "STEL") : limitesInstantaneos,
+      limites: porExposicion ? linea(umbral.stel, "STEL", "stel") : limitesInstantaneos,
       color: c.exposicion,
     },
     {
@@ -201,7 +223,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
             ? `Acción ${fmtValor(umbral.limiteSuperior)} ${u}`
             : null,
       limites: porExposicion
-        ? linea(umbral.twa, `TWA ${jornadaHoras} h`)
+        ? linea(umbral.twa, `TWA ${jornadaHoras} h`, "twa")
         : tipoAcumulado === "minimo"
           ? linea(umbral.limiteInferior, "Acción")
           : [
@@ -370,6 +392,15 @@ function marcaLimite(l: Limite, tema: Tema) {
       position: "insideEndTop" as const,
     },
   };
+}
+
+/**
+ * Los límites de este trazo que no caben en su eje. No se dibujan ni se
+ * insinúan dentro del gráfico —cualquier raya ahí se lee como un umbral que la
+ * curva podría estar cruzando—: la tarjeta los dice con palabras encima.
+ */
+export function fueraDeEscalaTrazo(serie: Serie, def: DefTrazo): Limite[] {
+  return repartirLimites(def.limites, datos(serie, def.trazo)).fuera;
 }
 
 interface OpcionesTrazo {
@@ -620,7 +651,11 @@ export function opcionCombinada({
         // El límite de la dosis vive en el eje derecho, así que su línea tiene
         // que colgar de esta serie y no de la lectura.
         markLine: ejePropio
-          ? { silent: true, symbol: "none", data: limDer.map((l) => marcaLimite(l, tema)) }
+          ? {
+              silent: true,
+              symbol: "none",
+              data: limDer.map((l) => marcaLimite(l, tema)),
+            }
           : undefined,
       },
     ],

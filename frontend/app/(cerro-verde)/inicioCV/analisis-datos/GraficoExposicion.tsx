@@ -4,15 +4,62 @@ import { EChart } from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
 import type { Tema } from "./grafico";
+import type { ClaseLimite, Limite } from "./grafico-exposicion";
 import {
   definirTrazos,
   duracionJornadaMin,
+  fueraDeEscalaTrazo,
   eventosMarcados,
   limitesFueraDeEscala,
   opcionCombinada,
   opcionTrazo,
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta } from "./ui";
+
+/**
+ * Qué es cada límite, dicho como se lo explicaría a quien lleva el detector y
+ * no a quien escribió la norma. Sale solo cuando el límite no cupo en el eje:
+ * ahí el número flota sin línea que lo sostenga y la sigla no dice nada.
+ */
+const QUE_SIGNIFICA: Record<ClaseLimite, string> = {
+  aviso:
+    "aviso temprano. Todavía no suena nada, pero conviene mirar el detector.",
+  accion:
+    "el detector suena y hay que actuar: ventilar, ponerse el equipo o salir de la zona.",
+  evacuacion: "alarma alta. Se sale de inmediato quien no lleve el EPP.",
+  stel: "lo máximo que se puede respirar durante 15 minutos seguidos.",
+  twa: "el promedio máximo de toda la jornada. Es el número con el que se compara la línea morada del acumulado, no los picos sueltos.",
+};
+
+/**
+ * Aviso de que este gráfico no lleva línea de límite, y por qué. Va en texto y
+ * fuera del dibujo a propósito: cualquier raya dentro del recuadro se lee como
+ * un umbral que la curva podría estar cruzando, y aquí lo que hay que decir es
+ * justo lo contrario —el límite está tan arriba que no cabe—.
+ */
+function NotaSinLinea({
+  fuera,
+  serie,
+}: {
+  fuera: Limite[];
+  serie: Serie;
+}) {
+  if (fuera.length === 0) return null;
+  const valores = serie.puntos.map(([, v]) => v);
+  const alcanzado = valores.length === 0 ? 0 : Math.max(...valores);
+  return (
+    <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
+      <span className="font-medium text-[var(--lg-on-surface)]">
+        El límite sigue vigente, pero no cabe en el gráfico.
+      </span>{" "}
+      {fuera.map((l) => l.etiqueta).join(" y ")}{" "}
+      {fuera.length === 1 ? "está" : "están"} muy por encima de lo que llegó a
+      marcar el detector ({fmtValor(alcanzado)} {serie.unidad} como máximo del
+      día), así que la raya caería fuera del recuadro. Por eso no la ves: no
+      porque falte, sino porque la jornada no se le acercó.
+    </p>
+  );
+}
 
 /**
  * Los tres trazos de la jornada, primero uno por uno y luego superpuestos.
@@ -173,6 +220,7 @@ export function GraficoExposicion({
           <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
             {def.descripcion}
           </p>
+          <NotaSinLinea fuera={fueraDeEscalaTrazo(serie, def)} serie={serie} />
           <EChart
             option={opcionTrazo({ serie, def, tema, compacto: true })}
             alto={190}
@@ -197,14 +245,24 @@ export function GraficoExposicion({
           solo eje quedaría pegado al suelo.
         </p>
         {fueraDeEscala.length > 0 && (
-          <p className="mt-1 text-xs text-[var(--lg-on-surface-variant)]">
-            Fuera de escala:{" "}
-            <b>{fueraDeEscala.map((l) => l.etiqueta).join(" · ")}</b>. La
-            jornada no se acercó (
-            {serie.tipoAcumulado === "minimo" ? "mínimo" : "máximo"} medido{" "}
-            {fmtValor(extremoMedido)} {serie.unidad}) y estirar el eje hasta esa
-            altura dejaría la curva plana.
-          </p>
+          <div className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+            <p>
+              <b>Este gas sí tiene límites; lo que pasa es que no caben aquí.</b>{" "}
+              Quedan muy por encima de lo que se midió (
+              {serie.tipoAcumulado === "minimo" ? "mínimo" : "máximo"} del día{" "}
+              {fmtValor(extremoMedido)} {serie.unidad}): estirar el eje hasta
+              ellos dejaría la curva pegada al suelo. Son estos, y significan
+              esto:
+            </p>
+            <ul className="mt-1 grid gap-0.5">
+              {fueraDeEscala.map((l) => (
+                <li key={`${l.clase}-${l.valor}`}>
+                  <b className="text-[var(--lg-on-surface)]">{l.etiqueta}</b> —{" "}
+                  {QUE_SIGNIFICA[l.clase]}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </Tarjeta>
     </div>
