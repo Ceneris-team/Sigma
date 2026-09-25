@@ -101,8 +101,6 @@ export default function AnalisisDatosPage() {
   const [hasta, setHasta] = useState("");
   const [vista, setVista] = useState<Vista>("intervalos");
   const [escala, setEscala] = useState<EscalaEje>("limites");
-  /** Jornada legal con la que se normaliza el TWA: la fija el grupo. */
-  const [jornadaHoras, setJornadaHoras] = useState(8);
   // Separar la serie en una curva por archivo importado. Cuesta una consulta
   // más, así que solo se pide cuando está activo.
   const [compararOrigenes, setCompararOrigenes] = useState(false);
@@ -229,13 +227,13 @@ export default function AnalisisDatosPage() {
 
   const claveDatos = equipo && gas ? [equipo, gas, desde, hasta].join("|") : "";
   const claveSerie = claveDatos
-    ? [claveDatos, jornadaHoras, compararOrigenes ? "cmp" : ""].join("|")
+    ? [claveDatos, compararOrigenes ? "cmp" : ""].join("|")
     : "";
   const cargandoSerie = claveSerie !== "" && claveSerie !== claveCargada;
 
   // Otra serie: el zoom anterior no significa nada sobre ella (ajuste de
-  // estado durante el render, sin efecto). Cambiar la jornada o pedir la
-  // comparación no mueve el eje de tiempo, así que ahí el zoom se conserva.
+  // estado durante el render, sin efecto). Pedir la comparación no mueve el
+  // eje de tiempo, así que ahí el zoom se conserva.
   const [claveVentana, setClaveVentana] = useState(claveDatos);
   if (claveVentana !== claveDatos) {
     setClaveVentana(claveDatos);
@@ -249,7 +247,6 @@ export default function AnalisisDatosPage() {
       gas,
       desde: desde || undefined,
       hasta: hasta || undefined,
-      jornadaHoras,
       comparar: compararOrigenes,
     })
       .then((s) => {
@@ -260,7 +257,7 @@ export default function AnalisisDatosPage() {
         setErrorSerie(getErrorMessage(e, "No se pudo cargar la serie.")),
       )
       .finally(() => setClaveCargada(claveSerie));
-  }, [claveSerie, equipo, gas, desde, hasta, jornadaHoras, compararOrigenes]);
+  }, [claveSerie, equipo, gas, desde, hasta, compararOrigenes]);
 
   useEffect(() => {
     void cargarSerie();
@@ -734,12 +731,7 @@ export default function AnalisisDatosPage() {
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
               {horasConDatos.length > 0 && (
-                <GraficoExposicion
-                  serie={serie}
-                  tema={theme}
-                  jornadaHoras={jornadaHoras}
-                  onJornadaChange={setJornadaHoras}
-                />
+                <GraficoExposicion serie={serie} tema={theme} />
               )}
 
               <TablaHoras

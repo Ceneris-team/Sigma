@@ -499,7 +499,7 @@ function areasExposicion(
           xAxis: i0,
           itemStyle: { color: colores.exposicion, opacity: 0.06 },
           label: etiqueta(
-            `TWA 8 h · ${fmtDia(expo.twa.fecha)} · ${fmtValor(expo.twa.valor)} ${unidad}${expo.twa.confiable ? "" : " (parcial)"}`,
+            `TWA de la jornada · ${fmtDia(expo.twa.fecha)} · ${fmtValor(expo.twa.valor)} ${unidad}${expo.twa.confiable ? "" : " (parcial)"}`,
           ),
         },
         { xAxis: i1 },

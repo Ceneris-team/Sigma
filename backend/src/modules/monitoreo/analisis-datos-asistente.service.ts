@@ -722,8 +722,14 @@ Devuelve SOLO un objeto JSON válido (sin markdown, sin texto fuera del JSON) co
 
 // ── Caché del análisis en BD ─────────────────────────────────────────────────
 
-/** Jornadas legales admitidas para normalizar el TWA (igual que en la serie). */
-const JORNADAS_HORAS_CACHE = [8, 12];
+/**
+ * La jornada ya no la elige nadie: sale de lo que midió el detector, así que
+ * no distingue dos análisis del mismo equipo, gas y rango y no entra en la
+ * clave. La columna se queda con 0 —ningún turno dura cero horas— para que
+ * las filas viejas, guardadas con 8 o 12 y con la cuenta anterior, no se
+ * devuelvan como si siguieran siendo válidas.
+ */
+const JORNADA_CACHE_DERIVADA = 0;
 
 export interface OpcionesAnalisis {
   /** Ignora lo guardado y vuelve a pedírselo a la IA (y a pagarlo). */
@@ -746,13 +752,12 @@ interface ClaveCache {
 }
 
 function claveCache(params: ParamsSerie): ClaveCache {
-  const jornada = Number(params.jornadaHoras);
   return {
     equipo: params.equipo.trim(),
     gas: params.gas.trim().toUpperCase(),
     desde: params.desde?.trim() ?? '',
     hasta: params.hasta?.trim() ?? '',
-    jornadaHoras: JORNADAS_HORAS_CACHE.includes(jornada) ? jornada : JORNADAS_HORAS_CACHE[0],
+    jornadaHoras: JORNADA_CACHE_DERIVADA,
   };
 }
 

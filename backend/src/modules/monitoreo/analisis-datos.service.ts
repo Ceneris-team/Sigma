@@ -262,12 +262,19 @@ export interface Serie {
   media15: Array<[string, number]>;
   /**
    * Tercer trazo: cómo se acumula la jornada. `twa` = dosis acumulada
-   * normalizada a `jornadaHoras`; `minimo`/`maximo` = el peor valor visto
+   * repartida sobre `jornadaHoras`; `minimo`/`maximo` = el peor valor visto
    * hasta ese instante, que es lo que importa en O₂ y LEL.
    */
   acumulado: Array<[string, number]>;
   tipoAcumulado: 'twa' | 'minimo' | 'maximo';
+  /** Lo que de verdad duró el periodo medido, en minutos y sin redondear. */
+  jornadaMin: number;
+  /** Horas sobre las que se repartió la dosis (lo medido, acotado a 8–16 h). */
   jornadaHoras: number;
+  /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
+  factorJornada: number;
+  /** El TWA de la norma, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
+  twaNorma: number | null;
   /** Eventos del export (alarma, calibración, encendido) para marcar el gráfico. */
   eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
   /**
@@ -316,8 +323,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  /** Jornada legal sobre la que se normaliza el TWA (8 o 12 h). */
-  jornadaHoras?: number;
   /** Añade una curva por archivo de origen para contrastarlos entre sí. */
   comparar?: boolean;
 }
@@ -555,8 +560,39 @@ const MAX_INTERVALOS = 26_000;
 
 /** Ventana del STEL: 15 min móviles, como la define la norma. */
 const STEL_MIN = 15;
-/** Jornadas legales admitidas para normalizar el TWA. */
-const JORNADAS_HORAS = [8, 12];
+/**
+ * La jornada no se elige: sale de lo que midió el detector, que va puesto en
+ * el trabajador de la entrada a la salida. Se acota por los dos lados.
+ *
+ * Por abajo a 8 h porque el límite de TWA está escrito sobre una jornada de
+ * 8 h: repartir la dosis sobre menos horas la haría salir peor de lo que la
+ * norma castiga. Por arriba a 16 h porque más que eso ya no es un turno sino
+ * un rango de varios días, y ahí el TWA de jornada no significa nada.
+ */
+const JORNADA_MIN_H = 8;
+const JORNADA_MAX_H = 16;
+
+/** Horas de jornada con las que se reparte la dosis, a partir de lo medido. */
+function horasJornada(periodoMin: number): number {
+  const h = periodoMin / 60;
+  if (!Number.isFinite(h) || h <= 0) return JORNADA_MIN_H;
+  return Math.min(Math.max(h, JORNADA_MIN_H), JORNADA_MAX_H);
+}
+
+/**
+ * Cuánto baja el límite de exposición cuando el turno pasa de 8 h, por el
+ * modelo de Brief & Scala: FR = (8/h) × (24−h)/16. Con 8 h vale 1 y el
+ * límite queda tal cual; con 12 h lo parte por la mitad.
+ *
+ * Sin este ajuste, alargar el turno haría salir la jornada *más* segura: la
+ * misma dosis repartida sobre más horas, comparada contra el mismo número.
+ * Es al revés: más horas expuesto es más daño y menos tiempo para
+ * eliminarlo, que es justo lo que el factor recoge.
+ */
+function factorJornada(horas: number): number {
+  if (horas <= 8) return 1;
+  return Math.max(0.1, (8 / horas) * ((24 - horas) / 16));
+}
 
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
@@ -2178,7 +2214,6 @@ export class AnalisisDatosService {
     const equipo = params.equipo.trim();
     const gas = params.gas.trim().toUpperCase();
     if (!equipo || !gas) throw new BadRequestException('Indica equipo y gas.');
-    const jornadaHoras = JORNADAS_HORAS.includes(Number(params.jornadaHoras)) ? Number(params.jornadaHoras) : JORNADAS_HORAS[0];
     const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
     // `hasta` es inclusivo por día: se corta al inicio del día siguiente.
     const hasta = params.hasta
@@ -2395,6 +2430,17 @@ export class AnalisisDatosService {
       periodoMin: redondear(num(expo?.periodo_min)),
     };
 
+    // La jornada sale de aquí y no de un selector: es el tiempo que el
+    // detector estuvo midiendo, con sus minutos. El límite de TWA viaja ya
+    // ajustado a ese turno, así que la pantalla compara dos cosas que hablan
+    // de la misma jornada; `twaNorma` conserva el número sin ajustar para
+    // poder decir de dónde sale.
+    const jornadaMin = exposicion.periodoMin;
+    const jornadaHoras = horasJornada(jornadaMin);
+    const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
+    const twaNorma = umbral.twa;
+    if (factor !== 1 && umbral.twa !== null) umbral.twa = Math.round(umbral.twa * factor * 1000) / 1000;
+
     // Malla completa entre el primer y el último intervalo con dato (los
     // huecos van como null → corte en la línea). Si el rango es enorme se
     // devuelve vacía y el frontend pide acotar fechas.
@@ -2603,7 +2649,10 @@ export class AnalisisDatosService {
       media15: puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
       acumulado: puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
       tipoAcumulado: aplicaExposicion ? 'twa' : gas === 'LEL' ? 'maximo' : 'minimo',
+      jornadaMin,
       jornadaHoras,
+      factorJornada: factor,
+      twaNorma,
       eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),
       rafagas: rafagasFilas.map((r) => ({ inicio: iso(r.inicio), fin: iso(r.fin), lecturas: Number(r.n) })),
       fuentes: fuentesFilas.map((f) => ({

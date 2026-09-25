@@ -1,7 +1,7 @@
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import type { EChartOption } from "@/components/cerro-verde/EChart";
 import { COLORES, type Tema } from "./grafico";
-import { aFecha, escaparHtml, fmtValor, gasLabel } from "./formato";
+import { aFecha, escaparHtml, fmtMinutos, fmtValor, gasLabel } from "./formato";
 
 /**
  * Gráficos de exposición: los tres trazos que responden "qué pasó y cómo va la
@@ -126,7 +126,11 @@ function ejeY(
 export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   const c = COLORES[tema];
   const u = serie.unidad;
-  const { umbral, tipoAcumulado, jornadaHoras } = serie;
+  const { umbral, tipoAcumulado } = serie;
+  // La jornada con la que se reparte la dosis: lo que midió el detector,
+  // acotado por el backend. Se nombra en los rótulos porque un TWA sin su
+  // jornada no se puede comparar con nada.
+  const jornada = fmtMinutos(serie.jornadaHoras * 60);
   const porExposicion = tipoAcumulado === "twa";
 
   // El tono sale de la clase: el aviso previo se insinúa, la evacuación grita
@@ -206,12 +210,12 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
     {
       trazo: "acumulado",
       titulo: porExposicion
-        ? `TWA acumulado · jornada de ${jornadaHoras} h`
+        ? `TWA acumulado · jornada de ${jornada}`
         : tipoAcumulado === "minimo"
           ? "Peor valor de la jornada"
           : "Máximo de la jornada",
       descripcion: porExposicion
-        ? `Dosis acumulada desde el inicio, repartida sobre la jornada de ${jornadaHoras} h. Es el número que se compara con el límite legal: sube según cuánto tiempo se estuvo expuesto, no según lo alto que fue el pico. El valor de la jornada es el último de la línea.`
+        ? `Dosis acumulada desde el inicio, repartida sobre la jornada de ${jornada} que midió el detector. Es el número que se compara con el límite legal: sube según cuánto tiempo se estuvo expuesto, no según lo alto que fue el pico. El valor de la jornada es el último de la línea.`
         : `El ${tipoAcumulado === "minimo" ? "valor más bajo" : "valor más alto"} registrado hasta ese momento. En ${gasLabel(serie.gas)} no importa la media sino si en algún instante se cruzó el límite, y esta línea no lo olvida.`,
       limite: porExposicion
         ? umbral.twa
@@ -230,7 +234,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
             ? `Acción ${fmtValor(umbral.limiteSuperior)} ${u}`
             : null,
       limites: porExposicion
-        ? linea(umbral.twa, `TWA ${jornadaHoras} h`, "twa")
+        ? linea(umbral.twa, `TWA ${jornada}`, "twa")
         : tipoAcumulado === "minimo"
           ? linea(umbral.limiteInferior, "Acción")
           : [
@@ -468,9 +472,12 @@ interface OpcionesTrazo {
  * solo; cuando difieren de verdad se enseñan los dos, porque esconder el menor
  * sería esconder la lectura que activó el detector.
  */
-function valoresDelInstante(puntos: Array<{ value: [number, number] }>): string {
+function valoresDelInstante(
+  puntos: Array<{ value: [number, number] }>,
+): string {
   const vistos: number[] = [];
-  for (const p of puntos) if (!vistos.includes(p.value[1])) vistos.push(p.value[1]);
+  for (const p of puntos)
+    if (!vistos.includes(p.value[1])) vistos.push(p.value[1]);
   return vistos.map(fmtValor).join(" y ");
 }
 
@@ -634,7 +641,10 @@ export function opcionCombinada({
         // Una fila por trazo, no por punto: si el instante trae dos lecturas,
         // ECharts manda las tres curvas repetidas y el tooltip parecía tener
         // los datos duplicados.
-        const porTrazo = new Map<string, { color: string; valores: number[] }>();
+        const porTrazo = new Map<
+          string,
+          { color: string; valores: number[] }
+        >();
         for (const p of arr) {
           const g = porTrazo.get(p.seriesName);
           if (!g)

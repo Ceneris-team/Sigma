@@ -198,12 +198,19 @@ export interface Serie {
    */
   media15: Array<[string, number]>;
   /**
-   * Cómo se acumula la jornada: dosis normalizada a `jornadaHoras` (`twa`), o
-   * el peor valor visto hasta ese instante (`minimo` en O₂, `maximo` en LEL).
+   * Cómo se acumula la jornada: dosis repartida sobre `jornadaHoras` (`twa`),
+   * o el peor valor visto hasta ese instante (`minimo` en O₂, `maximo` en LEL).
    */
   acumulado: Array<[string, number]>;
   tipoAcumulado: "twa" | "minimo" | "maximo";
+  /** Lo que de verdad duró el periodo medido, en minutos. */
+  jornadaMin: number;
+  /** Horas sobre las que se repartió la dosis: lo medido, acotado a 8–16 h. */
   jornadaHoras: number;
+  /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
+  factorJornada: number;
+  /** El TWA de la norma, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
+  twaNorma: number | null;
   /** Lo que registró el propio detector: alarmas, calibración, encendido. */
   eventos: Array<{
     t: string;
@@ -250,8 +257,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  /** Jornada legal sobre la que se normaliza el TWA: 8 o 12 h. */
-  jornadaHoras?: number;
   /** Trae además una curva por archivo de origen. */
   comparar?: boolean;
 }
@@ -272,7 +277,6 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   const q = new URLSearchParams({ equipo: params.equipo, gas: params.gas });
   if (params.desde) q.set("desde", params.desde);
   if (params.hasta) q.set("hasta", params.hasta);
-  if (params.jornadaHoras) q.set("jornadaHoras", String(params.jornadaHoras));
   if (params.comparar) q.set("comparar", "1");
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
