@@ -189,10 +189,10 @@ export class AnalisisDatosReporteService {
         WITH cruces AS (
           SELECT l.fecha_local AS t, l.gas, l.unidad, l.valor::float8 AS v,
                  CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
                  CASE
                    WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-                   WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN u.limite_inferior
+                   WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
                    ELSE u.limite_superior
                  END::float8 AS umbral
           FROM gas_lecturas l
@@ -200,8 +200,8 @@ export class AnalisisDatosReporteService {
           WHERE ${filtro}
             AND (
               (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-              OR (u.limite_superior IS NOT NULL AND l.valor > u.limite_superior)
-              OR (u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior)
+              OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
+              OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
             )
         ),
         marcada AS (

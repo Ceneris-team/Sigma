@@ -393,6 +393,11 @@ export interface CruceAlarma {
   umbral: number;
   /** Primer instante del día en que se cruzó (`HH:MM`). */
   hora: string;
+  /**
+   * Último instante del día en que seguía cruzado (`HH:MM`). Con `hora` acota
+   * la ventana en que el gas estuvo fuera; con una sola lectura coincide.
+   */
+  horaFin: string;
   valor: number;
   lecturas: number;
 }

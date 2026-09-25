@@ -94,11 +94,22 @@ function pendientes(j: JornadaSeguridad): string[] {
   return falta;
 }
 
+/**
+ * Desde cuándo y hasta cuándo estuvo fuera: la primera y la última lectura
+ * del día que tocaron o pasaron el umbral. Entre las dos puede haber lecturas
+ * normales, por eso va acompañado de cuántas cruzaron.
+ */
+function ventanaCruce(c: CruceAlarma): string {
+  return c.hora === c.horaFin
+    ? `a las ${c.hora}`
+    : `de ${c.hora} a ${c.horaFin}`;
+}
+
 function textoCruce(c: CruceAlarma): string {
   const verbo = c.sentido === "bajo" ? "bajó a" : "llegó a";
   const nivel = c.nivel === "alta" ? "alarma alta" : "alarma baja";
   const cuantas = `${fmtEntero(c.lecturas)} ${c.lecturas === 1 ? "lectura" : "lecturas"}`;
-  return `${gasLabel(c.gas)} ${verbo} ${fmtValor(c.valor)} ${c.unidad} a las ${c.hora} · ${nivel} en ${fmtValor(c.umbral)} ${c.unidad} · ${cuantas}`;
+  return `${gasLabel(c.gas)} ${verbo} ${fmtValor(c.valor)} ${c.unidad} ${ventanaCruce(c)} · ${nivel} en ${fmtValor(c.umbral)} ${c.unidad} · ${cuantas}`;
 }
 
 export function SeguridadJornadas({
