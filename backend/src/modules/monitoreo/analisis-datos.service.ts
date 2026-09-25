@@ -194,6 +194,15 @@ export interface Justificacion {
   texto: string | null;
 }
 
+export interface EstadoGas {
+  gas: string;
+  unidad: string;
+  horasConDatos: number;
+  horasFuera: number;
+  pico: { valor: number; hora: string } | null;
+  minimo: { valor: number; hora: string } | null;
+}
+
 /**
  * Justificación de una alarma concreta. La alarma se identifica por dónde
  * empezó —gas, nivel, sentido e instante de la primera lectura que cruzó—,
@@ -1467,6 +1476,83 @@ export class AnalisisDatosService {
       cubierto: esperados.filter((a) => cubierto.has(a)),
       falta: esperados.filter((a) => !cubierto.has(a)),
     };
+  }
+
+  async estadoGases(params: { equipo: string; desde?: string; hasta?: string }): Promise<EstadoGas[]> {
+    const programaId = await this.programaId();
+    const equipo = params.equipo.trim();
+    const desde = params.desde?.trim() || null;
+    const hasta = params.hasta?.trim() || null;
+
+    const filas = await this.db.execute<{
+      gas: string;
+      unidad: string;
+      horas_con_datos: number;
+      horas_fuera: number;
+      pico_valor: number | null;
+      pico_hora: unknown;
+      min_valor: number | null;
+      min_hora: unknown;
+    }>(sql`
+      WITH horas AS (
+        SELECT gas, unidad,
+               date_trunc('hour', fecha_local) AS hora,
+               MIN(valor) AS minimo,
+               MAX(valor) AS maximo
+        FROM gas_lecturas
+        WHERE programa_id = ${programaId}
+          AND equipo = ${equipo}
+          AND NOT es_prueba
+          AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
+          AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+        GROUP BY gas, unidad, date_trunc('hour', fecha_local)
+      ),
+      umbrales AS (
+        SELECT gas, limite_inferior, limite_superior
+        FROM gas_umbrales
+        WHERE programa_id = ${programaId}
+      ),
+      con_estado AS (
+        SELECT h.gas, h.unidad, h.hora, h.minimo, h.maximo,
+               CASE WHEN (u.limite_inferior IS NOT NULL AND h.minimo <= u.limite_inferior)
+                      OR (u.limite_superior IS NOT NULL AND h.maximo >= u.limite_superior)
+                    THEN true ELSE false END AS fuera
+        FROM horas h
+        LEFT JOIN umbrales u USING (gas)
+      ),
+      picos AS (
+        SELECT gas,
+               MIN(valor) AS min_valor,
+               (ARRAY_AGG(fecha_local ORDER BY valor ASC, fecha_local))[1] AS min_hora,
+               MAX(valor) AS max_valor,
+               (ARRAY_AGG(fecha_local ORDER BY valor DESC, fecha_local))[1] AS max_hora
+        FROM gas_lecturas
+        WHERE programa_id = ${programaId}
+          AND equipo = ${equipo}
+          AND NOT es_prueba
+          AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
+          AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+        GROUP BY gas
+      )
+      SELECT ce.gas, ce.unidad,
+             COUNT(*)::int AS horas_con_datos,
+             COUNT(*) FILTER (WHERE ce.fuera)::int AS horas_fuera,
+             p.max_valor AS pico_valor, p.max_hora AS pico_hora,
+             p.min_valor AS min_valor, p.min_hora AS min_hora
+      FROM con_estado ce
+      LEFT JOIN picos p USING (gas)
+      GROUP BY ce.gas, ce.unidad, p.max_valor, p.max_hora, p.min_valor, p.min_hora
+      ORDER BY ce.gas
+    `);
+
+    return filas.map((f) => ({
+      gas: f.gas,
+      unidad: f.unidad,
+      horasConDatos: f.horas_con_datos,
+      horasFuera: f.horas_fuera,
+      pico: f.pico_valor !== null ? { valor: f.pico_valor, hora: iso(f.pico_hora) } : null,
+      minimo: f.min_valor !== null ? { valor: f.min_valor, hora: iso(f.min_hora) } : null,
+    }));
   }
 
   /** Series del archivo con lecturas fuera de los límites vigentes del gas. */

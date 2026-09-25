@@ -281,6 +281,26 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
 
+export interface EstadoGas {
+  gas: string;
+  unidad: string;
+  horasConDatos: number;
+  horasFuera: number;
+  pico: { valor: number; hora: string } | null;
+  minimo: { valor: number; hora: string } | null;
+}
+
+export function obtenerEstadoGases(params: {
+  equipo: string;
+  desde?: string;
+  hasta?: string;
+}): Promise<EstadoGas[]> {
+  const q = new URLSearchParams({ equipo: params.equipo });
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
+  return apiFetch<EstadoGas[]>(`${BASE}/estado-gases?${q.toString()}`);
+}
+
 /** Serie del archivo recién importado con lecturas fuera de los límites del gas. */
 export interface AlertaImportacion {
   equipo: string;

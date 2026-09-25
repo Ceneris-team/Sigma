@@ -56,6 +56,7 @@ import { ResumenLote } from "./ResumenLote";
 import { ClaveGrafico, textoVista } from "./ClaveGrafico";
 import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
+import { ResumenGases } from "./ResumenGases";
 import { AsistenteIA } from "./AsistenteIA";
 import {
   construirOpcion,
@@ -576,6 +577,16 @@ export default function AnalisisDatosPage() {
             onHasta={setHasta}
             onEscala={setEscala}
           />
+
+          {gasesDelEquipo.length > 1 && (
+            <ResumenGases
+              equipo={equipo}
+              gasActivo={gas}
+              desde={desde}
+              hasta={hasta}
+              onCambiarGas={setGas}
+            />
+          )}
 
           {errorSerie && <CvError>{errorSerie}</CvError>}
           {cargandoSerie && !serie && <CvEsqueleto filas={3} alto="h-28" />}

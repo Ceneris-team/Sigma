@@ -178,6 +178,21 @@ export class AnalisisDatosController {
     );
   }
 
+  /** Estado rápido de cada gas de un equipo: horas con datos y horas fuera de límite. */
+  @Get('estado-gases')
+  estadoGases(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+  ) {
+    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
+    return this.analisisDatosService.estadoGases({
+      equipo,
+      desde: desde?.trim() || undefined,
+      hasta: hasta?.trim() || undefined,
+    });
+  }
+
   /** Qué aportes cubre lo ya importado y cuáles faltan. */
   @Get('cobertura')
   cobertura() {

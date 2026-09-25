@@ -239,7 +239,7 @@ export function GraficoExposicion({
 
   if (serie.puntos.length < 2)
     return (
-      <Tarjeta titulo="Exposición de la jornada">
+      <Tarjeta titulo={`Exposición de la jornada · ${gasLabel(serie.gas)}`}>
         <Aviso tono="info">
           Hacen falta al menos dos lecturas para dibujar la jornada.
         </Aviso>
@@ -377,7 +377,7 @@ export function GraficoExposicion({
 
       {/* Uno por uno. */}
       {defs.map((def) => (
-        <Tarjeta key={def.trazo} titulo={def.titulo}>
+        <Tarjeta key={def.trazo} titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}>
           <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
             {def.descripcion}
           </p>
@@ -392,7 +392,7 @@ export function GraficoExposicion({
 
       {/* Y los tres juntos. */}
       <Tarjeta
-        titulo="Los tres juntos"
+        titulo={`Los tres juntos · ${gasLabel(serie.gas)}`}
         extra={
           <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
             Eje izquierdo: concentración · eje derecho:{" "}
