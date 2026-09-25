@@ -292,6 +292,19 @@ export interface Serie {
    * real y fuera de ellos solo hay un punto cada ~5 min.
    */
   rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
+  /**
+   * Tramos de más de `HUECO_MIN` sin ninguna lectura, entre la última antes
+   * del silencio y la primera después. `apagado` = el tramo empieza con el
+   * "Logged off" del equipo; si no, estuvo encendido y no grabó.
+   */
+  huecos: Array<{ inicio: string; fin: string; minutos: number; apagado: boolean }>;
+  /**
+   * Huecos de un archivo que otro archivo sí cubre, así que en la serie
+   * combinada no hay hueco. Caso típico: el Device Log solo graba cada 20-30
+   * min en tramos que el STEL.xlsx cubre cada 5 min. La pantalla lo aclara
+   * para que nadie abra un archivo suelto y crea que faltan datos.
+   */
+  huecosCubiertos: Array<{ archivo: string; inicio: string; fin: string; minutos: number; cubiertoPor: string[] }>;
   /** Qué aportó cada archivo importado a esta serie. */
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo. `null` si no se pidió comparar. */
@@ -566,6 +579,16 @@ const CADENCIA_MIN = 5;
 const PUNTOS_POR_HORA = 60 / CADENCIA_MIN;
 /** Tope de intervalos que devuelve `serie` (≈ 90 días a 5 min). */
 const MAX_INTERVALOS = 26_000;
+
+/**
+ * Silencio a partir del cual un tramo sin lecturas se declara hueco. El doble
+ * de la cadencia nominal: el Blackline se retrasa uno o dos minutos a menudo.
+ * El caso típico es el equipo apagado a media jornada (06:08→06:34 el
+ * 24-08-2026), que el gráfico unía con una recta. Con un export incompleto
+ * salen más: el Device Log solo tiene tramos de hasta 30 min vacíos que el
+ * STEL.xlsx cubre con su lectura de cada 5 min.
+ */
+const HUECO_MIN = 10;
 
 /** Ventana del STEL: 15 min móviles, como la define la norma. */
 const STEL_MIN = 15;
@@ -2626,6 +2649,70 @@ export class AnalisisDatosService {
       LIMIT 200
     `);
 
+    // Huecos: tramos sin ninguna lectura del gas. Se calculan aquí y no en el
+    // cliente porque `puntos` llega muestreado cuando pasa de MAX_PUNTOS y
+    // ahí cualquier salto parecería un hueco.
+    const huecosFilas = await this.db.execute<{ inicio: unknown; fin: unknown; minutos: number; apagado: boolean }>(sql`
+      WITH l AS (
+        SELECT fecha_local AS t, BOOL_OR(evento ILIKE 'logged off') AS off
+        FROM gas_lecturas WHERE ${filtro} AND NOT es_prueba
+        GROUP BY 1
+      ),
+      s AS (
+        SELECT LAG(t) OVER w AS inicio, LAG(off) OVER w AS apagado, t AS fin
+        FROM l WINDOW w AS (ORDER BY t)
+      )
+      SELECT to_char(inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+             to_char(fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+             (EXTRACT(EPOCH FROM (fin - inicio)) / 60)::float8 AS minutos,
+             COALESCE(apagado, false) AS apagado
+      FROM s
+      WHERE fin - inicio > make_interval(mins => ${HUECO_MIN})
+      ORDER BY inicio
+      LIMIT 200
+    `);
+
+    // Huecos por archivo que otro archivo rellena. Los que se solapan con un
+    // hueco real de la serie se descartan: ese ya sale como franja gris.
+    const cubiertosFilas = await this.db.execute<{
+      archivo: string;
+      inicio: unknown;
+      fin: unknown;
+      minutos: number;
+      cubren: string[];
+    }>(sql`
+      WITH lf AS (
+        SELECT f.importacion_id, l.fecha_local AS t
+        FROM gas_lecturas l JOIN gas_lectura_fuentes f ON f.lectura_id = l.id
+        WHERE ${filtroL} AND NOT l.es_prueba
+        GROUP BY 1, 2
+      ),
+      s AS (
+        SELECT importacion_id, LAG(t) OVER (PARTITION BY importacion_id ORDER BY t) AS inicio, t AS fin
+        FROM lf
+      ),
+      g AS (SELECT * FROM s WHERE fin - inicio > make_interval(mins => ${HUECO_MIN}))
+      SELECT i.nombre_archivo AS archivo,
+             to_char(g.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+             to_char(g.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+             (EXTRACT(EPOCH FROM (g.fin - g.inicio)) / 60)::float8 AS minutos,
+             c.cubren
+      FROM g
+      JOIN gas_importaciones i ON i.id = g.importacion_id
+      CROSS JOIN LATERAL (
+        SELECT ARRAY_AGG(DISTINCT i2.nombre_archivo ORDER BY i2.nombre_archivo) AS cubren
+        FROM lf JOIN gas_importaciones i2 ON i2.id = lf.importacion_id
+        WHERE lf.importacion_id <> g.importacion_id AND lf.t > g.inicio AND lf.t < g.fin
+      ) c
+      WHERE c.cubren IS NOT NULL
+      ORDER BY i.nombre_archivo, g.inicio
+      LIMIT 200
+    `);
+    const huecos = huecosFilas.map((h) => ({ inicio: iso(h.inicio), fin: iso(h.fin), minutos: Number(h.minutos), apagado: Boolean(h.apagado) }));
+    const huecosCubiertos = cubiertosFilas
+      .map((h) => ({ archivo: h.archivo, inicio: iso(h.inicio), fin: iso(h.fin), minutos: Number(h.minutos), cubiertoPor: h.cubren }))
+      .filter((c) => !huecos.some((h) => h.inicio < c.fin && c.inicio < h.fin));
+
     // Procedencia: qué archivo trajo qué. Como los exports se solapan, lo que
     // distingue a uno no es su número de lecturas sino cuántas trae en
     // exclusiva y cada cuánto muestrea (la mediana del salto delata al pivot
@@ -2741,6 +2828,8 @@ export class AnalisisDatosService {
       twaNorma,
       eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),
       rafagas: rafagasFilas.map((r) => ({ inicio: iso(r.inicio), fin: iso(r.fin), lecturas: Number(r.n) })),
+      huecos,
+      huecosCubiertos,
       fuentes: fuentesFilas.map((f) => ({
         importacionId: f.importacion_id,
         nombreArchivo: f.nombre_archivo,

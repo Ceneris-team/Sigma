@@ -197,14 +197,23 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
     for (const b of serie.intervalos) {
       if (b.v === null) continue;
       if (prev !== null) {
+        // Los huecos vienen medidos lectura a lectura desde el backend (más
+        // de 10 min sin nada). Antes se deducían de la malla y solo contaban
+        // pasada la hora, así que 30 min sin señal quedaban unidos por la
+        // línea como si se hubieran medido.
+        const desde = prev;
+        const hasta = sumarMinutos(prev, serie.cadenciaMin);
+        const hueco = serie.huecos.find(
+          (h) => h.inicio >= desde && h.inicio < hasta && h.fin >= b.t,
+        );
         const sinMedicion =
           (aFecha(b.t).getTime() - aFecha(prev).getTime()) / MIN_MS -
           serie.cadenciaMin;
-        if (sinMedicion > 60)
+        if (hueco || sinMedicion > 60)
           out.push({
             tipo: "hueco",
-            clave: sumarMinutos(prev, serie.cadenciaMin),
-            minutos: sinMedicion,
+            clave: hasta,
+            minutos: hueco ? Math.round(hueco.minutos) : sinMedicion,
           });
       }
       out.push({

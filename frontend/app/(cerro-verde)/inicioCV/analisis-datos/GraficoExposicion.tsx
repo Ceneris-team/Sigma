@@ -20,6 +20,7 @@ import {
   opcionTrazo,
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta } from "./ui";
+import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
 
 /**
  * Qué es cada límite, dicho como se lo explicaría a quien lleva el detector y
@@ -411,6 +412,7 @@ export function GraficoExposicion({
             option={opcionTrazo({ serie, def, tema, compacto: true })}
             alto={190}
           />
+          <AclaracionCobertura serie={serie} compacto />
         </Tarjeta>
       ))}
 
@@ -464,6 +466,8 @@ export function GraficoExposicion({
           limpia el acumulado vale centésimas de lo que marca un pico, y con un
           solo eje quedaría pegado al suelo.
         </p>
+        <AvisoHuecos serie={serie} />
+        <AclaracionCobertura serie={serie} />
       </Tarjeta>
     </div>
   );

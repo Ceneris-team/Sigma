@@ -596,6 +596,28 @@ export function preguntasFrecuentes(): Pregunta[] {
       ),
     },
     {
+      clave: "huecos",
+      pregunta:
+        "¿Por qué hay franjas grises en el gráfico donde la línea se corta?",
+      respuesta: (
+        <>
+          Son {b("tramos de más de 10 minutos sin ninguna lectura")} en
+          ninguno de los archivos subidos. Lo más común es que el detector se
+          haya apagado y vuelto a encender en la jornada. En esos minutos no se
+          sabe qué concentración hubo, así que la línea se corta en vez de
+          unir los puntos. Ojo: un archivo suelto puede tener sus propios
+          huecos sin que la jornada los tenga. El Device Log, por ejemplo, deja
+          tramos de 10 a 30 minutos sin filas que el STEL.xlsx cubre con una
+          lectura cada 5 minutos; como la línea ahí sí es medida, no sale franja
+          gris sino una {b("aclaración")} debajo de cada gráfico que dice qué
+          archivo tiene el hueco y cuál lo cubre. Debajo del gráfico sale cada tramo con su hora,
+          cuánto duró y en qué archivos se comprobó que no hay lecturas.
+          Conviene preguntarle al trabajador qué hacía en ese horario y
+          anotarlo en la justificación de la hora.
+        </>
+      ),
+    },
+    {
       clave: "rafagas",
       pregunta: "¿Por qué a veces hay lecturas cada 10 segundos?",
       respuesta: (

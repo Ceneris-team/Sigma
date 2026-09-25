@@ -223,10 +223,39 @@ export interface Serie {
    * GPS en movimiento: es donde el gráfico tiene detalle de segundos.
    */
   rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
+  /**
+   * Tramos de más de 10 min sin ninguna lectura. `apagado` = empieza con el
+   * "Logged off" del equipo; si no, estuvo encendido y no grabó (sin señal).
+   */
+  huecos: Hueco[];
+  /**
+   * Huecos de un archivo suelto que otro archivo cubre: en la serie combinada
+   * no son hueco. P. ej. el Device Log deja tramos de 10-30 min que el
+   * STEL.xlsx rellena cada 5 min.
+   */
+  huecosCubiertos: HuecoCubierto[];
   /** Qué aportó cada archivo importado a esta serie. */
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo; `null` si no se pidió comparar. */
   comparacion: CurvaFuente[] | null;
+}
+
+export interface Hueco {
+  /** Última lectura antes del silencio. */
+  inicio: string;
+  /** Primera lectura después. */
+  fin: string;
+  minutos: number;
+  apagado: boolean;
+}
+
+export interface HuecoCubierto {
+  archivo: string;
+  inicio: string;
+  fin: string;
+  minutos: number;
+  /** Los archivos que sí traen lecturas en ese tramo. */
+  cubiertoPor: string[];
 }
 
 /**

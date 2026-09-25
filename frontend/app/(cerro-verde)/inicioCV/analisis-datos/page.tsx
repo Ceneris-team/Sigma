@@ -34,6 +34,7 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { EChart, type RangoZoom } from "@/components/cerro-verde/EChart";
 import { GraficoExposicion } from "./GraficoExposicion";
+import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
 import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import {
   Aviso,
@@ -720,6 +721,8 @@ export default function AnalisisDatosPage() {
                       {textoVista(nivel !== "intervalo")}
                     </p>
                     <EChart option={opcion} alto={440} onZoom={onZoom} />
+                    <AvisoHuecos serie={serie} />
+                    <AclaracionCobertura serie={serie} />
                     <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
                       <Colapsable titulo="¿Cómo leer este gráfico?">
                         <ClaveGrafico

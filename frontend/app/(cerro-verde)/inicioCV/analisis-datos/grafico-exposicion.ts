@@ -1,4 +1,4 @@
-import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
+import type { Hueco, Serie } from "@/modules/monitoreo/analisis-datos.api";
 import type { EChartOption } from "@/components/cerro-verde/EChart";
 import { COLORES, type Tema } from "./grafico";
 import {
@@ -288,6 +288,59 @@ function hhmmss(ms: number): string {
   const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/**
+ * Corta la curva en cada hueco con un punto nulo a mitad del silencio. Sin
+ * esto ECharts une la última lectura antes del hueco con la primera después,
+ * y 30 min sin dato se leen como 30 min medidos en línea recta.
+ */
+function conCortes(
+  puntos: Array<[number, number]>,
+  serie: Serie,
+): Array<[number, number | null]> {
+  if (serie.huecos.length === 0) return puntos;
+  const cortes = serie.huecos.map((h): [number, null] => [
+    (aFecha(h.inicio).getTime() + aFecha(h.fin).getTime()) / 2,
+    null,
+  ]);
+  return [...puntos, ...cortes].sort((a, b) => a[0] - b[0]);
+}
+
+/** Sombreado gris de los huecos, rotulado con lo que duró cada uno. */
+function areasHueco(serie: Serie, tema: Tema) {
+  const c = COLORES[tema];
+  return serie.huecos.map((h) => [
+    {
+      xAxis: aFecha(h.inicio).getTime(),
+      itemStyle: { color: c.hueco },
+      label: {
+        show: true,
+        position: "insideTop" as const,
+        color: c.eje,
+        fontSize: 9,
+        formatter: fmtMinutos(Math.round(h.minutos)),
+      },
+    },
+    { xAxis: aFecha(h.fin).getTime() },
+  ]);
+}
+
+/** El hueco que contiene el instante, para el tooltip sobre el corte. */
+function huecoEn(serie: Serie, ms: number): Hueco | undefined {
+  return serie.huecos.find(
+    (h) => aFecha(h.inicio).getTime() < ms && ms < aFecha(h.fin).getTime(),
+  );
+}
+
+function tooltipHueco(h: Hueco): string {
+  const ini = hhmmss(aFecha(h.inicio).getTime());
+  const fin = hhmmss(aFecha(h.fin).getTime());
+  return [
+    `<b>Sin medición · ${fmtMinutos(Math.round(h.minutos))}</b>`,
+    `De ${ini} a ${fin}`,
+    h.apagado ? "El detector estaba apagado." : "El detector estaba encendido pero no grabó lecturas.",
+  ].join("<br/>");
 }
 
 /**
@@ -881,6 +934,9 @@ export function opcionTrazo({
         const arr = params as Array<{ value: [number, number] }>;
         if (!arr.length) return "";
         const ms = arr[0].value[0];
+        const hueco = huecoEn(serie, ms);
+        if (hueco && arr.every((p) => p.value[1] === null))
+          return tooltipHueco(hueco);
         const ev = eventos.find((e) => Math.abs(e.t - ms) < 1000);
         return [
           `<b>${hhmmss(ms)}</b>`,
@@ -912,7 +968,7 @@ export function opcionTrazo({
       {
         type: "line",
         name: def.titulo,
-        data: puntos,
+        data: conCortes(puntos, serie),
         showSymbol: false,
         symbolSize: 4,
         lineStyle: {
@@ -931,7 +987,13 @@ export function opcionTrazo({
           symbol: "none",
           data: [...lineasLimite, ...lineasCalibracion(serie, tema)],
         },
-        markArea: { silent: true, data: areasRafaga(serie, tema) },
+        markArea: {
+          silent: true,
+          data: [
+            ...areasRafaga(serie, tema),
+            ...areasHueco(serie, tema),
+          ],
+        },
         markPoint:
           def.trazo === "lectura"
             ? {
@@ -1019,6 +1081,9 @@ export function opcionCombinada({
         }>;
         if (!arr.length) return "";
         const ms = arr[0].value[0];
+        const hueco = huecoEn(serie, ms);
+        if (hueco && arr.every((p) => p.value[1] === null))
+          return tooltipHueco(hueco);
         const ev = eventos.find((e) => Math.abs(e.t - ms) < 1000);
         // Una fila por trazo, no por punto: si el instante trae dos lecturas,
         // ECharts manda las tres curvas repetidas y el tooltip parecía tener
@@ -1096,11 +1161,14 @@ export function opcionCombinada({
       {
         type: "line",
         name: dLectura.titulo,
-        data: datos(serie, "lectura"),
+        data: conCortes(datos(serie, "lectura"), serie),
         showSymbol: false,
         lineStyle: { color: dLectura.color, width: 1.1, opacity: 0.75 },
         itemStyle: { color: dLectura.color },
-        markArea: { silent: true, data: areasRafaga(serie, tema) },
+        markArea: {
+          silent: true,
+          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
+        },
         markLine: {
           silent: true,
           symbol: "none",
@@ -1115,7 +1183,7 @@ export function opcionCombinada({
       {
         type: "line",
         name: dMedia.titulo,
-        data: datos(serie, "media15"),
+        data: conCortes(datos(serie, "media15"), serie),
         showSymbol: false,
         lineStyle: { color: dMedia.color, width: 2 },
         itemStyle: { color: dMedia.color },
@@ -1124,7 +1192,7 @@ export function opcionCombinada({
         type: "line",
         name: dAcum.titulo,
         yAxisIndex: ejePropio ? 1 : 0,
-        data: datosDer,
+        data: conCortes(datosDer, serie),
         showSymbol: false,
         lineStyle: { color: dAcum.color, width: 2 },
         itemStyle: { color: dAcum.color },
