@@ -109,7 +109,7 @@ export function KpiGrid({
           }
         />
         <Kpi
-          etiqueta="TWA · 8 h"
+          etiqueta={`TWA · ${fmtMinutos(serie.jornadaHoras * 60)}`}
           ayuda={ayuda("twa")}
           valor={
             expo.aplicaExposicion ? fmtValor(expo.twa?.valor ?? null) : "n/a"
@@ -117,7 +117,7 @@ export function KpiGrid({
           unidad={unidad}
           detalle={
             expo.aplicaExposicion && expo.twa
-              ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de 8 h${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
+              ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de ${fmtMinutos(serie.jornadaHoras * 60)}${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
               : expo.aplicaExposicion
                 ? "Sin datos suficientes"
                 : sinDosis

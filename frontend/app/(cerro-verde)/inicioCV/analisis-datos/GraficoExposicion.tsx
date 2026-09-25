@@ -8,7 +8,6 @@ import type { ClaseLimite, DefTrazo, Limite } from "./grafico-exposicion";
 import {
   definirTrazos,
   dentroDeEscalaTrazo,
-  duracionJornadaMin,
   estiloLimite,
   extremoTrazo,
   fueraDeEscalaTrazo,
@@ -217,19 +216,18 @@ function LeyendaCombinada({
 export function GraficoExposicion({
   serie,
   tema,
-  jornadaHoras,
-  onJornadaChange,
 }: {
   serie: Serie;
   tema: Tema;
-  jornadaHoras: number;
-  onJornadaChange: (h: number) => void;
 }) {
   const defs = definirTrazos(serie, tema);
   const eventos = eventosMarcados(serie);
   const alarmas = eventos.filter((e) => e.esAlarma);
   const calibraciones = eventos.filter((e) => e.esPrueba);
-  const duracion = duracionJornadaMin(serie);
+  // Lo medido lo cuenta el backend sobre las lecturas, no el frontend sobre
+  // los puntos dibujados: si no, la jornada del rótulo y la que reparte la
+  // dosis pueden separarse un minuto y parecen dos cosas distintas.
+  const duracion = serie.jornadaMin;
   const porExposicion = serie.tipoAcumulado === "twa";
   const final = serie.acumulado.at(-1)?.[1] ?? null;
   const limiteFinal = defs[2].limite;
@@ -255,32 +253,9 @@ export function GraficoExposicion({
         titulo={`Exposición de la jornada · ${gasLabel(serie.gas)}`}
         extra={
           porExposicion ? (
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-[var(--lg-on-surface-variant)]">
-                Jornada legal
-              </span>
-              <div
-                role="tablist"
-                className="inline-flex rounded-lg bg-[var(--lg-overlay-soft)] p-0.5"
-              >
-                {[8, 12].map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    role="tab"
-                    aria-selected={jornadaHoras === h}
-                    onClick={() => onJornadaChange(h)}
-                    className={
-                      jornadaHoras === h
-                        ? "rounded-md bg-[var(--lg-surface)] px-2.5 py-1 font-medium shadow-sm"
-                        : "rounded-md px-2.5 py-1 text-[var(--lg-on-surface-variant)]"
-                    }
-                  >
-                    {h} h
-                  </button>
-                ))}
-              </div>
-            </div>
+            <span className="text-xs text-[var(--lg-on-surface-variant)]">
+              Jornada de <b>{fmtMinutos(duracion)}</b>
+            </span>
           ) : null
         }
       >
@@ -319,6 +294,52 @@ export function GraficoExposicion({
             </>
           ) : null}
         </p>
+
+        {/* De dónde sale la jornada con la que se reparte la dosis. Sin esto
+            el porcentaje cambia de un día a otro sin motivo visible: el
+            divisor es el turno, y el turno lo pone el detector. */}
+        {porExposicion && serie.jornadaMin > 0 && (
+          <p className="mt-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+            {serie.jornadaMin > 16 * 60 ? (
+              <>
+                El rango elegido cubre <b>{fmtMinutos(serie.jornadaMin)}</b>: es
+                más de un turno, y el TWA se compara por jornada. La dosis se
+                reparte sobre 16 h, el tope de lo que puede llamarse jornada,
+                así que este porcentaje sirve de orientación. Para el informe,
+                mira un día a la vez.
+              </>
+            ) : serie.factorJornada < 1 && serie.twaNorma !== null ? (
+              <>
+                El límite de{" "}
+                <b>
+                  {fmtValor(serie.twaNorma)} {serie.unidad}
+                </b>{" "}
+                está escrito para una jornada de 8 h. Este turno duró{" "}
+                <b>{fmtMinutos(serie.jornadaMin)}</b>, así que baja a{" "}
+                <b>
+                  {fmtValor(limiteFinal ?? 0)} {serie.unidad}
+                </b>
+                : más horas respirando lo mismo es más daño y menos tiempo para
+                eliminarlo. (Factor de Brief &amp; Scala, ×
+                {serie.factorJornada.toFixed(2)}.)
+              </>
+            ) : serie.jornadaMin < 8 * 60 ? (
+              <>
+                El detector midió <b>{fmtMinutos(serie.jornadaMin)}</b>, menos
+                de 8 h, pero la dosis se reparte igual sobre la jornada de 8 h:
+                así está escrito el límite, y repartirla sobre menos horas haría
+                salir la jornada peor de lo que la norma castiga.
+              </>
+            ) : (
+              <>
+                La dosis se reparte sobre las{" "}
+                <b>{fmtMinutos(serie.jornadaMin)}</b> que duró el turno, no
+                sobre una jornada fija: sale del propio detector, que lo lleva
+                puesto el trabajador de la entrada a la salida.
+              </>
+            )}
+          </p>
+        )}
 
         {alarmas.length > 0 && (
           <Aviso tono="alarma">

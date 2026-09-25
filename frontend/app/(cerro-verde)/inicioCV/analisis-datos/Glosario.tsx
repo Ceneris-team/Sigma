@@ -74,17 +74,19 @@ export function terminosKpi(serie: Serie): Termino[] {
     },
     {
       clave: "twa",
-      titulo: "TWA · 8 h",
+      titulo: "TWA · jornada",
       que: (
         <>
-          {b("Time-Weighted Average")}: promedio de una jornada de{" "}
-          {b("8 horas")}, la «dosis» del turno. Es el límite ocupacional de
-          referencia (D.S. 015-2005-SA, ACGIH).
+          {b("Time-Weighted Average")}: el promedio de la jornada, la «dosis»
+          del turno. El límite de referencia (D.S. 015-2005-SA, ACGIH) está
+          escrito sobre {b("8 horas")}; si el turno duró más, el límite baja en
+          proporción (factor de Brief &amp; Scala): son más horas respirando y
+          menos horas para eliminarlo.
         </>
       ),
       como: inst
         ? `No aplica a ${gas}, por lo mismo que el STEL.`
-        : "Se toma el día de mayor promedio. Confiable con al menos 6 h medidas; con menos, solo orientativo.",
+        : "La jornada no se elige: es lo que midió el detector, que va puesto en el trabajador de la entrada a la salida. Se toma el día de mayor promedio. Confiable con al menos 6 h medidas; con menos, solo orientativo.",
       para: "Delata exposición acumulada del turno aunque ningún pico haya sido alto.",
     },
     {

@@ -152,6 +152,31 @@ export interface Exposicion {
   periodoMin: number;
 }
 
+/**
+ * Un bloque de la malla de análisis de `cadenciaMin`.
+ *
+ * Lleva los extremos además del promedio porque el detector no muestrea cada
+ * 5 min: ese es su ritmo en reposo, y durante una alarma baja a una lectura
+ * cada 10 s. Un cruce de límite puede caber entero dentro de un bloque y
+ * desaparecer al promediarlo —el 2026-08-24, catorce segundos de O₂ a
+ * 19.5 %vol en un bloque cuyo promedio es 19.74—, así que lo que decide si el
+ * bloque sale marcado es `min`/`max`, no `v`.
+ */
+export interface BloqueMalla {
+  /** Inicio del bloque, `YYYY-MM-DDTHH:mm:ss`. */
+  t: string;
+  /** Promedio del bloque; `null` = bloque sin ninguna lectura. */
+  v: number | null;
+  /** Lectura más baja y más alta que cayeron dentro del bloque. */
+  min: number | null;
+  max: number | null;
+  /** Instante exacto de esas dos lecturas. */
+  tMin: string | null;
+  tMax: string | null;
+  /** Cuántas lecturas crudas se promediaron. */
+  lecturas: number;
+}
+
 export interface Serie {
   equipo: string;
   origen: OrigenLecturas;
@@ -163,8 +188,8 @@ export interface Serie {
   puntosPorHora: number;
   horas: HoraAgregada[];
   exposicion: Exposicion;
-  /** Serie en la malla de `cadenciaMin`; `null` = intervalo sin lectura. */
-  intervalos: Array<[string, number | null]>;
+  /** Serie en la malla de `cadenciaMin`, un bloque por intervalo. */
+  intervalos: BloqueMalla[];
   puntos: Array<[string, number]>;
   puntosTotales: number;
   /**
@@ -173,12 +198,19 @@ export interface Serie {
    */
   media15: Array<[string, number]>;
   /**
-   * Cómo se acumula la jornada: dosis normalizada a `jornadaHoras` (`twa`), o
-   * el peor valor visto hasta ese instante (`minimo` en O₂, `maximo` en LEL).
+   * Cómo se acumula la jornada: dosis repartida sobre `jornadaHoras` (`twa`),
+   * o el peor valor visto hasta ese instante (`minimo` en O₂, `maximo` en LEL).
    */
   acumulado: Array<[string, number]>;
   tipoAcumulado: "twa" | "minimo" | "maximo";
+  /** Lo que de verdad duró el periodo medido, en minutos. */
+  jornadaMin: number;
+  /** Horas sobre las que se repartió la dosis: lo medido, acotado a 8–16 h. */
   jornadaHoras: number;
+  /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
+  factorJornada: number;
+  /** El TWA de la norma, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
+  twaNorma: number | null;
   /** Lo que registró el propio detector: alarmas, calibración, encendido. */
   eventos: Array<{
     t: string;
@@ -225,8 +257,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  /** Jornada legal sobre la que se normaliza el TWA: 8 o 12 h. */
-  jornadaHoras?: number;
   /** Trae además una curva por archivo de origen. */
   comparar?: boolean;
 }
@@ -247,7 +277,6 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   const q = new URLSearchParams({ equipo: params.equipo, gas: params.gas });
   if (params.desde) q.set("desde", params.desde);
   if (params.hasta) q.set("hasta", params.hasta);
-  if (params.jornadaHoras) q.set("jornadaHoras", String(params.jornadaHoras));
   if (params.comparar) q.set("comparar", "1");
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
@@ -366,6 +395,36 @@ export function guardarJustificacion(
   });
 }
 
+/**
+ * La alarma no está guardada en ninguna tabla —se recalcula sobre las
+ * lecturas—, así que se identifica por dónde empezó. Texto vacío la borra.
+ */
+export interface GuardarJustificacionAlarmaInput {
+  equipo: string;
+  gas: string;
+  nivel: "alta" | "baja";
+  sentido: "sobre" | "bajo";
+  /** `YYYY-MM-DDTHH:mm:ss`. */
+  inicio: string;
+  texto: string;
+}
+
+export interface JustificacionAlarma extends Omit<
+  GuardarJustificacionAlarmaInput,
+  "texto"
+> {
+  texto: string | null;
+}
+
+export function guardarJustificacionAlarma(
+  input: GuardarJustificacionAlarmaInput,
+): Promise<JustificacionAlarma> {
+  return apiFetch<JustificacionAlarma>(`${BASE}/alarmas/justificaciones`, {
+    method: "PUT",
+    body: input,
+  });
+}
+
 export function guardarUmbral(
   gas: string,
   input: GuardarUmbralInput,
@@ -381,31 +440,50 @@ export function guardarUmbral(
 // porque no es dato del sensor sino de quien monitoreó.
 
 /**
- * Cruce de un nivel de alarma dentro de un día. `nivel` es el de SSOst0026
- * §6.1.5.A: `alta` es el de evacuación y `baja` el punto de ajuste donde hay
- * que actuar. `sentido` hace falta por el O₂, que se sale por deficiencia.
+ * Una alarma: el tramo continuo en que un gas estuvo cruzando un nivel de
+ * SSOst0026 §6.1.5.A. `nivel` es el del estándar —`alta` es el de evacuación y
+ * `baja` el punto de ajuste donde hay que actuar— y `sentido` hace falta por
+ * el O₂, que se sale por deficiencia.
+ *
+ * Es el hecho que el informe tiene que sustentar, y por eso viaja con sus dos
+ * horas exactas: antes el backend agrupaba por día y una segunda alarma a las
+ * 14:10 se perdía detrás de la de las 06:39.
  */
-export interface CruceAlarma {
+export interface EpisodioAlarma {
   gas: string;
   unidad: string;
   nivel: "alta" | "baja";
   sentido: "sobre" | "bajo";
   umbral: number;
-  /** Primer instante del día en que se cruzó (`HH:MM`). */
-  hora: string;
   /**
-   * Último instante del día en que seguía cruzado (`HH:MM`). Con `hora` acota
-   * la ventana en que el gas estuvo fuera; con una sola lectura coincide.
+   * Primera y última lectura que cruzaron, `YYYY-MM-DDTHH:mm:ss`. Con segundos
+   * porque el detector baja a una lectura cada 10 s mientras suena: la alarma
+   * del 2026-08-24 empezó a las 06:39:14 y terminó a las 06:39:27.
    */
-  horaFin: string;
-  valor: number;
+  inicio: string;
+  fin: string;
+  /** Segundos entre la primera y la última; 0 = una sola lectura cruzada. */
+  duracionSeg: number;
   lecturas: number;
+  /** El peor valor del tramo y el instante exacto en que se midió. */
+  pico: number;
+  picoEn: string;
+  /** Lo que anotó el propio detector en ese tramo ("High threshold detected"). */
+  eventos: string[];
+  /** Lo escrito para esta alarma; `null` = sin justificar. */
+  justificacion: string | null;
 }
 
 export interface RegistroSeguridad {
   /** `HH:MM`. La jornada declarada, no la primera lectura del archivo. */
   horaInicio: string | null;
   horaFin: string | null;
+  /**
+   * Quién llevó puesto el detector. Es el que cierra la jornada: en Cerro
+   * Verde el equipo lo lleva el propio trabajador y no lo acompaña nadie.
+   */
+  monitorista: string | null;
+  /** Quién acompañó (§6.1.4.D), si acompañó alguien. Opcional. */
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
@@ -425,7 +503,11 @@ export interface JornadaSeguridad {
   ultimaLectura: string;
   /** `null` mientras nadie haya registrado nada de ese día. */
   registro: RegistroSeguridad | null;
-  cruces: CruceAlarma[];
+  /**
+   * Alarmas del día, en orden de hora. Las de nivel `alta` obligan a registrar
+   * la evacuación y todas hay que justificarlas para el informe.
+   */
+  alarmas: EpisodioAlarma[];
 }
 
 export interface GuardarRegistroSeguridadInput extends Omit<

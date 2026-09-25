@@ -4,7 +4,15 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
-import { gasImportaciones, gasJustificaciones, gasLecturaFuentes, gasLecturas, gasRegistroSeguridad, gasUmbrales } from '../../db/schema/monitoreo';
+import {
+  gasAlarmaJustificaciones,
+  gasImportaciones,
+  gasJustificaciones,
+  gasLecturaFuentes,
+  gasLecturas,
+  gasRegistroSeguridad,
+  gasUmbrales,
+} from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { codigoProgramaEfectivo } from '../../common/programa-contexto';
@@ -186,6 +194,30 @@ export interface Justificacion {
   texto: string | null;
 }
 
+/**
+ * Justificación de una alarma concreta. La alarma se identifica por dónde
+ * empezó —gas, nivel, sentido e instante de la primera lectura que cruzó—,
+ * que es lo único estable: el tramo se recalcula en cada consulta.
+ */
+export interface GuardarJustificacionAlarmaInput {
+  equipo: string;
+  gas: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  /** `YYYY-MM-DDTHH:mm:ss`. */
+  inicio: string;
+  texto: string;
+}
+
+export interface JustificacionAlarma {
+  equipo: string;
+  gas: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  inicio: string;
+  texto: string | null;
+}
+
 export interface Exposicion {
   pico: { valor: number; hora: string } | null;
   minimo: { valor: number; hora: string } | null;
@@ -214,10 +246,11 @@ export interface Serie {
   horas: HoraAgregada[];
   exposicion: Exposicion;
   /**
-   * Serie remuestreada a la malla de `cadenciaMin`: un punto por intervalo
-   * entre el primero y el último con dato, `null` donde no hubo lectura.
+   * Serie remuestreada a la malla de `cadenciaMin`: un bloque por intervalo
+   * entre el primero y el último con dato, con `v` a `null` donde no hubo
+   * lectura.
    */
-  intervalos: Array<[string, number | null]>;
+  intervalos: BloqueMalla[];
   /** Lecturas crudas `[fechaLocal, valor]` (muestreadas si superan `MAX_PUNTOS`). */
   puntos: Array<[string, number]>;
   puntosTotales: number;
@@ -229,12 +262,19 @@ export interface Serie {
   media15: Array<[string, number]>;
   /**
    * Tercer trazo: cómo se acumula la jornada. `twa` = dosis acumulada
-   * normalizada a `jornadaHoras`; `minimo`/`maximo` = el peor valor visto
+   * repartida sobre `jornadaHoras`; `minimo`/`maximo` = el peor valor visto
    * hasta ese instante, que es lo que importa en O₂ y LEL.
    */
   acumulado: Array<[string, number]>;
   tipoAcumulado: 'twa' | 'minimo' | 'maximo';
+  /** Lo que de verdad duró el periodo medido, en minutos y sin redondear. */
+  jornadaMin: number;
+  /** Horas sobre las que se repartió la dosis (lo medido, acotado a 8–16 h). */
   jornadaHoras: number;
+  /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
+  factorJornada: number;
+  /** El TWA de la norma, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
+  twaNorma: number | null;
   /** Eventos del export (alarma, calibración, encendido) para marcar el gráfico. */
   eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
   /**
@@ -283,8 +323,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  /** Jornada legal sobre la que se normaliza el TWA (8 o 12 h). */
-  jornadaHoras?: number;
   /** Añade una curva por archivo de origen para contrastarlos entre sí. */
   comparar?: boolean;
 }
@@ -292,27 +330,72 @@ export interface ParamsSerie {
 // ── Seguridad: lo que registra la persona, no el detector ────────────────────
 
 /**
- * Cruce de un nivel de alarma dentro de una jornada, ya agrupado por gas.
- * `nivel` es el de SSOst0026 §6.1.5.A: `alta` es el de evacuación y `baja` el
- * punto de ajuste donde hay que actuar. `sentido` hace falta por el O₂, que se
- * sale por deficiencia: ahí el valor que importa es el mínimo, no el máximo.
+ * Una alarma: el tramo continuo en que un gas estuvo cruzando un nivel de
+ * SSOst0026 §6.1.5.A. `nivel` es el del estándar —`alta` es el de evacuación y
+ * `baja` el punto de ajuste donde hay que actuar—; `sentido` hace falta por el
+ * O₂, que se sale por deficiencia: ahí el valor que importa es el mínimo.
+ *
+ * Es el hecho que el informe tiene que sustentar, y por eso viaja con sus dos
+ * horas exactas y no con una sola. Antes esta pantalla agrupaba por día: si el
+ * detector alarmaba a las 06:39 y otra vez a las 14:10, se veía una sola línea
+ * con la hora de la primera, y la segunda no existía para quien leía el
+ * informe. Dos tramos del mismo gas separados por más de
+ * `CORTE_ALARMA_MIN` son dos alarmas distintas, no una que duró todo el turno.
  */
-export interface CruceAlarma {
+export interface EpisodioAlarma {
   gas: string;
   unidad: string;
   nivel: 'alta' | 'baja';
   sentido: 'sobre' | 'bajo';
   umbral: number;
-  /** Primer instante del día en que se cruzó (`HH:MM`). */
-  hora: string;
   /**
-   * Último instante del día en que seguía cruzado (`HH:MM`). Junto con
-   * `hora` acota la ventana en que el gas estuvo fuera: con una sola lectura
-   * coincide con `hora`.
+   * Primera y última lectura que cruzaron, `YYYY-MM-DDTHH:mm:ss`. Con segundos
+   * porque el detector baja a una lectura cada 10 s mientras suena: la alarma
+   * del 2026-08-24 empezó a las 06:39:14 y terminó a las 06:39:27.
    */
-  horaFin: string;
-  /** El peor valor del día en ese cruce. */
-  valor: number;
+  inicio: string;
+  fin: string;
+  /** Segundos entre la primera y la última; 0 = una sola lectura cruzada. */
+  duracionSeg: number;
+  lecturas: number;
+  /** El peor valor del tramo y el instante exacto en que se midió. */
+  pico: number;
+  picoEn: string;
+  /**
+   * Lo que el propio detector grabó durante el tramo —"High threshold
+   * detected"—, sin repetir. Sirve para contrastar: si el tramo está aquí
+   * porque cruzó un umbral configurado en la plataforma pero el detector no
+   * anotó nada, es que el equipo lleva otro punto de ajuste que el declarado.
+   */
+  eventos: string[];
+  /** Lo escrito para esta alarma; `null` = sin justificar. */
+  justificacion: string | null;
+}
+
+/**
+ * Un bloque de la malla de análisis de `cadenciaMin`.
+ *
+ * No basta con el promedio. El detector no muestrea cada 5 min: ese es el
+ * ritmo del envío en reposo, y durante una alarma baja a una lectura cada
+ * 10 s. Un cruce de límite puede durar menos que el bloque que lo contiene —el
+ * 2026-08-24, catorce segundos de O₂ a 19.5 %vol dentro del bloque de las
+ * 06:35, cuyo promedio es 19.74— y promediando desaparece. Por eso viajan
+ * también la lectura más baja y la más alta del bloque con su instante exacto:
+ * son las que deciden si el bloque se marca fuera de límite y las que el
+ * tooltip enseña al lado del promedio.
+ */
+export interface BloqueMalla {
+  /** Inicio del bloque, `YYYY-MM-DDTHH:mm:ss`. */
+  t: string;
+  /** Promedio del bloque; `null` = bloque sin ninguna lectura. */
+  v: number | null;
+  /** Lectura más baja y más alta que cayeron dentro del bloque. */
+  min: number | null;
+  max: number | null;
+  /** Instante exacto de esas dos lecturas. */
+  tMin: string | null;
+  tMax: string | null;
+  /** Cuántas lecturas crudas se promediaron. */
   lecturas: number;
 }
 
@@ -321,6 +404,13 @@ export interface RegistroSeguridad {
   /** `HH:MM`; el archivo da la primera lectura, esto es la jornada declarada. */
   horaInicio: string | null;
   horaFin: string | null;
+  /**
+   * Quién llevó puesto el detector. Es el dato que cierra la jornada: en Cerro
+   * Verde el equipo lo lleva el propio trabajador y nadie lo acompaña, así que
+   * `acompanante` no sirve para identificar a la persona monitoreada.
+   */
+  monitorista: string | null;
+  /** Quién acompañó el monitoreo (§6.1.4.D), si acompañó alguien. */
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
@@ -341,8 +431,13 @@ export interface JornadaSeguridad {
   ultimaLectura: string;
   /** `null` mientras nadie haya registrado nada de ese día. */
   registro: RegistroSeguridad | null;
-  /** Cruces de alarma del día: los de nivel `alta` obligan a registrar la evacuación. */
-  cruces: CruceAlarma[];
+  /**
+   * Alarmas del día, en orden de hora: las de nivel `alta` obligan a registrar
+   * la evacuación, y todas hay que justificarlas para el informe. Una alarma
+   * que empieza antes de medianoche y termina después cuenta en el día en que
+   * empezó.
+   */
+  alarmas: EpisodioAlarma[];
 }
 
 export interface ParamsSeguridad {
@@ -357,6 +452,7 @@ export interface GuardarRegistroSeguridadInput {
   fecha: string;
   horaInicio: string | null;
   horaFin: string | null;
+  monitorista: string | null;
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
@@ -464,11 +560,58 @@ const MAX_INTERVALOS = 26_000;
 
 /** Ventana del STEL: 15 min móviles, como la define la norma. */
 const STEL_MIN = 15;
-/** Jornadas legales admitidas para normalizar el TWA. */
-const JORNADAS_HORAS = [8, 12];
+/**
+ * La jornada no se elige: sale de lo que midió el detector, que va puesto en
+ * el trabajador de la entrada a la salida. Se acota por los dos lados.
+ *
+ * Por abajo a 8 h porque el límite de TWA está escrito sobre una jornada de
+ * 8 h: repartir la dosis sobre menos horas la haría salir peor de lo que la
+ * norma castiga. Por arriba a 16 h porque más que eso ya no es un turno sino
+ * un rango de varios días, y ahí el TWA de jornada no significa nada.
+ */
+const JORNADA_MIN_H = 8;
+const JORNADA_MAX_H = 16;
+
+/** Horas de jornada con las que se reparte la dosis, a partir de lo medido. */
+function horasJornada(periodoMin: number): number {
+  const h = periodoMin / 60;
+  if (!Number.isFinite(h) || h <= 0) return JORNADA_MIN_H;
+  return Math.min(Math.max(h, JORNADA_MIN_H), JORNADA_MAX_H);
+}
+
+/**
+ * Cuánto baja el límite de exposición cuando el turno pasa de 8 h, por el
+ * modelo de Brief & Scala: FR = (8/h) × (24−h)/16. Con 8 h vale 1 y el
+ * límite queda tal cual; con 12 h lo parte por la mitad.
+ *
+ * Sin este ajuste, alargar el turno haría salir la jornada *más* segura: la
+ * misma dosis repartida sobre más horas, comparada contra el mismo número.
+ * Es al revés: más horas expuesto es más daño y menos tiempo para
+ * eliminarlo, que es justo lo que el factor recoge.
+ */
+function factorJornada(horas: number): number {
+  if (horas <= 8) return 1;
+  return Math.max(0.1, (8 / horas) * ((24 - horas) / 16));
+}
 
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
+
+/**
+ * Minutos de silencio que separan dos alarmas del mismo gas y nivel. Por
+ * debajo de eso es la misma alarma con el gas oscilando alrededor del punto de
+ * ajuste; por encima son dos hechos distintos, cada uno con su hora y su
+ * justificación. Lo usan igual la pantalla y el reporte en PDF: si no
+ * coincidieran, el informe contaría otras alarmas que la pantalla.
+ */
+export const CORTE_ALARMA_MIN = 10;
+
+/**
+ * Tope de alarmas que devuelve una consulta de jornadas. Con diez minutos de
+ * corte una jornada real trae una o dos; el tope es para que una señal que
+ * rebote no deje la pantalla sin responder.
+ */
+const MAX_ALARMAS_RANGO = 500;
 
 type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo'>;
 
@@ -920,6 +1063,7 @@ function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): Regi
   return {
     horaInicio: hora(r.horaInicio),
     horaFin: hora(r.horaFin),
+    monitorista: r.monitorista,
     acompanante: r.acompanante,
     evacuacion: r.evacuacion,
     evacuacionHora: hora(r.evacuacionHora),
@@ -928,6 +1072,17 @@ function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): Regi
     observaciones: r.observaciones,
     actualizadoEn: iso(r.updatedAt),
   };
+}
+
+/**
+ * Identidad de una alarma, para casar el tramo recalculado con su
+ * justificación guardada. El instante llega de dos sitios y con dos formatos:
+ * la consulta lo arma con `to_char(... "T" ...)` y la tabla lo devuelve como
+ * timestamp, con espacio y a veces con fracción de segundo. Se normalizan los
+ * dos a `YYYY-MM-DDTHH:mm:ss`.
+ */
+function claveAlarma(gas: string, nivel: string, sentido: string, inicio: string): string {
+  return [gas, nivel, sentido, inicio.replace(' ', 'T').slice(0, 19)].join('|');
 }
 
 function esTipoExport(v: string | null): v is TipoExport {
@@ -1840,7 +1995,7 @@ export class AnalisisDatosService {
       AND (${hasta}::timestamp IS NULL OR l.fecha_local < (${hasta}::timestamp + interval '1 day'))
     `;
 
-    const [dias, cruces, registros] = await Promise.all([
+    const [dias, episodios, registros, justificaciones] = await Promise.all([
       this.db.execute<{ fecha: string; lecturas: number; primera: string; ultima: string; gases: string[] }>(sql`
         SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha,
                COUNT(*)::int AS lecturas,
@@ -1859,13 +2014,22 @@ export class AnalisisDatosService {
         nivel: 'alta' | 'baja';
         sentido: 'sobre' | 'bajo';
         umbral: number;
-        hora: string;
-        horaFin: string;
-        valor: number;
+        inicio: string;
+        fin: string;
+        duracion_seg: number;
         lecturas: number;
+        pico: number;
+        pico_en: string;
+        eventos: string[] | null;
       }>(sql`
+        -- Tocar el límite ya es cruzarlo: el detector alarma en ese mismo
+        -- valor, así que el umbral entra con >= / <=, igual que el fueraLimite
+        -- de la hora y que desviacion() en la pantalla. Con > / < estrictos
+        -- la alarma del 2026-08-24 —O₂ a 19.5 %vol contra un límite de 19.5—
+        -- salía marcada en el KPI, en el banner y en la tabla, pero esta
+        -- consulta la dejaba fuera y la jornada aparecía sin ningún cruce.
         WITH cruces AS (
-          SELECT l.fecha_local::date AS fecha, l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v,
+          SELECT l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v, l.evento,
                  CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
                  CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
                  CASE
@@ -1881,40 +2045,83 @@ export class AnalisisDatosService {
               OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
               OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
             )
+        ),
+        -- Islas y huecos: empieza una alarma nueva cada vez que el salto contra
+        -- el cruce anterior del mismo gas y nivel pasa de CORTE_ALARMA_MIN. Sin
+        -- esto, dos alarmas separadas por medio turno se veían como una sola
+        -- línea con la hora de la primera, y la segunda no llegaba al informe.
+        marcada AS (
+          SELECT c.*,
+                 CASE
+                   WHEN t - LAG(t) OVER (PARTITION BY gas, nivel, sentido ORDER BY t)
+                        <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
+                 END AS corte
+          FROM cruces c
+        ),
+        episodios AS (
+          SELECT m.*, SUM(corte) OVER (PARTITION BY gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
         )
-        SELECT to_char(fecha, 'YYYY-MM-DD') AS fecha, gas, MIN(unidad) AS unidad, nivel, sentido,
+        -- La alarma cuenta en el día en que empezó, aunque termine pasada la
+        -- medianoche: la jornada que hay que justificar es esa.
+        SELECT to_char(MIN(t)::date, 'YYYY-MM-DD') AS fecha, gas, MIN(unidad) AS unidad, nivel, sentido,
                MIN(umbral) AS umbral,
-               to_char(MIN(t), 'HH24:MI') AS hora,
-               to_char(MAX(t), 'HH24:MI') AS "horaFin",
+               to_char(MIN(t), 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+               to_char(MAX(t), 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+               EXTRACT(EPOCH FROM (MAX(t) - MIN(t)))::int AS duracion_seg,
+               COUNT(*)::int AS lecturas,
                -- El O₂ se sale por deficiencia: ahí el peor valor es el mínimo.
-               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS valor,
-               COUNT(*)::int AS lecturas
-        FROM cruces
-        GROUP BY fecha, gas, nivel, sentido
-        ORDER BY fecha DESC, gas
+               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS pico,
+               to_char(
+                 (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1],
+                 'YYYY-MM-DD"T"HH24:MI:SS'
+               ) AS pico_en,
+               -- Lo que anotó el propio detector en las lecturas cruzadas.
+               -- "Location" no dice nada de la alarma y solo hace ruido.
+               ARRAY_REMOVE(ARRAY_AGG(DISTINCT evento) FILTER (WHERE evento IS NOT NULL AND evento <> 'Location'), NULL) AS eventos
+        FROM episodios
+        GROUP BY gas, nivel, sentido, ep
+        ORDER BY MIN(t)
+        -- Tope de seguridad: una señal que rebota podría generar miles de
+        -- tramos y dejar la pantalla sin responder. Con diez minutos de corte
+        -- una jornada real trae una o dos alarmas.
+        LIMIT ${MAX_ALARMAS_RANGO}
       `),
       this.db
         .select()
         .from(gasRegistroSeguridad)
         .where(and(eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo))),
+      // El instante lo formatea Postgres, igual que en la consulta de alarmas:
+      // leído como `timestamp` el driver lo entrega como Date y el texto que
+      // sale depende de la zona horaria del proceso, así que las dos claves
+      // dejaban de casar y la justificación no se volvía a encontrar nunca.
+      this.db.execute<{ gas: string; nivel: string; sentido: string; inicio: string; texto: string }>(sql`
+        SELECT gas, nivel, sentido, to_char(inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio, texto
+        FROM gas_alarma_justificaciones
+        WHERE programa_id = ${programaId} AND equipo = ${equipo}
+      `),
     ]);
 
     const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
-    const crucesPorFecha = new Map<string, CruceAlarma[]>();
-    for (const c of cruces) {
-      const lista = crucesPorFecha.get(c.fecha) ?? [];
+    const textoPorAlarma = new Map(justificaciones.map((j) => [claveAlarma(j.gas, j.nivel, j.sentido, j.inicio), j.texto]));
+    const alarmasPorFecha = new Map<string, EpisodioAlarma[]>();
+    for (const e of episodios) {
+      const lista = alarmasPorFecha.get(e.fecha) ?? [];
       lista.push({
-        gas: c.gas,
-        unidad: c.unidad,
-        nivel: c.nivel,
-        sentido: c.sentido,
-        umbral: Number(c.umbral),
-        hora: c.hora,
-        horaFin: c.horaFin,
-        valor: Number(c.valor),
-        lecturas: c.lecturas,
+        gas: e.gas,
+        unidad: e.unidad,
+        nivel: e.nivel,
+        sentido: e.sentido,
+        umbral: Number(e.umbral),
+        inicio: e.inicio,
+        fin: e.fin,
+        duracionSeg: e.duracion_seg ?? 0,
+        lecturas: e.lecturas,
+        pico: Number(e.pico),
+        picoEn: e.pico_en,
+        eventos: e.eventos ?? [],
+        justificacion: textoPorAlarma.get(claveAlarma(e.gas, e.nivel, e.sentido, e.inicio)) ?? null,
       });
-      crucesPorFecha.set(c.fecha, lista);
+      alarmasPorFecha.set(e.fecha, lista);
     }
 
     return dias.map((d) => ({
@@ -1924,8 +2131,52 @@ export class AnalisisDatosService {
       primeraLectura: d.primera,
       ultimaLectura: d.ultima,
       registro: registroPorFecha.get(d.fecha) ?? null,
-      cruces: crucesPorFecha.get(d.fecha) ?? [],
+      alarmas: alarmasPorFecha.get(d.fecha) ?? [],
     }));
+  }
+
+  /**
+   * Crea o reemplaza la justificación de una alarma; texto vacío la borra.
+   * Es lo que sustenta el informe: por qué el gas llegó a ese nivel en ese
+   * tramo. No valida que la alarma exista, a propósito —se recalcula en cada
+   * consulta y el rango pedido puede no incluirla—; una justificación cuya
+   * alarma ya no está simplemente deja de leerse.
+   */
+  async guardarJustificacionAlarma(input: GuardarJustificacionAlarmaInput, usuarioId: string | null): Promise<JustificacionAlarma> {
+    const programaId = await this.programaId();
+    const equipo = input.equipo.trim();
+    const gas = input.gas.trim().toUpperCase();
+    if (!equipo || !gas) throw new BadRequestException('Indica el equipo y el gas.');
+    const inicio = input.inicio.trim().replace('T', ' ');
+    const texto = input.texto.trim();
+    const filtro = and(
+      eq(gasAlarmaJustificaciones.programaId, programaId),
+      eq(gasAlarmaJustificaciones.equipo, equipo),
+      eq(gasAlarmaJustificaciones.gas, gas),
+      eq(gasAlarmaJustificaciones.nivel, input.nivel),
+      eq(gasAlarmaJustificaciones.sentido, input.sentido),
+      eq(gasAlarmaJustificaciones.inicio, inicio),
+    );
+    const salida = { equipo, gas, nivel: input.nivel, sentido: input.sentido, inicio: input.inicio };
+    if (!texto) {
+      await this.db.delete(gasAlarmaJustificaciones).where(filtro);
+      return { ...salida, texto: null };
+    }
+    await this.db
+      .insert(gasAlarmaJustificaciones)
+      .values({ programaId, equipo, gas, nivel: input.nivel, sentido: input.sentido, inicio, texto, creadoPor: usuarioId })
+      .onConflictDoUpdate({
+        target: [
+          gasAlarmaJustificaciones.programaId,
+          gasAlarmaJustificaciones.equipo,
+          gasAlarmaJustificaciones.gas,
+          gasAlarmaJustificaciones.nivel,
+          gasAlarmaJustificaciones.sentido,
+          gasAlarmaJustificaciones.inicio,
+        ],
+        set: { texto, creadoPor: usuarioId, updatedAt: new Date().toISOString() },
+      });
+    return { ...salida, texto };
   }
 
   /** Crea o reemplaza el registro de una jornada (equipo + día). */
@@ -1937,6 +2188,7 @@ export class AnalisisDatosService {
     const valores = {
       horaInicio: hora(input.horaInicio),
       horaFin: hora(input.horaFin),
+      monitorista: textoLimpio(input.monitorista, 200),
       acompanante: textoLimpio(input.acompanante, 200),
       evacuacion: input.evacuacion === true,
       evacuacionHora: hora(input.evacuacionHora),
@@ -1962,7 +2214,6 @@ export class AnalisisDatosService {
     const equipo = params.equipo.trim();
     const gas = params.gas.trim().toUpperCase();
     if (!equipo || !gas) throw new BadRequestException('Indica equipo y gas.');
-    const jornadaHoras = JORNADAS_HORAS.includes(Number(params.jornadaHoras)) ? Number(params.jornadaHoras) : JORNADAS_HORAS[0];
     const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
     // `hasta` es inclusivo por día: se corta al inicio del día siguiente.
     const hasta = params.hasta
@@ -2006,7 +2257,13 @@ export class AnalisisDatosService {
       bins AS (
         SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
                AVG(v) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
-               MIN(t) AS tmin, MAX(t) AS tmax
+               MIN(t) AS tmin, MAX(t) AS tmax,
+               -- Instante de la lectura más baja y de la más alta del bloque,
+               -- no de la primera y la última: es lo que permite decir "el
+               -- mínimo real fue 19.5 a las 06:39:14" dentro de un bloque cuyo
+               -- promedio no cruza nada.
+               (ARRAY_AGG(t ORDER BY v ASC, t))[1] AS t_vmin,
+               (ARRAY_AGG(t ORDER BY v DESC, t))[1] AS t_vmax
         FROM lect
         GROUP BY 1
       )
@@ -2173,6 +2430,17 @@ export class AnalisisDatosService {
       periodoMin: redondear(num(expo?.periodo_min)),
     };
 
+    // La jornada sale de aquí y no de un selector: es el tiempo que el
+    // detector estuvo midiendo, con sus minutos. El límite de TWA viaja ya
+    // ajustado a ese turno, así que la pantalla compara dos cosas que hablan
+    // de la misma jornada; `twaNorma` conserva el número sin ajustar para
+    // poder decir de dónde sale.
+    const jornadaMin = exposicion.periodoMin;
+    const jornadaHoras = horasJornada(jornadaMin);
+    const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
+    const twaNorma = umbral.twa;
+    if (factor !== 1 && umbral.twa !== null) umbral.twa = Math.round(umbral.twa * factor * 1000) / 1000;
+
     // Malla completa entre el primer y el último intervalo con dato (los
     // huecos van como null → corte en la línea). Si el rango es enorme se
     // devuelve vacía y el frontend pide acotar fechas.
@@ -2183,10 +2451,21 @@ export class AnalisisDatosService {
     const totalIntervalos = num(tam?.total) ?? 0;
     const mallaFilas =
       totalIntervalos > 0 && totalIntervalos <= MAX_INTERVALOS
-        ? await this.db.execute<{ t: unknown; v: number | null }>(sql`
+        ? await this.db.execute<{
+            t: unknown;
+            v: number | null;
+            vmin: number | null;
+            vmax: number | null;
+            n: number | null;
+            t_vmin: string | null;
+            t_vmax: string | null;
+          }>(sql`
             WITH ${intervalos},
             malla AS (SELECT generate_series(MIN(b), MAX(b), ${cadencia}) AS b FROM bins)
-            SELECT to_char(malla.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, bins.v::float8 AS v
+            SELECT to_char(malla.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, bins.v::float8 AS v,
+                   bins.vmin::float8 AS vmin, bins.vmax::float8 AS vmax, bins.n,
+                   to_char(bins.t_vmin, 'YYYY-MM-DD"T"HH24:MI:SS') AS t_vmin,
+                   to_char(bins.t_vmax, 'YYYY-MM-DD"T"HH24:MI:SS') AS t_vmax
             FROM malla LEFT JOIN bins USING (b)
             ORDER BY malla.b
           `)
@@ -2354,13 +2633,26 @@ export class AnalisisDatosService {
       puntosPorHora: PUNTOS_POR_HORA,
       horas,
       exposicion,
-      intervalos: mallaFilas.map((p): [string, number | null] => [iso(p.t), num(p.v)]),
+      intervalos: mallaFilas.map(
+        (p): BloqueMalla => ({
+          t: iso(p.t),
+          v: num(p.v),
+          min: num(p.vmin),
+          max: num(p.vmax),
+          tMin: p.t_vmin ? iso(p.t_vmin) : null,
+          tMax: p.t_vmax ? iso(p.t_vmax) : null,
+          lecturas: p.n ?? 0,
+        }),
+      ),
       puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
       puntosTotales,
       media15: puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
       acumulado: puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
       tipoAcumulado: aplicaExposicion ? 'twa' : gas === 'LEL' ? 'maximo' : 'minimo',
+      jornadaMin,
       jornadaHoras,
+      factorJornada: factor,
+      twaNorma,
       eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),
       rafagas: rafagasFilas.map((r) => ({ inicio: iso(r.inicio), fin: iso(r.fin), lecturas: Number(r.n) })),
       fuentes: fuentesFilas.map((f) => ({

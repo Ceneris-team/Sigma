@@ -24,6 +24,7 @@ import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.servic
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
 import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
+import { GuardarJustificacionAlarmaGasDto } from './dto/guardar-justificacion-alarma-gas.dto';
 import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
 import { GuardarRegistroSeguridadGasDto } from './dto/guardar-registro-seguridad-gas.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -59,7 +60,7 @@ export class AnalisisDatosController {
   /**
    * Serie de un equipo y gas: lecturas crudas, media móvil de 15 min y
    * acumulado de la jornada, más horas y métricas de exposición.
-   * `jornadaHoras` (8 o 12) es la jornada legal sobre la que se normaliza el TWA.
+   * La jornada no se pide: sale de lo que midió el detector.
    */
   @Get('serie')
   serie(
@@ -67,7 +68,6 @@ export class AnalisisDatosController {
     @Query('gas') gas: string | undefined,
     @Query('desde') desde: string | undefined,
     @Query('hasta') hasta: string | undefined,
-    @Query('jornadaHoras') jornadaHoras: string | undefined,
     @Query('comparar') comparar: string | undefined,
   ) {
     if (!equipo?.trim() || !gas?.trim()) throw new BadRequestException('Indica equipo y gas.');
@@ -76,7 +76,6 @@ export class AnalisisDatosController {
       gas,
       desde: desde?.trim() || undefined,
       hasta: hasta?.trim() || undefined,
-      jornadaHoras: jornadaHoras ? Number(jornadaHoras) : undefined,
       comparar: comparar === '1' || comparar === 'true',
     });
   }
@@ -127,6 +126,7 @@ export class AnalisisDatosController {
         fecha: dto.fecha,
         horaInicio: dto.horaInicio ?? null,
         horaFin: dto.horaFin ?? null,
+        monitorista: dto.monitorista ?? null,
         acompanante: dto.acompanante ?? null,
         evacuacion: dto.evacuacion ?? false,
         evacuacionHora: dto.evacuacionHora ?? null,
@@ -205,5 +205,15 @@ export class AnalisisDatosController {
   @Put('justificaciones')
   guardarJustificacion(@Body() dto: GuardarJustificacionGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarJustificacion(dto, user?.sub ?? null);
+  }
+
+  /**
+   * Justificación de una alarma concreta (texto vacío la borra). Va aparte de
+   * la de la hora: la hora es una ventana de la pantalla y la alarma es el
+   * hecho que el informe tiene que sustentar.
+   */
+  @Put('alarmas/justificaciones')
+  guardarJustificacionAlarma(@Body() dto: GuardarJustificacionAlarmaGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    return this.analisisDatosService.guardarJustificacionAlarma(dto, user?.sub ?? null);
   }
 }

@@ -72,7 +72,10 @@ interface HoraFuera {
  */
 interface JornadaComunicacion {
   fecha: string;
-  /** Primer cruce del gas analizado ese día, por nivel. `HH:MM`. */
+  /** Alarmas del gas ese día y cuántas siguen sin explicación escrita. */
+  alarmas: number;
+  alarmasSinJustificar: number;
+  /** Primera alarma del gas analizado ese día, por nivel. `HH:MM:SS`. */
   alarmaAlta: { hora: string; valor: number } | null;
   alarmaBaja: { hora: string; valor: number } | null;
   evacuacion: boolean;
@@ -81,6 +84,8 @@ interface JornadaComunicacion {
   comunicacionHora: string | null;
   /** Minutos entre el cruce de alarma alta y el aviso. Null si falta alguno de los dos. */
   demoraComunicacionMin: number | null;
+  /** Quién llevó el detector; el acompañante solo si además lo hubo. */
+  monitorista: string | null;
   acompanante: string | null;
 }
 
@@ -143,6 +148,11 @@ interface Hechos {
     sinEvacuar: number;
     /** Jornadas con cruce de alarma alta y sin destinatario registrado. */
     sinComunicar: number;
+    /**
+     * Alarmas del gas sin explicación escrita, contadas sobre todo el periodo
+     * y no solo sobre las jornadas que caben en `jornadas`.
+     */
+    alarmasSinJustificar: number;
     jornadas: JornadaComunicacion[];
   };
 }
@@ -275,19 +285,25 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
 
   // ── Comunicación: lo que registró la persona, no el sensor ─────────────────
   const jornadasGas = jornadas.map((j): JornadaComunicacion => {
-    const delGas = j.cruces.filter((c) => c.gas === serie.gas);
-    const alta = delGas.find((c) => c.nivel === 'alta') ?? null;
-    const baja = delGas.find((c) => c.nivel === 'baja') ?? null;
+    // Las alarmas vienen ordenadas por hora, así que el primer `find` de cada
+    // nivel es la más temprana del día: la que marca la demora del aviso.
+    const delGas = j.alarmas.filter((a) => a.gas === serie.gas);
+    const alta = delGas.find((a) => a.nivel === 'alta') ?? null;
+    const baja = delGas.find((a) => a.nivel === 'baja') ?? null;
+    const horaDe = (a: { inicio: string }) => a.inicio.slice(11, 19);
     const r = j.registro;
     return {
       fecha: j.fecha,
-      alarmaAlta: alta ? { hora: alta.hora, valor: redondear(alta.valor) } : null,
-      alarmaBaja: baja ? { hora: baja.hora, valor: redondear(baja.valor) } : null,
+      alarmas: delGas.length,
+      alarmasSinJustificar: delGas.filter((a) => !a.justificacion).length,
+      alarmaAlta: alta ? { hora: horaDe(alta), valor: redondear(alta.pico) } : null,
+      alarmaBaja: baja ? { hora: horaDe(baja), valor: redondear(baja.pico) } : null,
       evacuacion: r?.evacuacion ?? false,
       evacuacionHora: r?.evacuacionHora ?? null,
       comunicadoA: r?.comunicadoA ?? null,
       comunicacionHora: r?.comunicacionHora ?? null,
-      demoraComunicacionMin: alta && r?.comunicacionHora ? minutosEntre(alta.hora, r.comunicacionHora) : null,
+      demoraComunicacionMin: alta && r?.comunicacionHora ? minutosEntre(horaDe(alta), r.comunicacionHora) : null,
+      monitorista: r?.monitorista ?? null,
       acompanante: r?.acompanante ?? null,
     };
   });
@@ -298,6 +314,7 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
     ].slice(0, MAX_DESTINATARIOS),
     sinEvacuar: conAlta.filter((j) => !j.evacuacion).length,
     sinComunicar: conAlta.filter((j) => !j.comunicadoA).length,
+    alarmasSinJustificar: jornadasGas.reduce((n, j) => n + j.alarmasSinJustificar, 0),
     // Las jornadas con alarma alta primero: son las que obligan a comunicar.
     jornadas: [...conAlta, ...jornadasGas.filter((j) => j.alarmaAlta === null)].slice(0, MAX_JORNADAS),
   };
@@ -537,6 +554,16 @@ function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: stri
       detalle: `${h.horas.sinJustificar} hora${h.horas.sinJustificar === 1 ? '' : 's'} fuera de límite no tiene${h.horas.sinJustificar === 1 ? '' : 'n'} justificación escrita. Sin ella, quien reciba el informe no sabe qué pasó en esa franja.`,
     });
 
+  // La alarma pesa más que la hora: es el tramo exacto que el informe tiene
+  // que sustentar, y puede durar segundos dentro de una hora que sale normal.
+  const alarmasSinJustificar = h.comunicacion.alarmasSinJustificar;
+  if (alarmasSinJustificar > 0)
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Justificar cada alarma con su hora',
+      detalle: `${alarmasSinJustificar} alarma${alarmasSinJustificar === 1 ? '' : 's'} de ${gas} sigue${alarmasSinJustificar === 1 ? '' : 'n'} sin explicación escrita. El informe tiene que decir por qué el gas llegó a ese nivel en ese tramo, no solo que llegó.`,
+    });
+
   return rec.slice(0, MAX_RECOMENDACIONES);
 }
 
@@ -695,8 +722,14 @@ Devuelve SOLO un objeto JSON válido (sin markdown, sin texto fuera del JSON) co
 
 // ── Caché del análisis en BD ─────────────────────────────────────────────────
 
-/** Jornadas legales admitidas para normalizar el TWA (igual que en la serie). */
-const JORNADAS_HORAS_CACHE = [8, 12];
+/**
+ * La jornada ya no la elige nadie: sale de lo que midió el detector, así que
+ * no distingue dos análisis del mismo equipo, gas y rango y no entra en la
+ * clave. La columna se queda con 0 —ningún turno dura cero horas— para que
+ * las filas viejas, guardadas con 8 o 12 y con la cuenta anterior, no se
+ * devuelvan como si siguieran siendo válidas.
+ */
+const JORNADA_CACHE_DERIVADA = 0;
 
 export interface OpcionesAnalisis {
   /** Ignora lo guardado y vuelve a pedírselo a la IA (y a pagarlo). */
@@ -719,13 +752,12 @@ interface ClaveCache {
 }
 
 function claveCache(params: ParamsSerie): ClaveCache {
-  const jornada = Number(params.jornadaHoras);
   return {
     equipo: params.equipo.trim(),
     gas: params.gas.trim().toUpperCase(),
     desde: params.desde?.trim() ?? '',
     hasta: params.hasta?.trim() ?? '',
-    jornadaHoras: JORNADAS_HORAS_CACHE.includes(jornada) ? jornada : JORNADAS_HORAS_CACHE[0],
+    jornadaHoras: JORNADA_CACHE_DERIVADA,
   };
 }
 

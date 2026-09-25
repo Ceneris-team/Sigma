@@ -28,7 +28,13 @@ export class GuardarRegistroSeguridadGasDto {
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
   horaFin?: string | null;
 
-  /** Quién acompañó el monitoreo (§6.1.4.D). */
+  /** Quién llevó puesto el detector durante la jornada. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  monitorista?: string | null;
+
+  /** Quién acompañó el monitoreo (§6.1.4.D), si acompañó alguien. */
   @IsOptional()
   @IsString()
   @MaxLength(200)
