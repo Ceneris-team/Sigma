@@ -2693,7 +2693,10 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
 
     // Exposición: pico y mínimo de las lecturas crudas; STEL = el máximo de
     // la media móvil de 15 min ponderada por tiempo (`movil`); TWA = día de mayor
-    // promedio. Cada métrica reporta cuántos minutos tuvo dato y solo
+    // dosis (lectura × tiempo vigente, de `dur`), repartida después sobre la
+    // jornada igual que la curva acumulada: antes era el promedio de los
+    // bloques de 5 min, que contaba la ráfaga por lecturas y dividía solo por
+    // lo medido, y el rótulo daba 0.0047 donde la curva terminaba en 0.0036. Cada métrica reporta cuántos minutos tuvo dato y solo
     // es "confiable" con ≥ 10 de 15 min (STEL) o ≥ 6 h del día (TWA).
     const [expo] = await this.db.execute<{
       lecturas: number;
@@ -2707,7 +2710,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       stel_valor: number | null;
       stel_inicio: unknown;
       stel_cobertura: number | null;
-      twa_valor: number | null;
+      twa_dosis: number | null;
       twa_fecha: unknown;
       twa_cobertura: number | null;
     }>(sql`
@@ -2718,12 +2721,12 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         ORDER BY (cob15 >= 10) DESC, media15 DESC, t LIMIT 1
       ),
       dias AS (
-        SELECT date_trunc('day', b) AS dia, AVG(v) AS prom, COUNT(*) * ${CADENCIA_MIN} AS cob
-        FROM bins GROUP BY 1
+        SELECT date_trunc('day', t) AS dia, SUM(v * dt) AS dosis, SUM(dt) / 60.0 AS cob
+        FROM dur GROUP BY 1
       ),
       twa AS (
-        SELECT dia, prom, cob FROM dias
-        ORDER BY (cob >= 360) DESC, prom DESC LIMIT 1
+        SELECT dia, dosis, cob FROM dias
+        ORDER BY (cob >= 360) DESC, dosis DESC LIMIT 1
       ),
       pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
       minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
@@ -2738,7 +2741,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
              pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
              minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
              stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
-             twa.prom::float8 AS twa_valor, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
+             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
       FROM totales
       LEFT JOIN pico ON TRUE
       LEFT JOIN minimo ON TRUE
@@ -2747,6 +2750,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     `);
 
     const redondear = (v: number | null, d = 1) => (v === null ? 0 : Math.round(v * 10 ** d) / 10 ** d);
+    // La jornada sale de aquí y no de un selector: es el tiempo que el
+    // detector estuvo midiendo, con sus minutos.
+    const jornadaHoras = horasJornada(redondear(num(expo?.periodo_min)));
     const exposicion: Exposicion = {
       pico: num(expo?.pico_valor) === null ? null : { valor: num(expo.pico_valor)!, hora: iso(expo.pico_hora) },
       minimo: num(expo?.min_valor) === null ? null : { valor: num(expo.min_valor)!, hora: iso(expo.min_hora) },
@@ -2760,10 +2766,10 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
               confiable: (num(expo.stel_cobertura) ?? 0) >= 10,
             },
       twa:
-        num(expo?.twa_valor) === null
+        num(expo?.twa_dosis) === null
           ? null
           : {
-              valor: num(expo.twa_valor)!,
+              valor: num(expo.twa_dosis)! / (jornadaHoras * 3600),
               fecha: iso(expo.twa_fecha).slice(0, 10),
               coberturaMin: redondear(num(expo.twa_cobertura)),
               confiable: (num(expo.twa_cobertura) ?? 0) >= 360,
@@ -2775,13 +2781,10 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       periodoMin: redondear(num(expo?.periodo_min)),
     };
 
-    // La jornada sale de aquí y no de un selector: es el tiempo que el
-    // detector estuvo midiendo, con sus minutos. El límite de TWA viaja ya
-    // ajustado a ese turno, así que la pantalla compara dos cosas que hablan
+    // El límite de TWA viaja ya ajustado al turno, así que la pantalla compara dos cosas que hablan
     // de la misma jornada; `twaNorma` conserva el número sin ajustar para
     // poder decir de dónde sale.
     const jornadaMin = exposicion.periodoMin;
-    const jornadaHoras = horasJornada(jornadaMin);
     const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
     const twaNorma = umbral.twa;
     if (factor !== 1 && umbral.twa !== null) umbral.twa = Math.round(umbral.twa * factor * 1000) / 1000;

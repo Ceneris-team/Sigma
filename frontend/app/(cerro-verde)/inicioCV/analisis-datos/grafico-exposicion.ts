@@ -378,9 +378,14 @@ function areasHueco(serie: Serie, tema: Tema) {
       itemStyle: { color: c.hueco },
       label: {
         show: true,
-        position: "insideTop" as const,
+        // Desde el borde izquierdo de la franja hacia la derecha: centrado se
+        // salía por la izquierda y la línea de la calibración, que va justo
+        // antes del apagado, lo tachaba.
+        position: "insideTopLeft" as const,
         color: c.eje,
         fontSize: 9,
+        backgroundColor: FONDO_GRAFICO[tema],
+        padding: [1, 3],
         formatter: rotuloHueco(h),
       },
     },
@@ -535,6 +540,10 @@ function lineasCalibracion(serie: Serie, tema: Tema) {
         formatter: "calibración",
         color: c.eje,
         fontSize: 9,
+        // Con fondo: la línea de la rejilla lo cruzaba y "calibración" se
+        // leía partido en dos.
+        backgroundColor: FONDO_GRAFICO[tema],
+        padding: [1, 2],
         // Abajo: arriba va el rótulo del hueco ("Detector apagado") y, con la
         // calibración justo antes de apagarlo, los dos se pisaban.
         position: "insideStartTop" as const,
@@ -941,6 +950,78 @@ function alertasExposicion(
   };
 }
 
+/**
+ * Pin con el valor que resume cada trazo, para que no haya que ir a buscarlo
+ * con el cursor: el máximo de la lectura y del STEL (y el mínimo de la
+ * lectura si el gas tiene límite por abajo, como el O₂), y el valor final del
+ * acumulado, que es el de la jornada. La pill va al costado del punto, a su
+ * altura: el pico está por definición arriba del todo y encima no hay sitio.
+ */
+function pinesResumen(
+  puntos: Array<[number, number]>,
+  serie: Serie,
+  trazo: Trazo,
+  color: string,
+  tema: Tema,
+) {
+  if (puntos.length === 0) return [];
+  const c = COLORES[tema];
+  const u = serie.unidad;
+  const t0 = puntos[0][0];
+  const t1 = puntos[puntos.length - 1][0];
+  const lado = (t: number) =>
+    t1 > t0 && (t - t0) / (t1 - t0) > 0.6 ? "left" : "right";
+  const pin = ([t, v]: [number, number], titulo: string) => ({
+    coord: [t, v],
+    symbol: "circle",
+    symbolSize: 7,
+    itemStyle: {
+      color: FONDO_GRAFICO[tema],
+      borderColor: color,
+      borderWidth: 2,
+    },
+    emphasis: { disabled: true },
+    label: {
+      show: true,
+      position: lado(t),
+      distance: 8,
+      formatter: `{t|${titulo}} {v|${fmtValor(v)} ${u}} {h|${hhmmss(t).slice(0, 5)}}`,
+      backgroundColor: FONDO_GRAFICO[tema],
+      borderColor: color,
+      borderWidth: 1,
+      borderRadius: 6,
+      padding: [3, 6],
+      rich: {
+        t: { color, fontSize: 10, fontWeight: "bold" as const },
+        v: { color: c.ink, fontSize: 11, fontWeight: 600 as const },
+        h: { color: c.eje, fontSize: 10 },
+      },
+    },
+  });
+  if (trazo === "acumulado") {
+    const ultimo = puntos[puntos.length - 1];
+    const titulo =
+      serie.tipoAcumulado === "twa"
+        ? "TWA jornada"
+        : serie.tipoAcumulado === "minimo"
+          ? "Mín. de la jornada"
+          : "Máx. de la jornada";
+    return [pin(ultimo, titulo)];
+  }
+  let max = puntos[0];
+  let min = puntos[0];
+  for (const p of puntos) {
+    if (p[1] > max[1]) max = p;
+    if (p[1] < min[1]) min = p;
+  }
+  // Una curva plana no tiene pico que señalar.
+  if (max[1] === min[1]) return [];
+  const out = [pin(max, trazo === "media15" ? "STEL máx." : "Máx.")];
+  if (trazo === "lectura" && serie.umbral.limiteInferior !== null)
+    out.push(pin(min, "Mín."));
+  return out;
+}
+
 interface OpcionesTrazo {
   serie: Serie;
   def: DefTrazo;
@@ -1071,14 +1152,17 @@ export function opcionTrazo({
           silent: true,
           data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
         },
-        markPoint:
-          def.trazo === "lectura"
-            ? {
-                symbol: "diamond",
-                symbolSize: 10,
-                data: puntosEvento(serie, tema),
-              }
-            : undefined,
+        markPoint: {
+          symbol: "diamond",
+          symbolSize: 10,
+          data: [
+            ...(def.trazo === "lectura" ? puntosEvento(serie, tema) : []),
+            // Con cruce, la pill de PELIGRO ya dice el valor.
+            ...(alertas
+              ? []
+              : pinesResumen(puntos, serie, def.trazo, def.color, tema)),
+          ],
+        },
       },
       ...puenteHueco(puntos, serie, tema),
       ...(alertas ? [alertas] : []),
@@ -1261,7 +1345,18 @@ export function opcionCombinada({
         markPoint: {
           symbol: "diamond",
           symbolSize: 10,
-          data: puntosEvento(serie, tema),
+          data: [
+            ...puntosEvento(serie, tema),
+            ...(alertasLectura
+              ? []
+              : pinesResumen(
+                  datos(serie, "lectura"),
+                  serie,
+                  "lectura",
+                  dLectura.color,
+                  tema,
+                )),
+          ],
         },
       },
       {
@@ -1271,6 +1366,15 @@ export function opcionCombinada({
         showSymbol: false,
         lineStyle: { color: dMedia.color, width: 2 },
         itemStyle: { color: dMedia.color },
+        markPoint: {
+          data: pinesResumen(
+            datos(serie, "media15"),
+            serie,
+            "media15",
+            dMedia.color,
+            tema,
+          ),
+        },
       },
       {
         type: "line",
@@ -1280,7 +1384,11 @@ export function opcionCombinada({
         showSymbol: false,
         lineStyle: { color: dAcum.color, width: 2 },
         itemStyle: { color: dAcum.color },
-        areaStyle: ejePropio ? { color: dAcum.color, opacity: 0.1 } : undefined,
+        // Sin relleno: aquí comparte lienzo con la concentración y el área
+        // morada, medida en su propio eje, parecía una concentración alta.
+        markPoint: {
+          data: pinesResumen(datosDer, serie, "acumulado", dAcum.color, tema),
+        },
         // El límite de la dosis vive en el eje derecho, así que su línea tiene
         // que colgar de esta serie y no de la lectura.
         markLine: ejePropio

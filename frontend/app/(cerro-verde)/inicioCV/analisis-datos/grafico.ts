@@ -830,6 +830,7 @@ export function construirOpcion({
   const u = serie.umbral;
   const n = posiciones.length;
   const claves = posiciones.map((p) => p.clave);
+  const indicePorClave = new Map(claves.map((c, i) => [c, i]));
   const conBanda = nivel === "hora";
   const { i0, i1, largoVisible, datosVisibles } = datosEnVentana(
     posiciones,
@@ -1347,7 +1348,10 @@ export function construirOpcion({
           if (esInicioDia(posiciones, i)) return true;
           return (i - i0) % paso === 0;
         },
-        formatter: (_v: string, i: number) => {
+        // ECharts le pasa al formatter el índice relativo al zoom (no el
+        // absoluto, como a interval), así que se ubica la posición por su clave.
+        formatter: (v: string) => {
+          const i = indicePorClave.get(v) ?? -1;
           const p = posiciones[i];
           if (!p) return "";
           if (p.tipo === "hueco") return "{g|⋯}";
