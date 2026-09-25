@@ -14,7 +14,6 @@ import {
   obtenerSeguridad,
   type EpisodioAlarma,
   type JornadaSeguridad,
-  type RegistroSeguridad,
 } from "@/modules/monitoreo/analisis-datos.api";
 import {
   CvError,
@@ -39,9 +38,11 @@ import {
  * escrito del monitoreo y el export del detector no puede traer, porque no es
  * dato del sensor sino de la persona que monitoreó.
  *
- * - Hora de inicio y de fin (§6.1.4.C.e). El archivo da la primera y la última
- *   lectura, que no son lo mismo: el detector se enciende antes de empezar y
- *   se apaga después de terminar. Por eso las dos cosas se muestran juntas.
+ * - Hora de inicio y de fin (§6.1.4.C.e). Vienen puestas con la primera y la
+ *   última lectura del archivo: el detector lo lleva encima el trabajador
+ *   durante todo el turno, así que encenderlo y apagarlo es entrar y salir.
+ *   Son una propuesta, no el registro: se corrigen si el turno no coincidió
+ *   con el equipo, y la jornada sigue sin completar hasta que se guarda.
  * - Quién llevó el detector y, si lo hubo, quién acompañó (§6.1.4.D). Son dos
  *   campos y no uno: en Cerro Verde el equipo lo lleva el propio trabajador
  *   durante su jornada y normalmente nadie lo acompaña, así que con un solo
@@ -84,18 +85,26 @@ const BORRADOR_VACIO: Borrador = {
   observaciones: "",
 };
 
-function aBorrador(r: RegistroSeguridad | null): Borrador {
-  if (!r) return BORRADOR_VACIO;
+/**
+ * Con qué llega el formulario al abrirse. Las horas se proponen desde lo que
+ * midió el detector: aquí lo lleva puesto el propio trabajador durante todo el
+ * turno, así que el encendido y el apagado son su entrada y su salida, y
+ * volver a teclearlas solo añade errores. Sigue siendo un borrador —nada queda
+ * declarado hasta pulsar «Guardar jornada»— y se corrigen encima si el turno
+ * empezó antes de encender el equipo o siguió después de apagarlo.
+ */
+function aBorrador(j: JornadaSeguridad): Borrador {
+  const r = j.registro;
   return {
-    horaInicio: r.horaInicio ?? "",
-    horaFin: r.horaFin ?? "",
-    monitorista: r.monitorista ?? "",
-    acompanante: r.acompanante ?? "",
-    evacuacion: r.evacuacion,
-    evacuacionHora: r.evacuacionHora ?? "",
-    comunicadoA: r.comunicadoA ?? "",
-    comunicacionHora: r.comunicacionHora ?? "",
-    observaciones: r.observaciones ?? "",
+    horaInicio: r?.horaInicio ?? j.primeraLectura,
+    horaFin: r?.horaFin ?? j.ultimaLectura,
+    monitorista: r?.monitorista ?? "",
+    acompanante: r?.acompanante ?? "",
+    evacuacion: r?.evacuacion ?? false,
+    evacuacionHora: r?.evacuacionHora ?? "",
+    comunicadoA: r?.comunicadoA ?? "",
+    comunicacionHora: r?.comunicacionHora ?? "",
+    observaciones: r?.observaciones ?? "",
   };
 }
 
@@ -378,7 +387,7 @@ export function SeguridadJornadas({
       return;
     }
     setAbierta(j.fecha);
-    setBorrador(aBorrador(j.registro));
+    setBorrador(aBorrador(j));
   };
 
   const guardar = (fecha: string) => {
@@ -473,11 +482,12 @@ export function SeguridadJornadas({
         del monitoreo (§6.1.4.C.e), de quién lo hizo y quién acompañó (§6.1.4.D)
         y, si se cruzó la alarma alta, de la evacuación y a quién se comunicó.
         Nada de eso está en el export: el detector graba su número de serie, no
-        el nombre de quien lo lleva, y solo sabe de su primera y su última
-        lectura, que no son la jornada. Se declara aquí, un día a la vez. Cada
-        día trae además las alarmas que saltaron, con la hora exacta en que
-        empezó y terminó cada una, para escribir al lado por qué se dieron: eso
-        es lo que va al informe.
+        el nombre de quien lo lleva. Sus horas de encendido y apagado sí vienen
+        propuestas como jornada —lo lleva puesto el trabajador todo el turno—,
+        pero hay que revisarlas y confirmarlas. Se declara aquí, un día a la
+        vez. Cada día trae además las alarmas que saltaron, con la hora exacta
+        en que empezó y terminó cada una, para escribir al lado por qué se
+        dieron: eso es lo que va al informe.
       </p>
 
       {error && <CvError>{error}</CvError>}
@@ -493,6 +503,11 @@ export function SeguridadJornadas({
           const baja = j.alarmas.filter((a) => a.nivel === "baja");
           const evacuacionPendiente =
             alta.length > 0 && !j.registro?.evacuacion;
+          // Si las horas siguen siendo las que trajo el detector no hay nada
+          // que deshacer, y el aviso solo tiene que decir de dónde salieron.
+          const horasSinTocar =
+            borrador.horaInicio === j.primeraLectura &&
+            borrador.horaFin === j.ultimaLectura;
           // El resumen del chip lleva las horas: es lo que se viene a buscar,
           // y tener que desplegar la jornada para verlas era el problema.
           const resumen = (lista: EpisodioAlarma[]) =>
@@ -655,25 +670,26 @@ export function SeguridadJornadas({
                     </div>
                   </div>
                   <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                    El detector registró de {j.primeraLectura} a{" "}
-                    {j.ultimaLectura} ({fmtEntero(j.lecturas)} lecturas): es el
-                    tiempo que estuvo encendido, no la jornada declarada.{" "}
-                    {/* Las horas se declaran a mano a propósito, pero casi
-                        siempre se parecen a lo medido: esto las copia como
-                        punto de partida y se corrigen encima. */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBorrador((b) => ({
-                          ...b,
-                          horaInicio: j.primeraLectura,
-                          horaFin: j.ultimaLectura,
-                        }))
-                      }
-                      className={btnEnlace}
-                    >
-                      Copiar estas horas
-                    </button>
+                    {horasSinTocar
+                      ? `Estas horas son las del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo.`
+                      : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas).`}{" "}
+                    {/* Quien corrige de más necesita poder desandarlo sin
+                        cerrar la jornada y volver a abrirla. */}
+                    {!horasSinTocar && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBorrador((b) => ({
+                            ...b,
+                            horaInicio: j.primeraLectura,
+                            horaFin: j.ultimaLectura,
+                          }))
+                        }
+                        className={btnEnlace}
+                      >
+                        Volver a las horas del detector
+                      </button>
+                    )}
                   </p>
 
                   <div className="rounded-xl border border-[var(--lg-overlay-border)] p-3">
