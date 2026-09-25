@@ -5,7 +5,7 @@ import PDFDocument = require('pdfkit');
 import * as schema from '../../db/schema';
 import { gasUmbrales } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
-import { AnalisisDatosService, JornadaSeguridad } from './analisis-datos.service';
+import { AnalisisDatosService, CORTE_ALARMA_MIN, JornadaSeguridad } from './analisis-datos.service';
 
 /**
  * "Reporte técnico ejecutivo" de Análisis de datos (Cerro Verde): el PDF que
@@ -20,12 +20,10 @@ import { AnalisisDatosService, JornadaSeguridad } from './analisis-datos.service
  * porque el detector no la reporta.
  *
  * Qué es una alarma aquí: un tramo continuo de lecturas que cruzan un nivel de
- * SSOst0026 §6.1.5.A. Dos lecturas separadas por más de `CORTE_EPISODIO_MIN`
+ * SSOst0026 §6.1.5.A. Dos lecturas separadas por más de `CORTE_ALARMA_MIN`
  * son dos alarmas distintas, no una que duró todo el turno.
  */
 
-/** Minutos de silencio que separan dos alarmas del mismo gas y nivel. */
-const CORTE_EPISODIO_MIN = 10;
 /** Minutos a cada lado del episodio que entran en la tabla minuto a minuto. */
 const VENTANA_MIN = 10;
 /** Topes para que un rango largo no produzca un PDF inmanejable. */
@@ -76,6 +74,10 @@ type Episodio = {
   /** El peor valor del tramo y cuándo se dio. */
   pico: number;
   picoEn: string;
+  /** Lo que anotó el propio detector en las lecturas cruzadas. */
+  eventos: string[] | null;
+  /** Por qué se dio, escrito desde la pantalla. `null` = sin justificar. */
+  justificacion: string | null;
 };
 
 interface FilaMinuto {
@@ -184,14 +186,15 @@ export class AnalisisDatosReporteService {
       `);
 
       // Islas y huecos: se numera un episodio nuevo cada vez que el salto entre
-      // dos cruces del mismo gas y nivel pasa de `CORTE_EPISODIO_MIN`.
+      // dos cruces del mismo gas y nivel pasa de `CORTE_ALARMA_MIN`, la
+      // misma constante con la que la pantalla agrupa las alarmas.
       const episodios = await this.db.execute<Episodio>(sql`
         -- Mismo criterio que seguridad(): tocar el límite ya es cruzarlo,
         -- porque es el valor en el que suena el detector. Con > / < estrictos
         -- el reporte imprimía "Sin cruces de alarma en el periodo" en la
         -- jornada cuyo Device Log traía un "High threshold detected".
         WITH cruces AS (
-          SELECT l.fecha_local AS t, l.gas, l.unidad, l.valor::float8 AS v,
+          SELECT l.fecha_local AS t, l.gas, l.unidad, l.valor::float8 AS v, l.evento,
                  CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
                  CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
                  CASE
@@ -212,7 +215,7 @@ export class AnalisisDatosReporteService {
           SELECT c.*,
                  CASE
                    WHEN t - LAG(t) OVER (PARTITION BY gas, nivel, sentido ORDER BY t)
-                        <= make_interval(mins => ${CORTE_EPISODIO_MIN}) THEN 0 ELSE 1
+                        <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
                  END AS corte
           FROM cruces c
         ),
@@ -227,7 +230,18 @@ export class AnalisisDatosReporteService {
                to_char(
                  (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1],
                  'YYYY-MM-DD HH24:MI:SS'
-               ) AS "picoEn"
+               ) AS "picoEn",
+               -- "Location" no dice nada de la alarma y solo hace ruido.
+               ARRAY_REMOVE(ARRAY_AGG(DISTINCT evento) FILTER (WHERE evento IS NOT NULL AND evento <> 'Location'), NULL) AS eventos,
+               -- Lo escrito desde la pantalla para esta misma alarma: se casa
+               -- por el instante de la primera lectura que cruzó, que es lo
+               -- único estable de un tramo que se recalcula en cada consulta.
+               (
+                 SELECT jx.texto FROM gas_alarma_justificaciones jx
+                 WHERE jx.programa_id = ${programaId} AND jx.equipo = ${equipo}
+                   AND jx.gas = episodios.gas AND jx.nivel = episodios.nivel
+                   AND jx.sentido = episodios.sentido AND jx.inicio = MIN(t)
+               ) AS justificacion
         FROM episodios
         GROUP BY gas, nivel, sentido, ep
         ORDER BY MIN(t)
@@ -454,7 +468,7 @@ export class AnalisisDatosReporteService {
       ],
       jornadas.map((j) => {
         const r = j.registro;
-        const hayAlta = j.cruces.some((c) => c.nivel === 'alta');
+        const hayAlta = j.alarmas.some((a) => a.nivel === 'alta');
         const evacuacion = r?.evacuacion
           ? `Si${r.evacuacionHora ? ` ${r.evacuacionHora}` : ''}${r.comunicadoA ? ` · ${r.comunicadoA}` : ''}`
           : hayAlta
@@ -546,10 +560,27 @@ export class AnalisisDatosReporteService {
       .fillColor(TEXTO_TENUE)
       .text(
         `Desde ${hora(e.inicio)} hasta ${hora(e.fin)} (${duracion(e.inicio, e.fin)}, ${entero(e.lecturas)} lecturas fuera de nivel) · ` +
-          `pico ${numero(e.pico)} ${e.unidad} a las ${soloHora(e.picoEn)}`,
+          `pico ${numero(e.pico)} ${e.unidad} a las ${soloHora(e.picoEn)}` +
+          (e.eventos && e.eventos.length > 0 ? ` · el detector anoto: ${e.eventos.join(', ')}` : ''),
         { width: UTIL },
       );
-    doc.fillColor('#000000').moveDown(0.3);
+
+    // La justificacion es lo que sustenta la alarma ante quien recibe el
+    // informe: va pegada al tramo, no al final del reporte. Cuando falta se
+    // dice, porque un hueco en blanco se lee como que no hizo falta explicarla.
+    doc.moveDown(0.2);
+    if (e.justificacion) {
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(8)
+        .fillColor('#000000')
+        .text('Justificacion: ', { width: UTIL, continued: true })
+        .font('Helvetica')
+        .text(e.justificacion, { width: UTIL });
+    } else {
+      doc.font('Helvetica-Oblique').fontSize(8).fillColor(ROJO).text('Justificacion: PENDIENTE de registrar.', { width: UTIL });
+    }
+    doc.font('Helvetica').fillColor('#000000').moveDown(0.3);
 
     // Una columna por estadistico y gas, como en el reporte en papel. El O2 lleva
     // ademas el minimo, que es por donde se sale.

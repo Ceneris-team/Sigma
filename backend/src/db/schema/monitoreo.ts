@@ -520,6 +520,40 @@ export const gasJustificaciones = pgTable("gas_justificaciones", {
 ]);
 
 /**
+ * Justificación escrita para una alarma concreta: el tramo continuo en que el
+ * gas estuvo cruzando un nivel de SSOst0026 §6.1.5.A.
+ *
+ * Distinta de `gasJustificaciones`, que explica una hora entera. La hora es
+ * una ventana de la pantalla; la alarma es un hecho del detector, y puede
+ * durar mucho menos que la hora que la contiene —trece segundos el
+ * 2026-08-24—. Es la que va al informe.
+ *
+ * La alarma se calcula sobre las lecturas, no se guarda: su identidad estable
+ * es el instante de la primera lectura que cruzó, con el gas y el nivel.
+ * Migración 0085.
+ */
+export const gasAlarmaJustificaciones = pgTable("gas_alarma_justificaciones", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	/** `alta` = nivel de evacuación; `baja` = punto de ajuste. */
+	nivel: varchar({ length: 10 }).notNull(),
+	/** `bajo` = salida por deficiencia (el O₂); `sobre` = por acumulación. */
+	sentido: varchar({ length: 10 }).notNull(),
+	/** Primera lectura que cruzó, wall-clock del detector, con segundos. */
+	inicio: timestamp({ mode: 'string' }).notNull(),
+	texto: text().notNull(),
+	creadoPor: uuid("creado_por"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_gas_alarma_justificaciones_equipo").on(table.programaId, table.equipo, table.inicio),
+	unique("gas_alarma_justificaciones_unico").on(table.programaId, table.equipo, table.gas, table.nivel, table.sentido, table.inicio),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_alarma_justificaciones_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_alarma_justificaciones_creado_por_fkey" }).onDelete("set null"),
+]);
+
+/**
  * Lo que SSOst0026 pide registrar del monitoreo y el export no puede traer,
  * porque no es dato del sensor sino de quien monitoreó: hora de inicio y fin
  * (§6.1.4.C.e), quién llevó el detector y quién acompañó (§6.1.4.D) y, si se

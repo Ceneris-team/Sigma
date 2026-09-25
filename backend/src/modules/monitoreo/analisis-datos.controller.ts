@@ -24,6 +24,7 @@ import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.servic
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
 import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
+import { GuardarJustificacionAlarmaGasDto } from './dto/guardar-justificacion-alarma-gas.dto';
 import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
 import { GuardarRegistroSeguridadGasDto } from './dto/guardar-registro-seguridad-gas.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -206,5 +207,15 @@ export class AnalisisDatosController {
   @Put('justificaciones')
   guardarJustificacion(@Body() dto: GuardarJustificacionGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarJustificacion(dto, user?.sub ?? null);
+  }
+
+  /**
+   * Justificación de una alarma concreta (texto vacío la borra). Va aparte de
+   * la de la hora: la hora es una ventana de la pantalla y la alarma es el
+   * hecho que el informe tiene que sustentar.
+   */
+  @Put('alarmas/justificaciones')
+  guardarJustificacionAlarma(@Body() dto: GuardarJustificacionAlarmaGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    return this.analisisDatosService.guardarJustificacionAlarma(dto, user?.sub ?? null);
   }
 }

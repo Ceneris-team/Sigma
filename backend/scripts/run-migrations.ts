@@ -102,6 +102,7 @@ const MIGRATION_FILES = [
   '0082_gas_analisis_ia.sql', // caché del análisis redactado por la IA: una llamada de pago por serie, no por clic
   '0083_gas_importaciones_tipo.sql', // qué export de Blackline era cada archivo: sin eso no se puede decir qué falta por subir
   '0084_gas_registro_seguridad_monitorista.sql', // quién llevó el detector, aparte de quién acompañó: en Cerro Verde va el trabajador solo y sin este campo la jornada no se podía cerrar
+  '0085_gas_alarma_justificaciones.sql', // justificar la alarma concreta (su tramo exacto) y no la hora que la contiene, que es lo que pide el informe
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

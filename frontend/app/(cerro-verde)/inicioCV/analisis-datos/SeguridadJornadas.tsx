@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { IconShieldCheck } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconMessage2,
+  IconMessagePlus,
+  IconShieldCheck,
+} from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
+  guardarJustificacionAlarma,
   guardarRegistroSeguridad,
   obtenerSeguridad,
-  type CruceAlarma,
+  type EpisodioAlarma,
   type JornadaSeguridad,
   type RegistroSeguridad,
 } from "@/modules/monitoreo/analisis-datos.api";
@@ -23,6 +29,7 @@ import {
   Tarjeta,
   btnEnlace,
   btnPrimario,
+  btnSecundario,
   inputCls,
   labelCls,
 } from "./ui";
@@ -42,11 +49,15 @@ import {
  *   jornada no se podía dar por completa. El monitorista es el obligatorio.
  * - Si se cruzó la alarma alta (§6.1.5.A, el nivel de evacuación): si se
  *   evacuó, a qué hora y a quién se comunicó.
+ * - Por qué saltó cada alarma. Es lo que el informe tiene que sustentar, y
+ *   por eso cada alarma se lista con sus dos horas exactas y su propia caja
+ *   de texto: no es la hora entera la que hay que explicar —una alarma puede
+ *   durar trece segundos dentro de una hora que sale normal— sino el tramo.
  *
- * Una fila por día con lecturas del equipo elegido arriba. Los cruces de
- * alarma los calcula el backend sobre todos los gases del detector, no solo el
- * que se está graficando, así que la sección avisa de un cruce aunque la
- * pantalla esté mirando otro gas.
+ * Una fila por día con lecturas del equipo elegido arriba. Las alarmas las
+ * calcula el backend sobre todos los gases del detector, no solo el que se
+ * está graficando, así que la sección avisa aunque la pantalla esté mirando
+ * otro gas.
  */
 
 interface Borrador {
@@ -90,6 +101,9 @@ function aBorrador(r: RegistroSeguridad | null): Borrador {
 
 const oNull = (t: string) => (t.trim() ? t.trim() : null);
 
+/** Alarma que se está explicando ahora mismo; null = ninguna. */
+type EdicionAlarma = { clave: string; texto: string } | null;
+
 /** Qué le falta a la jornada para estar declarada. Vacío = completa. */
 function pendientes(j: JornadaSeguridad): string[] {
   const falta: string[] = [];
@@ -99,16 +113,202 @@ function pendientes(j: JornadaSeguridad): string[] {
   // propio trabajador y casi nunca hay quien acompañe, así que exigirlo dejaba
   // todas las jornadas en "sin completar" para siempre.
   if (!r?.monitorista) falta.push("monitorista");
-  if (j.cruces.some((c) => c.nivel === "alta") && !r?.evacuacion)
+  if (j.alarmas.some((a) => a.nivel === "alta") && !r?.evacuacion)
     falta.push("evacuación");
+  // Sin la explicación de la alarma el informe solo dice que el gas llegó a
+  // ese nivel, no por qué: es justo lo que hay que sustentar.
+  const sinJustificar = j.alarmas.filter((a) => !a.justificacion).length;
+  if (sinJustificar > 0)
+    falta.push(
+      `justificar ${sinJustificar} ${sinJustificar === 1 ? "alarma" : "alarmas"}`,
+    );
   return falta;
 }
 
-function textoCruce(c: CruceAlarma): string {
-  const verbo = c.sentido === "bajo" ? "bajó a" : "llegó a";
-  const nivel = c.nivel === "alta" ? "alarma alta" : "alarma baja";
-  const cuantas = `${fmtEntero(c.lecturas)} ${c.lecturas === 1 ? "lectura" : "lecturas"}`;
-  return `${gasLabel(c.gas)} ${verbo} ${fmtValor(c.valor)} ${c.unidad} a las ${c.hora} · ${nivel} en ${fmtValor(c.umbral)} ${c.unidad} · ${cuantas}`;
+/** `2026-08-24T06:39:14` → `06:39:14`. */
+const soloHora = (instante: string) => instante.slice(11, 19);
+
+/** Identidad de la alarma: la misma con la que el backend guarda su texto. */
+const claveAlarma = (a: EpisodioAlarma) =>
+  `${a.gas}|${a.nivel}|${a.sentido}|${a.inicio}`;
+
+/**
+ * Cuánto duró, en la unidad que se lee sin calcular. Las alarmas reales duran
+ * segundos, así que los minutos solo aparecen cuando de verdad los hubo. Un
+ * tramo de duración cero no se imprime: el número de lecturas ya lo dice.
+ */
+function fmtDuracion(segundos: number): string {
+  if (segundos <= 0) return "";
+  if (segundos < 60) return `${segundos} s`;
+  const min = Math.floor(segundos / 60);
+  const seg = segundos % 60;
+  if (min < 60) return seg ? `${min} min ${seg} s` : `${min} min`;
+  return `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+
+/** Una frase que se entiende sola, para el título de la alarma. */
+function tituloAlarma(a: EpisodioAlarma): string {
+  const verbo = a.sentido === "bajo" ? "bajó a" : "llegó a";
+  return `${gasLabel(a.gas)} ${verbo} ${fmtValor(a.pico)} ${a.unidad}`;
+}
+
+/**
+ * Una alarma con todo lo que hace falta para sustentarla: qué gas, hasta
+ * dónde llegó, entre qué horas exactas, cuánto duró, qué anotó el propio
+ * detector y por qué pasó. La explicación se guarda pegada a esta alarma y no
+ * a la hora que la contiene, que es lo que pedía el informe.
+ */
+function Alarma({
+  a,
+  edicion,
+  guardando,
+  error,
+  onEditar,
+  onGuardar,
+}: {
+  a: EpisodioAlarma;
+  edicion: EdicionAlarma;
+  guardando: boolean;
+  error: string | null;
+  onEditar: (e: EdicionAlarma) => void;
+  onGuardar: (a: EpisodioAlarma, texto: string) => void;
+}) {
+  const clave = claveAlarma(a);
+  const editando = edicion?.clave === clave;
+  const alta = a.nivel === "alta";
+  // El pico solo se nombra aparte cuando no cayó en la primera lectura: si
+  // coinciden, repetir la hora hace dudar de si son dos cosas distintas.
+  const picoAparte = a.picoEn !== a.inicio;
+  return (
+    <div
+      className={`rounded-xl border p-3 ${
+        alta
+          ? "border-red-500/40 bg-red-500/[0.04]"
+          : "border-amber-500/40 bg-amber-500/[0.04]"
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <IconAlertTriangle
+          size={15}
+          className={
+            alta
+              ? "text-red-600 dark:text-red-300"
+              : "text-amber-700 dark:text-amber-300"
+          }
+        />
+        <span className="font-medium text-[var(--lg-on-surface)]">
+          {tituloAlarma(a)}
+        </span>
+        <Chip
+          tono={alta ? "rojo" : "ambar"}
+          title={
+            alta
+              ? "Nivel de evacuación: se retira del área a quien no lleve EPP para permanecer en ella."
+              : "Punto de ajuste: hay que actuar sobre la causa."
+          }
+        >
+          {alta ? "Alarma alta" : "Alarma baja"}
+        </Chip>
+      </div>
+
+      <p className="mt-1 text-[13px] tabular-nums text-[var(--lg-on-surface)]">
+        {/* Una alarma de una sola lectura no tiene "de X a Y": tiene una hora. */}
+        {a.inicio === a.fin
+          ? `A las ${soloHora(a.inicio)}`
+          : `De ${soloHora(a.inicio)} a ${soloHora(a.fin)}`}
+        <span className="text-[var(--lg-on-surface-variant)]">
+          {a.duracionSeg > 0 && ` · ${fmtDuracion(a.duracionSeg)}`}
+          {" · "}
+          {fmtEntero(a.lecturas)}{" "}
+          {a.lecturas === 1 ? "lectura fuera" : "lecturas fuera"}
+          {picoAparte && ` · peor valor a las ${soloHora(a.picoEn)}`}
+        </span>
+      </p>
+      <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+        {a.sentido === "bajo" ? "Alarma por debajo de" : "Alarma por encima de"}{" "}
+        {fmtValor(a.umbral)} {a.unidad}
+        {a.eventos.length > 0 && (
+          <>
+            {" · "}el detector anotó: {a.eventos.join(", ")}
+          </>
+        )}
+      </p>
+
+      <div className="mt-2 border-t border-[var(--lg-overlay-border)] pt-2">
+        {editando ? (
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls} htmlFor={`just-${clave}`}>
+              Por qué se dio esta alarma
+            </label>
+            <textarea
+              id={`just-${clave}`}
+              className={`${inputCls} mt-0 min-h-[64px]`}
+              value={edicion.texto}
+              autoFocus
+              maxLength={2000}
+              placeholder="Qué estaba pasando en ese momento (p. ej. apertura de válvula, ingreso a espacio confinado, voladura, el detector quedó dentro de la camioneta)."
+              onChange={(e) => onEditar({ clave, texto: e.target.value })}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={btnPrimario}
+                disabled={guardando}
+                onClick={() => onGuardar(a, edicion.texto)}
+              >
+                {guardando ? "Guardando…" : "Guardar"}
+              </button>
+              <button
+                type="button"
+                className={btnSecundario}
+                disabled={guardando}
+                onClick={() => onEditar(null)}
+              >
+                Cancelar
+              </button>
+              {a.justificacion && (
+                <button
+                  type="button"
+                  className={btnEnlace}
+                  disabled={guardando}
+                  onClick={() => onGuardar(a, "")}
+                >
+                  Borrar
+                </button>
+              )}
+            </div>
+            {error && (
+              <span className="text-[11px] text-red-600 dark:text-red-300">
+                {error}
+              </span>
+            )}
+          </div>
+        ) : a.justificacion ? (
+          <button
+            type="button"
+            className="group flex w-full items-start gap-1.5 text-left text-[12px] text-[var(--lg-on-surface)]"
+            title="Editar la justificación de esta alarma"
+            onClick={() => onEditar({ clave, texto: a.justificacion ?? "" })}
+          >
+            <IconMessage2
+              size={14}
+              className="mt-0.5 shrink-0 text-[var(--lg-on-surface-variant)]"
+            />
+            <span className="whitespace-pre-wrap">{a.justificacion}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`${btnEnlace} -ml-1.5 text-amber-800 dark:text-amber-300`}
+            onClick={() => onEditar({ clave, texto: "" })}
+          >
+            <IconMessagePlus size={14} />
+            Justificar esta alarma · pendiente
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function SeguridadJornadas({
@@ -127,6 +327,9 @@ export function SeguridadJornadas({
   const [borrador, setBorrador] = useState<Borrador>(BORRADOR_VACIO);
   const [guardando, setGuardando] = useState(false);
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
+  const [edicionAlarma, setEdicionAlarma] = useState<EdicionAlarma>(null);
+  const [guardandoAlarma, setGuardandoAlarma] = useState(false);
+  const [errorAlarma, setErrorAlarma] = useState<string | null>(null);
 
   const claveFiltros = [equipo, desde, hasta].join("|");
   /** Filtros de la última carga: si difieren de los actuales, está cargando. */
@@ -164,6 +367,8 @@ export function SeguridadJornadas({
     setClaveAbierta(claveFiltros);
     setAbierta(null);
     setErrorGuardar(null);
+    setEdicionAlarma(null);
+    setErrorAlarma(null);
   }
 
   const abrir = (j: JornadaSeguridad) => {
@@ -206,6 +411,41 @@ export function SeguridadJornadas({
       .finally(() => setGuardando(false));
   };
 
+  const guardarAlarma = (a: EpisodioAlarma, texto: string) => {
+    setGuardandoAlarma(true);
+    setErrorAlarma(null);
+    guardarJustificacionAlarma({
+      equipo,
+      gas: a.gas,
+      nivel: a.nivel,
+      sentido: a.sentido,
+      inicio: a.inicio,
+      texto,
+    })
+      .then((r) => {
+        const clave = claveAlarma(a);
+        setJornadas((prev) =>
+          prev
+            ? prev.map((j) => ({
+                ...j,
+                alarmas: j.alarmas.map((x) =>
+                  claveAlarma(x) === clave
+                    ? { ...x, justificacion: r.texto }
+                    : x,
+                ),
+              }))
+            : prev,
+        );
+        setEdicionAlarma(null);
+      })
+      .catch((e) =>
+        setErrorAlarma(
+          getErrorMessage(e, "No se pudo guardar la justificación."),
+        ),
+      )
+      .finally(() => setGuardandoAlarma(false));
+  };
+
   const sinCompletar = (jornadas ?? []).filter(
     (j) => pendientes(j).length > 0,
   ).length;
@@ -234,7 +474,10 @@ export function SeguridadJornadas({
         y, si se cruzó la alarma alta, de la evacuación y a quién se comunicó.
         Nada de eso está en el export: el detector graba su número de serie, no
         el nombre de quien lo lleva, y solo sabe de su primera y su última
-        lectura, que no son la jornada. Se declara aquí, un día a la vez.
+        lectura, que no son la jornada. Se declara aquí, un día a la vez. Cada
+        día trae además las alarmas que saltaron, con la hora exacta en que
+        empezó y terminó cada una, para escribir al lado por qué se dieron: eso
+        es lo que va al informe.
       </p>
 
       {error && <CvError>{error}</CvError>}
@@ -246,10 +489,19 @@ export function SeguridadJornadas({
       <div className="flex flex-col divide-y divide-[var(--lg-overlay-border)]">
         {(jornadas ?? []).map((j) => {
           const falta = pendientes(j);
-          const alta = j.cruces.filter((c) => c.nivel === "alta");
-          const baja = j.cruces.filter((c) => c.nivel === "baja");
+          const alta = j.alarmas.filter((a) => a.nivel === "alta");
+          const baja = j.alarmas.filter((a) => a.nivel === "baja");
           const evacuacionPendiente =
             alta.length > 0 && !j.registro?.evacuacion;
+          // El resumen del chip lleva las horas: es lo que se viene a buscar,
+          // y tener que desplegar la jornada para verlas era el problema.
+          const resumen = (lista: EpisodioAlarma[]) =>
+            lista
+              .map(
+                (a) =>
+                  `${tituloAlarma(a)} · ${soloHora(a.inicio)}–${soloHora(a.fin)}`,
+              )
+              .join("\n");
           return (
             <div key={j.fecha} className="py-3">
               <Colapsable
@@ -271,16 +523,17 @@ export function SeguridadJornadas({
                 extra={
                   <span className="flex flex-wrap items-center gap-1.5">
                     {alta.length > 0 && (
-                      <Chip tono="rojo" title={alta.map(textoCruce).join("\n")}>
-                        Alarma alta
+                      <Chip tono="rojo" title={resumen(alta)}>
+                        {alta.length === 1
+                          ? "1 alarma alta"
+                          : `${fmtEntero(alta.length)} alarmas altas`}
                       </Chip>
                     )}
-                    {alta.length === 0 && baja.length > 0 && (
-                      <Chip
-                        tono="ambar"
-                        title={baja.map(textoCruce).join("\n")}
-                      >
-                        Alarma baja
+                    {baja.length > 0 && (
+                      <Chip tono="ambar" title={resumen(baja)}>
+                        {baja.length === 1
+                          ? "1 alarma baja"
+                          : `${fmtEntero(baja.length)} alarmas bajas`}
                       </Chip>
                     )}
                     {falta.length === 0 ? (
@@ -295,27 +548,31 @@ export function SeguridadJornadas({
                 }
               >
                 <div className="flex flex-col gap-3">
-                  {alta.length > 0 && (
-                    <Aviso tono="red">
-                      Se cruzó la alarma alta, el nivel al que se evacúa a quien
-                      no lleva EPP para permanecer en el área:
-                      <ul className="mt-1 list-disc pl-4">
-                        {alta.map((c) => (
-                          <li key={`${c.gas}-${c.sentido}`}>{textoCruce(c)}</li>
-                        ))}
-                      </ul>
-                    </Aviso>
-                  )}
-                  {baja.length > 0 && (
-                    <Aviso tono="amber">
-                      Punto de ajuste superado (alarma baja): hay que actuar
-                      sobre la causa.
-                      <ul className="mt-1 list-disc pl-4">
-                        {baja.map((c) => (
-                          <li key={`${c.gas}-${c.sentido}`}>{textoCruce(c)}</li>
-                        ))}
-                      </ul>
-                    </Aviso>
+                  {j.alarmas.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <p className="text-[13px] text-[var(--lg-on-surface-variant)]">
+                        {j.alarmas.length === 1
+                          ? "Este día saltó una alarma. "
+                          : `Este día saltaron ${fmtEntero(j.alarmas.length)} alarmas. `}
+                        Cada una es un tramo continuo en que el gas estuvo fuera
+                        del nivel configurado; dos tramos separados por más de
+                        diez minutos cuentan como dos alarmas. Explicar cada una
+                        es lo que sustenta el informe.
+                        {alta.length > 0 &&
+                          " Las de alarma alta obligan además a evacuar el área y comunicarlo."}
+                      </p>
+                      {j.alarmas.map((a) => (
+                        <Alarma
+                          key={claveAlarma(a)}
+                          a={a}
+                          edicion={edicionAlarma}
+                          guardando={guardandoAlarma}
+                          error={errorAlarma}
+                          onEditar={setEdicionAlarma}
+                          onGuardar={guardarAlarma}
+                        />
+                      ))}
+                    </div>
                   )}
 
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

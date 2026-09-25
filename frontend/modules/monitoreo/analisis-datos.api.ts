@@ -391,6 +391,36 @@ export function guardarJustificacion(
   });
 }
 
+/**
+ * La alarma no está guardada en ninguna tabla —se recalcula sobre las
+ * lecturas—, así que se identifica por dónde empezó. Texto vacío la borra.
+ */
+export interface GuardarJustificacionAlarmaInput {
+  equipo: string;
+  gas: string;
+  nivel: "alta" | "baja";
+  sentido: "sobre" | "bajo";
+  /** `YYYY-MM-DDTHH:mm:ss`. */
+  inicio: string;
+  texto: string;
+}
+
+export interface JustificacionAlarma extends Omit<
+  GuardarJustificacionAlarmaInput,
+  "texto"
+> {
+  texto: string | null;
+}
+
+export function guardarJustificacionAlarma(
+  input: GuardarJustificacionAlarmaInput,
+): Promise<JustificacionAlarma> {
+  return apiFetch<JustificacionAlarma>(`${BASE}/alarmas/justificaciones`, {
+    method: "PUT",
+    body: input,
+  });
+}
+
 export function guardarUmbral(
   gas: string,
   input: GuardarUmbralInput,
@@ -406,24 +436,38 @@ export function guardarUmbral(
 // porque no es dato del sensor sino de quien monitoreó.
 
 /**
- * Cruce de un nivel de alarma dentro de un día. `nivel` es el de SSOst0026
- * §6.1.5.A: `alta` es el de evacuación y `baja` el punto de ajuste donde hay
- * que actuar. `sentido` hace falta por el O₂, que se sale por deficiencia.
+ * Una alarma: el tramo continuo en que un gas estuvo cruzando un nivel de
+ * SSOst0026 §6.1.5.A. `nivel` es el del estándar —`alta` es el de evacuación y
+ * `baja` el punto de ajuste donde hay que actuar— y `sentido` hace falta por
+ * el O₂, que se sale por deficiencia.
+ *
+ * Es el hecho que el informe tiene que sustentar, y por eso viaja con sus dos
+ * horas exactas: antes el backend agrupaba por día y una segunda alarma a las
+ * 14:10 se perdía detrás de la de las 06:39.
  */
-export interface CruceAlarma {
+export interface EpisodioAlarma {
   gas: string;
   unidad: string;
   nivel: "alta" | "baja";
   sentido: "sobre" | "bajo";
   umbral: number;
   /**
-   * Primer instante del día en que se cruzó (`HH:MM:SS`). Lleva segundos
-   * porque el detector baja a una lectura cada 10 s durante la alarma y un
-   * cruce entero puede caber dentro de un minuto.
+   * Primera y última lectura que cruzaron, `YYYY-MM-DDTHH:mm:ss`. Con segundos
+   * porque el detector baja a una lectura cada 10 s mientras suena: la alarma
+   * del 2026-08-24 empezó a las 06:39:14 y terminó a las 06:39:27.
    */
-  hora: string;
-  valor: number;
+  inicio: string;
+  fin: string;
+  /** Segundos entre la primera y la última; 0 = una sola lectura cruzada. */
+  duracionSeg: number;
   lecturas: number;
+  /** El peor valor del tramo y el instante exacto en que se midió. */
+  pico: number;
+  picoEn: string;
+  /** Lo que anotó el propio detector en ese tramo ("High threshold detected"). */
+  eventos: string[];
+  /** Lo escrito para esta alarma; `null` = sin justificar. */
+  justificacion: string | null;
 }
 
 export interface RegistroSeguridad {
@@ -455,7 +499,11 @@ export interface JornadaSeguridad {
   ultimaLectura: string;
   /** `null` mientras nadie haya registrado nada de ese día. */
   registro: RegistroSeguridad | null;
-  cruces: CruceAlarma[];
+  /**
+   * Alarmas del día, en orden de hora. Las de nivel `alta` obligan a registrar
+   * la evacuación y todas hay que justificarlas para el informe.
+   */
+  alarmas: EpisodioAlarma[];
 }
 
 export interface GuardarRegistroSeguridadInput extends Omit<
