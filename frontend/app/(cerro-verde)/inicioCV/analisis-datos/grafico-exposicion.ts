@@ -9,6 +9,7 @@ import {
   reservarPill,
 } from "./marcadores";
 import { aFecha, escaparHtml, fmtMinutos, fmtValor, gasLabel } from "./formato";
+import type { EscalaEje } from "./ui";
 
 /**
  * Gráficos de exposición: los tres trazos que responden "qué pasó y cómo va la
@@ -71,6 +72,9 @@ const MS_MIN = 60_000;
  * rango medido: con más, la curva se aplasta contra el suelo y deja de verse
  * lo que pasó —un día de H2S entre 0 y 1.4 ppm contra un límite de 10 sería
  * una raya recta— y entonces es más honesto decirlo con palabras.
+ *
+ * Con el eje en "Límites" no se aplica: ahí se pidió ver las rayas, y la
+ * curva pegada al suelo es justo lo que hay que ver.
  */
 const VECES_RANGO = 3;
 
@@ -90,13 +94,18 @@ function cabeEnEscala(valor: number, [min, max]: [number, number]): boolean {
   return valor >= min - holgura && valor <= max + holgura;
 }
 
-/** Los límites que caben sobre estos datos y los que quedarían fuera. */
+/**
+ * Los límites que caben sobre estos datos y los que quedarían fuera. Con la
+ * escala "limites" caben todos.
+ */
 function repartirLimites(
   limites: Limite[],
   datos: Array<[number, number]>,
+  escala?: EscalaEje,
 ): { dentro: Limite[]; fuera: Limite[] } {
   const rango = extremos(datos);
   if (!rango) return { dentro: [], fuera: limites };
+  if (escala === "limites") return { dentro: limites, fuera: [] };
   const dentro: Limite[] = [];
   const fuera: Limite[] = [];
   for (const l of limites)
@@ -130,7 +139,8 @@ function ejeY(
   const min = Math.min(rango[0], ...limites.map((l) => l.valor));
   const max = Math.max(rango[1], ...limites.map((l) => l.valor));
   const aire = (max - min) * 0.05;
-  let lo = min - aire;
+  // Una concentración no baja de 0: sin dato negativo, el aire tampoco.
+  let lo = rango[0] >= 0 ? Math.max(0, min - aire) : min - aire;
   let hi = max + aire;
   if (reserva)
     ({ min: lo, max: hi } = reservarPill(
@@ -525,7 +535,9 @@ function lineasCalibracion(serie: Serie, tema: Tema) {
         formatter: "calibración",
         color: c.eje,
         fontSize: 9,
-        position: "insideEndBottom" as const,
+        // Abajo: arriba va el rótulo del hueco ("Detector apagado") y, con la
+        // calibración justo antes de apagarlo, los dos se pisaban.
+        position: "insideStartTop" as const,
       },
     }));
 }
@@ -598,8 +610,12 @@ function marcaLimite(l: Limite, tema: Tema) {
  * insinúan dentro del gráfico —cualquier raya ahí se lee como un umbral que la
  * curva podría estar cruzando—: la tarjeta los dice con palabras encima.
  */
-export function fueraDeEscalaTrazo(serie: Serie, def: DefTrazo): Limite[] {
-  return repartirLimites(def.limites, datos(serie, def.trazo)).fuera;
+export function fueraDeEscalaTrazo(
+  serie: Serie,
+  def: DefTrazo,
+  escala?: EscalaEje,
+): Limite[] {
+  return repartirLimites(def.limites, datos(serie, def.trazo), escala).fuera;
 }
 
 /**
@@ -608,8 +624,12 @@ export function fueraDeEscalaTrazo(serie: Serie, def: DefTrazo): Limite[] {
  * y viendo una alarma no hay forma de saber si la disparó la amarilla o la
  * roja, que es justo lo que hay que saber.
  */
-export function dentroDeEscalaTrazo(serie: Serie, def: DefTrazo): Limite[] {
-  return repartirLimites(def.limites, datos(serie, def.trazo)).dentro;
+export function dentroDeEscalaTrazo(
+  serie: Serie,
+  def: DefTrazo,
+  escala?: EscalaEje,
+): Limite[] {
+  return repartirLimites(def.limites, datos(serie, def.trazo), escala).dentro;
 }
 
 /**
@@ -927,6 +947,7 @@ interface OpcionesTrazo {
   tema: Tema;
   /** Los gráficos individuales son compactos: sin nombre de eje ni holgura. */
   compacto: boolean;
+  escala?: EscalaEje;
 }
 
 /** Un solo trazo, para verlo aislado. */
@@ -947,7 +968,7 @@ function valoresDelInstante(
   const vistos: number[] = [];
   for (const p of puntos)
     if (!vistos.includes(p.value[1])) vistos.push(p.value[1]);
-  return vistos.map(fmtValor).join(" y ");
+  return vistos.map((v) => fmtValor(v)).join(" y ");
 }
 
 export function opcionTrazo({
@@ -955,13 +976,14 @@ export function opcionTrazo({
   def,
   tema,
   compacto,
+  escala,
 }: OpcionesTrazo): EChartOption {
   const c = COLORES[tema];
   const u = serie.unidad;
   const eventos = eventosMarcados(serie);
 
   const puntos = datos(serie, def.trazo);
-  const { dentro } = repartirLimites(def.limites, puntos);
+  const { dentro } = repartirLimites(def.limites, puntos, escala);
   const lineasLimite = dentro.map((l) => marcaLimite(l, tema));
   const rangoY = ejeY(
     puntos,
@@ -1077,10 +1099,12 @@ export function opcionCombinada({
   serie,
   tema,
   defs,
+  escala,
 }: {
   serie: Serie;
   tema: Tema;
   defs: DefTrazo[];
+  escala?: EscalaEje;
 }): EChartOption {
   const c = COLORES[tema];
   const u = serie.unidad;
@@ -1097,10 +1121,12 @@ export function opcionCombinada({
   const { dentro: limIzq } = repartirLimites(
     limitesEje(serie, defs, "izquierdo"),
     datosIzq,
+    escala,
   );
   const { dentro: limDer } = repartirLimites(
     limitesEje(serie, defs, "derecho"),
     datosDer,
+    escala,
   );
   const limitesIzq = limIzq.map((l) => marcaLimite(l, tema));
   const rangoIzq = ejeY(
@@ -1161,7 +1187,7 @@ export function opcionCombinada({
         }
         const filas = [...porTrazo].map(
           ([nombre, g]) =>
-            `<span style="color:${g.color}">●</span> ${escaparHtml(nombre)}: <b>${g.valores.map(fmtValor).join(" y ")} ${escaparHtml(u)}</b>`,
+            `<span style="color:${g.color}">●</span> ${escaparHtml(nombre)}: <b>${g.valores.map((v) => fmtValor(v)).join(" y ")} ${escaparHtml(u)}</b>`,
         );
         return [
           `<b>${hhmmss(ms)}</b>`,
@@ -1295,6 +1321,7 @@ export interface LimiteAusente {
 export function limitesDibujadosCombinado(
   serie: Serie,
   defs: DefTrazo[],
+  escala?: EscalaEje,
 ): { izquierdo: Limite[]; derecho: Limite[] } {
   const ejePropio = serie.tipoAcumulado === "twa";
   const datosDer = datos(serie, "acumulado");
@@ -1304,10 +1331,16 @@ export function limitesDibujadosCombinado(
     ...(ejePropio ? [] : datosDer),
   ];
   return {
-    izquierdo: repartirLimites(limitesEje(serie, defs, "izquierdo"), datosIzq)
-      .dentro,
-    derecho: repartirLimites(limitesEje(serie, defs, "derecho"), datosDer)
-      .dentro,
+    izquierdo: repartirLimites(
+      limitesEje(serie, defs, "izquierdo"),
+      datosIzq,
+      escala,
+    ).dentro,
+    derecho: repartirLimites(
+      limitesEje(serie, defs, "derecho"),
+      datosDer,
+      escala,
+    ).dentro,
   };
 }
 
@@ -1320,6 +1353,7 @@ export function limitesDibujadosCombinado(
 export function limitesFueraDeEscala(
   serie: Serie,
   defs: DefTrazo[],
+  escala?: EscalaEje,
 ): LimiteAusente[] {
   const ejePropio = serie.tipoAcumulado === "twa";
   const datosDer = datos(serie, "acumulado");
@@ -1337,14 +1371,22 @@ export function limitesFueraDeEscala(
     ...repartirLimites(
       limitesEje(serie, defs, "izquierdo", false),
       datosIzq,
+      escala,
     ).fuera.map((limite) => ({
       limite,
-      alcanzado: peor(datosIzq),
+      // Cada límite contra su curva: el STEL contra la media de 15 min, no
+      // contra el pico suelto (en H₂S decía 7 % del STEL con 1 ppm, cuando la
+      // media llegó a 0.2: un 1 %).
+      alcanzado:
+        limite.clase === "stel"
+          ? peor(datos(serie, "media15"))
+          : peor(ejePropio ? datos(serie, "lectura") : datosIzq),
       esAcumulado: false,
     })),
     ...repartirLimites(
       limitesEje(serie, defs, "derecho", false),
       datosDer,
+      escala,
     ).fuera.map((limite) => ({
       limite,
       alcanzado: peor(datosDer),

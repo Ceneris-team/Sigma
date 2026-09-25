@@ -69,7 +69,7 @@ export function terminosKpi(serie: Serie): Termino[] {
       ),
       como: inst
         ? `No aplica a ${gas}: se evalúa por mínimo y máximo instantáneo. Un promedio de 15 min taparía el minuto inseguro.`
-        : `Se toma el cuarto de hora de mayor promedio. Confiable con al menos 10 de los 15 min medidos; si no, se avisa «cobertura insuficiente».`,
+        : `Se toman los 15 min seguidos de mayor promedio, pesando cada lectura por el tiempo que estuvo vigente (así una ráfaga de lecturas cada 10 s no pesa más que una de 5 min). Confiable con al menos 10 de los 15 min medidos; si no, se avisa «cobertura insuficiente».`,
       para: "Si supera el STEL del gas (Editar límites), hay riesgo agudo: intervenir la fuente o el acceso.",
     },
     {

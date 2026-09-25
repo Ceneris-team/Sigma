@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
@@ -31,8 +31,9 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
  * hora): cada intervalo vale el promedio de las lecturas crudas que caen en
  * él (una en Blackline, hasta cinco en Crowcon) y un intervalo sin lectura es
  * un corte. Sobre esos intervalos se calculan la hora (promedio de
- * sus 12 puntos, mín/máx, cobertura = intervalos con dato × 5 min), el STEL
- * (3 intervalos) y el TWA (día). Todo se resuelve en PostgreSQL con funciones
+ * sus 12 puntos, mín/máx, cobertura = intervalos con dato × 5 min) y el TWA
+ * (día). El STEL es la media móvil de 15 min ponderada por tiempo sobre las
+ * lecturas crudas (`movil`). Todo se resuelve en PostgreSQL con funciones
  * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
  *
  * Aislamiento: cada fila lleva el `programa_id` real del espacio activo
@@ -278,7 +279,7 @@ export interface JustificacionAlarma {
 export interface Exposicion {
   pico: { valor: number; hora: string } | null;
   minimo: { valor: number; hora: string } | null;
-  /** Cuarto de hora (3 intervalos) con mayor promedio. */
+  /** Los 15 min con mayor media móvil ponderada por tiempo; `inicio` es su comienzo. */
   stel: { valor: number; inicio: string; coberturaMin: number; confiable: boolean } | null;
   /** Día de mayor exposición: promedio de sus intervalos con dato. */
   twa: { valor: number; fecha: string; coberturaMin: number; confiable: boolean } | null;
@@ -765,6 +766,16 @@ const MAX_SENSORES_ANCHO = 12;
 const EVENTOS_PRUEBA = new Set(['gas bump', 'bump test', 'bump', 'calibration', 'calibracion', 'cal check', 'gas calibration']);
 
 /**
+ * El gas patrón no sale del sensor en el mismo segundo del bump: el
+ * 2026-08-24 el Gas bump de las 05:59:06 marcó H2S 5.2 y a las 05:59:20 el
+ * Device Log todavía registró 1.4 (SO2 0.7, O₂ 19.6) sin evento de prueba.
+ * Contado como exposición, ese residuo fue el máximo de H2S del día y subió
+ * el STEL y el TWA. Por eso también es prueba lo que sigue al bump hasta que
+ * el gas vuelve a su nivel de antes, con este tope por si nunca vuelve.
+ */
+const COLA_BUMP_MIN = 5;
+
+/**
  * El export repite el mismo instante con varios eventos: las 06:39:28 llegan
  * como "Peak reading", "High threshold ended" y "All sensor threshold events
  * ended" con la misma lectura. Al deduplicar se conserva el más informativo.
@@ -884,7 +895,11 @@ interface ResultadoParseo {
 
 /** Equipos que trae un archivo leído, para exigir el juego completo por equipo. */
 function equiposDe(r: ResultadoParseo): string[] {
-  return [...new Set(r.filas.map((f) => f.equipo))];
+  return equipos(r.filas);
+}
+
+function equipos(filas: Array<{ equipo: string }>): string[] {
+  return [...new Set(filas.map((f) => f.equipo))];
 }
 
 function pad2(n: number): string {
@@ -1261,8 +1276,24 @@ function iso(v: unknown): string {
 }
 
 @Injectable()
-export class AnalisisDatosService {
+export class AnalisisDatosService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(AnalisisDatosService.name);
+
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+
+  /**
+   * Las lecturas importadas antes de existir `COLA_BUMP_MIN` siguen contando
+   * el residuo del bump como exposición: al arrancar se marcan en todos los
+   * programas. Es idempotente y, pasada la primera vez, no cambia nada.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    try {
+      const n = (await this.marcarColaDeBump(null, null)).size;
+      if (n > 0) this.logger.log(`Cola del bump: ${n} lecturas marcadas como prueba.`);
+    } catch (e) {
+      this.logger.warn(`No se pudo marcar la cola del bump: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   /** id del programa real del espacio activo (CV o su demo). Lo usa también el reporte. */
   async programaId(): Promise<string> {
@@ -1507,6 +1538,11 @@ export class AnalisisDatosService {
       return final;
     });
 
+    // La cola del bump puede venir en otro archivo que el bump (el Device Log
+    // no trae la fila "Gas bump"), así que se marca sobre la base, no aquí.
+    const cola = await this.marcarColaDeBump(programaId, equipos(filas));
+    for (const f of filas) if (cola.has(f.hash)) f.esPrueba = true;
+
     const [series, alertas] = await Promise.all([this.seriesDisponibles(programaId), this.alertasDeImportacion(programaId, filas)]);
     return {
       importacion: mapImportacion(importacion),
@@ -1515,6 +1551,70 @@ export class AnalisisDatosService {
       limitesEquipo: limites.map(({ unidad: _unidad, ...l }) => l),
       nota: nota ?? null,
     };
+  }
+
+  /**
+   * Marca como prueba las lecturas que siguen a cada bump del equipo mientras
+   * el gas no vuelve al nivel que tenía antes (`COLA_BUMP_MIN`). Devuelve el
+   * hash de todas las de la cola, también las ya marcadas por otro archivo.
+   */
+  private async marcarColaDeBump(programaId: string | null, equiposLote: string[] | null): Promise<Set<string>> {
+    if (equiposLote?.length === 0) return new Set();
+    const bumps = sql.join(
+      [...EVENTOS_PRUEBA].map((e) => sql`${e}`),
+      sql`, `,
+    );
+    // Sin programa ni equipos (al arrancar) se recorre toda la tabla.
+    const deBump = sql.join(
+      [
+        sql`b.es_prueba AND lower(b.evento) IN (${bumps})`,
+        ...(programaId ? [sql`b.programa_id = ${programaId}`] : []),
+        ...(equiposLote
+          ? [
+              sql`b.equipo IN (${sql.join(
+                equiposLote.map((e) => sql`${e}`),
+                sql`, `,
+              )})`,
+            ]
+          : []),
+      ],
+      sql` AND `,
+    );
+    const filas = await this.db.execute<{ hash: string }>(sql`
+      WITH bump AS (
+        SELECT b.programa_id, b.equipo, b.gas, b.fecha_local AS t0,
+               COALESCE(
+                 (SELECT p.valor FROM gas_lecturas p
+                   WHERE p.programa_id = b.programa_id AND p.equipo = b.equipo AND p.gas = b.gas
+                     AND NOT p.es_prueba
+                     AND p.fecha_local < b.fecha_local AND p.fecha_local >= b.fecha_local - interval '30 minutes'
+                   ORDER BY p.fecha_local DESC LIMIT 1),
+                 CASE WHEN b.gas = 'O2' THEN 20.9 ELSE 0 END
+               ) AS base
+        FROM gas_lecturas b
+        WHERE ${deBump}
+      ),
+      limite AS (
+        SELECT bump.*,
+               LEAST(
+                 bump.t0 + make_interval(mins => ${COLA_BUMP_MIN}),
+                 COALESCE(
+                   (SELECT MIN(r.fecha_local) FROM gas_lecturas r
+                     WHERE r.programa_id = bump.programa_id AND r.equipo = bump.equipo AND r.gas = bump.gas
+                       AND r.fecha_local > bump.t0
+                       AND abs(r.valor - bump.base) <= GREATEST(0.1, abs(bump.base) * 0.02)),
+                   'infinity'::timestamp
+                 )
+               ) AS t1
+        FROM bump
+      )
+      UPDATE gas_lecturas l SET es_prueba = true
+      FROM limite
+      WHERE l.programa_id = limite.programa_id AND l.equipo = limite.equipo AND l.gas = limite.gas
+        AND l.fecha_local > limite.t0 AND l.fecha_local < limite.t1
+      RETURNING l.hash
+    `);
+    return new Set(filas.map((f) => f.hash));
   }
 
   /**
@@ -1560,7 +1660,10 @@ export class AnalisisDatosService {
     const resultados: ArchivoLote[] = [];
     const alertas: AlertaImportacion[] = [];
     const limitesEquipo: LimiteEquipoImportado[] = [];
-    for (const a of leidos) {
+    // Primero el que trae el Gas bump: así la cola del bump ya está marcada
+    // cuando se calculan las excedencias del Device Log, que no lo trae.
+    const conBump = (l: (typeof leidos)[number]) => (l.leido?.filas.some((f) => f.esPrueba) ? 0 : 1);
+    for (const a of [...leidos].sort((x, y) => conBump(x) - conBump(y))) {
       try {
         if (!a.leido) throw new BadRequestException(a.error ?? 'No se pudo leer el archivo.');
         const r = await this.guardarArchivo(a.leido, a.nombreArchivo, usuarioId);
@@ -2490,6 +2593,28 @@ export class AnalisisDatosService {
                (ARRAY_AGG(t ORDER BY v DESC, t))[1] AS t_vmax
         FROM lect
         GROUP BY 1
+      ),
+      dur AS (
+        -- Cuánto estuvo vigente cada lectura: hasta la siguiente, topado en la
+        -- cadencia nominal (los 26 min apagado no son exposición sostenida).
+        -- LEAST ignora los NULL, así que sin el CASE la última lectura se
+        -- llevaría una cadencia entera de exposición que nunca ocurrió.
+        SELECT t, v,
+               CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
+                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
+        FROM lect
+      ),
+      movil AS (
+        -- Media de los últimos 15 min ponderada por tiempo, no por número de
+        -- lecturas: en una ráfaga el detector graba cada 10 s y, contadas una
+        -- a una, esas lecturas pesaban 30 veces más que una de 5 min. Así el
+        -- gráfico STEL marcaba 0.47 ppm donde el cuarto de hora daba 0.23. De
+        -- aquí salen la curva STEL y el STEL del resumen, así que coinciden.
+        SELECT t, v, dt,
+               (SUM(v * dt) OVER w / NULLIF(SUM(dt) OVER w, 0))::float8 AS media15,
+               LEAST(SUM(dt) OVER w / 60.0, ${STEL_MIN})::float8 AS cob15
+        FROM dur
+        WINDOW w AS (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)
       )
     `;
 
@@ -2566,10 +2691,10 @@ export class AnalisisDatosService {
       };
     });
 
-    // Exposición sobre la malla: pico y mínimo de las lecturas crudas; STEL =
-    // cuarto de hora (3 intervalos) de mayor promedio; TWA = día de mayor
-    // promedio. Cada métrica reporta cuántos minutos de malla tuvo dato y solo
-    // es "confiable" con ≥ 2 de 3 intervalos (STEL) o ≥ 6 h del día (TWA).
+    // Exposición: pico y mínimo de las lecturas crudas; STEL = el máximo de
+    // la media móvil de 15 min ponderada por tiempo (`movil`); TWA = día de mayor
+    // promedio. Cada métrica reporta cuántos minutos tuvo dato y solo
+    // es "confiable" con ≥ 10 de 15 min (STEL) o ≥ 6 h del día (TWA).
     const [expo] = await this.db.execute<{
       lecturas: number;
       negativas: number;
@@ -2587,14 +2712,10 @@ export class AnalisisDatosService {
       twa_cobertura: number | null;
     }>(sql`
       WITH ${intervalos},
-      cuartos AS (
-        SELECT date_bin('15 minutes', b, TIMESTAMP '2000-01-01') AS cuarto,
-               AVG(v) AS prom, COUNT(*) * ${CADENCIA_MIN} AS cob
-        FROM bins GROUP BY 1
-      ),
       stel AS (
-        SELECT cuarto, prom, cob FROM cuartos
-        ORDER BY (cob >= 10) DESC, prom DESC LIMIT 1
+        SELECT t - make_interval(mins => ${STEL_MIN}) AS cuarto, media15 AS prom, cob15 AS cob FROM movil
+        WHERE media15 IS NOT NULL
+        ORDER BY (cob15 >= 10) DESC, media15 DESC, t LIMIT 1
       ),
       dias AS (
         SELECT date_trunc('day', b) AS dia, AVG(v) AS prom, COUNT(*) * ${CADENCIA_MIN} AS cob
@@ -2717,19 +2838,9 @@ export class AnalisisDatosService {
         : sql`MIN(v) OVER (ORDER BY t)`;
     const puntosFilas = await this.db.execute<{ t: unknown; v: number; media15: number | null; acum: number | null }>(sql`
       WITH ${intervalos},
-      dur AS (
-        -- LEAST ignora los NULL, así que sin el CASE la última lectura se
-        -- llevaría una cadencia entera de exposición que nunca ocurrió.
-        SELECT t, v,
-               CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
-                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
-        FROM lect
-      ),
       trazos AS (
-        SELECT t, v,
-               AVG(v) OVER (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)::float8 AS media15,
-               (${acumSql})::float8 AS acum
-        FROM dur
+        SELECT t, v, media15, (${acumSql})::float8 AS acum
+        FROM movil
       ),
       numeradas AS (SELECT t, v, media15, acum, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM trazos)
       SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v, media15, acum FROM numeradas

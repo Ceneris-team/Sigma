@@ -19,23 +19,8 @@ import {
   opcionCombinada,
   opcionTrazo,
 } from "./grafico-exposicion";
-import { Aviso, Tarjeta } from "./ui";
+import { Aviso, Tarjeta, type EscalaEje } from "./ui";
 import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
-
-/**
- * Qué es cada límite, dicho como se lo explicaría a quien lleva el detector y
- * no a quien escribió la norma. Sale solo cuando el límite no cupo en el eje:
- * ahí el número flota sin línea que lo sostenga y la sigla no dice nada.
- */
-const QUE_SIGNIFICA: Record<ClaseLimite, string> = {
-  aviso:
-    "aviso temprano. Todavía no suena nada, pero conviene mirar el detector.",
-  accion:
-    "el detector suena y hay que actuar: ventilar, ponerse el equipo o salir de la zona.",
-  evacuacion: "alarma alta. Se sale de inmediato quien no lleve el EPP.",
-  stel: "lo máximo que se puede respirar durante 15 minutos seguidos.",
-  twa: "el promedio máximo de toda la jornada. Es el número con el que se compara la línea morada del acumulado, no los picos sueltos.",
-};
 
 /**
  * La misma idea en corto, para la leyenda: qué pasa cuando la curva toca esa
@@ -77,20 +62,21 @@ function LeyendaTrazo({
   serie,
   def,
   tema,
+  escala,
 }: {
   serie: Serie;
   def: DefTrazo;
   tema: Tema;
+  escala: EscalaEje;
 }) {
   const eventos = eventosMarcados(serie);
   const conCruces = hayCruces(serie, def.trazo);
   // Solo las alarmas que no caen sobre un punto rojo llevan rombo propio.
-  const conAlarma =
-    def.trazo === "lectura" && alarmasSueltas(serie).length > 0;
+  const conAlarma = def.trazo === "lectura" && alarmasSueltas(serie).length > 0;
   const conCalibracion = eventos.some((e) => e.esPrueba);
   const lineas = [
     { color: def.color, tipo: "solid" as const, texto: def.titulo },
-    ...dentroDeEscalaTrazo(serie, def).map((l) => {
+    ...dentroDeEscalaTrazo(serie, def, escala).map((l) => {
       const e = estiloLimite(l.tono, tema);
       return {
         color: e.color,
@@ -148,30 +134,50 @@ function LeyendaTrazo({
 }
 
 /**
- * Aviso de que este gráfico no lleva línea de límite, y por qué. Va en texto y
- * fuera del dibujo a propósito: cualquier raya dentro del recuadro se lee como
- * un umbral que la curva podría estar cruzando, y aquí lo que hay que decir es
- * justo lo contrario —el límite está tan arriba que no cabe—.
+ * Cuánto de su límite llegó a marcar la curva: "Máx 1 ppm · 10 % de Acción
+ * 10 ppm". Dice en una línea lo que antes era un párrafo repetido en cada
+ * tarjeta ("el límite sigue vigente, pero no cabe…"), y además cuánto margen
+ * hubo, que es lo que se pregunta al mirar una curva pegada al suelo.
  */
-function NotaSinLinea({ serie, def }: { serie: Serie; def: DefTrazo }) {
-  const fuera = fueraDeEscalaTrazo(serie, def);
-  if (fuera.length === 0) return null;
-  // La comparación es contra esta curva, no contra la lectura instantánea: el
-  // STEL y el acumulado son promedios, y decir "1.4 ppm" en un gráfico que no
-  // pasa de 0.5 hace dudar de los dos números.
-  const alcanzado = extremoTrazo(serie, def) ?? 0;
+function margenLimite(
+  alcanzado: number,
+  limite: Limite,
+  porAbajo: boolean,
+  unidad: string,
+): string {
+  if (porAbajo)
+    return alcanzado <= limite.valor
+      ? `llegó a ${limite.etiqueta}`
+      : `${fmtValor(alcanzado - limite.valor)} ${unidad} por encima de ${limite.etiqueta}`;
+  if (limite.valor <= 0) return limite.etiqueta;
+  const pct = (alcanzado / limite.valor) * 100;
+  return `${pct < 1 && pct > 0 ? "<1" : Math.round(pct)} % de ${limite.etiqueta}`;
+}
+
+function MargenTrazo({
+  serie,
+  def,
+  escala,
+}: {
+  serie: Serie;
+  def: DefTrazo;
+  escala: EscalaEje;
+}) {
+  const alcanzado = extremoTrazo(serie, def);
+  if (alcanzado === null || def.limites.length === 0) return null;
   const porAbajo = serie.tipoAcumulado === "minimo";
+  const fuera = fueraDeEscalaTrazo(serie, def, escala);
   return (
     <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
-      <span className="font-medium text-[var(--lg-on-surface)]">
-        El límite sigue vigente, pero no cabe en el gráfico.
-      </span>{" "}
-      {fuera.map((l) => l.etiqueta).join(" y ")}{" "}
-      {fuera.length === 1 ? "queda" : "quedan"} muy{" "}
-      {porAbajo ? "por debajo" : "por encima"} de lo que llegó a marcar esta
-      curva ({porAbajo ? "mínimo" : "máximo"} {fmtValor(alcanzado)}{" "}
-      {serie.unidad}), así que la raya caería fuera del recuadro. Por eso no la
-      ves: no porque falte, sino porque la jornada no se le acercó.
+      <b className="text-[var(--lg-on-surface)]">
+        {porAbajo ? "Mín" : "Máx"} {fmtValor(alcanzado)} {serie.unidad}
+      </b>{" "}
+      ·{" "}
+      {def.limites
+        .map((l) => margenLimite(alcanzado, l, porAbajo, serie.unidad))
+        .join(" · ")}
+      {fuera.length > 0 &&
+        ` — ${fuera.length === 1 ? "su raya queda" : "sus rayas quedan"} fuera de esta escala; con Eje Y «Límites» se ve${fuera.length === 1 ? "" : "n"}.`}
     </p>
   );
 }
@@ -231,9 +237,11 @@ function LeyendaCombinada({
 export function GraficoExposicion({
   serie,
   tema,
+  escala,
 }: {
   serie: Serie;
   tema: Tema;
+  escala: EscalaEje;
 }) {
   const defs = definirTrazos(serie, tema);
   const eventos = eventosMarcados(serie);
@@ -246,10 +254,8 @@ export function GraficoExposicion({
   const porExposicion = serie.tipoAcumulado === "twa";
   const final = serie.acumulado.at(-1)?.[1] ?? null;
   const limiteFinal = defs[2].limite;
-  const fueraDeEscala = limitesFueraDeEscala(serie, defs);
-  const dibujados = limitesDibujadosCombinado(serie, defs);
-  const sinNingunaRaya =
-    dibujados.izquierdo.length + dibujados.derecho.length === 0;
+  const fueraDeEscala = limitesFueraDeEscala(serie, defs, escala);
+  const dibujados = limitesDibujadosCombinado(serie, defs, escala);
   const porAbajo = serie.tipoAcumulado === "minimo";
 
   if (serie.puntos.length < 2)
@@ -281,7 +287,7 @@ export function GraficoExposicion({
             <>
               El {defs[2].titulo.split(" · ")[0]} de la jornada cerró en{" "}
               <b>
-                {fmtValor(final, 3)} {serie.unidad}
+                {fmtValor(final)} {serie.unidad}
               </b>
               {limiteFinal !== null && limiteFinal > 0 ? (
                 <>
@@ -392,27 +398,29 @@ export function GraficoExposicion({
               detector bajó a una lectura cada 10 s.{" "}
             </>
           )}
-          En modo normal el detector graba un punto cada{" "}
-          {serie.cadenciaMin} min, pero <b>una alarma no espera al siguiente
-          punto</b>: el equipo la graba como evento con su hora exacta, al
-          segundo, y aquí sale como punto rojo. Lo que no queda grabado son
-          las variaciones entre dos puntos que no llegaron a alarmar.
+          En modo normal el detector graba un punto cada {serie.cadenciaMin}{" "}
+          min, pero <b>una alarma no espera al siguiente punto</b>: el equipo la
+          graba como evento con su hora exacta, al segundo, y aquí sale como
+          punto rojo. Lo que no queda grabado son las variaciones entre dos
+          puntos que no llegaron a alarmar.
         </p>
       </Tarjeta>
 
       {/* Uno por uno. */}
       {defs.map((def) => (
-        <Tarjeta key={def.trazo} titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}>
+        <Tarjeta
+          key={def.trazo}
+          titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}
+        >
           <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
             {def.descripcion}
           </p>
-          <LeyendaTrazo serie={serie} def={def} tema={tema} />
-          <NotaSinLinea serie={serie} def={def} />
+          <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
+          <MargenTrazo serie={serie} def={def} escala={escala} />
           <EChart
-            option={opcionTrazo({ serie, def, tema, compacto: true })}
+            option={opcionTrazo({ serie, def, tema, compacto: true, escala })}
             alto={190}
           />
-          <AclaracionCobertura serie={serie} compacto />
         </Tarjeta>
       ))}
 
@@ -428,39 +436,22 @@ export function GraficoExposicion({
       >
         <LeyendaCombinada serie={serie} dibujados={dibujados} tema={tema} />
         {fueraDeEscala.length > 0 && (
-          <div className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
-            <p>
-              <b>
-                {sinNingunaRaya
-                  ? "En este recuadro no hay ninguna raya de límite: no es que el gas no los tenga, es que ninguno cabe en estas escalas."
-                  : fueraDeEscala.length === 1
-                    ? "Falta una raya: uno de los límites de este gas no cabe en el recuadro."
-                    : "Faltan rayas: algunos límites de este gas no caben en el recuadro."}
-              </b>{" "}
-              Siguen vigentes; lo que pasa es que estirar el eje hasta{" "}
-              {fueraDeEscala.length === 1 ? "él" : "ellos"} dejaría la curva
-              pegada al suelo.{" "}
-              {fueraDeEscala.length === 1 ? "Es este" : "Son estos"}, con la
-              curva contra la que se compara cada uno:
-            </p>
-            <ul className="mt-1 grid gap-0.5">
-              {fueraDeEscala.map(({ limite: l, alcanzado, esAcumulado }) => (
-                <li key={`${l.clase}-${l.valor}`}>
-                  <b className="text-[var(--lg-on-surface)]">{l.etiqueta}</b> —{" "}
-                  {QUE_SIGNIFICA[l.clase]} Queda muy{" "}
-                  {porAbajo ? "por debajo" : "por encima"} de lo que llegó a
-                  marcar{" "}
-                  {esAcumulado
-                    ? "la curva del acumulado"
-                    : "la concentración medida"}{" "}
-                  ({porAbajo ? "mínimo" : "máximo"} {fmtValor(alcanzado ?? 0)}{" "}
-                  {serie.unidad}).
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
+            <b className="text-[var(--lg-on-surface)]">Fuera de esta escala:</b>{" "}
+            {fueraDeEscala
+              .map(({ limite: l, alcanzado, esAcumulado }) =>
+                alcanzado === null
+                  ? l.etiqueta
+                  : `${margenLimite(alcanzado, l, porAbajo, serie.unidad)} (${esAcumulado ? "acumulado" : l.clase === "stel" ? "STEL máx" : porAbajo ? "mín" : "máx"} ${fmtValor(alcanzado)} ${serie.unidad})`,
+              )
+              .join(" · ")}
+            . Con Eje Y «Límites» se dibujan.
+          </p>
         )}
-        <EChart option={opcionCombinada({ serie, tema, defs })} alto={420} />
+        <EChart
+          option={opcionCombinada({ serie, tema, defs, escala })}
+          alto={420}
+        />
         <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
           Los dos ejes tienen escalas distintas a propósito: en una jornada
           limpia el acumulado vale centésimas de lo que marca un pico, y con un

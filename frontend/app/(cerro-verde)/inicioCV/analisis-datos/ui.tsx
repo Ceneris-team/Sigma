@@ -58,6 +58,12 @@ export function Tarjeta({
 /** Escala del eje Y del gráfico: con límites, solo dato, o variación ampliada. */
 export type EscalaEje = "limites" | "datos" | "variacion";
 
+/**
+ * Lo que elige el usuario: una escala fija o "auto", que decide por gas
+ * (`escalaAutomatica`) entre límites y datos.
+ */
+export type EleccionEje = "auto" | EscalaEje;
+
 export type TonoKpi = "normal" | "alerta" | "peligro" | "apagado";
 
 /** KPI plano: valor grande, etiqueta pequeña. Solo se colorea si hay motivo. */

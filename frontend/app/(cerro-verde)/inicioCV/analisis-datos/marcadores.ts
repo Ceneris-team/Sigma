@@ -23,6 +23,8 @@ export type MarkPointItem = NonNullable<
 >[number] & {
   /** Texto del tooltip del marcador (lo lee `tooltipMarcadores`). */
   detalle?: string;
+  /** Posición a la que lleva el zoom al hacer clic (flechas de extremo). */
+  irA?: number;
 };
 
 /** Tooltip de un `markPoint` de marcadores: muestra el `detalle` del ítem. */
@@ -115,15 +117,18 @@ function ubicar(
   y: number,
   preferido: LadoVertical,
   alto: number,
+  /** Si el lado preferido no cabe, probar el opuesto antes que el costado. */
+  opuesto = false,
 ): { lado: Lado; align?: Alineado } {
   const rango = ctx.yMax - ctx.yMin || 1;
   const f = (y - ctx.yMin) / rango;
   // Tolerancia: `reservarPill` deja el sitio justo y el redondeo del eje
   // puede comerse una millonésima.
-  const cabe =
-    preferido === "top" ? f + alto <= 1 + 1e-6 : f - alto >= -1e-6;
+  const cabe = preferido === "top" ? f + alto <= 1 + 1e-6 : f - alto >= -1e-6;
   const fx = ctx.largo > 1 ? (i - (ctx.inicio ?? 0)) / (ctx.largo - 1) : 0.5;
-  const vertical = cabe ? preferido : null;
+  const otro: LadoVertical = preferido === "top" ? "bottom" : "top";
+  const cabeOtro = otro === "top" ? f + alto <= 1 + 1e-6 : f - alto >= -1e-6;
+  const vertical = cabe ? preferido : opuesto && cabeOtro ? otro : null;
   // Al costado que tenga sitio: si el dato está en la mitad derecha del rango
   // visible, la pill se abre hacia la izquierda, y al revés.
   if (!vertical) return { lado: fx > 0.5 ? "left" : "right" };
@@ -148,6 +153,7 @@ function puntero(
 ): MarkPointItem[] {
   if (lado !== "top" && lado !== "bottom") return [];
   const sep = tamPunto / 2 + 5;
+  const arriba = lado === "top";
   return [
     {
       name: "",
@@ -155,8 +161,8 @@ function puntero(
       value: "",
       symbol: "triangle",
       symbolSize: [10, 6],
-      symbolRotate: lado === "top" ? 180 : 0,
-      symbolOffset: [0, lado === "top" ? -sep : sep],
+      symbolRotate: arriba ? 180 : 0,
+      symbolOffset: [0, arriba ? -sep : sep],
       itemStyle: { color },
       label: { show: false },
       emphasis: { disabled: true },
@@ -197,6 +203,9 @@ export function calloutPico(
     coord[1],
     esMin ? "bottom" : "top",
     ALTO_PILL_PICO,
+    // Un Mín en el suelo del eje (H₂S en 0) no tiene sitio debajo: encima del
+    // punto se lee mejor que abierto hacia un costado.
+    true,
   );
   const lado = ubicado.lado;
   // De lado la alineación la decide ECharts al colocar la caja; forzarla ahí
@@ -208,8 +217,29 @@ export function calloutPico(
   const tam = 8;
   const icono = esMin ? "▼" : "▲";
   const valorTxt = `${fmtValor(valor)} ${ctx.unidad}`;
+  // Pegada a un borde (o apartada de otra pill) la pill no puede ir centrada
+  // sobre el dato: sale entera en diagonal desde el punto, inclinada como una
+  // flecha, en vez de flotar corrida con un puntero suelto que se leía como
+  // un segundo indicador.
+  const arriba = lado === "top";
+  const diagonal =
+    (lado === "top" || lado === "bottom") &&
+    (align === "left" || align === "right");
+  const haciaDerecha = align === "left";
+  // Inclinada "hacia el dato": la punta alta queda sobre el punto y la pill
+  // baja alejándose de él (arriba) o sube (abajo). La distancia deja sitio
+  // para que el extremo lejano no pise la curva.
+  const posicionLabel = diagonal
+    ? {
+        position: lado,
+        align: (haciaDerecha ? "left" : "right") as Alineado,
+        verticalAlign: arriba ? ("bottom" as const) : ("top" as const),
+        rotate: (haciaDerecha === arriba ? -1 : 1) * 25,
+        distance: 40,
+      }
+    : { position: lado, align, distance: separacionPill(lado) };
   return [
-    ...puntero(coord, lado, color, tam),
+    ...(diagonal ? [] : puntero(coord, lado, color, tam)),
     {
       name: titulo ?? "Pico",
       coord,
@@ -226,9 +256,7 @@ export function calloutPico(
       emphasis: { disabled: true },
       label: {
         show: true,
-        position: lado,
-        align,
-        distance: separacionPill(lado),
+        ...posicionLabel,
         formatter: titulo
           ? `{ico|${icono}} {tit|${titulo}}\n{val|${valorTxt}}`
           : `{ico|${icono}} {val|${valorTxt}}`,
@@ -252,6 +280,72 @@ export function calloutPico(
       ),
     },
   ];
+}
+
+/**
+ * Direccional hacia el máx./mín. del periodo que quedó fuera del zoom: una
+ * flecha que apunta hacia donde está, a la altura de su valor, con el dato
+ * al lado ("◀ Mín 0 ppm · 05:35"). Guía como un indicador de destino: hacia
+ * ese lado hay que mover la vista.
+ */
+export function flechaExtremo(
+  ctx: ContextoMarcador,
+  coord: [number, number],
+  valor: number,
+  {
+    titulo,
+    hora,
+    haciaDerecha,
+    irA,
+  }: {
+    titulo: "Máx" | "Mín";
+    hora: string;
+    haciaDerecha: boolean;
+    /** Índice del extremo: el clic centra el zoom ahí. */
+    irA: number;
+  },
+): MarkPointItem {
+  const color = titulo === "Mín" ? COLOR_MINIMO : COLOR_PICO;
+  const texto = `${titulo} ${fmtValor(valor)} ${ctx.unidad} · ${fmtHora(hora)}`;
+  return {
+    name: `${titulo} fuera de la vista`,
+    coord,
+    value: texto,
+    irA,
+    // "arrow" apunta hacia arriba; girada ±90° apunta al lado del extremo.
+    symbol: "arrow",
+    symbolSize: [18, 22],
+    symbolRotate: haciaDerecha ? -90 : 90,
+    itemStyle: {
+      color,
+      borderColor: FONDO_GRAFICO[ctx.theme],
+      borderWidth: 1,
+      shadowBlur: 8,
+      shadowColor: rgba(color, 0.5),
+    },
+    emphasis: { disabled: true },
+    label: {
+      show: true,
+      // El texto va detrás de la flecha, hacia dentro del gráfico.
+      position: haciaDerecha ? "left" : "right",
+      distance: 6,
+      formatter: `{tit|${titulo}} {val|${fmtValor(valor)} ${ctx.unidad}}
+{hora|${fmtHora(hora)}}`,
+      align: haciaDerecha ? "right" : "left",
+      lineHeight: 14,
+      rich: {
+        tit: { color, fontSize: 11, fontWeight: "bold" },
+        val: { color: ctx.ink, fontSize: 11, fontWeight: 600 },
+        hora: { color: rgba(ctx.ink, 0.7), fontSize: 10 },
+      },
+    },
+    detalle: detalle(
+      hora,
+      valor,
+      ctx,
+      `${titulo === "Mín" ? "Mínimo" : "Máximo"} del periodo, fuera del zoom. Clic para ir ahí.`,
+    ),
+  };
 }
 
 /**

@@ -207,8 +207,19 @@ export function fmtDia(iso: string): string {
   });
 }
 
-export function fmtValor(v: number | null | undefined, decimales = 2): string {
+/**
+ * Dos decimales, salvo que el valor sea menor que 0.1: ahí dos cifras
+ * significativas. Un TWA de 0.0092 ppm salía como "0 ppm" en el tooltip,
+ * sobre una línea que claramente no estaba en 0.
+ */
+export function fmtValor(
+  v: number | null | undefined,
+  decimales?: number,
+): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  if (decimales === undefined && v !== 0 && Math.abs(v) < 0.1)
+    return v.toLocaleString("es-PE", { maximumSignificantDigits: 2 });
+  decimales ??= 2;
   return v.toLocaleString("es-PE", {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimales,

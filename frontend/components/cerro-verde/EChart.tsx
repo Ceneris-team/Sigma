@@ -91,19 +91,24 @@ export function EChart({
   alto = 420,
   className,
   onZoom,
+  onClic,
 }: {
   option: EChartOption;
   alto?: number;
   className?: string;
   /** Rango visible tras un zoom del usuario (con un pequeño retardo). */
   onZoom?: (rango: RangoZoom) => void;
+  /** Clic sobre un elemento del gráfico; recibe el `data` del ítem. */
+  onClic?: (data: unknown) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const onZoomRef = useRef(onZoom);
+  const onClicRef = useRef(onClic);
   useEffect(() => {
     onZoomRef.current = onZoom;
-  }, [onZoom]);
+    onClicRef.current = onClic;
+  }, [onZoom, onClic]);
 
   useEffect(() => {
     const el = ref.current;
@@ -112,6 +117,7 @@ export function EChart({
     chart.current = inst;
     const ro = new ResizeObserver(() => inst.resize());
     ro.observe(el);
+    inst.on("click", (p) => onClicRef.current?.(p.data));
     let temporizador: ReturnType<typeof setTimeout> | null = null;
     inst.on("datazoom", () => {
       if (temporizador) clearTimeout(temporizador);

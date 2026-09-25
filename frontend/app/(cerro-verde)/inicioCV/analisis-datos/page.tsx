@@ -43,7 +43,7 @@ import {
   Tarjeta,
   btnEnlace,
   btnSecundario,
-  type EscalaEje,
+  type EleccionEje,
 } from "./ui";
 import { EstadoVacio } from "./EstadoVacio";
 import { ListaImportaciones } from "./ListaImportaciones";
@@ -65,7 +65,9 @@ import {
   elementosGrafico,
   construirPosiciones,
   duracionPosicion,
+  escalaAutomatica,
   sumarMinutos,
+  ventanaCentradaEn,
   type Nivel,
   type Ventana,
 } from "./grafico";
@@ -103,7 +105,10 @@ export default function AnalisisDatosPage() {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [vista, setVista] = useState<Vista>("intervalos");
-  const [escala, setEscala] = useState<EscalaEje>("limites");
+  // Arranca en "auto": con "limites" fijo el eje de H₂S llega a 18 ppm por la
+  // Evacuación y una jornada de 0.67 ppm se ve como una raya en el suelo; con
+  // "datos" fijo el límite no se ve ni cuando el gas se le acerca.
+  const [eleccionEje, setEleccionEje] = useState<EleccionEje>("auto");
   // Separar la serie en una curva por archivo importado. Cuesta una consulta
   // más, así que solo se pide cuando está activo.
   const [compararOrigenes, setCompararOrigenes] = useState(false);
@@ -403,6 +408,9 @@ export default function AnalisisDatosPage() {
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 
+  const escalaAuto = serie ? escalaAutomatica(serie) : "datos";
+  const escala = eleccionEje === "auto" ? escalaAuto : eleccionEje;
+
   // ── Zoom ─────────────────────────────────────────────────────────────────
   const nivel: Nivel = vista === "intervalos" ? "intervalo" : "hora";
   const posiciones = useMemo(
@@ -443,6 +451,20 @@ export default function AnalisisDatosPage() {
       desde: posiciones[i0].clave,
       hasta: sumarMinutos(posiciones[i1].clave, duracion),
     });
+  };
+
+  /** Clic en una flecha ◀/▶ de extremo: lleva el zoom hasta ese punto. */
+  const onClicGrafico = (data: unknown) => {
+    const irA = (data as { irA?: unknown } | null)?.irA;
+    if (typeof irA !== "number" || !serie) return;
+    setVentana(
+      ventanaCentradaEn(
+        posiciones,
+        ventana,
+        irA,
+        duracionPosicion(nivel, serie.cadenciaMin),
+      ),
+    );
   };
 
   // ── Filas de la tabla, con separadores en los huecos ──────────────────────
@@ -598,12 +620,13 @@ export default function AnalisisDatosPage() {
             desde={desde}
             hasta={hasta}
             serieActual={serieActual}
-            escala={escala}
+            escala={eleccionEje}
+            escalaResuelta={escalaAuto}
             onEquipo={setEquipo}
             onGas={setGas}
             onDesde={setDesde}
             onHasta={setHasta}
-            onEscala={setEscala}
+            onEscala={setEleccionEje}
           />
 
           {gasesDelEquipo.length > 1 && <ResumenGases estados={estadosGas} />}
@@ -738,7 +761,12 @@ export default function AnalisisDatosPage() {
                     <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
                       {textoVista(nivel !== "intervalo")}
                     </p>
-                    <EChart option={opcion} alto={440} onZoom={onZoom} />
+                    <EChart
+                      option={opcion}
+                      alto={440}
+                      onZoom={onZoom}
+                      onClic={onClicGrafico}
+                    />
                     <AvisoHuecos serie={serie} />
                     <AclaracionCobertura serie={serie} />
                     <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
@@ -764,7 +792,7 @@ export default function AnalisisDatosPage() {
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
               {horasConDatos.length > 0 && (
-                <GraficoExposicion serie={serie} tema={theme} />
+                <GraficoExposicion serie={serie} tema={theme} escala={escala} />
               )}
 
               <TablaHoras

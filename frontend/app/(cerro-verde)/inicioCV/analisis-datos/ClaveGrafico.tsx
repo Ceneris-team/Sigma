@@ -36,7 +36,7 @@ function textoEje(escala: EscalaEje, e: ElementosGrafico): string {
  */
 export function textoVista(conBanda: boolean): string {
   return conBanda
-    ? "Cómo se movió el gas en el rango elegido, resumido hora a hora: cada punto es el promedio de esa hora y la banda gris va de su lectura más baja a la más alta. Por eso la línea se ve suave, y un pico de segundos aparece solo como un ensanche de la banda."
+    ? "Cómo se movió el gas en el rango elegido, resumido hora a hora: cada punto es el promedio de esa hora y la banda gris va de su lectura más baja a la más alta. Un pico de segundos aparece solo como un ensanche de la banda de su hora; su hora exacta está en la lectura instantánea."
     : "Cómo se movió el gas en el rango elegido, resumido en bloques de 5 minutos: cada punto es el promedio de ese bloque. El detector no mide cada 5 minutos —ese es su ritmo en reposo, y durante una alarma baja a una lectura cada 10 segundos—, así que un bloque puede contener muchas lecturas. Ninguna se pierde: el bloque se marca en rojo si alguna de ellas cruzó el límite, aunque el promedio no lo cruce, y al pasar el cursor salen la más baja y la más alta con su hora exacta.";
 }
 
@@ -139,6 +139,12 @@ export function ClaveGrafico({
         texto: "▼ Mín: mínimo del rango visible",
       },
     );
+  if (e.flechasExtremos)
+    items.push({
+      muestra: <Muestra tipo="pin" color={COLOR_PICO} />,
+      texto:
+        "◀ ▶ Máx/Mín del periodo fuera del zoom: la flecha indica hacia dónde mover la vista",
+    });
   if (e.extremosEnElBorde)
     items.push({
       muestra: <Muestra tipo="punteada" color={COLOR_PICO} />,

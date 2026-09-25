@@ -5,15 +5,21 @@ import type {
   SerieDisponible,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { ORIGEN, fmtEntero, fmtHora, gasLabel } from "./formato";
-import { inputCls, labelCls, type EscalaEje } from "./ui";
+import { inputCls, labelCls, type EleccionEje, type EscalaEje } from "./ui";
 
 /** Valor, etiqueta, para qué sirve (visible) y detalle (tooltip). */
-const ESCALAS: Array<[EscalaEje, string, string, string]> = [
+const ESCALAS: Array<[EleccionEje, string, string, string]> = [
+  [
+    "auto",
+    "Auto",
+    "elige por gas",
+    "Dibuja los límites si el gas llegó al 30 % del más bajo; si estuvo más lejos, ajusta el eje al dato para que la curva no quede pegada al suelo",
+  ],
   [
     "limites",
     "Límites",
     "para reportar: el límite se ve junto a la lectura",
-    "El eje llega hasta los límites del gas. Un límite tan lejos que aplastaría la curva no se dibuja: se avisa en el borde con ↑/↓",
+    "El eje llega hasta todos los límites del gas, en los cuatro gráficos. Si la jornada estuvo lejos del límite, la curva queda pegada al suelo: eso es lo que muestra",
   ],
   [
     "datos",
@@ -46,6 +52,7 @@ export function BarraFiltros({
   hasta,
   serieActual,
   escala,
+  escalaResuelta,
   onEquipo,
   onGas,
   onDesde,
@@ -61,12 +68,14 @@ export function BarraFiltros({
   desde: string;
   hasta: string;
   serieActual: SerieDisponible | null;
-  escala: EscalaEje;
+  escala: EleccionEje;
+  /** Lo que resolvió "auto" para el gas actual. */
+  escalaResuelta: EscalaEje;
   onEquipo: (v: string) => void;
   onGas: (v: string) => void;
   onDesde: (v: string) => void;
   onHasta: (v: string) => void;
-  onEscala: (v: EscalaEje) => void;
+  onEscala: (v: EleccionEje) => void;
 }) {
   const origen = ORIGEN[serieActual?.origen ?? "blackline"];
   return (
@@ -165,7 +174,11 @@ export function BarraFiltros({
               ))}
             </span>
             <span className="text-[var(--lg-on-surface-variant)]">
-              {ESCALAS.find(([v]) => v === escala)?.[2]}
+              {escala === "auto"
+                ? escalaResuelta === "limites"
+                  ? "elige por gas: este llegó cerca del límite, se dibujan los límites"
+                  : "elige por gas: este estuvo lejos del límite, el eje se ajusta al dato"
+                : ESCALAS.find(([v]) => v === escala)?.[2]}
             </span>
           </span>
           {(desde || hasta) && (

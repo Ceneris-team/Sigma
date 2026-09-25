@@ -18,6 +18,7 @@ import {
   COLOR_PICO,
   type Agrupado,
   calloutPico,
+  flechaExtremo,
   criticoPeligro,
   desviacion,
   reservarPill,
@@ -278,6 +279,28 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
   return out;
 }
 
+/**
+ * Ventana del mismo ancho que la actual, centrada en la posición `i`: lo que
+ * hace el clic en una flecha de extremo.
+ */
+export function ventanaCentradaEn(
+  posiciones: Posicion[],
+  ventana: Ventana | null,
+  i: number,
+  duracionMin: number,
+): Ventana | null {
+  const n = posiciones.length;
+  if (n === 0 || i < 0 || i >= n) return ventana;
+  const { i0, i1 } = rangoVisible(posiciones, ventana);
+  const ancho = i1 - i0;
+  const desde = Math.max(0, Math.min(n - 1 - ancho, i - Math.floor(ancho / 2)));
+  const hasta = Math.min(n - 1, desde + ancho);
+  return {
+    desde: posiciones[desde].clave,
+    hasta: sumarMinutos(posiciones[hasta].clave, duracionMin),
+  };
+}
+
 /** Índices visibles (inclusivos) de la ventana sobre las posiciones. */
 export function rangoVisible(
   posiciones: Posicion[],
@@ -324,9 +347,36 @@ function ajustarEje(
 }
 
 /**
+ * Fracción del límite más bajo a partir de la cual "auto" dibuja los límites.
+ * Por debajo, la curva quedaría aplastada contra el suelo (H₂S del 24/08: pico
+ * 1 ppm frente a Acción 10 ppm) y el margen ya lo dice el texto "% del límite".
+ */
+export const CERCA_DEL_LIMITE = 0.3;
+
+/**
+ * Escala del modo "auto": "limites" si el gas se acercó a su límite, "datos"
+ * si estuvo lejos. Un gas con límite inferior (O₂) vive entre sus dos límites,
+ * así que los dibuja siempre: su curva no queda aplastada.
+ */
+export function escalaAutomatica(serie: Serie): EscalaEje {
+  const u = serie.umbral;
+  if (u.limiteInferior !== null && u.limiteInferior > 0) return "limites";
+  const superiores = [u.limiteSuperior, u.evacuacion].filter(
+    (l): l is number => l !== null && l > 0,
+  );
+  const pico = serie.exposicion.pico?.valor;
+  if (superiores.length === 0 || pico === undefined) return "datos";
+  return pico >= CERCA_DEL_LIMITE * Math.min(...superiores)
+    ? "limites"
+    : "datos";
+}
+
+/**
  * Rango del eje Y según la escala elegida:
- * - "limites": dato + límites del gas, salvo los que quedan tan lejos que
- *   aplastarían la serie (se anuncian en el borde con ↑/↓).
+ * - "limites": dato + todos los límites del gas. Si la curva queda pegada al
+ *   suelo, ese es justo el mensaje: la jornada estuvo lejos del límite. Antes
+ *   se dejaban fuera los que "aplastaban" la serie y en H₂S la escala
+ *   Límites terminaba sin Acción ni Evacuación.
  * - "datos": solo el dato medido.
  * - "variacion": el grueso del dato (percentiles 10–90) ampliado; las
  *   lecturas fuera de límite siempre entran en el eje.
@@ -358,16 +408,13 @@ function rangoEje(
     );
     if (bajo.length) lo = Math.min(lo, Math.min(...bajo) - (hi - lo) * 0.08);
     if (sobre.length) hi = Math.max(hi, Math.max(...sobre) + (hi - lo) * 0.08);
-    return ajustarEje(lo, hi);
+    return sinNegativos(ajustarEje(lo, hi), orden[0]);
   }
   const datoMin = Math.min(...valores);
   const datoMax = Math.max(...valores);
   let yMin = datoMin;
   let yMax = datoMax;
   if (escala === "limites") {
-    // Un límite entra en el eje solo si el eje resultante no supera 4 veces
-    // el rango del dato (con un rango mínimo de 0.5 para series planas).
-    const span = Math.max(datoMax - datoMin, 0.5);
     for (const l of [
       u.limiteInferior,
       u.limiteSuperior,
@@ -377,14 +424,24 @@ function rangoEje(
       u.twa,
     ]) {
       if (l === null) continue;
-      if (Math.max(datoMax, l) - Math.min(datoMin, l) <= span * 4) {
-        yMin = Math.min(yMin, l);
-        yMax = Math.max(yMax, l);
-      }
+      yMin = Math.min(yMin, l);
+      yMax = Math.max(yMax, l);
     }
   }
   const margen = Math.max((yMax - yMin) * 0.12, 0.1);
-  return ajustarEje(yMin - margen, yMax + margen);
+  return sinNegativos(ajustarEje(yMin - margen, yMax + margen), datoMin);
+}
+
+/**
+ * Una concentración no baja de 0: si el dato no es negativo, el aire del eje
+ * tampoco lo es. Con H₂S en 0 el eje llegaba a −1 ppm y parecía que el gas
+ * pudiera marcar eso.
+ */
+function sinNegativos<T extends { yMin: number; yMax: number }>(
+  eje: T,
+  datoMin: number,
+): T {
+  return datoMin >= 0 && eje.yMin < 0 ? { ...eje, yMin: 0 } : eje;
 }
 
 /**
@@ -496,23 +553,32 @@ function areasExposicion(
   const expo = serie.exposicion;
   const areas: MarkAreaData = [];
   if (!expo.aplicaExposicion) return areas;
+  // El STEL es la ventana de 15 min con más gas, así que casi siempre contiene
+  // el pico, y su rótulo sobre la franja chocaba con la pill del Máx. Con TWA
+  // los dos van en un solo rótulo arriba a la izquierda; la franja sigue
+  // marcando dónde cayó el STEL.
   const etiqueta = (texto: string) => ({
     show: true,
     formatter: texto,
-    position: "insideTop" as const,
+    position: "insideTopLeft" as const,
     color: colores.exposicion,
     fontSize: 10,
   });
+  const textoStel = expo.stel
+    ? `STEL 15 min · ${fmtValor(expo.stel.valor)} ${unidad} (${expo.stel.inicio.slice(11, 16)}–${sumarMinutos(expo.stel.inicio, 15).slice(11, 16)})${expo.stel.confiable ? "" : " (parcial)"}`
+    : null;
+  let stelEnTwa = false;
   if (expo.twa) {
     const i0 = claves.findIndex((c) => c.startsWith(expo.twa!.fecha));
     const i1 = indiceHasta(claves, `${expo.twa.fecha}T23:59:59`);
+    stelEnTwa = i0 >= 0 && i1 >= i0 && textoStel !== null;
     if (i0 >= 0 && i1 >= i0)
       areas.push([
         {
           xAxis: i0,
           itemStyle: { color: colores.exposicion, opacity: 0.06 },
           label: etiqueta(
-            `TWA de la jornada · ${fmtDia(expo.twa.fecha)} · ${fmtValor(expo.twa.valor)} ${unidad}${expo.twa.confiable ? "" : " (parcial)"}`,
+            `TWA de la jornada · ${fmtDia(expo.twa.fecha)} · ${fmtValor(expo.twa.valor)} ${unidad}${expo.twa.confiable ? "" : " (parcial)"}${stelEnTwa ? `   ·   ${textoStel}` : ""}`,
           ),
         },
         { xAxis: i1 },
@@ -526,9 +592,7 @@ function areasExposicion(
         {
           xAxis: i0,
           itemStyle: { color: colores.exposicion, opacity: 0.18 },
-          label: etiqueta(
-            `STEL 15 min · ${fmtValor(expo.stel.valor)} ${unidad}${expo.stel.confiable ? "" : " (parcial)"}`,
-          ),
+          label: stelEnTwa ? { show: false } : etiqueta(textoStel!),
         },
         { xAxis: i1 },
       ]);
@@ -567,6 +631,53 @@ function datosEnVentana(
 }
 
 type DatoVisible = { i: number; p: PosDato };
+
+type ExtremoFuera = { i: number; v: number; haciaDerecha: boolean };
+
+/**
+ * Máx. y mín. del periodo entero que quedaron fuera del zoom, para señalar
+ * con una flecha hacia dónde están. Solo cuando la vista no los reemplaza: si
+ * lo visible llega al mismo valor, su pin ya lo dice. En un tramo plano sí se
+ * señalan aunque empaten (todo en 0 no tiene un punto que marcar).
+ */
+function extremosFueraDeVentana(
+  posiciones: Posicion[],
+  conBanda: boolean,
+  i0: number,
+  i1: number,
+  vMax: number,
+  vMin: number,
+): {
+  max: ExtremoFuera | null;
+  min: ExtremoFuera | null;
+  /** El mínimo del periodo cae dentro de la vista. */
+  minDentro: boolean;
+} {
+  let gMax: { i: number; v: number } | null = null;
+  let gMin: { i: number; v: number } | null = null;
+  posiciones.forEach((p, i) => {
+    if (p.tipo !== "dato") return;
+    const hi = conBanda ? p.max : p.prom;
+    const lo = conBanda ? p.min : p.prom;
+    if (hi !== null && (!gMax || hi > gMax.v)) gMax = { i, v: hi };
+    if (lo !== null && (!gMin || lo < gMin.v)) gMin = { i, v: lo };
+  });
+  const plano = vMax === vMin;
+  const fuera = (
+    g: { i: number; v: number } | null,
+    peorQueVisible: boolean,
+  ): ExtremoFuera | null =>
+    g && (g.i < i0 || g.i > i1) && (peorQueVisible || plano)
+      ? { ...g, haciaDerecha: g.i > i1 }
+      : null;
+  const max = gMax as { i: number; v: number } | null;
+  const min = gMin as { i: number; v: number } | null;
+  return {
+    max: fuera(max, max !== null && max.v > vMax),
+    min: fuera(min, min !== null && min.v < vMin),
+    minDentro: min !== null && min.i >= i0 && min.i <= i1,
+  };
+}
 
 /**
  * Lo que el eje Y tiene que cubrir: la banda si la hay, si no el promedio.
@@ -609,6 +720,8 @@ export interface ElementosGrafico {
   extremosEnElBorde: boolean;
   /** Pines ▲/▼ del máximo y el mínimo visibles. */
   pines: boolean;
+  /** Flechas ◀/▶ hacia el máx./mín. del periodo que quedó fuera del zoom. */
+  flechasExtremos: boolean;
   /** Alguna posición quedó fuera de límite: sale en rojo. */
   peligro: boolean;
   /** Tinte rojo de la franja prohibida. */
@@ -627,7 +740,7 @@ export function elementosGrafico({
 }: Omit<ParamsOpcion, "theme" | "unidad">): ElementosGrafico {
   const u = serie.umbral;
   const conBanda = nivel === "hora";
-  const { datosVisibles } = datosEnVentana(posiciones, ventana);
+  const { i0, i1, datosVisibles } = datosEnVentana(posiciones, ventana);
   const { yMin, yMax } = rangoEje(
     valoresDelEje(datosVisibles, conBanda),
     u,
@@ -661,7 +774,21 @@ export function elementosGrafico({
     ].some(fuera),
     extremosEnElBorde:
       (vMax !== null && fuera(vMax)) || (vMin !== null && fuera(vMin)),
-    pines: (sano(vMax) && cabe(vMax)) || (sano(vMin) && cabe(vMin)),
+    pines:
+      vMax !== vMin &&
+      ((sano(vMax) && cabe(vMax)) || (sano(vMin) && cabe(vMin))),
+    flechasExtremos: (() => {
+      if (!ventana || vMax === null || vMin === null) return false;
+      const f = extremosFueraDeVentana(
+        posiciones,
+        conBanda,
+        i0,
+        i1,
+        vMax,
+        vMin,
+      );
+      return f.max !== null || f.min !== null;
+    })(),
     // Mismo criterio que `puntosPeligro`, y no `visibles`: ahí solo están los
     // valores que dibuja la curva, y en la vista de intervalos el bloque se
     // marca por su extremo aunque su promedio no cruce nada.
@@ -718,7 +845,8 @@ export function construirOpcion({
     // La hora del marcador es la del instante que cruzó cuando se conoce: en
     // la vista de intervalos decir "06:35" de una alarma que fue a las
     // 06:39:14 es tan engañoso como no marcarla.
-    const hora = (v === p.min ? p.tMin : v === p.max ? p.tMax : null) ?? p.clave;
+    const hora =
+      (v === p.min ? p.tMin : v === p.max ? p.tMax : null) ?? p.clave;
     return [{ coord: [i, v] as [number, number], valor: v, hora }];
   });
   const critico = criticoPeligro(puntosPeligro, u);
@@ -728,8 +856,7 @@ export function construirOpcion({
   const { yMin, yMax, intervalo } = (() => {
     const eje = rangoEje(valoresEje, u, escala);
     const d = critico && desviacion(critico.valor, u);
-    const visible =
-      critico && critico.coord[0] >= i0 && critico.coord[0] <= i1;
+    const visible = critico && critico.coord[0] >= i0 && critico.coord[0] <= i1;
     if (!d || !visible) return eje;
     const r = reservarPill(eje.yMin, eje.yMax, critico.valor, d.bajo);
     if (r.min === eje.yMin && r.max === eje.yMax) return eje;
@@ -879,10 +1006,7 @@ export function construirOpcion({
   const peligroAbajo =
     critico !== null && (desviacion(critico.valor, u)?.bajo ?? false);
   const fxDe = (i: number) => (i - i0) / Math.max(1, largoVisible - 1);
-  const apartar = (
-    iExtremo: number,
-    abajo: boolean,
-  ): Alineado | undefined => {
+  const apartar = (iExtremo: number, abajo: boolean): Alineado | undefined => {
     if (iExtremo < 0 || iExtremo === iPeligro || !juntos(iExtremo, iPeligro))
       return undefined;
     if (abajo !== peligroAbajo) return undefined;
@@ -898,7 +1022,17 @@ export function construirOpcion({
   const pico = serie.exposicion.pico;
   const minimo = serie.exposicion.minimo;
   const callouts: MarkPointItem[] = [];
-  if (iMax >= 0 && iMax !== iPeligro && dentro(vMax) && enEje(vMax))
+  // Tramo plano (p. ej. todo en 0 al hacer zoom): cualquier punto sería "el
+  // máx." y "el mín.", así que no se marca ninguno... salvo que ahí esté el
+  // mínimo del periodo (al que lleva la flecha ◀): entonces sí sale su pin,
+  // en su punto exacto, para confirmar que se llegó.
+  const plano = vMax === vMin;
+  const fueraVista =
+    ventana && iMax >= 0
+      ? extremosFueraDeVentana(posiciones, conBanda, i0, i1, vMax, vMin)
+      : null;
+  const minDelPeriodoAqui = plano && (fueraVista?.minDentro ?? false);
+  if (iMax >= 0 && !plano && iMax !== iPeligro && dentro(vMax) && enEje(vMax))
     callouts.push(
       ...calloutPico(ctx, [iMax, vMax], vMax, {
         titulo: "Máx",
@@ -908,7 +1042,7 @@ export function construirOpcion({
     );
   if (
     iMin >= 0 &&
-    iMin !== iMax &&
+    (minDelPeriodoAqui || (!plano && iMin !== iMax)) &&
     iMin !== iPeligro &&
     dentro(vMin) &&
     enEje(vMin)
@@ -923,6 +1057,39 @@ export function construirOpcion({
         align: alignMinPeligro ?? alignMin,
       }),
     );
+
+  // Con zoom, el máx./mín. del periodo que quedó fuera de la vista se señala
+  // con una flecha que apunta hacia él, a la altura de su valor (dentro del
+  // recuadro) y algo metida desde el borde para que se lea como direccional.
+  if (fueraVista) {
+    const alto = yMax - yMin;
+    // El eje X es de categorías: la flecha va en una posición entera.
+    // Con pocas posiciones a la vista una sola ya es un salto grande: ahí la
+    // flecha va en el borde mismo.
+    const metido = largoVisible >= 30 ? Math.round(largoVisible * 0.03) : 0;
+    const flecha = (e: ExtremoFuera, titulo: "Máx" | "Mín") =>
+      flechaExtremo(
+        ctx,
+        [
+          e.haciaDerecha ? i1 - metido : i0 + metido,
+          Math.min(yMax - alto * 0.12, Math.max(yMin + alto * 0.08, e.v)),
+        ],
+        e.v,
+        {
+          titulo,
+          hora:
+            titulo === "Máx" && pico && pico.valor === e.v
+              ? pico.hora
+              : titulo === "Mín" && minimo && minimo.valor === e.v
+                ? minimo.hora
+                : posiciones[e.i].clave,
+          haciaDerecha: e.haciaDerecha,
+          irA: e.i,
+        },
+      );
+    if (fueraVista.max) callouts.push(flecha(fueraVista.max, "Máx"));
+    if (fueraVista.min) callouts.push(flecha(fueraVista.min, "Mín"));
+  }
 
   // Variación recorta a propósito el grueso del dato, así que el máximo o el
   // mínimo del periodo pueden caer fuera del eje y su pin no se dibuja. Se
@@ -965,10 +1132,11 @@ export function construirOpcion({
   const alertas = serieAlertas(ctx, puntosPeligro, alignPeligro, agrupado);
 
   // ── Series ──
+  // Rectas, sin smooth: entre dos horas no se sabe qué pasó, y suavizar
+  // inventaba una campana de 10:00 a 12:00 alrededor de un pico de un minuto.
   const nombrePrincipal = conBanda
     ? "Promedio"
     : `${gasLabel(serie.gas)} (${unidad}) · cada ${serie.cadenciaMin} min`;
-  const suave = conBanda ? { smooth: 0.3, smoothMonotone: "x" as const } : {};
   const series: NonNullable<EChartOption["series"]> = [];
   if (conBanda) {
     series.push(
@@ -981,7 +1149,6 @@ export function construirOpcion({
         showSymbol: false,
         silent: true,
         lineStyle: { opacity: 0 },
-        ...suave,
         z: 1,
       },
       {
@@ -995,7 +1162,6 @@ export function construirOpcion({
         lineStyle: { opacity: 0 },
         areaStyle: { color: colores.rango },
         itemStyle: { color: colores.rangoLeyenda },
-        ...suave,
         z: 1,
       },
     );
@@ -1007,7 +1173,6 @@ export function construirOpcion({
     connectNulls: false,
     showSymbol: mostrarPuntos,
     symbolSize: 5,
-    ...suave,
     lineStyle: { width: 2, color: colores.promedio },
     itemStyle: { color: colores.promedio },
     areaStyle: conBanda
