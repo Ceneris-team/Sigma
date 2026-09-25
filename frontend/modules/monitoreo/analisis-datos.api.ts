@@ -391,7 +391,11 @@ export interface CruceAlarma {
   nivel: "alta" | "baja";
   sentido: "sobre" | "bajo";
   umbral: number;
-  /** Primer instante del día en que se cruzó (`HH:MM`). */
+  /**
+   * Primer instante del día en que se cruzó (`HH:MM:SS`). Lleva segundos
+   * porque el detector baja a una lectura cada 10 s durante la alarma y un
+   * cruce entero puede caber dentro de un minuto.
+   */
   hora: string;
   valor: number;
   lecturas: number;

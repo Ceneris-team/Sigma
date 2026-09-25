@@ -186,13 +186,17 @@ export class AnalisisDatosReporteService {
       // Islas y huecos: se numera un episodio nuevo cada vez que el salto entre
       // dos cruces del mismo gas y nivel pasa de `CORTE_EPISODIO_MIN`.
       const episodios = await this.db.execute<Episodio>(sql`
+        -- Mismo criterio que seguridad(): tocar el límite ya es cruzarlo,
+        -- porque es el valor en el que suena el detector. Con > / < estrictos
+        -- el reporte imprimía "Sin cruces de alarma en el periodo" en la
+        -- jornada cuyo Device Log traía un "High threshold detected".
         WITH cruces AS (
           SELECT l.fecha_local AS t, l.gas, l.unidad, l.valor::float8 AS v,
                  CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
                  CASE
                    WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-                   WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN u.limite_inferior
+                   WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
                    ELSE u.limite_superior
                  END::float8 AS umbral
           FROM gas_lecturas l
@@ -200,8 +204,8 @@ export class AnalisisDatosReporteService {
           WHERE ${filtro}
             AND (
               (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-              OR (u.limite_superior IS NOT NULL AND l.valor > u.limite_superior)
-              OR (u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior)
+              OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
+              OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
             )
         ),
         marcada AS (

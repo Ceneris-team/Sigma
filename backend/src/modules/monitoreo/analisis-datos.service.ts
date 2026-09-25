@@ -303,7 +303,11 @@ export interface CruceAlarma {
   nivel: 'alta' | 'baja';
   sentido: 'sobre' | 'bajo';
   umbral: number;
-  /** Primer instante del día en que se cruzó (`HH:MM`). */
+  /**
+   * Primer instante del día en que se cruzó (`HH:MM:SS`). Con segundos porque
+   * el detector baja a una lectura cada 10 s durante la alarma: la del
+   * 2026-08-24 duró catorce segundos dentro de un mismo minuto.
+   */
   hora: string;
   /** El peor valor del día en ese cruce. */
   valor: number;
@@ -1857,13 +1861,19 @@ export class AnalisisDatosService {
         valor: number;
         lecturas: number;
       }>(sql`
+        -- Tocar el límite ya es cruzarlo: el detector alarma en ese mismo
+        -- valor, así que el umbral entra con >= / <=, igual que el fueraLimite
+        -- de la hora y que desviacion() en la pantalla. Con > / < estrictos
+        -- la alarma del 2026-08-24 —O₂ a 19.5 %vol contra un límite de 19.5—
+        -- salía marcada en el KPI, en el banner y en la tabla, pero esta
+        -- consulta la dejaba fuera y la jornada aparecía sin ningún cruce.
         WITH cruces AS (
           SELECT l.fecha_local::date AS fecha, l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v,
                  CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
                  CASE
                    WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-                   WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN u.limite_inferior
+                   WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
                    ELSE u.limite_superior
                  END::float8 AS umbral
           FROM gas_lecturas l
@@ -1871,13 +1881,13 @@ export class AnalisisDatosService {
           WHERE ${filtro}
             AND (
               (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-              OR (u.limite_superior IS NOT NULL AND l.valor > u.limite_superior)
-              OR (u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior)
+              OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
+              OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
             )
         )
         SELECT to_char(fecha, 'YYYY-MM-DD') AS fecha, gas, MIN(unidad) AS unidad, nivel, sentido,
                MIN(umbral) AS umbral,
-               to_char(MIN(t), 'HH24:MI') AS hora,
+               to_char(MIN(t), 'HH24:MI:SS') AS hora,
                -- El O₂ se sale por deficiencia: ahí el peor valor es el mínimo.
                (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS valor,
                COUNT(*)::int AS lecturas
