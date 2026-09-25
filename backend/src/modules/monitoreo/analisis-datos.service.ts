@@ -120,6 +120,54 @@ const APORTES: Record<TipoExport, AporteExport[]> = {
   desconocido: [],
 };
 
+/**
+ * Los tres exports de Blackline que arman el gráfico. Ninguno basta solo: el
+ * Device Log deja tramos de 10 a 30 min sin filas que el largo (STEL.xlsx)
+ * cubre cada 5 min, el largo no trae las alarmas con su hora exacta y solo el
+ * Device Report trae el Gas bump. Importar uno sin los otros dibujó huecos que
+ * no existieron en la jornada del 2026-08-24; por eso se exigen juntos, por
+ * equipo, y el lote se rechaza entero si falta alguno.
+ */
+export const EXPORTS_OBLIGATORIOS_BLACKLINE: readonly TipoExport[] = ['largo', 'device-log', 'device-report'];
+
+const NOMBRE_OBLIGATORIO: Partial<Record<TipoExport, string>> = {
+  largo: 'STEL (STEL.xlsx)',
+  'device-log': 'Device Log (DeviceLog.xlsx)',
+  'device-report': 'Device Report (DATA <n.º de serie>.xlsx)',
+};
+
+/**
+ * Qué obligatorio le falta a cada equipo de Blackline del lote. Un Crowcon no
+ * cuenta (es un solo CSV) y los pivots tampoco dan equipo: solo traen límites.
+ * Si el lote es solo pivots, falta todo sin equipo al que atribuirlo.
+ */
+export function faltantesBlackline(
+  archivos: Array<{ tipo: TipoExport; equipos: string[] }>,
+): Array<{ equipo: string | null; faltan: TipoExport[] }> {
+  const blackline = archivos.filter((a) => a.tipo !== 'crowcon' && a.tipo !== 'desconocido');
+  if (blackline.length === 0) return [];
+  const conSerie = blackline.filter((a) => EXPORTS_OBLIGATORIOS_BLACKLINE.includes(a.tipo));
+  const equipos = [...new Set(conSerie.flatMap((a) => a.equipos))].sort();
+  if (equipos.length === 0) return [{ equipo: null, faltan: [...EXPORTS_OBLIGATORIOS_BLACKLINE] }];
+  return equipos
+    .map((equipo) => ({
+      equipo,
+      faltan: EXPORTS_OBLIGATORIOS_BLACKLINE.filter((t) => !conSerie.some((a) => a.tipo === t && a.equipos.includes(equipo))),
+    }))
+    .filter((e) => e.faltan.length > 0);
+}
+
+function mensajeFaltantes(faltantes: Array<{ equipo: string | null; faltan: TipoExport[] }>): string {
+  const partes = faltantes.map(({ equipo, faltan }) => {
+    const nombres = faltan.map((t) => NOMBRE_OBLIGATORIO[t] ?? t).join(', ');
+    return equipo ? `al equipo ${equipo} le falta ${nombres}` : `faltan ${nombres}`;
+  });
+  return (
+    `No se importó nada: ${partes.join('; ')}. De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; ` +
+    'por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales.'
+  );
+}
+
 export interface Importacion {
   id: string;
   nombreArchivo: string;
@@ -834,6 +882,11 @@ interface ResultadoParseo {
   nota?: string;
 }
 
+/** Equipos que trae un archivo leído, para exigir el juego completo por equipo. */
+function equiposDe(r: ResultadoParseo): string[] {
+  return [...new Set(r.filas.map((f) => f.equipo))];
+}
+
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
@@ -1258,11 +1311,23 @@ export class AnalisisDatosService {
 
   // ── Importación ────────────────────────────────────────────────────────────
 
+  /**
+   * Un archivo suelto. Solo sirve para Crowcon: un export de Blackline por sí
+   * solo nunca completa el juego obligatorio, así que se rechaza con el mismo
+   * mensaje que el lote incompleto.
+   */
   async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null): Promise<ResultadoImportacion> {
-    const programaId = await this.programaId();
+    const leido = await this.leerArchivo(buffer, nombreArchivo);
+    const faltantes = faltantesBlackline([{ tipo: leido.tipo, equipos: equiposDe(leido) }]);
+    if (faltantes.length > 0) throw new BadRequestException(mensajeFaltantes(faltantes));
+    return this.guardarArchivo(leido, nombreArchivo, usuarioId);
+  }
+
+  /** Parsea sin tocar la base: el lote valida el juego completo antes de guardar. */
+  private async leerArchivo(buffer: Buffer, nombreArchivo: string): Promise<ResultadoParseo & { esCsv: boolean }> {
     const esCsv = /\.csv$/i.test(nombreArchivo);
-    const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const { filas, total, omitidas, limites = [], tipo, nota } = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    const r = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    const { filas, limites = [] } = r;
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
     // es un error: se registra igual y aporta los límites que declara el equipo.
     if (filas.length === 0 && limites.length === 0) {
@@ -1272,7 +1337,17 @@ export class AnalisisDatosService {
           : 'El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").',
       );
     }
+    return { ...r, esCsv };
+  }
 
+  private async guardarArchivo(
+    leido: ResultadoParseo & { esCsv: boolean },
+    nombreArchivo: string,
+    usuarioId: string | null,
+  ): Promise<ResultadoImportacion> {
+    const programaId = await this.programaId();
+    const { filas, total, omitidas, limites = [], tipo, nota, esCsv } = leido;
+    const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
     const fechas = filas.map((f) => f.fechaLocal).sort();
 
     const importacion = await this.db.transaction(async (tx) => {
@@ -1428,8 +1503,11 @@ export class AnalisisDatosService {
    * gas, porque si no la misma alarma de O₂ sale repetida hasta cuatro veces— y
    * el checklist de lo que cubre el conjunto.
    *
-   * Un archivo que falle no tumba el lote: se anota su error y se sigue con el
-   * resto, porque lo habitual es que sobre uno, no que falten todos.
+   * Primero se leen todos sin guardar nada. Si a algún equipo de Blackline le
+   * falta uno de los tres obligatorios (`faltantesBlackline`), el lote se
+   * rechaza entero: guardar la mitad dejaría huecos falsos en la base.
+   * Completo el juego, un archivo que falle —p. ej. un opcional ilegible— no
+   * tumba el resto: se anota su error y se sigue.
    */
   async importarLote(
     archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
@@ -1437,12 +1515,34 @@ export class AnalisisDatosService {
   ): Promise<ResultadoLoteImportacion> {
     if (archivos.length === 0) throw new BadRequestException('No llegó ningún archivo.');
 
+    const leidos: Array<{ nombreArchivo: string; leido: (ResultadoParseo & { esCsv: boolean }) | null; error: string | null }> = [];
+    for (const a of archivos) {
+      try {
+        leidos.push({ nombreArchivo: a.nombreArchivo, leido: await this.leerArchivo(a.buffer, a.nombreArchivo), error: null });
+      } catch (e) {
+        leidos.push({
+          nombreArchivo: a.nombreArchivo,
+          leido: null,
+          error: e instanceof BadRequestException ? e.message : 'No se pudo leer el archivo.',
+        });
+      }
+    }
+    const faltantes = faltantesBlackline(leidos.flatMap((l) => (l.leido ? [{ tipo: l.leido.tipo, equipos: equiposDe(l.leido) }] : [])));
+    if (faltantes.length > 0) {
+      const ilegibles = leidos.filter((l) => l.error);
+      throw new BadRequestException(
+        mensajeFaltantes(faltantes) +
+          (ilegibles.length > 0 ? ` Además no se pudo leer: ${ilegibles.map((l) => `${l.nombreArchivo} (${l.error})`).join('; ')}.` : ''),
+      );
+    }
+
     const resultados: ArchivoLote[] = [];
     const alertas: AlertaImportacion[] = [];
     const limitesEquipo: LimiteEquipoImportado[] = [];
-    for (const a of archivos) {
+    for (const a of leidos) {
       try {
-        const r = await this.importar(a.buffer, a.nombreArchivo, usuarioId);
+        if (!a.leido) throw new BadRequestException(a.error ?? 'No se pudo leer el archivo.');
+        const r = await this.guardarArchivo(a.leido, a.nombreArchivo, usuarioId);
         resultados.push({
           nombreArchivo: a.nombreArchivo,
           importacion: r.importacion,

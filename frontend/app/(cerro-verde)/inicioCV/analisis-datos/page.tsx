@@ -20,6 +20,7 @@ import {
   obtenerSerie,
   type AlertaImportacion,
   type Cobertura,
+  type OrigenLecturas,
   type Resumen,
   type Serie,
   type SerieDisponible,
@@ -153,6 +154,10 @@ export default function AnalisisDatosPage() {
     texto: React.ReactNode;
   } | null>(null);
   const [subirAbierto, setSubirAbierto] = useState(false);
+  // Lo soltado en la página vacía: la ventana lo reparte en sus casillas y
+  // espera a que estén los obligatorios antes de enviar.
+  const [archivosSoltados, setArchivosSoltados] = useState<File[]>();
+  const [marcaElegida, setMarcaElegida] = useState<OrigenLecturas>();
   // Qué exports cubre lo importado y qué falta. Informativo, nunca bloquea.
   const [coberturaExports, setCoberturaExports] = useState<Cobertura | null>(
     null,
@@ -278,6 +283,7 @@ export default function AnalisisDatosPage() {
     try {
       const r = await importarLote(archivos);
       setSubirAbierto(false);
+      setArchivosSoltados(undefined);
       setCoberturaExports(r.cobertura);
       setMensajeImport({
         tono: r.archivos.some((a) => a.error) ? "red" : "info",
@@ -524,8 +530,19 @@ export default function AnalisisDatosPage() {
       {subirAbierto && (
         <ModalSubirArchivos
           importando={importando}
+          origenInicial={marcaElegida}
+          iniciales={archivosSoltados}
+          error={
+            mensajeImport?.tono === "red" ? mensajeImport.texto : undefined
+          }
           onImportar={(archivos) => void importar(archivos)}
-          onCerrar={() => setSubirAbierto(false)}
+          onCerrar={() => {
+            setSubirAbierto(false);
+            setArchivosSoltados(undefined);
+            setMarcaElegida(undefined);
+            // El rechazo ya se leyó en la ventana: no reaparece al reabrirla.
+            if (mensajeImport?.tono === "red") setMensajeImport(null);
+          }}
         />
       )}
 
@@ -535,8 +552,15 @@ export default function AnalisisDatosPage() {
         <EstadoVacio
           importando={importando}
           mensaje={mensajeImport}
-          onElegir={() => setSubirAbierto(true)}
-          onArchivos={(f) => void importar(f)}
+          onElegir={(marca) => {
+            setMarcaElegida(marca);
+            setSubirAbierto(true);
+          }}
+          onArchivos={(f, marca) => {
+            setMarcaElegida(marca ?? undefined);
+            setArchivosSoltados(f);
+            setSubirAbierto(true);
+          }}
         />
       )}
 

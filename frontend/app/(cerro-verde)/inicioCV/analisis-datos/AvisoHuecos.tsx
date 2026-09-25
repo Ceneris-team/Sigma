@@ -99,13 +99,11 @@ export function AvisoHuecos({ serie }: { serie: Serie }) {
       )}
       {encendido > 0 && (
         <p className="mt-2">
-          Si el detector estaba encendido, primero revisa que se hayan subido
-          los cinco archivos: el Device Log solo tiene tramos de hasta 30 min
-          sin nada que el STEL.xlsx sí cubre. Si ya están los cinco, lo más
-          probable es que el equipo se quedara sin señal. El export no dice qué
-          pasó en esos minutos, ni siquiera si hubo alarma: conviene preguntarle
-          al trabajador qué hacía en ese horario y anotarlo en la justificación
-          de la hora.
+          Si el detector estaba encendido y se subieron el STEL, el Device Log y
+          el Device Report de este equipo, lo más probable es que el equipo se
+          quedara sin señal. El export no dice qué pasó en esos minutos, ni
+          siquiera si hubo alarma: conviene preguntarle al trabajador qué hacía
+          en ese horario y anotarlo en la justificación de la hora.
         </p>
       )}
     </div>
@@ -170,7 +168,7 @@ export function AclaracionCobertura({
             {tramos.length === 1 ? "ese tramo" : "esos tramos"}, así que aquí no
             hay hueco: la línea es medida.
             {!compacto &&
-              " Por eso conviene subir los cinco archivos juntos: cada uno cubre lo que a otro le falta."}
+              " Por eso los tres son obligatorios al importar: cada uno cubre lo que a otro le falta."}
           </p>
         );
       })}

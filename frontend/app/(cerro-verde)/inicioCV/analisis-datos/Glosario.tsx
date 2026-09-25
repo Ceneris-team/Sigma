@@ -428,7 +428,7 @@ export function terminosOrigenDatos(): TerminoOrigen[] {
           qué el detector empezó a grabar más seguido.
         </>
       ),
-      ojo: "No trae la exposición acumulada (STEL y TWA): esa está en STEL.xlsx. Por eso conviene subir los cinco archivos juntos; la plataforma los combina y cada uno aporta lo que a los otros les falta, sin duplicar lecturas.",
+      ojo: "No trae la exposición acumulada (STEL y TWA): esa está en STEL.xlsx. Por eso al importar es obligatorio junto con el STEL y el Device Report: la plataforma los combina y cada uno aporta lo que a los otros les falta, sin duplicar lecturas.",
     },
     {
       clave: "deviceReport",
@@ -645,9 +645,11 @@ export function preguntasFrecuentes(): Pregunta[] {
       respuesta: (
         <>
           No. Se descargan los {b("5 archivos del export")} de cada equipo y se
-          suben aquí, varios equipos a la vez si hace falta. La plataforma los
-          combina, detecta las alarmas y calcula el STEL y el TWA sola. Abrir la
-          consola de Blackline solo sirve para descargar los archivos.
+          adjuntan aquí, cada uno en su casilla: STEL, Device Log y Device
+          Report son obligatorios; Promedio y TWA, opcionales. Se pueden subir
+          varios equipos a la vez. La plataforma los combina, detecta las
+          alarmas y calcula el STEL y el TWA sola. Abrir la consola de Blackline
+          solo sirve para descargar los archivos.
         </>
       ),
     },

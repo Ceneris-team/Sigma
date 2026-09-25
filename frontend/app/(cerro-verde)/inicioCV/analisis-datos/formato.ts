@@ -78,10 +78,7 @@ export const TIPO_EXPORT: Record<
 };
 
 /** Los cuatro aportes que el checklist de cobertura vigila. */
-export const APORTE: Record<
-  AporteExport,
-  { nombre: string; falta: string }
-> = {
+export const APORTE: Record<AporteExport, { nombre: string; falta: string }> = {
   lecturas: {
     nombre: "Lecturas",
     falta: "Sin lecturas no hay serie que dibujar.",
@@ -103,19 +100,77 @@ export const APORTE: Record<
   },
 };
 
-/** Qué sacar de cada consola, en el orden en que conviene subirlo. */
-export const EXPORTS_CONSOLA: Record<
-  OrigenLecturas,
-  { archivo: string; para: string }[]
-> = {
+/**
+ * Una casilla de la ventana de subida: un export concreto de la consola, con
+ * el nombre con que suele llegar y si hace falta para armar el gráfico.
+ */
+export interface CasillaExport {
+  tipo: TipoExport;
+  nombre: string;
+  /** Cómo se llama el archivo cuando se descarga de la consola. */
+  archivo: string;
+  obligatorio: boolean;
+  /** Qué trae, en una frase. */
+  trae: string;
+}
+
+/**
+ * Qué sacar de cada consola, en el orden en que conviene subirlo.
+ *
+ * En Blackline son obligatorios los tres que arman el gráfico. Cada uno tapa
+ * lo que a los otros les falta: el Device Log por sí solo deja tramos de 10 a
+ * 30 min sin filas que el STEL cubre cada 5 min, y solo el Device Report trae
+ * la prueba con gas patrón. Subir uno sin los otros dibuja huecos que no
+ * existieron o deja pasar la prueba como exposición (así se leyó mal la
+ * jornada del 2026-08-24). Los dos pivots solo traen límites del equipo.
+ */
+export const EXPORTS_CONSOLA: Record<OrigenLecturas, CasillaExport[]> = {
   blackline: [
-    { archivo: "Device Log", para: "el registro completo con los eventos" },
-    { archivo: "Device Report", para: "los eventos y la prueba con gas" },
-    { archivo: "Export con Sensor Reading", para: "el STEL y el TWA" },
-    { archivo: "Tabla de promedios", para: "los límites del equipo" },
-    { archivo: "Tabla de TWA", para: "el TWA Limit" },
+    {
+      tipo: "largo",
+      nombre: "STEL",
+      archivo: "STEL.xlsx",
+      obligatorio: true,
+      trae: "La lectura del sensor cada 5 minutos, el pico y el STEL y TWA que calculó el equipo. Es la línea principal del gráfico y cubre los tramos en que el Device Log no graba.",
+    },
+    {
+      tipo: "device-log",
+      nombre: "Device Log",
+      archivo: "DeviceLog.xlsx",
+      obligatorio: true,
+      trae: "Las alarmas con su hora exacta, cuándo se encendió y apagó el equipo y las ráfagas de lecturas cada 10 segundos.",
+    },
+    {
+      tipo: "device-report",
+      nombre: "Device Report",
+      archivo: "DATA <n.º de serie>.xlsx",
+      obligatorio: true,
+      trae: "La prueba con gas patrón (Gas bump), para que no se cuente como exposición, y lecturas que no vienen en los otros dos.",
+    },
+    {
+      tipo: "pivot-promedio",
+      nombre: "Promedio",
+      archivo: "PROMEDIO.xlsx",
+      obligatorio: false,
+      trae: "Los límites configurados en el equipo, para compararlos con los de la mina. Sus lecturas vienen promediadas por minuto y no se dibujan.",
+    },
+    {
+      tipo: "pivot-twa",
+      nombre: "TWA",
+      archivo: "TWA.xlsx",
+      obligatorio: false,
+      trae: "El límite TWA configurado en el equipo. No trae lecturas.",
+    },
   ],
-  crowcon: [{ archivo: "Export CSV", para: "las lecturas por minuto" }],
+  crowcon: [
+    {
+      tipo: "crowcon",
+      nombre: "Export CSV",
+      archivo: "<equipo>.csv",
+      obligatorio: true,
+      trae: "Una columna por gas con la lectura de cada minuto; el nombre del archivo da el equipo.",
+    },
+  ],
 };
 
 export function escaparHtml(t: string): string {
