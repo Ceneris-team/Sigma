@@ -436,9 +436,9 @@ export function terminosOrigenDatos(): TerminoOrigen[] {
       fuente: "DATA <id>.xlsx",
       trae: (
         <>
-          Parecido al Device Log. Es el único que trae las filas{" "}
-          {b("Gas bump")}: la prueba en que se sopla gas patrón al sensor para
-          comprobar que responde.
+          Parecido al Device Log. Es el único que trae las filas {b("Gas bump")}
+          : la prueba en que se sopla gas patrón al sensor para comprobar que
+          responde.
         </>
       ),
       ojo: "Un Gas bump parece una exposición altísima y no lo es. La plataforma lo marca como calibración y lo deja fuera de los picos, del STEL, del TWA y de las alarmas.",
@@ -461,9 +461,9 @@ export function terminosOrigenDatos(): TerminoOrigen[] {
       fuente: "TWA.xlsx",
       trae: (
         <>
-          La exposición acumulada que calculó el equipo y su{" "}
-          {b("TWA Limit")}. No trae la lectura del sensor, así que por sí solo
-          no alcanza para dibujar un gráfico.
+          La exposición acumulada que calculó el equipo y su {b("TWA Limit")}.
+          No trae la lectura del sensor, así que por sí solo no alcanza para
+          dibujar un gráfico.
         </>
       ),
     },
@@ -486,9 +486,9 @@ export function terminosOrigenDatos(): TerminoOrigen[] {
         <>
           Salen del estándar de la mina {b("SSOst0026 §6.1.5.A")}, con dos
           niveles: {b("alarma baja")} (donde se actúa) y {b("alarma alta")}{" "}
-          (evacuación). El rango de O₂ (19,5–23,5 %vol) sale del mismo
-          estándar; el LEL (10 / 20 %LEL), de la configuración de los
-          detectores. Son editables.
+          (evacuación). El rango de O₂ (19,5–23,5 %vol) sale del mismo estándar;
+          el LEL (10 / 20 %LEL), de la configuración de los detectores. Son
+          editables.
         </>
       ),
     },
@@ -567,14 +567,13 @@ export function preguntasFrecuentes(): Pregunta[] {
       respuesta: (
         <>
           La ves. Los 5 minutos son el ritmo con que el detector graba cuando
-          todo está normal, no el ritmo con que mide: el sensor mide sin
-          parar. Si el gas cruza el nivel de alarma en el minuto 1, el equipo{" "}
-          {b("alarma en ese instante")} y graba la alarma como un evento
-          aparte, con su hora exacta al segundo y el valor que alcanzó, sin
-          esperar al siguiente punto de 5 minutos. Ese evento viene en el
-          export y la plataforma lo dibuja como punto rojo. Lo que no queda
-          grabado son las variaciones entre dos puntos que no llegaron a
-          alarmar.
+          todo está normal, no el ritmo con que mide: el sensor mide sin parar.
+          Si el gas cruza el nivel de alarma en el minuto 1, el equipo{" "}
+          {b("alarma en ese instante")} y graba la alarma como un evento aparte,
+          con su hora exacta al segundo y el valor que alcanzó, sin esperar al
+          siguiente punto de 5 minutos. Ese evento viene en el export y la
+          plataforma lo dibuja como punto rojo. Lo que no queda grabado son las
+          variaciones entre dos puntos que no llegaron a alarmar.
         </>
       ),
     },
@@ -598,22 +597,25 @@ export function preguntasFrecuentes(): Pregunta[] {
     {
       clave: "huecos",
       pregunta:
-        "¿Por qué hay franjas grises en el gráfico donde la línea se corta?",
+        "¿Por qué hay franjas grises con una línea punteada en el gráfico?",
       respuesta: (
         <>
-          Son {b("tramos de más de 10 minutos sin ninguna lectura")} en
-          ninguno de los archivos subidos. Lo más común es que el detector se
-          haya apagado y vuelto a encender en la jornada. En esos minutos no se
-          sabe qué concentración hubo, así que la línea se corta en vez de
-          unir los puntos. Ojo: un archivo suelto puede tener sus propios
-          huecos sin que la jornada los tenga. El Device Log, por ejemplo, deja
-          tramos de 10 a 30 minutos sin filas que el STEL.xlsx cubre con una
-          lectura cada 5 minutos; como la línea ahí sí es medida, no sale franja
-          gris sino una {b("aclaración")} debajo de cada gráfico que dice qué
-          archivo tiene el hueco y cuál lo cubre. Debajo del gráfico sale cada tramo con su hora,
-          cuánto duró y en qué archivos se comprobó que no hay lecturas.
-          Conviene preguntarle al trabajador qué hacía en ese horario y
-          anotarlo en la justificación de la hora.
+          Son {b("tramos de más de 10 minutos sin ninguna lectura")} en ninguno
+          de los archivos subidos. Lo más común es que el detector se haya
+          apagado y vuelto a encender en la jornada. En esos minutos no se sabe
+          qué concentración hubo: la línea medida se corta y una{" "}
+          {b("línea gris punteada")} une los dos extremos solo para dar
+          continuidad. No es una medición, no supone que el valor se mantuvo y
+          ese tramo no entra en el STEL ni en el TWA. Ojo: un archivo suelto
+          puede tener sus propios huecos sin que la jornada los tenga. El Device
+          Log, por ejemplo, deja tramos de 10 a 30 minutos sin filas que el
+          STEL.xlsx cubre con una lectura cada 5 minutos; como la línea ahí sí
+          es medida, no sale franja gris sino una {b("aclaración")} debajo de
+          cada gráfico que dice qué archivo tiene el hueco y cuál lo cubre.
+          Debajo del gráfico sale cada tramo con su hora, cuánto duró y en qué
+          archivos se comprobó que no hay lecturas. Conviene preguntarle al
+          trabajador qué hacía en ese horario y anotarlo en la justificación de
+          la hora.
         </>
       ),
     },
@@ -644,14 +646,15 @@ export function preguntasFrecuentes(): Pregunta[] {
         <>
           No. Se descargan los {b("5 archivos del export")} de cada equipo y se
           suben aquí, varios equipos a la vez si hace falta. La plataforma los
-          combina, detecta las alarmas y calcula el STEL y el TWA sola. Abrir
-          la consola de Blackline solo sirve para descargar los archivos.
+          combina, detecta las alarmas y calcula el STEL y el TWA sola. Abrir la
+          consola de Blackline solo sirve para descargar los archivos.
         </>
       ),
     },
     {
       clave: "trabajador",
-      pregunta: "En el registro de la jornada, ¿a quién pongo como «Trabajador»?",
+      pregunta:
+        "En el registro de la jornada, ¿a quién pongo como «Trabajador»?",
       respuesta:
         "A la persona que llevó puesto el detector durante el turno; no hace falta que sea un monitorista. «Acompañante» es opcional: solo se llena si alguien más estuvo con ella en el área.",
     },

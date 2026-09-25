@@ -53,8 +53,9 @@ export function AvisoHuecos({ serie }: { serie: Serie }) {
           de más de 10 minutos sin ninguna lectura
         </b>{" "}
         ({fmtMinutos(Math.round(total))} en total). Son las franjas grises del
-        gráfico: ahí la línea se corta en vez de unir los puntos, porque no se
-        sabe qué concentración hubo.
+        gráfico: ahí la línea medida se corta y la línea gris punteada solo une
+        los dos extremos. No es una medición: no se sabe qué concentración hubo,
+        y ese tramo no entra en el STEL ni en el TWA.
       </p>
       <ul className="mt-2 flex flex-col divide-y divide-[var(--lg-overlay-border)]">
         {huecos.slice(0, MAX_FILAS).map((h) => {

@@ -307,6 +307,58 @@ function conCortes(
   return [...puntos, ...cortes].sort((a, b) => a[0] - b[0]);
 }
 
+/** Nombre de las series puente: los tooltips las ignoran. */
+const PUENTE = "__puente_hueco";
+
+/**
+ * Línea gris punteada que une la última lectura antes de cada hueco con la
+ * primera después. Da continuidad al gráfico sin hacer pasar el tramo por
+ * medido: la curva sólida sigue cortada y esto va aparte, apagado para el
+ * tooltip y fuera de la leyenda.
+ */
+function puenteHueco(
+  puntos: Array<[number, number]>,
+  serie: Serie,
+  tema: Tema,
+  yAxisIndex = 0,
+) {
+  if (serie.huecos.length === 0 || puntos.length === 0) return [];
+  const data: Array<[number, number | null]> = [];
+  for (const h of serie.huecos) {
+    const ini = aFecha(h.inicio).getTime();
+    const fin = aFecha(h.fin).getTime();
+    const antes = puntos.filter((p) => p[0] <= ini).at(-1);
+    const despues = puntos.find((p) => p[0] >= fin);
+    if (!antes || !despues) continue;
+    if (data.length)
+      data.push([(data[data.length - 1][0] + antes[0]) / 2, null]);
+    data.push(antes, despues);
+  }
+  if (data.length === 0) return [];
+  return [
+    {
+      type: "line" as const,
+      name: PUENTE,
+      yAxisIndex,
+      data,
+      silent: true,
+      showSymbol: false,
+      lineStyle: {
+        color: COLORES[tema].eje,
+        width: 1.2,
+        type: "dashed" as const,
+      },
+      itemStyle: { color: COLORES[tema].eje },
+      z: 1,
+    },
+  ];
+}
+
+/** Rótulo de la franja: si el equipo estaba apagado y cuánto duró. */
+function rotuloHueco(h: Hueco): string {
+  return `${h.apagado ? "Detector apagado" : "Sin grabar"} · ${fmtMinutos(Math.round(h.minutos))}`;
+}
+
 /** Sombreado gris de los huecos, rotulado con lo que duró cada uno. */
 function areasHueco(serie: Serie, tema: Tema) {
   const c = COLORES[tema];
@@ -319,7 +371,7 @@ function areasHueco(serie: Serie, tema: Tema) {
         position: "insideTop" as const,
         color: c.eje,
         fontSize: 9,
-        formatter: fmtMinutos(Math.round(h.minutos)),
+        formatter: rotuloHueco(h),
       },
     },
     { xAxis: aFecha(h.fin).getTime() },
@@ -339,7 +391,11 @@ function tooltipHueco(h: Hueco): string {
   return [
     `<b>Sin medición · ${fmtMinutos(Math.round(h.minutos))}</b>`,
     `De ${ini} a ${fin}`,
-    h.apagado ? "El detector estaba apagado." : "El detector estaba encendido pero no grabó lecturas.",
+    h.apagado
+      ? "El detector estaba apagado."
+      : "El detector estaba encendido pero no grabó lecturas.",
+    "La línea punteada solo une los dos extremos: no es una medición.",
+    "Este tramo no entra en el STEL ni en el TWA.",
   ].join("<br/>");
 }
 
@@ -576,7 +632,8 @@ function cruzaLimiteTrazo(valor: number, trazo: Trazo, serie: Serie): boolean {
   const u = serie.umbral;
   if (trazo === "lectura") return desviacion(valor, u) !== null;
   if (trazo === "media15") {
-    if (serie.tipoAcumulado === "twa" && u.stel !== null) return valor >= u.stel;
+    if (serie.tipoAcumulado === "twa" && u.stel !== null)
+      return valor >= u.stel;
     return desviacion(valor, u) !== null;
   }
   if (serie.tipoAcumulado === "twa" && u.twa !== null) return valor >= u.twa;
@@ -675,8 +732,7 @@ function ubicarPill(
   if (min === undefined || max === undefined || max <= min)
     return { position: preferido, align: alinear };
   const f = (valor - min) / (max - min);
-  const cabe =
-    preferido === "top" ? f + alto <= 1 + 1e-6 : f - alto >= -1e-6;
+  const cabe = preferido === "top" ? f + alto <= 1 + 1e-6 : f - alto >= -1e-6;
   if (!cabe) return { position: fx > 0.5 ? "left" : "right" };
   return { position: preferido, align: alinear };
 }
@@ -931,7 +987,9 @@ export function opcionTrazo({
       borderColor: c.grid,
       textStyle: { color: c.ink, fontSize: 12 },
       formatter: (params: unknown) => {
-        const arr = params as Array<{ value: [number, number] }>;
+        const arr = (
+          params as Array<{ seriesName: string; value: [number, number] }>
+        ).filter((p) => p.seriesName !== PUENTE);
         if (!arr.length) return "";
         const ms = arr[0].value[0];
         const hueco = huecoEn(serie, ms);
@@ -989,10 +1047,7 @@ export function opcionTrazo({
         },
         markArea: {
           silent: true,
-          data: [
-            ...areasRafaga(serie, tema),
-            ...areasHueco(serie, tema),
-          ],
+          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
         },
         markPoint:
           def.trazo === "lectura"
@@ -1003,6 +1058,7 @@ export function opcionTrazo({
               }
             : undefined,
       },
+      ...puenteHueco(puntos, serie, tema),
       ...(alertas ? [alertas] : []),
     ],
   } as EChartOption;
@@ -1074,11 +1130,13 @@ export function opcionCombinada({
       borderColor: c.grid,
       textStyle: { color: c.ink, fontSize: 12 },
       formatter: (params: unknown) => {
-        const arr = params as Array<{
-          seriesName: string;
-          value: [number, number];
-          color: string;
-        }>;
+        const arr = (
+          params as Array<{
+            seriesName: string;
+            value: [number, number];
+            color: string;
+          }>
+        ).filter((p) => p.seriesName !== PUENTE);
         if (!arr.length) return "";
         const ms = arr[0].value[0];
         const hueco = huecoEn(serie, ms);
@@ -1207,6 +1265,9 @@ export function opcionCombinada({
             }
           : undefined,
       },
+      ...puenteHueco(datos(serie, "lectura"), serie, tema),
+      ...puenteHueco(datos(serie, "media15"), serie, tema),
+      ...puenteHueco(datosDer, serie, tema, ejePropio ? 1 : 0),
       ...(alertasLectura ? [alertasLectura] : []),
     ],
   } as EChartOption;
