@@ -897,6 +897,27 @@ function pad2(n: number): string {
  * serial de Excel, así que los componentes UTC son la hora local del detector.
  * También acepta el texto "2026-09-09 06:26 AM" y un serial numérico.
  */
+/**
+ * Rango del filtro de fechas de la pantalla. Cada extremo llega como día
+ * (`2026-08-24`) o con hora (`2026-08-24T05:35:23`, los segundos opcionales).
+ * Un `hasta` sin hora incluye todo ese día; con hora, incluye ese segundo.
+ * `hastaExcl` es el corte para `fecha_local < hastaExcl`.
+ */
+export function rangoFechas(desde?: string | null, hasta?: string | null): { desde: string | null; hastaExcl: string | null } {
+  const normal = (v?: string | null) => {
+    const t = v?.trim();
+    if (!t) return null;
+    return parseFechaLocal(t.length === 10 ? `${t} 00:00` : t);
+  };
+  const d = normal(desde);
+  const h = normal(hasta);
+  const soloDia = (hasta?.trim().length ?? 0) === 10;
+  return {
+    desde: d,
+    hastaExcl: h ? parseFechaLocal(new Date(Date.parse(`${h}Z`) + (soloDia ? 86_400_000 : 1000))) : null,
+  };
+}
+
 function parseFechaLocal(v: unknown): string | null {
   if (v instanceof Date) {
     if (Number.isNaN(v.getTime())) return null;
@@ -1604,8 +1625,7 @@ export class AnalisisDatosService {
   async estadoGases(params: { equipo: string; desde?: string; hasta?: string }): Promise<EstadoGas[]> {
     const programaId = await this.programaId();
     const equipo = params.equipo.trim();
-    const desde = params.desde?.trim() || null;
-    const hasta = params.hasta?.trim() || null;
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
 
     const filas = await this.db.execute<{
       gas: string;
@@ -1627,7 +1647,7 @@ export class AnalisisDatosService {
           AND equipo = ${equipo}
           AND NOT es_prueba
           AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
-          AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+          AND (${hastaExcl}::timestamp IS NULL OR fecha_local < ${hastaExcl}::timestamp)
         GROUP BY gas, unidad, date_trunc('hour', fecha_local)
       ),
       umbrales AS (
@@ -1654,7 +1674,7 @@ export class AnalisisDatosService {
           AND equipo = ${equipo}
           AND NOT es_prueba
           AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
-          AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+          AND (${hastaExcl}::timestamp IS NULL OR fecha_local < ${hastaExcl}::timestamp)
         GROUP BY gas
       )
       SELECT ce.gas, ce.unidad,
@@ -2193,15 +2213,14 @@ export class AnalisisDatosService {
     const programaId = await this.programaId();
     const equipo = params.equipo.trim();
     if (!equipo) throw new BadRequestException('Indica el equipo.');
-    const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
-    const hasta = params.hasta ? parseFechaLocal(params.hasta.length === 10 ? `${params.hasta} 00:00` : params.hasta) : null;
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
 
     // El Gas bump queda fuera igual que en la serie: es gas patrón soplado al
     // sensor, no atmósfera del área, y dispararía cruces de alarma falsos.
     const filtro = sql`
       l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba
       AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
-      AND (${hasta}::timestamp IS NULL OR l.fecha_local < (${hasta}::timestamp + interval '1 day'))
+      AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
     `;
 
     const [dias, episodios, registros, justificaciones] = await Promise.all([
@@ -2423,11 +2442,8 @@ export class AnalisisDatosService {
     const equipo = params.equipo.trim();
     const gas = params.gas.trim().toUpperCase();
     if (!equipo || !gas) throw new BadRequestException('Indica equipo y gas.');
-    const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
-    // `hasta` es inclusivo por día: se corta al inicio del día siguiente.
-    const hasta = params.hasta
-      ? parseFechaLocal(params.hasta.length === 10 ? `${params.hasta} 00:00` : params.hasta)
-      : null;
+    // `hasta` sin hora incluye todo ese día; con hora, hasta ese segundo.
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
 
     const [umbralFila] = await this.db
       .select()
@@ -2436,19 +2452,18 @@ export class AnalisisDatosService {
       .limit(1);
     const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null };
 
-    // Filtro común: lecturas de la serie en el rango. `hasta` (fecha) incluye
-    // todo ese día.
+    // Filtro común: lecturas de la serie en el rango.
     const filtro = sql`
       programa_id = ${programaId} AND equipo = ${equipo} AND gas = ${gas}
       AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
-      AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+      AND (${hastaExcl}::timestamp IS NULL OR fecha_local < ${hastaExcl}::timestamp)
     `;
     // El mismo filtro calificado, para las consultas que unen `gas_lecturas`
     // con la tabla puente de procedencia.
     const filtroL = sql`
       l.programa_id = ${programaId} AND l.equipo = ${equipo} AND l.gas = ${gas}
       AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
-      AND (${hasta}::timestamp IS NULL OR l.fecha_local < (${hasta}::timestamp + interval '1 day'))
+      AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
     `;
 
     // Malla Blackline: cada lectura cae en el intervalo de `CADENCIA_MIN` que

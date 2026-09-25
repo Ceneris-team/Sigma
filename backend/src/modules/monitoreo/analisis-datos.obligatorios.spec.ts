@@ -1,4 +1,4 @@
-import { faltantesBlackline } from './analisis-datos.service';
+import { faltantesBlackline, rangoFechas } from './analisis-datos.service';
 
 describe('faltantesBlackline', () => {
   const eq = '3571044063';
@@ -48,5 +48,25 @@ describe('faltantesBlackline', () => {
     expect(faltantesBlackline([{ tipo: 'crowcon', equipos: ['X'] }])).toEqual(
       [],
     );
+  });
+});
+
+describe('rangoFechas', () => {
+  it('un hasta sin hora incluye todo el día', () => {
+    expect(rangoFechas('2026-08-24', '2026-08-24')).toEqual({
+      desde: '2026-08-24T00:00:00',
+      hastaExcl: '2026-08-25T00:00:00',
+    });
+  });
+
+  it('con hora corta al segundo, inclusive', () => {
+    expect(rangoFechas('2026-08-24T05:35:23', '2026-08-24T18:23:26')).toEqual({
+      desde: '2026-08-24T05:35:23',
+      hastaExcl: '2026-08-24T18:23:27',
+    });
+    expect(rangoFechas('', '2026-08-24T18:23')).toEqual({
+      desde: null,
+      hastaExcl: '2026-08-24T18:23:01',
+    });
   });
 });

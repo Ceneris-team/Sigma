@@ -26,7 +26,7 @@ const ESCALAS: Array<[EscalaEje, string, string, string]> = [
   ],
 ];
 
-/** Equipo · gas · desde · hasta en una fila; origen y resumen como texto secundario. */
+/** Equipo · gas · desde · hasta (fecha y hora al segundo) en una fila; origen y resumen como texto secundario. */
 export function BarraFiltros({
   equipos,
   gases,
@@ -59,8 +59,8 @@ export function BarraFiltros({
   const origen = ORIGEN[serieActual?.origen ?? "blackline"];
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        <label className={`${labelCls} md:col-span-2`}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className={labelCls}>
           Equipo
           <select
             className={inputCls}
@@ -75,7 +75,7 @@ export function BarraFiltros({
             ))}
           </select>
         </label>
-        <label className={`${labelCls} md:col-span-2`}>
+        <label className={labelCls}>
           Gas
           <select
             className={inputCls}
@@ -89,27 +89,31 @@ export function BarraFiltros({
             ))}
           </select>
         </label>
-        {/* Sin filtro, los campos muestran el rango completo de la serie;
-            vaciar uno vuelve a ese extremo. */}
-        <label className={labelCls}>
+        {/* Sin filtro, los campos muestran la primera y la última lectura
+            de la serie, al segundo: en una jornada de Blackline coinciden con
+            el encendido y el apagado del Device Log. Vaciar uno vuelve a ese
+            extremo. */}
+        <label className={labelCls} title="Primera lectura del detector">
           Desde
           <input
-            type="date"
+            type="datetime-local"
+            step={1}
             className={inputCls}
-            value={desde || (serieActual?.desde.slice(0, 10) ?? "")}
-            min={serieActual?.desde.slice(0, 10)}
-            max={hasta || serieActual?.hasta.slice(0, 10)}
+            value={desde || (serieActual?.desde.slice(0, 19) ?? "")}
+            min={serieActual?.desde.slice(0, 19)}
+            max={hasta || serieActual?.hasta.slice(0, 19)}
             onChange={(e) => onDesde(e.target.value)}
           />
         </label>
-        <label className={labelCls}>
+        <label className={labelCls} title="Última lectura del detector">
           Hasta
           <input
-            type="date"
+            type="datetime-local"
+            step={1}
             className={inputCls}
-            value={hasta || (serieActual?.hasta.slice(0, 10) ?? "")}
-            min={desde || serieActual?.desde.slice(0, 10)}
-            max={serieActual?.hasta.slice(0, 10)}
+            value={hasta || (serieActual?.hasta.slice(0, 19) ?? "")}
+            min={desde || serieActual?.desde.slice(0, 19)}
+            max={serieActual?.hasta.slice(0, 19)}
             onChange={(e) => onHasta(e.target.value)}
           />
         </label>

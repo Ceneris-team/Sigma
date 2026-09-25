@@ -5,7 +5,7 @@ import PDFDocument = require('pdfkit');
 import * as schema from '../../db/schema';
 import { gasUmbrales } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
-import { AnalisisDatosService, CORTE_ALARMA_MIN, JornadaSeguridad } from './analisis-datos.service';
+import { AnalisisDatosService, CORTE_ALARMA_MIN, JornadaSeguridad, rangoFechas } from './analisis-datos.service';
 
 /**
  * "Reporte técnico ejecutivo" de Análisis de datos (Cerro Verde): el PDF que
@@ -138,12 +138,11 @@ export class AnalisisDatosReporteService {
 
   private async reunirDatos(params: ParamsReporte): Promise<BloqueEquipo[]> {
     const programaId = await this.analisis.programaId();
-    const desde = params.desde?.trim() || null;
-    const hasta = params.hasta?.trim() || null;
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
     const rango = (alias: string) => sql`
       ${sql.raw(alias)}.programa_id = ${programaId} AND NOT ${sql.raw(alias)}.es_prueba
-      AND (${desde}::date IS NULL OR ${sql.raw(alias)}.fecha_local >= ${desde}::date)
-      AND (${hasta}::date IS NULL OR ${sql.raw(alias)}.fecha_local < (${hasta}::date + interval '1 day'))
+      AND (${desde}::timestamp IS NULL OR ${sql.raw(alias)}.fecha_local >= ${desde}::timestamp)
+      AND (${hastaExcl}::timestamp IS NULL OR ${sql.raw(alias)}.fecha_local < ${hastaExcl}::timestamp)
     `;
 
     const equipos = params.equipo?.trim()
@@ -251,7 +250,7 @@ export class AnalisisDatosReporteService {
       const minutos = episodios.length > 0 ? await this.minutosDeEpisodios(filtro, episodios) : [];
       bloques.push({
         cabecera: { ...cabecera, equipo },
-        jornadas: await this.analisis.seguridad({ equipo, desde: desde ?? undefined, hasta: hasta ?? undefined }),
+        jornadas: await this.analisis.seguridad({ equipo, desde: params.desde, hasta: params.hasta }),
         resumen,
         episodios,
         minutos,
@@ -767,7 +766,10 @@ function fechaLarga(d: Date): string {
 /** `YYYY-MM-DD` → `DD/MM/YYYY`, sin pasar por Date (son wall-clock del detector). */
 function fechaCorta(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split('-');
-  return d ? `${d}/${m}/${a}` : iso;
+  if (!d) return iso;
+  // Con hora (filtro al segundo) se muestra también: "24/08/2026 05:35:23".
+  const h = iso.length > 10 ? ` ${iso.slice(11, 19)}` : '';
+  return `${d}/${m}/${a}${h}`;
 }
 
 /** `YYYY-MM-DD HH:MM:SS` → `DD/MM HH:MM`. */
