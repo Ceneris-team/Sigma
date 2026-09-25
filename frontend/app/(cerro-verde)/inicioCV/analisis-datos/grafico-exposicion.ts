@@ -1,6 +1,7 @@
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import type { EChartOption } from "@/components/cerro-verde/EChart";
 import { COLORES, type Tema } from "./grafico";
+import { COLOR_PELIGRO, FONDO_GRAFICO, desviacion } from "./marcadores";
 import { aFecha, escaparHtml, fmtMinutos, fmtValor, gasLabel } from "./formato";
 
 /**
@@ -452,6 +453,178 @@ export function extremoTrazo(serie: Serie, def: DefTrazo): number | null {
     : Math.max(...valores);
 }
 
+// ── Alertas: anillo pulsante en cada punto fuera de límite ─────────────────
+
+function cruzaLimiteTrazo(valor: number, trazo: Trazo, serie: Serie): boolean {
+  const u = serie.umbral;
+  if (trazo === "lectura") return desviacion(valor, u) !== null;
+  if (trazo === "media15") {
+    if (serie.tipoAcumulado === "twa" && u.stel !== null) return valor >= u.stel;
+    return desviacion(valor, u) !== null;
+  }
+  if (serie.tipoAcumulado === "twa" && u.twa !== null) return valor >= u.twa;
+  if (serie.tipoAcumulado === "minimo" && u.limiteInferior !== null)
+    return valor <= u.limiteInferior;
+  if (u.limiteSuperior !== null) return valor >= u.limiteSuperior;
+  return false;
+}
+
+function magnitudCruce(valor: number, trazo: Trazo, serie: Serie): number {
+  const u = serie.umbral;
+  if (trazo === "lectura") return desviacion(valor, u)?.magnitud ?? 0;
+  if (trazo === "media15") {
+    if (serie.tipoAcumulado === "twa" && u.stel !== null)
+      return Math.max(0, valor - u.stel);
+    return desviacion(valor, u)?.magnitud ?? 0;
+  }
+  if (serie.tipoAcumulado === "twa" && u.twa !== null)
+    return Math.max(0, valor - u.twa);
+  if (serie.tipoAcumulado === "minimo" && u.limiteInferior !== null)
+    return Math.max(0, u.limiteInferior - valor);
+  if (u.limiteSuperior !== null) return Math.max(0, valor - u.limiteSuperior);
+  return 0;
+}
+
+function textoContraLimite(valor: number, trazo: Trazo, serie: Serie): string {
+  const u = serie.umbral;
+  if (trazo === "media15" && serie.tipoAcumulado === "twa" && u.stel !== null) {
+    const diff = valor - u.stel;
+    return diff <= 0
+      ? `en STEL ${fmtValor(u.stel)}`
+      : `sobre STEL ${fmtValor(u.stel)}`;
+  }
+  if (trazo === "acumulado") {
+    if (serie.tipoAcumulado === "twa" && u.twa !== null) {
+      const diff = valor - u.twa;
+      return diff <= 0
+        ? `en TWA ${fmtValor(u.twa)}`
+        : `sobre TWA ${fmtValor(u.twa)}`;
+    }
+    if (serie.tipoAcumulado === "minimo" && u.limiteInferior !== null) {
+      const diff = u.limiteInferior - valor;
+      return diff <= 0
+        ? `en el límite ${fmtValor(u.limiteInferior)}`
+        : `bajo el límite ${fmtValor(u.limiteInferior)}`;
+    }
+  }
+  const d = desviacion(valor, u);
+  if (!d) return "";
+  return d.magnitud === 0
+    ? `en el límite ${fmtValor(d.limite)}`
+    : `${fmtValor(d.magnitud)} ${d.bajo ? "bajo" : "sobre"} ${fmtValor(d.limite)}`;
+}
+
+/**
+ * En trazas acumuladas (peor valor / TWA) el valor solo empeora con el tiempo:
+ * una vez que cruza el límite, todos los puntos restantes también lo cruzan y
+ * marcarlos todos satura el gráfico de círculos rojos. Solo se conservan el
+ * primer cruce y cada punto donde el valor empeoró respecto al anterior
+ * marcado, que son los instantes con información nueva.
+ */
+function filtrarAcumulados(
+  peligrosos: Array<[number, number]>,
+  serie: Serie,
+): Array<[number, number]> {
+  if (peligrosos.length === 0) return peligrosos;
+  const esMinimo = serie.tipoAcumulado === "minimo";
+  const resultado: Array<[number, number]> = [peligrosos[0]];
+  let ultimo = peligrosos[0][1];
+  for (let i = 1; i < peligrosos.length; i++) {
+    const v = peligrosos[i][1];
+    if (esMinimo ? v < ultimo : v > ultimo) {
+      resultado.push(peligrosos[i]);
+      ultimo = v;
+    }
+  }
+  return resultado;
+}
+
+function alertasExposicion(
+  puntos: Array<[number, number]>,
+  serie: Serie,
+  trazo: Trazo,
+  tema: Tema,
+  yAxisIndex = 0,
+) {
+  let peligrosos = puntos.filter(([, v]) =>
+    cruzaLimiteTrazo(v, trazo, serie),
+  );
+  if (peligrosos.length === 0) return null;
+
+  if (trazo === "acumulado") peligrosos = filtrarAcumulados(peligrosos, serie);
+
+  const critico = peligrosos.reduce((a, b) =>
+    magnitudCruce(b[1], trazo, serie) > magnitudCruce(a[1], trazo, serie)
+      ? b
+      : a,
+  );
+
+  const fondo = FONDO_GRAFICO[tema];
+  const contra = textoContraLimite(critico[1], trazo, serie);
+  const rotulo = "PELIGRO".split("").join(" ");
+
+  return {
+    name: "Alertas",
+    type: "effectScatter" as const,
+    animation: true,
+    data: peligrosos.map(([t, v]) => ({ value: [t, v] })),
+    symbolSize: 10,
+    itemStyle: { color: COLOR_PELIGRO, borderColor: fondo, borderWidth: 2 },
+    rippleEffect: {
+      period: 1.5,
+      scale: 3,
+      brushType: "stroke" as const,
+      number: 2,
+    },
+    showEffectOn:
+      peligrosos.length > 12
+        ? ("emphasis" as const)
+        : ("render" as const),
+    z: 6,
+    yAxisIndex,
+    tooltip: {
+      trigger: "item" as const,
+      formatter: (p: { value: [number, number] }) => {
+        const [ms, v] = p.value;
+        const c = textoContraLimite(v, trazo, serie);
+        return `<b style="color:${COLOR_PELIGRO}">⚠ PELIGRO</b><br/>${hhmmss(ms)}<br/><b>${fmtValor(v)} ${escaparHtml(serie.unidad)}</b> · ${c}`;
+      },
+    },
+    markPoint: {
+      data: [
+        {
+          coord: critico,
+          symbol: "circle",
+          symbolSize: 10,
+          itemStyle: {
+            color: COLOR_PELIGRO,
+            borderColor: fondo,
+            borderWidth: 2,
+          },
+          emphasis: { disabled: true },
+          label: {
+            show: true,
+            position: "top" as const,
+            distance: 10,
+            formatter: `{ico|⚠} {tit|${rotulo}}\n{val|${fmtValor(critico[1])} ${serie.unidad} · ${contra}}`,
+            backgroundColor: COLOR_PELIGRO,
+            borderRadius: 8,
+            padding: [5, 9],
+            lineHeight: 15,
+            shadowBlur: 12,
+            shadowColor: "rgba(239, 68, 68, 0.5)",
+            rich: {
+              ico: { color: "#fff", fontSize: 10, fontWeight: "bold" as const },
+              tit: { color: "#fff", fontSize: 10, fontWeight: "bold" as const },
+              val: { color: "#fff", fontSize: 12, fontWeight: 600 as const },
+            },
+          },
+        },
+      ],
+    },
+  };
+}
+
 interface OpcionesTrazo {
   serie: Serie;
   def: DefTrazo;
@@ -494,6 +667,7 @@ export function opcionTrazo({
   const puntos = datos(serie, def.trazo);
   const { dentro } = repartirLimites(def.limites, puntos);
   const lineasLimite = dentro.map((l) => marcaLimite(l, tema));
+  const alertas = alertasExposicion(puntos, serie, def.trazo, tema);
 
   return {
     animation: false,
@@ -572,6 +746,7 @@ export function opcionTrazo({
               }
             : undefined,
       },
+      ...(alertas ? [alertas] : []),
     ],
   } as EChartOption;
 }
@@ -615,6 +790,12 @@ export function opcionCombinada({
     datosDer,
   );
   const limitesIzq = limIzq.map((l) => marcaLimite(l, tema));
+  const alertasLectura = alertasExposicion(
+    datos(serie, "lectura"),
+    serie,
+    "lectura",
+    tema,
+  );
 
   return {
     animation: false,
@@ -757,6 +938,7 @@ export function opcionCombinada({
             }
           : undefined,
       },
+      ...(alertasLectura ? [alertasLectura] : []),
     ],
   } as EChartOption;
 }

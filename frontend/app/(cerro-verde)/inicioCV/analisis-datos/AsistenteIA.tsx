@@ -170,7 +170,9 @@ export function AsistenteIA({
 
       {analisis && riesgo && (
         <div className="flex flex-col gap-5">
-          {analisis.aviso && <Aviso tono="info">{analisis.aviso}</Aviso>}
+          {analisis.aviso && analisis.motor === "ia" && (
+            <Aviso tono="info">{analisis.aviso}</Aviso>
+          )}
 
           {/* Resumen */}
           <div className="flex flex-col gap-2">
