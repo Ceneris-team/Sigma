@@ -58,7 +58,7 @@ import { ResumenLote } from "./ResumenLote";
 import { ClaveGrafico, textoVista } from "./ClaveGrafico";
 import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
-import { ResumenGases } from "./ResumenGases";
+import { ResumenGases, useEstadoGases } from "./ResumenGases";
 import { AsistenteIA } from "./AsistenteIA";
 import {
   construirOpcion,
@@ -399,6 +399,7 @@ export default function AnalisisDatosPage() {
     await cargarSerie();
   };
 
+  const estadosGas = useEstadoGases(equipo, desde, hasta);
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 
@@ -591,6 +592,7 @@ export default function AnalisisDatosPage() {
           <BarraFiltros
             equipos={equipos}
             gases={gasesDelEquipo}
+            estadosGas={estadosGas}
             equipo={equipo}
             gas={gas}
             desde={desde}
@@ -604,15 +606,7 @@ export default function AnalisisDatosPage() {
             onEscala={setEscala}
           />
 
-          {gasesDelEquipo.length > 1 && (
-            <ResumenGases
-              equipo={equipo}
-              gasActivo={gas}
-              desde={desde}
-              hasta={hasta}
-              onCambiarGas={setGas}
-            />
-          )}
+          {gasesDelEquipo.length > 1 && <ResumenGases estados={estadosGas} />}
 
           {errorSerie && <CvError>{errorSerie}</CvError>}
           {cargandoSerie && !serie && <CvEsqueleto filas={3} alto="h-28" />}

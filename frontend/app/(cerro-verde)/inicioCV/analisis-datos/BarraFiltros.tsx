@@ -1,6 +1,9 @@
 "use client";
 
-import type { SerieDisponible } from "@/modules/monitoreo/analisis-datos.api";
+import type {
+  EstadoGas,
+  SerieDisponible,
+} from "@/modules/monitoreo/analisis-datos.api";
 import { ORIGEN, fmtEntero, fmtHora, gasLabel } from "./formato";
 import { inputCls, labelCls, type EscalaEje } from "./ui";
 
@@ -26,10 +29,17 @@ const ESCALAS: Array<[EscalaEje, string, string, string]> = [
   ],
 ];
 
+/** " · ⚠ 1 h fuera" si el gas tuvo horas fuera de límite en el rango. */
+function avisoGas(estados: EstadoGas[], gas: string): string {
+  const h = estados.find((e) => e.gas === gas)?.horasFuera ?? 0;
+  return h > 0 ? ` · ⚠ ${h} h fuera` : "";
+}
+
 /** Equipo · gas · desde · hasta (fecha y hora al segundo) en una fila; origen y resumen como texto secundario. */
 export function BarraFiltros({
   equipos,
   gases,
+  estadosGas = [],
   equipo,
   gas,
   desde,
@@ -44,6 +54,8 @@ export function BarraFiltros({
 }: {
   equipos: SerieDisponible[];
   gases: SerieDisponible[];
+  /** Para marcar con ⚠ en el selector los gases con horas fuera de límite. */
+  estadosGas?: EstadoGas[];
   equipo: string;
   gas: string;
   desde: string;
@@ -85,6 +97,7 @@ export function BarraFiltros({
             {gases.map((s) => (
               <option key={s.gas} value={s.gas}>
                 {gasLabel(s.gas)} · {fmtEntero(s.lecturas)} lecturas
+                {avisoGas(estadosGas, s.gas)}
               </option>
             ))}
           </select>

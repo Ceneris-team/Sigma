@@ -1,11 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconPointFilled,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react";
 import {
   obtenerEstadoGases,
   type EstadoGas,
@@ -13,180 +9,113 @@ import {
 import { fmtHora, fmtValor, gasLabel } from "./formato";
 
 /**
- * Resumen visual del estado de cada gas del equipo: una pastilla por gas que
- * dice "todo limpio" o "N horas fuera de límite". El gas activo se destaca;
- * los demás son clickables para cambiar de gas.
+ * Estado de cada gas del equipo en el rango. Lo piden el informe y el
+ * selector "Gas" (que marca con ⚠ los gases con horas fuera), así que se
+ * carga una vez en la página y se reparte.
  */
-export function ResumenGases({
-  equipo,
-  gasActivo,
-  desde,
-  hasta,
-  onCambiarGas,
-}: {
-  equipo: string;
-  gasActivo: string;
-  desde: string;
-  hasta: string;
-  onCambiarGas: (gas: string) => void;
-}) {
+export function useEstadoGases(
+  equipo: string,
+  desde: string,
+  hasta: string,
+): EstadoGas[] {
   const [estados, setEstados] = useState<EstadoGas[]>([]);
   const [claveCargada, setClaveCargada] = useState("");
-
   const clave = [equipo, desde, hasta].join("|");
-  const cargando = clave !== claveCargada;
 
   useEffect(() => {
     if (!equipo) return;
     let cancelado = false;
-    obtenerEstadoGases({ equipo, desde: desde || undefined, hasta: hasta || undefined })
-      .then((r) => { if (!cancelado) setEstados(r); })
-      .catch(() => { if (!cancelado) setEstados([]); })
-      .finally(() => { if (!cancelado) setClaveCargada(clave); });
-    return () => { cancelado = true; };
+    obtenerEstadoGases({
+      equipo,
+      desde: desde || undefined,
+      hasta: hasta || undefined,
+    })
+      .then((r) => {
+        if (!cancelado) setEstados(r);
+      })
+      .catch(() => {
+        if (!cancelado) setEstados([]);
+      })
+      .finally(() => {
+        if (!cancelado) setClaveCargada(clave);
+      });
+    return () => {
+      cancelado = true;
+    };
   }, [equipo, desde, hasta, clave]);
 
-  if (cargando && estados.length === 0) return null;
+  // Mientras llega el rango nuevo se conserva el anterior para no parpadear.
+  return equipo && (claveCargada === clave || estados.length > 0)
+    ? estados
+    : [];
+}
+
+/**
+ * Informe de la jornada por gas: verde si todas sus horas quedaron dentro de
+ * límite, rojo si alguna salió. Es solo lectura a propósito: el gas del
+ * gráfico se cambia únicamente en el selector "Gas" de la barra de filtros.
+ * Antes las pastillas también cambiaban de gas y parecían un segundo
+ * selector.
+ */
+export function ResumenGases({ estados }: { estados: EstadoGas[] }) {
   if (estados.length <= 1) return null;
 
-  const conProblemas = estados.filter((e) => e.horasFuera > 0 && e.gas !== gasActivo);
-  const activo = estados.find((e) => e.gas === gasActivo);
+  const fuera = estados.filter((e) => e.horasFuera > 0).length;
 
   return (
-    <div className="flex flex-col gap-2">
-      {/* Pastillas de gas */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
-          Estado por gas
+    <section
+      aria-label="Resultado por gas"
+      className="rounded-xl border border-[var(--lg-overlay-border)] px-3 py-2.5"
+    >
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
+          Resultado por gas
+        </h3>
+        <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
+          {fuera === 0
+            ? "Todos dentro de límite"
+            : `${fuera} de ${estados.length} con horas fuera de límite · el gas del gráfico se elige en «Gas»`}
         </span>
-        {estados.map((e) => {
-          const esActivo = e.gas === gasActivo;
-          const tieneProblema = e.horasFuera > 0;
-          return (
-            <button
-              key={e.gas}
-              type="button"
-              onClick={() => onCambiarGas(e.gas)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-all ${
-                esActivo
-                  ? tieneProblema
-                    ? "bg-red-500/15 text-red-700 ring-1 ring-red-500/30 dark:text-red-300"
-                    : "bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300"
-                  : tieneProblema
-                    ? "bg-red-500/[0.06] text-red-600/80 hover:bg-red-500/15 dark:text-red-400/80"
-                    : "bg-[var(--lg-overlay-soft)] text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)]"
-              }`}
-              title={
-                esActivo
-                  ? `Viendo ${gasLabel(e.gas)}`
-                  : `Ver ${gasLabel(e.gas)}`
-              }
-            >
-              {tieneProblema ? (
-                <IconAlertTriangle size={12} />
-              ) : (
-                <IconCircleCheck size={12} />
-              )}
-              <span>{gasLabel(e.gas)}</span>
-              {tieneProblema ? (
-                <span className="opacity-80">
-                  {e.horasFuera === 1
-                    ? "1 hora fuera"
-                    : `${e.horasFuera} h fuera`}
-                </span>
-              ) : (
-                <span className="opacity-70">OK</span>
-              )}
-              {esActivo && (
-                <IconPointFilled size={8} className="opacity-60" />
-              )}
-            </button>
-          );
-        })}
       </div>
+      <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        {estados.map((e) => (
+          <FilaGas key={e.gas} estado={e} />
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-      {/* Aviso amigable si otro gas tiene problemas */}
-      {conProblemas.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg bg-amber-500/[0.06] px-3 py-2 text-[12px] text-[var(--lg-on-surface-variant)]">
-          <IconAlertTriangle
-            size={14}
-            className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
-          />
-          <p>
-            {conProblemas.length === 1 ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onCambiarGas(conProblemas[0].gas)}
-                  className="font-medium text-[var(--lg-on-surface)] underline decoration-dotted underline-offset-2 hover:decoration-solid"
-                >
-                  {gasLabel(conProblemas[0].gas)}
-                </button>{" "}
-                también tuvo{" "}
-                {conProblemas[0].horasFuera === 1
-                  ? "1 hora fuera de límite"
-                  : `${conProblemas[0].horasFuera} horas fuera de límite`}
-                {conProblemas[0].minimo && (
-                  <>
-                    {" "}(mín{" "}
-                    <b className="text-[var(--lg-on-surface)]">
-                      {fmtValor(conProblemas[0].minimo.valor)}{" "}
-                      {conProblemas[0].unidad}
-                    </b>{" "}
-                    el {fmtHora(conProblemas[0].minimo.hora)})
-                  </>
-                )}
-                {conProblemas[0].pico &&
-                  conProblemas[0].pico.valor !== conProblemas[0].minimo?.valor && (
-                    <>
-                      {" "}(pico{" "}
-                      <b className="text-[var(--lg-on-surface)]">
-                        {fmtValor(conProblemas[0].pico.valor)}{" "}
-                        {conProblemas[0].unidad}
-                      </b>{" "}
-                      el {fmtHora(conProblemas[0].pico.hora)})
-                    </>
-                  )}
-                . Haz clic para revisarlo.
-              </>
-            ) : (
-              <>
-                Otros gases de este equipo tuvieron excedencias:{" "}
-                {conProblemas.map((e, i) => (
-                  <span key={e.gas}>
-                    {i > 0 && ", "}
-                    <button
-                      type="button"
-                      onClick={() => onCambiarGas(e.gas)}
-                      className="font-medium text-[var(--lg-on-surface)] underline decoration-dotted underline-offset-2 hover:decoration-solid"
-                    >
-                      {gasLabel(e.gas)}
-                    </button>{" "}
-                    ({e.horasFuera === 1
-                      ? "1 hora"
-                      : `${e.horasFuera} horas`})
-                  </span>
-                ))}
-                . Haz clic en el nombre del gas para revisarlo.
-              </>
-            )}
-          </p>
-        </div>
-      )}
-
-      {/* Resumen del gas activo cuando está limpio */}
-      {activo && activo.horasFuera === 0 && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/[0.06] px-3 py-2 text-[12px] text-emerald-700 dark:text-emerald-300">
-          <IconCircleCheck size={14} className="shrink-0" />
-          <span>
-            {gasLabel(gasActivo)} sin excedencias:{" "}
-            {activo.horasConDatos === 1
-              ? "1 hora medida"
-              : `${activo.horasConDatos} horas medidas`}
-            , todas dentro de límite.
+function FilaGas({ estado: e }: { estado: EstadoGas }) {
+  const mal = e.horasFuera > 0;
+  const Icono = mal ? IconAlertTriangle : IconCircleCheck;
+  return (
+    <li
+      className={`flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-[12px] ${
+        mal
+          ? "bg-red-500/[0.08] text-red-700 dark:text-red-300"
+          : "bg-emerald-500/[0.07] text-emerald-700 dark:text-emerald-300"
+      }`}
+    >
+      <Icono size={14} className="mt-0.5 shrink-0" />
+      <span className="min-w-0">
+        <b className="font-semibold">{gasLabel(e.gas)}</b>{" "}
+        {mal
+          ? e.horasFuera === 1
+            ? "1 hora fuera de límite"
+            : `${e.horasFuera} horas fuera de límite`
+          : `OK · ${e.horasConDatos === 1 ? "1 hora medida" : `${e.horasConDatos} horas medidas`}`}
+        {mal && (e.minimo || e.pico) && (
+          <span className="block text-[11px] opacity-80">
+            {e.minimo &&
+              `mín ${fmtValor(e.minimo.valor)} ${e.unidad} a las ${fmtHora(e.minimo.hora)}`}
+            {e.minimo && e.pico && e.pico.valor !== e.minimo.valor && " · "}
+            {e.pico &&
+              e.pico.valor !== e.minimo?.valor &&
+              `máx ${fmtValor(e.pico.valor)} ${e.unidad} a las ${fmtHora(e.pico.hora)}`}
           </span>
-        </div>
-      )}
-    </div>
+        )}
+      </span>
+    </li>
   );
 }

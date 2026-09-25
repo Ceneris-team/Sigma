@@ -1632,9 +1632,9 @@ export class AnalisisDatosService {
       unidad: string;
       horas_con_datos: number;
       horas_fuera: number;
-      pico_valor: number | null;
+      pico_valor: string | number | null;
       pico_hora: unknown;
-      min_valor: number | null;
+      min_valor: string | number | null;
       min_hora: unknown;
     }>(sql`
       WITH horas AS (
@@ -1693,8 +1693,8 @@ export class AnalisisDatosService {
       unidad: f.unidad,
       horasConDatos: f.horas_con_datos,
       horasFuera: f.horas_fuera,
-      pico: f.pico_valor !== null ? { valor: f.pico_valor, hora: iso(f.pico_hora) } : null,
-      minimo: f.min_valor !== null ? { valor: f.min_valor, hora: iso(f.min_hora) } : null,
+      pico: f.pico_valor !== null ? { valor: Number(f.pico_valor), hora: iso(f.pico_hora) } : null,
+      minimo: f.min_valor !== null ? { valor: Number(f.min_valor), hora: iso(f.min_hora) } : null,
     }));
   }
 
