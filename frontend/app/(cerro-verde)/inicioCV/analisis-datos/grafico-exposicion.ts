@@ -1,7 +1,13 @@
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import type { EChartOption } from "@/components/cerro-verde/EChart";
 import { COLORES, type Tema } from "./grafico";
-import { COLOR_PELIGRO, FONDO_GRAFICO, desviacion } from "./marcadores";
+import {
+  COLOR_PELIGRO,
+  FONDO_GRAFICO,
+  cabeceraPeligro,
+  desviacion,
+  reservarPill,
+} from "./marcadores";
 import { aFecha, escaparHtml, fmtMinutos, fmtValor, gasLabel } from "./formato";
 
 /**
@@ -98,14 +104,24 @@ function repartirLimites(
   return { dentro, fuera };
 }
 
+interface ReservaPill {
+  valor: number;
+  bajo: boolean;
+  fraccion: number;
+}
+
 /**
  * Eje Y que abarca los datos y los límites dibujados, con un 5 % de aire.
  * Sin esto ECharts encuadra solo los datos y la línea del límite se queda
  * fuera del recuadro: el gráfico dice "sin límite" cuando sí lo hay.
+ *
+ * Con `reserva`, además deja sitio a la pill de PELIGRO en su lado natural
+ * (ver `reservarPill`).
  */
 function ejeY(
   datos: Array<[number, number]>,
   limites: Limite[],
+  reserva?: ReservaPill,
 ): { min?: number; max?: number } {
   const rango = extremos(datos);
   // Sin líneas que encuadrar, ECharts elige mejor que nosotros: deja números
@@ -114,13 +130,23 @@ function ejeY(
   const min = Math.min(rango[0], ...limites.map((l) => l.valor));
   const max = Math.max(rango[1], ...limites.map((l) => l.valor));
   const aire = (max - min) * 0.05;
+  let lo = min - aire;
+  let hi = max + aire;
+  if (reserva)
+    ({ min: lo, max: hi } = reservarPill(
+      lo,
+      hi,
+      reserva.valor,
+      reserva.bajo,
+      reserva.fraccion,
+    ));
   // Se redondea hacia fuera a medio orden de magnitud para no arrastrar los
   // decimales del aire al eje.
   const paso =
     Math.pow(10, Math.floor(Math.log10(Math.max(max - min, 1e-9)))) / 2;
   return {
-    min: Math.floor((min - aire) / paso) * paso,
-    max: Math.ceil((max + aire) / paso) * paso,
+    min: Number((Math.floor(lo / paso) * paso).toFixed(6)),
+    max: Number((Math.ceil(hi / paso) * paso).toFixed(6)),
   };
 }
 
@@ -321,18 +347,56 @@ export function eventosMarcados(serie: Serie): EventoMarcado[] {
     }));
 }
 
-/** Pines de alarma sobre el trazo de lectura: su valor sí está en la serie. */
+/** Margen para dar por hecho que una alarma y una lectura son el mismo instante. */
+const MISMO_INSTANTE_MS = 30_000;
+
+/** Si el trazo tiene algún punto rojo (para la leyenda). */
+export function hayCruces(serie: Serie, trazo: Trazo): boolean {
+  return datos(serie, trazo).some(([, v]) => cruzaLimiteTrazo(v, trazo, serie));
+}
+
+/** Instantes de las lecturas que tocaron o cruzaron el límite (puntos rojos). */
+function instantesFuera(serie: Serie): number[] {
+  return datos(serie, "lectura")
+    .filter(([, v]) => cruzaLimiteTrazo(v, "lectura", serie))
+    .map(([t]) => t);
+}
+
+/**
+ * Alarmas del detector que no caen sobre ningún punto rojo.
+ *
+ * Una alarma de este gas solo cuenta si su lectura tocó el límite (ver
+ * `eventosMarcados`), así que casi siempre coincide con una lectura fuera de
+ * límite que ya lleva su punto rojo pulsante. Dibujar además el pin ponía una
+ * segunda marca pegada a la primera y se leía como dos cruces. Esas alarmas
+ * se cuentan en el tooltip del punto rojo; aquí quedan solo las que no tienen
+ * punto propio.
+ */
+export function alarmasSueltas(serie: Serie): EventoMarcado[] {
+  const fuera = instantesFuera(serie);
+  return eventosMarcados(serie).filter(
+    (e) =>
+      e.esAlarma && !fuera.some((t) => Math.abs(t - e.t) <= MISMO_INSTANTE_MS),
+  );
+}
+
+/** Marcas de alarma (rombo, como en la leyenda) sobre el trazo de lectura. */
 function puntosEvento(serie: Serie, tema: Tema) {
   const c = COLORES[tema];
-  return eventosMarcados(serie)
-    .filter((e) => e.esAlarma)
-    .map((e) => ({
-      xAxis: e.t,
-      yAxis: e.valor,
-      value: "!",
-      itemStyle: { color: c.limite },
-      label: { show: false },
-    }));
+  return alarmasSueltas(serie).map((e) => ({
+    xAxis: e.t,
+    yAxis: e.valor,
+    value: e.texto,
+    itemStyle: { color: c.limite },
+    label: { show: false },
+  }));
+}
+
+/** Si el detector disparó una alarma en el instante de esta lectura. */
+function alarmoAhi(serie: Serie, t: number): boolean {
+  return eventosMarcados(serie).some(
+    (e) => e.esAlarma && Math.abs(e.t - t) <= MISMO_INSTANTE_MS,
+  );
 }
 
 /**
@@ -485,33 +549,120 @@ function magnitudCruce(valor: number, trazo: Trazo, serie: Serie): number {
   return 0;
 }
 
-function textoContraLimite(valor: number, trazo: Trazo, serie: Serie): string {
+/**
+ * Contra qué límite se lee el valor. `corto` es la versión para la pill, que
+ * ya escribe el valor justo delante: "19.5 %vol · en el límite 19.5" repetía
+ * el mismo número dos veces y parecía estar diciendo dos cosas.
+ */
+function textoContraLimite(
+  valor: number,
+  trazo: Trazo,
+  serie: Serie,
+  corto = false,
+): string {
   const u = serie.umbral;
+  const toca = (nombre: string, limite: number) =>
+    corto ? `tocó el ${nombre}` : `en ${nombre} ${fmtValor(limite)}`;
   if (trazo === "media15" && serie.tipoAcumulado === "twa" && u.stel !== null) {
-    const diff = valor - u.stel;
-    return diff <= 0
-      ? `en STEL ${fmtValor(u.stel)}`
+    return valor - u.stel <= 0
+      ? toca("STEL", u.stel)
       : `sobre STEL ${fmtValor(u.stel)}`;
   }
   if (trazo === "acumulado") {
     if (serie.tipoAcumulado === "twa" && u.twa !== null) {
-      const diff = valor - u.twa;
-      return diff <= 0
-        ? `en TWA ${fmtValor(u.twa)}`
+      return valor - u.twa <= 0
+        ? toca("TWA", u.twa)
         : `sobre TWA ${fmtValor(u.twa)}`;
     }
     if (serie.tipoAcumulado === "minimo" && u.limiteInferior !== null) {
-      const diff = u.limiteInferior - valor;
-      return diff <= 0
-        ? `en el límite ${fmtValor(u.limiteInferior)}`
+      return u.limiteInferior - valor <= 0
+        ? toca("límite", u.limiteInferior)
         : `bajo el límite ${fmtValor(u.limiteInferior)}`;
     }
   }
   const d = desviacion(valor, u);
   if (!d) return "";
   return d.magnitud === 0
-    ? `en el límite ${fmtValor(d.limite)}`
+    ? toca("límite", d.limite)
     : `${fmtValor(d.magnitud)} ${d.bajo ? "bajo" : "sobre"} ${fmtValor(d.limite)}`;
+}
+
+/** Si el cruce es por debajo del límite (O₂ en deficiencia) o por encima. */
+function cruzaPorAbajo(valor: number, trazo: Trazo, serie: Serie): boolean {
+  if (trazo === "acumulado") return serie.tipoAcumulado === "minimo";
+  if (trazo === "media15" && serie.tipoAcumulado === "twa") return false;
+  return desviacion(valor, serie.umbral)?.bajo ?? false;
+}
+
+/**
+ * Fracción del eje Y que ocupa la pill con su separación. Los gráficos
+ * compactos (190 px) llevan la pill en una sola línea: la de dos líneas se
+ * comía más de un tercio del área útil.
+ */
+function altoPill(compacto: boolean): number {
+  return compacto ? 0.24 : 0.22;
+}
+
+/**
+ * Dónde cuelga la pill de PELIGRO: hacia fuera del cruce (debajo si cruzó por
+ * abajo, encima si por arriba). El lado contrario es de donde viene la curva
+ * y la pill la tapaba; si el preferido no cabe, se va al costado, a la altura
+ * del dato. `ejeY` ya reserva ese sitio, así que el costado es la excepción.
+ */
+function ubicarPill(
+  valor: number,
+  bajo: boolean,
+  fx: number,
+  rangoY: { min?: number; max?: number },
+  alto: number,
+): { position: "top" | "bottom" | "left" | "right"; align?: string } {
+  const preferido = bajo ? "bottom" : "top";
+  const { min, max } = rangoY;
+  const alinear = fx > 0.85 ? "right" : fx < 0.15 ? "left" : "center";
+  if (min === undefined || max === undefined || max <= min)
+    return { position: preferido, align: alinear };
+  const f = (valor - min) / (max - min);
+  const cabe =
+    preferido === "top" ? f + alto <= 1 + 1e-6 : f - alto >= -1e-6;
+  if (!cabe) return { position: fx > 0.5 ? "left" : "right" };
+  return { position: preferido, align: alinear };
+}
+
+/**
+ * Lecturas de un trazo que cruzan su límite y la más grave de ellas, que es
+ * la que se lleva la pill. Lo usan tanto las alertas como el eje Y, que tiene
+ * que reservarle sitio antes de dibujarse.
+ */
+function cruces(
+  puntos: Array<[number, number]>,
+  serie: Serie,
+  trazo: Trazo,
+): { peligrosos: Array<[number, number]>; critico: [number, number] } | null {
+  let peligrosos = puntos.filter(([, v]) => cruzaLimiteTrazo(v, trazo, serie));
+  if (peligrosos.length === 0) return null;
+  if (trazo === "acumulado") peligrosos = filtrarAcumulados(peligrosos, serie);
+  const critico = peligrosos.reduce((a, b) =>
+    magnitudCruce(b[1], trazo, serie) > magnitudCruce(a[1], trazo, serie)
+      ? b
+      : a,
+  );
+  return { peligrosos, critico };
+}
+
+/** Lo que `ejeY` necesita para dejar sitio a la pill del punto crítico. */
+function reservaAlerta(
+  puntos: Array<[number, number]>,
+  serie: Serie,
+  trazo: Trazo,
+  compacto: boolean,
+): ReservaPill | undefined {
+  const c = cruces(puntos, serie, trazo);
+  if (!c) return undefined;
+  return {
+    valor: c.critico[1],
+    bajo: cruzaPorAbajo(c.critico[1], trazo, serie),
+    fraccion: altoPill(compacto),
+  };
 }
 
 /**
@@ -539,29 +690,55 @@ function filtrarAcumulados(
   return resultado;
 }
 
+interface OpcionesAlertas {
+  yAxisIndex?: number;
+  /** Rango del eje Y ya dibujado, para saber si la pill cabe arriba o abajo. */
+  rangoY?: { min?: number; max?: number };
+  /** Gráfico de 190 px: pill en una sola línea. */
+  compacto?: boolean;
+}
+
 function alertasExposicion(
   puntos: Array<[number, number]>,
   serie: Serie,
   trazo: Trazo,
   tema: Tema,
-  yAxisIndex = 0,
+  { yAxisIndex = 0, rangoY = {}, compacto = false }: OpcionesAlertas = {},
 ) {
-  let peligrosos = puntos.filter(([, v]) =>
-    cruzaLimiteTrazo(v, trazo, serie),
-  );
-  if (peligrosos.length === 0) return null;
-
-  if (trazo === "acumulado") peligrosos = filtrarAcumulados(peligrosos, serie);
-
-  const critico = peligrosos.reduce((a, b) =>
-    magnitudCruce(b[1], trazo, serie) > magnitudCruce(a[1], trazo, serie)
-      ? b
-      : a,
-  );
+  const c = cruces(puntos, serie, trazo);
+  if (!c) return null;
+  const { peligrosos, critico } = c;
 
   const fondo = FONDO_GRAFICO[tema];
-  const contra = textoContraLimite(critico[1], trazo, serie);
-  const rotulo = "PELIGRO".split("").join(" ");
+  const contra = textoContraLimite(critico[1], trazo, serie, true);
+  // Cada anillo rojo es una lectura que cruzó. Sin el número y las horas, dos
+  // anillos juntos se leen como si el gráfico hubiera marcado dos veces lo mismo.
+  const cabecera = cabeceraPeligro(
+    peligrosos.length,
+    hhmmss(peligrosos[0][0]),
+    hhmmss(peligrosos[peligrosos.length - 1][0]),
+  );
+  const valorTxt = `{val|${fmtValor(critico[1])} ${serie.unidad} · ${contra}}`;
+  const formatter = compacto
+    ? `${cabecera}  ${valorTxt}{hor| · ${hhmmss(critico[0])}}`
+    : `${cabecera}\n${valorTxt}\n{hor|${hhmmss(critico[0])}}`;
+  const t0 = puntos[0][0];
+  const t1 = puntos[puntos.length - 1][0];
+  const fx = t1 > t0 ? (critico[0] - t0) / (t1 - t0) : 0.5;
+  const { position, align } = ubicarPill(
+    critico[1],
+    cruzaPorAbajo(critico[1], trazo, serie),
+    fx,
+    rangoY,
+    altoPill(compacto),
+  );
+  // La alarma del detector ya no lleva marca propia sobre el punto rojo (ver
+  // `alarmasSueltas`): se dice aquí.
+  const notaAlarma = (t: number) =>
+    trazo === "lectura" && alarmoAhi(serie, t)
+      ? "<br/>Aquí sonó la alarma del detector."
+      : "";
+  const detallePeligro = `<b style="color:${COLOR_PELIGRO}">⚠ PELIGRO</b><br/>${hhmmss(critico[0])}<br/><b>${fmtValor(critico[1])} ${escaparHtml(serie.unidad)}</b> · ${textoContraLimite(critico[1], trazo, serie)}${notaAlarma(critico[0])}`;
 
   return {
     name: "Alertas",
@@ -577,36 +754,44 @@ function alertasExposicion(
       number: 2,
     },
     showEffectOn:
-      peligrosos.length > 12
-        ? ("emphasis" as const)
-        : ("render" as const),
+      peligrosos.length > 12 ? ("emphasis" as const) : ("render" as const),
     z: 6,
     yAxisIndex,
     tooltip: {
       trigger: "item" as const,
-      formatter: (p: { value: [number, number] }) => {
+      formatter: (p: { value?: [number, number] }) => {
+        // El markPoint de abajo cuelga de esta misma serie y llega sin `value`.
+        if (!p.value) return detallePeligro;
         const [ms, v] = p.value;
         const c = textoContraLimite(v, trazo, serie);
-        return `<b style="color:${COLOR_PELIGRO}">⚠ PELIGRO</b><br/>${hhmmss(ms)}<br/><b>${fmtValor(v)} ${escaparHtml(serie.unidad)}</b> · ${c}`;
+        return `<b style="color:${COLOR_PELIGRO}">⚠ PELIGRO</b><br/>${hhmmss(ms)}<br/><b>${fmtValor(v)} ${escaparHtml(serie.unidad)}</b> · ${c}${notaAlarma(ms)}`;
       },
     },
     markPoint: {
       data: [
         {
           coord: critico,
-          symbol: "circle",
-          symbolSize: 10,
-          itemStyle: {
-            color: COLOR_PELIGRO,
-            borderColor: fondo,
-            borderWidth: 2,
-          },
+          // El punto ya lo dibuja el `effectScatter` con su anillo pulsante:
+          // un círculo más aquí duplicaba el marcador del punto crítico y
+          // tapaba el pulso. Este símbolo es solo el ancla de la pill, y es
+          // transparente por color y no por `opacity: 0`: la etiqueta hereda
+          // la opacidad del símbolo, así que la pill salía invisible y solo se
+          // veía su sombra roja difuminada, como un segundo punto.
+          symbol: "circle" as const,
+          symbolSize: 1,
+          itemStyle: { color: "transparent", borderWidth: 0 },
           emphasis: { disabled: true },
           label: {
             show: true,
-            position: "top" as const,
-            distance: 10,
-            formatter: `{ico|⚠} {tit|${rotulo}}\n{val|${fmtValor(critico[1])} ${serie.unidad} · ${contra}}`,
+            position,
+            align,
+            distance:
+              position === "left" || position === "right"
+                ? 18
+                : compacto
+                  ? 10
+                  : 14,
+            formatter,
             backgroundColor: COLOR_PELIGRO,
             borderRadius: 8,
             padding: [5, 9],
@@ -616,6 +801,8 @@ function alertasExposicion(
             rich: {
               ico: { color: "#fff", fontSize: 10, fontWeight: "bold" as const },
               tit: { color: "#fff", fontSize: 10, fontWeight: "bold" as const },
+              cnt: { color: "rgba(255,255,255,0.85)", fontSize: 10 },
+              hor: { color: "rgba(255,255,255,0.85)", fontSize: 10 },
               val: { color: "#fff", fontSize: 12, fontWeight: 600 as const },
             },
           },
@@ -667,7 +854,15 @@ export function opcionTrazo({
   const puntos = datos(serie, def.trazo);
   const { dentro } = repartirLimites(def.limites, puntos);
   const lineasLimite = dentro.map((l) => marcaLimite(l, tema));
-  const alertas = alertasExposicion(puntos, serie, def.trazo, tema);
+  const rangoY = ejeY(
+    puntos,
+    dentro,
+    reservaAlerta(puntos, serie, def.trazo, compacto),
+  );
+  const alertas = alertasExposicion(puntos, serie, def.trazo, tema, {
+    rangoY,
+    compacto,
+  });
 
   return {
     animation: false,
@@ -707,7 +902,7 @@ export function opcionTrazo({
     yAxis: {
       type: "value",
       scale: true,
-      ...ejeY(puntos, dentro),
+      ...rangoY,
       name: compacto ? "" : u,
       nameTextStyle: { color: c.eje, fontSize: 10 },
       axisLabel: { color: c.eje, fontSize: 10 },
@@ -740,8 +935,8 @@ export function opcionTrazo({
         markPoint:
           def.trazo === "lectura"
             ? {
-                symbol: "pin",
-                symbolSize: 22,
+                symbol: "diamond",
+                symbolSize: 10,
                 data: puntosEvento(serie, tema),
               }
             : undefined,
@@ -790,11 +985,17 @@ export function opcionCombinada({
     datosDer,
   );
   const limitesIzq = limIzq.map((l) => marcaLimite(l, tema));
+  const rangoIzq = ejeY(
+    datosIzq,
+    limIzq,
+    reservaAlerta(datos(serie, "lectura"), serie, "lectura", false),
+  );
   const alertasLectura = alertasExposicion(
     datos(serie, "lectura"),
     serie,
     "lectura",
     tema,
+    { rangoY: rangoIzq },
   );
 
   return {
@@ -871,7 +1072,7 @@ export function opcionCombinada({
       {
         type: "value",
         scale: true,
-        ...ejeY(datosIzq, limIzq),
+        ...rangoIzq,
         name: `Concentración (${u})`,
         nameTextStyle: { color: c.eje, fontSize: 10 },
         axisLabel: { color: c.eje, fontSize: 10 },
@@ -906,8 +1107,8 @@ export function opcionCombinada({
           data: [...limitesIzq, ...lineasCalibracion(serie, tema)],
         },
         markPoint: {
-          symbol: "pin",
-          symbolSize: 22,
+          symbol: "diamond",
+          symbolSize: 10,
           data: puntosEvento(serie, tema),
         },
       },

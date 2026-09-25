@@ -14,9 +14,13 @@ import {
 import type { EscalaEje } from "./ui";
 import {
   COLOR_MINIMO,
+  COLOR_PELIGRO,
   COLOR_PICO,
+  type Agrupado,
   calloutPico,
+  criticoPeligro,
   desviacion,
+  reservarPill,
   serieAlertas,
   tooltipMarcadores,
   type Alineado,
@@ -696,7 +700,32 @@ export function construirOpcion({
     ventana,
   );
   const valoresEje = valoresDelEje(datosVisibles, conBanda);
-  const { yMin, yMax, intervalo } = rangoEje(valoresEje, u, escala);
+
+  // ── Alertas: cada posición fuera de límite en rojo; callout en la crítica ──
+  const puntosPeligro: PuntoPeligro[] = posiciones.flatMap((p, i) => {
+    if (p.tipo !== "dato") return [];
+    const v = valorFueraDeLimite(p, u);
+    if (v === null) return [];
+    // La hora del marcador es la del instante que cruzó cuando se conoce: en
+    // la vista de intervalos decir "06:35" de una alarma que fue a las
+    // 06:39:14 es tan engañoso como no marcarla.
+    const hora = (v === p.min ? p.tMin : v === p.max ? p.tMax : null) ?? p.clave;
+    return [{ coord: [i, v] as [number, number], valor: v, hora }];
+  });
+  const critico = criticoPeligro(puntosPeligro, u);
+
+  // El eje deja sitio a la pill roja en su lado natural (ver `reservarPill`),
+  // solo si el punto crítico está a la vista: si no, la pill no se dibuja.
+  const { yMin, yMax, intervalo } = (() => {
+    const eje = rangoEje(valoresEje, u, escala);
+    const d = critico && desviacion(critico.valor, u);
+    const visible =
+      critico && critico.coord[0] >= i0 && critico.coord[0] <= i1;
+    if (!d || !visible) return eje;
+    const r = reservarPill(eje.yMin, eje.yMax, critico.valor, d.bajo);
+    if (r.min === eje.yMin && r.max === eje.yMax) return eje;
+    return ajustarEje(r.min, r.max);
+  })();
   const enEje = (v: number) => v >= yMin && v <= yMax;
   const dentro = (v: number) => desviacion(v, u) === null;
 
@@ -745,6 +774,31 @@ export function construirOpcion({
 
   // ── Líneas: límites y cambio de día (tenue, la fecha va en el eje) ──
   const lineas: MarkLineData = lineasLimite(u, unidad, yMin, yMax, colores);
+
+  // La curva es el promedio del bloque y el punto rojo, la lectura de dentro
+  // que cruzó: el promedio (19.77) no llega al límite aunque una lectura sí
+  // (19.5), y el punto quedaba suelto bajo una línea que nunca lo toca. Una
+  // guía punteada del promedio a esa lectura dice de qué bloque sale. En la
+  // vista por hora sobra: la banda mín–máx ya llega hasta el punto.
+  if (!conBanda)
+    for (const { coord } of puntosPeligro) {
+      const p = posiciones[coord[0]];
+      if (p?.tipo !== "dato" || p.prom === null || p.prom === coord[1])
+        continue;
+      lineas.push([
+        {
+          coord: [coord[0], p.prom],
+          lineStyle: {
+            color: COLOR_PELIGRO,
+            type: "dotted",
+            width: 1.5,
+            opacity: 0.9,
+          },
+          label: { show: false },
+        },
+        { coord },
+      ] as MarkLineData[number]);
+    }
   for (let i = 1; i < n; i++)
     if (esInicioDia(posiciones, i))
       lineas.push({
@@ -800,18 +854,56 @@ export function construirOpcion({
       alignMin = iMax <= iMin ? "left" : "right";
     }
   }
+  // Dónde va a caer la pill roja. El máximo y el mínimo del periodo suelen ser
+  // justo la posición que se salió de límite —el bloque con la alarma es a la
+  // vez el más bajo del día—, y entonces las dos pills se dibujaban una encima
+  // de la otra sobre el mismo punto.
+  const iPeligro = critico?.coord[0] ?? -1;
+  const juntos = (a: number, b: number) =>
+    a >= 0 && b >= 0 && Math.abs(a - b) < Math.max(1, largoVisible * 0.08);
+  let alignPeligro: Alineado | undefined;
+  // Mismo punto: PELIGRO lo dice todo y con más urgencia, así que el pin
+  // informativo sobra. Cerca pero no encima: cada uno se abre hacia un lado,
+  // pero solo si cuelgan del mismo lado de la curva (Máx encima; Mín y un
+  // cruce por abajo, debajo): si no, no se tocan y apartarlos solo empujaba
+  // la pill fuera del recuadro. Tampoco se aparta hacia un borde cercano.
+  const peligroAbajo =
+    critico !== null && (desviacion(critico.valor, u)?.bajo ?? false);
+  const fxDe = (i: number) => (i - i0) / Math.max(1, largoVisible - 1);
+  const apartar = (
+    iExtremo: number,
+    abajo: boolean,
+  ): Alineado | undefined => {
+    if (iExtremo < 0 || iExtremo === iPeligro || !juntos(iExtremo, iPeligro))
+      return undefined;
+    if (abajo !== peligroAbajo) return undefined;
+    const antes = iExtremo <= iPeligro;
+    // "right" = la pill se abre hacia la izquierda del punto.
+    if (antes ? fxDe(iExtremo) < 0.15 : fxDe(iExtremo) > 0.85) return undefined;
+    alignPeligro = antes ? "left" : "right";
+    return antes ? "right" : "left";
+  };
+  const alignMaxPeligro = apartar(iMax, false);
+  const alignMinPeligro = apartar(iMin, true);
+
   const pico = serie.exposicion.pico;
   const minimo = serie.exposicion.minimo;
   const callouts: MarkPointItem[] = [];
-  if (iMax >= 0 && dentro(vMax) && enEje(vMax))
+  if (iMax >= 0 && iMax !== iPeligro && dentro(vMax) && enEje(vMax))
     callouts.push(
       ...calloutPico(ctx, [iMax, vMax], vMax, {
         titulo: "Máx",
         hora: pico && pico.valor === vMax ? pico.hora : posiciones[iMax].clave,
-        align: alignMax,
+        align: alignMaxPeligro ?? alignMax,
       }),
     );
-  if (iMin >= 0 && iMin !== iMax && dentro(vMin) && enEje(vMin))
+  if (
+    iMin >= 0 &&
+    iMin !== iMax &&
+    iMin !== iPeligro &&
+    dentro(vMin) &&
+    enEje(vMin)
+  )
     callouts.push(
       ...calloutPico(ctx, [iMin, vMin], vMin, {
         titulo: "Mín",
@@ -819,7 +911,7 @@ export function construirOpcion({
           minimo && minimo.valor === vMin
             ? minimo.hora
             : posiciones[iMin].clave,
-        align: alignMin,
+        align: alignMinPeligro ?? alignMin,
       }),
     );
 
@@ -850,19 +942,18 @@ export function construirOpcion({
   if (iMax >= 0 && !enEje(vMax)) anunciarExtremo(vMax, true);
   if (iMin >= 0 && iMin !== iMax && !enEje(vMin)) anunciarExtremo(vMin, false);
 
-  // ── Alertas: cada posición fuera de límite en rojo; callout en la crítica ──
-  const puntosPeligro: PuntoPeligro[] = posiciones.flatMap((p, i) => {
-    if (p.tipo !== "dato") return [];
-    const v = valorFueraDeLimite(p, u);
-    if (v === null) return [];
-    // La hora del marcador es la del instante que cruzó cuando se conoce: en
-    // la vista de intervalos decir "06:35" de una alarma que fue a las
-    // 06:39:14 es tan engañoso como no marcarla.
-    const hora =
-      (v === p.min ? p.tMin : v === p.max ? p.tMax : null) ?? p.clave;
-    return [{ coord: [i, v] as [number, number], valor: v, hora }];
-  });
-  const alertas = serieAlertas(ctx, puntosPeligro);
+  // La pill aclara que el punto es una lectura de dentro del bloque / la hora
+  // solo si de verdad difiere de lo que dibuja la curva.
+  const posCritica = critico ? posiciones[critico.coord[0]] : undefined;
+  const agrupado: Agrupado | undefined =
+    posCritica?.tipo === "dato" &&
+    posCritica.lecturas > 1 &&
+    posCritica.prom !== critico?.valor
+      ? conBanda
+        ? "hora"
+        : "bloque"
+      : undefined;
+  const alertas = serieAlertas(ctx, puntosPeligro, alignPeligro, agrupado);
 
   // ── Series ──
   const nombrePrincipal = conBanda

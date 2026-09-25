@@ -6,7 +6,9 @@ import { fmtValor, fmtMinutos, gasLabel } from "./formato";
 import type { Tema } from "./grafico";
 import type { ClaseLimite, DefTrazo, Limite } from "./grafico-exposicion";
 import {
+  alarmasSueltas,
   definirTrazos,
+  hayCruces,
   dentroDeEscalaTrazo,
   estiloLimite,
   extremoTrazo,
@@ -80,7 +82,10 @@ function LeyendaTrazo({
   tema: Tema;
 }) {
   const eventos = eventosMarcados(serie);
-  const conAlarma = def.trazo === "lectura" && eventos.some((e) => e.esAlarma);
+  const conCruces = hayCruces(serie, def.trazo);
+  // Solo las alarmas que no caen sobre un punto rojo llevan rombo propio.
+  const conAlarma =
+    def.trazo === "lectura" && alarmasSueltas(serie).length > 0;
   const conCalibracion = eventos.some((e) => e.esPrueba);
   const lineas = [
     { color: def.color, tipo: "solid" as const, texto: def.titulo },
@@ -101,6 +106,15 @@ function LeyendaTrazo({
           {l.texto}
         </li>
       ))}
+      {conCruces && (
+        <li className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 ring-2 ring-red-500/30"
+          />
+          Punto rojo: una lectura que tocó o cruzó el límite (uno por lectura).
+        </li>
+      )}
       {conAlarma && (
         <li className="inline-flex items-center gap-1.5">
           <span

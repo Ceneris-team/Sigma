@@ -58,6 +58,21 @@ export type EChartOption = ComposeOption<
   | MarkAreaComponentOption
 >;
 
+/**
+ * Componentes que se recrean en cada `setOption` (ver el efecto de abajo).
+ * Falta a propósito `tooltip`. Solo tipos de componente: ECharts rechaza en
+ * `replaceMerge` claves sueltas como `animation`.
+ */
+const COMPONENTES = new Set([
+  "series",
+  "grid",
+  "xAxis",
+  "yAxis",
+  "dataZoom",
+  "legend",
+  "title",
+]);
+
 /** Rango visible del primer dataZoom, en porcentaje del eje. */
 export interface RangoZoom {
   start: number;
@@ -122,12 +137,25 @@ export function EChart({
     };
   }, []);
 
+  // Componentes de la opción anterior, para que `replaceMerge` también quite
+  // los que la nueva ya no trae.
+  const tiposPrevios = useRef<string[]>([]);
   useEffect(() => {
-    // `notMerge` y no `replaceMerge: ["series"]`: reemplazando solo las series
+    const inst = chart.current;
+    if (!inst) return;
+    // Se reemplaza todo menos el tooltip. Reemplazando solo las series
     // sobrevivían marcadores del render anterior (el pin del mínimo quedaba
-    // dibujado sobre un eje que ya no lo contenía). El estado del zoom no se
-    // pierde porque viaja dentro del propio `option`.
-    chart.current?.setOption(option, { notMerge: true });
+    // dibujado sobre un eje que ya no lo contenía), así que ejes, series,
+    // dataZoom, etc. se crean de nuevo como con `notMerge`. Pero `notMerge`
+    // también destruye el tooltip, y si el cursor estaba encima durante un
+    // zoom el tooltip viejo tenía un refresco en cola que se ejecutaba ya
+    // destruido: "Cannot set properties of null (setting 'innerHTML')". El
+    // tooltip se fusiona y sigue vivo. El estado del zoom no se pierde porque
+    // viaja dentro del propio `option`.
+    const tipos = Object.keys(option).filter((k) => COMPONENTES.has(k));
+    const replaceMerge = [...new Set([...tiposPrevios.current, ...tipos])];
+    tiposPrevios.current = tipos;
+    inst.setOption(option, { replaceMerge });
   }, [option]);
 
   return (
