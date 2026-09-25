@@ -35,7 +35,11 @@ import {
  * - Hora de inicio y de fin (§6.1.4.C.e). El archivo da la primera y la última
  *   lectura, que no son lo mismo: el detector se enciende antes de empezar y
  *   se apaga después de terminar. Por eso las dos cosas se muestran juntas.
- * - Quién acompañó el monitoreo (§6.1.4.D).
+ * - Quién llevó el detector y, si lo hubo, quién acompañó (§6.1.4.D). Son dos
+ *   campos y no uno: en Cerro Verde el equipo lo lleva el propio trabajador
+ *   durante su jornada y normalmente nadie lo acompaña, así que con un solo
+ *   "acompañante" no había dónde anotar a la persona que sí estuvo y la
+ *   jornada no se podía dar por completa. El monitorista es el obligatorio.
  * - Si se cruzó la alarma alta (§6.1.5.A, el nivel de evacuación): si se
  *   evacuó, a qué hora y a quién se comunicó.
  *
@@ -48,6 +52,7 @@ import {
 interface Borrador {
   horaInicio: string;
   horaFin: string;
+  monitorista: string;
   acompanante: string;
   evacuacion: boolean;
   evacuacionHora: string;
@@ -59,6 +64,7 @@ interface Borrador {
 const BORRADOR_VACIO: Borrador = {
   horaInicio: "",
   horaFin: "",
+  monitorista: "",
   acompanante: "",
   evacuacion: false,
   evacuacionHora: "",
@@ -72,6 +78,7 @@ function aBorrador(r: RegistroSeguridad | null): Borrador {
   return {
     horaInicio: r.horaInicio ?? "",
     horaFin: r.horaFin ?? "",
+    monitorista: r.monitorista ?? "",
     acompanante: r.acompanante ?? "",
     evacuacion: r.evacuacion,
     evacuacionHora: r.evacuacionHora ?? "",
@@ -88,7 +95,10 @@ function pendientes(j: JornadaSeguridad): string[] {
   const falta: string[] = [];
   const r = j.registro;
   if (!r?.horaInicio || !r?.horaFin) falta.push("hora de inicio y fin");
-  if (!r?.acompanante) falta.push("acompañante");
+  // El acompañante no entra aquí: en Cerro Verde el detector lo lleva el
+  // propio trabajador y casi nunca hay quien acompañe, así que exigirlo dejaba
+  // todas las jornadas en "sin completar" para siempre.
+  if (!r?.monitorista) falta.push("monitorista");
   if (j.cruces.some((c) => c.nivel === "alta") && !r?.evacuacion)
     falta.push("evacuación");
   return falta;
@@ -174,6 +184,7 @@ export function SeguridadJornadas({
       fecha,
       horaInicio: oNull(borrador.horaInicio),
       horaFin: oNull(borrador.horaFin),
+      monitorista: oNull(borrador.monitorista),
       acompanante: oNull(borrador.acompanante),
       evacuacion: borrador.evacuacion,
       evacuacionHora: oNull(borrador.evacuacionHora),
@@ -219,10 +230,11 @@ export function SeguridadJornadas({
     >
       <p className="mb-3 text-[13px] leading-relaxed text-[var(--lg-on-surface-variant)]">
         El estándar SSOst0026 pide dejar constancia de la hora de inicio y fin
-        del monitoreo (§6.1.4.C.e), de quién acompañó (§6.1.4.D) y, si se cruzó
-        la alarma alta, de la evacuación y a quién se comunicó. Nada de eso está
-        en el export: el detector solo sabe de su primera y su última lectura,
-        que no son la jornada. Se declara aquí, un día a la vez.
+        del monitoreo (§6.1.4.C.e), de quién lo hizo y quién acompañó (§6.1.4.D)
+        y, si se cruzó la alarma alta, de la evacuación y a quién se comunicó.
+        Nada de eso está en el export: el detector graba su número de serie, no
+        el nombre de quien lo lleva, y solo sabe de su primera y su última
+        lectura, que no son la jornada. Se declara aquí, un día a la vez.
       </p>
 
       {error && <CvError>{error}</CvError>}
@@ -306,7 +318,7 @@ export function SeguridadJornadas({
                     </Aviso>
                   )}
 
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                       <label className={labelCls} htmlFor={`ini-${j.fecha}`}>
                         Hora de inicio
@@ -341,15 +353,39 @@ export function SeguridadJornadas({
                         className={inputCls}
                       />
                     </div>
+                    {/* Dos personas distintas: la que lleva el detector y la
+                        que acompaña. En Cerro Verde solo existe la primera. */}
+                    <div>
+                      <label className={labelCls} htmlFor={`moni-${j.fecha}`}>
+                        Monitorista
+                      </label>
+                      <input
+                        id={`moni-${j.fecha}`}
+                        type="text"
+                        maxLength={200}
+                        placeholder="Quién llevó puesto el detector"
+                        value={borrador.monitorista}
+                        onChange={(e) =>
+                          setBorrador((b) => ({
+                            ...b,
+                            monitorista: e.target.value,
+                          }))
+                        }
+                        className={inputCls}
+                      />
+                    </div>
                     <div>
                       <label className={labelCls} htmlFor={`acomp-${j.fecha}`}>
-                        Acompañante
+                        Acompañante{" "}
+                        <span className="font-normal normal-case tracking-normal opacity-70">
+                          · opcional
+                        </span>
                       </label>
                       <input
                         id={`acomp-${j.fecha}`}
                         type="text"
                         maxLength={200}
-                        placeholder="Quién acompañó el monitoreo"
+                        placeholder="Solo si alguien acompañó"
                         value={borrador.acompanante}
                         onChange={(e) =>
                           setBorrador((b) => ({

@@ -449,7 +449,7 @@ export class AnalisisDatosReporteService {
         { titulo: 'Fecha', ancho: anchoJor[0] },
         { titulo: 'Jornada', ancho: anchoJor[1] },
         { titulo: 'Medido', ancho: anchoJor[2] },
-        { titulo: 'Acompanante', ancho: anchoJor[3] },
+        { titulo: 'Monitorista', ancho: anchoJor[3] },
         { titulo: 'Evacuacion', ancho: anchoJor[4] },
       ],
       jornadas.map((j) => {
@@ -460,12 +460,20 @@ export class AnalisisDatosReporteService {
           : hayAlta
             ? 'PENDIENTE de registrar'
             : 'no aplica';
+        // Quien llevo el detector; el acompanante, cuando lo hubo, va detras
+        // entre parentesis. Antes esta columna solo tenia al acompanante, que
+        // en Cerro Verde no existe: el reporte salia sin nombre de persona.
+        const personas = r?.monitorista
+          ? r.acompanante
+            ? `${r.monitorista} (con ${r.acompanante})`
+            : r.monitorista
+          : 'sin declarar';
         return {
           celdas: [
             fechaCorta(j.fecha),
             r?.horaInicio && r?.horaFin ? `${r.horaInicio}-${r.horaFin}` : 'sin declarar',
             `${j.primeraLectura}-${j.ultimaLectura}`,
-            r?.acompanante ?? 'sin declarar',
+            personas,
             evacuacion,
           ],
           color: r?.evacuacion ? undefined : hayAlta ? ROJO : undefined,
@@ -476,7 +484,8 @@ export class AnalisisDatosReporteService {
     this.nota(
       doc,
       '"Jornada" es lo declarado por quien monitoreo (SSOst0026 6.1.4.C.e y 6.1.4.D); "Medido" es la primera y la ' +
-        'ultima lectura del detector, que no son lo mismo: se enciende antes de empezar y se apaga despues de terminar.',
+        'ultima lectura del detector, que no son lo mismo: se enciende antes de empezar y se apaga despues de terminar. ' +
+        '"Monitorista" es quien llevo puesto el detector; si ademas hubo acompanante, va entre parentesis.',
     );
 
     doc.moveDown(0.6);

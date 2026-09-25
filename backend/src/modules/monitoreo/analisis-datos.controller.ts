@@ -127,6 +127,7 @@ export class AnalisisDatosController {
         fecha: dto.fecha,
         horaInicio: dto.horaInicio ?? null,
         horaFin: dto.horaFin ?? null,
+        monitorista: dto.monitorista ?? null,
         acompanante: dto.acompanante ?? null,
         evacuacion: dto.evacuacion ?? false,
         evacuacionHora: dto.evacuacionHora ?? null,

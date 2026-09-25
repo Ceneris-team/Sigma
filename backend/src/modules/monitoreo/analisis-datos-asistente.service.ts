@@ -72,7 +72,7 @@ interface HoraFuera {
  */
 interface JornadaComunicacion {
   fecha: string;
-  /** Primer cruce del gas analizado ese día, por nivel. `HH:MM`. */
+  /** Primer cruce del gas analizado ese día, por nivel. `HH:MM:SS`. */
   alarmaAlta: { hora: string; valor: number } | null;
   alarmaBaja: { hora: string; valor: number } | null;
   evacuacion: boolean;
@@ -81,6 +81,8 @@ interface JornadaComunicacion {
   comunicacionHora: string | null;
   /** Minutos entre el cruce de alarma alta y el aviso. Null si falta alguno de los dos. */
   demoraComunicacionMin: number | null;
+  /** Quién llevó el detector; el acompañante solo si además lo hubo. */
+  monitorista: string | null;
   acompanante: string | null;
 }
 
@@ -288,6 +290,7 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
       comunicadoA: r?.comunicadoA ?? null,
       comunicacionHora: r?.comunicacionHora ?? null,
       demoraComunicacionMin: alta && r?.comunicacionHora ? minutosEntre(alta.hora, r.comunicacionHora) : null,
+      monitorista: r?.monitorista ?? null,
       acompanante: r?.acompanante ?? null,
     };
   });

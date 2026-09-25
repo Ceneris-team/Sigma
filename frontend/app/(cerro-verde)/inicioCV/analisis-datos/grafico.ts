@@ -55,6 +55,13 @@ export interface PosDato {
   prom: number | null;
   min: number | null;
   max: number | null;
+  /**
+   * Instante exacto de `min` y de `max` dentro de la posición. Solo en la
+   * vista de intervalos: la agregación horaria del backend da la primera y la
+   * última lectura de la hora, que no son las de los extremos.
+   */
+  tMin: string | null;
+  tMax: string | null;
   lecturas: number;
   intervalos: number;
   cambio: number | null;
@@ -157,6 +164,24 @@ function fmtDiaCorto(iso: string): string {
 
 // ── Posiciones ───────────────────────────────────────────────────────────────
 
+/**
+ * Con qué valor se sale de límite esta posición, o `null` si no se sale.
+ *
+ * Mira los extremos antes que el promedio, y en los dos niveles. Un bloque de
+ * 5 min o una hora pueden contener una excursión más corta que ellos mismos:
+ * su promedio queda dentro y aun así hubo un instante fuera. El valor que
+ * devuelve es el que se pinta en rojo y el que lleva el callout de PELIGRO,
+ * así que tiene que ser el que de verdad cruzó.
+ */
+function valorFueraDeLimite(
+  p: Pick<PosDato, "prom" | "min" | "max">,
+  u: Umbral,
+): number | null {
+  for (const v of [p.max, p.min, p.prom])
+    if (v !== null && desviacion(v, u) !== null) return v;
+  return null;
+}
+
 export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
   const u = serie.umbral;
   if (nivel === "intervalo") {
@@ -165,11 +190,11 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
     );
     const out: Posicion[] = [];
     let prev: string | null = null;
-    for (const [iso, v] of serie.intervalos) {
-      if (v === null) continue;
+    for (const b of serie.intervalos) {
+      if (b.v === null) continue;
       if (prev !== null) {
         const sinMedicion =
-          (aFecha(iso).getTime() - aFecha(prev).getTime()) / MIN_MS -
+          (aFecha(b.t).getTime() - aFecha(prev).getTime()) / MIN_MS -
           serie.cadenciaMin;
         if (sinMedicion > 60)
           out.push({
@@ -180,18 +205,24 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
       }
       out.push({
         tipo: "dato",
-        clave: iso,
-        prom: v,
-        min: null,
-        max: null,
-        lecturas: 1,
+        clave: b.t,
+        prom: b.v,
+        min: b.min,
+        max: b.max,
+        tMin: b.tMin,
+        tMax: b.tMax,
+        lecturas: b.lecturas,
         intervalos: 1,
         cambio: null,
         inflexion: false,
-        fueraLimite: desviacion(v, u) !== null,
-        justificacion: justPorHora.get(iso.slice(0, 13) + ":00:00") ?? null,
+        // Contra los extremos del bloque, no contra su promedio: la alarma de
+        // catorce segundos vive en `min`, y el promedio del bloque que la
+        // contiene se queda del lado seguro del límite.
+        fueraLimite:
+          valorFueraDeLimite({ prom: b.v, min: b.min, max: b.max }, u) !== null,
+        justificacion: justPorHora.get(b.t.slice(0, 13) + ":00:00") ?? null,
       });
-      prev = iso;
+      prev = b.t;
     }
     return out;
   }
@@ -219,6 +250,10 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
       prom: h.promedio,
       min: h.minimo,
       max: h.maximo,
+      // La agregación horaria no dice en qué instante cayó el mínimo ni el
+      // máximo, solo la primera y la última lectura de la hora.
+      tMin: null,
+      tMax: null,
       lecturas: h.lecturas,
       intervalos: h.intervalos,
       cambio: h.cambio,
@@ -520,10 +555,24 @@ function datosEnVentana(
 
 type DatoVisible = { i: number; p: PosDato };
 
-/** Lo que el eje Y tiene que cubrir: la banda si la hay, si no el promedio. */
+/**
+ * Lo que el eje Y tiene que cubrir: la banda si la hay, si no el promedio.
+ *
+ * En la vista de intervalos la curva es el promedio, así que el eje se ajusta
+ * a él; estirarlo hasta los extremos crudos de todos los bloques aplanaría la
+ * línea sin ganar nada. La excepción son los bloques que se salen de límite:
+ * ahí el punto rojo se dibuja sobre el valor que cruzó, y si el eje no llega
+ * hasta él el marcador acabaría pegado al borde señalando otra altura.
+ */
 function valoresDelEje(datosVisibles: DatoVisible[], conBanda: boolean) {
   return datosVisibles
-    .flatMap(({ p }) => (conBanda ? [p.min, p.max] : [p.prom]))
+    .flatMap(({ p }) =>
+      conBanda
+        ? [p.min, p.max]
+        : p.fueraLimite
+          ? [p.prom, p.min, p.max]
+          : [p.prom],
+    )
     .filter((v): v is number => v !== null && Number.isFinite(v));
 }
 
@@ -600,7 +649,10 @@ export function elementosGrafico({
     extremosEnElBorde:
       (vMax !== null && fuera(vMax)) || (vMin !== null && fuera(vMin)),
     pines: (sano(vMax) && cabe(vMax)) || (sano(vMin) && cabe(vMin)),
-    peligro: visibles.some((v) => desviacion(v, u) !== null),
+    // Mismo criterio que `puntosPeligro`, y no `visibles`: ahí solo están los
+    // valores que dibuja la curva, y en la vista de intervalos el bloque se
+    // marca por su extremo aunque su promedio no cruce nada.
+    peligro: datosVisibles.some(({ p }) => valorFueraDeLimite(p, u) !== null),
     zonaFueraLimite:
       (u.limiteSuperior !== null && u.limiteSuperior < yMax) ||
       (u.limiteInferior !== null && u.limiteInferior > yMin),
@@ -801,13 +853,14 @@ export function construirOpcion({
   // ── Alertas: cada posición fuera de límite en rojo; callout en la crítica ──
   const puntosPeligro: PuntoPeligro[] = posiciones.flatMap((p, i) => {
     if (p.tipo !== "dato") return [];
-    const candidatos = conBanda ? [p.max, p.min] : [p.prom];
-    const v = candidatos.find(
-      (x): x is number => x !== null && desviacion(x, u) !== null,
-    );
-    return v === undefined
-      ? []
-      : [{ coord: [i, v] as [number, number], valor: v, hora: p.clave }];
+    const v = valorFueraDeLimite(p, u);
+    if (v === null) return [];
+    // La hora del marcador es la del instante que cruzó cuando se conoce: en
+    // la vista de intervalos decir "06:35" de una alarma que fue a las
+    // 06:39:14 es tan engañoso como no marcarla.
+    const hora =
+      (v === p.min ? p.tMin : v === p.max ? p.tMax : null) ?? p.clave;
+    return [{ coord: [i, v] as [number, number], valor: v, hora }];
   });
   const alertas = serieAlertas(ctx, puntosPeligro);
 
@@ -969,6 +1022,32 @@ export function construirOpcion({
               `${fmtValor(pos.prom)} ${unidad}`,
             ),
           );
+          // Un bloque no es una lectura: son todas las que cayeron dentro. Es
+          // la respuesta a "¿y si la alarma salta en el minuto 2?" — se dice
+          // cuántas hay debajo del promedio y hasta dónde llegaron, con la
+          // hora exacta, que es lo que el promedio se traga.
+          if (pos.lecturas > 1) {
+            filas.push(
+              `<span style="opacity:.75">Promedio de ${pos.lecturas} lecturas</span>`,
+            );
+            if (pos.min !== null && pos.max !== null && pos.min !== pos.max) {
+              const extremo = (
+                etiqueta: string,
+                valor: number,
+                instante: string | null,
+              ) =>
+                `${etiqueta} <b>${fmtValor(valor)}</b>${
+                  instante ? ` a las ${instante.slice(11, 19)}` : ""
+                }`;
+              filas.push(
+                `<span style="opacity:.75">${extremo("Mín.", pos.min, pos.tMin)} · ${extremo(
+                  "Máx.",
+                  pos.max,
+                  pos.tMax,
+                )} ${unidad}</span>`,
+              );
+            }
+          }
         }
         if (pos.fueraLimite)
           filas.push(

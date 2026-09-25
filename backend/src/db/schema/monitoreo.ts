@@ -522,9 +522,11 @@ export const gasJustificaciones = pgTable("gas_justificaciones", {
 /**
  * Lo que SSOst0026 pide registrar del monitoreo y el export no puede traer,
  * porque no es dato del sensor sino de quien monitoreó: hora de inicio y fin
- * (§6.1.4.C.e), acompañante (§6.1.4.D) y, si se cruzó la alarma alta, la
- * evacuación y a quién se comunicó. Una fila por equipo y día.
- * Ver drizzle/0081_gas_registro_seguridad.sql.
+ * (§6.1.4.C.e), quién llevó el detector y quién acompañó (§6.1.4.D) y, si se
+ * cruzó la alarma alta, la evacuación y a quién se comunicó. Una fila por
+ * equipo y día.
+ * Ver drizzle/0081_gas_registro_seguridad.sql y
+ * drizzle/0084_gas_registro_seguridad_monitorista.sql.
  */
 export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -534,6 +536,9 @@ export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
 	fecha: date().notNull(),
 	horaInicio: time("hora_inicio"),
 	horaFin: time("hora_fin"),
+	/** Quién llevó puesto el detector: en Cerro Verde, el propio trabajador. */
+	monitorista: varchar({ length: 200 }),
+	/** Quién acompañó, si acompañó alguien. Opcional a propósito. */
 	acompanante: varchar({ length: 200 }),
 	/** Falso mientras nadie la declare, aunque haya habido cruce de alarma alta. */
 	evacuacion: boolean().default(false).notNull(),

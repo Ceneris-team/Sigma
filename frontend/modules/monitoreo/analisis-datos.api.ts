@@ -152,6 +152,31 @@ export interface Exposicion {
   periodoMin: number;
 }
 
+/**
+ * Un bloque de la malla de análisis de `cadenciaMin`.
+ *
+ * Lleva los extremos además del promedio porque el detector no muestrea cada
+ * 5 min: ese es su ritmo en reposo, y durante una alarma baja a una lectura
+ * cada 10 s. Un cruce de límite puede caber entero dentro de un bloque y
+ * desaparecer al promediarlo —el 2026-08-24, catorce segundos de O₂ a
+ * 19.5 %vol en un bloque cuyo promedio es 19.74—, así que lo que decide si el
+ * bloque sale marcado es `min`/`max`, no `v`.
+ */
+export interface BloqueMalla {
+  /** Inicio del bloque, `YYYY-MM-DDTHH:mm:ss`. */
+  t: string;
+  /** Promedio del bloque; `null` = bloque sin ninguna lectura. */
+  v: number | null;
+  /** Lectura más baja y más alta que cayeron dentro del bloque. */
+  min: number | null;
+  max: number | null;
+  /** Instante exacto de esas dos lecturas. */
+  tMin: string | null;
+  tMax: string | null;
+  /** Cuántas lecturas crudas se promediaron. */
+  lecturas: number;
+}
+
 export interface Serie {
   equipo: string;
   origen: OrigenLecturas;
@@ -163,8 +188,8 @@ export interface Serie {
   puntosPorHora: number;
   horas: HoraAgregada[];
   exposicion: Exposicion;
-  /** Serie en la malla de `cadenciaMin`; `null` = intervalo sin lectura. */
-  intervalos: Array<[string, number | null]>;
+  /** Serie en la malla de `cadenciaMin`, un bloque por intervalo. */
+  intervalos: BloqueMalla[];
   puntos: Array<[string, number]>;
   puntosTotales: number;
   /**
@@ -405,6 +430,12 @@ export interface RegistroSeguridad {
   /** `HH:MM`. La jornada declarada, no la primera lectura del archivo. */
   horaInicio: string | null;
   horaFin: string | null;
+  /**
+   * Quién llevó puesto el detector. Es el que cierra la jornada: en Cerro
+   * Verde el equipo lo lleva el propio trabajador y no lo acompaña nadie.
+   */
+  monitorista: string | null;
+  /** Quién acompañó (§6.1.4.D), si acompañó alguien. Opcional. */
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;

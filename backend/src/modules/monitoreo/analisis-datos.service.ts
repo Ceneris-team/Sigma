@@ -214,10 +214,11 @@ export interface Serie {
   horas: HoraAgregada[];
   exposicion: Exposicion;
   /**
-   * Serie remuestreada a la malla de `cadenciaMin`: un punto por intervalo
-   * entre el primero y el último con dato, `null` donde no hubo lectura.
+   * Serie remuestreada a la malla de `cadenciaMin`: un bloque por intervalo
+   * entre el primero y el último con dato, con `v` a `null` donde no hubo
+   * lectura.
    */
-  intervalos: Array<[string, number | null]>;
+  intervalos: BloqueMalla[];
   /** Lecturas crudas `[fechaLocal, valor]` (muestreadas si superan `MAX_PUNTOS`). */
   puntos: Array<[string, number]>;
   puntosTotales: number;
@@ -314,11 +315,45 @@ export interface CruceAlarma {
   lecturas: number;
 }
 
+/**
+ * Un bloque de la malla de análisis de `cadenciaMin`.
+ *
+ * No basta con el promedio. El detector no muestrea cada 5 min: ese es el
+ * ritmo del envío en reposo, y durante una alarma baja a una lectura cada
+ * 10 s. Un cruce de límite puede durar menos que el bloque que lo contiene —el
+ * 2026-08-24, catorce segundos de O₂ a 19.5 %vol dentro del bloque de las
+ * 06:35, cuyo promedio es 19.74— y promediando desaparece. Por eso viajan
+ * también la lectura más baja y la más alta del bloque con su instante exacto:
+ * son las que deciden si el bloque se marca fuera de límite y las que el
+ * tooltip enseña al lado del promedio.
+ */
+export interface BloqueMalla {
+  /** Inicio del bloque, `YYYY-MM-DDTHH:mm:ss`. */
+  t: string;
+  /** Promedio del bloque; `null` = bloque sin ninguna lectura. */
+  v: number | null;
+  /** Lectura más baja y más alta que cayeron dentro del bloque. */
+  min: number | null;
+  max: number | null;
+  /** Instante exacto de esas dos lecturas. */
+  tMin: string | null;
+  tMax: string | null;
+  /** Cuántas lecturas crudas se promediaron. */
+  lecturas: number;
+}
+
 /** Lo registrado a mano para una jornada (equipo + día). */
 export interface RegistroSeguridad {
   /** `HH:MM`; el archivo da la primera lectura, esto es la jornada declarada. */
   horaInicio: string | null;
   horaFin: string | null;
+  /**
+   * Quién llevó puesto el detector. Es el dato que cierra la jornada: en Cerro
+   * Verde el equipo lo lleva el propio trabajador y nadie lo acompaña, así que
+   * `acompanante` no sirve para identificar a la persona monitoreada.
+   */
+  monitorista: string | null;
+  /** Quién acompañó el monitoreo (§6.1.4.D), si acompañó alguien. */
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
@@ -355,6 +390,7 @@ export interface GuardarRegistroSeguridadInput {
   fecha: string;
   horaInicio: string | null;
   horaFin: string | null;
+  monitorista: string | null;
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
@@ -918,6 +954,7 @@ function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): Regi
   return {
     horaInicio: hora(r.horaInicio),
     horaFin: hora(r.horaFin),
+    monitorista: r.monitorista,
     acompanante: r.acompanante,
     evacuacion: r.evacuacion,
     evacuacionHora: hora(r.evacuacionHora),
@@ -1938,6 +1975,7 @@ export class AnalisisDatosService {
     const valores = {
       horaInicio: hora(input.horaInicio),
       horaFin: hora(input.horaFin),
+      monitorista: textoLimpio(input.monitorista, 200),
       acompanante: textoLimpio(input.acompanante, 200),
       evacuacion: input.evacuacion === true,
       evacuacionHora: hora(input.evacuacionHora),
@@ -2007,7 +2045,13 @@ export class AnalisisDatosService {
       bins AS (
         SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
                AVG(v) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
-               MIN(t) AS tmin, MAX(t) AS tmax
+               MIN(t) AS tmin, MAX(t) AS tmax,
+               -- Instante de la lectura más baja y de la más alta del bloque,
+               -- no de la primera y la última: es lo que permite decir "el
+               -- mínimo real fue 19.5 a las 06:39:14" dentro de un bloque cuyo
+               -- promedio no cruza nada.
+               (ARRAY_AGG(t ORDER BY v ASC, t))[1] AS t_vmin,
+               (ARRAY_AGG(t ORDER BY v DESC, t))[1] AS t_vmax
         FROM lect
         GROUP BY 1
       )
@@ -2184,10 +2228,21 @@ export class AnalisisDatosService {
     const totalIntervalos = num(tam?.total) ?? 0;
     const mallaFilas =
       totalIntervalos > 0 && totalIntervalos <= MAX_INTERVALOS
-        ? await this.db.execute<{ t: unknown; v: number | null }>(sql`
+        ? await this.db.execute<{
+            t: unknown;
+            v: number | null;
+            vmin: number | null;
+            vmax: number | null;
+            n: number | null;
+            t_vmin: string | null;
+            t_vmax: string | null;
+          }>(sql`
             WITH ${intervalos},
             malla AS (SELECT generate_series(MIN(b), MAX(b), ${cadencia}) AS b FROM bins)
-            SELECT to_char(malla.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, bins.v::float8 AS v
+            SELECT to_char(malla.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, bins.v::float8 AS v,
+                   bins.vmin::float8 AS vmin, bins.vmax::float8 AS vmax, bins.n,
+                   to_char(bins.t_vmin, 'YYYY-MM-DD"T"HH24:MI:SS') AS t_vmin,
+                   to_char(bins.t_vmax, 'YYYY-MM-DD"T"HH24:MI:SS') AS t_vmax
             FROM malla LEFT JOIN bins USING (b)
             ORDER BY malla.b
           `)
@@ -2355,7 +2410,17 @@ export class AnalisisDatosService {
       puntosPorHora: PUNTOS_POR_HORA,
       horas,
       exposicion,
-      intervalos: mallaFilas.map((p): [string, number | null] => [iso(p.t), num(p.v)]),
+      intervalos: mallaFilas.map(
+        (p): BloqueMalla => ({
+          t: iso(p.t),
+          v: num(p.v),
+          min: num(p.vmin),
+          max: num(p.vmax),
+          tMin: p.t_vmin ? iso(p.t_vmin) : null,
+          tMax: p.t_vmax ? iso(p.t_vmax) : null,
+          lecturas: p.n ?? 0,
+        }),
+      ),
       puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
       puntosTotales,
       media15: puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
