@@ -3,6 +3,7 @@
 import { useState, type DragEvent } from "react";
 import { IconFileSpreadsheet, IconUpload } from "@tabler/icons-react";
 import { ORIGEN } from "./formato";
+import { PreguntasFrecuentes } from "./Glosario";
 import { Aviso, Colapsable, btnPrimario } from "./ui";
 
 /** Chips neutros con los formatos que se aceptan. */
@@ -116,6 +117,7 @@ export function EstadoVacio({
       </div>
       {mensaje && <Aviso tono={mensaje.tono}>{mensaje.texto}</Aviso>}
       <FormatosAceptados />
+      <PreguntasFrecuentes />
     </div>
   );
 }

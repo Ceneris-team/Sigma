@@ -379,14 +379,24 @@ export function GraficoExposicion({
           </Aviso>
         )}
 
-        {serie.rafagas.length > 0 && (
-          <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-            Las franjas sombreadas son los {serie.rafagas.length} tramos en que
-            el detector bajó a una lectura cada 10 s. Fuera de ellos solo hay un
-            punto cada {serie.cadenciaMin} min, así que lo que pase entre dos
-            puntos no quedó registrado.
-          </p>
-        )}
+        {/* Responde la primera duda del cliente (reunión con Sigma,
+            24-09-2026): "si la fuga empieza en el minuto 1, ¿la veo o espero
+            al 5?". Antes decía que lo de entre puntos "no quedó registrado",
+            que se leía como que el sistema se pierde las alarmas. */}
+        <p className="mt-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+          {serie.rafagas.length > 0 && (
+            <>
+              Las franjas sombreadas son los {serie.rafagas.length}{" "}
+              {serie.rafagas.length === 1 ? "tramo" : "tramos"} en que el
+              detector bajó a una lectura cada 10 s.{" "}
+            </>
+          )}
+          En modo normal el detector graba un punto cada{" "}
+          {serie.cadenciaMin} min, pero <b>una alarma no espera al siguiente
+          punto</b>: el equipo la graba como evento con su hora exacta, al
+          segundo, y aquí sale como punto rojo. Lo que no queda grabado son
+          las variaciones entre dos puntos que no llegaron a alarmar.
+        </p>
       </Tarjeta>
 
       {/* Uno por uno. */}

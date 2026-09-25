@@ -45,7 +45,7 @@ import {
 } from "./ui";
 import { EstadoVacio } from "./EstadoVacio";
 import { ListaImportaciones } from "./ListaImportaciones";
-import { GlosarioOrigenes } from "./Glosario";
+import { GlosarioOrigenes, PreguntasFrecuentes } from "./Glosario";
 import { BarraFiltros } from "./BarraFiltros";
 import { BannerPeligro } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
@@ -550,6 +550,7 @@ export default function AnalisisDatosPage() {
             onLimpiar={(id, nombre) => void borrarImportacion(id, nombre)}
             onLimpiarTodo={() => void limpiarTodo()}
           />
+          <PreguntasFrecuentes />
           <GlosarioOrigenes />
         </div>
       )}

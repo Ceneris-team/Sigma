@@ -463,7 +463,7 @@ export class AnalisisDatosReporteService {
         { titulo: 'Fecha', ancho: anchoJor[0] },
         { titulo: 'Jornada', ancho: anchoJor[1] },
         { titulo: 'Medido', ancho: anchoJor[2] },
-        { titulo: 'Monitorista', ancho: anchoJor[3] },
+        { titulo: 'Trabajador', ancho: anchoJor[3] },
         { titulo: 'Evacuacion', ancho: anchoJor[4] },
       ],
       jornadas.map((j) => {

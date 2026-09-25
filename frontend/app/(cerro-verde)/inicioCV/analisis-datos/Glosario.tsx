@@ -380,257 +380,302 @@ export function Ayuda({ termino }: { termino: Termino }) {
   );
 }
 
-// ── Contraste: lo explicado en reunión vs. lo que dice el archivo ────────────
+// ── Origen de los datos: qué trae cada archivo del export ───────────────────
 
 /**
- * Término con dos lecturas: la que dio la ing. Jenny Zarate en la reunión del
- * 22-09-2026 y la que se comprobó abriendo el export. Donde no coinciden se
- * declara, en vez de elegir una en silencio: el módulo calcula con lo
- * verificado, pero el vocabulario con que se habla en mina es el de ella y hay
- * que poder traducir entre ambos.
+ * Un archivo del export (o un concepto que lo rodea) explicado para quien usa
+ * la pantalla. Antes iba a dos columnas —lo dicho en la reunión con la mina
+ * frente a lo comprobado en el archivo— y se leía como notas del desarrollo:
+ * obligaba a alguien a explicar qué era cada columna. Ahora dice solo qué
+ * trae y, si hace falta, qué tener en cuenta.
  */
-export interface TerminoContrastado {
+export interface TerminoOrigen {
   clave: string;
   titulo: string;
   /** Archivo o columna tal cual se llama en el export. */
   fuente?: string;
-  /** Lo explicado en la reunión; `null` si el punto no se tocó. */
-  jenny: React.ReactNode | null;
-  /** Lo comprobado en el archivo. */
-  archivo: React.ReactNode;
-  /** En qué se contradicen y con qué se queda la pantalla. */
-  discrepa?: React.ReactNode;
+  /** Qué trae y para qué lo usa la pantalla. */
+  trae: React.ReactNode;
+  /** Lo que conviene saber para no malinterpretarlo. */
+  ojo?: React.ReactNode;
 }
 
 /** Los 5 exports de Blackline y el vocabulario que los rodea. */
-export function terminosOrigenDatos(): TerminoContrastado[] {
+export function terminosOrigenDatos(): TerminoOrigen[] {
   return [
-    {
-      clave: "deviceLog",
-      titulo: "Device Log",
-      fuente: "DeviceLog.xlsx",
-      jenny: "«La data total»: todo lo que el equipo registró en la jornada.",
-      archivo: (
-        <>
-          Formato ancho: un instante por fila y los sensores repartidos en
-          columnas ({b("Sensor N Type")} / {b("Sensor N Reading")}). Es, junto
-          al Device Report, el único que trae {b("Event Type")}, o sea las
-          alarmas y el contexto de las ráfagas. Declara hasta 11 sensores aunque
-          solo haya 3 conectados.
-        </>
-      ),
-      discrepa:
-        "No es el archivo más completo: no trae STEL Reading ni TWA Reading, así que la exposición acumulada no está aquí sino en el formato largo (STEL.xlsx). Por eso la pantalla no elige un archivo: importa los cinco y los fusiona por gas + equipo + instante + valor + unidad, y cada uno aporta lo que a los demás les falta.",
-    },
-    {
-      clave: "promedio",
-      titulo: "PROMEDIO",
-      fuente: "PROMEDIO.xlsx",
-      jenny: "«Los instantáneos»: la lectura puntual del sensor.",
-      archivo: (
-        <>
-          Es una tabla dinámica de {b("Sensor Reading")} agrupada{" "}
-          {b("por minuto")}: cada fila es el promedio de lo que ocurrió dentro
-          de ese minuto. Aparte de eso solo aporta columnas de límite del
-          equipo.
-        </>
-      ),
-      discrepa:
-        "Es lo contrario de un instantáneo, y el promedio por minuto aplasta las ráfagas de 10 s: el mínimo real de O₂ de 19.5 %vol aparece aquí como 19.55, es decir, dentro de lo seguro. La serie de la pantalla no sale de este archivo.",
-    },
     {
       clave: "stel",
       titulo: "STEL",
       fuente: "STEL.xlsx",
-      jenny: null,
-      archivo: (
+      trae: (
         <>
-          Pese al nombre, es el export {b("más completo")} y el que alimenta la
-          pantalla. Formato largo (una fila por lectura) con{" "}
-          {b("Sensor Reading")}, {b("Peak Reading")}, {b("STEL Reading")},{" "}
-          {b("TWA Reading")} y {b("Mode")}. Ojo: la unidad viene en{" "}
-          {b("Sensor Units")}, no en «Units».
+          Pese al nombre, es el archivo {b("más completo")} y el que alimenta
+          los gráficos: una fila por lectura con {b("Sensor Reading")} (la
+          lectura del sensor), {b("Peak Reading")} (el pico que marcó el
+          equipo), {b("STEL Reading")} y {b("TWA Reading")} (la exposición que
+          calculó el propio detector).
         </>
       ),
-      discrepa:
-        "El nombre sugiere que trae solo el STEL y es al revés: es el único con la lectura cruda y la exposición acumulada juntas. De aquí salen la serie, el pico y el STEL/TWA que calculó el propio equipo.",
     },
     {
-      clave: "twa",
-      titulo: "TWA",
-      fuente: "TWA.xlsx",
-      jenny: null,
-      archivo: (
+      clave: "deviceLog",
+      titulo: "Device Log",
+      fuente: "DeviceLog.xlsx",
+      trae: (
         <>
-          Dinámica de {b("TWA Reading")}. No trae lectura instantánea, así que
-          no puede dibujarse como serie: se importa únicamente por el{" "}
-          {b("TWA Limit")} que declara el equipo. Si se sube solo, la pantalla
-          lo explica en vez de dar error.
+          Un instante por fila, con todos los sensores del equipo en columnas.
+          Trae el {b("Event Type")}: cuándo empezó y terminó cada alarma y por
+          qué el detector empezó a grabar más seguido.
         </>
       ),
+      ojo: "No trae la exposición acumulada (STEL y TWA): esa está en STEL.xlsx. Por eso conviene subir los cinco archivos juntos; la plataforma los combina y cada uno aporta lo que a los otros les falta, sin duplicar lecturas.",
     },
     {
       clave: "deviceReport",
       titulo: "Device Report",
       fuente: "DATA <id>.xlsx",
-      jenny: null,
-      archivo: (
+      trae: (
         <>
-          Formato ancho como el Device Log, pero con otro vocabulario (
-          {b("Sensor_N_Gas")} en vez de «Sensor N Type»). Es el único que trae
-          la fila {b("Gas bump")}: gas patrón soplado al sensor para calibrarlo.
+          Parecido al Device Log. Es el único que trae las filas{" "}
+          {b("Gas bump")}: la prueba en que se sopla gas patrón al sensor para
+          comprobar que responde.
         </>
       ),
-      discrepa:
-        "El Gas bump se lee como una exposición altísima (H₂S 5.2 · SO₂ 6.6 el 24-08-2026 a las 05:59) sin serlo. Esas filas se marcan como prueba y quedan fuera de los KPIs, del gráfico y de las horas marcadas.",
+      ojo: "Un Gas bump parece una exposición altísima y no lo es. La plataforma lo marca como calibración y lo deja fuera de los picos, del STEL, del TWA y de las alarmas.",
     },
     {
-      clave: "cadencia",
-      titulo: "«Reporta cada 5 minutos»",
-      jenny:
-        "El detector transmite una lectura cada 5 min; es la cadencia con que se lee la consola.",
-      archivo: (
+      clave: "promedio",
+      titulo: "PROMEDIO",
+      fuente: "PROMEDIO.xlsx",
+      trae: (
         <>
-          Cada ~5 min solo en modo normal. Baja a una lectura cada{" "}
-          {b("10 segundos")} cuando hay alarma y también por{" "}
-          {b("rastreo GPS con el equipo en movimiento")}: dos de las tres
-          ráfagas del 24-08-2026 no tienen ninguna alarma asociada.
+          Las lecturas {b("promediadas por minuto")} y los límites que tiene
+          configurados el equipo.
         </>
       ),
-      discrepa:
-        "Una malla fija de 5 min diluye los eventos que duran segundos. Por eso, además de la malla, la pantalla dibuja la lectura cruda tal cual la registró el equipo y cuenta las ráfagas aparte.",
+      ojo: "Al promediar por minuto se suavizan los picos cortos (un O₂ de 19,5 %vol puede aparecer como 19,55). Por eso los gráficos no salen de este archivo sino de la lectura real.",
+    },
+    {
+      clave: "twa",
+      titulo: "TWA",
+      fuente: "TWA.xlsx",
+      trae: (
+        <>
+          La exposición acumulada que calculó el equipo y su{" "}
+          {b("TWA Limit")}. No trae la lectura del sensor, así que por sí solo
+          no alcanza para dibujar un gráfico.
+        </>
+      ),
     },
     {
       clave: "limitesEquipo",
       titulo: "Low / High Limit del export",
-      jenny:
-        "Vienen mal seteados de fábrica («tendrían que haber sido 10 y el otro 20»), nadie en mina los toca y ya pidió que los corrijan. Instrucción suya: no trabajar nunca con ellos, setear los límites aparte en la plataforma y conservar el original a la vista.",
-      archivo: (
+      trae: (
         <>
-          El archivo confirma más que eso: el {b("High Limit")} es idéntico al{" "}
-          {b("TWA Limit")} (H₂S 10, SO₂ 2) y el {b("Over Limit")} coincide en
-          ambos. No son puntos de ajuste de alarma sino{" "}
-          {b("límites de exposición mal etiquetados")}, y por eso el «low» de O₂
-          sale 25 %vol, que es imposible.
+          Los límites que trae grabados el detector. No son los niveles de
+          alarma: el {b("High Limit")} coincide con el límite TWA, y por eso el
+          «Low» de O₂ sale 25 %vol, que es imposible.
         </>
       ),
+      ojo: "La plataforma no los usa para decidir si hubo peligro. Los muestra al lado de los límites vigentes, con un botón para adoptarlos si alguna vez vienen bien configurados.",
     },
     {
       clave: "limitesNorma",
-      titulo: "Los límites que sí usa la pantalla",
-      jenny:
-        "Salen del estándar de la mina, con dos niveles: alarma baja (punto de ajuste, donde se actúa) y alarma alta (evacuación de quien no lleve el EPP para permanecer en el área).",
-      archivo: (
+      titulo: "Los límites que usa la plataforma",
+      trae: (
         <>
-          Ningún export los trae: se sembraron de {b("SSOst0026 §6.1.5.A")} y
-          son editables. El rango de O₂ (19.5–23.5 %vol) sale del Aire tipo D
-          del mismo estándar. La excepción es el {b("LEL")} (10 / 20 %LEL), que
-          no está en el estándar sino en la configuración de los detectores C1:
-          lleva otra procedencia y así se declara en el editor de límites.
+          Salen del estándar de la mina {b("SSOst0026 §6.1.5.A")}, con dos
+          niveles: {b("alarma baja")} (donde se actúa) y {b("alarma alta")}{" "}
+          (evacuación). El rango de O₂ (19,5–23,5 %vol) sale del mismo
+          estándar; el LEL (10 / 20 %LEL), de la configuración de los
+          detectores. Son editables.
         </>
       ),
-    },
-    {
-      clave: "reporteC1",
-      titulo: "«Reporte de alarmas de equipos C1»",
-      jenny:
-        "Lo señaló como «el de alarma» cuando se le preguntó cuál de los dos archivos era el protocolo.",
-      archivo: (
-        <>
-          No es un protocolo: es el reporte que hoy se arma a mano, o sea el{" "}
-          {b("formato del entregable")} que la plataforma debe generar. Además
-          viene de detectores {b("MSA ALTAIR 4X")}, una tercera familia con su
-          propio vocabulario que este importador todavía no lee.
-        </>
-      ),
-      discrepa:
-        "El protocolo de actuación real es GCpr004 (planta de molibdeno) y todavía no lo tenemos: sin él, lo que la pantalla puede decir al saltar una alarma se queda en a quién avisar y cuándo, no en qué hacer.",
     },
   ];
 }
 
-const COL_JENNY = "Cómo lo explicó la ing. Jenny Zarate";
-const COL_ARCHIVO = "Lo que dice el archivo";
-
-const cabeceraCol =
-  "text-[10px] font-semibold uppercase tracking-wide text-[var(--lg-on-surface-variant)]";
-
 /**
- * Glosario de origen de datos, a dos columnas. Se pliega bajo la lista de
- * archivos importados: contesta "¿de dónde salió este número?" sin obligar a
- * abrir los .xlsx, y deja escrito dónde lo verificado contradice lo que se
- * explicó en la reunión.
+ * Glosario de origen de datos. Se pliega bajo la lista de archivos
+ * importados: contesta "¿de dónde salió este número?" sin obligar a abrir los
+ * .xlsx.
  */
 export function GlosarioOrigenes({
   terminos = terminosOrigenDatos(),
   abiertoInicial = false,
 }: {
-  terminos?: TerminoContrastado[];
+  terminos?: TerminoOrigen[];
   abiertoInicial?: boolean;
 }) {
-  const discrepancias = terminos.filter((t) => t.discrepa).length;
   return (
     <Colapsable
       abiertoInicial={abiertoInicial}
       titulo={
-        <span className="inline-flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5">
           <IconHelpCircle size={14} />
           ¿Qué trae cada archivo del export?
-          {discrepancias > 0 && (
-            <Chip tono="ambar">{discrepancias} discrepancias</Chip>
-          )}
         </span>
       }
     >
-      <div className="flex flex-col gap-3 text-[12px] leading-snug">
-        <p className="text-[var(--lg-on-surface-variant)]">
-          Dos lecturas de lo mismo: cómo se explicó en la reunión del 22-09-2026
-          y lo que se comprobó abriendo los archivos. La pantalla calcula con lo
-          segundo; lo primero es el vocabulario con que se habla en mina.
-        </p>
-        <div className="hidden gap-8 md:grid md:grid-cols-2">
-          <p className={cabeceraCol}>{COL_JENNY}</p>
-          <p className={cabeceraCol}>{COL_ARCHIVO}</p>
-        </div>
-        <dl className="flex flex-col divide-y divide-[var(--lg-overlay-border)] border-t border-[var(--lg-overlay-border)]">
-          {terminos.map((t) => (
-            <div key={t.clave} className="py-3">
-              <dt className="mb-1.5 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--lg-on-surface)]">
-                  {t.titulo}
-                </span>
-                {t.fuente && (
-                  <code className="rounded bg-[var(--lg-overlay-medium)] px-1.5 py-0.5 text-[10px] text-[var(--lg-on-surface-variant)]">
-                    {t.fuente}
-                  </code>
-                )}
-                {t.discrepa && <Chip tono="ambar">Discrepa</Chip>}
-              </dt>
-              <dd className="grid gap-3 md:grid-cols-2 md:gap-8">
-                <div className="text-[var(--lg-on-surface-variant)]">
-                  <span className={`mr-1 md:hidden ${cabeceraCol}`}>
-                    {COL_JENNY} ·
-                  </span>
-                  {t.jenny ?? (
-                    <span className="italic">No se tocó en la reunión.</span>
-                  )}
-                </div>
-                <div className="text-[var(--lg-on-surface)]">
-                  <span className={`mr-1 md:hidden ${cabeceraCol}`}>
-                    {COL_ARCHIVO} ·
-                  </span>
-                  {t.archivo}
-                </div>
-              </dd>
-              {t.discrepa && (
-                <div className="mt-2">
-                  <Aviso tono="amber">{t.discrepa}</Aviso>
-                </div>
+      <dl className="flex flex-col divide-y divide-[var(--lg-overlay-border)] border-t border-[var(--lg-overlay-border)] text-[12px] leading-snug">
+        {terminos.map((t) => (
+          <div key={t.clave} className="py-3">
+            <dt className="mb-1.5 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--lg-on-surface)]">
+                {t.titulo}
+              </span>
+              {t.fuente && (
+                <code className="rounded bg-[var(--lg-overlay-medium)] px-1.5 py-0.5 text-[10px] text-[var(--lg-on-surface-variant)]">
+                  {t.fuente}
+                </code>
               )}
-            </div>
-          ))}
-        </dl>
-      </div>
+            </dt>
+            <dd className="text-[var(--lg-on-surface)]">{t.trae}</dd>
+            {t.ojo && (
+              <dd className="mt-2">
+                <Aviso tono="info">{t.ojo}</Aviso>
+              </dd>
+            )}
+          </div>
+        ))}
+      </dl>
+    </Colapsable>
+  );
+}
+
+// ── Preguntas frecuentes ─────────────────────────────────────────────────────
+
+interface Pregunta {
+  clave: string;
+  pregunta: string;
+  respuesta: React.ReactNode;
+}
+
+/**
+ * Las dudas que salen al presentar el módulo, en las palabras en que se
+ * preguntan. Salen de la reunión con Sigma del 24-09-2026: el cliente no
+ * cuestiona el STEL ni el TWA sino el muestreo ("si es cada 5 minutos, ¿qué
+ * pasa en el minuto 1?", "¿qué pasa con los 2 minutos que pasan de 15?"). La
+ * meta es que la pantalla las conteste sin que nadie tenga que explicarla.
+ */
+export function preguntasFrecuentes(): Pregunta[] {
+  return [
+    {
+      clave: "entrePuntos",
+      pregunta:
+        "El detector graba cada 5 minutos. Si hay una fuga en el minuto 1, ¿la veo o espero al minuto 5?",
+      respuesta: (
+        <>
+          La ves. Los 5 minutos son el ritmo con que el detector graba cuando
+          todo está normal, no el ritmo con que mide: el sensor mide sin
+          parar. Si el gas cruza el nivel de alarma en el minuto 1, el equipo{" "}
+          {b("alarma en ese instante")} y graba la alarma como un evento
+          aparte, con su hora exacta al segundo y el valor que alcanzó, sin
+          esperar al siguiente punto de 5 minutos. Ese evento viene en el
+          export y la plataforma lo dibuja como punto rojo. Lo que no queda
+          grabado son las variaciones entre dos puntos que no llegaron a
+          alarmar.
+        </>
+      ),
+    },
+    {
+      clave: "minutosSobrantes",
+      pregunta:
+        "Si la medición no cierra justo en 5, 10 o 15 minutos (por ejemplo, dura 17), ¿se pierden los minutos que sobran?",
+      respuesta: (
+        <>
+          No. La plataforma no corta la jornada en bloques fijos de 0–15,
+          15–30…: usa {b("todas las lecturas")} con su hora real, aunque no
+          lleguen exactamente cada 5 minutos. El STEL es una ventana de 15
+          minutos que se desliza lectura a lectura, así que los minutos 15 a 17
+          entran en las ventanas que los contienen, y el TWA suma todo lo que
+          grabó el detector. Si una ventana tiene menos de 10 minutos medidos,
+          se avisa «cobertura insuficiente» en vez de dar un número que no se
+          sostiene.
+        </>
+      ),
+    },
+    {
+      clave: "rafagas",
+      pregunta: "¿Por qué a veces hay lecturas cada 10 segundos?",
+      respuesta: (
+        <>
+          Hay tramos en que el detector graba mucho más seguido, por lo general
+          cada 10 segundos. Pasa con y sin alarma: en los datos revisados, de
+          tres tramos así solo uno tuvo alarma. En los gráficos salen como{" "}
+          {b("franjas sombreadas")}. Que haya una franja no significa por sí
+          solo que hubo peligro: el peligro lo marcan los puntos rojos.
+        </>
+      ),
+    },
+    {
+      clave: "tocarLimite",
+      pregunta: "Si la lectura quedó justo en el límite, ¿cuenta como peligro?",
+      respuesta:
+        "Sí. El detector alarma en ese mismo valor, así que tocar el límite ya se marca en rojo, igual que pasarlo.",
+    },
+    {
+      clave: "deviceLog",
+      pregunta:
+        "¿Tengo que entrar a la plataforma de Blackline o revisar el Device Log de cada equipo?",
+      respuesta: (
+        <>
+          No. Se descargan los {b("5 archivos del export")} de cada equipo y se
+          suben aquí, varios equipos a la vez si hace falta. La plataforma los
+          combina, detecta las alarmas y calcula el STEL y el TWA sola. Abrir
+          la consola de Blackline solo sirve para descargar los archivos.
+        </>
+      ),
+    },
+    {
+      clave: "trabajador",
+      pregunta: "En el registro de la jornada, ¿a quién pongo como «Trabajador»?",
+      respuesta:
+        "A la persona que llevó puesto el detector durante el turno; no hace falta que sea un monitorista. «Acompañante» es opcional: solo se llena si alguien más estuvo con ella en el área.",
+    },
+    {
+      clave: "horas",
+      pregunta:
+        "Si corrijo la hora de inicio o de fin de la jornada, ¿cambian los resultados?",
+      respuesta:
+        "No. Esas horas son lo que se declara en el informe. Los gráficos, las alarmas, el STEL y el TWA se calculan siempre con todo lo que grabó el detector, desde que se encendió hasta que se apagó.",
+    },
+    {
+      clave: "limites",
+      pregunta: "¿Por qué no se usan los límites que trae el equipo?",
+      respuesta:
+        "Porque vienen mal configurados de fábrica (por ejemplo, un mínimo de O₂ de 25 %vol, que es imposible). La plataforma usa los del estándar de la mina SSOst0026, que se pueden editar, y deja a la vista los del equipo para compararlos.",
+    },
+  ];
+}
+
+export function PreguntasFrecuentes({
+  abiertoInicial = false,
+}: {
+  abiertoInicial?: boolean;
+}) {
+  return (
+    <Colapsable
+      abiertoInicial={abiertoInicial}
+      titulo={
+        <span className="inline-flex items-center gap-1.5">
+          <IconHelpCircle size={14} />
+          Preguntas frecuentes
+        </span>
+      }
+    >
+      <dl className="flex flex-col divide-y divide-[var(--lg-overlay-border)] border-t border-[var(--lg-overlay-border)] text-[12px] leading-snug">
+        {preguntasFrecuentes().map((p) => (
+          <div key={p.clave} className="py-3">
+            <dt className="mb-1 font-semibold text-[var(--lg-on-surface)]">
+              {p.pregunta}
+            </dt>
+            <dd className="leading-relaxed text-[var(--lg-on-surface-variant)]">
+              {p.respuesta}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </Colapsable>
   );
 }

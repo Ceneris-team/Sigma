@@ -47,7 +47,11 @@ import {
  *   campos y no uno: en Cerro Verde el equipo lo lleva el propio trabajador
  *   durante su jornada y normalmente nadie lo acompaña, así que con un solo
  *   "acompañante" no había dónde anotar a la persona que sí estuvo y la
- *   jornada no se podía dar por completa. El monitorista es el obligatorio.
+ *   jornada no se podía dar por completa. El trabajador es el obligatorio.
+ *   En pantalla se llama "Trabajador (portador del detector)" y no
+ *   "monitorista": en la reunión con Sigma (24-09-2026) la palabra hizo pensar
+ *   en un monitorista externo que en mina no existe. El campo sigue siendo
+ *   `monitorista` en la API.
  * - Si se cruzó la alarma alta (§6.1.5.A, el nivel de evacuación): si se
  *   evacuó, a qué hora y a quién se comunicó.
  * - Por qué saltó cada alarma. Es lo que el informe tiene que sustentar, y
@@ -121,7 +125,7 @@ function pendientes(j: JornadaSeguridad): string[] {
   // El acompañante no entra aquí: en Cerro Verde el detector lo lleva el
   // propio trabajador y casi nunca hay quien acompañe, así que exigirlo dejaba
   // todas las jornadas en "sin completar" para siempre.
-  if (!r?.monitorista) falta.push("monitorista");
+  if (!r?.monitorista) falta.push("trabajador");
   if (j.alarmas.some((a) => a.nivel === "alta") && !r?.evacuacion)
     falta.push("evacuación");
   // Sin la explicación de la alarma el informe solo dice que el gas llegó a
@@ -479,7 +483,8 @@ export function SeguridadJornadas({
     >
       <p className="mb-3 text-[13px] leading-relaxed text-[var(--lg-on-surface-variant)]">
         El estándar SSOst0026 pide dejar constancia de la hora de inicio y fin
-        del monitoreo (§6.1.4.C.e), de quién lo hizo y quién acompañó (§6.1.4.D)
+        del monitoreo (§6.1.4.C.e), de quién llevó el detector y de quién lo
+        acompañó, si alguien lo hizo (§6.1.4.D)
         y, si se cruzó la alarma alta, de la evacuación y a quién se comunicó.
         Nada de eso está en el export: el detector graba su número de serie, no
         el nombre de quien lo lleva. Sus horas de encendido y apagado sí vienen
@@ -626,16 +631,20 @@ export function SeguridadJornadas({
                       />
                     </div>
                     {/* Dos personas distintas: la que lleva el detector y la
-                        que acompaña. En Cerro Verde solo existe la primera. */}
+                        que acompaña. En Cerro Verde solo existe la primera:
+                        el propio trabajador, no un monitorista aparte. */}
                     <div>
                       <label className={labelCls} htmlFor={`moni-${j.fecha}`}>
-                        Monitorista
+                        Trabajador{" "}
+                        <span className="font-normal normal-case tracking-normal opacity-70">
+                          · portador del detector
+                        </span>
                       </label>
                       <input
                         id={`moni-${j.fecha}`}
                         type="text"
                         maxLength={200}
-                        placeholder="Quién llevó puesto el detector"
+                        placeholder="Nombre de quien lo llevó puesto"
                         value={borrador.monitorista}
                         onChange={(e) =>
                           setBorrador((b) => ({
@@ -657,7 +666,7 @@ export function SeguridadJornadas({
                         id={`acomp-${j.fecha}`}
                         type="text"
                         maxLength={200}
-                        placeholder="Solo si alguien acompañó"
+                        placeholder="Solo si alguien más estuvo con él"
                         value={borrador.acompanante}
                         onChange={(e) =>
                           setBorrador((b) => ({
@@ -671,8 +680,8 @@ export function SeguridadJornadas({
                   </div>
                   <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
                     {horasSinTocar
-                      ? `Estas horas son las del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo.`
-                      : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas).`}{" "}
+                      ? `Estas horas son las del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo. Cambiarlas no quita ni agrega lecturas: los gráficos, el STEL y el TWA usan siempre todo lo que grabó el detector.`
+                      : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas); los cálculos siguen usando todas.`}{" "}
                     {/* Quien corrige de más necesita poder desandarlo sin
                         cerrar la jornada y volver a abrirla. */}
                     {!horasSinTocar && (
