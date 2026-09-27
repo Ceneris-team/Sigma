@@ -693,7 +693,7 @@ export function preguntasFrecuentes(): Pregunta[] {
       clave: "limites",
       pregunta: "¿Por qué no se usan los límites que trae el equipo?",
       respuesta:
-        "Porque vienen mal configurados de fábrica (por ejemplo, un mínimo de O₂ de 25 %vol, que es imposible). La plataforma aplica los del estándar de la mina SSOst0026. Debajo de los indicadores, en el apartado «Límites de» cada gas, puedes alternar entre «Estándar de la mina · SSOst0026» y «Los que trae el equipo» (con el archivo del que salieron): los gráficos dibujan el juego elegido, pero la tabla hora a hora y el informe siempre evalúan con el estándar. «Configurar límites» cambia solo el estándar; los del equipo no se tocan.",
+        "Porque no son las alarmas del detector. El export trae en todas las filas los mismos «Low Limit» y «High Limit» por gas, con el Low mayor que el High (H₂S 20 y 10, SO₂ 5 y 2, O₂ 25 y 22.5), y el High es igual al límite TWA: son referencias del reporte, no un rango mínimo–máximo. La alarma real se ve en los eventos del detector (la de O₂ saltó a 19.5 %vol). Por eso la plataforma evalúa con el estándar de la mina SSOst0026. Debajo de los indicadores, en el apartado «Límites de» cada gas, puedes alternar entre «Estándar de la mina · SSOst0026» y «Los que trae el equipo» (con el archivo del que salieron). En la segunda, los dos valores se dibujan como dos techos rotulados «Equipo · Low/High Limit», y el mínimo de O₂ sigue siendo el del estándar («Estándar mín.»). Los gráficos dibujan el juego elegido, pero la tabla hora a hora y el informe siempre evalúan con el estándar. «Configurar límites» cambia solo el estándar; los del equipo no se tocan.",
     },
   ];
 }
