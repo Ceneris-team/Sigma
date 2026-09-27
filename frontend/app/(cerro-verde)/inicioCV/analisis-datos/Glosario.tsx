@@ -688,8 +688,8 @@ export function preguntasFrecuentes(): Pregunta[] {
           su propia hora y su propia justificación. Por ejemplo, si el O₂ baja a
           19.5 a las 06:39 y otra vez a las 06:45, es una sola alarma; si la
           segunda vez es a las 07:00, son dos. Esos 10 minutos no son lo que
-          duró la alarma: eso sale en su tarjeta, de la primera a la última
-          lectura que cruzó.
+          duró la alarma: eso sale en su tarjeta, desde la primera lectura que
+          tocó el límite hasta la primera que ya volvió.
         </>
       ),
     },

@@ -469,8 +469,10 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	unidad: varchar({ length: 20 }).notNull(),
 	longitud: numeric({ precision: 10, scale: 5 }),
 	latitud: numeric({ precision: 10, scale: 5 }),
-	/** Event Type del export ancho: 'Location', 'High threshold detected', 'Gas bump'… */
+	/** Event Type del export ancho: 'Location', 'High threshold detected', 'Gas bump'… El más informativo de `eventos`. */
 	evento: varchar({ length: 60 }),
+	/** Todos los Event Type que trajo la lectura en cualquiera de los archivos, sin repetir. */
+	eventos: text().array().default(sql`'{}'::text[]`).notNull(),
 	/** Fila de calibración (Gas bump): fuera de KPIs, TWA, STEL y alertas. */
 	esPrueba: boolean("es_prueba").default(false).notNull(),
 	/** STEL que calculó el propio detector para esa lectura. */

@@ -21,6 +21,7 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     unidad: string;
     fechaLocal: string;
     evento: string | null;
+    eventos: string[];
     esPrueba: boolean;
     stelEquipo: number | null;
     twaEquipo: number | null;
@@ -68,8 +69,10 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     expect(r.omitidas).toBe(1);
   });
 
-  it('deduplica el mismo instante repetido con varios eventos y conserva el más informativo', async () => {
-    // Las 06:39:28 llegan tres veces con la misma lectura de O₂.
+  it('deduplica el mismo instante repetido con varios eventos sin perder ninguno', async () => {
+    // Las 06:39:28 llegan tres veces con la misma lectura de O₂. El "High
+    // threshold ended" es lo único del detector que dice cuándo terminó la
+    // alarma: quedarse solo con "Peak reading" la acortaba de 14 s a 10 s.
     const r = await parsear(
       libro(ANCHO, [
         ['2026-08-24 06:39:28', 'All sensor threshold events ended', '3571044063', 'O2', 19.6, '%vol', '', '', ''],
@@ -79,6 +82,19 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     );
     expect(r.filas).toHaveLength(1);
     expect(r.filas[0].evento).toBe('Peak reading');
+    expect(r.filas[0].eventos).toEqual(['All sensor threshold events ended', 'High threshold ended', 'Peak reading']);
+  });
+
+  it('da el mismo resultado lean las filas repetidas en el orden que sea', async () => {
+    const filas: Array<Array<string | number>> = [
+      ['2026-08-24 06:39:24', 'Location', '3571044063', 'O2', 19.5, '%vol', '', '', ''],
+      ['2026-08-24 06:39:24', 'Peak reading', '3571044063', 'O2', 19.5, '%vol', '', '', ''],
+    ];
+    const a = await parsear(libro(ANCHO, filas));
+    const b = await parsear(libro(ANCHO, [...filas].reverse()));
+    expect(a.filas[0].evento).toBe('Peak reading');
+    expect(b.filas[0].evento).toBe('Peak reading');
+    expect(a.filas[0].eventos).toEqual(b.filas[0].eventos);
   });
 
   it('no deduplica dos lecturas distintas del mismo instante: el mínimo real se conserva', async () => {

@@ -103,6 +103,7 @@ const MIGRATION_FILES = [
   '0083_gas_importaciones_tipo.sql', // qué export de Blackline era cada archivo: sin eso no se puede decir qué falta por subir
   '0084_gas_registro_seguridad_monitorista.sql', // quién llevó el detector, aparte de quién acompañó: en Cerro Verde va el trabajador solo y sin este campo la jornada no se podía cerrar
   '0085_gas_alarma_justificaciones.sql', // justificar la alarma concreta (su tramo exacto) y no la hora que la contiene, que es lo que pide el informe
+  '0086_gas_lecturas_eventos.sql', // todos los Event Type de cada lectura: con uno solo se perdía el "High threshold ended" que marca el fin de la alarma
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -517,19 +517,28 @@ export interface EpisodioAlarma {
   sentido: "sobre" | "bajo";
   umbral: number;
   /**
-   * Primera y última lectura que cruzaron, `YYYY-MM-DDTHH:mm:ss`. Con segundos
-   * porque el detector baja a una lectura cada 10 s mientras suena: la alarma
-   * del 2026-08-24 empezó a las 06:39:14 y terminó a las 06:39:27.
+   * Primera lectura que cruzó y primera que ya volvió, `YYYY-MM-DDTHH:mm:ss`.
+   * Con segundos porque el detector baja a una lectura cada 10 s mientras
+   * suena: la alarma del 2026-08-24 va de 06:39:14 a 06:39:28, cuando el
+   * propio detector anotó "High threshold ended".
    */
   inicio: string;
   fin: string;
-  /** Segundos entre la primera y la última; 0 = una sola lectura cruzada. */
+  /**
+   * Qué tan seguro es `fin`:
+   * - `medido`: la lectura de vuelta llegó a un minuto o menos de la última fuera.
+   * - `aproximado`: llegó más tarde; la duración es un máximo.
+   * - `sin-lectura`: no hubo lectura dentro en 10 min (detector apagado, fin
+   *   del archivo); `fin` es la última fuera y la duración es un mínimo.
+   */
+  cierre: "medido" | "aproximado" | "sin-lectura";
+  /** Segundos de `inicio` a `fin`. */
   duracionSeg: number;
   lecturas: number;
   /** El peor valor del tramo y el instante exacto en que se midió. */
   pico: number;
   picoEn: string;
-  /** Lo que anotó el propio detector en ese tramo ("High threshold detected"). */
+  /** Lo que anotó el propio detector de principio a fin, en orden ("High threshold detected", "High threshold ended"). */
   eventos: string[];
   /** Lo escrito para esta alarma; `null` = sin justificar. */
   justificacion: string | null;

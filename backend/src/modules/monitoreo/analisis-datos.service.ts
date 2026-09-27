@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
@@ -440,21 +440,25 @@ export interface EpisodioAlarma {
   sentido: 'sobre' | 'bajo';
   umbral: number;
   /**
-   * Primera y última lectura que cruzaron, `YYYY-MM-DDTHH:mm:ss`. Con segundos
-   * porque el detector baja a una lectura cada 10 s mientras suena: la alarma
-   * del 2026-08-24 empezó a las 06:39:14 y terminó a las 06:39:27.
+   * Primera lectura que cruzó y primera que ya volvió, `YYYY-MM-DDTHH:mm:ss`.
+   * Con segundos porque el detector baja a una lectura cada 10 s mientras
+   * suena: la alarma del 2026-08-24 va de 06:39:14 a 06:39:28, el instante en
+   * que el propio detector anotó "High threshold ended".
    */
   inicio: string;
   fin: string;
-  /** Segundos entre la primera y la última; 0 = una sola lectura cruzada. */
+  /** Qué tan seguro es `fin` (ver `CierreAlarma`). */
+  cierre: CierreAlarma;
+  /** Segundos de `inicio` a `fin`: con cierre `aproximado` es un máximo y con `sin-lectura` un mínimo. */
   duracionSeg: number;
   lecturas: number;
   /** El peor valor del tramo y el instante exacto en que se midió. */
   pico: number;
   picoEn: string;
   /**
-   * Lo que el propio detector grabó durante el tramo —"High threshold
-   * detected"—, sin repetir. Sirve para contrastar: si el tramo está aquí
+   * Lo que el propio detector grabó de principio a fin del tramo, en orden y
+   * sin repetir —"High threshold detected", "Peak reading", "High threshold
+   * ended"—. Sirve para contrastar: si el tramo está aquí
    * porque cruzó un umbral configurado en la plataforma pero el detector no
    * anotó nada, es que el equipo lleva otro punto de ajuste que el declarado.
    */
@@ -714,6 +718,158 @@ export const CORTE_ALARMA_MIN = 10;
  */
 const MAX_ALARMAS_RANGO = 500;
 
+/**
+ * Segundos que puede haber entre la última lectura fuera y la primera que ya
+ * volvió para dar el fin de la alarma por medido. Mientras alarma el detector
+ * graba cada 10 s y anota "High threshold ended" en el instante en que el gas
+ * vuelve: el 2026-08-24, a las 06:39:28, 4 s después de la última lectura en
+ * 19.5 %vol. Un salto mayor es que no estaba grabando seguido y el fin cae en
+ * algún punto de ese hueco.
+ */
+export const MAX_SALTO_CIERRE_SEG = 60;
+
+/**
+ * Cómo se sabe cuándo terminó una alarma:
+ * - `medido`: hay una lectura ya dentro del límite a `MAX_SALTO_CIERRE_SEG` o
+ *   menos de la última fuera; el fin es esa lectura.
+ * - `aproximado`: la siguiente lectura ya está dentro pero llegó más tarde
+ *   (hasta `CORTE_ALARMA_MIN`); el fin es esa lectura y la duración es un
+ *   máximo, no una medida.
+ * - `sin-lectura`: después de la última lectura fuera no hay ninguna dentro en
+ *   `CORTE_ALARMA_MIN` (se apagó el detector, se acabó el archivo o el gas
+ *   siguió subiendo al nivel de evacuación); el fin es la última lectura fuera
+ *   y la duración es un mínimo.
+ */
+export type CierreAlarma = 'medido' | 'aproximado' | 'sin-lectura';
+
+/** Una fila de `sqlAlarmas`. Horas en `YYYY-MM-DDTHH:mm:ss`. */
+export type FilaAlarma = {
+  fecha: string;
+  gas: string;
+  unidad: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  umbral: number;
+  inicio: string;
+  fin: string;
+  cierre: CierreAlarma;
+  duracion_seg: number;
+  lecturas: number;
+  pico: number;
+  pico_en: string;
+  eventos: string[] | null;
+};
+
+/**
+ * Las alarmas de las lecturas que cumplen `filtro` (alias `l`, un solo
+ * equipo). La pantalla y el PDF salen de aquí: dos copias de esta consulta ya
+ * contaron alarmas distintas una vez, y el informe no puede decir otra cosa
+ * que la pantalla.
+ *
+ * - Empieza en la primera lectura que toca o cruza un nivel de SSOst0026
+ *   §6.1.5.A. Tocar el límite ya es cruzarlo (>= / <=): el detector alarma en
+ *   ese mismo valor, y con > / < estrictos el O₂ en 19.5 %vol contra un límite
+ *   de 19.5 no salía.
+ * - Termina cuando el gas vuelve, no en la última lectura fuera (ver
+ *   `CierreAlarma`). Cortarla en la última lectura fuera dejaba la del
+ *   2026-08-24 en 10 s (06:39:14 → 06:39:24), cuando el propio detector anotó
+ *   el fin a las 06:39:28: son 14 s.
+ * - Dos cruces del mismo gas y nivel separados por más de `CORTE_ALARMA_MIN`
+ *   son dos alarmas; por debajo, el gas oscilando alrededor del límite.
+ * - Cuenta en el día en que empezó, aunque termine pasada la medianoche.
+ */
+export function sqlAlarmas(filtro: SQL): SQL {
+  return sql`
+    WITH cruces AS (
+      SELECT l.programa_id, l.equipo, l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v, l.eventos,
+             CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
+             CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+             CASE
+               WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
+               WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
+               ELSE u.limite_superior
+             END::float8 AS umbral
+      FROM gas_lecturas l
+      JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
+      WHERE ${filtro}
+        AND (
+          (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
+          OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
+          OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
+        )
+    ),
+    -- Islas y huecos: empieza una alarma nueva cada vez que el salto contra el
+    -- cruce anterior del mismo gas y nivel pasa de CORTE_ALARMA_MIN.
+    marcada AS (
+      SELECT c.*,
+             CASE
+               WHEN t - LAG(t) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t)
+                    <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
+             END AS corte
+      FROM cruces c
+    ),
+    islas AS (
+      SELECT m.*, SUM(corte) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
+    ),
+    tramos AS (
+      SELECT programa_id, equipo, gas, nivel, sentido, ep,
+             MIN(unidad) AS unidad, MIN(umbral) AS umbral,
+             MIN(t) AS inicio, MAX(t) AS ultima, COUNT(*)::int AS lecturas,
+             -- El O₂ se sale por deficiencia: ahí el peor valor es el mínimo.
+             (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS pico,
+             (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1] AS pico_en
+      FROM islas
+      GROUP BY programa_id, equipo, gas, nivel, sentido, ep
+    ),
+    -- La lectura que sigue a la última fuera, sea del archivo que sea y aunque
+    -- caiga fuera del rango pedido. Si en ese instante hay dos lecturas y una
+    -- sigue fuera, manda esa: el gas todavía no volvió.
+    cerrados AS (
+      SELECT tr.*, sig.t AS vuelta, sig.eventos AS eventos_vuelta,
+             CASE
+               WHEN sig.dentro AND sig.t - tr.ultima <= make_interval(secs => ${MAX_SALTO_CIERRE_SEG}) THEN 'medido'
+               WHEN sig.dentro AND sig.t - tr.ultima <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 'aproximado'
+               ELSE 'sin-lectura'
+             END AS cierre
+      FROM tramos tr
+      LEFT JOIN LATERAL (
+        SELECT l2.fecha_local AS t, l2.eventos,
+               CASE WHEN tr.sentido = 'bajo' THEN l2.valor::float8 > tr.umbral ELSE l2.valor::float8 < tr.umbral END AS dentro
+        FROM gas_lecturas l2
+        WHERE l2.programa_id = tr.programa_id AND l2.equipo = tr.equipo AND l2.gas = tr.gas
+          AND NOT l2.es_prueba AND l2.fecha_local > tr.ultima
+        ORDER BY l2.fecha_local, 3
+        LIMIT 1
+      ) sig ON true
+    )
+    SELECT to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
+           to_char(c.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+           to_char(f.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+           c.cierre,
+           EXTRACT(EPOCH FROM (f.fin - c.inicio))::int AS duracion_seg,
+           c.lecturas, c.pico,
+           to_char(c.pico_en, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_en,
+           -- Lo que anotó el propio detector de principio a fin, en el orden en
+           -- que lo anotó: el "…threshold ended" viene en la lectura de vuelta.
+           -- "Location" es el latido del GPS y "All sensor threshold events
+           -- ended" repite el fin: se guardan, pero aquí solo harían ruido.
+           ARRAY(
+             SELECT x.e FROM (
+               SELECT e, i.t FROM islas i CROSS JOIN LATERAL unnest(i.eventos) AS e
+               WHERE i.equipo = c.equipo AND i.gas = c.gas AND i.nivel = c.nivel AND i.sentido = c.sentido AND i.ep = c.ep
+               UNION ALL
+               SELECT e, c.vuelta FROM unnest(CASE WHEN c.cierre = 'sin-lectura' THEN '{}'::text[] ELSE c.eventos_vuelta END) AS e
+             ) x
+             WHERE lower(x.e) NOT IN ('location', 'all sensor threshold events ended')
+             GROUP BY x.e
+             ORDER BY MIN(x.t), x.e
+           ) AS eventos
+    FROM cerrados c
+    CROSS JOIN LATERAL (SELECT CASE WHEN c.cierre = 'sin-lectura' THEN c.ultima ELSE c.vuelta END AS fin) f
+    ORDER BY c.inicio
+  `;
+}
+
 type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
 
 /** Etiqueta de procedencia de los valores que trae el estándar de la mina. */
@@ -798,7 +954,8 @@ const COLA_BUMP_MIN = 5;
 /**
  * El export repite el mismo instante con varios eventos: las 06:39:28 llegan
  * como "Peak reading", "High threshold ended" y "All sensor threshold events
- * ended" con la misma lectura. Al deduplicar se conserva el más informativo.
+ * ended" con la misma lectura. Se guardan todos en `eventos`; esto decide cuál
+ * queda en `evento`, el que se usa cuando hace falta uno solo.
  */
 const PRIORIDAD_EVENTO: Record<string, number> = {
   'gas bump': 100,
@@ -834,6 +991,22 @@ function prioridadEvento(evento: string | null): number {
   return PRIORIDAD_EVENTO[normalizarTexto(evento)] ?? 15;
 }
 
+/** El más informativo de varios eventos; null si no hay ninguno. */
+function eventoPrincipal(eventos: string[]): string | null {
+  return eventos.reduce<string | null>((mejor, e) => (prioridadEvento(e) > prioridadEvento(mejor) ? e : mejor), null);
+}
+
+/**
+ * `prioridadEvento` en SQL, para elegir el evento principal al fusionar una
+ * lectura que ya estaba guardada con la del archivo nuevo. Tiene que dar lo
+ * mismo que la de TS: si no, el resultado dependería del orden en que se suben
+ * los archivos, que es justo lo que se quiere evitar.
+ */
+function prioridadEventoSql(columna: SQL): SQL {
+  const casos = Object.entries(PRIORIDAD_EVENTO).map(([e, p]) => sql`WHEN ${e} THEN ${p}::int`);
+  return sql`(CASE WHEN ${columna} IS NULL THEN 0 ELSE CASE lower(trim(${columna})) ${sql.join(casos, sql` `)} ELSE 15 END END)`;
+}
+
 /**
  * El mismo sensor de O₂ llega como "%vol" en el Device Log y como "vol" en el
  * Device Report. Sin unificar, la pantalla los trata como dos series.
@@ -849,15 +1022,29 @@ function normalizarUnidad(unidad: string): string {
  * con más contexto (evento más informativo, STEL/TWA del equipo). Va antes del
  * hash a propósito: el evento no entra en el hash, así que sin esto el mismo
  * pico entraría tres veces y el gráfico dibujaría tres puntos encima.
+ *
+ * Los eventos de las filas descartadas no se pierden: se juntan en `eventos`.
+ * Quedarse solo con el más informativo borró el "High threshold ended" de las
+ * 06:39:28, y con él el único dato del detector que dice cuándo terminó la
+ * alarma del 2026-08-24.
  */
 function deduplicarFilas(filas: FilaLectura[]): FilaLectura[] {
   const mejor = new Map<string, FilaLectura>();
+  const eventos = new Map<string, Set<string>>();
+  const prueba = new Set<string>();
   const peso = (f: FilaLectura) => prioridadEvento(f.evento) + (f.stelEquipo === null ? 0 : 1) + (f.twaEquipo === null ? 0 : 1);
   for (const f of filas) {
     const previa = mejor.get(f.hash);
     if (!previa || peso(f) > peso(previa)) mejor.set(f.hash, f);
+    const vistos = eventos.get(f.hash) ?? new Set<string>();
+    for (const e of f.eventos) vistos.add(e);
+    eventos.set(f.hash, vistos);
+    if (f.esPrueba) prueba.add(f.hash);
   }
-  return [...mejor.values()];
+  return [...mejor.values()].map((f) => {
+    const todos = [...(eventos.get(f.hash) ?? [])].sort();
+    return { ...f, eventos: todos, evento: eventoPrincipal(todos), esPrueba: prueba.has(f.hash) };
+  });
 }
 
 // ── Parseo del Excel ──────────────────────────────────────────────────────────
@@ -878,8 +1065,10 @@ interface FilaLectura {
   unidad: string;
   longitud: number | null;
   latitud: number | null;
-  /** Event Type del export ancho ('Location', 'High threshold detected'…). */
+  /** Event Type del export ancho ('Location', 'High threshold detected'…); el más informativo de `eventos`. */
   evento: string | null;
+  /** Todos los Event Type con que llegó esta misma lectura, sin repetir. */
+  eventos: string[];
   /** Fila de calibración (Gas bump): no es exposición del trabajador. */
   esPrueba: boolean;
   /** STEL y TWA que calculó el propio detector, cuando el export los trae. */
@@ -1467,6 +1656,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           longitud: f.longitud === null ? null : String(f.longitud),
           latitud: f.latitud === null ? null : String(f.latitud),
           evento: f.evento,
+          eventos: f.eventos,
           esPrueba: f.esPrueba,
           stelEquipo: f.stelEquipo === null ? null : String(f.stelEquipo),
           twaEquipo: f.twaEquipo === null ? null : String(f.twaEquipo),
@@ -1477,13 +1667,27 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         // Device Report las coordenadas finas. En vez de descartar la fila
         // repetida se completa lo que a la guardada le falta, y `xmax = 0`
         // distingue las realmente nuevas de las que solo se enriquecieron.
+        //
+        // Los eventos se suman, no se eligen: con COALESCE ganaba el archivo
+        // que se subía primero, y con los mismos cinco exports un espacio
+        // guardó "Peak reading" a las 06:39:24 y otro "Location". El principal
+        // se recalcula por prioridad (en orden "C", el mismo que el sort de
+        // JS), así que el resultado es igual se suban en el orden que sea.
+        const nuevoPrincipal = prioridadEventoSql(sql`EXCLUDED.evento`);
+        const viejoPrincipal = prioridadEventoSql(sql`gas_lecturas.evento`);
         const escritas = await tx
           .insert(gasLecturas)
           .values(lote)
           .onConflictDoUpdate({
             target: [gasLecturas.programaId, gasLecturas.hash],
             set: {
-              evento: sql`COALESCE(gas_lecturas.evento, EXCLUDED.evento)`,
+              evento: sql`CASE
+                WHEN ${nuevoPrincipal} > ${viejoPrincipal}
+                  OR (${nuevoPrincipal} = ${viejoPrincipal} AND EXCLUDED.evento COLLATE "C" < gas_lecturas.evento COLLATE "C")
+                THEN EXCLUDED.evento ELSE gas_lecturas.evento END`,
+              eventos: sql`ARRAY(
+                SELECT DISTINCT e COLLATE "C" FROM unnest(gas_lecturas.eventos || EXCLUDED.eventos) AS e ORDER BY 1
+              )`,
               esPrueba: sql`gas_lecturas.es_prueba OR EXCLUDED.es_prueba`,
               stelEquipo: sql`COALESCE(gas_lecturas.stel_equipo, EXCLUDED.stel_equipo)`,
               twaEquipo: sql`COALESCE(gas_lecturas.twa_equipo, EXCLUDED.twa_equipo)`,
@@ -2011,6 +2215,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         longitud,
         latitud,
         evento,
+        eventos: evento ? [evento] : [],
         esPrueba: EVENTOS_PRUEBA.has(normalizarTexto(evento ?? '')),
         stelEquipo: parseNumero(celda(row, cStel)),
         twaEquipo: parseNumero(celda(row, cTwa)),
@@ -2130,6 +2335,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           longitud,
           latitud,
           evento,
+          eventos: evento ? [evento] : [],
           esPrueba,
           stelEquipo: null,
           twaEquipo: null,
@@ -2206,6 +2412,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           longitud: null,
           latitud: null,
           evento: null,
+          eventos: [],
           esPrueba: false,
           stelEquipo: null,
           twaEquipo: null,
@@ -2366,85 +2573,10 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         GROUP BY 1
         ORDER BY 1 DESC
       `),
-      this.db.execute<{
-        fecha: string;
-        gas: string;
-        unidad: string;
-        nivel: 'alta' | 'baja';
-        sentido: 'sobre' | 'bajo';
-        umbral: number;
-        inicio: string;
-        fin: string;
-        duracion_seg: number;
-        lecturas: number;
-        pico: number;
-        pico_en: string;
-        eventos: string[] | null;
-      }>(sql`
-        -- Tocar el límite ya es cruzarlo: el detector alarma en ese mismo
-        -- valor, así que el umbral entra con >= / <=, igual que el fueraLimite
-        -- de la hora y que desviacion() en la pantalla. Con > / < estrictos
-        -- la alarma del 2026-08-24 —O₂ a 19.5 %vol contra un límite de 19.5—
-        -- salía marcada en el KPI, en el banner y en la tabla, pero esta
-        -- consulta la dejaba fuera y la jornada aparecía sin ningún cruce.
-        WITH cruces AS (
-          SELECT l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v, l.evento,
-                 CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
-                 CASE
-                   WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-                   WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
-                   ELSE u.limite_superior
-                 END::float8 AS umbral
-          FROM gas_lecturas l
-          JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
-          WHERE ${filtro}
-            AND (
-              (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-              OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
-              OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
-            )
-        ),
-        -- Islas y huecos: empieza una alarma nueva cada vez que el salto contra
-        -- el cruce anterior del mismo gas y nivel pasa de CORTE_ALARMA_MIN. Sin
-        -- esto, dos alarmas separadas por medio turno se veían como una sola
-        -- línea con la hora de la primera, y la segunda no llegaba al informe.
-        marcada AS (
-          SELECT c.*,
-                 CASE
-                   WHEN t - LAG(t) OVER (PARTITION BY gas, nivel, sentido ORDER BY t)
-                        <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
-                 END AS corte
-          FROM cruces c
-        ),
-        episodios AS (
-          SELECT m.*, SUM(corte) OVER (PARTITION BY gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
-        )
-        -- La alarma cuenta en el día en que empezó, aunque termine pasada la
-        -- medianoche: la jornada que hay que justificar es esa.
-        SELECT to_char(MIN(t)::date, 'YYYY-MM-DD') AS fecha, gas, MIN(unidad) AS unidad, nivel, sentido,
-               MIN(umbral) AS umbral,
-               to_char(MIN(t), 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
-               to_char(MAX(t), 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
-               EXTRACT(EPOCH FROM (MAX(t) - MIN(t)))::int AS duracion_seg,
-               COUNT(*)::int AS lecturas,
-               -- El O₂ se sale por deficiencia: ahí el peor valor es el mínimo.
-               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS pico,
-               to_char(
-                 (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1],
-                 'YYYY-MM-DD"T"HH24:MI:SS'
-               ) AS pico_en,
-               -- Lo que anotó el propio detector en las lecturas cruzadas.
-               -- "Location" no dice nada de la alarma y solo hace ruido.
-               ARRAY_REMOVE(ARRAY_AGG(DISTINCT evento) FILTER (WHERE evento IS NOT NULL AND evento <> 'Location'), NULL) AS eventos
-        FROM episodios
-        GROUP BY gas, nivel, sentido, ep
-        ORDER BY MIN(t)
-        -- Tope de seguridad: una señal que rebota podría generar miles de
-        -- tramos y dejar la pantalla sin responder. Con diez minutos de corte
-        -- una jornada real trae una o dos alarmas.
-        LIMIT ${MAX_ALARMAS_RANGO}
-      `),
+      // Tope de seguridad: una señal que rebota podría generar miles de
+      // tramos y dejar la pantalla sin responder. Con diez minutos de corte
+      // una jornada real trae una o dos alarmas.
+      this.db.execute<FilaAlarma>(sql`${sqlAlarmas(filtro)} LIMIT ${MAX_ALARMAS_RANGO}`),
       this.db
         .select()
         .from(gasRegistroSeguridad)
@@ -2473,6 +2605,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         umbral: Number(e.umbral),
         inicio: e.inicio,
         fin: e.fin,
+        cierre: e.cierre,
         duracionSeg: e.duracion_seg ?? 0,
         lecturas: e.lecturas,
         pico: Number(e.pico),

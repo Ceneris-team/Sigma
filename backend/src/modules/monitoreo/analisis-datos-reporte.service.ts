@@ -5,7 +5,7 @@ import PDFDocument = require('pdfkit');
 import * as schema from '../../db/schema';
 import { gasUmbrales } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
-import { AnalisisDatosService, CORTE_ALARMA_MIN, JornadaSeguridad, rangoFechas } from './analisis-datos.service';
+import { AnalisisDatosService, CierreAlarma, FilaAlarma, JornadaSeguridad, rangoFechas, sqlAlarmas } from './analisis-datos.service';
 
 /**
  * "Reporte técnico ejecutivo" de Análisis de datos (Cerro Verde): el PDF que
@@ -19,9 +19,8 @@ import { AnalisisDatosService, CORTE_ALARMA_MIN, JornadaSeguridad, rangoFechas }
  * columnas: aquí los gases son los que traiga el export y no hay temperatura,
  * porque el detector no la reporta.
  *
- * Qué es una alarma aquí: un tramo continuo de lecturas que cruzan un nivel de
- * SSOst0026 §6.1.5.A. Dos lecturas separadas por más de `CORTE_ALARMA_MIN`
- * son dos alarmas distintas, no una que duró todo el turno.
+ * Qué es una alarma aquí: lo mismo que en la pantalla, porque sale de la misma
+ * consulta (`sqlAlarmas`).
  */
 
 /** Minutos a cada lado del episodio que entran en la tabla minuto a minuto. */
@@ -61,7 +60,7 @@ type ResumenGasDia = {
   maximo: number;
 };
 
-/** Tramo continuo de lecturas cruzando un nivel de alarma. */
+/** Una alarma, con las horas en `YYYY-MM-DD HH:mm:ss`. */
 type Episodio = {
   gas: string;
   unidad: string;
@@ -70,11 +69,13 @@ type Episodio = {
   umbral: number;
   inicio: string;
   fin: string;
+  cierre: CierreAlarma;
+  duracionSeg: number;
   lecturas: number;
   /** El peor valor del tramo y cuándo se dio. */
   pico: number;
   picoEn: string;
-  /** Lo que anotó el propio detector en las lecturas cruzadas. */
+  /** Lo que anotó el propio detector de principio a fin del tramo. */
   eventos: string[] | null;
   /** Por qué se dio, escrito desde la pantalla. `null` = sin justificar. */
   justificacion: string | null;
@@ -184,68 +185,42 @@ export class AnalisisDatosReporteService {
         GROUP BY 1, 2 ORDER BY 1, 2
       `);
 
-      // Islas y huecos: se numera un episodio nuevo cada vez que el salto entre
-      // dos cruces del mismo gas y nivel pasa de `CORTE_ALARMA_MIN`, la
-      // misma constante con la que la pantalla agrupa las alarmas.
-      const episodios = await this.db.execute<Episodio>(sql`
-        -- Mismo criterio que seguridad(): tocar el límite ya es cruzarlo,
-        -- porque es el valor en el que suena el detector. Con > / < estrictos
-        -- el reporte imprimía "Sin cruces de alarma en el periodo" en la
-        -- jornada cuyo Device Log traía un "High threshold detected".
-        WITH cruces AS (
-          SELECT l.fecha_local AS t, l.gas, l.unidad, l.valor::float8 AS v, l.evento,
-                 CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
-                 CASE
-                   WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-                   WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
-                   ELSE u.limite_superior
-                 END::float8 AS umbral
-          FROM gas_lecturas l
-          JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
-          WHERE ${filtro}
-            AND (
-              (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-              OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
-              OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
-            )
-        ),
-        marcada AS (
-          SELECT c.*,
-                 CASE
-                   WHEN t - LAG(t) OVER (PARTITION BY gas, nivel, sentido ORDER BY t)
-                        <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
-                 END AS corte
-          FROM cruces c
-        ),
-        episodios AS (
-          SELECT m.*, SUM(corte) OVER (PARTITION BY gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
-        )
-        SELECT gas, MIN(unidad) AS unidad, nivel, sentido, MIN(umbral) AS umbral,
-               to_char(MIN(t), 'YYYY-MM-DD HH24:MI:SS') AS inicio,
-               to_char(MAX(t), 'YYYY-MM-DD HH24:MI:SS') AS fin,
-               COUNT(*)::int AS lecturas,
-               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS pico,
-               to_char(
-                 (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1],
-                 'YYYY-MM-DD HH24:MI:SS'
-               ) AS "picoEn",
-               -- "Location" no dice nada de la alarma y solo hace ruido.
-               ARRAY_REMOVE(ARRAY_AGG(DISTINCT evento) FILTER (WHERE evento IS NOT NULL AND evento <> 'Location'), NULL) AS eventos,
+      // La misma consulta que la pantalla (ver sqlAlarmas): el informe no puede
+      // contar otras alarmas, ni otras horas, que las que se justificaron ahí.
+      const alarmas = await this.db.execute<FilaAlarma & { justificacion: string | null }>(sql`
+        SELECT a.*,
                -- Lo escrito desde la pantalla para esta misma alarma: se casa
                -- por el instante de la primera lectura que cruzó, que es lo
                -- único estable de un tramo que se recalcula en cada consulta.
                (
                  SELECT jx.texto FROM gas_alarma_justificaciones jx
                  WHERE jx.programa_id = ${programaId} AND jx.equipo = ${equipo}
-                   AND jx.gas = episodios.gas AND jx.nivel = episodios.nivel
-                   AND jx.sentido = episodios.sentido AND jx.inicio = MIN(t)
+                   AND jx.gas = a.gas AND jx.nivel = a.nivel
+                   AND jx.sentido = a.sentido AND jx.inicio = a.inicio::timestamp
                ) AS justificacion
-        FROM episodios
-        GROUP BY gas, nivel, sentido, ep
-        ORDER BY MIN(t)
+        FROM (${sqlAlarmas(filtro)}) a
+        ORDER BY a.inicio
         LIMIT ${MAX_EPISODIOS}
       `);
+      // El PDF escribe las horas con espacio, igual que las filas minuto a
+      // minuto con las que se comparan para resaltar el tramo.
+      const conEspacio = (t: string) => t.replace('T', ' ');
+      const episodios: Episodio[] = alarmas.map((a) => ({
+        gas: a.gas,
+        unidad: a.unidad,
+        nivel: a.nivel,
+        sentido: a.sentido,
+        umbral: Number(a.umbral),
+        inicio: conEspacio(a.inicio),
+        fin: conEspacio(a.fin),
+        cierre: a.cierre,
+        duracionSeg: a.duracion_seg,
+        lecturas: a.lecturas,
+        pico: Number(a.pico),
+        picoEn: conEspacio(a.pico_en),
+        eventos: a.eventos,
+        justificacion: a.justificacion,
+      }));
 
       const minutos = episodios.length > 0 ? await this.minutosDeEpisodios(filtro, episodios) : [];
       bloques.push({
@@ -558,7 +533,9 @@ export class AnalisisDatosReporteService {
       .fontSize(8)
       .fillColor(TEXTO_TENUE)
       .text(
-        `Desde ${hora(e.inicio)} hasta ${hora(e.fin)} (${duracion(e.inicio, e.fin)}, ${entero(e.lecturas)} lecturas fuera de nivel) · ` +
+        // Con segundos: una alarma puede durar menos de un minuto.
+        `Desde ${horaSeg(e.inicio)} hasta ${e.fin.slice(0, 10) === e.inicio.slice(0, 10) ? soloHora(e.fin) : horaSeg(e.fin)} ` +
+          `(${duracion(e.duracionSeg, e.cierre)}, ${entero(e.lecturas)} lecturas fuera de nivel) · ` +
           `pico ${numero(e.pico)} ${e.unidad} a las ${soloHora(e.picoEn)}` +
           (e.eventos && e.eventos.length > 0 ? ` · el detector anoto: ${e.eventos.join(', ')}` : ''),
         { width: UTIL },
@@ -781,10 +758,22 @@ function soloHora(t: string): string {
   return t.slice(11, 19);
 }
 
-function duracion(inicio: string, fin: string): string {
-  const min = Math.max(0, Math.round((Date.parse(fin.replace(' ', 'T')) - Date.parse(inicio.replace(' ', 'T'))) / 60000));
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+/** `dd/mm HH:mm:ss`. */
+function horaSeg(t: string): string {
+  return `${hora(t)}${t.slice(16, 19)}`;
+}
+
+/**
+ * Lo que duró una alarma, con segundos: redondeada a minutos, la del
+ * 2026-08-24 (14 s) salía como "0 min". Con cierre aproximado es un máximo y
+ * sin lectura de vuelta, un mínimo (ver `CierreAlarma`).
+ */
+function duracion(seg: number, cierre: CierreAlarma): string {
+  if (cierre === 'sin-lectura' && seg <= 0) return 'sin lectura de vuelta';
+  const min = Math.floor(seg / 60);
+  const texto =
+    seg < 60 ? `${seg} s` : min < 60 ? (seg % 60 ? `${min} min ${seg % 60} s` : `${min} min`) : `${Math.floor(min / 60)} h ${min % 60} min`;
+  if (cierre === 'aproximado') return `hasta ${texto}`;
+  if (cierre === 'sin-lectura') return `${texto} o mas`;
+  return texto;
 }

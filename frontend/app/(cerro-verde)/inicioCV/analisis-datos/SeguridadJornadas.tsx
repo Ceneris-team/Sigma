@@ -159,6 +159,29 @@ function fmtDuracion(segundos: number): string {
   return `${Math.floor(min / 60)} h ${min % 60} min`;
 }
 
+/**
+ * La duración tal como la sostienen las lecturas (ver `cierre`): medida, un
+ * máximo si antes de la lectura de vuelta el detector dejó de grabar, o un
+ * mínimo si no hubo lectura de vuelta. El porqué va en el `title`.
+ */
+function duracionAlarma(
+  a: EpisodioAlarma,
+): { texto: string; title?: string } | null {
+  const d = fmtDuracion(a.duracionSeg);
+  if (a.cierre === "aproximado")
+    return {
+      texto: `hasta ${d}`,
+      title: `El detector no grabó justo antes de las ${soloHora(a.fin)}: el gas volvió al límite en algún momento de ese hueco.`,
+    };
+  if (a.cierre === "sin-lectura")
+    return {
+      texto: d ? `${d} o más` : "sin lectura de vuelta",
+      title:
+        "Después de la última lectura fuera no hay ninguna dentro del límite en 10 minutos (el detector se apagó o dejó de grabar): no se sabe cuándo volvió.",
+    };
+  return d ? { texto: d } : null;
+}
+
 /** Una frase que se entiende sola, para el título de la alarma. */
 function tituloAlarma(a: EpisodioAlarma): string {
   const verbo = a.sentido === "bajo" ? "bajó a" : "llegó a";
@@ -192,6 +215,7 @@ function Alarma({
   // El pico solo se nombra aparte cuando no cayó en la primera lectura: si
   // coinciden, repetir la hora hace dudar de si son dos cosas distintas.
   const picoAparte = a.picoEn !== a.inicio;
+  const duracion = duracionAlarma(a);
   return (
     <div
       className={`rounded-xl border p-3 ${
@@ -230,7 +254,12 @@ function Alarma({
           ? `A las ${soloHora(a.inicio)}`
           : `De ${soloHora(a.inicio)} a ${soloHora(a.fin)}`}
         <span className="text-[var(--lg-on-surface-variant)]">
-          {a.duracionSeg > 0 && ` · ${fmtDuracion(a.duracionSeg)}`}
+          {duracion && (
+            <>
+              {" · "}
+              <span title={duracion.title}>{duracion.texto}</span>
+            </>
+          )}
           {" · "}
           {fmtEntero(a.lecturas)}{" "}
           {a.lecturas === 1 ? "lectura fuera" : "lecturas fuera"}
