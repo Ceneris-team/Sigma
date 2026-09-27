@@ -570,14 +570,13 @@ export function SeguridadJornadas({
                 <div className="flex flex-col gap-3">
                   {j.alarmas.length > 0 && (
                     <div className="flex flex-col gap-2">
+                      {/* Cuándo dos cruces son una sola alarma (los 10 minutos
+                          de corte) va en preguntas frecuentes: aquí se leía
+                          como lo que duró la alarma. */}
                       <p className="text-[13px] text-[var(--lg-on-surface-variant)]">
                         {j.alarmas.length === 1
-                          ? "Este día saltó una alarma. "
-                          : `Este día saltaron ${fmtEntero(j.alarmas.length)} alarmas. `}
-                        Cada una es un tramo continuo en que el gas estuvo fuera
-                        del nivel configurado; dos tramos separados por más de
-                        diez minutos cuentan como dos alarmas. Explicar cada una
-                        es lo que sustenta el informe.
+                          ? "Este día saltó una alarma; justificarla es lo que sustenta el informe."
+                          : `Este día saltaron ${fmtEntero(j.alarmas.length)} alarmas; justificar cada una es lo que sustenta el informe.`}
                         {alta.length > 0 &&
                           " Las de alarma alta obligan además a evacuar el área y comunicarlo."}
                       </p>

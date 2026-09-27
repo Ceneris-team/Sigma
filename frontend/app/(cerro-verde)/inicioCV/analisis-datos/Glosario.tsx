@@ -677,6 +677,23 @@ export function preguntasFrecuentes(): Pregunta[] {
       ),
     },
     {
+      clave: "alarmas",
+      pregunta:
+        "En el registro de la jornada, ¿cuándo son dos alarmas y no una?",
+      respuesta: (
+        <>
+          Si el gas vuelve a tocar o cruzar el límite {b("10 minutos o menos")}{" "}
+          después de la vez anterior, es la misma alarma: el gas está oscilando
+          alrededor del límite. Si pasan {b("más de 10 minutos")}, es otra, con
+          su propia hora y su propia justificación. Por ejemplo, si el O₂ baja a
+          19.5 a las 06:39 y otra vez a las 06:45, es una sola alarma; si la
+          segunda vez es a las 07:00, son dos. Esos 10 minutos no son lo que
+          duró la alarma: eso sale en su tarjeta, de la primera a la última
+          lectura que cruzó.
+        </>
+      ),
+    },
+    {
       clave: "trabajador",
       pregunta:
         "En el registro de la jornada, ¿a quién pongo como «Trabajador»?",
