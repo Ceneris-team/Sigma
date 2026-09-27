@@ -29,6 +29,7 @@ import {
   type MarkPointItem,
   type PuntoPeligro,
 } from "./marcadores";
+import { esDelEquipo, rotuloAccion } from "./limites";
 
 /**
  * Gráfico de Análisis de datos. Una sola construcción de opción de ECharts
@@ -272,7 +273,15 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
       intervalos: h.intervalos,
       cambio: h.cambio,
       inflexion: h.inflexion,
-      fueraLimite: h.fueraLimite,
+      // La marca de la hora viene del backend, evaluada con el estándar; con
+      // los límites del equipo se reevalúa aquí para que el rojo siga a las
+      // líneas que se ven.
+      fueraLimite: esDelEquipo(u)
+        ? valorFueraDeLimite(
+            { prom: h.promedio, min: h.minimo, max: h.maximo },
+            u,
+          ) !== null
+        : h.fueraLimite,
       justificacion: h.justificacion,
     });
   }
@@ -491,8 +500,9 @@ function lineasLimite(
   };
   // Los tres niveles de SSOst0026 §6.1.5.A, de menos a más grave.
   agregar("Aviso", "Aviso", u.holgura, colores.eje, true);
-  agregar("Acción (mín.)", "Acción mín.", u.limiteInferior, colores.exposicion);
-  agregar("Acción (máx.)", "Acción máx.", u.limiteSuperior, colores.exposicion);
+  const acc = rotuloAccion(u);
+  agregar(`${acc} (mín.)`, `${acc} mín.`, u.limiteInferior, colores.exposicion);
+  agregar(`${acc} (máx.)`, `${acc} máx.`, u.limiteSuperior, colores.exposicion);
   agregar("Evacuación", "Evacuación", u.evacuacion, colores.limite);
   agregar("STEL", "STEL", u.stel, colores.exposicion);
   agregar("TWA", "TWA", u.twa, colores.exposicion);
@@ -714,6 +724,8 @@ export interface ElementosGrafico {
   evacuacion: boolean;
   aviso: boolean;
   stelTwa: boolean;
+  /** Las rayas son los límites que trae el equipo, no los del estándar. */
+  limitesDelEquipo: boolean;
   /** Límites que no cupieron y se anuncian pegados al borde con ↑/↓. */
   limitesEnElBorde: boolean;
   /** El máx./mín. del periodo tampoco cupo y se anuncia igual. */
@@ -760,6 +772,7 @@ export function elementosGrafico({
   const expo = serie.exposicion;
   return {
     accionMin: cabe(u.limiteInferior),
+    limitesDelEquipo: esDelEquipo(u),
     accionMax: cabe(u.limiteSuperior),
     evacuacion: cabe(u.evacuacion),
     aviso: cabe(u.holgura),

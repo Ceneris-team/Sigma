@@ -10,6 +10,7 @@ import {
 } from "./marcadores";
 import { aFecha, escaparHtml, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import type { EscalaEje } from "./ui";
+import { rotuloAccion } from "./limites";
 
 /**
  * Gráficos de exposición: los tres trazos que responden "qué pasó y cómo va la
@@ -24,6 +25,14 @@ import type { EscalaEje } from "./ui";
  */
 
 export type Trazo = "lectura" | "media15" | "acumulado";
+
+/** Ancla de la tarjeta de cada trazo: las preguntas frecuentes llevan hasta ella. */
+export function idGraficoTrazo(trazo: Trazo): string {
+  return `grafico-${trazo}`;
+}
+
+/** Ancla de la tarjeta «Los tres juntos». */
+export const ID_GRAFICO_COMBINADO = "grafico-combinado";
 
 /**
  * Severidad de una línea de referencia, que decide con qué fuerza se pinta:
@@ -198,10 +207,11 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   // es cuál; los gases tóxicos solo tienen techo y ahí "Acción" basta.
   const dosCotas =
     umbral.limiteInferior !== null && umbral.limiteSuperior !== null;
+  const acc = rotuloAccion(umbral);
   const limitesInstantaneos = [
     ...linea(umbral.holgura, "Aviso", "aviso"),
-    ...linea(umbral.limiteInferior, dosCotas ? "Acción mín." : "Acción"),
-    ...linea(umbral.limiteSuperior, dosCotas ? "Acción máx." : "Acción"),
+    ...linea(umbral.limiteInferior, dosCotas ? `${acc} mín.` : acc),
+    ...linea(umbral.limiteSuperior, dosCotas ? `${acc} máx.` : acc),
     ...linea(umbral.evacuacion, "Evacuación", "evacuacion"),
   ];
 
@@ -217,11 +227,11 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
         ? umbral.limiteInferior
         : (umbral.limiteSuperior ?? umbral.limiteInferior),
       etiquetaLimite: dosCotas
-        ? `Acción ${fmtValor(umbral.limiteInferior)}–${fmtValor(umbral.limiteSuperior)} ${u}`
+        ? `${acc} ${fmtValor(umbral.limiteInferior)}–${fmtValor(umbral.limiteSuperior)} ${u}`
         : umbral.limiteSuperior !== null
-          ? `Acción ${fmtValor(umbral.limiteSuperior)} ${u}`
+          ? `${acc} ${fmtValor(umbral.limiteSuperior)} ${u}`
           : umbral.limiteInferior !== null
-            ? `Acción ${fmtValor(umbral.limiteInferior)} ${u}`
+            ? `${acc} ${fmtValor(umbral.limiteInferior)} ${u}`
             : null,
       limites: limitesInstantaneos,
       color: c.promedio,
@@ -265,17 +275,17 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
           : null
         : tipoAcumulado === "minimo"
           ? umbral.limiteInferior !== null
-            ? `Acción ${fmtValor(umbral.limiteInferior)} ${u}`
+            ? `${acc} ${fmtValor(umbral.limiteInferior)} ${u}`
             : null
           : umbral.limiteSuperior !== null
-            ? `Acción ${fmtValor(umbral.limiteSuperior)} ${u}`
+            ? `${acc} ${fmtValor(umbral.limiteSuperior)} ${u}`
             : null,
       limites: porExposicion
         ? linea(umbral.twa, `TWA ${jornada}`, "twa")
         : tipoAcumulado === "minimo"
-          ? linea(umbral.limiteInferior, "Acción")
+          ? linea(umbral.limiteInferior, acc)
           : [
-              ...linea(umbral.limiteSuperior, "Acción"),
+              ...linea(umbral.limiteSuperior, acc),
               ...linea(umbral.evacuacion, "Evacuación", "evacuacion"),
             ],
       color: tipoAcumulado === "minimo" ? c.limite : "#7c3aed",

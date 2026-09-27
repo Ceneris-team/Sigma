@@ -164,12 +164,16 @@ export function ClaveGrafico({
   if (e.accionMin)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: "Acción mín.: punto de ajuste de la alarma baja",
+      texto: e.limitesDelEquipo
+        ? "Equipo mín.: «Low Limit» del export"
+        : "Acción mín.: punto de ajuste de la alarma baja",
     });
   if (e.accionMax)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: "Acción máx.: punto de ajuste de la alarma alta",
+      texto: e.limitesDelEquipo
+        ? "Equipo máx.: «High Limit» del export"
+        : "Acción máx.: punto de ajuste de la alarma alta",
     });
   if (e.evacuacion)
     items.push({
@@ -179,7 +183,9 @@ export function ClaveGrafico({
   if (e.stelTwa)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: "STEL / TWA de referencia (límite)",
+      texto: e.limitesDelEquipo
+        ? "STEL / TWA Limit del export"
+        : "STEL / TWA de referencia (límite)",
     });
   // Los límites que no cupieron sí dejan rastro: la raya del borde con ↑/↓.
   // Es lo único que se puede cruzar sin que signifique nada, así que se dice.

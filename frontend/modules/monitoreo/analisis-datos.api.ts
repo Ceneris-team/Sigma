@@ -25,6 +25,18 @@ export interface Umbral {
   fuenteNorma: string | null;
   /** Lo que declara el export del detector. Se muestra, no se aplica. */
   equipo: UmbralEquipo | null;
+  /** La tabla del estándar para el gas, aunque se hayan editado los vigentes. */
+  norma: UmbralNorma | null;
+}
+
+/** Valores de SSOst0026 §6.1.5.A (o de la config. de detectores, para LEL). */
+export interface UmbralNorma {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  evacuacion: number | null;
+  stel: number | null;
+  twa: number | null;
+  fuente: string;
 }
 
 /**
@@ -293,7 +305,7 @@ export interface ParamsSerie {
 /** `fuenteNorma` no se envía: el backend la deduce de si los valores siguen siendo los del estándar. */
 export type GuardarUmbralInput = Omit<
   Umbral,
-  "gas" | "unidad" | "equipo" | "fuenteNorma"
+  "gas" | "unidad" | "equipo" | "fuenteNorma" | "norma"
 >;
 
 const BASE = "/monitoreo/analisis-datos";

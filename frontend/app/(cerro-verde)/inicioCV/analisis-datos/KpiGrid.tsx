@@ -14,7 +14,9 @@ import {
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosKpi } from "./Glosario";
+import type { OrigenLimites } from "./limites";
 import {
+  Chip,
   Kpi,
   btnEnlace,
   btnPrimario,
@@ -32,6 +34,8 @@ export function KpiGrid({
   horasConDatos,
   horasFuera,
   horasInflexion,
+  origenLimites,
+  onOrigenLimites,
   onUmbralGuardado,
 }: {
   serie: Serie;
@@ -41,6 +45,9 @@ export function KpiGrid({
   horasConDatos: number;
   horasFuera: number;
   horasInflexion: number;
+  /** Qué límites dibujan los gráficos; lo elige la pestaña del panel. */
+  origenLimites: OrigenLimites;
+  onOrigenLimites: (o: OrigenLimites) => void;
   onUmbralGuardado: (u: Umbral) => void;
 }) {
   const u = serie.umbral;
@@ -187,14 +194,219 @@ export function KpiGrid({
           )}
         </div>
       </div>
+      <PanelLimites
+        umbral={u}
+        origen={origenLimites}
+        onOrigen={onOrigenLimites}
+        editando={editando}
+        onEditar={(e) => {
+          // Lo que se configura es el estándar: ver sus valores mientras se editan.
+          if (e) onOrigenLimites("norma");
+          setEditando(e);
+        }}
+        onGuardado={(nuevo) => {
+          onUmbralGuardado(nuevo);
+          setEditando(false);
+        }}
+      />
+    </div>
+  );
+}
+
+// ── Límites: estándar de la mina / los del equipo ────────────────────────────
+
+const segmentoCls = (activo: boolean) =>
+  `rounded-md px-2.5 py-1 transition-colors ${
+    activo
+      ? "bg-[var(--lg-surface-container-highest)] font-semibold text-[var(--lg-on-surface)] shadow-sm"
+      : "text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)]"
+  }`;
+
+/** Una fila de valores `etiqueta: valor unidad`; los nulos no se pintan. */
+function Valores({
+  campos,
+  unidad,
+}: {
+  campos: Array<[string, number | null]>;
+  unidad: string;
+}) {
+  const traidos = campos.filter(([, v]) => v !== null);
+  if (traidos.length === 0)
+    return (
+      <p className="text-[13px] text-[var(--lg-on-surface-variant)]">
+        Sin valores para este gas.
+      </p>
+    );
+  return (
+    <p className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-[var(--lg-on-surface)]">
+      {traidos.map(([etiqueta, valor]) => (
+        <span key={etiqueta}>
+          <span className="text-[var(--lg-on-surface-variant)]">
+            {etiqueta}:
+          </span>{" "}
+          <b className="tabular-nums">{fmtValor(valor)}</b> {unidad}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/**
+ * Los dos juegos de límites de un gas, uno a la vista cada vez: los del
+ * estándar de la mina —los que se aplican— y los que trae grabados el equipo
+ * en el export, con el archivo del que salieron. La pestaña del equipo solo
+ * los enseña: el rojo de la pantalla sigue saliendo de los vigentes.
+ */
+function PanelLimites({
+  umbral,
+  origen,
+  onOrigen,
+  editando,
+  onEditar,
+  onGuardado,
+}: {
+  umbral: Umbral;
+  origen: OrigenLimites;
+  onOrigen: (o: OrigenLimites) => void;
+  editando: boolean;
+  onEditar: (editando: boolean) => void;
+  onGuardado: (u: Umbral) => void;
+}) {
+  const { norma, equipo: eq, unidad } = umbral;
+  // Los vigentes ya no son la tabla del estándar: alguien los configuró.
+  const editados = norma !== null && umbral.fuenteNorma === null;
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-[var(--lg-overlay-border)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
+            Límites de {gasLabel(umbral.gas)}
+          </span>
+          <div
+            role="tablist"
+            className="inline-flex rounded-lg bg-[var(--lg-overlay-soft)] p-0.5 text-xs"
+          >
+            {(
+              [
+                ["norma", "Estándar de la mina · SSOst0026"],
+                ["equipo", "Los que trae el equipo"],
+              ] as Array<[OrigenLimites, string]>
+            ).map(([o, etiqueta]) => (
+              <button
+                key={o}
+                type="button"
+                role="tab"
+                aria-selected={origen === o}
+                onClick={() => onOrigen(o)}
+                className={segmentoCls(origen === o)}
+              >
+                {etiqueta}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onEditar(!editando)}
+          aria-expanded={editando}
+          className={btnSecundario}
+        >
+          <IconPencil size={15} />
+          {editando ? "Cerrar configuración" : "Configurar límites"}
+        </button>
+      </div>
+
+      {origen === "norma" ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip tono="verde">Dibujados en los gráficos</Chip>
+            <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
+              {editados
+                ? "Configurados a mano a partir del estándar de la mina"
+                : !norma
+                  ? "Este gas no está en el estándar de la mina: valores configurados a mano"
+                  : norma.fuente === "SSOst0026 6.1.5.A"
+                    ? "Fuente: SSOst0026 «Gases Peligrosos» v.02, §6.1.5.A"
+                    : `Fuente: ${norma.fuente} (el estándar no fija este gas)`}
+            </span>
+          </div>
+          <Valores
+            unidad={unidad}
+            campos={[
+              ["Alarma baja (mín.)", umbral.limiteInferior],
+              ["Alarma baja (máx.)", umbral.limiteSuperior],
+              ["Alarma alta · evacuación", umbral.evacuacion],
+              ["STEL", umbral.stel],
+              ["TWA", umbral.twa],
+            ]}
+          />
+          {editados && norma && (
+            <div className="flex flex-col gap-1 border-t border-[var(--lg-overlay-border)] pt-2">
+              <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+                El SSOst0026 original dice (para volver a él: «Configurar
+                límites»):
+              </p>
+              <Valores
+                unidad={unidad}
+                campos={[
+                  ["Alarma baja (mín.)", norma.limiteInferior],
+                  ["Alarma baja (máx.)", norma.limiteSuperior],
+                  ["Alarma alta · evacuación", norma.evacuacion],
+                  ["STEL", norma.stel],
+                  ["TWA", norma.twa],
+                ]}
+              />
+            </div>
+          )}
+        </div>
+      ) : eq ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip tono="ambar">
+              Dibujados en los gráficos · solo para comparar
+            </Chip>
+            <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
+              {eq.fuente ? (
+                <>
+                  Archivo:{" "}
+                  <b className="font-semibold text-[var(--lg-on-surface)]">
+                    {eq.fuente}
+                  </b>
+                </>
+              ) : (
+                "Archivo no registrado"
+              )}
+              {eq.vistoEn && <> · importado el {fmtDia(eq.vistoEn)}</>}
+            </span>
+          </div>
+          <Valores
+            unidad={unidad}
+            campos={[
+              ["Low Limit", eq.limiteInferior],
+              ["High Limit", eq.limiteSuperior],
+              ["STEL Limit", eq.stel],
+              ["TWA Limit", eq.twa],
+              ["Over Limit", eq.sobreLimite],
+            ]}
+          />
+          <p className="text-[11px] leading-relaxed text-[var(--lg-on-surface-variant)]">
+            {notaEquipo(eq)} La tabla hora a hora, los indicadores y el informe
+            siguen evaluando con el estándar de la mina.
+          </p>
+        </div>
+      ) : (
+        <p className="text-[13px] text-[var(--lg-on-surface-variant)]">
+          Ningún archivo importado trae límites para {gasLabel(umbral.gas)}.
+          Solo los exports de Blackline los declaran.
+        </p>
+      )}
+
       {editando && (
         <EditorUmbral
-          umbral={u}
-          onGuardado={(nuevo) => {
-            onUmbralGuardado(nuevo);
-            setEditando(false);
-          }}
-          onCancelar={() => setEditando(false)}
+          umbral={umbral}
+          onGuardado={onGuardado}
+          onCancelar={() => onEditar(false)}
         />
       )}
     </div>
@@ -202,6 +414,17 @@ export function KpiGrid({
 }
 
 // ── Lo que declara el equipo ─────────────────────────────────────────────────
+
+/** Por qué los límites del export no se aplican, según lo que traen. */
+function notaEquipo(equipo: UmbralEquipo): string {
+  const invertidos =
+    equipo.limiteInferior !== null &&
+    equipo.limiteSuperior !== null &&
+    equipo.limiteInferior > equipo.limiteSuperior;
+  return invertidos
+    ? `El archivo declara un mínimo (${fmtValor(equipo.limiteInferior)}) mayor que el máximo (${fmtValor(equipo.limiteSuperior)}), así que no pueden ser los setpoints de alarma del detector: son límites de exposición con el nombre cambiado.`
+    : "En estos exports el «High Limit» coincide con el «TWA Limit»: son límites de exposición, no los setpoints con los que suena el equipo.";
+}
 
 /**
  * Los límites que vienen dentro del export, al lado de los vigentes. Se
@@ -368,6 +591,21 @@ function EditorUmbral({
     );
   };
 
+  /** Copia la tabla del estándar en el formulario; se guarda con el botón. */
+  const rellenarNorma = () => {
+    const n = umbral.norma;
+    if (!n) return;
+    const txt = (v: number | null) => v?.toString() ?? "";
+    setValores((p) => ({
+      ...p,
+      limiteInferior: txt(n.limiteInferior),
+      limiteSuperior: txt(n.limiteSuperior),
+      evacuacion: txt(n.evacuacion),
+      stel: txt(n.stel),
+      twa: txt(n.twa),
+    }));
+  };
+
   const guardar = async () => {
     const num = (s: string): number | null =>
       s.trim() === "" ? null : Number(s);
@@ -413,6 +651,14 @@ function EditorUmbral({
         </p>
       )}
       {eq && <AvisoLimitesEquipo umbral={umbral} equipo={eq} />}
+      {umbral.norma && !umbral.fuenteNorma && (
+        <p className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
+          Los valores actuales ya no son los del estándar.
+          <button type="button" className={btnEnlace} onClick={rellenarNorma}>
+            Volver a los de {umbral.norma.fuente}
+          </button>
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {campo(
           "limiteInferior",

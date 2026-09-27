@@ -9,6 +9,8 @@ import {
   alarmasSueltas,
   definirTrazos,
   hayCruces,
+  ID_GRAFICO_COMBINADO,
+  idGraficoTrazo,
   dentroDeEscalaTrazo,
   estiloLimite,
   extremoTrazo,
@@ -410,6 +412,7 @@ export function GraficoExposicion({
       {defs.map((def) => (
         <Tarjeta
           key={def.trazo}
+          id={idGraficoTrazo(def.trazo)}
           titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}
         >
           <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
@@ -426,6 +429,7 @@ export function GraficoExposicion({
 
       {/* Y los tres juntos. */}
       <Tarjeta
+        id={ID_GRAFICO_COMBINADO}
         titulo={`Los tres juntos · ${gasLabel(serie.gas)}`}
         extra={
           <span className="text-[12px] text-[var(--lg-on-surface-variant)]">

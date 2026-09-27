@@ -3,9 +3,12 @@
 import { useState } from "react";
 import {
   IconAlertTriangle,
+  IconArrowBackUp,
   IconChevronDown,
   IconInfoCircle,
+  IconX,
 } from "@tabler/icons-react";
+import { quitarDestacado, useDestacado } from "./destacar";
 
 /**
  * Piezas de presentación del módulo Análisis de datos. Reglas de color:
@@ -36,16 +39,56 @@ export function TituloSeccion({ children }: { children: React.ReactNode }) {
 
 /** Contenedor de primer nivel (gráfico, tabla). No anidar tarjetas dentro. */
 export function Tarjeta({
+  id,
   titulo,
   extra,
   children,
 }: {
+  /** Ancla para llegar a la tarjeta desde otro sitio (p. ej. las preguntas frecuentes). */
+  id?: string;
   titulo: React.ReactNode;
   extra?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const destacado = useDestacado(id);
+  const marco = !destacado
+    ? "border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)]"
+    : destacado.fase === "fuerte"
+      ? "border-emerald-500 bg-emerald-500/15 shadow-[0_0_0_4px_rgba(16,185,129,0.35)]"
+      : "border-emerald-500/60 bg-emerald-500/[0.06] shadow-[0_0_0_2px_rgba(16,185,129,0.15)]";
   return (
-    <section className="rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-5">
+    <section
+      id={id}
+      className={`scroll-mt-4 rounded-2xl border p-5 transition-[background-color,border-color,box-shadow] duration-700 ${marco}`}
+    >
+      {/* Llegó aquí desde una pregunta frecuente: qué mirar y cómo volver. */}
+      {destacado && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[12px] text-[var(--lg-on-surface)]">
+          <span className="min-w-0 flex-1">
+            <b className="text-emerald-700 dark:text-emerald-300">
+              Qué mirar aquí:
+            </b>{" "}
+            {destacado.queVer}
+          </span>
+          <button
+            type="button"
+            onClick={() => quitarDestacado(true)}
+            className={btnEnlace}
+          >
+            <IconArrowBackUp size={14} />
+            Volver a la pregunta
+          </button>
+          <button
+            type="button"
+            onClick={() => quitarDestacado()}
+            className={btnEnlace}
+            aria-label="Quitar resaltado"
+            title="Quitar resaltado"
+          >
+            <IconX size={14} />
+          </button>
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <TituloSeccion>{titulo}</TituloSeccion>
         {extra}

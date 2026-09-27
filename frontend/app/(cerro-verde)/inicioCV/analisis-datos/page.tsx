@@ -35,6 +35,7 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { EChart, type RangoZoom } from "@/components/cerro-verde/EChart";
 import { GraficoExposicion } from "./GraficoExposicion";
+import { hayCruces } from "./grafico-exposicion";
 import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
 import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import {
@@ -71,6 +72,7 @@ import {
   type Nivel,
   type Ventana,
 } from "./grafico";
+import { serieConLimites, type OrigenLimites } from "./limites";
 
 /**
  * "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las lecturas
@@ -109,6 +111,8 @@ export default function AnalisisDatosPage() {
   // Evacuación y una jornada de 0.67 ppm se ve como una raya en el suelo; con
   // "datos" fijo el límite no se ve ni cuando el gas se le acerca.
   const [eleccionEje, setEleccionEje] = useState<EleccionEje>("auto");
+  /** Límites que dibujan los gráficos: los del estándar o los del equipo. */
+  const [origenLimites, setOrigenLimites] = useState<OrigenLimites>("norma");
   // Separar la serie en una curva por archivo importado. Cuesta una consulta
   // más, así que solo se pide cuando está activo.
   const [compararOrigenes, setCompararOrigenes] = useState(false);
@@ -408,21 +412,29 @@ export default function AnalisisDatosPage() {
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 
-  const escalaAuto = serie ? escalaAutomatica(serie) : "datos";
+  // Lo que dibujan los gráficos: la serie con el juego de límites elegido. La
+  // tabla, los KPI y el informe siguen con la serie tal cual (el estándar).
+  const serieGrafico = useMemo(
+    () => (serie ? serieConLimites(serie, origenLimites) : null),
+    [serie, origenLimites],
+  );
+  const conLimitesEquipo = origenLimites === "equipo" && !!serie?.umbral.equipo;
+
+  const escalaAuto = serieGrafico ? escalaAutomatica(serieGrafico) : "datos";
   const escala = eleccionEje === "auto" ? escalaAuto : eleccionEje;
 
   // ── Zoom ─────────────────────────────────────────────────────────────────
   const nivel: Nivel = vista === "intervalos" ? "intervalo" : "hora";
   const posiciones = useMemo(
-    () => (serie ? construirPosiciones(serie, nivel) : []),
-    [serie, nivel],
+    () => (serieGrafico ? construirPosiciones(serieGrafico, nivel) : []),
+    [serieGrafico, nivel],
   );
 
   // Sin useMemo manual: el React Compiler memoiza la llamada por sus dependencias.
-  const opcion = !serie
+  const opcion = !serieGrafico
     ? null
     : construirOpcion({
-        serie,
+        serie: serieGrafico,
         posiciones,
         nivel,
         theme,
@@ -432,9 +444,15 @@ export default function AnalisisDatosPage() {
       });
   // Lo que el gráfico acabó dibujando, para que la clave no nombre elementos
   // que no están.
-  const elementos = !serie
+  const elementos = !serieGrafico
     ? null
-    : elementosGrafico({ serie, posiciones, nivel, escala, ventana });
+    : elementosGrafico({
+        serie: serieGrafico,
+        posiciones,
+        nivel,
+        escala,
+        ventana,
+      });
 
   /** Zoom del usuario (porcentaje del eje) → ventana en tiempo. */
   const onZoom = ({ start, end }: RangoZoom) => {
@@ -598,7 +616,12 @@ export default function AnalisisDatosPage() {
             onLimpiar={(id, nombre) => void borrarImportacion(id, nombre)}
             onLimpiarTodo={() => void limpiarTodo()}
           />
-          <PreguntasFrecuentes />
+          <PreguntasFrecuentes
+            conGraficos={!!serie && horasConDatos.length > 0}
+            sinPuntosRojos={
+              !!serieGrafico && !hayCruces(serieGrafico, "lectura")
+            }
+          />
           <GlosarioOrigenes />
         </div>
       )}
@@ -690,6 +713,8 @@ export default function AnalisisDatosPage() {
                 horasConDatos={horasConDatos.length}
                 horasFuera={horasFuera.length}
                 horasInflexion={horasInflexion}
+                origenLimites={origenLimites}
+                onOrigenLimites={setOrigenLimites}
                 onUmbralGuardado={(u) => void onUmbralGuardado(u)}
               />
 
@@ -761,6 +786,7 @@ export default function AnalisisDatosPage() {
                     <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
                       {textoVista(nivel !== "intervalo")}
                     </p>
+                    {conLimitesEquipo && <AvisoLimitesEquipo />}
                     <EChart
                       option={opcion}
                       alto={440}
@@ -791,8 +817,15 @@ export default function AnalisisDatosPage() {
               )}
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
+              {horasConDatos.length > 0 && conLimitesEquipo && (
+                <AvisoLimitesEquipo />
+              )}
               {horasConDatos.length > 0 && (
-                <GraficoExposicion serie={serie} tema={theme} escala={escala} />
+                <GraficoExposicion
+                  serie={serieGrafico ?? serie}
+                  tema={theme}
+                  escala={escala}
+                />
               )}
 
               <TablaHoras
@@ -828,5 +861,16 @@ export default function AnalisisDatosPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Recuerda, sobre los gráficos, que las líneas no son las que se aplican. */
+function AvisoLimitesEquipo() {
+  return (
+    <Aviso tono="amber">
+      Los gráficos muestran los <b>límites que trae el equipo</b> (rotulados
+      «Equipo»), solo para comparar. La tabla hora a hora y el informe siguen
+      evaluando con el estándar de la mina.
+    </Aviso>
   );
 }

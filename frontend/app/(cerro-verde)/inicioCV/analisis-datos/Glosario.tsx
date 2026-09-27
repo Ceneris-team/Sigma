@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IconHelpCircle } from "@tabler/icons-react";
+import { IconChartLine, IconHelpCircle } from "@tabler/icons-react";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { ORIGEN, fmtValor, gasLabel } from "./formato";
+import { irAGrafico } from "./destacar";
+import { ID_GRAFICO_COMBINADO, idGraficoTrazo } from "./grafico-exposicion";
 import { Aviso, Chip, Colapsable } from "./ui";
 
 /**
@@ -40,7 +42,7 @@ export function terminosKpi(serie: Serie): Termino[] {
       que: "La lectura más alta del periodo, con su fecha y hora. Dato crudo, sin promediar.",
       como:
         serie.umbral.limiteSuperior === null
-          ? "Sin límite superior definido no puede marcarse en rojo (Editar límites)."
+          ? "Sin límite superior definido no puede marcarse en rojo (Configurar límites)."
           : `Se pinta en rojo si llega al límite superior (${fmtValor(serie.umbral.limiteSuperior)} ${u}) o lo pasa.`,
       para: "El peor momento del periodo: el primer dato a justificar.",
     },
@@ -50,7 +52,7 @@ export function terminosKpi(serie: Serie): Termino[] {
       que: "La lectura más baja del periodo, con su hora. También cruda.",
       como:
         serie.umbral.limiteInferior === null
-          ? "Sin límite inferior definido no puede marcarse en rojo (Editar límites)."
+          ? "Sin límite inferior definido no puede marcarse en rojo (Configurar límites)."
           : `Se pinta en rojo si baja hasta el límite inferior (${fmtValor(serie.umbral.limiteInferior)} ${u}) o por debajo.`,
       para:
         serie.gas === "O2"
@@ -70,7 +72,7 @@ export function terminosKpi(serie: Serie): Termino[] {
       como: inst
         ? `No aplica a ${gas}: se evalúa por mínimo y máximo instantáneo. Un promedio de 15 min taparía el minuto inseguro.`
         : `Se toman los 15 min seguidos de mayor promedio, pesando cada lectura por el tiempo que estuvo vigente (así una ráfaga de lecturas cada 10 s no pesa más que una de 5 min). Confiable con al menos 10 de los 15 min medidos; si no, se avisa «cobertura insuficiente».`,
-      para: "Si supera el STEL del gas (Editar límites), hay riesgo agudo: intervenir la fuente o el acceso.",
+      para: "Si supera el STEL del gas (Configurar límites), hay riesgo agudo: intervenir la fuente o el acceso.",
     },
     {
       clave: "twa",
@@ -124,7 +126,8 @@ export function terminosKpi(serie: Serie): Termino[] {
         <>
           Salen del estándar de la mina ({b("SSOst0026 §6.1.5.A")}). El nivel de
           acción define el rojo de toda la pantalla. Se editan aquí, para todo
-          el espacio, junto con el STEL, el TWA y el umbral de cambio.
+          el espacio con «Configurar límites», junto con el STEL, el TWA y el
+          umbral de cambio.
           {serie.umbral.fuenteNorma === null &&
             " Ya se editaron a mano: no son los del estándar."}
         </>
@@ -549,6 +552,13 @@ interface Pregunta {
   clave: string;
   pregunta: string;
   respuesta: React.ReactNode;
+  /**
+   * El gráfico de exposición donde se ve lo que dice la respuesta. La
+   * explicación convence más cuando se puede ir a mirarla en los datos.
+   */
+  graficos?: Array<{ id: string; nombre: string }>;
+  /** Qué mirar en esos gráficos, en una frase. */
+  queVer?: string;
 }
 
 /**
@@ -576,6 +586,12 @@ export function preguntasFrecuentes(): Pregunta[] {
           variaciones entre dos puntos que no llegaron a alarmar.
         </>
       ),
+      graficos: [
+        { id: idGraficoTrazo("lectura"), nombre: "Lectura instantánea" },
+        { id: ID_GRAFICO_COMBINADO, nombre: "Los tres juntos" },
+      ],
+      queVer:
+        "cada lectura que tocó o cruzó el límite sale como punto rojo en su segundo exacto, sin esperar al siguiente punto de 5 minutos. Pasa el cursor sobre el punto para ver la hora y el valor.",
     },
     {
       clave: "minutosSobrantes",
@@ -593,6 +609,12 @@ export function preguntasFrecuentes(): Pregunta[] {
           sostiene.
         </>
       ),
+      graficos: [
+        { id: idGraficoTrazo("media15"), nombre: "Media móvil de 15 min" },
+        { id: ID_GRAFICO_COMBINADO, nombre: "Los tres juntos" },
+      ],
+      queVer:
+        "la curva de la media móvil de 15 min avanza lectura a lectura, sin escalones cada 15 minutos: ningún tramo medido queda fuera de la cuenta.",
     },
     {
       clave: "huecos",
@@ -671,16 +693,33 @@ export function preguntasFrecuentes(): Pregunta[] {
       clave: "limites",
       pregunta: "¿Por qué no se usan los límites que trae el equipo?",
       respuesta:
-        "Porque vienen mal configurados de fábrica (por ejemplo, un mínimo de O₂ de 25 %vol, que es imposible). La plataforma usa los del estándar de la mina SSOst0026, que se pueden editar, y deja a la vista los del equipo para compararlos.",
+        "Porque vienen mal configurados de fábrica (por ejemplo, un mínimo de O₂ de 25 %vol, que es imposible). La plataforma aplica los del estándar de la mina SSOst0026. Debajo de los indicadores, en el apartado «Límites de» cada gas, puedes alternar entre «Estándar de la mina · SSOst0026» y «Los que trae el equipo» (con el archivo del que salieron): los gráficos dibujan el juego elegido, pero la tabla hora a hora y el informe siempre evalúan con el estándar. «Configurar límites» cambia solo el estándar; los del equipo no se tocan.",
     },
   ];
 }
 
+function idPregunta(clave: string): string {
+  return `pregunta-${clave}`;
+}
+
 export function PreguntasFrecuentes({
   abiertoInicial = false,
+  conGraficos = false,
+  sinPuntosRojos = false,
 }: {
   abiertoInicial?: boolean;
+  /** Si los gráficos de exposición están en pantalla y se puede saltar a ellos. */
+  conGraficos?: boolean;
+  /**
+   * El gas en pantalla no tocó su límite. Se dice al llegar al gráfico: si no,
+   * se busca el punto rojo que promete la respuesta y no aparece.
+   */
+  sinPuntosRojos?: boolean;
 }) {
+  const queVerAhora = (p: Pregunta) =>
+    p.clave === "entrePuntos" && sinPuntosRojos
+      ? `${p.queVer} En este gas y rango ninguna lectura llegó al límite, así que no hay puntos rojos: la curva sin ellos es la confirmación de que no hubo alarma.`
+      : p.queVer!;
   return (
     <Colapsable
       abiertoInicial={abiertoInicial}
@@ -693,12 +732,46 @@ export function PreguntasFrecuentes({
     >
       <dl className="flex flex-col divide-y divide-[var(--lg-overlay-border)] border-t border-[var(--lg-overlay-border)] text-[12px] leading-snug">
         {preguntasFrecuentes().map((p) => (
-          <div key={p.clave} className="py-3">
+          <div
+            key={p.clave}
+            id={idPregunta(p.clave)}
+            className="scroll-mt-4 py-3"
+          >
             <dt className="mb-1 font-semibold text-[var(--lg-on-surface)]">
               {p.pregunta}
             </dt>
             <dd className="leading-relaxed text-[var(--lg-on-surface-variant)]">
               {p.respuesta}
+              {p.graficos && p.queVer && (
+                <span className="mt-1.5 block">
+                  Se puede apreciar en{" "}
+                  {p.graficos.length === 1 ? "el gráfico" : "los gráficos"}{" "}
+                  {p.graficos.map((g, i) => (
+                    <span key={g.id}>
+                      {i > 0 && (i === p.graficos!.length - 1 ? " y " : ", ")}
+                      {b(`«${g.nombre}»`)}
+                    </span>
+                  ))}
+                  : {p.queVer}
+                </span>
+              )}
+              {p.graficos && p.queVer && conGraficos && (
+                <span className="mt-1.5 flex flex-wrap gap-2">
+                  {p.graficos.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() =>
+                        irAGrafico(g.id, queVerAhora(p), idPregunta(p.clave))
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 px-2 py-0.5 text-[12px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300"
+                    >
+                      <IconChartLine size={14} />
+                      Ver en «{g.nombre}»
+                    </button>
+                  ))}
+                </span>
+              )}
             </dd>
           </div>
         ))}

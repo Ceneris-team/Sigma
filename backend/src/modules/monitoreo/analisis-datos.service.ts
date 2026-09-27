@@ -69,6 +69,22 @@ export interface Umbral {
   fuenteNorma: string | null;
   /** Lo que trae el export del detector, para comparar. Nunca se aplica solo. */
   equipo: UmbralEquipo | null;
+  /**
+   * La tabla del estándar para este gas tal como la trae la norma, aunque el
+   * ingeniero haya cambiado los vigentes: para enseñarla al lado y poder
+   * volver a ella. `null` si el gas no está en el estándar.
+   */
+  norma: UmbralNorma | null;
+}
+
+/** Los valores normativos de un gas según `UMBRALES_REFERENCIA`. */
+export interface UmbralNorma {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  evacuacion: number | null;
+  stel: number | null;
+  twa: number | null;
+  fuente: string;
 }
 
 /**
@@ -694,7 +710,7 @@ export const CORTE_ALARMA_MIN = 10;
  */
 const MAX_ALARMAS_RANGO = 500;
 
-type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo'>;
+type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
 
 /** Etiqueta de procedencia de los valores que trae el estándar de la mina. */
 const NORMA_CV = 'SSOst0026 6.1.5.A';
@@ -1138,6 +1154,13 @@ function sigueSiendoNorma(gas: string, input: GuardarUmbralInput): boolean {
   return campos.every((c) => ref[c] === input[c]);
 }
 
+function normaDe(gas: string): UmbralNorma | null {
+  const ref = UMBRALES_REFERENCIA[gas];
+  if (!ref?.fuenteNorma) return null;
+  const { limiteInferior, limiteSuperior, evacuacion, stel, twa } = ref;
+  return { limiteInferior, limiteSuperior, evacuacion, stel, twa, fuente: ref.fuenteNorma };
+}
+
 function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
   const equipo: UmbralEquipo = {
     limiteInferior: num(u.limiteInferiorEquipo),
@@ -1166,6 +1189,7 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     umbralCambio: num(u.umbralCambio) ?? 1,
     fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
+    norma: normaDe(u.gas),
   };
 }
 
@@ -2553,7 +2577,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .from(gasUmbrales)
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)))
       .limit(1);
-    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null };
+    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: normaDe(gas) };
 
     // Filtro común: lecturas de la serie en el rango.
     const filtro = sql`
