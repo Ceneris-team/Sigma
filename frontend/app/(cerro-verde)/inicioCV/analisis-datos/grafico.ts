@@ -117,8 +117,6 @@ export const COLORES = {
 
 const MIN_MS = 60_000;
 
-/** Serie de la línea punteada que cruza los huecos; el tooltip la ignora. */
-const PUENTE = "__puente_hueco";
 /** Máximo de puntos visibles con símbolo en cada posición. */
 const MAX_PUNTOS_CON_SIMBOLO = 48;
 
@@ -1143,14 +1141,20 @@ export function construirOpcion({
       z: 1,
     },
   );
+  // Cada marca se llama como la curva a la que pertenece, porque la leyenda
+  // oculta todo lo que lleva ese nombre: el puente del hueco va con el
+  // promedio; los puntos rojos y las pills de Máx/Mín son lecturas de dentro
+  // de la hora, así que van con la banda. Con otro nombre seguían en pantalla
+  // al apagar su curva.
   if (hayPuente)
     series.push({
-      name: PUENTE,
+      name: nombrePrincipal,
       type: "line",
       data: datosPuente,
       connectNulls: false,
       showSymbol: false,
       silent: true,
+      tooltip: { show: false },
       lineStyle: { color: colores.eje, width: 1.2, type: "dashed" },
       itemStyle: { color: colores.eje },
       z: 1,
@@ -1165,22 +1169,39 @@ export function construirOpcion({
     lineStyle: { width: 2, color: colores.promedio },
     itemStyle: { color: colores.promedio },
     z: 2,
-    markArea: areas.length ? { silent: true, data: areas } : undefined,
-    markLine: lineas.length
-      ? { silent: true, symbol: "none", data: lineas }
-      : undefined,
-    markPoint: callouts.length
-      ? { data: callouts, tooltip: tooltipMarcadores }
-      : undefined,
   });
-  if (alertas) series.push(alertas);
+  // Límites, huecos y ventanas son del gráfico, no de una curva: van en una
+  // serie sin datos fuera de la leyenda y no se apagan con nada.
+  if (areas.length || lineas.length)
+    series.push({
+      name: "_marcas",
+      type: "line",
+      data: [],
+      silent: true,
+      tooltip: { show: false },
+      z: 2,
+      markArea: areas.length ? { silent: true, data: areas } : undefined,
+      markLine: lineas.length
+        ? { silent: true, symbol: "none", data: lineas }
+        : undefined,
+    });
+  if (callouts.length)
+    series.push({
+      name: "Mín–máx",
+      type: "line",
+      data: [],
+      z: 2,
+      markPoint: { data: callouts, tooltip: tooltipMarcadores },
+    });
+  if (alertas) series.push({ ...alertas, name: "Mín–máx" });
 
   // ── Eje X ──
   const paso = Math.max(1, Math.ceil(datosVisibles.length / 10));
   const zoom = ventana
     ? { startValue: i0, endValue: i1 }
     : { start: 0, end: 100 };
-  const auxiliares = new Set(["_base", "Mín–máx", "Alertas", PUENTE]);
+  // Puente y alertas no llegan: van sin tooltip de eje.
+  const auxiliares = new Set(["_base", "Mín–máx"]);
 
   return {
     animation: false,

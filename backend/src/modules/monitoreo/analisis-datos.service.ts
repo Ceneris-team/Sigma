@@ -325,7 +325,10 @@ export interface Serie {
    * lectura.
    */
   intervalos: BloqueMalla[];
-  /** Lecturas crudas `[fechaLocal, valor]` (muestreadas si superan `MAX_PUNTOS`). */
+  /**
+   * Lecturas crudas `[fechaLocal, valor]`. Pasado `MAX_PUNTOS` se recortan,
+   * pero siempre quedan los extremos de cada tramo y las que cruzan un límite.
+   */
   puntos: Array<[string, number]>;
   puntosTotales: number;
   /**
@@ -2844,10 +2847,19 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           `)
         : [];
 
-    // Lecturas crudas para el detalle; si son demasiadas se muestrea una de
-    // cada N conservando siempre la primera y la última.
+    // Lecturas crudas para el detalle. Si pasan de MAX_PUNTOS se recortan sin
+    // perder picos: se parten en tramos de `paso` lecturas seguidas y de cada
+    // uno quedan la lectura más alta y la más baja, y lo mismo de la media de
+    // 15 min. Una de cada N a secas podía saltarse justo el 19.5 de una ráfaga
+    // de 10 s. Las que cruzan un límite quedan todas, porque de ellas salen los
+    // puntos rojos, cuántos son y entre qué horas.
     const puntosTotales = exposicion.lecturas;
-    const paso = Math.max(1, Math.ceil(puntosTotales / MAX_PUNTOS));
+    // Hasta cuatro lecturas por tramo, así el recorte cabe en MAX_PUNTOS.
+    const paso = puntosTotales <= MAX_PUNTOS ? 1 : Math.ceil((puntosTotales * 4) / MAX_PUNTOS);
+    // Lo mismo que el gráfico pinta de rojo; tocar el límite ya cuenta.
+    const { limiteInferior: li, limiteSuperior: ls } = umbral;
+    const cruzaMedia =
+      aplicaExposicion && umbral.stel !== null ? sql`media15 >= ${umbral.stel}` : sql`(media15 >= ${ls} OR media15 <= ${li})`;
     // Los tres trazos del gráfico salen de una sola pasada sobre las lecturas
     // crudas, así quedan alineados al mismo instante:
     //   v        lectura instantánea,
@@ -2867,12 +2879,33 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const puntosFilas = await this.db.execute<{ t: unknown; v: number; media15: number | null; acum: number | null }>(sql`
       WITH ${intervalos},
       trazos AS (
-        SELECT t, v, media15, (${acumSql})::float8 AS acum
+        SELECT t, v, media15, (${acumSql})::float8 AS acum,
+               ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total
         FROM movil
       ),
-      numeradas AS (SELECT t, v, media15, acum, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM trazos)
-      SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v, media15, acum FROM numeradas
-      WHERE ${paso} = 1 OR rn % ${paso} = 1 OR rn = total
+      marcadas AS (
+        SELECT t, v, media15, acum, rn, total,
+               (rn - 1) / ${paso}::bigint AS tramo,
+               COALESCE(v >= ${ls} OR v <= ${li} OR ${cruzaMedia}, false) AS cruza,
+               -- El instante en que el TWA llega a su límite: de ahí en
+               -- adelante todas cruzan y no se guardan una a una.
+               COALESCE(acum >= ${umbral.twa} AND COALESCE(LAG(acum) OVER (ORDER BY t) < ${umbral.twa}, true), false) AS llega_twa
+        FROM trazos
+      ),
+      extremos AS (
+        SELECT *,
+               COUNT(*) FILTER (WHERE cruza) OVER () AS cruces,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY v, t) AS r_vmin,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY v DESC, t) AS r_vmax,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY media15 NULLS LAST, t) AS r_mmin,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY media15 DESC NULLS LAST, t) AS r_mmax
+        FROM marcadas
+      )
+      SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v, media15, acum FROM extremos
+      WHERE rn = 1 OR rn = total OR r_vmin = 1 OR r_vmax = 1 OR r_mmin = 1 OR r_mmax = 1 OR llega_twa
+         -- Un sensor pegado fuera de rango semanas enteras no puede llenar el
+         -- gráfico: ahí solo quedan los extremos de cada tramo.
+         OR (cruza AND cruces <= ${MAX_PUNTOS})
       ORDER BY t
     `);
 
@@ -3028,14 +3061,22 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
                    ROW_NUMBER() OVER (PARTITION BY f.importacion_id ORDER BY lect.t) AS rn,
                    COUNT(*) OVER (PARTITION BY f.importacion_id) AS total
             FROM gas_lectura_fuentes f JOIN lect ON lect.id = f.lectura_id
+          ),
+          -- Recorte sin perder picos, como en la serie: de cada tramo de
+          -- lecturas seguidas quedan la más alta y la más baja. El cast deja
+          -- la división entera; CEIL devuelve numeric.
+          q AS (
+            SELECT *, (rn - 1) / CEIL(total * 2.0 / ${MAX_PUNTOS_FUENTE})::bigint AS tramo FROM p
+          ),
+          r AS (
+            SELECT *,
+                   ROW_NUMBER() OVER (PARTITION BY importacion_id, tramo ORDER BY v, t) AS r_min,
+                   ROW_NUMBER() OVER (PARTITION BY importacion_id, tramo ORDER BY v DESC, t) AS r_max
+            FROM q
           )
           SELECT importacion_id, to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v
-          FROM p
-          WHERE total <= ${MAX_PUNTOS_FUENTE}
-             -- El módulo exige enteros del mismo tipo: sin el cast, Postgres
-             -- rechaza "bigint % double precision".
-             OR rn % CEIL(total::float8 / ${MAX_PUNTOS_FUENTE})::bigint = 1
-             OR rn = total
+          FROM r
+          WHERE total <= ${MAX_PUNTOS_FUENTE} OR rn = 1 OR rn = total OR r_min = 1 OR r_max = 1
           ORDER BY importacion_id, t
         `)
       : [];

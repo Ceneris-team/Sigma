@@ -1,5 +1,5 @@
 import type { Hueco, Serie } from "@/modules/monitoreo/analisis-datos.api";
-import type { EChartOption } from "@/components/cerro-verde/EChart";
+import type { EChartOption, RangoZoom } from "@/components/cerro-verde/EChart";
 import { COLORES, type Tema } from "./grafico";
 import {
   COLOR_PELIGRO,
@@ -342,17 +342,21 @@ function conCortes(
 /** Nombre de las series puente: los tooltips las ignoran. */
 const PUENTE = "__puente_hueco";
 
+/** Serie sin datos que lleva los límites y las franjas del gráfico combinado. */
+const MARCAS_FIJAS = "__marcas_fijas";
+
 /**
  * Línea gris punteada que une la última lectura antes de cada hueco con la
  * primera después. Da continuidad al gráfico sin hacer pasar el tramo por
  * medido: la curva sólida sigue cortada y esto va aparte, apagado para el
- * tooltip y fuera de la leyenda.
+ * tooltip. Con leyenda se llama como su curva, así se oculta con ella.
  */
 function puenteHueco(
   puntos: Array<[number, number]>,
   serie: Serie,
   tema: Tema,
   yAxisIndex = 0,
+  nombre = PUENTE,
 ) {
   if (serie.huecos.length === 0 || puntos.length === 0) return [];
   const data: Array<[number, number | null]> = [];
@@ -370,10 +374,11 @@ function puenteHueco(
   return [
     {
       type: "line" as const,
-      name: PUENTE,
+      name: nombre,
       yAxisIndex,
       data,
       silent: true,
+      tooltip: { show: false },
       showSymbol: false,
       lineStyle: {
         color: COLORES[tema].eje,
@@ -901,12 +906,34 @@ function tramosPeligro(
   });
 }
 
+/** Tramo del eje X a la vista, en ms. */
+interface Vista {
+  desde: number;
+  hasta: number;
+}
+
+/**
+ * Lo que el zoom deja a la vista de un eje que va de `x0` a `x1`. Las pills
+ * eligen hacia qué lado abrirse con esto y no con la jornada entera: un punto
+ * que en la jornada cae a la izquierda puede quedar pegado al borde derecho
+ * del zoom, y la pill se salía del recuadro.
+ */
+function vistaConZoom(x0: number, x1: number, zoom?: RangoZoom): Vista {
+  const largo = x1 - x0;
+  return {
+    desde: x0 + (largo * (zoom?.start ?? 0)) / 100,
+    hasta: x0 + (largo * (zoom?.end ?? 100)) / 100,
+  };
+}
+
 interface OpcionesAlertas {
   yAxisIndex?: number;
   /** Rango del eje Y ya dibujado, para saber si la pill cabe arriba o abajo. */
   rangoY?: { min?: number; max?: number };
   /** Gráfico de 190 px: pill en una sola línea. */
   compacto?: boolean;
+  /** Lo que se ve con el zoom; sin él, la curva entera. */
+  vista?: Vista;
 }
 
 function alertasExposicion(
@@ -914,7 +941,12 @@ function alertasExposicion(
   serie: Serie,
   trazo: Trazo,
   tema: Tema,
-  { yAxisIndex = 0, rangoY = {}, compacto = false }: OpcionesAlertas = {},
+  {
+    yAxisIndex = 0,
+    rangoY = {},
+    compacto = false,
+    vista,
+  }: OpcionesAlertas = {},
 ) {
   const c = cruces(puntos, serie, trazo);
   if (!c) return null;
@@ -936,8 +968,8 @@ function alertasExposicion(
   const formatter = compacto
     ? `${cabecera}  ${valorTxt}{hor| · ${hhmmss(critico[0])}}`
     : `${cabecera}\n${valorTxt}\n{hor|${hhmmss(critico[0])}}`;
-  const t0 = puntos[0][0];
-  const t1 = puntos[puntos.length - 1][0];
+  const t0 = vista?.desde ?? puntos[0][0];
+  const t1 = vista?.hasta ?? puntos[puntos.length - 1][0];
   const fx = t1 > t0 ? (critico[0] - t0) / (t1 - t0) : 0.5;
   const { position, align } = ubicarPill(
     critico[1],
@@ -1049,12 +1081,13 @@ function pinesResumen(
   trazo: Trazo,
   color: string,
   tema: Tema,
+  vista?: Vista,
 ) {
   if (puntos.length === 0) return [];
   const c = COLORES[tema];
   const u = serie.unidad;
-  const t0 = puntos[0][0];
-  const t1 = puntos[puntos.length - 1][0];
+  const t0 = vista?.desde ?? puntos[0][0];
+  const t1 = vista?.hasta ?? puntos[puntos.length - 1][0];
   const lado = (t: number) =>
     t1 > t0 && (t - t0) / (t1 - t0) > 0.6 ? "left" : "right";
   const pin = ([t, v]: [number, number], titulo: string) => ({
@@ -1134,6 +1167,11 @@ interface OpcionesTrazo {
    */
   compacto: boolean;
   escala?: EscalaEje;
+  /**
+   * Zoom del usuario, en % del eje. Vuelve en el dataZoom para no perderlo al
+   * redibujar, y con él las pills se abren hacia dentro de lo que se ve.
+   */
+  zoom?: RangoZoom;
 }
 
 /** Un solo trazo, para verlo aislado. */
@@ -1163,12 +1201,21 @@ export function opcionTrazo({
   tema,
   compacto,
   escala,
+  zoom,
 }: OpcionesTrazo): EChartOption {
   const c = COLORES[tema];
   const u = serie.unidad;
   const eventos = eventosMarcados(serie);
 
   const puntos = datos(serie, def.trazo);
+  // El eje va fijo de la primera a la última lectura, así el % del zoom se
+  // traduce a las mismas horas que se ven.
+  const [x0] = puntos[0] ?? [];
+  const [x1] = puntos.at(-1) ?? [];
+  const vista =
+    x0 !== undefined && x1 !== undefined
+      ? vistaConZoom(x0, x1, zoom)
+      : undefined;
   const { dentro } = repartirLimites(def.limites, puntos, escala);
   const lineasLimite = dentro.map((l) => marcaLimite(l, tema));
   const rangoY = ejeY(
@@ -1179,6 +1226,7 @@ export function opcionTrazo({
   const alertas = alertasExposicion(puntos, serie, def.trazo, tema, {
     rangoY,
     compacto,
+    vista,
   });
 
   return {
@@ -1193,7 +1241,7 @@ export function opcionTrazo({
       ? {}
       : {
           dataZoom: [
-            { type: "inside", filterMode: "none" },
+            { type: "inside", filterMode: "none", ...zoom },
             {
               type: "slider",
               height: 18,
@@ -1201,6 +1249,7 @@ export function opcionTrazo({
               filterMode: "none",
               borderColor: c.grid,
               textStyle: { color: c.eje, fontSize: 9 },
+              ...zoom,
             },
           ],
         }),
@@ -1232,6 +1281,8 @@ export function opcionTrazo({
     },
     xAxis: {
       type: "time",
+      min: x0,
+      max: x1,
       axisLine: { lineStyle: { color: c.grid } },
       axisLabel: { color: c.eje, fontSize: 10, hideOverlap: true },
       splitLine: { show: false },
@@ -1280,7 +1331,7 @@ export function opcionTrazo({
             // Con cruce, la pill de PELIGRO ya dice el valor.
             ...(alertas
               ? []
-              : pinesResumen(puntos, serie, def.trazo, def.color, tema)),
+              : pinesResumen(puntos, serie, def.trazo, def.color, tema, vista)),
           ],
         },
       },
@@ -1304,11 +1355,14 @@ export function opcionCombinada({
   tema,
   defs,
   escala,
+  zoom,
 }: {
   serie: Serie;
   tema: Tema;
   defs: DefTrazo[];
   escala?: EscalaEje;
+  /** Zoom del usuario, en % del eje (ver `OpcionesTrazo`). */
+  zoom?: RangoZoom;
 }): EChartOption {
   const c = COLORES[tema];
   const u = serie.unidad;
@@ -1338,13 +1392,20 @@ export function opcionCombinada({
     limIzq,
     reservaAlerta(datos(serie, "lectura"), serie, "lectura", false),
   );
-  const alertasLectura = alertasExposicion(
-    datos(serie, "lectura"),
-    serie,
-    "lectura",
-    tema,
-    { rangoY: rangoIzq },
-  );
+  // El eje X va fijo de la primera a la última lectura. Con las curvas
+  // ocultas en la leyenda se ajustaba a lo que quedaba y la jornada se
+  // encogía a media hora; y así el % del zoom se traduce a las horas que se ven.
+  const lectura = datos(serie, "lectura");
+  const [x0] = lectura[0] ?? [];
+  const [x1] = lectura.at(-1) ?? [];
+  const vista =
+    x0 !== undefined && x1 !== undefined
+      ? vistaConZoom(x0, x1, zoom)
+      : undefined;
+  const alertasLectura = alertasExposicion(lectura, serie, "lectura", tema, {
+    rangoY: rangoIzq,
+    vista,
+  });
 
   return {
     animation: false,
@@ -1360,13 +1421,12 @@ export function opcionCombinada({
       borderColor: c.grid,
       textStyle: { color: c.ink, fontSize: 12 },
       formatter: (params: unknown) => {
-        const arr = (
-          params as Array<{
-            seriesName: string;
-            value: [number, number];
-            color: string;
-          }>
-        ).filter((p) => p.seriesName !== PUENTE);
+        // Los puentes de los huecos no llegan aquí: van sin tooltip.
+        const arr = params as Array<{
+          seriesName: string;
+          value: [number, number];
+          color: string;
+        }>;
         if (!arr.length) return "";
         const ms = arr[0].value[0];
         const hueco = huecoEn(serie, ms);
@@ -1405,7 +1465,7 @@ export function opcionCombinada({
       },
     },
     dataZoom: [
-      { type: "inside", filterMode: "none" },
+      { type: "inside", filterMode: "none", ...zoom },
       {
         type: "slider",
         height: 18,
@@ -1413,10 +1473,13 @@ export function opcionCombinada({
         filterMode: "none",
         borderColor: c.grid,
         textStyle: { color: c.eje, fontSize: 9 },
+        ...zoom,
       },
     ],
     xAxis: {
       type: "time",
+      min: x0,
+      max: x1,
       axisLine: { lineStyle: { color: c.grid } },
       axisLabel: { color: c.eje, fontSize: 10, hideOverlap: true },
       splitLine: { show: false },
@@ -1446,13 +1509,16 @@ export function opcionCombinada({
         : []),
     ],
     series: [
+      // Lo que es del gráfico y no de una curva —límites, raya del bump test,
+      // franjas sin medición— va en una serie aparte, fuera de la leyenda.
+      // Colgaba de la lectura, y al ocultarla se iba el límite justo cuando
+      // se quiere leer el peor valor contra él.
       {
         type: "line",
-        name: dLectura.titulo,
-        data: conCortes(datos(serie, "lectura"), serie),
-        showSymbol: false,
-        lineStyle: { color: dLectura.color, width: 1.1, opacity: 0.75 },
-        itemStyle: { color: dLectura.color },
+        name: MARCAS_FIJAS,
+        data: [],
+        silent: true,
+        tooltip: { show: false },
         markArea: {
           silent: true,
           data: areasHueco(serie, tema),
@@ -1462,6 +1528,14 @@ export function opcionCombinada({
           symbol: "none",
           data: [...limitesIzq, ...lineasPrueba(serie, tema)],
         },
+      },
+      {
+        type: "line",
+        name: dLectura.titulo,
+        data: conCortes(lectura, serie),
+        showSymbol: false,
+        lineStyle: { color: dLectura.color, width: 1.1, opacity: 0.75 },
+        itemStyle: { color: dLectura.color },
         markPoint: {
           symbol: "diamond",
           symbolSize: 10,
@@ -1470,11 +1544,12 @@ export function opcionCombinada({
             ...(alertasLectura
               ? []
               : pinesResumen(
-                  datos(serie, "lectura"),
+                  lectura,
                   serie,
                   "lectura",
                   dLectura.color,
                   tema,
+                  vista,
                 )),
           ],
         },
@@ -1493,6 +1568,7 @@ export function opcionCombinada({
             "media15",
             dMedia.color,
             tema,
+            vista,
           ),
         },
       },
@@ -1512,7 +1588,14 @@ export function opcionCombinada({
           data:
             !ejePropio && alertasLectura
               ? []
-              : pinesResumen(datosDer, serie, "acumulado", dAcum.color, tema),
+              : pinesResumen(
+                  datosDer,
+                  serie,
+                  "acumulado",
+                  dAcum.color,
+                  tema,
+                  vista,
+                ),
         },
         // El límite de la dosis vive en el eje derecho, así que su línea tiene
         // que colgar de esta serie y no de la lectura.
@@ -1524,10 +1607,13 @@ export function opcionCombinada({
             }
           : undefined,
       },
-      ...puenteHueco(datos(serie, "lectura"), serie, tema),
-      ...puenteHueco(datos(serie, "media15"), serie, tema),
-      ...puenteHueco(datosDer, serie, tema, ejePropio ? 1 : 0),
-      ...(alertasLectura ? [alertasLectura] : []),
+      // Puentes y alertas se llaman como su curva: la leyenda oculta todo lo
+      // que lleva el mismo nombre. Con otro nombre, al apagar las tres curvas
+      // seguían los puntos rojos y la raya punteada del hueco.
+      ...puenteHueco(lectura, serie, tema, 0, dLectura.titulo),
+      ...puenteHueco(datos(serie, "media15"), serie, tema, 0, dMedia.titulo),
+      ...puenteHueco(datosDer, serie, tema, ejePropio ? 1 : 0, dAcum.titulo),
+      ...(alertasLectura ? [{ ...alertasLectura, name: dLectura.titulo }] : []),
     ],
   } as EChartOption;
 }

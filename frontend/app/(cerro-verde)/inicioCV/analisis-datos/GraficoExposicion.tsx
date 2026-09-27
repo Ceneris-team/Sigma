@@ -1,7 +1,11 @@
 "use client";
 
-import { Fragment } from "react";
-import { EChart } from "@/components/cerro-verde/EChart";
+import { Fragment, useState } from "react";
+import {
+  EChart,
+  type EChartOption,
+  type RangoZoom,
+} from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
 import type { Tema } from "./grafico";
@@ -359,12 +363,44 @@ export function LecturaInstantanea({
       </p>
       <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
       <MargenTrazo serie={serie} def={def} escala={escala} />
-      <EChart
-        option={opcionTrazo({ serie, def, tema, compacto: false, escala })}
+      <GraficoConZoom
+        serie={serie}
         alto={440}
+        opcion={(zoom) =>
+          opcionTrazo({ serie, def, tema, compacto: false, escala, zoom })
+        }
       />
       <NotaPrueba serie={serie} />
     </>
+  );
+}
+
+/**
+ * Gráfico con zoom que se redibuja al soltarlo, para que la pill de PELIGRO y
+ * los pines se abran hacia dentro de lo que queda a la vista: calculados sobre
+ * la jornada entera, un zoom que dejaba el punto en el borde los sacaba del
+ * recuadro. El zoom va atado a las lecturas: otra jornada se ve entera, y
+ * cambiar de juego de límites no lo pierde.
+ */
+function GraficoConZoom({
+  serie,
+  alto,
+  opcion,
+}: {
+  serie: Serie;
+  alto: number;
+  opcion: (zoom?: RangoZoom) => EChartOption;
+}) {
+  const [zoom, setZoom] = useState<{
+    puntos: Serie["puntos"];
+    rango: RangoZoom;
+  }>();
+  return (
+    <EChart
+      option={opcion(zoom?.puntos === serie.puntos ? zoom.rango : undefined)}
+      alto={alto}
+      onZoom={(rango) => setZoom({ puntos: serie.puntos, rango })}
+    />
   );
 }
 
@@ -560,9 +596,12 @@ export function GraficoExposicion({
             . Con Eje Y «Límites» se dibujan.
           </p>
         )}
-        <EChart
-          option={opcionCombinada({ serie, tema, defs, escala })}
+        <GraficoConZoom
+          serie={serie}
           alto={420}
+          opcion={(zoom) =>
+            opcionCombinada({ serie, tema, defs, escala, zoom })
+          }
         />
         {porExposicion && (
           <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
