@@ -62,7 +62,6 @@ import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
 import { ResumenGases, useEstadoGases } from "./ResumenGases";
 import { AsistenteIA } from "./AsistenteIA";
-import { ReglaLimites } from "./ReglaLimites";
 import {
   construirOpcion,
   elementosGrafico,
@@ -77,7 +76,6 @@ import {
   type Ventana,
 } from "./grafico";
 import {
-  limitesInvertidos,
   minimoDelEstandar,
   serieConLimites,
   type OrigenLimites,
@@ -803,26 +801,12 @@ export default function AnalisisDatosPage() {
                       nivel={nivel}
                       delEquipo={conLimitesEquipo}
                     />
-                    {/* La regla pone los dos juegos de límites a la misma
-                        escala: el eje del gráfico sigue a lo medido para que
-                        la curva no quede aplastada contra el suelo. */}
-                    <div className="flex flex-col gap-3 lg:flex-row">
-                      <div className="min-w-0 flex-1">
-                        <EChart
-                          option={opcion}
-                          alto={440}
-                          onZoom={onZoom}
-                          onClic={onClicGrafico}
-                        />
-                      </div>
-                      {serie?.umbral.equipo && (
-                        <ReglaLimites
-                          serie={serie}
-                          origen={origenLimites}
-                          tema={theme}
-                        />
-                      )}
-                    </div>
+                    <EChart
+                      option={opcion}
+                      alto={440}
+                      onZoom={onZoom}
+                      onClic={onClicGrafico}
+                    />
                     <AvisoHuecos serie={serie} />
                     <AclaracionCobertura serie={serie} />
                     <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
@@ -847,9 +831,11 @@ export default function AnalisisDatosPage() {
               )}
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
-              {horasConDatos.length > 0 && conLimitesEquipo && serieGrafico && (
-                <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-              )}
+              {horasConDatos.length > 0 &&
+                conLimitesEquipo &&
+                serieGrafico && (
+                  <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
+                )}
               {horasConDatos.length > 0 && (
                 <GraficoExposicion
                   serie={serieGrafico ?? serie}
@@ -896,34 +882,18 @@ export default function AnalisisDatosPage() {
 
 /** Recuerda, sobre los gráficos, que las líneas no son las que se aplican. */
 function AvisoLimitesEquipo({ umbral }: { umbral: Umbral }) {
-  const invertidos = limitesInvertidos(umbral);
   return (
     <Aviso tono="amber">
       Los gráficos muestran los <b>límites que trae el equipo</b> (rotulados
-      «Equipo» con su columna del export), solo para comparar. Quedan lejos de
-      lo medido, así que la regla de la derecha los pone junto a los del
-      estándar a la misma escala; con el eje Y en «Límites» también salen como
-      rayas en el gráfico.
-      {invertidos && (
-        <>
-          {" "}
-          Vienen <b>invertidos</b>: su «Low Limit» (el mínimo,{" "}
-          {fmtValor(invertidos.low)} {umbral.unidad}) es mayor que su «High
-          Limit» (el máximo, {fmtValor(invertidos.high)} {umbral.unidad}), y la
-          franja violeta de la regla marca ese hueco imposible: ninguna lectura
-          cumple los dos. Por eso no sirven como rango y se dibujan como dos
-          techos, sin teñir de rojo las lecturas bajas.
-        </>
-      )}
+      «Equipo» con su columna del export), solo para comparar. Su «Low Limit»
+      viene mayor que su «High Limit»: son dos techos de exposición, no un
+      mínimo y un máximo, y así se dibujan.
       {minimoDelEstandar(umbral) && umbral.limiteInferior !== null && (
         <>
           {" "}
           Como el export no trae un mínimo que sirva, el de{" "}
-          {gasLabel(umbral.gas)} es el del estándar (
-          <b>
-            {fmtValor(umbral.limiteInferior)} {umbral.unidad}
-          </b>
-          , rotulado «Estándar mín.»), para que una caída no pase desapercibida.
+          {gasLabel(umbral.gas)} es el del estándar (<b>{fmtValor(umbral.limiteInferior)} {umbral.unidad}</b>,
+          rotulado «Estándar mín.»), para que una caída no pase desapercibida.
         </>
       )}{" "}
       La tabla hora a hora y el informe siguen evaluando con el estándar de la

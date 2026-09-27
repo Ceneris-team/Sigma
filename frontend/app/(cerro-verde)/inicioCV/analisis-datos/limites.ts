@@ -46,15 +46,9 @@ function umbralDelEquipo(u: Umbral): Umbral | null {
   };
   const porAbajo = u.limiteInferior !== null;
   if (porAbajo && lo !== null && hi !== null && lo < hi)
-    return {
-      ...base,
-      limiteInferior: lo,
-      limiteSuperior: hi,
-      evacuacion: null,
-    };
-  const techos = [
-    ...new Set([lo, hi].filter((v): v is number => v !== null)),
-  ].sort((a, b) => a - b);
+    return { ...base, limiteInferior: lo, limiteSuperior: hi, evacuacion: null };
+  const techos = [...new Set([lo, hi].filter((v): v is number => v !== null))]
+    .sort((a, b) => a - b);
   return {
     ...base,
     limiteInferior: u.limiteInferior,
@@ -83,18 +77,11 @@ export function rotuloAccion(u: Umbral): string {
   return esDelEquipo(u) ? "Equipo" : "Acción";
 }
 
-/**
- * Con qué nombre trae el export ese valor —«Low Limit», «High Limit» o los
- * dos— y lo que ese nombre promete ser.
- */
+/** Con qué nombre trae el export ese valor: «Low Limit», «High Limit» o los dos. */
 function nombreEnExport(eq: UmbralEquipo, valor: number | null): string {
   const low = valor !== null && valor === eq.limiteInferior;
   const high = valor !== null && valor === eq.limiteSuperior;
-  return low && high
-    ? "Low/High Limit"
-    : low
-      ? "Low Limit (mín.)"
-      : "High Limit (máx.)";
+  return low && high ? "Low/High Limit" : low ? "Low Limit" : "High Limit";
 }
 
 /**
@@ -111,26 +98,9 @@ export function minimoDelEstandar(u: Umbral): boolean {
 }
 
 /**
- * Low y High del export cuando vienen al revés: el que se llama mínimo por
- * encima del que se llama máximo (H₂S 20 y 10). Se dibujan como dos techos
- * para no teñir de rojo cada lectura en 0, pero la contradicción tiene que
- * verse en el gráfico: es lo que se le enseña al ingeniero para decir que ese
- * juego de límites no sirve como rango.
- */
-export function limitesInvertidos(
-  u: Umbral,
-): { low: number; high: number } | null {
-  if (!esDelEquipo(u) || !u.equipo) return null;
-  const { limiteInferior: low, limiteSuperior: high } = u.equipo;
-  return low !== null && high !== null && low > high ? { low, high } : null;
-}
-
-/**
  * Rótulos de las tres rayas de alarma. Con los límites del equipo cada raya
- * lleva el nombre de la columna del export de la que sale, y entre paréntesis
- * lo que esa columna dice ser: con el export invertido se lee «Low Limit
- * (mín.)» encima de «High Limit (máx.)». «Equipo máx.» y «Evacuación» decían
- * de ellas lo que el archivo no dice.
+ * lleva el nombre de la columna del export de la que sale: «Equipo máx.» y
+ * «Evacuación» decían de ellas lo que el archivo no dice.
  */
 export function rotulosLimites(u: Umbral): {
   minimo: string;
