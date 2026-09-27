@@ -352,9 +352,10 @@ export interface Serie {
   /** Eventos del export (alarma, calibración, encendido) para marcar el gráfico. */
   eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
   /**
-   * Tramos donde el detector bajó a cadencia alta (≤ 15 s entre lecturas): por
-   * alarma o por rastreo GPS en movimiento. Es donde el gráfico tiene detalle
-   * real y fuera de ellos solo hay un punto cada ~5 min.
+   * Tramos donde el detector bajó a cadencia alta (≤ 15 s entre lecturas):
+   * mientras un gas está cerca de su límite —en la jornada de referencia, el O₂
+   * en 19.9 o menos—, no por moverse. Es donde el gráfico tiene detalle real y
+   * fuera de ellos solo hay un punto cada ~5 min.
    */
   rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
   /**

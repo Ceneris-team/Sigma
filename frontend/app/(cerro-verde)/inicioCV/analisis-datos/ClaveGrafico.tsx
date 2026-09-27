@@ -35,7 +35,7 @@ function textoEje(escala: EscalaEje, e: ElementosGrafico): string {
  * indicadores. Va arriba del gráfico, como en los trazos de la jornada.
  */
 export function textoVista(): string {
-  return "Cómo se movió el gas en el rango elegido, resumido hora a hora: cada punto es el promedio de esa hora y la banda gris va de su lectura más baja a la más alta. Un pico de segundos aparece solo como un ensanche de la banda de su hora; su hora exacta está en la lectura instantánea.";
+  return "Cada punto es el promedio de una hora; la banda gris va de su lectura más baja a la más alta. La hora exacta de un pico está en «Lectura instantánea».";
 }
 
 /** Muestra de color/trazo para la clave. */

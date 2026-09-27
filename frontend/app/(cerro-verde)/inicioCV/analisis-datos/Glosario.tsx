@@ -645,12 +645,13 @@ export function preguntasFrecuentes(): Pregunta[] {
       pregunta: "¿Por qué a veces hay lecturas cada 10 segundos?",
       respuesta: (
         <>
-          Hay tramos en que el detector graba mucho más seguido, por lo general
-          cada 10 segundos. Pasa con y sin alarma: en los datos revisados, de
-          tres tramos así solo uno tuvo alarma. En los gráficos se notan porque
-          ahí la línea tiene detalle de segundos. Que haya un tramo así no
-          significa por sí solo que hubo peligro: el peligro lo marcan los
-          puntos rojos.
+          El detector graba una lectura cada 5 minutos, pero mientras un gas se
+          acerca a su límite pasa a {b("una cada 10 segundos")} y vuelve a 5
+          minutos cuando se aleja. En la jornada revisada pasó tres veces,
+          siempre con el O₂ en 19.9 o menos, y solo una llegó a alarma. No
+          depende de moverse: el trabajador recorrió 3 km en vehículo con
+          lecturas cada 5 minutos. Un tramo así no es por sí solo peligro: el
+          peligro lo marcan los puntos rojos.
         </>
       ),
     },
