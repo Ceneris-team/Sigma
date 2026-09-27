@@ -297,6 +297,62 @@ export function LecturaInstantanea({
 }
 
 /**
+ * De dónde sale la jornada con la que se reparte la dosis. Sin esto el
+ * porcentaje cambia de un día a otro sin motivo visible: el divisor es el
+ * turno, y el turno lo pone el detector.
+ */
+function NotaJornada({
+  serie,
+  limite,
+}: {
+  serie: Serie;
+  limite: number | null;
+}) {
+  if (serie.jornadaMin <= 0) return null;
+  return (
+    <p className="mt-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+      {serie.jornadaMin > 16 * 60 ? (
+        <>
+          El rango elegido cubre <b>{fmtMinutos(serie.jornadaMin)}</b>: es más
+          de un turno, y el TWA se compara por jornada. La dosis se reparte
+          sobre 16 h, el tope de lo que puede llamarse jornada, así que este
+          porcentaje sirve de orientación. Para el informe, mira un día a la
+          vez.
+        </>
+      ) : serie.factorJornada < 1 && serie.twaNorma !== null ? (
+        <>
+          El límite de{" "}
+          <b>
+            {fmtValor(serie.twaNorma)} {serie.unidad}
+          </b>{" "}
+          está escrito para una jornada de 8 h. Este turno duró{" "}
+          <b>{fmtMinutos(serie.jornadaMin)}</b>, así que baja a{" "}
+          <b>
+            {fmtValor(limite ?? 0)} {serie.unidad}
+          </b>
+          : más horas respirando lo mismo es más daño y menos tiempo para
+          eliminarlo. (Factor de Brief &amp; Scala, ×
+          {serie.factorJornada.toFixed(2)}.)
+        </>
+      ) : serie.jornadaMin < 8 * 60 ? (
+        <>
+          El detector midió <b>{fmtMinutos(serie.jornadaMin)}</b>, menos de 8 h,
+          pero la dosis se reparte igual sobre la jornada de 8 h: así está
+          escrito el límite, y repartirla sobre menos horas haría salir la
+          jornada peor de lo que la norma castiga.
+        </>
+      ) : (
+        <>
+          La dosis se reparte sobre las <b>{fmtMinutos(serie.jornadaMin)}</b>{" "}
+          que duró el turno, no sobre una jornada fija: sale del propio
+          detector, que lo lleva puesto el trabajador de la entrada a la salida.
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
  * Los tres trazos de la jornada, primero uno por uno y luego superpuestos.
  *
  * Separarlos no es decoración: cada uno responde una pregunta distinta y con
@@ -314,126 +370,24 @@ export function GraficoExposicion({
   escala: EscalaEje;
 }) {
   const defs = definirTrazos(serie, tema);
-  // Lo medido lo cuenta el backend sobre las lecturas, no el frontend sobre
-  // los puntos dibujados: si no, la jornada del rótulo y la que reparte la
-  // dosis pueden separarse un minuto y parecen dos cosas distintas.
-  const duracion = serie.jornadaMin;
   const porExposicion = serie.tipoAcumulado === "twa";
-  const final = serie.acumulado.at(-1)?.[1] ?? null;
-  const limiteFinal = defs[2].limite;
   const fueraDeEscala = limitesFueraDeEscala(serie, defs, escala);
   const dibujados = limitesDibujadosCombinado(serie, defs, escala);
   const porAbajo = serie.tipoAcumulado === "minimo";
 
   if (serie.puntos.length < 2)
     return (
-      <Tarjeta titulo={`Exposición de la jornada · ${gasLabel(serie.gas)}`}>
+      <Tarjeta titulo={`Media móvil y acumulado · ${gasLabel(serie.gas)}`}>
         <Aviso tono="info">
           Hacen falta al menos dos lecturas para dibujar la jornada.
         </Aviso>
       </Tarjeta>
     );
 
+  // Sin tarjeta de titular: lo medido va en el aviso de arriba y el peor
+  // valor ya lo dicen los indicadores; aquí repetía los dos.
   return (
     <div className="flex flex-col gap-4">
-      {/* Titular: una frase con el resultado de la jornada. */}
-      <Tarjeta
-        titulo={`Exposición de la jornada · ${gasLabel(serie.gas)}`}
-        extra={
-          porExposicion ? (
-            <span className="text-xs text-[var(--lg-on-surface-variant)]">
-              Jornada de <b>{fmtMinutos(duracion)}</b>
-            </span>
-          ) : null
-        }
-      >
-        <p className="text-sm text-[var(--lg-on-surface)]">
-          Se midieron <b>{fmtMinutos(duracion)}</b> con{" "}
-          <b>{serie.puntosTotales.toLocaleString("es-PE")}</b> lecturas.{" "}
-          {porExposicion && final !== null ? (
-            <>
-              El {defs[2].titulo.split(" · ")[0]} de la jornada cerró en{" "}
-              <b>
-                {fmtValor(final)} {serie.unidad}
-              </b>
-              {limiteFinal !== null && limiteFinal > 0 ? (
-                <>
-                  , un <b>{((final / limiteFinal) * 100).toFixed(1)}%</b> del
-                  límite de {fmtValor(limiteFinal)} {serie.unidad}.
-                </>
-              ) : (
-                "."
-              )}
-            </>
-          ) : final !== null ? (
-            <>
-              El peor valor de toda la jornada fue{" "}
-              <b>
-                {fmtValor(final)} {serie.unidad}
-              </b>
-              {limiteFinal !== null ? (
-                <>
-                  {" "}
-                  (límite {fmtValor(limiteFinal)} {serie.unidad}).
-                </>
-              ) : (
-                "."
-              )}
-            </>
-          ) : null}
-        </p>
-
-        {/* De dónde sale la jornada con la que se reparte la dosis. Sin esto
-            el porcentaje cambia de un día a otro sin motivo visible: el
-            divisor es el turno, y el turno lo pone el detector. */}
-        {porExposicion && serie.jornadaMin > 0 && (
-          <p className="mt-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-            {serie.jornadaMin > 16 * 60 ? (
-              <>
-                El rango elegido cubre <b>{fmtMinutos(serie.jornadaMin)}</b>: es
-                más de un turno, y el TWA se compara por jornada. La dosis se
-                reparte sobre 16 h, el tope de lo que puede llamarse jornada,
-                así que este porcentaje sirve de orientación. Para el informe,
-                mira un día a la vez.
-              </>
-            ) : serie.factorJornada < 1 && serie.twaNorma !== null ? (
-              <>
-                El límite de{" "}
-                <b>
-                  {fmtValor(serie.twaNorma)} {serie.unidad}
-                </b>{" "}
-                está escrito para una jornada de 8 h. Este turno duró{" "}
-                <b>{fmtMinutos(serie.jornadaMin)}</b>, así que baja a{" "}
-                <b>
-                  {fmtValor(limiteFinal ?? 0)} {serie.unidad}
-                </b>
-                : más horas respirando lo mismo es más daño y menos tiempo para
-                eliminarlo. (Factor de Brief &amp; Scala, ×
-                {serie.factorJornada.toFixed(2)}.)
-              </>
-            ) : serie.jornadaMin < 8 * 60 ? (
-              <>
-                El detector midió <b>{fmtMinutos(serie.jornadaMin)}</b>, menos
-                de 8 h, pero la dosis se reparte igual sobre la jornada de 8 h:
-                así está escrito el límite, y repartirla sobre menos horas haría
-                salir la jornada peor de lo que la norma castiga.
-              </>
-            ) : (
-              <>
-                La dosis se reparte sobre las{" "}
-                <b>{fmtMinutos(serie.jornadaMin)}</b> que duró el turno, no
-                sobre una jornada fija: sale del propio detector, que lo lleva
-                puesto el trabajador de la entrada a la salida.
-              </>
-            )}
-          </p>
-        )}
-
-        {/* La alarma del detector va en el aviso rojo de arriba, la
-            calibración en la leyenda del gráfico y "¿qué pasa en el minuto
-            1?" en las preguntas frecuentes: aquí solo el resultado. */}
-      </Tarjeta>
-
       {/* Uno por uno. La lectura instantánea no: es la vista principal del
           gráfico de arriba (`LecturaInstantanea`). */}
       {defs
@@ -453,6 +407,9 @@ export function GraficoExposicion({
               option={opcionTrazo({ serie, def, tema, compacto: true, escala })}
               alto={190}
             />
+            {def.trazo === "acumulado" && porExposicion && (
+              <NotaJornada serie={serie} limite={def.limite} />
+            )}
           </Tarjeta>
         ))}
 

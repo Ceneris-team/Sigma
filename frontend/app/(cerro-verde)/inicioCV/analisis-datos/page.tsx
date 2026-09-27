@@ -55,7 +55,12 @@ import { EstadoVacio } from "./EstadoVacio";
 import { ListaImportaciones } from "./ListaImportaciones";
 import { GlosarioOrigenes, PreguntasFrecuentes } from "./Glosario";
 import { BarraFiltros } from "./BarraFiltros";
-import { BannerPeligro, FraseAlarma } from "./BannerPeligro";
+import {
+  BannerPeligro,
+  BannerSinPeligro,
+  FraseAlarma,
+  type Medicion,
+} from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
@@ -517,6 +522,12 @@ export default function AnalisisDatosPage() {
   // Las alarmas que grabó el propio detector van arriba, con el aviso de fuera
   // de límite: debajo del gráfico repetían lo mismo.
   const alarmas = serie ? eventosMarcados(serie).filter((e) => e.esAlarma) : [];
+  // Lo cuenta el backend sobre las lecturas, no el frontend sobre los puntos
+  // dibujados: así coincide con la jornada del TWA.
+  const medido: Medicion = {
+    minutos: serie?.jornadaMin ?? 0,
+    lecturas: serie?.puntosTotales ?? 0,
+  };
   const horasInflexion = horasConDatos.filter((h) => h.inflexion).length;
   const sinDatos = !cargandoResumen && !!resumen && resumen.series.length === 0;
 
@@ -666,7 +677,7 @@ export default function AnalisisDatosPage() {
 
           {serie && expo && (
             <>
-              {horasFuera.length > 0 && (
+              {horasFuera.length > 0 ? (
                 <BannerPeligro
                   gas={gas}
                   unidad={unidad}
@@ -674,7 +685,12 @@ export default function AnalisisDatosPage() {
                   expo={expo}
                   horasFuera={horasFuera}
                   alarmas={alarmas}
+                  medido={medido}
                 />
+              ) : (
+                horasConDatos.length > 0 && (
+                  <BannerSinPeligro gas={gas} medido={medido} />
+                )
               )}
 
               {/* Avisos sobre la calidad del dato */}
