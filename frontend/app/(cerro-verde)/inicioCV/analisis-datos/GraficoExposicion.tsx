@@ -7,6 +7,7 @@ import type { Tema } from "./grafico";
 import type { ClaseLimite, DefTrazo, Limite } from "./grafico-exposicion";
 import {
   alarmasSueltas,
+  crucesEnTramos,
   definirTrazos,
   hayCruces,
   ID_GRAFICO_COMBINADO,
@@ -23,19 +24,37 @@ import {
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta, type EscalaEje } from "./ui";
 import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
+import { esDelEquipo } from "./limites";
 
 /**
  * La misma idea en corto, para la leyenda: qué pasa cuando la curva toca esa
  * raya. Va pegado al color porque el número solo ("5 ppm") no dice si eso es
  * el aviso o la evacuación.
  */
-const QUE_PASA_AHI: Record<ClaseLimite, string> = {
+const QUE_PASA_AHI: Record<
+  ClaseLimite | "accionEquipo" | "evacuacionEquipo",
+  string
+> = {
   aviso: "aviso temprano, todavía no suena nada",
   accion: "aquí suena el detector y hay que actuar",
+  // Con los límites del export: el archivo no dice que el equipo suene ahí.
+  accionEquipo: "techo que declara el export del equipo",
+  evacuacionEquipo: "segundo techo del export del equipo",
   evacuacion: "alarma alta: se sale de inmediato",
   stel: "techo de 15 minutos seguidos",
   twa: "promedio máximo de la jornada",
 };
+
+/** Qué frase de `QUE_PASA_AHI` lleva la raya, según de quién son los límites. */
+function queDice(
+  clase: ClaseLimite,
+  serie: Serie,
+): keyof typeof QUE_PASA_AHI {
+  if (!esDelEquipo(serie.umbral)) return clase;
+  if (clase === "accion") return "accionEquipo";
+  if (clase === "evacuacion") return "evacuacionEquipo";
+  return clase;
+}
 
 /** Un trazo de muestra del color y el estilo con que está dibujado. */
 function Muestra({
@@ -73,6 +92,7 @@ function LeyendaTrazo({
 }) {
   const eventos = eventosMarcados(serie);
   const conCruces = hayCruces(serie, def.trazo);
+  const enTramos = conCruces && crucesEnTramos(serie, def.trazo);
   // Solo las alarmas que no caen sobre un punto rojo llevan rombo propio.
   const conAlarma = def.trazo === "lectura" && alarmasSueltas(serie).length > 0;
   const conCalibracion = eventos.some((e) => e.esPrueba);
@@ -83,7 +103,7 @@ function LeyendaTrazo({
       return {
         color: e.color,
         tipo: e.type,
-        texto: `${l.etiqueta} — ${QUE_PASA_AHI[l.clase]}`,
+        texto: `${l.etiqueta} — ${QUE_PASA_AHI[queDice(l.clase, serie)]}`,
       };
     }),
   ];
@@ -101,7 +121,18 @@ function LeyendaTrazo({
             aria-hidden
             className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 ring-2 ring-red-500/30"
           />
-          Punto rojo: una lectura que tocó o cruzó el límite (uno por lectura).
+          {enTramos
+            ? "Punto rojo parpadeante: la lectura más grave; la etiqueta dice cuántas cruzaron y entre qué horas."
+            : "Punto rojo: una lectura que tocó o cruzó el límite (uno por lectura)."}
+        </li>
+      )}
+      {enTramos && (
+        <li className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="inline-block h-3 w-2.5 shrink-0 rounded-[2px] bg-red-500/25"
+          />
+          Franja roja: tramo con lecturas fuera de límite.
         </li>
       )}
       {conAlarma && (

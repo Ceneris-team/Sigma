@@ -21,6 +21,9 @@ import {
   flechaExtremo,
   criticoPeligro,
   desviacion,
+  MAX_PUNTOS_PELIGRO,
+  ALTO_PILL_PICO,
+  ALTO_PILL_PICO_DIAGONAL,
   reservarPill,
   serieAlertas,
   tooltipMarcadores,
@@ -29,7 +32,7 @@ import {
   type MarkPointItem,
   type PuntoPeligro,
 } from "./marcadores";
-import { esDelEquipo, rotuloAccion } from "./limites";
+import { esDelEquipo, minimoDelEstandar, rotulosLimites } from "./limites";
 
 /**
  * Gráfico de Análisis de datos. Una sola construcción de opción de ECharts
@@ -81,6 +84,8 @@ export interface PosHueco {
   /** Inicio del periodo sin medición (para ordenar con los datos). */
   clave: string;
   minutos: number;
+  /** Empezó con el "Logged off" del equipo; si no, estuvo encendido sin grabar. */
+  apagado: boolean;
 }
 
 export type Posicion = PosDato | PosHueco;
@@ -216,6 +221,7 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
             tipo: "hueco",
             clave: hasta,
             minutos: hueco ? Math.round(hueco.minutos) : sinMedicion,
+            apagado: hueco?.apagado ?? false,
           });
       }
       out.push({
@@ -252,12 +258,17 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
           (aFecha(h.hora).getTime() - aFecha(conDato[i - 1].hora).getTime()) /
             3_600_000,
         ) - 1;
-      if (vacias > 0)
+      if (vacias > 0) {
+        const desde = conDato[i - 1].hora;
         out.push({
           tipo: "hueco",
-          clave: sumarMinutos(conDato[i - 1].hora, 60),
+          clave: sumarMinutos(desde, 60),
           minutos: vacias * 60,
+          apagado: serie.huecos.some(
+            (x) => x.apagado && x.inicio >= desde && x.inicio < h.hora,
+          ),
         });
+      }
     }
     out.push({
       tipo: "dato",
@@ -500,10 +511,17 @@ function lineasLimite(
   };
   // Los tres niveles de SSOst0026 §6.1.5.A, de menos a más grave.
   agregar("Aviso", "Aviso", u.holgura, colores.eje, true);
-  const acc = rotuloAccion(u);
-  agregar(`${acc} (mín.)`, `${acc} mín.`, u.limiteInferior, colores.exposicion);
-  agregar(`${acc} (máx.)`, `${acc} máx.`, u.limiteSuperior, colores.exposicion);
-  agregar("Evacuación", "Evacuación", u.evacuacion, colores.limite);
+  // Con los del equipo cada raya ya lleva su columna del export («Low Limit»,
+  // «High Limit»), que dice más que mín./máx.
+  const r = rotulosLimites(u);
+  const lado = (largo: string, corto: string) =>
+    esDelEquipo(u) ? { largo: "", corto: "" } : { largo, corto };
+  const mn = lado(" (mín.)", " mín.");
+  const mx = lado(" (máx.)", " máx.");
+  const { exposicion } = colores;
+  agregar(r.minimo + mn.largo, r.minimo + mn.corto, u.limiteInferior, exposicion);
+  agregar(r.maximo + mx.largo, r.maximo + mx.corto, u.limiteSuperior, exposicion);
+  agregar(r.evacuacion, r.evacuacion, u.evacuacion, colores.limite);
   agregar("STEL", "STEL", u.stel, colores.exposicion);
   agregar("TWA", "TWA", u.twa, colores.exposicion);
   for (const [valor, g] of dentro)
@@ -726,6 +744,8 @@ export interface ElementosGrafico {
   stelTwa: boolean;
   /** Las rayas son los límites que trae el equipo, no los del estándar. */
   limitesDelEquipo: boolean;
+  /** Con los del equipo, el mínimo es el del estándar: el export no trae uno. */
+  minimoDelEstandar: boolean;
   /** Límites que no cupieron y se anuncian pegados al borde con ↑/↓. */
   limitesEnElBorde: boolean;
   /** El máx./mín. del periodo tampoco cupo y se anuncia igual. */
@@ -736,6 +756,11 @@ export interface ElementosGrafico {
   flechasExtremos: boolean;
   /** Alguna posición quedó fuera de límite: sale en rojo. */
   peligro: boolean;
+  /**
+   * Son tantas que no se marcan una a una: solo el punto crítico, y el resto
+   * como tramos teñidos (ver `MAX_PUNTOS_PELIGRO`).
+   */
+  peligroEnTramos: boolean;
   /** Tinte rojo de la franja prohibida. */
   zonaFueraLimite: boolean;
   huecos: boolean;
@@ -773,6 +798,7 @@ export function elementosGrafico({
   return {
     accionMin: cabe(u.limiteInferior),
     limitesDelEquipo: esDelEquipo(u),
+    minimoDelEstandar: minimoDelEstandar(u),
     accionMax: cabe(u.limiteSuperior),
     evacuacion: cabe(u.evacuacion),
     aviso: cabe(u.holgura),
@@ -806,6 +832,10 @@ export function elementosGrafico({
     // valores que dibuja la curva, y en la vista de intervalos el bloque se
     // marca por su extremo aunque su promedio no cruce nada.
     peligro: datosVisibles.some(({ p }) => valorFueraDeLimite(p, u) !== null),
+    peligroEnTramos:
+      posiciones.filter(
+        (p) => p.tipo === "dato" && valorFueraDeLimite(p, u) !== null,
+      ).length > MAX_PUNTOS_PELIGRO,
     zonaFueraLimite:
       (u.limiteSuperior !== null && u.limiteSuperior < yMax) ||
       (u.limiteInferior !== null && u.limiteInferior > yMin),
@@ -867,12 +897,60 @@ export function construirOpcion({
 
   // El eje deja sitio a la pill roja en su lado natural (ver `reservarPill`),
   // solo si el punto crítico está a la vista: si no, la pill no se dibuja.
+  //
+  // Lo mismo con las pills de Máx (encima) y Mín (debajo). Sin sitio debajo, el
+  // Mín se abría encima y, si caía cerca del Máx, se montaban: O₂ del 24-08,
+  // Máx 20.8 y Mín 19.76 a pocos minutos, con el eje empezando en 19. Un eje
+  // que no bajaba de 0 no se estira (ver `reservarPill`) y ahí el Mín sigue
+  // subiendo, que en el suelo no choca con nada.
+  //
+  // Pegada a un borde la pill sale inclinada y a 40 px del punto (ver
+  // `calloutPico`), y pide casi el doble de alto: en SO₂, con el Máx de 0 ppm
+  // en la primera posición, subía hasta el rótulo del TWA de la jornada.
+  const finitos = (vs: Array<number | null>) =>
+    vs.filter((v): v is number => v !== null && Number.isFinite(v));
+  const altosVisibles = finitos(
+    datosVisibles.map(({ p }) => (conBanda ? p.max : p.prom)),
+  );
+  const bajosVisibles = finitos(
+    datosVisibles.map(({ p }) => (conBanda ? p.min : p.prom)),
+  );
+  /** Alto que pide la pill del primer punto con ese valor, según dónde caiga. */
+  const altoPillEn = (v: number, abajo: boolean) => {
+    const pos = datosVisibles.find(
+      ({ p }) => (conBanda ? (abajo ? p.min : p.max) : p.prom) === v,
+    );
+    const fx = pos ? (pos.i - i0) / Math.max(1, largoVisible - 1) : 0.5;
+    return fx < 0.15 || fx > 0.85 ? ALTO_PILL_PICO_DIAGONAL : ALTO_PILL_PICO;
+  };
   const { yMin, yMax, intervalo } = (() => {
     const eje = rangoEje(valoresEje, u, escala);
+    let r = { min: eje.yMin, max: eje.yMax };
     const d = critico && desviacion(critico.valor, u);
     const visible = critico && critico.coord[0] >= i0 && critico.coord[0] <= i1;
-    if (!d || !visible) return eje;
-    const r = reservarPill(eje.yMin, eje.yMax, critico.valor, d.bajo);
+    if (d && visible) r = reservarPill(r.min, r.max, critico.valor, d.bajo);
+    if (altosVisibles.length) {
+      const alto = Math.max(...altosVisibles);
+      const bajo = Math.min(...bajosVisibles);
+      // Solo si el extremo cae dentro del eje: «Variación» lo deja fuera a
+      // propósito y lo anuncia en el borde. Se repite con el eje ya
+      // redondeado hasta que no cambie: estirar un lado, o cerrar el eje en
+      // múltiplos del paso, encoge la fracción que le tocaba al otro (el Mín
+      // de SO₂ volvía a subirse encima de la curva).
+      const reservar = (v: number, abajo: boolean) => {
+        if (desviacion(v, u) !== null || v < r.min || v > r.max) return;
+        r = reservarPill(r.min, r.max, v, abajo, altoPillEn(v, abajo));
+      };
+      if (alto !== bajo)
+        for (let k = 0; k < 4; k++) {
+          const antes = r;
+          reservar(alto, false);
+          reservar(bajo, true);
+          if (r.min === antes.min && r.max === antes.max) break;
+          const a = ajustarEje(r.min, r.max);
+          r = { min: a.yMin, max: a.yMax };
+        }
+    }
     if (r.min === eje.yMin && r.max === eje.yMax) return eje;
     return ajustarEje(r.min, r.max);
   })();
@@ -892,6 +970,9 @@ export function construirOpcion({
   // ── Áreas: huecos, zonas fuera de límite, exposición (sin rótulos en el
   //    lienzo salvo las ventanas STEL/TWA) ──
   const sinRotulo = { label: { show: false } };
+  // La franja gris de un hueco es una sola posición del eje, estrecha, y sin
+  // rótulo se leía como un error del dato. Lleva en vertical qué fue y cuánto
+  // duró, como en los gráficos de exposición.
   const areas: MarkAreaData = posiciones.flatMap((p, i) =>
     p.tipo === "hueco"
       ? [
@@ -899,7 +980,18 @@ export function construirOpcion({
             {
               xAxis: i - 0.5,
               itemStyle: { color: colores.hueco },
-              ...sinRotulo,
+              label: {
+                show: true,
+                formatter: `${p.apagado ? "Apagado" : "Sin señal"} · ${fmtMinutos(p.minutos)}`,
+                // Al centro: dentro del hueco no pasa la curva, y arriba o
+                // abajo chocaba con las pills de Máx/Mín del borde.
+                position: "inside",
+                rotate: 90,
+                color: colores.ink,
+                opacity: 0.8,
+                fontSize: 10,
+                fontWeight: 600,
+              },
             },
             { xAxis: i + 0.5 },
           ] as MarkAreaData[number],
@@ -930,8 +1022,14 @@ export function construirOpcion({
   // (19.5), y el punto quedaba suelto bajo una línea que nunca lo toca. Una
   // guía punteada del promedio a esa lectura dice de qué bloque sale. En la
   // vista por hora sobra: la banda mín–máx ya llega hasta el punto.
+  // Con muchos cruces solo queda el punto crítico (ver `MAX_PUNTOS_PELIGRO`),
+  // y solo él lleva guía.
+  const conPunto =
+    puntosPeligro.length > MAX_PUNTOS_PELIGRO && critico
+      ? [critico]
+      : puntosPeligro;
   if (!conBanda)
-    for (const { coord } of puntosPeligro) {
+    for (const { coord } of conPunto) {
       const p = posiciones[coord[0]];
       if (p?.tipo !== "dato" || p.prom === null || p.prom === coord[1])
         continue;
@@ -1143,7 +1241,13 @@ export function construirOpcion({
         ? "hora"
         : "bloque"
       : undefined;
-  const alertas = serieAlertas(ctx, puntosPeligro, alignPeligro, agrupado);
+  const alertas = serieAlertas(
+    ctx,
+    puntosPeligro,
+    alignPeligro,
+    agrupado,
+    conBanda ? "hora" : "bloque",
+  );
 
   // ── Series ──
   // Rectas, sin smooth: entre dos horas no se sabe qué pasó, y suavizar

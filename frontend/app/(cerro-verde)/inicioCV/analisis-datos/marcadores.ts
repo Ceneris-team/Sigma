@@ -13,7 +13,9 @@ import { fmtHora, fmtValor } from "./formato";
  * - Pico / Mínimo: informativo. Punto pequeño con halo suave y pill
  *   translúcida con borde; sin animación.
  * - PELIGRO: alerta. Punto con anillo pulsante; solo el más crítico lleva la
- *   pill completa (rojo sólido con sombra), el resto solo el punto.
+ *   pill completa (rojo sólido con sombra), el resto solo el punto. Con
+ *   muchos cruces el resto no lleva punto: se tiñen sus tramos (ver
+ *   `MAX_PUNTOS_PELIGRO`).
  *
  * Se distinguen por forma, icono y color, no solo por color.
  */
@@ -65,7 +67,14 @@ export type Alineado = "left" | "center" | "right";
 export const ALTO_PILL = 0.22;
 
 /** Lo mismo para la pill de Máx / Mín, de dos líneas. */
-const ALTO_PILL_PICO = 0.16;
+export const ALTO_PILL_PICO = 0.16;
+
+/**
+ * Lo mismo cuando la pill sale inclinada junto a un borde: 40 px de separación
+ * más la caja girada 25° (~100 px de ~340), y el rótulo de la ventana de
+ * exposición que ocupa la primera línea del recuadro.
+ */
+export const ALTO_PILL_PICO_DIAGONAL = 0.34;
 
 /**
  * Estira el eje Y lo justo para que la pill del punto crítico quepa en su lado
@@ -398,6 +407,43 @@ function contraLimiteCorto(d: {
     : `${d.bajo ? "bajo" : "sobre"} ${fmtValor(d.limite)}`;
 }
 
+/**
+ * Hasta cuántos puntos fuera de límite se marcan uno a uno. Por encima, un
+ * círculo por bloque tapaba la curva entera (142 en el H₂S del 24-08 con los
+ * límites del equipo) y nadie sabía cuál mirar: queda un solo punto, el más
+ * crítico, parpadeando con su pill, y el resto se lee por los tramos teñidos
+ * de rojo detrás de la curva.
+ */
+export const MAX_PUNTOS_PELIGRO = 12;
+
+/** Tinte de los tramos fuera de límite cuando no se marcan punto a punto. */
+export const TINTE_TRAMO_PELIGRO = rgba(COLOR_PELIGRO, 0.14);
+
+/**
+ * Agrupa posiciones fuera de límite en tramos seguidos: `[3, 4, 5, 9]` →
+ * `[[3, 5], [9, 9]]`. `seguido` decide si dos vecinas pertenecen al mismo.
+ */
+export function tramosSeguidos<T>(
+  puntos: T[],
+  seguido: (anterior: T, actual: T) => boolean,
+): Array<[T, T]> {
+  const tramos: Array<[T, T]> = [];
+  for (const p of puntos) {
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo && seguido(ultimo[1], p)) ultimo[1] = p;
+    else tramos.push([p, p]);
+  }
+  return tramos;
+}
+
+/** Pulso del punto de PELIGRO: siempre encendido, que se note al primer vistazo. */
+export const PULSO_PELIGRO = {
+  period: 1.2,
+  scale: 4,
+  brushType: "stroke" as const,
+  number: 3,
+};
+
 export interface OpcionesPeligro {
   /** Alineación forzada (anticolisión con otro callout cercano). */
   align?: Alineado;
@@ -416,6 +462,11 @@ export interface OpcionesPeligro {
    * lo dice: si no, parece un punto suelto que la línea nunca tocó.
    */
   agrupado?: Agrupado;
+  /**
+   * Qué cuenta el total, si no son lecturas sueltas: en el gráfico de 5 min
+   * cada punto rojo es un bloque, aunque el crítico sea una lectura exacta.
+   */
+  conteo?: Agrupado;
 }
 
 export type Agrupado = "bloque" | "hora";
@@ -444,14 +495,14 @@ export function cabeceraPeligro(
   total: number,
   desde: string,
   hasta: string,
-  agrupado?: Agrupado,
+  conteo?: Agrupado,
 ): string {
   // Letter-spacing simulado con espacios finos (el rich text no lo soporta).
   const rotulo = "PELIGRO".split("").join(" ");
   const rango = desde === hasta ? desde : `${desde}–${hasta}`;
   const cuenta =
     total > 1
-      ? ` {cnt|· ${total} ${nombrePuntos(agrupado)} fuera · ${rango}}`
+      ? ` {cnt|· ${total} ${nombrePuntos(conteo)} fuera · ${rango}}`
       : "";
   return `{ico|⚠} {tit|${rotulo}}${cuenta}`;
 }
@@ -474,6 +525,7 @@ export function calloutPeligro(
     desde = hora,
     hasta = hora,
     agrupado,
+    conteo = agrupado,
   }: OpcionesPeligro = {},
 ): MarkPointItem[] {
   const d = desviacion(valor, ctx.umbral);
@@ -504,7 +556,7 @@ export function calloutPeligro(
     total,
     horaPill(desde),
     horaPill(hasta),
-    agrupado,
+    conteo,
   );
   return [
     ...puntero(coord, lado, COLOR_PELIGRO, tam),
@@ -572,22 +624,33 @@ export function criticoPeligro(
 /**
  * Serie de alertas: anillo pulsante en cada punto fuera de límite y callout
  * completo solo en el más crítico (mayor desviación respecto a su límite).
+ * Con más de `MAX_PUNTOS_PELIGRO` solo queda el crítico, y los tramos fuera
+ * de límite se tiñen de rojo en vertical (el eje X es de categorías: cada
+ * posición ocupa de −0.5 a +0.5 alrededor de su índice).
  */
 export function serieAlertas(
   ctx: ContextoMarcador,
   puntos: PuntoPeligro[],
   align?: Alineado,
   agrupado?: Agrupado,
+  conteo?: Agrupado,
 ): EffectScatterSeriesOption | null {
   const critico = criticoPeligro(puntos, ctx.umbral);
   if (!critico) return null;
+  const resumido = puntos.length > MAX_PUNTOS_PELIGRO;
+  const tramos = resumido
+    ? tramosSeguidos(
+        puntos.map((p) => p.coord[0]),
+        (a, b) => b - a <= 1,
+      )
+    : [];
   return {
     name: "Alertas",
     type: "effectScatter",
     // El ripple necesita el reloj de animación aunque el resto del gráfico
     // se pinte sin transiciones.
     animation: true,
-    data: puntos.map((p) => ({
+    data: (resumido ? [critico] : puntos).map((p) => ({
       value: p.coord,
       tooltip: {
         formatter: () => {
@@ -601,18 +664,29 @@ export function serieAlertas(
         },
       },
     })),
-    symbolSize: 10,
     itemStyle: {
       color: COLOR_PELIGRO,
       borderColor: FONDO_GRAFICO[ctx.theme],
       borderWidth: 2,
     },
-    rippleEffect: { period: 1.5, scale: 3, brushType: "stroke", number: 2 },
-    // Con muchas horas fuera de límite el pulso permanente es ruido: los
-    // puntos siguen en rojo y el anillo solo aparece al pasar el cursor.
-    showEffectOn: puntos.length > 12 ? "emphasis" : "render",
+    symbolSize: resumido ? 12 : 10,
+    rippleEffect: PULSO_PELIGRO,
+    showEffectOn: "render",
     z: 6,
     tooltip: { trigger: "item" },
+    markArea: resumido
+      ? {
+          silent: true,
+          data: tramos.map(([a, b]) => [
+            {
+              xAxis: a - 0.5,
+              itemStyle: { color: TINTE_TRAMO_PELIGRO },
+              label: { show: false },
+            },
+            { xAxis: b + 0.5 },
+          ]),
+        }
+      : undefined,
     markPoint: {
       data: calloutPeligro(ctx, critico.coord, critico.valor, critico.hora, {
         align,
@@ -620,6 +694,7 @@ export function serieAlertas(
         desde: puntos[0].hora,
         hasta: puntos[puntos.length - 1].hora,
         agrupado,
+        conteo,
       }),
       tooltip: tooltipMarcadores,
     },

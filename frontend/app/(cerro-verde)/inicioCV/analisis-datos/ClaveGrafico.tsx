@@ -1,6 +1,11 @@
 "use client";
 
-import { COLOR_MINIMO, COLOR_PELIGRO, COLOR_PICO } from "./marcadores";
+import {
+  COLOR_MINIMO,
+  COLOR_PELIGRO,
+  COLOR_PICO,
+  TINTE_TRAMO_PELIGRO,
+} from "./marcadores";
 import {
   COLORES,
   type ElementosGrafico,
@@ -152,9 +157,24 @@ export function ClaveGrafico({
         "Máx/Mín ↑↓ en el borde izquierdo: el extremo del periodo no cabe en el eje",
     });
   if (e.peligro)
+    items.push(
+      e.peligroEnTramos
+        ? {
+            muestra: <Muestra tipo="punto" color={COLOR_PELIGRO} />,
+            texto:
+              "⚠ PELIGRO parpadeante: el punto más crítico; la etiqueta dice cuántos hay y entre qué horas",
+          }
+        : {
+            muestra: <Muestra tipo="punto" color={COLOR_PELIGRO} />,
+            texto: `${conBanda ? "Hora" : "Intervalo"} fuera de límite en rojo; el más crítico con etiqueta ⚠ PELIGRO`,
+          },
+    );
+  if (e.peligro && e.peligroEnTramos)
     items.push({
-      muestra: <Muestra tipo="punto" color={COLOR_PELIGRO} />,
-      texto: `${conBanda ? "Hora" : "Intervalo"} fuera de límite en rojo; el más crítico con etiqueta ⚠ PELIGRO`,
+      muestra: (
+        <Muestra tipo="area" color={TINTE_TRAMO_PELIGRO} borde={COLOR_PELIGRO} />
+      ),
+      texto: "Franja roja vertical: tramo con lecturas fuera de límite",
     });
   if (e.aviso)
     items.push({
@@ -164,21 +184,25 @@ export function ClaveGrafico({
   if (e.accionMin)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: e.limitesDelEquipo
-        ? "Equipo mín.: «Low Limit» del export"
-        : "Acción mín.: punto de ajuste de la alarma baja",
+      texto: e.minimoDelEstandar
+        ? "Estándar mín.: el export no trae un mínimo, así que se dibuja el de la mina"
+        : e.limitesDelEquipo
+          ? "Equipo · Low Limit: mínimo que declara el export"
+          : "Acción mín.: punto de ajuste de la alarma baja",
     });
   if (e.accionMax)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
       texto: e.limitesDelEquipo
-        ? "Equipo máx.: «High Limit» del export"
+        ? "Equipo: el techo más bajo que declara el export (su columna va en la raya)"
         : "Acción máx.: punto de ajuste de la alarma alta",
     });
   if (e.evacuacion)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.limite} />,
-      texto: "Evacuación: alarma alta, se retira a quien no lleve EPP",
+      texto: e.limitesDelEquipo
+        ? "Equipo, en rojo: el segundo techo del export, el más alto"
+        : "Evacuación: alarma alta, se retira a quien no lleve EPP",
     });
   if (e.stelTwa)
     items.push({

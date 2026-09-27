@@ -1,4 +1,8 @@
-import type { Serie, Umbral } from "@/modules/monitoreo/analisis-datos.api";
+import type {
+  Serie,
+  Umbral,
+  UmbralEquipo,
+} from "@/modules/monitoreo/analisis-datos.api";
 
 /**
  * Qué juego de límites dibujan los gráficos: los del estándar de la mina
@@ -13,20 +17,43 @@ const FUENTE_EQUIPO = "Export del equipo";
 
 /**
  * El umbral con los límites del equipo en lugar de los vigentes. El export no
- * trae alarma alta ni margen de aviso, así que esas líneas desaparecen.
+ * trae alarma alta ni margen de aviso, así que el margen desaparece.
+ *
+ * Los «Low/High Limit» del export no son un rango mín–máx: en todos los
+ * archivos vistos Low > High (H₂S 20/10, SO₂ 5/2, O₂ 25/22.5) y el High es el
+ * TWA Limit. Son dos techos de exposición. Tomado como mínimo, el «Low» de
+ * H₂S ponía fuera de límite cada lectura en 0 ppm: el gráfico salía entero en
+ * rojo, el eje se estiraba hasta 25 y la curva quedaba aplastada. Así que el
+ * techo más bajo hace de primer nivel y el más alto del segundo (el sitio de
+ * la evacuación). Solo si el export trae un mínimo coherente (Low < High) de
+ * un gas que se sale por abajo —el que tiene mínimo en el estándar, O₂— se
+ * respeta como mínimo.
+ *
+ * Si no lo trae, el mínimo sigue siendo el del estándar: sin él, la alarma de
+ * O₂ a 19.5 %vol del 24-08 desaparecía de esta pestaña y la curva parecía
+ * limpia. Se rotula «Estándar mín.» para que no pase por un dato del equipo.
  */
 function umbralDelEquipo(u: Umbral): Umbral | null {
   const eq = u.equipo;
   if (!eq) return null;
-  return {
+  const { limiteInferior: lo, limiteSuperior: hi } = eq;
+  const base = {
     ...u,
-    limiteInferior: eq.limiteInferior,
-    limiteSuperior: eq.limiteSuperior,
-    evacuacion: null,
     holgura: null,
     stel: eq.stel,
     twa: eq.twa,
     fuenteNorma: FUENTE_EQUIPO,
+  };
+  const porAbajo = u.limiteInferior !== null;
+  if (porAbajo && lo !== null && hi !== null && lo < hi)
+    return { ...base, limiteInferior: lo, limiteSuperior: hi, evacuacion: null };
+  const techos = [...new Set([lo, hi].filter((v): v is number => v !== null))]
+    .sort((a, b) => a - b);
+  return {
+    ...base,
+    limiteInferior: u.limiteInferior,
+    limiteSuperior: techos[0] ?? null,
+    evacuacion: techos[1] ?? null,
   };
 }
 
@@ -48,4 +75,45 @@ export function esDelEquipo(u: Umbral): boolean {
  */
 export function rotuloAccion(u: Umbral): string {
   return esDelEquipo(u) ? "Equipo" : "Acción";
+}
+
+/** Con qué nombre trae el export ese valor: «Low Limit», «High Limit» o los dos. */
+function nombreEnExport(eq: UmbralEquipo, valor: number | null): string {
+  const low = valor !== null && valor === eq.limiteInferior;
+  const high = valor !== null && valor === eq.limiteSuperior;
+  return low && high ? "Low/High Limit" : low ? "Low Limit" : "High Limit";
+}
+
+/**
+ * Con los límites del equipo, ¿el mínimo dibujado es el del estándar porque
+ * el export no trae uno que sirva?
+ */
+export function minimoDelEstandar(u: Umbral): boolean {
+  return (
+    esDelEquipo(u) &&
+    !!u.equipo &&
+    u.limiteInferior !== null &&
+    u.limiteInferior !== u.equipo.limiteInferior
+  );
+}
+
+/**
+ * Rótulos de las tres rayas de alarma. Con los límites del equipo cada raya
+ * lleva el nombre de la columna del export de la que sale: «Equipo máx.» y
+ * «Evacuación» decían de ellas lo que el archivo no dice.
+ */
+export function rotulosLimites(u: Umbral): {
+  minimo: string;
+  maximo: string;
+  evacuacion: string;
+} {
+  if (!esDelEquipo(u) || !u.equipo)
+    return { minimo: "Acción", maximo: "Acción", evacuacion: "Evacuación" };
+  return {
+    minimo: minimoDelEstandar(u)
+      ? "Estándar mín."
+      : `Equipo · ${nombreEnExport(u.equipo, u.limiteInferior)}`,
+    maximo: `Equipo · ${nombreEnExport(u.equipo, u.limiteSuperior)}`,
+    evacuacion: `Equipo · ${nombreEnExport(u.equipo, u.evacuacion)}`,
+  };
 }

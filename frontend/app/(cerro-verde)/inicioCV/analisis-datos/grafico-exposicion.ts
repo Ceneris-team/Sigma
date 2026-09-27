@@ -4,13 +4,17 @@ import { COLORES, type Tema } from "./grafico";
 import {
   COLOR_PELIGRO,
   FONDO_GRAFICO,
+  MAX_PUNTOS_PELIGRO,
+  PULSO_PELIGRO,
+  TINTE_TRAMO_PELIGRO,
   cabeceraPeligro,
   desviacion,
   reservarPill,
+  tramosSeguidos,
 } from "./marcadores";
 import { aFecha, escaparHtml, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import type { EscalaEje } from "./ui";
-import { rotuloAccion } from "./limites";
+import { rotulosLimites } from "./limites";
 
 /**
  * Gráficos de exposición: los tres trazos que responden "qué pasó y cómo va la
@@ -207,12 +211,17 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   // es cuál; los gases tóxicos solo tienen techo y ahí "Acción" basta.
   const dosCotas =
     umbral.limiteInferior !== null && umbral.limiteSuperior !== null;
-  const acc = rotuloAccion(umbral);
+  // Con los límites del equipo cada raya ya se llama como su columna del
+  // export («Low Limit», «High Limit») y no hace falta decir mín./máx.
+  const r = rotulosLimites(umbral);
+  const conLado = dosCotas && r.minimo === r.maximo;
+  const accMin = conLado ? `${r.minimo} mín.` : r.minimo;
+  const accMax = conLado ? `${r.maximo} máx.` : r.maximo;
   const limitesInstantaneos = [
     ...linea(umbral.holgura, "Aviso", "aviso"),
-    ...linea(umbral.limiteInferior, dosCotas ? `${acc} mín.` : acc),
-    ...linea(umbral.limiteSuperior, dosCotas ? `${acc} máx.` : acc),
-    ...linea(umbral.evacuacion, "Evacuación", "evacuacion"),
+    ...linea(umbral.limiteInferior, accMin),
+    ...linea(umbral.limiteSuperior, accMax),
+    ...linea(umbral.evacuacion, r.evacuacion, "evacuacion"),
   ];
 
   return [
@@ -227,11 +236,13 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
         ? umbral.limiteInferior
         : (umbral.limiteSuperior ?? umbral.limiteInferior),
       etiquetaLimite: dosCotas
-        ? `${acc} ${fmtValor(umbral.limiteInferior)}–${fmtValor(umbral.limiteSuperior)} ${u}`
+        ? r.minimo === r.maximo
+          ? `${r.minimo} ${fmtValor(umbral.limiteInferior)}–${fmtValor(umbral.limiteSuperior)} ${u}`
+          : `${r.minimo} ${fmtValor(umbral.limiteInferior)} · ${r.maximo} ${fmtValor(umbral.limiteSuperior)} ${u}`
         : umbral.limiteSuperior !== null
-          ? `${acc} ${fmtValor(umbral.limiteSuperior)} ${u}`
+          ? `${r.maximo} ${fmtValor(umbral.limiteSuperior)} ${u}`
           : umbral.limiteInferior !== null
-            ? `${acc} ${fmtValor(umbral.limiteInferior)} ${u}`
+            ? `${r.minimo} ${fmtValor(umbral.limiteInferior)} ${u}`
             : null,
       limites: limitesInstantaneos,
       color: c.promedio,
@@ -275,18 +286,18 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
           : null
         : tipoAcumulado === "minimo"
           ? umbral.limiteInferior !== null
-            ? `${acc} ${fmtValor(umbral.limiteInferior)} ${u}`
+            ? `${r.minimo} ${fmtValor(umbral.limiteInferior)} ${u}`
             : null
           : umbral.limiteSuperior !== null
-            ? `${acc} ${fmtValor(umbral.limiteSuperior)} ${u}`
+            ? `${r.maximo} ${fmtValor(umbral.limiteSuperior)} ${u}`
             : null,
       limites: porExposicion
         ? linea(umbral.twa, `TWA ${jornada}`, "twa")
         : tipoAcumulado === "minimo"
-          ? linea(umbral.limiteInferior, acc)
+          ? linea(umbral.limiteInferior, r.minimo)
           : [
-              ...linea(umbral.limiteSuperior, acc),
-              ...linea(umbral.evacuacion, "Evacuación", "evacuacion"),
+              ...linea(umbral.limiteSuperior, r.maximo),
+              ...linea(umbral.evacuacion, r.evacuacion, "evacuacion"),
             ],
       color: tipoAcumulado === "minimo" ? c.limite : "#7c3aed",
     },
@@ -487,6 +498,15 @@ const MISMO_INSTANTE_MS = 30_000;
 /** Si el trazo tiene algún punto rojo (para la leyenda). */
 export function hayCruces(serie: Serie, trazo: Trazo): boolean {
   return datos(serie, trazo).some(([, v]) => cruzaLimiteTrazo(v, trazo, serie));
+}
+
+/**
+ * Si el trazo tiene tantos cruces que no se marcan uno a uno: solo parpadea
+ * el crítico y el resto va en tramos teñidos (ver `alertasExposicion`).
+ */
+export function crucesEnTramos(serie: Serie, trazo: Trazo): boolean {
+  const c = cruces(datos(serie, trazo), serie, trazo);
+  return !!c && c.peligrosos.length > MAX_PUNTOS_PELIGRO;
 }
 
 /** Instantes de las lecturas que tocaron o cruzaron el límite (puntos rojos). */
@@ -838,6 +858,34 @@ function filtrarAcumulados(
   return resultado;
 }
 
+/** Hasta dónde se estira el tinte de un tramo hacia la lectura vecina. */
+const MARGEN_TRAMO_MS = 150_000;
+
+/**
+ * Tramos de lecturas seguidas que cruzan el límite, en tiempo: cada uno se
+ * estira hasta medio camino de la lectura vecina (como mucho 2,5 min), para
+ * que un cruce de una sola lectura también tenga ancho.
+ */
+function tramosPeligro(
+  puntos: Array<[number, number]>,
+  serie: Serie,
+  trazo: Trazo,
+): Array<[number, number]> {
+  const indices = puntos.flatMap(([, v], i) =>
+    cruzaLimiteTrazo(v, trazo, serie) ? [i] : [],
+  );
+  return tramosSeguidos(indices, (a, b) => b - a === 1).map(([a, b]) => {
+    const t0 = puntos[a][0];
+    const t1 = puntos[b][0];
+    const antes = a > 0 ? (puntos[a - 1][0] + t0) / 2 : t0;
+    const despues = b < puntos.length - 1 ? (t1 + puntos[b + 1][0]) / 2 : t1;
+    return [
+      Math.max(antes, t0 - MARGEN_TRAMO_MS),
+      Math.min(despues, t1 + MARGEN_TRAMO_MS),
+    ];
+  });
+}
+
 interface OpcionesAlertas {
   yAxisIndex?: number;
   /** Rango del eje Y ya dibujado, para saber si la pill cabe arriba o abajo. */
@@ -856,6 +904,9 @@ function alertasExposicion(
   const c = cruces(puntos, serie, trazo);
   if (!c) return null;
   const { peligrosos, critico } = c;
+  // Con muchos cruces, un anillo por lectura tapaba la curva: queda solo el
+  // crítico parpadeando y el resto se tiñe por tramos (ver `serieAlertas`).
+  const resumido = peligrosos.length > MAX_PUNTOS_PELIGRO;
 
   const fondo = FONDO_GRAFICO[tema];
   const contra = textoContraLimite(critico[1], trazo, serie, true);
@@ -892,18 +943,27 @@ function alertasExposicion(
     name: "Alertas",
     type: "effectScatter" as const,
     animation: true,
-    data: peligrosos.map(([t, v]) => ({ value: [t, v] })),
-    symbolSize: 10,
+    data: (resumido ? [critico] : peligrosos).map(([t, v]) => ({
+      value: [t, v],
+    })),
+    symbolSize: resumido ? 12 : 10,
     itemStyle: { color: COLOR_PELIGRO, borderColor: fondo, borderWidth: 2 },
-    rippleEffect: {
-      period: 1.5,
-      scale: 3,
-      brushType: "stroke" as const,
-      number: 2,
-    },
-    showEffectOn:
-      peligrosos.length > 12 ? ("emphasis" as const) : ("render" as const),
+    rippleEffect: PULSO_PELIGRO,
+    showEffectOn: "render" as const,
     z: 6,
+    markArea: resumido
+      ? {
+          silent: true,
+          data: tramosPeligro(puntos, serie, trazo).map(([t0, t1]) => [
+            {
+              xAxis: t0,
+              itemStyle: { color: TINTE_TRAMO_PELIGRO },
+              label: { show: false },
+            },
+            { xAxis: t1 },
+          ]),
+        }
+      : undefined,
     yAxisIndex,
     tooltip: {
       trigger: "item" as const,

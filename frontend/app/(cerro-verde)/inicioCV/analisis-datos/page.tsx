@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  IconAlertTriangle,
   IconChartHistogram,
   IconFileSpreadsheet,
   IconFileTypePdf,
@@ -70,9 +71,15 @@ import {
   sumarMinutos,
   ventanaCentradaEn,
   type Nivel,
+  type Posicion,
+  type PosDato,
   type Ventana,
 } from "./grafico";
-import { serieConLimites, type OrigenLimites } from "./limites";
+import {
+  minimoDelEstandar,
+  serieConLimites,
+  type OrigenLimites,
+} from "./limites";
 
 /**
  * "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las lecturas
@@ -786,7 +793,14 @@ export default function AnalisisDatosPage() {
                     <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
                       {textoVista(nivel !== "intervalo")}
                     </p>
-                    {conLimitesEquipo && <AvisoLimitesEquipo />}
+                    {conLimitesEquipo && serieGrafico && (
+                      <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
+                    )}
+                    <ChipPeligro
+                      posiciones={posiciones}
+                      nivel={nivel}
+                      delEquipo={conLimitesEquipo}
+                    />
                     <EChart
                       option={opcion}
                       alto={440}
@@ -817,9 +831,11 @@ export default function AnalisisDatosPage() {
               )}
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
-              {horasConDatos.length > 0 && conLimitesEquipo && (
-                <AvisoLimitesEquipo />
-              )}
+              {horasConDatos.length > 0 &&
+                conLimitesEquipo &&
+                serieGrafico && (
+                  <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
+                )}
               {horasConDatos.length > 0 && (
                 <GraficoExposicion
                   serie={serieGrafico ?? serie}
@@ -865,12 +881,73 @@ export default function AnalisisDatosPage() {
 }
 
 /** Recuerda, sobre los gráficos, que las líneas no son las que se aplican. */
-function AvisoLimitesEquipo() {
+function AvisoLimitesEquipo({ umbral }: { umbral: Umbral }) {
   return (
     <Aviso tono="amber">
       Los gráficos muestran los <b>límites que trae el equipo</b> (rotulados
-      «Equipo»), solo para comparar. La tabla hora a hora y el informe siguen
-      evaluando con el estándar de la mina.
+      «Equipo» con su columna del export), solo para comparar. Su «Low Limit»
+      viene mayor que su «High Limit»: son dos techos de exposición, no un
+      mínimo y un máximo, y así se dibujan.
+      {minimoDelEstandar(umbral) && umbral.limiteInferior !== null && (
+        <>
+          {" "}
+          Como el export no trae un mínimo que sirva, el de{" "}
+          {gasLabel(umbral.gas)} es el del estándar (<b>{fmtValor(umbral.limiteInferior)} {umbral.unidad}</b>,
+          rotulado «Estándar mín.»), para que una caída no pase desapercibida.
+        </>
+      )}{" "}
+      La tabla hora a hora y el informe siguen evaluando con el estándar de la
+      mina.
     </Aviso>
+  );
+}
+
+/**
+ * Encima del gráfico, parpadeando: que el cruce se vea antes de leer nada.
+ * Dice cuántos puntos hay fuera y entre qué horas; dentro del gráfico solo
+ * parpadea el peor, con su etiqueta.
+ */
+function ChipPeligro({
+  posiciones,
+  nivel,
+  delEquipo,
+}: {
+  posiciones: Posicion[];
+  nivel: Nivel;
+  delEquipo: boolean;
+}) {
+  const fuera = posiciones.filter(
+    (p): p is PosDato => p.tipo === "dato" && p.fueraLimite,
+  );
+  if (fuera.length === 0) return null;
+  const n = fuera.length;
+  const nombre =
+    nivel === "hora"
+      ? n === 1
+        ? "hora"
+        : "horas"
+      : n === 1
+        ? "bloque de 5 min"
+        : "bloques de 5 min";
+  const primero = fuera[0].clave;
+  const ultimo = fuera[n - 1].clave;
+  const desde = fmtHora(primero);
+  // El mismo día no se repite: «24-ago., 05:35 – 18:20».
+  const hasta =
+    primero.slice(0, 10) === ultimo.slice(0, 10)
+      ? ultimo.slice(11, 16)
+      : fmtHora(ultimo);
+  return (
+    <div
+      role="status"
+      className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#EF4444] px-3 py-1 text-xs font-semibold text-white shadow-[0_0_12px_rgba(239,68,68,0.5)] motion-safe:animate-pulse"
+    >
+      <IconAlertTriangle size={14} />
+      <span>
+        PELIGRO · {n} {nombre} fuera{" "}
+        {delEquipo ? "de los límites del equipo" : "de límite"} ·{" "}
+        {n === 1 ? desde : `${desde} – ${hasta}`}
+      </span>
+    </div>
   );
 }
