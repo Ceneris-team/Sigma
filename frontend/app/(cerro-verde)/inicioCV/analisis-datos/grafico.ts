@@ -9,14 +9,11 @@ import {
   fmtHora,
   fmtMinutos,
   fmtValor,
-  gasLabel,
 } from "./formato";
 import type { EscalaEje } from "./ui";
 import {
   COLOR_MINIMO,
-  COLOR_PELIGRO,
   COLOR_PICO,
-  type Agrupado,
   calloutPico,
   flechaExtremo,
   criticoPeligro,
@@ -35,10 +32,9 @@ import {
 import { esDelEquipo, minimoDelEstandar, rotulosLimites } from "./limites";
 
 /**
- * Gráfico de Análisis de datos. Una sola construcción de opción de ECharts
- * para las dos vistas:
- * - "intervalo" (Cada 5 min): la malla de 5 min tal cual llega del backend.
- * - "hora" (Por hora): promedio por hora con banda mín–máx.
+ * Gráfico «Por hora» de Análisis de datos: promedio de cada hora con banda
+ * mín–máx. La lectura tal como llegó, sin agrupar, se dibuja en
+ * `grafico-exposicion.ts` (`LecturaInstantanea`).
  *
  * El eje X es de categorías: solo las posiciones con dato ocupan sitio y un
  * periodo sin medición se comprime a una única posición (franja gris, "⋯" en
@@ -48,7 +44,6 @@ import { esDelEquipo, minimoDelEstandar, rotulosLimites } from "./limites";
  * cada zoom.
  */
 
-export type Nivel = "intervalo" | "hora";
 export type Tema = "light" | "dark";
 
 /** Rango visible en tiempo: `desde` inclusivo, `hasta` exclusivo (ISO local). */
@@ -59,18 +54,11 @@ export interface Ventana {
 
 export interface PosDato {
   tipo: "dato";
-  /** Inicio del intervalo / hora, `YYYY-MM-DDTHH:mm:ss`. */
+  /** Inicio de la hora, `YYYY-MM-DDTHH:mm:ss`. */
   clave: string;
   prom: number | null;
   min: number | null;
   max: number | null;
-  /**
-   * Instante exacto de `min` y de `max` dentro de la posición. Solo en la
-   * vista de intervalos: la agregación horaria del backend da la primera y la
-   * última lectura de la hora, que no son las de los extremos.
-   */
-  tMin: string | null;
-  tMax: string | null;
   lecturas: number;
   intervalos: number;
   cambio: number | null;
@@ -144,10 +132,8 @@ export function sumarMinutos(iso: string, minutos: number): string {
   return isoLocal(new Date(aFecha(iso).getTime() + minutos * MIN_MS));
 }
 
-/** Duración (min) de una posición del nivel. */
-export function duracionPosicion(nivel: Nivel, cadenciaMin: number): number {
-  return nivel === "intervalo" ? cadenciaMin : 60;
-}
+/** Duración (min) de una posición del eje: una hora. */
+export const MIN_POR_POSICION = 60;
 
 /** Último índice cuya clave ISO es < `iso` (las claves van ordenadas). */
 function indiceAntes(claves: string[], iso: string): number {
@@ -181,9 +167,9 @@ function fmtDiaCorto(iso: string): string {
 /**
  * Con qué valor se sale de límite esta posición, o `null` si no se sale.
  *
- * Mira los extremos antes que el promedio, y en los dos niveles. Un bloque de
- * 5 min o una hora pueden contener una excursión más corta que ellos mismos:
- * su promedio queda dentro y aun así hubo un instante fuera. El valor que
+ * Mira los extremos antes que el promedio. Una hora puede contener una
+ * excursión más corta que ella misma: su promedio queda dentro y aun así hubo
+ * un instante fuera. El valor que
  * devuelve es el que se pinta en rojo y el que lleva el callout de PELIGRO,
  * así que tiene que ser el que de verdad cruzó.
  */
@@ -196,61 +182,8 @@ function valorFueraDeLimite(
   return null;
 }
 
-export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
+export function construirPosiciones(serie: Serie): Posicion[] {
   const u = serie.umbral;
-  if (nivel === "intervalo") {
-    const justPorHora = new Map(
-      serie.horas.map((h) => [h.hora, h.justificacion] as const),
-    );
-    const out: Posicion[] = [];
-    let prev: string | null = null;
-    for (const b of serie.intervalos) {
-      if (b.v === null) continue;
-      if (prev !== null) {
-        // Los huecos vienen medidos lectura a lectura desde el backend (más
-        // de 10 min sin nada). Antes se deducían de la malla y solo contaban
-        // pasada la hora, así que 30 min sin señal quedaban unidos por la
-        // línea como si se hubieran medido.
-        const desde = prev;
-        const hasta = sumarMinutos(prev, serie.cadenciaMin);
-        const hueco = serie.huecos.find(
-          (h) => h.inicio >= desde && h.inicio < hasta && h.fin >= b.t,
-        );
-        const sinMedicion =
-          (aFecha(b.t).getTime() - aFecha(prev).getTime()) / MIN_MS -
-          serie.cadenciaMin;
-        if (hueco || sinMedicion > 60)
-          out.push({
-            tipo: "hueco",
-            clave: hasta,
-            minutos: hueco ? Math.round(hueco.minutos) : sinMedicion,
-            apagado: hueco?.apagado ?? false,
-          });
-      }
-      out.push({
-        tipo: "dato",
-        clave: b.t,
-        prom: b.v,
-        min: b.min,
-        max: b.max,
-        tMin: b.tMin,
-        tMax: b.tMax,
-        lecturas: b.lecturas,
-        intervalos: 1,
-        cambio: null,
-        inflexion: false,
-        // Contra los extremos del bloque, no contra su promedio: la alarma de
-        // catorce segundos vive en `min`, y el promedio del bloque que la
-        // contiene se queda del lado seguro del límite.
-        fueraLimite:
-          valorFueraDeLimite({ prom: b.v, min: b.min, max: b.max }, u) !== null,
-        justificacion: justPorHora.get(b.t.slice(0, 13) + ":00:00") ?? null,
-      });
-      prev = b.t;
-    }
-    return out;
-  }
-
   const conDato = serie.horas.filter((h) => h.lecturas > 0);
   const out: Posicion[] = [];
   for (let i = 0; i < conDato.length; i++) {
@@ -279,10 +212,6 @@ export function construirPosiciones(serie: Serie, nivel: Nivel): Posicion[] {
       prom: h.promedio,
       min: h.minimo,
       max: h.maximo,
-      // La agregación horaria no dice en qué instante cayó el mínimo ni el
-      // máximo, solo la primera y la última lectura de la hora.
-      tMin: null,
-      tMax: null,
       lecturas: h.lecturas,
       intervalos: h.intervalos,
       cambio: h.cambio,
@@ -673,7 +602,6 @@ type ExtremoFuera = { i: number; v: number; haciaDerecha: boolean };
  */
 function extremosFueraDeVentana(
   posiciones: Posicion[],
-  conBanda: boolean,
   i0: number,
   i1: number,
   vMax: number,
@@ -688,8 +616,8 @@ function extremosFueraDeVentana(
   let gMin: { i: number; v: number } | null = null;
   posiciones.forEach((p, i) => {
     if (p.tipo !== "dato") return;
-    const hi = conBanda ? p.max : p.prom;
-    const lo = conBanda ? p.min : p.prom;
+    const hi = p.max;
+    const lo = p.min;
     if (hi !== null && (!gMax || hi > gMax.v)) gMax = { i, v: hi };
     if (lo !== null && (!gMin || lo < gMin.v)) gMin = { i, v: lo };
   });
@@ -710,24 +638,10 @@ function extremosFueraDeVentana(
   };
 }
 
-/**
- * Lo que el eje Y tiene que cubrir: la banda si la hay, si no el promedio.
- *
- * En la vista de intervalos la curva es el promedio, así que el eje se ajusta
- * a él; estirarlo hasta los extremos crudos de todos los bloques aplanaría la
- * línea sin ganar nada. La excepción son los bloques que se salen de límite:
- * ahí el punto rojo se dibuja sobre el valor que cruzó, y si el eje no llega
- * hasta él el marcador acabaría pegado al borde señalando otra altura.
- */
-function valoresDelEje(datosVisibles: DatoVisible[], conBanda: boolean) {
+/** Lo que el eje Y tiene que cubrir: la banda mín–máx entera. */
+function valoresDelEje(datosVisibles: DatoVisible[]) {
   return datosVisibles
-    .flatMap(({ p }) =>
-      conBanda
-        ? [p.min, p.max]
-        : p.fueraLimite
-          ? [p.prom, p.min, p.max]
-          : [p.prom],
-    )
+    .flatMap(({ p }) => [p.min, p.max])
     .filter((v): v is number => v !== null && Number.isFinite(v));
 }
 
@@ -774,23 +688,15 @@ export interface ElementosGrafico {
 export function elementosGrafico({
   serie,
   posiciones,
-  nivel,
   escala,
   ventana,
 }: Omit<ParamsOpcion, "theme" | "unidad">): ElementosGrafico {
   const u = serie.umbral;
-  const conBanda = nivel === "hora";
   const { i0, i1, datosVisibles } = datosEnVentana(posiciones, ventana);
-  const { yMin, yMax } = rangoEje(
-    valoresDelEje(datosVisibles, conBanda),
-    u,
-    escala,
-  );
+  const { yMin, yMax } = rangoEje(valoresDelEje(datosVisibles), u, escala);
   const cabe = (v: number | null) => v !== null && v >= yMin && v <= yMax;
   const fuera = (v: number | null) => v !== null && (v < yMin || v > yMax);
-  const extremos = datosVisibles.flatMap(({ p }) =>
-    conBanda ? [p.max, p.min] : [p.prom],
-  );
+  const extremos = datosVisibles.flatMap(({ p }) => [p.max, p.min]);
   const visibles = extremos.filter(
     (v): v is number => v !== null && Number.isFinite(v),
   );
@@ -821,19 +727,11 @@ export function elementosGrafico({
       ((sano(vMax) && cabe(vMax)) || (sano(vMin) && cabe(vMin))),
     flechasExtremos: (() => {
       if (!ventana || vMax === null || vMin === null) return false;
-      const f = extremosFueraDeVentana(
-        posiciones,
-        conBanda,
-        i0,
-        i1,
-        vMax,
-        vMin,
-      );
+      const f = extremosFueraDeVentana(posiciones, i0, i1, vMax, vMin);
       return f.max !== null || f.min !== null;
     })(),
-    // Mismo criterio que `puntosPeligro`, y no `visibles`: ahí solo están los
-    // valores que dibuja la curva, y en la vista de intervalos el bloque se
-    // marca por su extremo aunque su promedio no cruce nada.
+    // Mismo criterio que `puntosPeligro`: la hora se marca por su extremo
+    // aunque su promedio no cruce nada.
     peligro: datosVisibles.some(({ p }) => valorFueraDeLimite(p, u) !== null),
     peligroEnTramos:
       posiciones.filter(
@@ -856,7 +754,6 @@ export function elementosGrafico({
 export interface ParamsOpcion {
   serie: Serie;
   posiciones: Posicion[];
-  nivel: Nivel;
   theme: Tema;
   unidad: string;
   escala: EscalaEje;
@@ -866,7 +763,6 @@ export interface ParamsOpcion {
 export function construirOpcion({
   serie,
   posiciones,
-  nivel,
   theme,
   unidad,
   escala,
@@ -877,24 +773,18 @@ export function construirOpcion({
   const n = posiciones.length;
   const claves = posiciones.map((p) => p.clave);
   const indicePorClave = new Map(claves.map((c, i) => [c, i]));
-  const conBanda = nivel === "hora";
   const { i0, i1, largoVisible, datosVisibles } = datosEnVentana(
     posiciones,
     ventana,
   );
-  const valoresEje = valoresDelEje(datosVisibles, conBanda);
+  const valoresEje = valoresDelEje(datosVisibles);
 
   // ── Alertas: cada posición fuera de límite en rojo; callout en la crítica ──
   const puntosPeligro: PuntoPeligro[] = posiciones.flatMap((p, i) => {
     if (p.tipo !== "dato") return [];
     const v = valorFueraDeLimite(p, u);
     if (v === null) return [];
-    // La hora del marcador es la del instante que cruzó cuando se conoce: en
-    // la vista de intervalos decir "06:35" de una alarma que fue a las
-    // 06:39:14 es tan engañoso como no marcarla.
-    const hora =
-      (v === p.min ? p.tMin : v === p.max ? p.tMax : null) ?? p.clave;
-    return [{ coord: [i, v] as [number, number], valor: v, hora }];
+    return [{ coord: [i, v] as [number, number], valor: v, hora: p.clave }];
   });
   const critico = criticoPeligro(puntosPeligro, u);
 
@@ -912,17 +802,11 @@ export function construirOpcion({
   // en la primera posición, subía hasta el rótulo del TWA de la jornada.
   const finitos = (vs: Array<number | null>) =>
     vs.filter((v): v is number => v !== null && Number.isFinite(v));
-  const altosVisibles = finitos(
-    datosVisibles.map(({ p }) => (conBanda ? p.max : p.prom)),
-  );
-  const bajosVisibles = finitos(
-    datosVisibles.map(({ p }) => (conBanda ? p.min : p.prom)),
-  );
+  const altosVisibles = finitos(datosVisibles.map(({ p }) => p.max));
+  const bajosVisibles = finitos(datosVisibles.map(({ p }) => p.min));
   /** Alto que pide la pill del primer punto con ese valor, según dónde caiga. */
   const altoPillEn = (v: number, abajo: boolean) => {
-    const pos = datosVisibles.find(
-      ({ p }) => (conBanda ? (abajo ? p.min : p.max) : p.prom) === v,
-    );
+    const pos = datosVisibles.find(({ p }) => (abajo ? p.min : p.max) === v);
     const fx = pos ? (pos.i - i0) / Math.max(1, largoVisible - 1) : 0.5;
     return fx < 0.15 || fx > 0.85 ? ALTO_PILL_PICO_DIAGONAL : ALTO_PILL_PICO;
   };
@@ -1036,36 +920,6 @@ export function construirOpcion({
   // ── Líneas: límites y cambio de día (tenue, la fecha va en el eje) ──
   const lineas: MarkLineData = lineasLimite(u, unidad, yMin, yMax, colores);
 
-  // La curva es el promedio del bloque y el punto rojo, la lectura de dentro
-  // que cruzó: el promedio (19.77) no llega al límite aunque una lectura sí
-  // (19.5), y el punto quedaba suelto bajo una línea que nunca lo toca. Una
-  // guía punteada del promedio a esa lectura dice de qué bloque sale. En la
-  // vista por hora sobra: la banda mín–máx ya llega hasta el punto.
-  // Con muchos cruces solo queda el punto crítico (ver `MAX_PUNTOS_PELIGRO`),
-  // y solo él lleva guía.
-  const conPunto =
-    puntosPeligro.length > MAX_PUNTOS_PELIGRO && critico
-      ? [critico]
-      : puntosPeligro;
-  if (!conBanda)
-    for (const { coord } of conPunto) {
-      const p = posiciones[coord[0]];
-      if (p?.tipo !== "dato" || p.prom === null || p.prom === coord[1])
-        continue;
-      lineas.push([
-        {
-          coord: [coord[0], p.prom],
-          lineStyle: {
-            color: COLOR_PELIGRO,
-            type: "dotted",
-            width: 1.5,
-            opacity: 0.9,
-          },
-          label: { show: false },
-        },
-        { coord },
-      ] as MarkLineData[number]);
-    }
   for (let i = 1; i < n; i++)
     if (esInicioDia(posiciones, i))
       lineas.push({
@@ -1095,8 +949,8 @@ export function construirOpcion({
   let iMin = -1;
   let vMin = Number.POSITIVE_INFINITY;
   for (const { i, p } of datosVisibles) {
-    const hi = conBanda ? p.max : p.prom;
-    const lo = conBanda ? p.min : p.prom;
+    const hi = p.max;
+    const lo = p.min;
     if (hi !== null && hi > vMax) {
       vMax = hi;
       iMax = i;
@@ -1122,8 +976,8 @@ export function construirOpcion({
     }
   }
   // Dónde va a caer la pill roja. El máximo y el mínimo del periodo suelen ser
-  // justo la posición que se salió de límite —el bloque con la alarma es a la
-  // vez el más bajo del día—, y entonces las dos pills se dibujaban una encima
+  // justo la posición que se salió de límite —la hora con la alarma es a la
+  // vez la más baja del día—, y entonces las dos pills se dibujaban una encima
   // de la otra sobre el mismo punto.
   const iPeligro = critico?.coord[0] ?? -1;
   const juntos = (a: number, b: number) =>
@@ -1160,7 +1014,7 @@ export function construirOpcion({
   const plano = vMax === vMin;
   const fueraVista =
     ventana && iMax >= 0
-      ? extremosFueraDeVentana(posiciones, conBanda, i0, i1, vMax, vMin)
+      ? extremosFueraDeVentana(posiciones, i0, i1, vMax, vMin)
       : null;
   const minDelPeriodoAqui = plano && (fueraVista?.minDentro ?? false);
   if (iMax >= 0 && !plano && iMax !== iPeligro && dentro(vMax) && enEje(vMax))
@@ -1249,60 +1103,46 @@ export function construirOpcion({
   if (iMax >= 0 && !enEje(vMax)) anunciarExtremo(vMax, true);
   if (iMin >= 0 && iMin !== iMax && !enEje(vMin)) anunciarExtremo(vMin, false);
 
-  // La pill aclara que el punto es una lectura de dentro del bloque / la hora
-  // solo si de verdad difiere de lo que dibuja la curva.
+  // La pill aclara que el punto es una lectura de dentro de la hora solo si
+  // de verdad difiere de lo que dibuja la curva.
   const posCritica = critico ? posiciones[critico.coord[0]] : undefined;
-  const agrupado: Agrupado | undefined =
+  const deLaHora =
     posCritica?.tipo === "dato" &&
     posCritica.lecturas > 1 &&
-    posCritica.prom !== critico?.valor
-      ? conBanda
-        ? "hora"
-        : "bloque"
-      : undefined;
-  const alertas = serieAlertas(
-    ctx,
-    puntosPeligro,
-    alignPeligro,
-    agrupado,
-    conBanda ? "hora" : "bloque",
-  );
+    posCritica.prom !== critico?.valor;
+  const alertas = serieAlertas(ctx, puntosPeligro, alignPeligro, deLaHora);
 
   // ── Series ──
   // Rectas, sin smooth: entre dos horas no se sabe qué pasó, y suavizar
   // inventaba una campana de 10:00 a 12:00 alrededor de un pico de un minuto.
-  const nombrePrincipal = conBanda
-    ? "Promedio"
-    : `${gasLabel(serie.gas)} (${unidad}) · cada ${serie.cadenciaMin} min`;
+  const nombrePrincipal = "Promedio";
   const series: NonNullable<EChartOption["series"]> = [];
-  if (conBanda) {
-    series.push(
-      {
-        name: "_base",
-        type: "line",
-        data: datosMin,
-        stack: "rango",
-        connectNulls: false,
-        showSymbol: false,
-        silent: true,
-        lineStyle: { opacity: 0 },
-        z: 1,
-      },
-      {
-        name: "Mín–máx",
-        type: "line",
-        data: datosRango,
-        stack: "rango",
-        connectNulls: false,
-        showSymbol: false,
-        silent: true,
-        lineStyle: { opacity: 0 },
-        areaStyle: { color: colores.rango },
-        itemStyle: { color: colores.rangoLeyenda },
-        z: 1,
-      },
-    );
-  }
+  series.push(
+    {
+      name: "_base",
+      type: "line",
+      data: datosMin,
+      stack: "rango",
+      connectNulls: false,
+      showSymbol: false,
+      silent: true,
+      lineStyle: { opacity: 0 },
+      z: 1,
+    },
+    {
+      name: "Mín–máx",
+      type: "line",
+      data: datosRango,
+      stack: "rango",
+      connectNulls: false,
+      showSymbol: false,
+      silent: true,
+      lineStyle: { opacity: 0 },
+      areaStyle: { color: colores.rango },
+      itemStyle: { color: colores.rangoLeyenda },
+      z: 1,
+    },
+  );
   if (hayPuente)
     series.push({
       name: PUENTE,
@@ -1324,9 +1164,6 @@ export function construirOpcion({
     symbolSize: 5,
     lineStyle: { width: 2, color: colores.promedio },
     itemStyle: { color: colores.promedio },
-    areaStyle: conBanda
-      ? undefined
-      : { color: colores.promedio, opacity: 0.06 },
     z: 2,
     markArea: areas.length ? { silent: true, data: areas } : undefined,
     markLine: lineas.length
@@ -1349,7 +1186,7 @@ export function construirOpcion({
     animation: false,
     grid: { left: 52, right: 28, top: 40, bottom: 60 },
     legend: {
-      data: conBanda ? [nombrePrincipal, "Mín–máx"] : [nombrePrincipal],
+      data: [nombrePrincipal, "Mín–máx"],
       top: 4,
       textStyle: { color: colores.ink, fontSize: 12 },
       icon: "circle",
@@ -1390,86 +1227,28 @@ export function construirOpcion({
           return `<b>Sin medición</b><br/>${fmtMinutos(pos.minutos)} sin lecturas`;
         const punto = (color: string, nombre: string, texto: string) =>
           `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px"></span>${nombre}: <b>${texto}</b>`;
-        let cabecera: string;
-        if (nivel === "intervalo") {
-          const inicio = aFecha(pos.clave);
-          const fecha = inicio.toLocaleString("es-PE", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-          const fin = new Date(
-            inicio.getTime() + serie.cadenciaMin * MIN_MS,
-          ).toLocaleTimeString("es-PE", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-          cabecera = `<b>${fecha} – ${fin}</b>`;
-        } else {
-          cabecera = `<b>${fmtHora(pos.clave)}</b> · ${pos.intervalos}/${serie.puntosPorHora} intervalos · ${pos.lecturas} lect.`;
-        }
-        const filas = [cabecera];
-        if (conBanda) {
-          filas.push(
-            punto(
-              colores.promedio,
-              "Promedio",
-              `${fmtValor(pos.prom)} ${unidad}`,
-            ),
-            punto(
-              colores.rangoLeyenda,
-              "Mín – máx",
-              `${fmtValor(pos.min)} – ${fmtValor(pos.max)} ${unidad}`,
-            ),
-          );
-          if (pos.cambio !== null)
-            filas.push(`Δ vs. hora previa: <b>${fmtCambio(pos.cambio)}</b>`);
-        } else {
-          filas.push(
-            punto(
-              colores.promedio,
-              gasLabel(serie.gas),
-              `${fmtValor(pos.prom)} ${unidad}`,
-            ),
-          );
-          // Un bloque no es una lectura: son todas las que cayeron dentro. Es
-          // la respuesta a "¿y si la alarma salta en el minuto 2?" — se dice
-          // cuántas hay debajo del promedio y hasta dónde llegaron, con la
-          // hora exacta, que es lo que el promedio se traga.
-          if (pos.lecturas > 1) {
-            filas.push(
-              `<span style="opacity:.75">Promedio de ${pos.lecturas} lecturas</span>`,
-            );
-            if (pos.min !== null && pos.max !== null && pos.min !== pos.max) {
-              const extremo = (
-                etiqueta: string,
-                valor: number,
-                instante: string | null,
-              ) =>
-                `${etiqueta} <b>${fmtValor(valor)}</b>${
-                  instante ? ` a las ${instante.slice(11, 19)}` : ""
-                }`;
-              filas.push(
-                `<span style="opacity:.75">${extremo("Mín.", pos.min, pos.tMin)} · ${extremo(
-                  "Máx.",
-                  pos.max,
-                  pos.tMax,
-                )} ${unidad}</span>`,
-              );
-            }
-          }
-        }
+        const filas = [
+          `<b>${fmtHora(pos.clave)}</b> · ${pos.intervalos}/${serie.puntosPorHora} intervalos · ${pos.lecturas} lect.`,
+          punto(
+            colores.promedio,
+            "Promedio",
+            `${fmtValor(pos.prom)} ${unidad}`,
+          ),
+          punto(
+            colores.rangoLeyenda,
+            "Mín – máx",
+            `${fmtValor(pos.min)} – ${fmtValor(pos.max)} ${unidad}`,
+          ),
+        ];
+        if (pos.cambio !== null)
+          filas.push(`Δ vs. hora previa: <b>${fmtCambio(pos.cambio)}</b>`);
         if (pos.fueraLimite)
           filas.push(
             '<span style="color:#dc2626;font-weight:bold">⚠ Fuera de límite</span>',
           );
         else if (pos.inflexion)
           filas.push('<span style="color:#b45309">Cambio brusco</span>');
-        else if (conBanda) filas.push('<span style="opacity:.7">Normal</span>');
+        else filas.push('<span style="opacity:.7">Normal</span>');
         if (pos.justificacion)
           filas.push(
             `<span style="opacity:.8">Justificación: ${escaparHtml(pos.justificacion)}</span>`,

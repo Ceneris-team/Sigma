@@ -158,7 +158,7 @@ export function terminosTabla(serie: Serie): Termino[] {
       clave: "intervalos",
       titulo: "Interv.",
       que: `La hora se parte en ${n} bloques de ${serie.cadenciaMin} min; cuenta cuántos recibieron lectura.`,
-      como: `3/${n} = solo tres bloques con dato. Cada bloque vale el promedio de sus lecturas y es un punto del gráfico «Cada 5 min». Bajo 15 min medidos, la fila se marca «Baja cobertura».`,
+      como: `3/${n} = solo tres bloques con dato. Cada bloque vale el promedio de sus lecturas. Bajo 15 min medidos, la fila se marca «Baja cobertura».`,
       para: "Es la cobertura de la hora: con pocos bloques, mín/prom/máx describen solo esos minutos.",
     },
     {
@@ -648,9 +648,10 @@ export function preguntasFrecuentes(): Pregunta[] {
         <>
           Hay tramos en que el detector graba mucho más seguido, por lo general
           cada 10 segundos. Pasa con y sin alarma: en los datos revisados, de
-          tres tramos así solo uno tuvo alarma. En los gráficos salen como{" "}
-          {b("franjas sombreadas")}. Que haya una franja no significa por sí
-          solo que hubo peligro: el peligro lo marcan los puntos rojos.
+          tres tramos así solo uno tuvo alarma. En los gráficos se notan porque
+          ahí la línea tiene detalle de segundos. Que haya un tramo así no
+          significa por sí solo que hubo peligro: el peligro lo marcan los
+          puntos rojos.
         </>
       ),
     },

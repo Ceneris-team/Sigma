@@ -153,15 +153,6 @@ function LeyendaTrazo({
           Raya vertical: prueba con gas patrón, no es exposición.
         </li>
       )}
-      {serie.rafagas.length > 0 && (
-        <li className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="inline-block h-3 w-2.5 shrink-0 rounded-[2px] bg-[var(--lg-on-surface-variant)]/30"
-          />
-          Franja sombreada: ahí el detector midió cada 10 s.
-        </li>
-      )}
     </ul>
   );
 }
@@ -256,6 +247,43 @@ function LeyendaCombinada({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * La lectura instantánea en grande, para la vista principal de la página:
+ * cada lectura tal como llegó, sin promediar. Sustituye a la malla de bloques
+ * de 5 min, que en reposo repetía esta misma curva (un bloque = una lectura) y
+ * en las ráfagas de alarma la aplanaba: el 19.5 de O₂ salía como 19.76.
+ */
+export function LecturaInstantanea({
+  serie,
+  tema,
+  escala,
+}: {
+  serie: Serie;
+  tema: Tema;
+  escala: EscalaEje;
+}) {
+  if (serie.puntos.length < 2)
+    return (
+      <Aviso tono="info">
+        Hacen falta al menos dos lecturas para dibujar la curva.
+      </Aviso>
+    );
+  const [def] = definirTrazos(serie, tema).filter((d) => d.trazo === "lectura");
+  return (
+    <>
+      <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+        {def.descripcion}
+      </p>
+      <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
+      <MargenTrazo serie={serie} def={def} escala={escala} />
+      <EChart
+        option={opcionTrazo({ serie, def, tema, compacto: false, escala })}
+        alto={440}
+      />
+    </>
   );
 }
 
@@ -424,13 +452,6 @@ export function GraficoExposicion({
             al 5?". Antes decía que lo de entre puntos "no quedó registrado",
             que se leía como que el sistema se pierde las alarmas. */}
         <p className="mt-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-          {serie.rafagas.length > 0 && (
-            <>
-              Las franjas sombreadas son los {serie.rafagas.length}{" "}
-              {serie.rafagas.length === 1 ? "tramo" : "tramos"} en que el
-              detector bajó a una lectura cada 10 s.{" "}
-            </>
-          )}
           En modo normal el detector graba un punto cada {serie.cadenciaMin}{" "}
           min, pero <b>una alarma no espera al siguiente punto</b>: el equipo la
           graba como evento con su hora exacta, al segundo, y aquí sale como
@@ -439,24 +460,27 @@ export function GraficoExposicion({
         </p>
       </Tarjeta>
 
-      {/* Uno por uno. */}
-      {defs.map((def) => (
-        <Tarjeta
-          key={def.trazo}
-          id={idGraficoTrazo(def.trazo)}
-          titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}
-        >
-          <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-            {def.descripcion}
-          </p>
-          <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
-          <MargenTrazo serie={serie} def={def} escala={escala} />
-          <EChart
-            option={opcionTrazo({ serie, def, tema, compacto: true, escala })}
-            alto={190}
-          />
-        </Tarjeta>
-      ))}
+      {/* Uno por uno. La lectura instantánea no: es la vista principal del
+          gráfico de arriba (`LecturaInstantanea`). */}
+      {defs
+        .filter((def) => def.trazo !== "lectura")
+        .map((def) => (
+          <Tarjeta
+            key={def.trazo}
+            id={idGraficoTrazo(def.trazo)}
+            titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}
+          >
+            <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+              {def.descripcion}
+            </p>
+            <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
+            <MargenTrazo serie={serie} def={def} escala={escala} />
+            <EChart
+              option={opcionTrazo({ serie, def, tema, compacto: true, escala })}
+              alto={190}
+            />
+          </Tarjeta>
+        ))}
 
       {/* Y los tres juntos. */}
       <Tarjeta
@@ -469,6 +493,13 @@ export function GraficoExposicion({
           </span>
         }
       >
+        {/* La lectura instantánea ya no tiene tarjeta propia aquí abajo: es el
+            gráfico principal. Sin decirlo, su curva azul parecía otra cosa. */}
+        <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+          La curva azul es la misma <b>lectura instantánea</b> del gráfico de
+          arriba; encima van «{defs[1].titulo}» y «{defs[2].titulo}» para
+          compararlos.
+        </p>
         <LeyendaCombinada serie={serie} dibujados={dibujados} tema={tema} />
         {fueraDeEscala.length > 0 && (
           <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">

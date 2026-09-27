@@ -35,8 +35,8 @@ import {
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
 import { EChart, type RangoZoom } from "@/components/cerro-verde/EChart";
-import { GraficoExposicion } from "./GraficoExposicion";
-import { hayCruces } from "./grafico-exposicion";
+import { GraficoExposicion, LecturaInstantanea } from "./GraficoExposicion";
+import { hayCruces, idGraficoTrazo } from "./grafico-exposicion";
 import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
 import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import {
@@ -66,11 +66,10 @@ import {
   construirOpcion,
   elementosGrafico,
   construirPosiciones,
-  duracionPosicion,
   escalaAutomatica,
+  MIN_POR_POSICION,
   sumarMinutos,
   ventanaCentradaEn,
-  type Nivel,
   type Posicion,
   type PosDato,
   type Ventana,
@@ -91,7 +90,12 @@ import {
  * AsistenteIA, ui) y la opción de ECharts se arma en `grafico.ts`.
  */
 
-type Vista = "intervalos" | "horas";
+/**
+ * «Lectura instantánea»: cada lectura tal como llegó, sobre tiempo real.
+ * «Por hora»: promedio y banda mín–máx de cada hora. La malla de bloques de
+ * 5 min se quitó de aquí: repetía la instantánea y aplanaba las ráfagas.
+ */
+type Vista = "instantanea" | "horas";
 
 const segmentoCls = (activo: boolean) =>
   `rounded-md px-2.5 py-1 transition-colors ${
@@ -113,7 +117,7 @@ export default function AnalisisDatosPage() {
   const [gas, setGas] = useState<string>("");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
-  const [vista, setVista] = useState<Vista>("intervalos");
+  const [vista, setVista] = useState<Vista>("instantanea");
   // Arranca en "auto": con "limites" fijo el eje de H₂S llega a 18 ppm por la
   // Evacuación y una jornada de 0.67 ppm se ve como una raya en el suelo; con
   // "datos" fijo el límite no se ve ni cuando el gas se le acerca.
@@ -123,7 +127,7 @@ export default function AnalisisDatosPage() {
   // Separar la serie en una curva por archivo importado. Cuesta una consulta
   // más, así que solo se pide cuando está activo.
   const [compararOrigenes, setCompararOrigenes] = useState(false);
-  // Rango visible del zoom, en tiempo, compartido por las dos vistas.
+  // Rango visible del zoom de la vista «Por hora», en tiempo.
   const [ventana, setVentana] = useState<Ventana | null>(null);
 
   const [serie, setSerie] = useState<Serie | null>(null);
@@ -430,11 +434,10 @@ export default function AnalisisDatosPage() {
   const escalaAuto = serieGrafico ? escalaAutomatica(serieGrafico) : "datos";
   const escala = eleccionEje === "auto" ? escalaAuto : eleccionEje;
 
-  // ── Zoom ─────────────────────────────────────────────────────────────────
-  const nivel: Nivel = vista === "intervalos" ? "intervalo" : "hora";
+  // ── Vista «Por hora» y su zoom ───────────────────────────────────────────
   const posiciones = useMemo(
-    () => (serieGrafico ? construirPosiciones(serieGrafico, nivel) : []),
-    [serieGrafico, nivel],
+    () => (serieGrafico ? construirPosiciones(serieGrafico) : []),
+    [serieGrafico],
   );
 
   // Sin useMemo manual: el React Compiler memoiza la llamada por sus dependencias.
@@ -443,7 +446,6 @@ export default function AnalisisDatosPage() {
     : construirOpcion({
         serie: serieGrafico,
         posiciones,
-        nivel,
         theme,
         unidad,
         escala,
@@ -456,7 +458,6 @@ export default function AnalisisDatosPage() {
     : elementosGrafico({
         serie: serieGrafico,
         posiciones,
-        nivel,
         escala,
         ventana,
       });
@@ -471,10 +472,9 @@ export default function AnalisisDatosPage() {
       setVentana(null);
       return;
     }
-    const duracion = duracionPosicion(nivel, serie.cadenciaMin);
     setVentana({
       desde: posiciones[i0].clave,
-      hasta: sumarMinutos(posiciones[i1].clave, duracion),
+      hasta: sumarMinutos(posiciones[i1].clave, MIN_POR_POSICION),
     });
   };
 
@@ -482,14 +482,7 @@ export default function AnalisisDatosPage() {
   const onClicGrafico = (data: unknown) => {
     const irA = (data as { irA?: unknown } | null)?.irA;
     if (typeof irA !== "number" || !serie) return;
-    setVentana(
-      ventanaCentradaEn(
-        posiciones,
-        ventana,
-        irA,
-        duracionPosicion(nivel, serie.cadenciaMin),
-      ),
-    );
+    setVentana(ventanaCentradaEn(posiciones, ventana, irA, MIN_POR_POSICION));
   };
 
   // ── Filas de la tabla, con separadores en los huecos ──────────────────────
@@ -727,21 +720,17 @@ export default function AnalisisDatosPage() {
 
               {/* Gráfico */}
               <Tarjeta
-                titulo={`${gasLabel(gas)} · ${serie.equipo}`}
+                id={idGraficoTrazo("lectura")}
+                titulo={`${vista === "instantanea" ? "Lectura instantánea" : "Promedio por hora"} · ${gasLabel(gas)} · ${serie.equipo}`}
                 extra={
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                      {nivel === "intervalo"
-                        ? `Concentración cada ${serie.cadenciaMin} min`
-                        : "Promedio y rango mín–máx por hora"}
-                    </span>
                     <div
                       role="tablist"
                       className="inline-flex rounded-lg bg-[var(--lg-overlay-soft)] p-0.5 text-xs"
                     >
                       {(
                         [
-                          ["intervalos", "Cada 5 min"],
+                          ["instantanea", "Lectura instantánea"],
                           ["horas", "Por hora"],
                         ] as Array<[Vista, string]>
                       ).map(([v, etiqueta]) => (
@@ -773,7 +762,7 @@ export default function AnalisisDatosPage() {
                         ? "Ocultar orígenes"
                         : "Comparar orígenes"}
                     </button>
-                    {ventana && (
+                    {ventana && vista === "horas" && (
                       <button
                         type="button"
                         onClick={() => setVentana(null)}
@@ -786,19 +775,31 @@ export default function AnalisisDatosPage() {
                   </div>
                 }
               >
-                {opcion && elementos && horasConDatos.length > 0 ? (
+                {horasConDatos.length > 0 && vista === "instantanea" ? (
+                  <>
+                    {conLimitesEquipo && serieGrafico && (
+                      <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
+                    )}
+                    <LecturaInstantanea
+                      serie={serieGrafico ?? serie}
+                      tema={theme}
+                      escala={escala}
+                    />
+                    <AvisoHuecos serie={serie} />
+                    <AclaracionCobertura serie={serie} />
+                  </>
+                ) : opcion && elementos && horasConDatos.length > 0 ? (
                   <>
                     {/* Qué es el gráfico, a la vista: lo desplegable es el
                         detalle, no la explicación de qué se está mirando. */}
                     <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-                      {textoVista(nivel !== "intervalo")}
+                      {textoVista()}
                     </p>
                     {conLimitesEquipo && serieGrafico && (
                       <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
                     )}
                     <ChipPeligro
                       posiciones={posiciones}
-                      nivel={nivel}
                       delEquipo={conLimitesEquipo}
                     />
                     <EChart
@@ -812,7 +813,6 @@ export default function AnalisisDatosPage() {
                     <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
                       <Colapsable titulo="¿Cómo leer este gráfico?">
                         <ClaveGrafico
-                          nivel={nivel}
                           theme={theme}
                           escala={escala}
                           elementos={elementos}
@@ -909,11 +909,9 @@ function AvisoLimitesEquipo({ umbral }: { umbral: Umbral }) {
  */
 function ChipPeligro({
   posiciones,
-  nivel,
   delEquipo,
 }: {
   posiciones: Posicion[];
-  nivel: Nivel;
   delEquipo: boolean;
 }) {
   const fuera = posiciones.filter(
@@ -921,14 +919,7 @@ function ChipPeligro({
   );
   if (fuera.length === 0) return null;
   const n = fuera.length;
-  const nombre =
-    nivel === "hora"
-      ? n === 1
-        ? "hora"
-        : "horas"
-      : n === 1
-        ? "bloque de 5 min"
-        : "bloques de 5 min";
+  const nombre = n === 1 ? "hora" : "horas";
   const primero = fuera[0].clave;
   const ultimo = fuera[n - 1].clave;
   const desde = fmtHora(primero);

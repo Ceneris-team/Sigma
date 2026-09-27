@@ -6,12 +6,7 @@ import {
   COLOR_PICO,
   TINTE_TRAMO_PELIGRO,
 } from "./marcadores";
-import {
-  COLORES,
-  type ElementosGrafico,
-  type Nivel,
-  type Tema,
-} from "./grafico";
+import { COLORES, type ElementosGrafico, type Tema } from "./grafico";
 import type { EscalaEje } from "./ui";
 
 /**
@@ -39,10 +34,8 @@ function textoEje(escala: EscalaEje, e: ElementosGrafico): string {
  * representa cada punto y qué consecuencia tiene al compararlo con los
  * indicadores. Va arriba del gráfico, como en los trazos de la jornada.
  */
-export function textoVista(conBanda: boolean): string {
-  return conBanda
-    ? "Cómo se movió el gas en el rango elegido, resumido hora a hora: cada punto es el promedio de esa hora y la banda gris va de su lectura más baja a la más alta. Un pico de segundos aparece solo como un ensanche de la banda de su hora; su hora exacta está en la lectura instantánea."
-    : "Cómo se movió el gas en el rango elegido, resumido en bloques de 5 minutos: cada punto es el promedio de ese bloque. El detector no mide cada 5 minutos —ese es su ritmo en reposo, y durante una alarma baja a una lectura cada 10 segundos—, así que un bloque puede contener muchas lecturas. Ninguna se pierde: el bloque se marca en rojo si alguna de ellas cruzó el límite, aunque el promedio no lo cruce, y al pasar el cursor salen la más baja y la más alta con su hora exacta.";
+export function textoVista(): string {
+  return "Cómo se movió el gas en el rango elegido, resumido hora a hora: cada punto es el promedio de esa hora y la banda gris va de su lectura más baja a la más alta. Un pico de segundos aparece solo como un ensanche de la banda de su hora; su hora exacta está en la lectura instantánea.";
 }
 
 /** Muestra de color/trazo para la clave. */
@@ -107,32 +100,26 @@ function Muestra({
  * una clave que nombra rayas ausentes se lee como que el gráfico las perdió.
  */
 export function ClaveGrafico({
-  nivel,
   theme,
   escala,
   elementos,
 }: {
-  nivel: Nivel;
   theme: Tema;
   escala: EscalaEje;
   elementos: ElementosGrafico;
 }) {
   const c = COLORES[theme];
-  const conBanda = nivel !== "intervalo";
   const e = elementos;
   const items: Array<{ muestra: React.ReactNode; texto: string }> = [
     {
       muestra: <Muestra tipo="linea" color={c.promedio} />,
-      texto: conBanda
-        ? "Promedio de cada hora"
-        : "Promedio de cada bloque de 5 min",
+      texto: "Promedio de cada hora",
     },
-  ];
-  if (conBanda)
-    items.push({
+    {
       muestra: <Muestra tipo="area" color={c.rango} borde={c.rangoLeyenda} />,
       texto: "Rango mín–máx de cada hora",
-    });
+    },
+  ];
   if (e.pines)
     items.push(
       {
@@ -166,7 +153,8 @@ export function ClaveGrafico({
           }
         : {
             muestra: <Muestra tipo="punto" color={COLOR_PELIGRO} />,
-            texto: `${conBanda ? "Hora" : "Intervalo"} fuera de límite en rojo; el más crítico con etiqueta ⚠ PELIGRO`,
+            texto:
+              "Hora fuera de límite en rojo; la más crítica con etiqueta ⚠ PELIGRO",
           },
     );
   if (e.peligro && e.peligroEnTramos)

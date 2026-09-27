@@ -62,7 +62,7 @@ export type Alineado = "left" | "center" | "right";
 
 /**
  * Fracción del eje Y que ocupa la pill de PELIGRO (tres líneas) con su
- * puntero en el gráfico de 5 min / por hora (~72 px de ~340 px de área útil).
+ * puntero en el gráfico por hora (~72 px de ~340 px de área útil).
  */
 export const ALTO_PILL = 0.22;
 
@@ -457,34 +457,23 @@ export interface OpcionesPeligro {
   desde?: string;
   hasta?: string;
   /**
-   * Si cada punto es un resumen (bloque de 5 min u hora). La curva es el
-   * promedio y el punto rojo es la lectura extrema de dentro, así que la pill
-   * lo dice: si no, parece un punto suelto que la línea nunca tocó.
+   * Cada punto es una hora («Por hora»). La curva es el promedio y el punto
+   * rojo es la lectura extrema de dentro, así que la pill lo dice: si no,
+   * parece un punto suelto que la línea nunca tocó.
    */
-  agrupado?: Agrupado;
+  agrupado?: boolean;
   /**
-   * Qué cuenta el total, si no son lecturas sueltas: en el gráfico de 5 min
-   * cada punto rojo es un bloque, aunque el crítico sea una lectura exacta.
+   * El total cuenta horas, no lecturas sueltas: en «Por hora» cada punto rojo
+   * es una hora, aunque el crítico sea una lectura exacta.
    */
-  conteo?: Agrupado;
+  conteoHoras?: boolean;
 }
-
-export type Agrupado = "bloque" | "hora";
 
 /** "06:39:14", o "06:40" si cae en el minuto exacto. */
 export function horaPill(iso: string): string {
   const m = /T(\d{2}):(\d{2}):(\d{2})/.exec(iso);
   if (!m) return iso;
   return m[3] === "00" ? `${m[1]}:${m[2]}` : `${m[1]}:${m[2]}:${m[3]}`;
-}
-
-/** Qué cuenta cada punto rojo, en plural. */
-function nombrePuntos(agrupado?: Agrupado): string {
-  return agrupado === "bloque"
-    ? "bloques"
-    : agrupado === "hora"
-      ? "horas"
-      : "lecturas";
 }
 
 /**
@@ -495,14 +484,14 @@ export function cabeceraPeligro(
   total: number,
   desde: string,
   hasta: string,
-  conteo?: Agrupado,
+  conteoHoras = false,
 ): string {
   // Letter-spacing simulado con espacios finos (el rich text no lo soporta).
   const rotulo = "PELIGRO".split("").join(" ");
   const rango = desde === hasta ? desde : `${desde}–${hasta}`;
   const cuenta =
     total > 1
-      ? ` {cnt|· ${total} ${nombrePuntos(conteo)} fuera · ${rango}}`
+      ? ` {cnt|· ${total} ${conteoHoras ? "horas" : "lecturas"} fuera · ${rango}}`
       : "";
   return `{ico|⚠} {tit|${rotulo}}${cuenta}`;
 }
@@ -524,8 +513,8 @@ export function calloutPeligro(
     total = 1,
     desde = hora,
     hasta = hora,
-    agrupado,
-    conteo = agrupado,
+    agrupado = false,
+    conteoHoras = agrupado,
   }: OpcionesPeligro = {},
 ): MarkPointItem[] {
   const d = desviacion(valor, ctx.umbral);
@@ -545,18 +534,13 @@ export function calloutPeligro(
   const contra = contraLimite(d);
   const linea2 = `${fmtValor(valor)} ${ctx.unidad} · ${contraLimiteCorto(d)}`;
   const extremo = d.bajo ? "más baja" : "más alta";
-  const deDonde =
-    agrupado === "bloque"
-      ? ` · la ${extremo} del bloque`
-      : agrupado === "hora"
-        ? ` · la ${extremo} de esa hora`
-        : "";
+  const deDonde = agrupado ? ` · la ${extremo} de esa hora` : "";
   const linea3 = `${horaPill(hora)}${deDonde}`;
   const cabecera = cabeceraPeligro(
     total,
     horaPill(desde),
     horaPill(hasta),
-    conteo,
+    conteoHoras,
   );
   return [
     ...puntero(coord, lado, COLOR_PELIGRO, tam),
@@ -632,8 +616,7 @@ export function serieAlertas(
   ctx: ContextoMarcador,
   puntos: PuntoPeligro[],
   align?: Alineado,
-  agrupado?: Agrupado,
-  conteo?: Agrupado,
+  agrupado = false,
 ): EffectScatterSeriesOption | null {
   const critico = criticoPeligro(puntos, ctx.umbral);
   if (!critico) return null;
@@ -694,7 +677,9 @@ export function serieAlertas(
         desde: puntos[0].hora,
         hasta: puntos[puntos.length - 1].hora,
         agrupado,
-        conteo,
+        // Cada punto rojo de «Por hora» es una hora, aunque el crítico se
+        // cuente por su lectura exacta.
+        conteoHoras: true,
       }),
       tooltip: tooltipMarcadores,
     },

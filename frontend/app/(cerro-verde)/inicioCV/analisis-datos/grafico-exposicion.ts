@@ -229,7 +229,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
       trazo: "lectura",
       titulo: "Lectura instantánea",
       descripcion:
-        "Lo que marcó el sensor en cada transmisión. El detector envía cada ~5 min y baja a 10 s durante una alarma o cuando se mueve, así que la línea tiene detalle de segundos solo dentro de las ráfagas sombreadas.",
+        "Lo que marcó el sensor en cada transmisión. El detector envía cada ~5 min y baja a 10 s durante una alarma o cuando se mueve, así que la línea tiene detalle de segundos solo en esos tramos.",
       // En O₂ el setpoint que importa es el de abajo: el peligro es la
       // deficiencia, y el techo de 23.5 solo acota la atmósfera enriquecida.
       limite: dosCotas
@@ -433,18 +433,6 @@ function tooltipHueco(h: Hueco): string {
     "La línea punteada solo une los dos extremos: no es una medición.",
     "Este tramo no entra en el STEL ni en el TWA.",
   ].join("<br/>");
-}
-
-/**
- * Sombreado de los tramos de cadencia alta. Sin esto la alarma parece un pico
- * aislado, en vez de tres minutos muestreados cada 10 s.
- */
-function areasRafaga(serie: Serie, tema: Tema) {
-  const c = COLORES[tema];
-  return serie.rafagas.map((r) => [
-    { xAxis: aFecha(r.inicio).getTime(), itemStyle: { color: c.rango } },
-    { xAxis: aFecha(r.fin).getTime() },
-  ]);
 }
 
 /**
@@ -1096,7 +1084,10 @@ interface OpcionesTrazo {
   serie: Serie;
   def: DefTrazo;
   tema: Tema;
-  /** Los gráficos individuales son compactos: sin nombre de eje ni holgura. */
+  /**
+   * Los gráficos individuales son compactos: sin nombre de eje ni holgura. El
+   * grande —la lectura instantánea arriba de la página— lleva además zoom.
+   */
   compacto: boolean;
   escala?: EscalaEje;
 }
@@ -1152,8 +1143,23 @@ export function opcionTrazo({
       left: 52,
       right: 16,
       top: compacto ? 18 : 28,
-      bottom: compacto ? 26 : 40,
+      bottom: compacto ? 26 : 58,
     },
+    ...(compacto
+      ? {}
+      : {
+          dataZoom: [
+            { type: "inside", filterMode: "none" },
+            {
+              type: "slider",
+              height: 18,
+              bottom: 8,
+              filterMode: "none",
+              borderColor: c.grid,
+              textStyle: { color: c.eje, fontSize: 9 },
+            },
+          ],
+        }),
     tooltip: {
       trigger: "axis",
       backgroundColor: c.fondoTooltip,
@@ -1220,7 +1226,7 @@ export function opcionTrazo({
         },
         markArea: {
           silent: true,
-          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
+          data: areasHueco(serie, tema),
         },
         markPoint: {
           symbol: "diamond",
@@ -1405,7 +1411,7 @@ export function opcionCombinada({
         itemStyle: { color: dLectura.color },
         markArea: {
           silent: true,
-          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
+          data: areasHueco(serie, tema),
         },
         markLine: {
           silent: true,
