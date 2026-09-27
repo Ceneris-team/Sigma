@@ -34,13 +34,13 @@ const QUE_PASA_AHI: Record<
   ClaseLimite | "accionEquipo" | "evacuacionEquipo",
   string
 > = {
-  aviso: "aviso temprano, todavía no suena nada",
-  accion: "aquí suena el detector y hay que actuar",
+  aviso: "aviso previo, aún no suena",
+  accion: "suena el detector",
   // Con los límites del export: el archivo no dice que el equipo suene ahí.
-  accionEquipo: "techo que declara el export del equipo",
-  evacuacionEquipo: "segundo techo del export del equipo",
-  evacuacion: "alarma alta: se sale de inmediato",
-  stel: "techo de 15 minutos seguidos",
+  accionEquipo: "techo del export del equipo",
+  evacuacionEquipo: "segundo techo del export",
+  evacuacion: "salir de inmediato",
+  stel: "techo de 15 min seguidos",
   twa: "promedio máximo de la jornada",
 };
 
@@ -73,6 +73,68 @@ function Muestra({
 }
 
 /**
+ * Varias etiquetas en una, diciendo una sola vez lo que comparten al principio
+ * y al final: «Acción mín. 19.5 %vol» y «Acción máx. 23.5 %vol» quedan en
+ * «Acción mín. 19.5 · máx. 23.5 %vol».
+ */
+function juntarEtiquetas(etiquetas: string[]): string {
+  const unicas = [...new Set(etiquetas)];
+  if (unicas.length === 1) return unicas[0];
+  const palabras = unicas.map((e) => e.split(" "));
+  const [primera] = palabras;
+  const corta = Math.min(...palabras.map((p) => p.length));
+  let ini = 0;
+  while (ini < corta - 1 && palabras.every((p) => p[ini] === primera[ini]))
+    ini++;
+  let fin = 0;
+  while (
+    fin < corta - 1 - ini &&
+    palabras.every(
+      (p) => p[p.length - 1 - fin] === primera[primera.length - 1 - fin],
+    )
+  )
+    fin++;
+  return [
+    ...primera.slice(0, ini),
+    palabras.map((p) => p.slice(ini, p.length - fin).join(" ")).join(" · "),
+    ...primera.slice(primera.length - fin),
+  ].join(" ");
+}
+
+/**
+ * Una entrada de leyenda por raya distinta. Las que se dibujan igual y
+ * significan lo mismo —en O₂, la acción mínima y la máxima— van juntas: si
+ * no, la misma frase sale dos veces seguidas.
+ */
+function rayasLeyenda(
+  rayas: Array<{ l: Limite; que: string; eje?: string | null }>,
+  tema: Tema,
+) {
+  const grupos = new Map<
+    string,
+    {
+      estilo: ReturnType<typeof estiloLimite>;
+      que: string;
+      eje?: string | null;
+      etiquetas: string[];
+    }
+  >();
+  for (const { l, que, eje } of rayas) {
+    const estilo = estiloLimite(l.tono, tema);
+    const clave = `${estilo.color}|${estilo.type}|${que}|${eje ?? ""}`;
+    const g = grupos.get(clave);
+    if (g) g.etiquetas.push(l.etiqueta);
+    else grupos.set(clave, { estilo, que, eje, etiquetas: [l.etiqueta] });
+  }
+  return [...grupos].map(([clave, g]) => ({
+    clave,
+    color: g.estilo.color,
+    tipo: g.estilo.type,
+    texto: `${juntarEtiquetas(g.etiquetas)} — ${g.que}${g.eje ? ` (${g.eje})` : ""}`,
+  }));
+}
+
+/**
  * Qué es cada color del dibujo. La tarjeta suelta no lleva leyenda de ECharts
  * y las rayas solo llevan su número pegado al borde derecho: viendo el pico de
  * una alarma no hay forma de saber si la disparó la amarilla o la roja, que es
@@ -95,23 +157,22 @@ function LeyendaTrazo({
   // Solo las alarmas que no caen sobre un punto rojo llevan rombo propio.
   const conAlarma = def.trazo === "lectura" && alarmasSueltas(serie).length > 0;
   const conCalibracion = eventos.some((e) => e.esPrueba);
-  const lineas = [
-    { color: def.color, tipo: "solid" as const, texto: def.titulo },
-    ...dentroDeEscalaTrazo(serie, def, escala).map((l) => {
-      const e = estiloLimite(l.tono, tema);
-      return {
-        color: e.color,
-        tipo: e.type,
-        texto: `${l.etiqueta} — ${QUE_PASA_AHI[queDice(l.clase, serie)]}`,
-      };
-    }),
-  ];
+  // La curva no va: es la única de la tarjeta y el título ya la nombra.
+  const rayas = rayasLeyenda(
+    dentroDeEscalaTrazo(serie, def, escala).map((l) => ({
+      l,
+      que: QUE_PASA_AHI[queDice(l.clase, serie)],
+    })),
+    tema,
+  );
+  if (rayas.length === 0 && !conCruces && !conAlarma && !conCalibracion)
+    return null;
   return (
     <ul className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--lg-on-surface-variant)]">
-      {lineas.map((l) => (
-        <li key={l.texto} className="inline-flex items-center gap-1.5">
-          <Muestra color={l.color} tipo={l.tipo} />
-          {l.texto}
+      {rayas.map((r) => (
+        <li key={r.clave} className="inline-flex items-center gap-1.5">
+          <Muestra color={r.color} tipo={r.tipo} />
+          {r.texto}
         </li>
       ))}
       {conCruces && (
@@ -121,8 +182,8 @@ function LeyendaTrazo({
             className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 ring-2 ring-red-500/30"
           />
           {enTramos
-            ? "Punto rojo parpadeante: la lectura más grave; la etiqueta dice cuántas cruzaron y entre qué horas."
-            : "Punto rojo: una lectura que tocó o cruzó el límite (uno por lectura)."}
+            ? "Punto rojo parpadeante: la lectura más grave del tramo"
+            : "Punto rojo: lectura que tocó o pasó el límite"}
         </li>
       )}
       {enTramos && (
@@ -131,7 +192,7 @@ function LeyendaTrazo({
             aria-hidden
             className="inline-block h-3 w-2.5 shrink-0 rounded-[2px] bg-red-500/25"
           />
-          Franja roja: tramo con lecturas fuera de límite.
+          Franja roja: tramo fuera de límite
         </li>
       )}
       {conAlarma && (
@@ -140,7 +201,7 @@ function LeyendaTrazo({
             aria-hidden
             className="inline-block h-2 w-2 shrink-0 rotate-45 bg-red-500"
           />
-          Marca de alarma: el instante en que el detector la disparó.
+          Rombo: alarma del detector
         </li>
       )}
       {conCalibracion && (
@@ -149,8 +210,7 @@ function LeyendaTrazo({
             aria-hidden
             className="inline-block h-3 w-0 shrink-0 border-l border-dotted border-[var(--lg-on-surface-variant)]"
           />
-          Raya vertical «calibración»: prueba con gas patrón, no es exposición
-          (queda fuera del pico y de los cálculos).
+          Raya «calibración»: prueba con gas patrón, no cuenta como exposición
         </li>
       )}
     </ul>
@@ -230,31 +290,30 @@ function LeyendaCombinada({
   tema: Tema;
 }) {
   const dosEjes = serie.tipoAcumulado === "twa";
-  const items = [
-    ...dibujados.izquierdo.map((l) => ({
-      l,
-      eje: dosEjes ? "eje izq." : null,
-    })),
-    ...dibujados.derecho.map((l) => ({ l, eje: dosEjes ? "eje der." : null })),
-  ];
+  const rayas = rayasLeyenda(
+    [
+      ...dibujados.izquierdo.map((l) => ({
+        l,
+        eje: dosEjes ? "eje izq." : null,
+      })),
+      ...dibujados.derecho.map((l) => ({
+        l,
+        eje: dosEjes ? "eje der." : null,
+      })),
+    ].map((r) => ({ ...r, que: QUE_PASA_AHI[queDice(r.l.clase, serie)] })),
+    tema,
+  );
   // Sin ninguna raya, quien habla es el bloque de "no caben": repetirlo aquí
   // sería decir dos veces lo mismo justo encima del dibujo.
-  if (items.length === 0) return null;
+  if (rayas.length === 0) return null;
   return (
     <ul className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--lg-on-surface-variant)]">
-      {items.map(({ l, eje }) => {
-        const e = estiloLimite(l.tono, tema);
-        return (
-          <li
-            key={`${l.clase}-${l.valor}`}
-            className="inline-flex items-center gap-1.5"
-          >
-            <Muestra color={e.color} tipo={e.type} />
-            {l.etiqueta} — {QUE_PASA_AHI[l.clase]}
-            {eje ? ` (${eje})` : ""}
-          </li>
-        );
-      })}
+      {rayas.map((r) => (
+        <li key={r.clave} className="inline-flex items-center gap-1.5">
+          <Muestra color={r.color} tipo={r.tipo} />
+          {r.texto}
+        </li>
+      ))}
     </ul>
   );
 }
