@@ -783,14 +783,8 @@ function cruzaPorAbajo(valor: number, trazo: Trazo, serie: Serie): boolean {
   return desviacion(valor, serie.umbral)?.bajo ?? false;
 }
 
-/**
- * Fracción del eje Y que ocupa la pill con su separación. Los gráficos
- * compactos (190 px) llevan la pill en una sola línea: la de dos líneas se
- * comía más de un tercio del área útil.
- */
-function altoPill(compacto: boolean): number {
-  return compacto ? 0.24 : 0.22;
-}
+/** Fracción del eje Y que ocupa la pill con su separación. */
+const ALTO_PILL = 0.22;
 
 /**
  * Dónde cuelga la pill de PELIGRO: hacia fuera del cruce (debajo si cruzó por
@@ -842,14 +836,13 @@ function reservaAlerta(
   puntos: Array<[number, number]>,
   serie: Serie,
   trazo: Trazo,
-  compacto: boolean,
 ): ReservaPill | undefined {
   const c = cruces(puntos, serie, trazo);
   if (!c) return undefined;
   return {
     valor: c.critico[1],
     bajo: cruzaPorAbajo(c.critico[1], trazo, serie),
-    fraccion: altoPill(compacto),
+    fraccion: ALTO_PILL,
   };
 }
 
@@ -930,8 +923,6 @@ interface OpcionesAlertas {
   yAxisIndex?: number;
   /** Rango del eje Y ya dibujado, para saber si la pill cabe arriba o abajo. */
   rangoY?: { min?: number; max?: number };
-  /** Gráfico de 190 px: pill en una sola línea. */
-  compacto?: boolean;
   /** Lo que se ve con el zoom; sin él, la curva entera. */
   vista?: Vista;
 }
@@ -941,12 +932,7 @@ function alertasExposicion(
   serie: Serie,
   trazo: Trazo,
   tema: Tema,
-  {
-    yAxisIndex = 0,
-    rangoY = {},
-    compacto = false,
-    vista,
-  }: OpcionesAlertas = {},
+  { yAxisIndex = 0, rangoY = {}, vista }: OpcionesAlertas = {},
 ) {
   const c = cruces(puntos, serie, trazo);
   if (!c) return null;
@@ -965,9 +951,7 @@ function alertasExposicion(
     hhmmss(peligrosos[peligrosos.length - 1][0]),
   );
   const valorTxt = `{val|${fmtValor(critico[1])} ${serie.unidad} · ${contra}}`;
-  const formatter = compacto
-    ? `${cabecera}  ${valorTxt}{hor| · ${hhmmss(critico[0])}}`
-    : `${cabecera}\n${valorTxt}\n{hor|${hhmmss(critico[0])}}`;
+  const formatter = `${cabecera}\n${valorTxt}\n{hor|${hhmmss(critico[0])}}`;
   const t0 = vista?.desde ?? puntos[0][0];
   const t1 = vista?.hasta ?? puntos[puntos.length - 1][0];
   const fx = t1 > t0 ? (critico[0] - t0) / (t1 - t0) : 0.5;
@@ -976,7 +960,7 @@ function alertasExposicion(
     cruzaPorAbajo(critico[1], trazo, serie),
     fx,
     rangoY,
-    altoPill(compacto),
+    ALTO_PILL,
   );
   // La alarma del detector ya no lleva marca propia sobre el punto rojo (ver
   // `alarmasSueltas`): se dice aquí.
@@ -1040,12 +1024,7 @@ function alertasExposicion(
             show: true,
             position,
             align,
-            distance:
-              position === "left" || position === "right"
-                ? 18
-                : compacto
-                  ? 10
-                  : 14,
+            distance: position === "left" || position === "right" ? 18 : 14,
             formatter,
             backgroundColor: COLOR_PELIGRO,
             borderRadius: 8,
@@ -1161,11 +1140,6 @@ interface OpcionesTrazo {
   serie: Serie;
   def: DefTrazo;
   tema: Tema;
-  /**
-   * Los gráficos individuales son compactos: sin nombre de eje ni holgura. El
-   * grande —la lectura instantánea arriba de la página— lleva además zoom.
-   */
-  compacto: boolean;
   escala?: EscalaEje;
   /**
    * Zoom del usuario, en % del eje. Vuelve en el dataZoom para no perderlo al
@@ -1199,7 +1173,6 @@ export function opcionTrazo({
   serie,
   def,
   tema,
-  compacto,
   escala,
   zoom,
 }: OpcionesTrazo): EChartOption {
@@ -1218,41 +1191,27 @@ export function opcionTrazo({
       : undefined;
   const { dentro } = repartirLimites(def.limites, puntos, escala);
   const lineasLimite = dentro.map((l) => marcaLimite(l, tema));
-  const rangoY = ejeY(
-    puntos,
-    dentro,
-    reservaAlerta(puntos, serie, def.trazo, compacto),
-  );
+  const rangoY = ejeY(puntos, dentro, reservaAlerta(puntos, serie, def.trazo));
   const alertas = alertasExposicion(puntos, serie, def.trazo, tema, {
     rangoY,
-    compacto,
     vista,
   });
 
   return {
     animation: false,
-    grid: {
-      left: 52,
-      right: 16,
-      top: compacto ? 18 : 28,
-      bottom: compacto ? 26 : 58,
-    },
-    ...(compacto
-      ? {}
-      : {
-          dataZoom: [
-            { type: "inside", filterMode: "none", ...zoom },
-            {
-              type: "slider",
-              height: 18,
-              bottom: 8,
-              filterMode: "none",
-              borderColor: c.grid,
-              textStyle: { color: c.eje, fontSize: 9 },
-              ...zoom,
-            },
-          ],
-        }),
+    grid: { left: 52, right: 16, top: 28, bottom: 58 },
+    dataZoom: [
+      { type: "inside", filterMode: "none", ...zoom },
+      {
+        type: "slider",
+        height: 18,
+        bottom: 8,
+        filterMode: "none",
+        borderColor: c.grid,
+        textStyle: { color: c.eje, fontSize: 9 },
+        ...zoom,
+      },
+    ],
     tooltip: {
       trigger: "axis",
       backgroundColor: c.fondoTooltip,
@@ -1291,7 +1250,7 @@ export function opcionTrazo({
       type: "value",
       scale: true,
       ...rangoY,
-      name: compacto ? "" : u,
+      name: u,
       nameTextStyle: { color: c.eje, fontSize: 10 },
       axisLabel: { color: c.eje, fontSize: 10 },
       splitLine: { lineStyle: { color: c.grid } },
@@ -1390,7 +1349,7 @@ export function opcionCombinada({
   const rangoIzq = ejeY(
     datosIzq,
     limIzq,
-    reservaAlerta(datos(serie, "lectura"), serie, "lectura", false),
+    reservaAlerta(datos(serie, "lectura"), serie, "lectura"),
   );
   // El eje X va fijo de la primera a la última lectura. Con las curvas
   // ocultas en la leyenda se ajustaba a lo que quedaba y la jornada se

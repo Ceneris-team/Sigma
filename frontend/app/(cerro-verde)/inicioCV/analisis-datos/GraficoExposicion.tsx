@@ -335,6 +335,12 @@ function LeyendaCombinada({
 }
 
 /**
+ * Alto de cada trazo solo: la lectura instantánea, la media móvil y el peor
+ * valor / acumulado se ven del mismo tamaño y con el mismo zoom.
+ */
+const ALTO_TRAZO = 440;
+
+/**
  * La lectura instantánea en grande, para la vista principal de la página:
  * cada lectura tal como llegó, sin promediar. Sustituye a la malla de bloques
  * de 5 min, que en reposo repetía esta misma curva (un bloque = una lectura) y
@@ -365,10 +371,8 @@ export function LecturaInstantanea({
       <MargenTrazo serie={serie} def={def} escala={escala} />
       <GraficoConZoom
         serie={serie}
-        alto={440}
-        opcion={(zoom) =>
-          opcionTrazo({ serie, def, tema, compacto: false, escala, zoom })
-        }
+        alto={ALTO_TRAZO}
+        opcion={(zoom) => opcionTrazo({ serie, def, tema, escala, zoom })}
       />
       <NotaPrueba serie={serie} />
     </>
@@ -551,9 +555,10 @@ export function GraficoExposicion({
             </p>
             <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
             <MargenTrazo serie={serie} def={def} escala={escala} />
-            <EChart
-              option={opcionTrazo({ serie, def, tema, compacto: true, escala })}
-              alto={190}
+            <GraficoConZoom
+              serie={serie}
+              alto={ALTO_TRAZO}
+              opcion={(zoom) => opcionTrazo({ serie, def, tema, escala, zoom })}
             />
             {def.trazo === "acumulado" && porExposicion && (
               <NotaJornada serie={serie} limite={def.limite} />
