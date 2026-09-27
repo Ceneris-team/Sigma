@@ -128,6 +128,9 @@ export const COLORES = {
 };
 
 const MIN_MS = 60_000;
+
+/** Serie de la línea punteada que cruza los huecos; el tooltip la ignora. */
+const PUENTE = "__puente_hueco";
 /** Máximo de puntos visibles con símbolo en cada posición. */
 const MAX_PUNTOS_CON_SIMBOLO = 48;
 
@@ -965,6 +968,22 @@ export function construirOpcion({
       ? p.max - p.min
       : null,
   );
+  // Línea gris punteada que cruza cada hueco: une el último dato antes con el
+  // primero después, pasando por el medio de la franja. La curva medida sigue
+  // cortada; esto va en su propia serie, fuera de la leyenda y del tooltip,
+  // igual que en el gráfico de exposición.
+  const datosPuente: Array<number | null> = posiciones.map(() => null);
+  posiciones.forEach((p, i) => {
+    if (p.tipo !== "hueco") return;
+    const antes = posiciones[i - 1];
+    const despues = posiciones[i + 1];
+    if (antes?.tipo !== "dato" || despues?.tipo !== "dato") return;
+    if (antes.prom === null || despues.prom === null) return;
+    datosPuente[i - 1] = antes.prom;
+    datosPuente[i] = (antes.prom + despues.prom) / 2;
+    datosPuente[i + 1] = despues.prom;
+  });
+  const hayPuente = datosPuente.some((v) => v !== null);
   const mostrarPuntos = datosVisibles.length <= MAX_PUNTOS_CON_SIMBOLO;
 
   // ── Áreas: huecos, zonas fuera de límite, exposición (sin rótulos en el
@@ -1284,6 +1303,18 @@ export function construirOpcion({
       },
     );
   }
+  if (hayPuente)
+    series.push({
+      name: PUENTE,
+      type: "line",
+      data: datosPuente,
+      connectNulls: false,
+      showSymbol: false,
+      silent: true,
+      lineStyle: { color: colores.eje, width: 1.2, type: "dashed" },
+      itemStyle: { color: colores.eje },
+      z: 1,
+    });
   series.push({
     name: nombrePrincipal,
     type: "line",
@@ -1312,7 +1343,7 @@ export function construirOpcion({
   const zoom = ventana
     ? { startValue: i0, endValue: i1 }
     : { start: 0, end: 100 };
-  const auxiliares = new Set(["_base", "Mín–máx", "Alertas"]);
+  const auxiliares = new Set(["_base", "Mín–máx", "Alertas", PUENTE]);
 
   return {
     animation: false,
