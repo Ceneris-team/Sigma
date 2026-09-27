@@ -32,7 +32,12 @@ import {
   type MarkPointItem,
   type PuntoPeligro,
 } from "./marcadores";
-import { esDelEquipo, minimoDelEstandar, rotulosLimites } from "./limites";
+import {
+  esDelEquipo,
+  limitesInvertidos,
+  minimoDelEstandar,
+  rotulosLimites,
+} from "./limites";
 
 /**
  * Gráfico de Análisis de datos. Una sola construcción de opción de ECharts
@@ -111,6 +116,8 @@ export const COLORES = {
     eje: "#6b7280",
     ink: "#111827",
     fondoTooltip: "#ffffff",
+    invertido: "rgba(124, 58, 237, 0.12)",
+    invertidoBorde: "#7c3aed",
   },
   dark: {
     promedio: "#5aa2f0",
@@ -124,6 +131,8 @@ export const COLORES = {
     eje: "#8fa3a3",
     ink: "#dce4e4",
     fondoTooltip: "#232b2c",
+    invertido: "rgba(167, 139, 250, 0.16)",
+    invertidoBorde: "#a78bfa",
   },
 };
 
@@ -465,6 +474,56 @@ function sinNegativos<T extends { yMin: number; yMax: number }>(
 }
 
 /**
+ * Desde dónde va el tinte rojo de arriba. Con el export invertido empieza en
+ * el techo más alto: entre los dos va la franja violeta, y el rojo encima la
+ * volvía un naranja que no se distinguía de la ventana del TWA.
+ */
+function inicioTinteSuperior(u: Umbral): number | null {
+  const inv = limitesInvertidos(u);
+  if (u.limiteSuperior === null) return null;
+  return inv ? Math.max(u.limiteSuperior, inv.low) : u.limiteSuperior;
+}
+
+/**
+ * Franja entre el High y el Low del export cuando vienen al revés: lo que el
+ * archivo llama mínimo queda por encima de lo que llama máximo, así que no hay
+ * lectura que quepa en ese «rango». Sin ella, las dos pestañas de límites se
+ * veían iguales y no había nada que enseñar al ingeniero.
+ */
+function franjaInvertida(
+  u: Umbral,
+  unidad: string,
+  yMax: number,
+  colores: (typeof COLORES)["light"],
+): MarkAreaData[number] | null {
+  const inv = limitesInvertidos(u);
+  if (!inv || inv.high >= yMax) return null;
+  return [
+    {
+      yAxis: inv.high,
+      itemStyle: {
+        color: colores.invertido,
+        borderColor: colores.invertidoBorde,
+        borderWidth: 1,
+        borderType: "dashed",
+      },
+      label: {
+        show: true,
+        position: "inside",
+        formatter: `Export invertido: Low Limit (mín.) ${fmtValor(inv.low)} ${unidad} está por encima de High Limit (máx.) ${fmtValor(inv.high)} ${unidad}
+Ninguna lectura puede cumplir los dos: no son un rango`,
+        color: colores.invertidoBorde,
+        fontSize: 11,
+        fontWeight: 600,
+        lineHeight: 16,
+        align: "center",
+      },
+    },
+    { yAxis: Math.min(inv.low, yMax) },
+  ] as MarkAreaData[number];
+}
+
+/**
  * Líneas de límite: finas y discontinuas, con etiqueta pequeña al extremo
  * derecho. Un límite que quedó fuera del eje se anuncia pegado al borde con
  * ↑/↓ en vez de estirar el eje.
@@ -519,8 +578,18 @@ function lineasLimite(
   const mn = lado(" (mín.)", " mín.");
   const mx = lado(" (máx.)", " máx.");
   const { exposicion } = colores;
-  agregar(r.minimo + mn.largo, r.minimo + mn.corto, u.limiteInferior, exposicion);
-  agregar(r.maximo + mx.largo, r.maximo + mx.corto, u.limiteSuperior, exposicion);
+  agregar(
+    r.minimo + mn.largo,
+    r.minimo + mn.corto,
+    u.limiteInferior,
+    exposicion,
+  );
+  agregar(
+    r.maximo + mx.largo,
+    r.maximo + mx.corto,
+    u.limiteSuperior,
+    exposicion,
+  );
   agregar(r.evacuacion, r.evacuacion, u.evacuacion, colores.limite);
   agregar("STEL", "STEL", u.stel, colores.exposicion);
   agregar("TWA", "TWA", u.twa, colores.exposicion);
@@ -763,6 +832,8 @@ export interface ElementosGrafico {
   peligroEnTramos: boolean;
   /** Tinte rojo de la franja prohibida. */
   zonaFueraLimite: boolean;
+  /** Franja violeta: el Low del export queda por encima de su High. */
+  limitesInvertidos: boolean;
   huecos: boolean;
   cambioDeDia: boolean;
   ventanasExposicion: boolean;
@@ -837,8 +908,12 @@ export function elementosGrafico({
         (p) => p.tipo === "dato" && valorFueraDeLimite(p, u) !== null,
       ).length > MAX_PUNTOS_PELIGRO,
     zonaFueraLimite:
-      (u.limiteSuperior !== null && u.limiteSuperior < yMax) ||
+      (inicioTinteSuperior(u) ?? Infinity) < yMax ||
       (u.limiteInferior !== null && u.limiteInferior > yMin),
+    limitesInvertidos: (() => {
+      const inv = limitesInvertidos(u);
+      return !!inv && inv.high < yMax;
+    })(),
     huecos: posiciones.some((p) => p.tipo === "hueco"),
     cambioDeDia: posiciones.some((_, i) => i > 0 && esInicioDia(posiciones, i)),
     // Las ventanas se dibujan si el backend las calculó; que su tramo caiga o
@@ -998,15 +1073,18 @@ export function construirOpcion({
         ]
       : [],
   );
-  if (u.limiteSuperior !== null && u.limiteSuperior < yMax)
+  const tinteSuperior = inicioTinteSuperior(u);
+  if (tinteSuperior !== null && tinteSuperior < yMax)
     areas.push([
       {
-        yAxis: u.limiteSuperior,
+        yAxis: tinteSuperior,
         itemStyle: { color: colores.fueraLimite },
         ...sinRotulo,
       },
       { yAxis: yMax },
     ] as MarkAreaData[number]);
+  const invertidos = franjaInvertida(u, unidad, yMax, colores);
+  if (invertidos) areas.push(invertidos);
   if (u.limiteInferior !== null && u.limiteInferior > yMin)
     areas.push([
       { yAxis: yMin, itemStyle: { color: colores.fueraLimite }, ...sinRotulo },

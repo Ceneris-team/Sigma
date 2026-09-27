@@ -76,6 +76,7 @@ import {
   type Ventana,
 } from "./grafico";
 import {
+  limitesInvertidos,
   minimoDelEstandar,
   serieConLimites,
   type OrigenLimites,
@@ -427,7 +428,15 @@ export default function AnalisisDatosPage() {
   );
   const conLimitesEquipo = origenLimites === "equipo" && !!serie?.umbral.equipo;
 
-  const escalaAuto = serieGrafico ? escalaAutomatica(serieGrafico) : "datos";
+  // Con los del equipo, «Auto» llega hasta ellos: esa pestaña existe para
+  // verlos. Con el eje ajustado al dato quedaban fuera en las dos pestañas (H₂S
+  // del 24-08: pico 0.67 ppm, límites desde 10) y solo cambiaba el rótulo del
+  // borde, así que no había diferencia que enseñar.
+  const escalaAuto = !serieGrafico
+    ? "datos"
+    : conLimitesEquipo
+      ? "limites"
+      : escalaAutomatica(serieGrafico);
   const escala = eleccionEje === "auto" ? escalaAuto : eleccionEje;
 
   // ── Zoom ─────────────────────────────────────────────────────────────────
@@ -652,6 +661,7 @@ export default function AnalisisDatosPage() {
             serieActual={serieActual}
             escala={eleccionEje}
             escalaResuelta={escalaAuto}
+            autoPorEquipo={conLimitesEquipo}
             onEquipo={setEquipo}
             onGas={setGas}
             onDesde={setDesde}
@@ -831,11 +841,9 @@ export default function AnalisisDatosPage() {
               )}
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
-              {horasConDatos.length > 0 &&
-                conLimitesEquipo &&
-                serieGrafico && (
-                  <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                )}
+              {horasConDatos.length > 0 && conLimitesEquipo && serieGrafico && (
+                <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
+              )}
               {horasConDatos.length > 0 && (
                 <GraficoExposicion
                   serie={serieGrafico ?? serie}
@@ -882,18 +890,32 @@ export default function AnalisisDatosPage() {
 
 /** Recuerda, sobre los gráficos, que las líneas no son las que se aplican. */
 function AvisoLimitesEquipo({ umbral }: { umbral: Umbral }) {
+  const invertidos = limitesInvertidos(umbral);
   return (
     <Aviso tono="amber">
       Los gráficos muestran los <b>límites que trae el equipo</b> (rotulados
-      «Equipo» con su columna del export), solo para comparar. Su «Low Limit»
-      viene mayor que su «High Limit»: son dos techos de exposición, no un
-      mínimo y un máximo, y así se dibujan.
+      «Equipo» con su columna del export), solo para comparar, y con el eje Y en
+      «Auto» el gráfico llega hasta ellos.
+      {invertidos && (
+        <>
+          {" "}
+          Vienen <b>invertidos</b>: su «Low Limit» (el mínimo,{" "}
+          {fmtValor(invertidos.low)} {umbral.unidad}) es mayor que su «High
+          Limit» (el máximo, {fmtValor(invertidos.high)} {umbral.unidad}), y la
+          franja violeta marca ese hueco imposible: ninguna lectura cumple los
+          dos. Por eso no sirven como rango y se dibujan como dos techos, sin
+          teñir de rojo las lecturas bajas.
+        </>
+      )}
       {minimoDelEstandar(umbral) && umbral.limiteInferior !== null && (
         <>
           {" "}
           Como el export no trae un mínimo que sirva, el de{" "}
-          {gasLabel(umbral.gas)} es el del estándar (<b>{fmtValor(umbral.limiteInferior)} {umbral.unidad}</b>,
-          rotulado «Estándar mín.»), para que una caída no pase desapercibida.
+          {gasLabel(umbral.gas)} es el del estándar (
+          <b>
+            {fmtValor(umbral.limiteInferior)} {umbral.unidad}
+          </b>
+          , rotulado «Estándar mín.»), para que una caída no pase desapercibida.
         </>
       )}{" "}
       La tabla hora a hora y el informe siguen evaluando con el estándar de la

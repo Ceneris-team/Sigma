@@ -172,7 +172,11 @@ export function ClaveGrafico({
   if (e.peligro && e.peligroEnTramos)
     items.push({
       muestra: (
-        <Muestra tipo="area" color={TINTE_TRAMO_PELIGRO} borde={COLOR_PELIGRO} />
+        <Muestra
+          tipo="area"
+          color={TINTE_TRAMO_PELIGRO}
+          borde={COLOR_PELIGRO}
+        />
       ),
       texto: "Franja roja vertical: tramo con lecturas fuera de límite",
     });
@@ -187,21 +191,21 @@ export function ClaveGrafico({
       texto: e.minimoDelEstandar
         ? "Estándar mín.: el export no trae un mínimo, así que se dibuja el de la mina"
         : e.limitesDelEquipo
-          ? "Equipo · Low Limit: mínimo que declara el export"
+          ? "Equipo · Low Limit (mín.): mínimo que declara el export"
           : "Acción mín.: punto de ajuste de la alarma baja",
     });
   if (e.accionMax)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
       texto: e.limitesDelEquipo
-        ? "Equipo: el techo más bajo que declara el export (su columna va en la raya)"
+        ? "Equipo: la raya más baja del export (su columna, y si dice ser mín. o máx., va en la raya)"
         : "Acción máx.: punto de ajuste de la alarma alta",
     });
   if (e.evacuacion)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.limite} />,
       texto: e.limitesDelEquipo
-        ? "Equipo, en rojo: el segundo techo del export, el más alto"
+        ? "Equipo, en rojo: la raya más alta del export"
         : "Evacuación: alarma alta, se retira a quien no lleve EPP",
     });
   if (e.stelTwa)
@@ -226,6 +230,14 @@ export function ClaveGrafico({
       ),
       texto:
         "Ventana medida: cuarto de hora del STEL y día del TWA, con su valor",
+    });
+  if (e.limitesInvertidos)
+    items.push({
+      muestra: (
+        <Muestra tipo="area" color={c.invertido} borde={c.invertidoBorde} />
+      ),
+      texto:
+        "Franja violeta: el export trae el mínimo (Low Limit) por encima del máximo (High Limit); ninguna lectura cumple los dos",
     });
   if (e.zonaFueraLimite)
     items.push({

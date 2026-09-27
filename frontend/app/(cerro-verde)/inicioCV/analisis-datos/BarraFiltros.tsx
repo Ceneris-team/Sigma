@@ -53,6 +53,7 @@ export function BarraFiltros({
   serieActual,
   escala,
   escalaResuelta,
+  autoPorEquipo = false,
   onEquipo,
   onGas,
   onDesde,
@@ -71,6 +72,8 @@ export function BarraFiltros({
   escala: EleccionEje;
   /** Lo que resolvió "auto" para el gas actual. */
   escalaResuelta: EscalaEje;
+  /** "Auto" dibuja los límites porque se miran los que trae el equipo. */
+  autoPorEquipo?: boolean;
   onEquipo: (v: string) => void;
   onGas: (v: string) => void;
   onDesde: (v: string) => void;
@@ -175,9 +178,11 @@ export function BarraFiltros({
             </span>
             <span className="text-[var(--lg-on-surface-variant)]">
               {escala === "auto"
-                ? escalaResuelta === "limites"
-                  ? "elige por gas: este llegó cerca del límite, se dibujan los límites"
-                  : "elige por gas: este estuvo lejos del límite, el eje se ajusta al dato"
+                ? autoPorEquipo
+                  ? "con los límites del equipo, el eje llega hasta ellos para compararlos"
+                  : escalaResuelta === "limites"
+                    ? "elige por gas: este llegó cerca del límite, se dibujan los límites"
+                    : "elige por gas: este estuvo lejos del límite, el eje se ajusta al dato"
                 : ESCALAS.find(([v]) => v === escala)?.[2]}
             </span>
           </span>
