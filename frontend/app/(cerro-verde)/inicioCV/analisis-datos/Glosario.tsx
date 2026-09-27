@@ -444,7 +444,7 @@ export function terminosOrigenDatos(): TerminoOrigen[] {
           responde.
         </>
       ),
-      ojo: "Un Gas bump parece una exposición altísima y no lo es. La plataforma lo marca como calibración y lo deja fuera de los picos, del STEL, del TWA y de las alarmas.",
+      ojo: "Un Gas bump parece una exposición altísima y no lo es. La plataforma lo marca como «bump test» y lo deja fuera de los picos, del STEL, del TWA y de las alarmas.",
     },
     {
       clave: "promedio",

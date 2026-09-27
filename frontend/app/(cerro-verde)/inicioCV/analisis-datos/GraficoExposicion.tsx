@@ -1,10 +1,16 @@
 "use client";
 
+import { Fragment } from "react";
 import { EChart } from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
 import type { Tema } from "./grafico";
-import type { ClaseLimite, DefTrazo, Limite } from "./grafico-exposicion";
+import type {
+  ClaseLimite,
+  DefTrazo,
+  Limite,
+  PruebaEquipo,
+} from "./grafico-exposicion";
 import {
   alarmasSueltas,
   crucesEnTramos,
@@ -16,11 +22,12 @@ import {
   estiloLimite,
   extremoTrazo,
   fueraDeEscalaTrazo,
-  eventosMarcados,
+  hhmmss,
   limitesDibujadosCombinado,
   limitesFueraDeEscala,
   opcionCombinada,
   opcionTrazo,
+  pruebasEquipo,
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta, type EscalaEje } from "./ui";
 import { esDelEquipo } from "./limites";
@@ -151,12 +158,11 @@ function LeyendaTrazo({
   tema: Tema;
   escala: EscalaEje;
 }) {
-  const eventos = eventosMarcados(serie);
   const conCruces = hayCruces(serie, def.trazo);
   const enTramos = conCruces && crucesEnTramos(serie, def.trazo);
   // Solo las alarmas que no caen sobre un punto rojo llevan rombo propio.
   const conAlarma = def.trazo === "lectura" && alarmasSueltas(serie).length > 0;
-  const conCalibracion = eventos.some((e) => e.esPrueba);
+  const nombresPrueba = [...new Set(pruebasEquipo(serie).map((p) => p.nombre))];
   // La curva no va: es la única de la tarjeta y el título ya la nombra.
   const rayas = rayasLeyenda(
     dentroDeEscalaTrazo(serie, def, escala).map((l) => ({
@@ -165,7 +171,12 @@ function LeyendaTrazo({
     })),
     tema,
   );
-  if (rayas.length === 0 && !conCruces && !conAlarma && !conCalibracion)
+  if (
+    rayas.length === 0 &&
+    !conCruces &&
+    !conAlarma &&
+    nombresPrueba.length === 0
+  )
     return null;
   return (
     <ul className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--lg-on-surface-variant)]">
@@ -204,13 +215,14 @@ function LeyendaTrazo({
           Rombo: alarma del detector
         </li>
       )}
-      {conCalibracion && (
+      {nombresPrueba.length > 0 && (
         <li className="inline-flex items-center gap-1.5">
           <span
             aria-hidden
             className="inline-block h-3 w-0 shrink-0 border-l border-dotted border-[var(--lg-on-surface-variant)]"
           />
-          Raya «calibración»: prueba con gas patrón, no cuenta como exposición
+          Raya «{nombresPrueba.join("» / «")}»: prueba con gas patrón, no es
+          exposición
         </li>
       )}
     </ul>
@@ -351,7 +363,48 @@ export function LecturaInstantanea({
         option={opcionTrazo({ serie, def, tema, compacto: false, escala })}
         alto={440}
       />
+      <NotaPrueba serie={serie} />
     </>
+  );
+}
+
+const QUE_ES_PRUEBA: Record<PruebaEquipo["nombre"], string> = {
+  "bump test":
+    "se aplicó gas patrón al detector para comprobar que sus sensores responden",
+  calibración: "se ajustaron los sensores del detector con gas patrón",
+};
+
+/**
+ * Qué es la raya de la prueba, dicho una vez bajo el gráfico principal: sin
+ * esto, la lectura del bump test parece la peor exposición del día.
+ */
+function NotaPrueba({ serie }: { serie: Serie }) {
+  const pruebas = pruebasEquipo(serie);
+  if (pruebas.length === 0) return null;
+  const tipos = [...new Set(pruebas.map((p) => p.nombre))];
+  const [unica] = pruebas;
+  return (
+    <p className="mt-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+      {tipos.map((nombre) => (
+        <Fragment key={nombre}>
+          <b className="text-[var(--lg-on-surface)]">
+            {nombre === "bump test" ? "Bump test" : "Calibración"},{" "}
+            {pruebas
+              .filter((p) => p.nombre === nombre)
+              .map((p) => hhmmss(p.t))
+              .join(" y ")}
+            :
+          </b>{" "}
+          {QUE_ES_PRUEBA[nombre]}
+          {pruebas.length === 1 &&
+            `; por eso marcó ${fmtValor(unica.valor)} ${serie.unidad}`}
+          .{" "}
+        </Fragment>
+      ))}
+      No es exposición: {pruebas.length === 1 ? "esa lectura" : "esas lecturas"}{" "}
+      y el gas que quedó en el sensor hasta limpiarse no entran en ningún
+      cálculo ni alarma.
+    </p>
   );
 }
 

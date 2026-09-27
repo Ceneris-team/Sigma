@@ -286,17 +286,18 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
           : null
         : tipoAcumulado === "minimo"
           ? umbral.limiteInferior !== null
-            ? `${r.minimo} ${fmtValor(umbral.limiteInferior)} ${u}`
+            ? `${accMin} ${fmtValor(umbral.limiteInferior)} ${u}`
             : null
           : umbral.limiteSuperior !== null
-            ? `${r.maximo} ${fmtValor(umbral.limiteSuperior)} ${u}`
+            ? `${accMax} ${fmtValor(umbral.limiteSuperior)} ${u}`
             : null,
+      // Mismo rótulo que en la lectura y la media, aunque aquí vaya una raya.
       limites: porExposicion
         ? linea(umbral.twa, `TWA ${jornada}`, "twa")
         : tipoAcumulado === "minimo"
-          ? linea(umbral.limiteInferior, r.minimo)
+          ? linea(umbral.limiteInferior, accMin)
           : [
-              ...linea(umbral.limiteSuperior, r.maximo),
+              ...linea(umbral.limiteSuperior, accMax),
               ...linea(umbral.evacuacion, r.evacuacion, "evacuacion"),
             ],
       color: tipoAcumulado === "minimo" ? c.limite : "#7c3aed",
@@ -315,7 +316,7 @@ function datos(serie: Serie, trazo: Trazo): Array<[number, number]> {
 }
 
 /** `HH:MM:SS` del instante, en el reloj del detector. */
-function hhmmss(ms: number): string {
+export function hhmmss(ms: number): string {
   const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
@@ -541,32 +542,58 @@ function alarmoAhi(serie: Serie, t: number): boolean {
   );
 }
 
+/** Una prueba del equipo con gas patrón, tal como la anotó el export. */
+export interface PruebaEquipo {
+  t: number;
+  valor: number;
+  nombre: "bump test" | "calibración";
+}
+
 /**
- * La calibración va como línea vertical, no como pin. Su lectura queda fuera
- * de la serie a propósito (es gas patrón), así que dibujarla a su altura la
- * pondría fuera del eje y ECharts la pegaría a un borde cualquiera: parecería
- * un dato que no es.
+ * Las pruebas con gas patrón que anotó el export: «Gas bump» es un bump test
+ * —comprobar que los sensores responden—, no una calibración, que ajusta el
+ * sensor. Las lecturas que siguen a la prueba también llegan con `esPrueba`
+ * (es el gas patrón que queda en el sensor), pero no son otra prueba.
  */
-function lineasCalibracion(serie: Serie, tema: Tema) {
+export function pruebasEquipo(serie: Serie): PruebaEquipo[] {
+  const pruebas: PruebaEquipo[] = [];
+  for (const e of eventosMarcados(serie)) {
+    if (!e.esPrueba || !/bump|calibra|cal check/i.test(e.texto)) continue;
+    // Una por instante, aunque el export la repita.
+    if (pruebas.some((p) => p.t === e.t)) continue;
+    pruebas.push({
+      t: e.t,
+      valor: e.valor,
+      nombre: /calibra|cal check/i.test(e.texto) ? "calibración" : "bump test",
+    });
+  }
+  return pruebas;
+}
+
+/**
+ * La prueba va como línea vertical, no como pin. Su lectura queda fuera de la
+ * serie a propósito (es gas patrón), así que dibujarla a su altura la pondría
+ * fuera del eje y ECharts la pegaría a un borde cualquiera: parecería un dato
+ * que no es.
+ */
+function lineasPrueba(serie: Serie, tema: Tema) {
   const c = COLORES[tema];
-  return eventosMarcados(serie)
-    .filter((e) => e.esPrueba)
-    .map((e) => ({
-      xAxis: e.t,
-      lineStyle: { color: c.eje, type: "dotted" as const, width: 1 },
-      label: {
-        formatter: "calibración",
-        color: c.eje,
-        fontSize: 9,
-        // Con fondo: la línea de la rejilla lo cruzaba y "calibración" se
-        // leía partido en dos.
-        backgroundColor: FONDO_GRAFICO[tema],
-        padding: [1, 2],
-        // Abajo: arriba va el rótulo del hueco ("Detector apagado") y, con la
-        // calibración justo antes de apagarlo, los dos se pisaban.
-        position: "insideStartTop" as const,
-      },
-    }));
+  return pruebasEquipo(serie).map((p) => ({
+    xAxis: p.t,
+    lineStyle: { color: c.eje, type: "dotted" as const, width: 1 },
+    label: {
+      formatter: p.nombre,
+      color: c.eje,
+      fontSize: 9,
+      // Con fondo: la línea de la rejilla lo cruzaba y el rótulo se leía
+      // partido en dos.
+      backgroundColor: FONDO_GRAFICO[tema],
+      padding: [1, 2],
+      // Abajo: arriba va el rótulo del hueco ("Detector apagado") y, con la
+      // prueba justo antes de apagarlo, los dos se pisaban.
+      position: "insideStartTop" as const,
+    },
+  }));
 }
 
 /**
@@ -1011,8 +1038,9 @@ function alertasExposicion(
 /**
  * Pin con el valor que resume cada trazo, para que no haya que ir a buscarlo
  * con el cursor: el máximo de la lectura y del STEL (y el mínimo de la
- * lectura si el gas tiene límite por abajo, como el O₂), y el valor final del
- * acumulado, que es el de la jornada. La pill va al costado del punto, a su
+ * lectura si el gas tiene límite por abajo, como el O₂; ahí la media solo
+ * lleva su mínimo), y el del acumulado: el TWA final, o el peor valor en el
+ * instante en que se alcanzó. La pill va al costado del punto, a su
  * altura: el pico está por definición arriba del todo y encima no hay sitio.
  */
 function pinesResumen(
@@ -1058,13 +1086,18 @@ function pinesResumen(
   });
   if (trazo === "acumulado") {
     const ultimo = puntos[puntos.length - 1];
-    const titulo =
-      serie.tipoAcumulado === "twa"
-        ? "TWA jornada"
-        : serie.tipoAcumulado === "minimo"
+    if (serie.tipoAcumulado === "twa") return [pin(ultimo, "TWA jornada")];
+    // El peor valor se alcanza una vez y la línea solo lo arrastra hasta el
+    // final: la hora que importa es la de ese instante, no la del cierre.
+    const alcanzado = puntos.find(([, v]) => v === ultimo[1]) ?? ultimo;
+    return [
+      pin(
+        alcanzado,
+        serie.tipoAcumulado === "minimo"
           ? "Mín. de la jornada"
-          : "Máx. de la jornada";
-    return [pin(ultimo, titulo)];
+          : "Máx. de la jornada",
+      ),
+    ];
   }
   let max = puntos[0];
   let min = puntos[0];
@@ -1074,7 +1107,18 @@ function pinesResumen(
   }
   // Una curva plana no tiene pico que señalar.
   if (max[1] === min[1]) return [];
-  const out = [pin(max, trazo === "media15" ? "STEL máx." : "Máx.")];
+  // La media solo es un STEL en los gases tóxicos. En O₂ lo que cuenta es
+  // cuánto bajó: su máximo es aire normal.
+  if (trazo === "media15" && serie.tipoAcumulado === "minimo")
+    return [pin(min, "Mín.")];
+  const out = [
+    pin(
+      max,
+      trazo === "media15" && serie.tipoAcumulado === "twa"
+        ? "STEL máx."
+        : "Máx.",
+    ),
+  ];
   if (trazo === "lectura" && serie.umbral.limiteInferior !== null)
     out.push(pin(min, "Mín."));
   return out;
@@ -1222,7 +1266,7 @@ export function opcionTrazo({
         markLine: {
           silent: true,
           symbol: "none",
-          data: [...lineasLimite, ...lineasCalibracion(serie, tema)],
+          data: [...lineasLimite, ...lineasPrueba(serie, tema)],
         },
         markArea: {
           silent: true,
@@ -1416,7 +1460,7 @@ export function opcionCombinada({
         markLine: {
           silent: true,
           symbol: "none",
-          data: [...limitesIzq, ...lineasCalibracion(serie, tema)],
+          data: [...limitesIzq, ...lineasPrueba(serie, tema)],
         },
         markPoint: {
           symbol: "diamond",
@@ -1462,8 +1506,13 @@ export function opcionCombinada({
         itemStyle: { color: dAcum.color },
         // Sin relleno: aquí comparte lienzo con la concentración y el área
         // morada, medida en su propio eje, parecía una concentración alta.
+        // Sin eje propio, el peor valor es la misma lectura que ya marca la
+        // pill de PELIGRO, con su hora: un segundo rótulo solo se le encima.
         markPoint: {
-          data: pinesResumen(datosDer, serie, "acumulado", dAcum.color, tema),
+          data:
+            !ejePropio && alertasLectura
+              ? []
+              : pinesResumen(datosDer, serie, "acumulado", dAcum.color, tema),
         },
         // El límite de la dosis vive en el eje derecho, así que su línea tiene
         // que colgar de esta serie y no de la lectura.
