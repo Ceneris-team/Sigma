@@ -101,6 +101,11 @@ export function minimoDelEstandar(u: Umbral): boolean {
  * Rótulos de las tres rayas de alarma. Con los límites del equipo cada raya
  * lleva el nombre de la columna del export de la que sale: «Equipo máx.» y
  * «Evacuación» decían de ellas lo que el archivo no dice.
+ *
+ * Un gas con mínimo y máximo (el O₂) los lleva así, «Mínimo» y «Máximo»: como
+ * «Acción mín./máx.» el panel lo llamaba «Alarma baja (máx.)» y la clave del
+ * gráfico «punto de ajuste de la alarma alta», dos nombres para el mismo
+ * 23.5. En los tóxicos solo hay techo y «Acción» es su alarma baja.
  */
 export function rotulosLimites(u: Umbral): {
   minimo: string;
@@ -108,7 +113,11 @@ export function rotulosLimites(u: Umbral): {
   evacuacion: string;
 } {
   if (!esDelEquipo(u) || !u.equipo)
-    return { minimo: "Acción", maximo: "Acción", evacuacion: "Evacuación" };
+    return {
+      minimo: "Mínimo",
+      maximo: u.limiteInferior !== null ? "Máximo" : "Acción",
+      evacuacion: "Evacuación",
+    };
   return {
     minimo: minimoDelEstandar(u)
       ? "Estándar mín."

@@ -56,8 +56,11 @@ type ResumenGasDia = {
   unidad: string;
   lecturas: number;
   minimo: number;
+  /** Con las lecturas negativas en 0, igual que la pantalla (ver `negativas`). */
   promedio: number;
   maximo: number;
+  /** Lecturas bajo cero: deriva del cero del sensor, no gas. */
+  negativas: number;
 };
 
 /** Una alarma, con las horas en `YYYY-MM-DD HH:mm:ss`. */
@@ -180,7 +183,10 @@ export class AnalisisDatosReporteService {
       const resumen = await this.db.execute<ResumenGasDia>(sql`
         SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha, l.gas, MIN(l.unidad) AS unidad,
                COUNT(*)::int AS lecturas,
-               MIN(l.valor)::float8 AS minimo, AVG(l.valor)::float8 AS promedio, MAX(l.valor)::float8 AS maximo
+               -- El mínimo va tal cual lo grabó el sensor; el promedio cuenta
+               -- los negativos como 0, igual que el STEL y el TWA de la pantalla.
+               MIN(l.valor)::float8 AS minimo, AVG(GREATEST(l.valor, 0))::float8 AS promedio, MAX(l.valor)::float8 AS maximo,
+               COUNT(*) FILTER (WHERE l.valor < 0)::int AS negativas
         FROM gas_lecturas l WHERE ${filtro}
         GROUP BY 1, 2 ORDER BY 1, 2
       `);
@@ -252,7 +258,7 @@ export class AnalisisDatosReporteService {
     }>(sql`
       WITH ventanas(ep, ini, fin) AS (VALUES ${sql.join(ventanas, sql`, `)})
       SELECT v.ep, to_char(date_trunc('minute', l.fecha_local), 'YYYY-MM-DD HH24:MI') AS minuto, l.gas,
-             MIN(l.valor)::float8 AS minimo, AVG(l.valor)::float8 AS promedio, MAX(l.valor)::float8 AS maximo
+             MIN(l.valor)::float8 AS minimo, AVG(GREATEST(l.valor, 0))::float8 AS promedio, MAX(l.valor)::float8 AS maximo
       FROM ventanas v
       JOIN gas_lecturas l ON l.fecha_local >= v.ini AND l.fecha_local <= v.fin
       WHERE ${filtro}
@@ -418,8 +424,13 @@ export class AnalisisDatosReporteService {
         celdas: [
           u.gas,
           u.unidad,
-          // El O2 se sale por deficiencia: su punto de ajuste es el inferior.
-          u.gas === 'O2' ? `${valor(u.limiteInferior)} (min.)` : valor(u.limiteSuperior),
+          // Con mínimo y máximo (el O2) van los dos, como en la pantalla: con
+          // solo "19.5 (min.)" el 23.5 no aparecía en ningún lado del informe.
+          u.limiteInferior !== null
+            ? u.limiteSuperior !== null
+              ? `${valor(u.limiteInferior)} a ${valor(u.limiteSuperior)}`
+              : `${valor(u.limiteInferior)} (min.)`
+            : valor(u.limiteSuperior),
           valor(u.evacuacion),
           valor(u.stel),
           valor(u.twa),
@@ -502,6 +513,17 @@ export class AnalisisDatosReporteService {
         ],
       })),
     );
+    // Un minimo negativo sin explicar se lee como un error del reporte.
+    const conNegativas = resumen.filter((r) => r.negativas > 0);
+    if (conNegativas.length > 0) {
+      doc.moveDown(0.2);
+      this.nota(
+        doc,
+        conNegativas
+          .map((r) => `${r.gas} del ${fechaCorta(r.fecha)}: ${entero(r.negativas)} lectura${r.negativas === 1 ? '' : 's'} bajo cero (minimo ${numero(r.minimo)} ${r.unidad})`)
+          .join('; ') + '. Es deriva del cero del sensor, no gas: en el promedio, el STEL y el TWA cuentan como 0.',
+      );
+    }
 
     doc.moveDown(0.6);
     this.franja(doc, 'ALARMAS');

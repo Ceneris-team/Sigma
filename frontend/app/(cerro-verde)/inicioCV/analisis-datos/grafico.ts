@@ -441,11 +441,13 @@ function lineasLimite(
   };
   // Los tres niveles de SSOst0026 §6.1.5.A, de menos a más grave.
   agregar("Aviso", "Aviso", u.holgura, colores.eje, true);
-  // Con los del equipo cada raya ya lleva su columna del export («Low Limit»,
-  // «High Limit»), que dice más que mín./máx.
+  // Los rótulos ya dicen el lado («Mínimo»/«Máximo», o la columna del export
+  // con los del equipo); solo si los dos se llamaran igual haría falta añadirlo.
   const r = rotulosLimites(u);
   const lado = (largo: string, corto: string) =>
-    esDelEquipo(u) ? { largo: "", corto: "" } : { largo, corto };
+    esDelEquipo(u) || r.minimo !== r.maximo
+      ? { largo: "", corto: "" }
+      : { largo, corto };
   const mn = lado(" (mín.)", " mín.");
   const mx = lado(" (máx.)", " máx.");
   const { exposicion } = colores;
@@ -654,6 +656,8 @@ export interface ElementosGrafico {
   /** Límites con raya propia dentro del recuadro. */
   accionMin: boolean;
   accionMax: boolean;
+  /** El gas tiene mínimo y máximo (O₂): las dos rayas son «Mínimo» y «Máximo». */
+  dosCotas: boolean;
   evacuacion: boolean;
   aviso: boolean;
   stelTwa: boolean;
@@ -707,6 +711,7 @@ export function elementosGrafico({
     limitesDelEquipo: esDelEquipo(u),
     minimoDelEstandar: minimoDelEstandar(u),
     accionMax: cabe(u.limiteSuperior),
+    dosCotas: u.limiteInferior !== null && u.limiteSuperior !== null,
     evacuacion: cabe(u.evacuacion),
     aviso: cabe(u.holgura),
     stelTwa: cabe(u.stel) || cabe(u.twa),

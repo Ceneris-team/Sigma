@@ -113,15 +113,23 @@ export function terminosKpi(serie: Serie): Termino[] {
     {
       clave: "limites",
       titulo: "Límites",
-      que: (
-        <>
-          Tres niveles, en {u}. {b("Acción")}: alarma baja; dentro de sus cotas
-          la atmósfera es segura para {gas} y al cruzarla hay que actuar.{" "}
-          {b("Evacuación")}: alarma alta; se retira a quien no lleve el EPP del
-          área. {b("Aviso")}: margen propio, antes de la acción, para verlo
-          venir.
-        </>
-      ),
+      que:
+        // Con mínimo y máximo (O₂) las rayas se llaman así, no «Acción».
+        serie.umbral.limiteInferior !== null ? (
+          <>
+            En {u}. {b("Mínimo")} y {b("Máximo")}: entre los dos la atmósfera es
+            segura para {gas}; al tocar uno suena el detector y hay que actuar.{" "}
+            {b("Aviso")}: margen propio, antes de llegar, para verlo venir.
+          </>
+        ) : (
+          <>
+            Tres niveles, en {u}. {b("Acción")}: alarma baja; dentro de sus
+            cotas la atmósfera es segura para {gas} y al cruzarla hay que
+            actuar. {b("Evacuación")}: alarma alta; se retira a quien no lleve
+            el EPP del área. {b("Aviso")}: margen propio, antes de la acción,
+            para verlo venir.
+          </>
+        ),
       como: (
         <>
           Salen del estándar de la mina ({b("SSOst0026 §6.1.5.A")}). El nivel de

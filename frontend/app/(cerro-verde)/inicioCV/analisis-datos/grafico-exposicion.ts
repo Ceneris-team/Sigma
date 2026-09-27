@@ -207,8 +207,8 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
         ];
   // Los tres niveles de SSOst0026 sobre la lectura cruda. En O₂ se puede estar
   // fuera por los dos lados —falta de oxígeno por abajo y atmósfera enriquecida
-  // por arriba—, así que sus dos líneas se dibujan siempre y hay que decir cuál
-  // es cuál; los gases tóxicos solo tienen techo y ahí "Acción" basta.
+  // por arriba—, así que sus dos líneas se dibujan siempre y se rotulan
+  // «Mínimo» y «Máximo»; los gases tóxicos solo tienen techo y ahí "Acción" basta.
   const dosCotas =
     umbral.limiteInferior !== null && umbral.limiteSuperior !== null;
   // Con los límites del equipo cada raya ya se llama como su columna del
@@ -943,13 +943,9 @@ function alertasExposicion(
 
   const fondo = FONDO_GRAFICO[tema];
   const contra = textoContraLimite(critico[1], trazo, serie, true);
-  // Cada anillo rojo es una lectura que cruzó. Sin el número y las horas, dos
-  // anillos juntos se leen como si el gráfico hubiera marcado dos veces lo mismo.
-  const cabecera = cabeceraPeligro(
-    peligrosos.length,
-    hhmmss(peligrosos[0][0]),
-    hhmmss(peligrosos[peligrosos.length - 1][0]),
-  );
+  // Cada anillo rojo es una lectura que cruzó. Sin el número, dos anillos
+  // juntos se leen como si el gráfico hubiera marcado dos veces lo mismo.
+  const cabecera = cabeceraPeligro(peligrosos.length);
   const valorTxt = `{val|${fmtValor(critico[1])} ${serie.unidad} · ${contra}}`;
   const formatter = `${cabecera}\n${valorTxt}\n{hor|${hhmmss(critico[0])}}`;
   const t0 = vista?.desde ?? puntos[0][0];

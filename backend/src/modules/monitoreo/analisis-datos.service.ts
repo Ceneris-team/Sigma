@@ -2736,7 +2736,12 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const cadencia = sql`make_interval(mins => ${CADENCIA_MIN})`;
     const intervalos = sql`
       lect AS (
-        SELECT fecha_local AS t, valor::float8 AS v
+        -- \`v\` es la lectura tal cual: la que se dibuja y la que da el mínimo.
+        -- \`vc\` es la que entra en promedios, STEL y TWA, con los negativos en
+        -- 0: un ppm negativo es deriva del cero del sensor, no gas, y restaba
+        -- exposición (el SO₂ del 2026-08-24 marcó -2.1 a las 16:11:26 y dejaba
+        -- el promedio del día en -0.01).
+        SELECT fecha_local AS t, valor::float8 AS v, GREATEST(valor::float8, 0) AS vc
         FROM gas_lecturas
         -- El Gas bump es gas patrón soplado al sensor: si entra aquí se
         -- convierte en el pico del día y arrastra el TWA.
@@ -2744,7 +2749,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       ),
       bins AS (
         SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
-               AVG(v) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
+               AVG(vc) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
                MIN(t) AS tmin, MAX(t) AS tmax,
                -- Instante de la lectura más baja y de la más alta del bloque,
                -- no de la primera y la última: es lo que permite decir "el
@@ -2760,7 +2765,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         -- cadencia nominal (los 26 min apagado no son exposición sostenida).
         -- LEAST ignora los NULL, así que sin el CASE la última lectura se
         -- llevaría una cadencia entera de exposición que nunca ocurrió.
-        SELECT t, v,
+        SELECT t, v, vc,
                CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
                     ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
         FROM lect
@@ -2771,8 +2776,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         -- a una, esas lecturas pesaban 30 veces más que una de 5 min. Así el
         -- gráfico STEL marcaba 0.47 ppm donde el cuarto de hora daba 0.23. De
         -- aquí salen la curva STEL y el STEL del resumen, así que coinciden.
-        SELECT t, v, dt,
-               (SUM(v * dt) OVER w / NULLIF(SUM(dt) OVER w, 0))::float8 AS media15,
+        SELECT t, v, vc, dt,
+               (SUM(vc * dt) OVER w / NULLIF(SUM(dt) OVER w, 0))::float8 AS media15,
                LEAST(SUM(dt) OVER w / 60.0, ${STEL_MIN})::float8 AS cob15
         FROM dur
         WINDOW w AS (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)
@@ -2882,7 +2887,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         ORDER BY (cob15 >= 10) DESC, media15 DESC, t LIMIT 1
       ),
       dias AS (
-        SELECT date_trunc('day', t) AS dia, SUM(v * dt) AS dosis, SUM(dt) / 60.0 AS cob
+        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob
         FROM dur GROUP BY 1
       ),
       twa AS (
@@ -3005,7 +3010,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     // siguiente), topado en la cadencia nominal: los 26 min que el equipo pasó
     // apagado son tiempo no medido, no exposición sostenida.
     const acumSql = aplicaExposicion
-      ? sql`SUM(v * dt) OVER (ORDER BY t) / (${jornadaHoras} * 3600.0)`
+      ? sql`SUM(vc * dt) OVER (ORDER BY t) / (${jornadaHoras} * 3600.0)`
       : gas === 'LEL'
         ? sql`MAX(v) OVER (ORDER BY t)`
         : sql`MIN(v) OVER (ORDER BY t)`;

@@ -176,14 +176,16 @@ export function ClaveGrafico({
         ? "Estándar mín.: el export no trae un mínimo, así que se dibuja el de la mina"
         : e.limitesDelEquipo
           ? "Equipo · Low Limit: mínimo que declara el export"
-          : "Acción mín.: punto de ajuste de la alarma baja",
+          : "Mínimo: por debajo suena el detector",
     });
   if (e.accionMax)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
       texto: e.limitesDelEquipo
         ? "Equipo: el techo más bajo que declara el export (su columna va en la raya)"
-        : "Acción máx.: punto de ajuste de la alarma alta",
+        : e.dosCotas
+          ? "Máximo: por encima suena el detector"
+          : "Acción: alarma baja, punto de ajuste donde hay que actuar",
     });
   if (e.evacuacion)
     items.push({

@@ -453,9 +453,6 @@ export interface OpcionesPeligro {
    * o un marcador repetido.
    */
   total?: number;
-  /** Hora del primer y del último punto rojo, para el rango de la pill. */
-  desde?: string;
-  hasta?: string;
   /**
    * Cada punto es una hora («Por hora»). La curva es el promedio y el punto
    * rojo es la lectura extrema de dentro, así que la pill lo dice: si no,
@@ -477,21 +474,21 @@ export function horaPill(iso: string): string {
 }
 
 /**
- * Primera línea de la pill: rótulo y, con varios puntos rojos, cuántos son y
- * entre qué horas. Compartida con los gráficos de exposición.
+ * Primera línea de la pill: rótulo y, con varios puntos rojos, cuántos son.
+ * Compartida con los gráficos de exposición.
+ *
+ * Sin horas «desde–hasta»: del primer al último punto rojo no es lo que duró
+ * la alarma —06:39:14–06:39:24 en la pill contra 06:39:14 a 06:39:28 (14 s)
+ * en el registro de la jornada, que la cierra cuando el gas vuelve— y con dos
+ * alarmas en el día parecía un solo tramo. La hora del peor valor ya va en la
+ * tercera línea.
  */
-export function cabeceraPeligro(
-  total: number,
-  desde: string,
-  hasta: string,
-  conteoHoras = false,
-): string {
+export function cabeceraPeligro(total: number, conteoHoras = false): string {
   // Letter-spacing simulado con espacios finos (el rich text no lo soporta).
   const rotulo = "PELIGRO".split("").join(" ");
-  const rango = desde === hasta ? desde : `${desde}–${hasta}`;
   const cuenta =
     total > 1
-      ? ` {cnt|· ${total} ${conteoHoras ? "horas" : "lecturas"} fuera · ${rango}}`
+      ? ` {cnt|· ${total} ${conteoHoras ? "horas" : "lecturas"} fuera}`
       : "";
   return `{ico|⚠} {tit|${rotulo}}${cuenta}`;
 }
@@ -511,8 +508,6 @@ export function calloutPeligro(
   {
     align: alignForzado,
     total = 1,
-    desde = hora,
-    hasta = hora,
     agrupado = false,
     conteoHoras = agrupado,
   }: OpcionesPeligro = {},
@@ -536,12 +531,7 @@ export function calloutPeligro(
   const extremo = d.bajo ? "más baja" : "más alta";
   const deDonde = agrupado ? ` · la ${extremo} de esa hora` : "";
   const linea3 = `${horaPill(hora)}${deDonde}`;
-  const cabecera = cabeceraPeligro(
-    total,
-    horaPill(desde),
-    horaPill(hasta),
-    conteoHoras,
-  );
+  const cabecera = cabeceraPeligro(total, conteoHoras);
   return [
     ...puntero(coord, lado, COLOR_PELIGRO, tam),
     {
@@ -674,8 +664,6 @@ export function serieAlertas(
       data: calloutPeligro(ctx, critico.coord, critico.valor, critico.hora, {
         align,
         total: puntos.length,
-        desde: puntos[0].hora,
-        hasta: puntos[puntos.length - 1].hora,
         agrupado,
         // Cada punto rojo de «Por hora» es una hora, aunque el crítico se
         // cuente por su lectura exacta.

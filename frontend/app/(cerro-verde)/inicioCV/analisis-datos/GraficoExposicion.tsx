@@ -85,8 +85,8 @@ function Muestra({
 
 /**
  * Varias etiquetas en una, diciendo una sola vez lo que comparten al principio
- * y al final: «Acción mín. 19.5 %vol» y «Acción máx. 23.5 %vol» quedan en
- * «Acción mín. 19.5 · máx. 23.5 %vol».
+ * y al final: «Mínimo 19.5 %vol» y «Máximo 23.5 %vol» quedan en «Mínimo 19.5
+ * · Máximo 23.5 %vol».
  */
 function juntarEtiquetas(etiquetas: string[]): string {
   const unicas = [...new Set(etiquetas)];
@@ -266,7 +266,7 @@ function MargenTrazo({
   const alcanzado = extremoTrazo(serie, def);
   const porAbajo = serie.tipoAcumulado === "minimo";
   // En O₂ el mínimo solo se mide contra las rayas de abajo: contra el techo
-  // de 23.5 salía «llegó a Acción máx.» con 19.5.
+  // de 23.5 salía «llegó a Máximo» con 19.5.
   const inf = serie.umbral.limiteInferior;
   const limites = def.limites.filter(
     (l) => !porAbajo || inf === null || l.valor <= inf || l.clase === "aviso",

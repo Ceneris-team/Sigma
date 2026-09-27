@@ -82,7 +82,13 @@ export function KpiGrid({
           ayuda={ayuda("minimo")}
           valor={fmtValor(expo.minimo?.valor ?? null)}
           unidad={unidad}
-          detalle={expo.minimo ? fmtHora(expo.minimo.hora) : undefined}
+          detalle={
+            expo.minimo
+              ? // Un ppm negativo sin explicar parece un error de la pantalla.
+                // Se muestra tal cual, pero en STEL, TWA y promedios cuenta como 0.
+                `${fmtHora(expo.minimo.hora)}${expo.minimo.valor < 0 ? " · deriva del cero, no gas" : ""}`
+              : undefined
+          }
           tono={
             expo.minimo &&
             u.limiteInferior !== null &&
@@ -275,6 +281,7 @@ function PanelLimites({
   const { norma, equipo: eq, unidad } = umbral;
   // Los vigentes ya no son la tabla del estándar: alguien los configuró.
   const editados = norma !== null && umbral.fuenteNorma === null;
+  const cotas = nombresCotas(norma ?? umbral);
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-[var(--lg-overlay-border)] p-4">
@@ -334,8 +341,8 @@ function PanelLimites({
           <Valores
             unidad={unidad}
             campos={[
-              ["Alarma baja (mín.)", umbral.limiteInferior],
-              ["Alarma baja (máx.)", umbral.limiteSuperior],
+              [cotas.inferior, umbral.limiteInferior],
+              [cotas.superior, umbral.limiteSuperior],
               ["Alarma alta · evacuación", umbral.evacuacion],
               ["STEL", umbral.stel],
               ["TWA", umbral.twa],
@@ -350,8 +357,8 @@ function PanelLimites({
               <Valores
                 unidad={unidad}
                 campos={[
-                  ["Alarma baja (mín.)", norma.limiteInferior],
-                  ["Alarma baja (máx.)", norma.limiteSuperior],
+                  [cotas.inferior, norma.limiteInferior],
+                  [cotas.superior, norma.limiteSuperior],
                   ["Alarma alta · evacuación", norma.evacuacion],
                   ["STEL", norma.stel],
                   ["TWA", norma.twa],
@@ -415,6 +422,34 @@ function PanelLimites({
 
 // ── Lo que declara el equipo ─────────────────────────────────────────────────
 
+/**
+ * Qué son los límites del export. En los tres gases son valores fijos que la
+ * consola repite en todas las filas del reporte; en H2S y SO2 el «High Limit»
+ * es además su «TWA Limit», pero el O₂ no tiene TWA (el export lo trae vacío),
+ * así que llamarlos "límites de exposición" solo valía para esos dos.
+ */
+function queSonLosDelEquipo(equipo: UmbralEquipo): string {
+  return equipo.twa !== null && equipo.twa === equipo.limiteSuperior
+    ? "son valores fijos del reporte de la consola (el «High Limit» es su «TWA Limit»)"
+    : "son valores fijos que la consola repite en todas las filas del reporte";
+}
+
+/**
+ * Cómo se llaman los dos primeros límites, igual que sus rayas en el gráfico
+ * (ver `rotulosLimites`). En O₂ son un mínimo y un máximo: «Alarma baja
+ * (máx.)» para el 23.5 chocaba con el gráfico, que lo daba por alarma alta.
+ * En los tóxicos solo hay techo, y ese techo es la alarma baja.
+ */
+function nombresCotas(u: {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+}): { inferior: string; superior: string } {
+  return {
+    inferior: "Mínimo",
+    superior: u.limiteInferior !== null ? "Máximo" : "Alarma baja · acción",
+  };
+}
+
 /** Por qué los límites del export no se aplican, según lo que traen. */
 function notaEquipo(equipo: UmbralEquipo): string {
   const invertidos =
@@ -422,8 +457,8 @@ function notaEquipo(equipo: UmbralEquipo): string {
     equipo.limiteSuperior !== null &&
     equipo.limiteInferior > equipo.limiteSuperior;
   return invertidos
-    ? `El archivo declara un mínimo (${fmtValor(equipo.limiteInferior)}) mayor que el máximo (${fmtValor(equipo.limiteSuperior)}), así que no pueden ser los setpoints de alarma del detector: son límites de exposición con el nombre cambiado.`
-    : "En estos exports el «High Limit» coincide con el «TWA Limit»: son límites de exposición, no los setpoints con los que suena el equipo.";
+    ? `El archivo declara un mínimo (${fmtValor(equipo.limiteInferior)}) mayor que el máximo (${fmtValor(equipo.limiteSuperior)}), así que no pueden ser los setpoints de alarma del detector: ${queSonLosDelEquipo(equipo)}.`
+    : `No son los setpoints con los que suena el equipo: ${queSonLosDelEquipo(equipo)}.`;
 }
 
 /**
@@ -431,8 +466,8 @@ function notaEquipo(equipo: UmbralEquipo): string {
  * enseñan pero no se aplican solos: en el archivo del 2026-08-24, O₂ llega con
  * "Low Limit" 25 %vol y "High Limit" 22.5 —el mínimo por encima del máximo, y
  * un 25 %vol de oxígeno es imposible—, y el "High Limit" de H2S y SO2 resulta
- * ser exactamente su "TWA Limit". Son límites de exposición mal etiquetados,
- * no los setpoints con los que suena la alarma del detector.
+ * ser exactamente su "TWA Limit". Son valores fijos del reporte, no los
+ * setpoints con los que suena la alarma del detector.
  */
 function AvisoLimitesEquipo({
   umbral,
@@ -472,19 +507,11 @@ function AvisoLimitesEquipo({
       <p className="mt-2 text-[11px] leading-relaxed text-[var(--lg-on-surface-variant)]">
         {equipo.fuente ? <>De «{equipo.fuente}». </> : null}
         {invertidos ? (
-          <>
-            Ojo: el archivo declara un mínimo ({fmtValor(equipo.limiteInferior)}
-            ) mayor que el máximo ({fmtValor(equipo.limiteSuperior)}), así que
-            no pueden ser los setpoints de alarma del detector; son límites de
-            exposición con el nombre cambiado. Cópialos solo si sabes lo que
-            significan.
-          </>
+          <>{notaEquipo(equipo)} Cópialos solo si sabes lo que significan.</>
         ) : (
           <>
-            No se aplican solos: en estos exports el «High Limit» coincide con
-            el «TWA Limit», así que son límites de exposición, no los setpoints
-            con los que suena el equipo. Usa «usar» campo por campo si son los
-            que quieres.
+            No se aplican solos. {notaEquipo(equipo)} Usa «usar» campo por campo
+            si son los que quieres.
           </>
         )}
       </p>
@@ -591,6 +618,8 @@ function EditorUmbral({
     );
   };
 
+  const cotas = nombresCotas(umbral.norma ?? umbral);
+
   /** Copia la tabla del estándar en el formulario; se guarda con el botón. */
   const rellenarNorma = () => {
     const n = umbral.norma;
@@ -662,13 +691,13 @@ function EditorUmbral({
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {campo(
           "limiteInferior",
-          "Alarma baja (mín.)",
-          `Punto de ajuste por deficiencia: marca en rojo por debajo (${umbral.unidad}).`,
+          cotas.inferior,
+          `Por debajo suena el detector y se marca en rojo (${umbral.unidad}).`,
         )}
         {campo(
           "limiteSuperior",
-          "Alarma baja (máx.)",
-          `Punto de ajuste: marca en rojo por encima (${umbral.unidad}).`,
+          cotas.superior,
+          `Por encima suena el detector y se marca en rojo (${umbral.unidad}).`,
         )}
         {campo(
           "evacuacion",
