@@ -1,14 +1,17 @@
 "use client";
 
 import { EChart } from "@/components/cerro-verde/EChart";
-import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
+import type {
+  HuecoCubierto,
+  Serie,
+} from "@/modules/monitoreo/analisis-datos.api";
 import type { Tema } from "./grafico";
 import {
   cadenciaFuente,
   colorFuente,
   opcionComparacion,
 } from "./comparar-origenes";
-import { ORIGEN, fmtEntero, fmtHora, gasLabel } from "./formato";
+import { ORIGEN, fmtEntero, fmtHora, fmtMinutos, gasLabel } from "./formato";
 import { Aviso, Tarjeta } from "./ui";
 
 /**
@@ -139,6 +142,8 @@ export function ComparacionOrigenes({
         otro también contiene.
       </p>
 
+      <HuecosCubiertos serie={serie} />
+
       {sinSolape && (
         <div className="mt-2">
           <Aviso tono="amber">
@@ -151,5 +156,67 @@ export function ComparacionOrigenes({
         </div>
       )}
     </Tarjeta>
+  );
+}
+
+const hhmm = (iso: string) => iso.slice(11, 16);
+
+/**
+ * Los huecos que tiene un export por sí solo y que otro rellena. El Device
+ * Log, por ejemplo, deja tramos de 10 a 30 min sin filas que el STEL.xlsx
+ * cubre cada 5 min; sin esto, quien compara el gráfico con el Device Log cree
+ * que la línea está inventada. Va aquí y no bajo cada gráfico porque solo
+ * importa al mirar los archivos por separado.
+ */
+function HuecosCubiertos({ serie }: { serie: Serie }) {
+  if (serie.huecosCubiertos.length === 0) return null;
+  const porArchivo = new Map<string, HuecoCubierto[]>();
+  for (const h of serie.huecosCubiertos)
+    porArchivo.set(h.archivo, [...(porArchivo.get(h.archivo) ?? []), h]);
+
+  return (
+    <div className="mt-3 rounded-xl bg-[var(--lg-overlay-medium)] px-3 py-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+      {[...porArchivo].map(([archivo, tramos]) => {
+        const cubren = [...new Set(tramos.flatMap((t) => t.cubiertoPor))];
+        const mins = tramos.map((t) => Math.round(t.minutos));
+        const rango =
+          Math.min(...mins) === Math.max(...mins)
+            ? fmtMinutos(mins[0])
+            : `de ${Math.min(...mins)} a ${fmtMinutos(Math.max(...mins))}`;
+        return (
+          <p key={archivo} className="py-0.5">
+            <b className="text-[var(--lg-on-surface)]">Aclaración:</b> el{" "}
+            <Archivo nombre={archivo} /> por sí solo deja{" "}
+            {tramos.length === 1 ? "un tramo" : `${tramos.length} tramos`} sin
+            lecturas ({rango}):{" "}
+            {tramos
+              .map(
+                (t) =>
+                  `${hhmm(t.inicio)}→${hhmm(t.fin)} · ${fmtMinutos(Math.round(t.minutos))}`,
+              )
+              .join(", ")}
+            . {cubren.length === 1 ? "El " : "Los archivos "}
+            {cubren.map((a, i) => (
+              <span key={a}>
+                {i > 0 && (i === cubren.length - 1 ? " y " : ", ")}
+                <Archivo nombre={a} />
+              </span>
+            ))}{" "}
+            {cubren.length === 1 ? "sí trae" : "sí traen"} lecturas en{" "}
+            {tramos.length === 1 ? "ese tramo" : "esos tramos"}, así que en la
+            serie fusionada no hay hueco: la línea es medida. Por eso los tres
+            son obligatorios al importar: cada uno cubre lo que a otro le falta.
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function Archivo({ nombre }: { nombre: string }) {
+  return (
+    <code className="rounded bg-[var(--lg-overlay-medium)] px-1 py-0.5 text-[10px] text-[var(--lg-on-surface)]">
+      {nombre}
+    </code>
   );
 }

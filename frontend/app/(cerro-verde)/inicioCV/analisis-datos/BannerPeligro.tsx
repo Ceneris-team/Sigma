@@ -8,20 +8,50 @@ import type {
   Umbral,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtHora, fmtValor, gasLabel } from "./formato";
+import type { EventoMarcado } from "./grafico-exposicion";
 
-/** Alerta de fuera de límite: contenida, con el detalle de horas plegado. */
+/** La alarma que grabó el propio detector, con su hora al segundo. */
+export function FraseAlarma({
+  alarmas,
+  unidad,
+}: {
+  alarmas: EventoMarcado[];
+  unidad: string;
+}) {
+  const [primera] = alarmas;
+  return (
+    <>
+      {alarmas.length === 1
+        ? "El detector registró una alarma: "
+        : `El detector registró ${alarmas.length} eventos de alarma. El primero: `}
+      <b>{primera.texto}</b> a las{" "}
+      <b>{new Date(primera.t).toLocaleTimeString("es-PE")}</b> con{" "}
+      <b>
+        {fmtValor(primera.valor)} {unidad}
+      </b>
+      .
+    </>
+  );
+}
+
+/**
+ * Alerta de fuera de límite: contenida, con el detalle plegado —las horas y
+ * la alarma que grabó el detector—.
+ */
 export function BannerPeligro({
   gas,
   unidad,
   umbral,
   expo,
   horasFuera,
+  alarmas,
 }: {
   gas: string;
   unidad: string;
   umbral: Umbral;
   expo: Exposicion;
   horasFuera: HoraAgregada[];
+  alarmas: EventoMarcado[];
 }) {
   const [abierto, setAbierto] = useState(false);
   const sinJustificar = horasFuera.filter((h) => !h.justificacion);
@@ -97,8 +127,15 @@ export function BannerPeligro({
           />
         </button>
       </div>
+      {abierto && alarmas.length > 0 && (
+        <p className="mt-2 border-t border-red-500/20 pl-8 pt-2 text-[12px] text-[var(--lg-on-surface-variant)]">
+          <FraseAlarma alarmas={alarmas} unidad={unidad} />
+        </p>
+      )}
       {abierto && (
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-red-500/20 pl-8 pt-2 text-[12px] text-[var(--lg-on-surface-variant)]">
+        <ul
+          className={`mt-2 flex flex-wrap gap-x-4 gap-y-1 pl-8 text-[12px] text-[var(--lg-on-surface-variant)] ${alarmas.length > 0 ? "" : "border-t border-red-500/20 pt-2"}`}
+        >
           {horasFuera.map((h) => (
             <li key={h.hora} className="tabular-nums">
               {fmtHora(h.hora)}

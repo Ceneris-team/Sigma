@@ -23,7 +23,6 @@ import {
   opcionTrazo,
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta, type EscalaEje } from "./ui";
-import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
 import { esDelEquipo } from "./limites";
 
 /**
@@ -150,7 +149,8 @@ function LeyendaTrazo({
             aria-hidden
             className="inline-block h-3 w-0 shrink-0 border-l border-dotted border-[var(--lg-on-surface-variant)]"
           />
-          Raya vertical: prueba con gas patrón, no es exposición.
+          Raya vertical «calibración»: prueba con gas patrón, no es exposición
+          (queda fuera del pico y de los cálculos).
         </li>
       )}
     </ul>
@@ -188,16 +188,25 @@ function MargenTrazo({
   escala: EscalaEje;
 }) {
   const alcanzado = extremoTrazo(serie, def);
-  if (alcanzado === null || def.limites.length === 0) return null;
   const porAbajo = serie.tipoAcumulado === "minimo";
+  // En O₂ el mínimo solo se mide contra las rayas de abajo: contra el techo
+  // de 23.5 salía «llegó a Acción máx.» con 19.5.
+  const inf = serie.umbral.limiteInferior;
+  const limites = def.limites.filter(
+    (l) => !porAbajo || inf === null || l.valor <= inf || l.clase === "aviso",
+  );
+  if (alcanzado === null || limites.length === 0) return null;
   const fuera = fueraDeEscalaTrazo(serie, def, escala);
+  // Si la curva cruzó, el punto rojo y su etiqueta ya dicen cuánto: la línea
+  // solo haría falta para avisar de una raya que no cabe.
+  if (hayCruces(serie, def.trazo) && fuera.length === 0) return null;
   return (
     <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
       <b className="text-[var(--lg-on-surface)]">
         {porAbajo ? "Mín" : "Máx"} {fmtValor(alcanzado)} {serie.unidad}
       </b>{" "}
       ·{" "}
-      {def.limites
+      {limites
         .map((l) => margenLimite(alcanzado, l, porAbajo, serie.unidad))
         .join(" · ")}
       {fuera.length > 0 &&
@@ -305,9 +314,6 @@ export function GraficoExposicion({
   escala: EscalaEje;
 }) {
   const defs = definirTrazos(serie, tema);
-  const eventos = eventosMarcados(serie);
-  const alarmas = eventos.filter((e) => e.esAlarma);
-  const calibraciones = eventos.filter((e) => e.esPrueba);
   // Lo medido lo cuenta el backend sobre las lecturas, no el frontend sobre
   // los puntos dibujados: si no, la jornada del rótulo y la que reparte la
   // dosis pueden separarse un minuto y parecen dos cosas distintas.
@@ -423,41 +429,9 @@ export function GraficoExposicion({
           </p>
         )}
 
-        {alarmas.length > 0 && (
-          <Aviso tono="alarma">
-            {alarmas.length === 1
-              ? "El detector registró una alarma: "
-              : `El detector registró ${alarmas.length} eventos de alarma. El primero: `}
-            <b>{alarmas[0].texto}</b> a las{" "}
-            <b>{new Date(alarmas[0].t).toLocaleTimeString("es-PE")}</b> con{" "}
-            <b>
-              {fmtValor(alarmas[0].valor)} {serie.unidad}
-            </b>
-            .
-          </Aviso>
-        )}
-
-        {calibraciones.length > 0 && (
-          <Aviso tono="info">
-            Hay {calibraciones.length}{" "}
-            {calibraciones.length === 1 ? "lectura" : "lecturas"} de{" "}
-            <b>calibración</b> (gas patrón soplado al sensor). No son exposición
-            del trabajador: quedan marcadas en el gráfico pero fuera del pico,
-            del STEL y del acumulado.
-          </Aviso>
-        )}
-
-        {/* Responde la primera duda del cliente (reunión con Sigma,
-            24-09-2026): "si la fuga empieza en el minuto 1, ¿la veo o espero
-            al 5?". Antes decía que lo de entre puntos "no quedó registrado",
-            que se leía como que el sistema se pierde las alarmas. */}
-        <p className="mt-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-          En modo normal el detector graba un punto cada {serie.cadenciaMin}{" "}
-          min, pero <b>una alarma no espera al siguiente punto</b>: el equipo la
-          graba como evento con su hora exacta, al segundo, y aquí sale como
-          punto rojo. Lo que no queda grabado son las variaciones entre dos
-          puntos que no llegaron a alarmar.
-        </p>
+        {/* La alarma del detector va en el aviso rojo de arriba, la
+            calibración en la leyenda del gráfico y "¿qué pasa en el minuto
+            1?" en las preguntas frecuentes: aquí solo el resultado. */}
       </Tarjeta>
 
       {/* Uno por uno. La lectura instantánea no: es la vista principal del
@@ -487,10 +461,13 @@ export function GraficoExposicion({
         id={ID_GRAFICO_COMBINADO}
         titulo={`Los tres juntos · ${gasLabel(serie.gas)}`}
         extra={
-          <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-            Eje izquierdo: concentración · eje derecho:{" "}
-            {defs[2].titulo.split(" · ")[0].toLowerCase()}
-          </span>
+          // Solo el TWA lleva eje propio; los demás comparten el de la izquierda.
+          porExposicion ? (
+            <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
+              Eje izquierdo: concentración · eje derecho:{" "}
+              {defs[2].titulo.split(" · ")[0].toLowerCase()}
+            </span>
+          ) : null
         }
       >
         {/* La lectura instantánea ya no tiene tarjeta propia aquí abajo: es el
@@ -518,13 +495,15 @@ export function GraficoExposicion({
           option={opcionCombinada({ serie, tema, defs, escala })}
           alto={420}
         />
-        <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-          Los dos ejes tienen escalas distintas a propósito: en una jornada
-          limpia el acumulado vale centésimas de lo que marca un pico, y con un
-          solo eje quedaría pegado al suelo.
-        </p>
-        <AvisoHuecos serie={serie} />
-        <AclaracionCobertura serie={serie} />
+        {porExposicion && (
+          <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+            Los dos ejes tienen escalas distintas a propósito: en una jornada
+            limpia el acumulado vale centésimas de lo que marca un pico, y con
+            un solo eje quedaría pegado al suelo.
+          </p>
+        )}
+        {/* Los tramos sin lecturas ya se detallan bajo el gráfico principal;
+            aquí basta la franja gris. */}
       </Tarjeta>
     </div>
   );

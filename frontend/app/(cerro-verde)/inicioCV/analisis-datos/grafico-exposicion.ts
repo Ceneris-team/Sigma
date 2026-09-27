@@ -229,7 +229,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
       trazo: "lectura",
       titulo: "Lectura instantánea",
       descripcion:
-        "Lo que marcó el sensor en cada transmisión. El detector envía cada ~5 min y baja a 10 s durante una alarma o cuando se mueve, así que la línea tiene detalle de segundos solo en esos tramos.",
+        "Cada lectura tal como la mandó el sensor, sin promediar: una cada ~5 min, o cada 10 s durante una alarma o cuando el equipo se mueve.",
       // En O₂ el setpoint que importa es el de abajo: el peligro es la
       // deficiencia, y el techo de 23.5 solo acota la atmósfera enriquecida.
       limite: dosCotas

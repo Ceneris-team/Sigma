@@ -36,8 +36,12 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { EChart, type RangoZoom } from "@/components/cerro-verde/EChart";
 import { GraficoExposicion, LecturaInstantanea } from "./GraficoExposicion";
-import { hayCruces, idGraficoTrazo } from "./grafico-exposicion";
-import { AclaracionCobertura, AvisoHuecos } from "./AvisoHuecos";
+import {
+  eventosMarcados,
+  hayCruces,
+  idGraficoTrazo,
+} from "./grafico-exposicion";
+import { AvisoHuecos } from "./AvisoHuecos";
 import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import {
   Aviso,
@@ -51,7 +55,7 @@ import { EstadoVacio } from "./EstadoVacio";
 import { ListaImportaciones } from "./ListaImportaciones";
 import { GlosarioOrigenes, PreguntasFrecuentes } from "./Glosario";
 import { BarraFiltros } from "./BarraFiltros";
-import { BannerPeligro } from "./BannerPeligro";
+import { BannerPeligro, FraseAlarma } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
 import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
@@ -510,6 +514,9 @@ export default function AnalisisDatosPage() {
       : null;
   const horasConDatos = serie ? serie.horas.filter((h) => h.lecturas > 0) : [];
   const horasFuera = horasConDatos.filter((h) => h.fueraLimite);
+  // Las alarmas que grabó el propio detector van arriba, con el aviso de fuera
+  // de límite: debajo del gráfico repetían lo mismo.
+  const alarmas = serie ? eventosMarcados(serie).filter((e) => e.esAlarma) : [];
   const horasInflexion = horasConDatos.filter((h) => h.inflexion).length;
   const sinDatos = !cargandoResumen && !!resumen && resumen.series.length === 0;
 
@@ -666,14 +673,22 @@ export default function AnalisisDatosPage() {
                   umbral={serie.umbral}
                   expo={expo}
                   horasFuera={horasFuera}
+                  alarmas={alarmas}
                 />
               )}
 
               {/* Avisos sobre la calidad del dato */}
               {(expo.negativas > 0 ||
                 (cobertura !== null && cobertura < 50) ||
-                !expo.aplicaExposicion) && (
+                !expo.aplicaExposicion ||
+                (horasFuera.length === 0 && alarmas.length > 0)) && (
                 <div className="flex flex-col gap-2">
+                  {/* Sin horas fuera no hay banner que la lleve. */}
+                  {horasFuera.length === 0 && alarmas.length > 0 && (
+                    <Aviso tono="alarma">
+                      <FraseAlarma alarmas={alarmas} unidad={unidad} />
+                    </Aviso>
+                  )}
                   {expo.negativas > 0 && (
                     <Aviso tono="red">
                       El sensor de {gasLabel(gas)} del equipo {serie.equipo}{" "}
@@ -786,7 +801,6 @@ export default function AnalisisDatosPage() {
                       escala={escala}
                     />
                     <AvisoHuecos serie={serie} />
-                    <AclaracionCobertura serie={serie} />
                   </>
                 ) : opcion && elementos && horasConDatos.length > 0 ? (
                   <>
@@ -809,7 +823,6 @@ export default function AnalisisDatosPage() {
                       onClic={onClicGrafico}
                     />
                     <AvisoHuecos serie={serie} />
-                    <AclaracionCobertura serie={serie} />
                     <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
                       <Colapsable titulo="¿Cómo leer este gráfico?">
                         <ClaveGrafico
