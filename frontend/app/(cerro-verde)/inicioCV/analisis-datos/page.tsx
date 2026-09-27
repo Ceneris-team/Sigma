@@ -62,6 +62,7 @@ import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
 import { ResumenGases, useEstadoGases } from "./ResumenGases";
 import { AsistenteIA } from "./AsistenteIA";
+import { ReglaLimites } from "./ReglaLimites";
 import {
   construirOpcion,
   elementosGrafico,
@@ -428,15 +429,7 @@ export default function AnalisisDatosPage() {
   );
   const conLimitesEquipo = origenLimites === "equipo" && !!serie?.umbral.equipo;
 
-  // Con los del equipo, «Auto» llega hasta ellos: esa pestaña existe para
-  // verlos. Con el eje ajustado al dato quedaban fuera en las dos pestañas (H₂S
-  // del 24-08: pico 0.67 ppm, límites desde 10) y solo cambiaba el rótulo del
-  // borde, así que no había diferencia que enseñar.
-  const escalaAuto = !serieGrafico
-    ? "datos"
-    : conLimitesEquipo
-      ? "limites"
-      : escalaAutomatica(serieGrafico);
+  const escalaAuto = serieGrafico ? escalaAutomatica(serieGrafico) : "datos";
   const escala = eleccionEje === "auto" ? escalaAuto : eleccionEje;
 
   // ── Zoom ─────────────────────────────────────────────────────────────────
@@ -661,7 +654,6 @@ export default function AnalisisDatosPage() {
             serieActual={serieActual}
             escala={eleccionEje}
             escalaResuelta={escalaAuto}
-            autoPorEquipo={conLimitesEquipo}
             onEquipo={setEquipo}
             onGas={setGas}
             onDesde={setDesde}
@@ -811,12 +803,26 @@ export default function AnalisisDatosPage() {
                       nivel={nivel}
                       delEquipo={conLimitesEquipo}
                     />
-                    <EChart
-                      option={opcion}
-                      alto={440}
-                      onZoom={onZoom}
-                      onClic={onClicGrafico}
-                    />
+                    {/* La regla pone los dos juegos de límites a la misma
+                        escala: el eje del gráfico sigue a lo medido para que
+                        la curva no quede aplastada contra el suelo. */}
+                    <div className="flex flex-col gap-3 lg:flex-row">
+                      <div className="min-w-0 flex-1">
+                        <EChart
+                          option={opcion}
+                          alto={440}
+                          onZoom={onZoom}
+                          onClic={onClicGrafico}
+                        />
+                      </div>
+                      {serie?.umbral.equipo && (
+                        <ReglaLimites
+                          serie={serie}
+                          origen={origenLimites}
+                          tema={theme}
+                        />
+                      )}
+                    </div>
                     <AvisoHuecos serie={serie} />
                     <AclaracionCobertura serie={serie} />
                     <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
@@ -894,17 +900,19 @@ function AvisoLimitesEquipo({ umbral }: { umbral: Umbral }) {
   return (
     <Aviso tono="amber">
       Los gráficos muestran los <b>límites que trae el equipo</b> (rotulados
-      «Equipo» con su columna del export), solo para comparar, y con el eje Y en
-      «Auto» el gráfico llega hasta ellos.
+      «Equipo» con su columna del export), solo para comparar. Quedan lejos de
+      lo medido, así que la regla de la derecha los pone junto a los del
+      estándar a la misma escala; con el eje Y en «Límites» también salen como
+      rayas en el gráfico.
       {invertidos && (
         <>
           {" "}
           Vienen <b>invertidos</b>: su «Low Limit» (el mínimo,{" "}
           {fmtValor(invertidos.low)} {umbral.unidad}) es mayor que su «High
           Limit» (el máximo, {fmtValor(invertidos.high)} {umbral.unidad}), y la
-          franja violeta marca ese hueco imposible: ninguna lectura cumple los
-          dos. Por eso no sirven como rango y se dibujan como dos techos, sin
-          teñir de rojo las lecturas bajas.
+          franja violeta de la regla marca ese hueco imposible: ninguna lectura
+          cumple los dos. Por eso no sirven como rango y se dibujan como dos
+          techos, sin teñir de rojo las lecturas bajas.
         </>
       )}
       {minimoDelEstandar(umbral) && umbral.limiteInferior !== null && (
