@@ -22,13 +22,23 @@ mkdirSync(carpeta, { recursive: true });
 
 // Jest devuelve codigo != 0 cuando algo falla; aqui eso no es un error, es el
 // resultado que hay que reportar. Por eso se ignora el codigo de salida.
+// Jest dibuja su barra de progreso borrando y reescribiendo lineas. Lanzado
+// como proceso hijo, ese borrado no llega al terminal y cada refresco queda
+// impreso: se ven decenas de bloques RUNS/PASS apilados. Como aqui la salida
+// util son los archivos, se captura y solo se muestra el resumen final.
 const binJest = join(raiz, 'node_modules', 'jest', 'bin', 'jest.js');
 const jest = spawnSync(
   process.execPath,
   [binJest, ...(patron ? [patron] : []), '--json', `--outputFile=${entrada}`],
-  { cwd: raiz, stdio: 'inherit' },
+  { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
 );
 if (jest.error) throw jest.error;
+
+const consola = ((jest.stdout ?? '') + (jest.stderr ?? '')).replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
+const resumenJest = consola.slice(consola.search(/^Test Suites:/m));
+// Si algo falla, el detalle importa mas que la limpieza.
+process.stdout.write(jest.status === 0 ? resumenJest : consola);
+process.stdout.write('\n');
 
 const r = JSON.parse(readFileSync(entrada, 'utf8'));
 
