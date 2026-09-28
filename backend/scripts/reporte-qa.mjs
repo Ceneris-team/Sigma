@@ -226,9 +226,70 @@ const html = `<!DOCTYPE html>
 </html>
 `;
 
+// El listado por prueba de Jest no sobrevive a una redireccion a archivo, asi
+// que la version en texto se arma tambien desde el JSON.
+const linea = '-'.repeat(78);
+const texto = [
+  'REPORTE DE EJECUCION DE PRUEBAS AUTOMATICAS',
+  'Plataforma San Martin - Modulo Analisis de datos',
+  `Ejecutado por Jorge Luis Sacayco Rojas (QA)  ${fecha(r.startTime)}`,
+  patron ? `Filtro: ${patron}` : 'Sin filtro: todas las suites',
+  linea,
+  `${resumen.total} pruebas | ${resumen.aprobados} aprobadas | ${resumen.fallidos} fallidas | ` +
+    `${resumen.abiertos} defectos abiertos | ${resumen.omitidos} omitidas`,
+  `${resumen.suites} archivos de prueba en ${(resumen.duracion / 1000).toFixed(1)} s`,
+  linea,
+  '',
+];
+
+if (porCaso.size) {
+  texto.push('CASOS DEL DOCUMENTO DE PRUEBAS', '');
+  for (const c of [...porCaso.values()].sort((a, b) => a.id.localeCompare(b.id))) {
+    const veredicto = c.fallidos || c.abiertos ? 'FALLIDO' : 'APROBADO';
+    texto.push(
+      `  ${c.id}  ${veredicto.padEnd(9)} ${String(c.total).padStart(2)} pruebas  ` +
+        c.grupo.replace(/^CP-\d+\s*[^\w(]*\s*/, '') +
+        (c.abiertos ? '  [defecto abierto]' : ''),
+    );
+  }
+  texto.push('');
+}
+
+for (const s of suites) {
+  texto.push(linea, `${s.archivo}   (${s.ruta}, ${s.duracion} ms)`, '');
+  let grupo = null;
+  for (const t of s.tests) {
+    if (t.grupo !== grupo) {
+      grupo = t.grupo;
+      texto.push(`  ${grupo}`);
+    }
+    const marca = t.defectoAbierto
+      ? '[DEFECTO ABIERTO]'
+      : t.estado === 'passed'
+        ? '[OK]     '
+        : `[${(ETIQUETA[t.estado] ?? t.estado).toUpperCase()}]`;
+    texto.push(`    ${marca} ${t.titulo}  (${t.duracion} ms)`);
+    if (t.error) {
+      texto.push(...t.error.split('\n').map((l) => '        | ' + l));
+    }
+  }
+  texto.push('');
+}
+
+texto.push(
+  linea,
+  'Un [DEFECTO ABIERTO] es una prueba marcada it.failing: hoy pasa porque el',
+  'defecto sigue ahi, y se pondra en rojo el dia que se corrija.',
+  'Generado con backend/scripts/reporte-qa.mjs desde la salida JSON de Jest.',
+);
+
+const salidaTxt = salida.replace(/\.html$/, '.txt');
+
 mkdirSync(dirname(salida), { recursive: true });
 writeFileSync(salida, html, 'utf8');
-console.log(`Reporte: ${salida}`);
+writeFileSync(salidaTxt, texto.join('\r\n'), 'utf8');
+console.log(`Reporte HTML:  ${salida}`);
+console.log(`Reporte texto: ${salidaTxt}`);
 console.log(
   `${resumen.total} pruebas, ${resumen.aprobados} aprobadas, ${resumen.fallidos} fallidas, ${resumen.abiertos} defectos abiertos`,
 );
