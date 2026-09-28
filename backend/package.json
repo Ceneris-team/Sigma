@@ -16,6 +16,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
+    "test:cov:analisis": "jest --coverage --collectCoverageFrom=\"modules/monitoreo/analisis-datos*.ts\" --collectCoverageFrom=\"!**/*.spec.ts\" --coverageDirectory=../coverage-analisis-datos \"(analisis-datos|qa-cp-ejecucion).*\\.spec\\.ts$\"",
     "test:reporte": "node scripts/reporte-qa.mjs",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
