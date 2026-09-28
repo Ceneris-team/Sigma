@@ -860,11 +860,9 @@ export default function AnalisisDatosPage() {
               )}
 
               {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
-              {horasConDatos.length > 0 &&
-                conLimitesEquipo &&
-                serieGrafico && (
-                  <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                )}
+              {horasConDatos.length > 0 && conLimitesEquipo && serieGrafico && (
+                <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
+              )}
               {horasConDatos.length > 0 && (
                 <GraficoExposicion
                   serie={serieGrafico ?? serie}
@@ -883,11 +881,16 @@ export default function AnalisisDatosPage() {
                 onGuardar={guardarJust}
               />
               {/* Lo que pide SSOst0026 y el export no trae: quién monitoreó,
-                  de qué hora a qué hora y qué se hizo al saltar la alarma. */}
+                  de qué hora a qué hora y qué se hizo al saltar la alarma.
+                  Lista las alarmas del gas elegido y avisa, con su campana, de
+                  los demás gases del detector que también saltaron. */}
               <SeguridadJornadas
                 equipo={serie.equipo}
+                gas={gas}
+                gases={gasesDelEquipo.map((s) => s.gas)}
                 desde={desde}
                 hasta={hasta}
+                onGas={setGas}
               />
 
               {horasConDatos.length > 0 && (
@@ -921,8 +924,11 @@ function AvisoLimitesEquipo({ umbral }: { umbral: Umbral }) {
         <>
           {" "}
           Como el export no trae un mínimo que sirva, el de{" "}
-          {gasLabel(umbral.gas)} es el del estándar (<b>{fmtValor(umbral.limiteInferior)} {umbral.unidad}</b>,
-          rotulado «Estándar mín.»), para que una caída no pase desapercibida.
+          {gasLabel(umbral.gas)} es el del estándar (
+          <b>
+            {fmtValor(umbral.limiteInferior)} {umbral.unidad}
+          </b>
+          , rotulado «Estándar mín.»), para que una caída no pase desapercibida.
         </>
       )}{" "}
       La tabla hora a hora y el informe siguen evaluando con el estándar de la
