@@ -648,7 +648,7 @@ const MAX_PUNTOS = 5000;
 const MAX_PUNTOS_FUENTE = 2000;
 const LOTE_INSERT = 500;
 /** Intervalo de reporte de los detectores Blackline. */
-const CADENCIA_MIN = 5;
+export const CADENCIA_MIN = 5;
 const PUNTOS_POR_HORA = 60 / CADENCIA_MIN;
 /** Tope de intervalos que devuelve `serie` (≈ 90 días a 5 min). */
 const MAX_INTERVALOS = 26_000;
@@ -664,7 +664,7 @@ const MAX_INTERVALOS = 26_000;
 const HUECO_MIN = 10;
 
 /** Ventana del STEL: 15 min móviles, como la define la norma. */
-const STEL_MIN = 15;
+export const STEL_MIN = 15;
 /**
  * La jornada no se elige: sale de lo que midió el detector, que va puesto en
  * el trabajador de la entrada a la salida. Se acota por los dos lados.
@@ -674,11 +674,11 @@ const STEL_MIN = 15;
  * norma castiga. Por arriba a 16 h porque más que eso ya no es un turno sino
  * un rango de varios días, y ahí el TWA de jornada no significa nada.
  */
-const JORNADA_MIN_H = 8;
-const JORNADA_MAX_H = 16;
+export const JORNADA_MIN_H = 8;
+export const JORNADA_MAX_H = 16;
 
 /** Horas de jornada con las que se reparte la dosis, a partir de lo medido. */
-function horasJornada(periodoMin: number): number {
+export function horasJornada(periodoMin: number): number {
   const h = periodoMin / 60;
   if (!Number.isFinite(h) || h <= 0) return JORNADA_MIN_H;
   return Math.min(Math.max(h, JORNADA_MIN_H), JORNADA_MAX_H);
@@ -694,7 +694,7 @@ function horasJornada(periodoMin: number): number {
  * Es al revés: más horas expuesto es más daño y menos tiempo para
  * eliminarlo, que es justo lo que el factor recoge.
  */
-function factorJornada(horas: number): number {
+export function factorJornada(horas: number): number {
   if (horas <= 8) return 1;
   return Math.max(0.1, (8 / horas) * ((24 - horas) / 16));
 }
@@ -1490,6 +1490,153 @@ function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
 function iso(v: unknown): string {
   if (v instanceof Date) return parseFechaLocal(v) ?? '';
   return String(v ?? '').replace(' ', 'T').slice(0, 19);
+}
+
+/**
+ * La cadena de CTEs sobre la que se calcula toda la serie: el promedio por
+ * hora, el STEL y el TWA salen de aquí, así que las tres métricas hablan
+ * siempre de las mismas lecturas.
+ *
+ *   lect   la lectura cruda, con `v` tal cual y `vc` con los negativos en 0
+ *   bins   la malla fija de CADENCIA_MIN, con promedio, mín y máx del bloque
+ *   dur    cuánto estuvo vigente cada lectura, topado en la cadencia
+ *   movil  la media de 15 min ponderada por tiempo, y su cobertura
+ *
+ * `filas` es de dónde salen las lecturas y tiene que devolver las columnas
+ * `t` (timestamp) y `valor` (numérico). En producción es `gas_lecturas`
+ * filtrada; en las pruebas de QA, una lista de valores literal. El resto del
+ * cálculo es el mismo en los dos casos, que es justamente lo que permite
+ * verificarlo sin montar una jornada en la base.
+ */
+export function cteIntervalos(filas: SQL): SQL {
+  const cadencia = sql`make_interval(mins => ${CADENCIA_MIN})`;
+  return sql`
+      lect AS (
+        -- \`v\` es la lectura tal cual: la que se dibuja y la que da el mínimo.
+        -- \`vc\` es la que entra en promedios, STEL y TWA, con los negativos en
+        -- 0: un ppm negativo es deriva del cero del sensor, no gas, y restaba
+        -- exposición (el SO₂ del 2026-08-24 marcó -2.1 a las 16:11:26 y dejaba
+        -- el promedio del día en -0.01).
+        SELECT t, valor::float8 AS v, GREATEST(valor::float8, 0) AS vc
+        FROM (${filas}) AS fuente
+      ),
+      bins AS (
+        SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
+               AVG(vc) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
+               MIN(t) AS tmin, MAX(t) AS tmax,
+               -- Instante de la lectura más baja y de la más alta del bloque,
+               -- no de la primera y la última: es lo que permite decir "el
+               -- mínimo real fue 19.5 a las 06:39:14" dentro de un bloque cuyo
+               -- promedio no cruza nada.
+               (ARRAY_AGG(t ORDER BY v ASC, t))[1] AS t_vmin,
+               (ARRAY_AGG(t ORDER BY v DESC, t))[1] AS t_vmax
+        FROM lect
+        GROUP BY 1
+      ),
+      dur AS (
+        -- Cuánto estuvo vigente cada lectura: hasta la siguiente, topado en la
+        -- cadencia nominal (los 26 min apagado no son exposición sostenida).
+        -- LEAST ignora los NULL, así que sin el CASE la última lectura se
+        -- llevaría una cadencia entera de exposición que nunca ocurrió.
+        SELECT t, v, vc,
+               CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
+                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
+        FROM lect
+      ),
+      movil AS (
+        -- Media de los últimos 15 min ponderada por tiempo, no por número de
+        -- lecturas: en una ráfaga el detector graba cada 10 s y, contadas una
+        -- a una, esas lecturas pesaban 30 veces más que una de 5 min. Así el
+        -- gráfico STEL marcaba 0.47 ppm donde el cuarto de hora daba 0.23. De
+        -- aquí salen la curva STEL y el STEL del resumen, así que coinciden.
+        SELECT t, v, vc, dt,
+               (SUM(vc * dt) OVER w / NULLIF(SUM(dt) OVER w, 0))::float8 AS media15,
+               LEAST(SUM(dt) OVER w / 60.0, ${STEL_MIN})::float8 AS cob15
+        FROM dur
+        WINDOW w AS (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)
+      )
+    `;
+}
+
+/**
+ * Agregación hora a hora sobre la malla de `bins`: promedio, mínimo, máximo y
+ * cuántos intervalos tuvieron dato. La `grilla` rellena las horas sin ninguna
+ * lectura para que un corte se vea como corte y no como una hora que no existe.
+ */
+export function sqlHoras(intervalos: SQL): SQL {
+  return sql`
+      WITH ${intervalos},
+      horas AS (
+        SELECT date_trunc('hour', b) AS hora,
+               SUM(n)::int AS n,
+               COUNT(*)::int AS intervalos,
+               to_char(MIN(tmin), 'HH24:MI') AS primera,
+               to_char(MAX(tmax), 'HH24:MI') AS ultima,
+               MIN(vmin) AS minimo,
+               MAX(vmax) AS maximo,
+               AVG(v)::float8 AS promedio
+        FROM bins
+        GROUP BY 1
+      ),
+      con_cambio AS (
+        SELECT hora, n, intervalos, primera, ultima, minimo, maximo, promedio,
+               promedio - LAG(promedio) OVER (ORDER BY hora) AS cambio,
+               EXTRACT(EPOCH FROM (hora - LAG(hora) OVER (ORDER BY hora))) / 3600.0 AS horas_desde_anterior
+        FROM horas
+      ),
+      grilla AS (
+        SELECT generate_series(MIN(hora), MAX(hora), interval '1 hour') AS hora FROM horas
+      )
+      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.intervalos, c.primera, c.ultima, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
+      FROM grilla g
+      LEFT JOIN con_cambio c USING (hora)
+      ORDER BY g.hora
+    `;
+}
+
+/**
+ * Métricas de exposición de la serie. El STEL es el cuarto de hora de mayor
+ * media móvil, prefiriendo los que llegan a 10 min de cobertura; el TWA es la
+ * dosis del día que más acumuló, prefiriendo los días con al menos 6 h. En los
+ * dos casos se devuelve la cobertura para que quien lo lea sepa si el número
+ * es confiable o solo indicativo.
+ */
+export function sqlExposicion(intervalos: SQL): SQL {
+  return sql`
+      WITH ${intervalos},
+      stel AS (
+        SELECT t - make_interval(mins => ${STEL_MIN}) AS cuarto, media15 AS prom, cob15 AS cob FROM movil
+        WHERE media15 IS NOT NULL
+        ORDER BY (cob15 >= 10) DESC, media15 DESC, t LIMIT 1
+      ),
+      dias AS (
+        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob
+        FROM dur GROUP BY 1
+      ),
+      twa AS (
+        SELECT dia, dosis, cob FROM dias
+        ORDER BY (cob >= 360) DESC, dosis DESC LIMIT 1
+      ),
+      pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
+      minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
+      totales AS (
+        SELECT COUNT(*)::int AS lecturas,
+               COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
+               (SELECT COUNT(*)::int FROM bins) AS intervalos,
+               (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
+        FROM lect
+      )
+      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min,
+             pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
+             minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
+             stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
+             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
+      FROM totales
+      LEFT JOIN pico ON TRUE
+      LEFT JOIN minimo ON TRUE
+      LEFT JOIN stel ON TRUE
+      LEFT JOIN twa ON TRUE
+    `;
 }
 
 @Injectable()
@@ -2734,55 +2881,13 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     // la contiene (alineado al reloj: :00, :05, :10…). Un intervalo con varias
     // lecturas se promedia; mín/máx se conservan para marcar límites.
     const cadencia = sql`make_interval(mins => ${CADENCIA_MIN})`;
-    const intervalos = sql`
-      lect AS (
-        -- \`v\` es la lectura tal cual: la que se dibuja y la que da el mínimo.
-        -- \`vc\` es la que entra en promedios, STEL y TWA, con los negativos en
-        -- 0: un ppm negativo es deriva del cero del sensor, no gas, y restaba
-        -- exposición (el SO₂ del 2026-08-24 marcó -2.1 a las 16:11:26 y dejaba
-        -- el promedio del día en -0.01).
-        SELECT fecha_local AS t, valor::float8 AS v, GREATEST(valor::float8, 0) AS vc
-        FROM gas_lecturas
-        -- El Gas bump es gas patrón soplado al sensor: si entra aquí se
-        -- convierte en el pico del día y arrastra el TWA.
-        WHERE ${filtro} AND NOT es_prueba
-      ),
-      bins AS (
-        SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
-               AVG(vc) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
-               MIN(t) AS tmin, MAX(t) AS tmax,
-               -- Instante de la lectura más baja y de la más alta del bloque,
-               -- no de la primera y la última: es lo que permite decir "el
-               -- mínimo real fue 19.5 a las 06:39:14" dentro de un bloque cuyo
-               -- promedio no cruza nada.
-               (ARRAY_AGG(t ORDER BY v ASC, t))[1] AS t_vmin,
-               (ARRAY_AGG(t ORDER BY v DESC, t))[1] AS t_vmax
-        FROM lect
-        GROUP BY 1
-      ),
-      dur AS (
-        -- Cuánto estuvo vigente cada lectura: hasta la siguiente, topado en la
-        -- cadencia nominal (los 26 min apagado no son exposición sostenida).
-        -- LEAST ignora los NULL, así que sin el CASE la última lectura se
-        -- llevaría una cadencia entera de exposición que nunca ocurrió.
-        SELECT t, v, vc,
-               CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
-                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
-        FROM lect
-      ),
-      movil AS (
-        -- Media de los últimos 15 min ponderada por tiempo, no por número de
-        -- lecturas: en una ráfaga el detector graba cada 10 s y, contadas una
-        -- a una, esas lecturas pesaban 30 veces más que una de 5 min. Así el
-        -- gráfico STEL marcaba 0.47 ppm donde el cuarto de hora daba 0.23. De
-        -- aquí salen la curva STEL y el STEL del resumen, así que coinciden.
-        SELECT t, v, vc, dt,
-               (SUM(vc * dt) OVER w / NULLIF(SUM(dt) OVER w, 0))::float8 AS media15,
-               LEAST(SUM(dt) OVER w / 60.0, ${STEL_MIN})::float8 AS cob15
-        FROM dur
-        WINDOW w AS (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)
-      )
-    `;
+    const intervalos = cteIntervalos(sql`
+      SELECT fecha_local AS t, valor
+      FROM gas_lecturas
+      -- El Gas bump es gas patrón soplado al sensor: si entra aquí se
+      -- convierte en el pico del día y arrastra el TWA.
+      WHERE ${filtro} AND NOT es_prueba
+    `);
 
     const horasFilas = await this.db.execute<{
       hora: unknown;
@@ -2795,34 +2900,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       maximo: number | null;
       cambio: number | null;
       horas_desde_anterior: number | null;
-    }>(sql`
-      WITH ${intervalos},
-      horas AS (
-        SELECT date_trunc('hour', b) AS hora,
-               SUM(n)::int AS n,
-               COUNT(*)::int AS intervalos,
-               to_char(MIN(tmin), 'HH24:MI') AS primera,
-               to_char(MAX(tmax), 'HH24:MI') AS ultima,
-               MIN(vmin) AS minimo,
-               MAX(vmax) AS maximo,
-               AVG(v)::float8 AS promedio
-        FROM bins
-        GROUP BY 1
-      ),
-      con_cambio AS (
-        SELECT hora, n, intervalos, primera, ultima, minimo, maximo, promedio,
-               promedio - LAG(promedio) OVER (ORDER BY hora) AS cambio,
-               EXTRACT(EPOCH FROM (hora - LAG(hora) OVER (ORDER BY hora))) / 3600.0 AS horas_desde_anterior
-        FROM horas
-      ),
-      grilla AS (
-        SELECT generate_series(MIN(hora), MAX(hora), interval '1 hour') AS hora FROM horas
-      )
-      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.intervalos, c.primera, c.ultima, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
-      FROM grilla g
-      LEFT JOIN con_cambio c USING (hora)
-      ORDER BY g.hora
-    `);
+    }>(sqlHoras(intervalos));
 
     const aplicaExposicion = !GASES_SIN_EXPOSICION.has(gas);
     const inf = umbral.limiteInferior;
@@ -2879,41 +2957,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       twa_dosis: number | null;
       twa_fecha: unknown;
       twa_cobertura: number | null;
-    }>(sql`
-      WITH ${intervalos},
-      stel AS (
-        SELECT t - make_interval(mins => ${STEL_MIN}) AS cuarto, media15 AS prom, cob15 AS cob FROM movil
-        WHERE media15 IS NOT NULL
-        ORDER BY (cob15 >= 10) DESC, media15 DESC, t LIMIT 1
-      ),
-      dias AS (
-        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob
-        FROM dur GROUP BY 1
-      ),
-      twa AS (
-        SELECT dia, dosis, cob FROM dias
-        ORDER BY (cob >= 360) DESC, dosis DESC LIMIT 1
-      ),
-      pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
-      minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
-      totales AS (
-        SELECT COUNT(*)::int AS lecturas,
-               COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
-               (SELECT COUNT(*)::int FROM bins) AS intervalos,
-               (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
-        FROM lect
-      )
-      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min,
-             pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
-             minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
-             stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
-             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
-      FROM totales
-      LEFT JOIN pico ON TRUE
-      LEFT JOIN minimo ON TRUE
-      LEFT JOIN stel ON TRUE
-      LEFT JOIN twa ON TRUE
-    `);
+    }>(sqlExposicion(intervalos));
 
     const redondear = (v: number | null, d = 1) => (v === null ? 0 : Math.round(v * 10 ** d) / 10 ** d);
     // La jornada sale de aquí y no de un selector: es el tiempo que el
