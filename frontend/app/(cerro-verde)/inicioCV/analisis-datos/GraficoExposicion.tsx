@@ -16,7 +16,9 @@ import type {
   PruebaEquipo,
 } from "./grafico-exposicion";
 import {
+  ALTO_EXTRA_BANDA,
   alarmasSueltas,
+  bandaDeTrazo,
   crucesEnTramos,
   definirTrazos,
   hayCruces,
@@ -168,10 +170,12 @@ function LeyendaTrazo({
   const conAlarma = def.trazo === "lectura" && alarmasSueltas(serie).length > 0;
   const nombresPrueba = [...new Set(pruebasEquipo(serie).map((p) => p.nombre))];
   // La curva no va: es la única de la tarjeta y el título ya la nombra.
+  const enBanda = new Set(bandaDeTrazo(serie, def, escala));
   const rayas = rayasLeyenda(
     dentroDeEscalaTrazo(serie, def, escala).map((l) => ({
       l,
       que: QUE_PASA_AHI[queDice(l.clase, serie)],
+      eje: enBanda.has(l) ? "banda de arriba" : null,
     })),
     tema,
   );
@@ -254,6 +258,27 @@ function margenLimite(
   return `${pct < 1 && pct > 0 ? "<1" : Math.round(pct)} % de ${limite.etiqueta}`;
 }
 
+/**
+ * Que el gráfico va partido, dicho antes de mirarlo. Una raya que no está a
+ * la altura que le toca se lee como si la curva pasara cerca de ella, y la
+ * banda existe justamente porque no pasa ni de lejos.
+ */
+function NotaBanda({ banda }: { banda: Limite[] }) {
+  if (banda.length === 0) return null;
+  const una = banda.length === 1;
+  const n = (s: string) => (una ? "" : s);
+  return (
+    <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+      <b className="text-[var(--lg-on-surface)]">Eje partido:</b>{" "}
+      {una ? "la raya de" : "las rayas de"}{" "}
+      {juntarEtiquetas(banda.map((l) => l.etiqueta))} queda{n("n")} muy por
+      encima de lo que midió la jornada, así que va{n("n")} en la banda de
+      arriba, con su propia escala. Abajo la curva se ve a su tamaño; entre
+      las dos cajas queda un tramo del eje sin dibujar.
+    </p>
+  );
+}
+
 function MargenTrazo({
   serie,
   def,
@@ -302,20 +327,24 @@ function LeyendaCombinada({
   tema,
 }: {
   serie: Serie;
-  dibujados: { izquierdo: Limite[]; derecho: Limite[] };
+  dibujados: ReturnType<typeof limitesDibujadosCombinado>;
   tema: Tema;
 }) {
   const dosEjes = serie.tipoAcumulado === "twa";
+  // Dónde está cada raya: en qué eje y, si se fue arriba, en qué caja.
+  const donde = (izquierdo: boolean, enBanda: boolean) =>
+    [
+      enBanda ? "banda de arriba" : null,
+      dosEjes ? `eje ${izquierdo ? "izq." : "der."}` : null,
+    ]
+      .filter(Boolean)
+      .join(", ") || null;
   const rayas = rayasLeyenda(
     [
-      ...dibujados.izquierdo.map((l) => ({
-        l,
-        eje: dosEjes ? "eje izq." : null,
-      })),
-      ...dibujados.derecho.map((l) => ({
-        l,
-        eje: dosEjes ? "eje der." : null,
-      })),
+      ...dibujados.izquierdo.map((l) => ({ l, eje: donde(true, false) })),
+      ...dibujados.bandaIzq.map((l) => ({ l, eje: donde(true, true) })),
+      ...dibujados.derecho.map((l) => ({ l, eje: donde(false, false) })),
+      ...dibujados.bandaDer.map((l) => ({ l, eje: donde(false, true) })),
     ].map((r) => ({ ...r, que: QUE_PASA_AHI[queDice(r.l.clase, serie)] })),
     tema,
   );
@@ -362,6 +391,7 @@ export function LecturaInstantanea({
       </Aviso>
     );
   const [def] = definirTrazos(serie, tema).filter((d) => d.trazo === "lectura");
+  const banda = bandaDeTrazo(serie, def, escala);
   return (
     <>
       <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
@@ -369,9 +399,10 @@ export function LecturaInstantanea({
       </p>
       <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
       <MargenTrazo serie={serie} def={def} escala={escala} />
+      <NotaBanda banda={banda} />
       <GraficoConZoom
         serie={serie}
-        alto={ALTO_TRAZO}
+        alto={ALTO_TRAZO + (banda.length ? ALTO_EXTRA_BANDA : 0)}
         opcion={(zoom) => opcionTrazo({ serie, def, tema, escala, zoom })}
       />
       <NotaPrueba serie={serie} />
@@ -525,6 +556,7 @@ export function GraficoExposicion({
   const porExposicion = serie.tipoAcumulado === "twa";
   const fueraDeEscala = limitesFueraDeEscala(serie, defs, escala);
   const dibujados = limitesDibujadosCombinado(serie, defs, escala);
+  const enBanda = [...dibujados.bandaIzq, ...dibujados.bandaDer];
   const porAbajo = serie.tipoAcumulado === "minimo";
 
   if (serie.puntos.length < 2)
@@ -555,9 +587,15 @@ export function GraficoExposicion({
             </p>
             <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
             <MargenTrazo serie={serie} def={def} escala={escala} />
+            <NotaBanda banda={bandaDeTrazo(serie, def, escala)} />
             <GraficoConZoom
               serie={serie}
-              alto={ALTO_TRAZO}
+              alto={
+                ALTO_TRAZO +
+                (bandaDeTrazo(serie, def, escala).length
+                  ? ALTO_EXTRA_BANDA
+                  : 0)
+              }
               opcion={(zoom) => opcionTrazo({ serie, def, tema, escala, zoom })}
             />
             {def.trazo === "acumulado" && porExposicion && (
@@ -588,6 +626,7 @@ export function GraficoExposicion({
           compararlos.
         </p>
         <LeyendaCombinada serie={serie} dibujados={dibujados} tema={tema} />
+        <NotaBanda banda={enBanda} />
         {fueraDeEscala.length > 0 && (
           <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
             <b className="text-[var(--lg-on-surface)]">Fuera de esta escala:</b>{" "}
@@ -603,7 +642,7 @@ export function GraficoExposicion({
         )}
         <GraficoConZoom
           serie={serie}
-          alto={420}
+          alto={420 + (enBanda.length ? ALTO_EXTRA_BANDA : 0)}
           opcion={(zoom) =>
             opcionCombinada({ serie, tema, defs, escala, zoom })
           }

@@ -108,22 +108,46 @@ function cabeEnEscala(valor: number, [min, max]: [number, number]): boolean {
 }
 
 /**
- * Los límites que caben sobre estos datos y los que quedarían fuera. Con la
- * escala "limites" caben todos.
+ * Dónde acaba cada límite: dibujado sobre la curva, subido a la banda de
+ * arriba, o solo dicho con palabras.
+ */
+interface RepartoLimites {
+  /** Caben sobre el dato: raya dentro del recuadro principal. */
+  dentro: Limite[];
+  /** No caben, pero el eje "Límites" los pidió: van a la banda de arriba. */
+  banda: Limite[];
+  /** No caben y no se pidieron: la tarjeta los dice con palabras. */
+  fuera: Limite[];
+}
+
+/**
+ * Los límites que caben sobre estos datos y los que no.
+ *
+ * Con la escala "Límites" los que no caben ya no estiran el eje hasta
+ * aplastar la curva —H₂S entre 0 y 1 ppm con la evacuación en 15 ppm salía
+ * como una raya recta pegada al suelo—: suben a una banda propia encima del
+ * gráfico, con su escala. Así se ven las dos cosas, la jornada y el techo,
+ * sin que una borre a la otra.
  */
 function repartirLimites(
   limites: Limite[],
   datos: Array<[number, number]>,
   escala?: EscalaEje,
-): { dentro: Limite[]; fuera: Limite[] } {
+): RepartoLimites {
   const rango = extremos(datos);
-  if (!rango) return { dentro: [], fuera: limites };
-  if (escala === "limites") return { dentro: limites, fuera: [] };
-  const dentro: Limite[] = [];
-  const fuera: Limite[] = [];
-  for (const l of limites)
-    (cabeEnEscala(l.valor, rango) ? dentro : fuera).push(l);
-  return { dentro, fuera };
+  if (!rango) return { dentro: [], banda: [], fuera: limites };
+  const reparto: RepartoLimites = { dentro: [], banda: [], fuera: [] };
+  for (const l of limites) {
+    if (cabeEnEscala(l.valor, rango)) reparto.dentro.push(l);
+    else if (escala !== "limites") reparto.fuera.push(l);
+    // La banda va encima del gráfico, así que solo recoge techos. Un límite
+    // que quedara muy por debajo del dato se sigue dibujando estirando el
+    // eje hacia abajo: bajar el suelo no aplasta la curva como la aplasta
+    // subir el techo.
+    else if (l.valor > rango[1]) reparto.banda.push(l);
+    else reparto.dentro.push(l);
+  }
+  return reparto;
 }
 
 interface ReservaPill {
@@ -170,6 +194,179 @@ function ejeY(
   return {
     min: Number((Math.floor(lo / paso) * paso).toFixed(6)),
     max: Number((Math.ceil(hi / paso) * paso).toFixed(6)),
+  };
+}
+
+// ── Banda de límites: el eje partido ──────────────────────────────────────
+
+/**
+ * Alto en px de la banda que lleva los límites fuera de escala, y el hueco
+ * que la separa del gráfico. El hueco es el corte del eje: sin él las dos
+ * cajas se leerían como un solo eje continuo, y entre 1 ppm y 10 ppm no hay
+ * nada dibujado.
+ */
+const ALTO_BANDA = 66;
+const HUECO_BANDA = 30;
+
+/** Lo que crece la tarjeta cuando el gráfico lleva banda. */
+export const ALTO_EXTRA_BANDA = ALTO_BANDA + HUECO_BANDA;
+
+/** Margen superior de cada gráfico sin banda (con ella, es el de la banda). */
+const TOP_TRAZO = 28;
+const TOP_COMBINADO = 34;
+
+/** Ancho reservado al eje Y en el gráfico de un solo trazo. */
+const ANCHO_EJE_TRAZO = 52;
+
+/**
+ * Los ejes X que mueve el zoom. Sin banda solo hay uno: nombrar el segundo
+ * sería apuntar a un eje que no existe.
+ */
+function ejesDelZoom(conBanda: boolean): number[] {
+  return conBanda ? [0, 1] : [0];
+}
+
+/**
+ * La cruz del cursor cruza las dos cajas cuando hay banda; con una sola no
+ * hay nada que enlazar.
+ */
+function punteroEnlazado(conBanda: boolean) {
+  return conBanda ? { axisPointer: { link: [{ xAxisIndex: "all" }] } } : {};
+}
+
+/**
+ * Aire por encima y por debajo de las rayas de la banda, en fracción de lo
+ * que ocupan entre ellas. Arriba va más porque cada raya lleva su etiqueta
+ * encima y la de más arriba se salía del recuadro; con una sola raya no hay
+ * ancho del que sacarlo y el suelo es una fracción de su propio valor, que
+ * la deja centrada.
+ */
+const AIRE_BANDA_ARRIBA = 0.7;
+const AIRE_BANDA_ABAJO = 0.5;
+
+/** El tramo de eje que cubre la banda: solo sus propias rayas, con aire. */
+function rangoBanda(limites: Limite[]): { min: number; max: number } {
+  const valores = limites.map((l) => l.valor);
+  const lo = Math.min(...valores);
+  const hi = Math.max(...valores);
+  const ancho = hi - lo;
+  const aire = (fraccion: number, minimo: number) =>
+    Math.max(ancho * fraccion, Math.abs(hi) * minimo, 1e-6);
+  return {
+    min: Number((lo - aire(AIRE_BANDA_ABAJO, 0.18)).toFixed(6)),
+    max: Number((hi + aire(AIRE_BANDA_ARRIBA, 0.26)).toFixed(6)),
+  };
+}
+
+/**
+ * El recuadro de la banda. Va tintado y con borde: dos cajas separadas se
+ * leen como dos escalas, que es lo que son; sin el contorno parecerían la
+ * parte de arriba del mismo gráfico.
+ */
+function gridBanda(
+  tema: Tema,
+  { top, left, right }: { top: number; left: number; right: number },
+) {
+  const c = COLORES[tema];
+  return {
+    top,
+    left,
+    right,
+    height: ALTO_BANDA,
+    show: true,
+    backgroundColor: c.hueco,
+    borderColor: c.grid,
+    borderWidth: 1,
+  };
+}
+
+/**
+ * El eje X de la banda: las mismas horas que abajo, pero mudo. Las etiquetas
+ * van una sola vez, bajo el gráfico grande; repetidas aquí solo robarían
+ * alto a una caja que ya es estrecha.
+ */
+function ejeXBanda(
+  tema: Tema,
+  x0: number | undefined,
+  x1: number | undefined,
+  gridIndex: number,
+) {
+  return {
+    type: "time" as const,
+    gridIndex,
+    min: x0,
+    max: x1,
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: { show: false },
+    splitLine: { show: false },
+  };
+}
+
+/**
+ * El eje Y de la banda, ajustado a las rayas que lleva. Va sin números: cada
+ * raya escribe el suyo al borde derecho, y un "10" suelto al pie de la banda
+ * se leía como una marca del eje de abajo, que es el que no llega ahí.
+ */
+function ejeYBanda(limites: Limite[], gridIndex: number) {
+  return {
+    type: "value" as const,
+    gridIndex,
+    ...rangoBanda(limites),
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: { show: false },
+    splitLine: { show: false },
+  };
+}
+
+/**
+ * El corte del eje: dos rayitas cruzando la vertical del eje, a caballo
+ * sobre el borde inferior de la banda. Es la notación de toda la vida para
+ * "aquí falta un tramo", y sin ella las dos cajas se leen como un eje
+ * continuo. Va pegada a la banda y no en medio del hueco porque ahí abajo
+ * está el nombre del eje del gráfico grande.
+ */
+function marcaCorte(tema: Tema, left: number, bordeBanda: number) {
+  const trazo = (dy: number) => ({
+    type: "line" as const,
+    shape: { x1: 0, y1: 7 + dy, x2: 13, y2: dy },
+    style: { stroke: COLORES[tema].eje, lineWidth: 1.2 },
+  });
+  return {
+    type: "group" as const,
+    left: left - 7,
+    top: bordeBanda - 6,
+    silent: true,
+    children: [trazo(0), trazo(5)],
+  };
+}
+
+/**
+ * La serie sin datos que lleva las rayas de la banda. Se llama como las
+ * marcas fijas del gráfico principal para quedar igual de fuera de la
+ * leyenda y del tooltip.
+ */
+function serieBanda(
+  tema: Tema,
+  limites: Limite[],
+  xAxisIndex: number,
+  yAxisIndex: number,
+  lado: "inicio" | "fin" = "fin",
+) {
+  return {
+    type: "line" as const,
+    name: MARCAS_FIJAS,
+    xAxisIndex,
+    yAxisIndex,
+    data: [],
+    silent: true,
+    tooltip: { show: false },
+    markLine: {
+      silent: true,
+      symbol: "none",
+      data: limites.map((l) => marcaLimite(l, tema, { lado, fondo: true })),
+    },
   };
 }
 
@@ -648,8 +845,19 @@ export function estiloLimite(tono: TonoLimite, tema: Tema) {
   return { color: c.eje, type: "dotted" as const, opacity: 0.65 };
 }
 
-/** Línea horizontal punteada con su etiqueta, al borde derecho del gráfico. */
-function marcaLimite(l: Limite, tema: Tema) {
+/**
+ * Línea horizontal punteada con su etiqueta, al borde derecho del gráfico.
+ *
+ * En la banda, donde conviven las rayas de los dos ejes con escalas
+ * distintas, las del eje izquierdo se rotulan a la izquierda: si no, la
+ * «Acción 10 ppm» de la concentración y el «TWA 4.38 ppm» del acumulado caen
+ * casi a la misma altura y se escriben una encima de la otra.
+ */
+function marcaLimite(
+  l: Limite,
+  tema: Tema,
+  { lado = "fin", fondo = false }: { lado?: "inicio" | "fin"; fondo?: boolean } = {},
+) {
   const { color, type, opacity } = estiloLimite(l.tono, tema);
   return {
     yAxis: l.valor,
@@ -659,7 +867,17 @@ function marcaLimite(l: Limite, tema: Tema) {
       color,
       fontSize: 10,
       opacity,
-      position: "insideEndTop" as const,
+      distance: 3,
+      // En la banda el rótulo va sobre fondo opaco: la caja es estrecha, las
+      // rayas de los dos ejes caen a alturas parecidas y la de un límite
+      // tachaba el nombre del otro.
+      ...(fondo
+        ? { backgroundColor: FONDO_GRAFICO[tema], padding: [1, 3] }
+        : {}),
+      position:
+        lado === "inicio"
+          ? ("insideStartTop" as const)
+          : ("insideEndTop" as const),
     },
   };
 }
@@ -688,7 +906,25 @@ export function dentroDeEscalaTrazo(
   def: DefTrazo,
   escala?: EscalaEje,
 ): Limite[] {
-  return repartirLimites(def.limites, datos(serie, def.trazo), escala).dentro;
+  const { dentro, banda } = repartirLimites(
+    def.limites,
+    datos(serie, def.trazo),
+    escala,
+  );
+  return [...dentro, ...banda];
+}
+
+/**
+ * Los límites de este trazo que se dibujan en la banda de arriba y no sobre
+ * la curva. La tarjeta lo dice: una raya que no está a la altura que le toca
+ * hay que anunciarla, o se lee como si la curva pasara cerca.
+ */
+export function bandaDeTrazo(
+  serie: Serie,
+  def: DefTrazo,
+  escala?: EscalaEje,
+): Limite[] {
+  return repartirLimites(def.limites, datos(serie, def.trazo), escala).banda;
 }
 
 /**
@@ -1185,9 +1421,11 @@ export function opcionTrazo({
     x0 !== undefined && x1 !== undefined
       ? vistaConZoom(x0, x1, zoom)
       : undefined;
-  const { dentro } = repartirLimites(def.limites, puntos, escala);
+  const { dentro, banda } = repartirLimites(def.limites, puntos, escala);
   const lineasLimite = dentro.map((l) => marcaLimite(l, tema));
   const rangoY = ejeY(puntos, dentro, reservaAlerta(puntos, serie, def.trazo));
+  // Con banda, el gráfico empieza más abajo para dejarle sitio arriba.
+  const topPrincipal = TOP_TRAZO + (banda.length ? ALTO_EXTRA_BANDA : 0);
   const alertas = alertasExposicion(puntos, serie, def.trazo, tema, {
     rangoY,
     vista,
@@ -1195,14 +1433,29 @@ export function opcionTrazo({
 
   return {
     animation: false,
-    grid: { left: 52, right: 16, top: 28, bottom: 58 },
+    grid: [
+      { left: ANCHO_EJE_TRAZO, right: 16, top: topPrincipal, bottom: 58 },
+      ...(banda.length
+        ? [gridBanda(tema, { top: TOP_TRAZO, left: ANCHO_EJE_TRAZO, right: 16 })]
+        : []),
+    ],
+    graphic: banda.length
+      ? [marcaCorte(tema, ANCHO_EJE_TRAZO, TOP_TRAZO + ALTO_BANDA)]
+      : [],
     dataZoom: [
-      { type: "inside", filterMode: "none", ...zoom },
+      // Las dos cajas comparten las horas: el zoom tiene que mover las dos.
+      {
+        type: "inside",
+        filterMode: "none",
+        xAxisIndex: ejesDelZoom(banda.length > 0),
+        ...zoom,
+      },
       {
         type: "slider",
         height: 18,
         bottom: 8,
         filterMode: "none",
+        xAxisIndex: ejesDelZoom(banda.length > 0),
         borderColor: c.grid,
         textStyle: { color: c.eje, fontSize: 9 },
         ...zoom,
@@ -1210,6 +1463,9 @@ export function opcionTrazo({
     ],
     tooltip: {
       trigger: "axis",
+      // Sin el enlace la cruz se corta en el borde de la caja de abajo y las
+      // dos parecen gráficos distintos.
+      ...punteroEnlazado(banda.length > 0),
       backgroundColor: c.fondoTooltip,
       borderColor: c.grid,
       textStyle: { color: c.ink, fontSize: 12 },
@@ -1234,24 +1490,32 @@ export function opcionTrazo({
           .join("<br/>");
       },
     },
-    xAxis: {
-      type: "time",
-      min: x0,
-      max: x1,
-      axisLine: { lineStyle: { color: c.grid } },
-      axisLabel: { color: c.eje, fontSize: 10, hideOverlap: true },
-      splitLine: { show: false },
-    },
-    yAxis: {
-      type: "value",
-      scale: true,
-      ...rangoY,
-      name: u,
-      nameTextStyle: { color: c.eje, fontSize: 10 },
-      axisLabel: { color: c.eje, fontSize: 10 },
-      splitLine: { lineStyle: { color: c.grid } },
-    },
+    xAxis: [
+      {
+        type: "time",
+        min: x0,
+        max: x1,
+        axisLine: { lineStyle: { color: c.grid } },
+        axisLabel: { color: c.eje, fontSize: 10, hideOverlap: true },
+        splitLine: { show: false },
+      },
+      ...(banda.length ? [ejeXBanda(tema, x0, x1, 1)] : []),
+    ],
+    yAxis: [
+      {
+        type: "value",
+        scale: true,
+        ...rangoY,
+        name: u,
+        nameGap: banda.length ? 10 : 15,
+        nameTextStyle: { color: c.eje, fontSize: 10 },
+        axisLabel: { color: c.eje, fontSize: 10 },
+        splitLine: { lineStyle: { color: c.grid } },
+      },
+      ...(banda.length ? [ejeYBanda(banda, 1)] : []),
+    ],
     series: [
+      ...(banda.length ? [serieBanda(tema, banda, 1, 1)] : []),
       {
         type: "line",
         name: def.titulo,
@@ -1331,17 +1595,27 @@ export function opcionCombinada({
     ...datos(serie, "media15"),
     ...(ejePropio ? [] : datosDer),
   ];
-  const { dentro: limIzq } = repartirLimites(
+  const { dentro: limIzq, banda: bandaIzq } = repartirLimites(
     limitesEje(serie, defs, "izquierdo"),
     datosIzq,
     escala,
   );
-  const { dentro: limDer } = repartirLimites(
+  const { dentro: limDer, banda: bandaDer } = repartirLimites(
     limitesEje(serie, defs, "derecho"),
     datosDer,
     escala,
   );
   const limitesIzq = limIzq.map((l) => marcaLimite(l, tema));
+  // La banda es una sola caja con hasta dos escalas: la concentración a la
+  // izquierda y el acumulado a la derecha, igual que el gráfico de abajo.
+  const conBanda = bandaIzq.length > 0 || bandaDer.length > 0;
+  const topPrincipal = TOP_COMBINADO + (conBanda ? ALTO_EXTRA_BANDA : 0);
+  const izq = 58;
+  const der = ejePropio ? 64 : 20;
+  // Los ejes del gráfico principal van primero; los de la banda detrás, así
+  // que su índice depende de si el acumulado tiene eje propio.
+  const iBandaIzq = ejePropio ? 2 : 1;
+  const iBandaDer = iBandaIzq + (bandaIzq.length ? 1 : 0);
   const rangoIzq = ejeY(
     datosIzq,
     limIzq,
@@ -1364,7 +1638,15 @@ export function opcionCombinada({
 
   return {
     animation: false,
-    grid: { left: 58, right: ejePropio ? 64 : 20, top: 34, bottom: 58 },
+    grid: [
+      { left: izq, right: der, top: topPrincipal, bottom: 58 },
+      ...(conBanda
+        ? [gridBanda(tema, { top: TOP_COMBINADO, left: izq, right: der })]
+        : []),
+    ],
+    graphic: conBanda
+      ? [marcaCorte(tema, izq, TOP_COMBINADO + ALTO_BANDA)]
+      : [],
     legend: {
       top: 0,
       textStyle: { color: c.ink, fontSize: 11 },
@@ -1372,6 +1654,7 @@ export function opcionCombinada({
     },
     tooltip: {
       trigger: "axis",
+      ...punteroEnlazado(conBanda),
       backgroundColor: c.fondoTooltip,
       borderColor: c.grid,
       textStyle: { color: c.ink, fontSize: 12 },
@@ -1420,31 +1703,42 @@ export function opcionCombinada({
       },
     },
     dataZoom: [
-      { type: "inside", filterMode: "none", ...zoom },
+      // Las dos cajas comparten las horas: el zoom mueve las dos.
+      {
+        type: "inside",
+        filterMode: "none",
+        xAxisIndex: ejesDelZoom(conBanda),
+        ...zoom,
+      },
       {
         type: "slider",
         height: 18,
         bottom: 8,
         filterMode: "none",
+        xAxisIndex: ejesDelZoom(conBanda),
         borderColor: c.grid,
         textStyle: { color: c.eje, fontSize: 9 },
         ...zoom,
       },
     ],
-    xAxis: {
-      type: "time",
-      min: x0,
-      max: x1,
-      axisLine: { lineStyle: { color: c.grid } },
-      axisLabel: { color: c.eje, fontSize: 10, hideOverlap: true },
-      splitLine: { show: false },
-    },
+    xAxis: [
+      {
+        type: "time",
+        min: x0,
+        max: x1,
+        axisLine: { lineStyle: { color: c.grid } },
+        axisLabel: { color: c.eje, fontSize: 10, hideOverlap: true },
+        splitLine: { show: false },
+      },
+      ...(conBanda ? [ejeXBanda(tema, x0, x1, 1)] : []),
+    ],
     yAxis: [
       {
         type: "value",
         scale: true,
         ...rangoIzq,
         name: `Concentración (${u})`,
+        nameGap: conBanda ? 10 : 15,
         nameTextStyle: { color: c.eje, fontSize: 10 },
         axisLabel: { color: c.eje, fontSize: 10 },
         splitLine: { lineStyle: { color: c.grid } },
@@ -1462,8 +1756,24 @@ export function opcionCombinada({
             },
           ]
         : []),
+      ...(bandaIzq.length ? [ejeYBanda(bandaIzq, 1)] : []),
+      ...(bandaDer.length
+        ? [{ ...ejeYBanda(bandaDer, 1), position: "right" as const }]
+        : []),
     ],
     series: [
+      ...(bandaIzq.length
+        ? [
+            serieBanda(
+              tema,
+              bandaIzq,
+              1,
+              iBandaIzq,
+              bandaDer.length ? "inicio" : "fin",
+            ),
+          ]
+        : []),
+      ...(bandaDer.length ? [serieBanda(tema, bandaDer, 1, iBandaDer)] : []),
       // Lo que es del gráfico y no de una curva —límites, raya del bump test,
       // franjas sin medición— va en una serie aparte, fuera de la leyenda.
       // Colgaba de la lectura, y al ocultarla se iba el límite justo cuando
@@ -1596,7 +1906,13 @@ export function limitesDibujadosCombinado(
   serie: Serie,
   defs: DefTrazo[],
   escala?: EscalaEje,
-): { izquierdo: Limite[]; derecho: Limite[] } {
+): {
+  izquierdo: Limite[];
+  derecho: Limite[];
+  /** Los de cada eje que acabaron en la banda de arriba. */
+  bandaIzq: Limite[];
+  bandaDer: Limite[];
+} {
   const ejePropio = serie.tipoAcumulado === "twa";
   const datosDer = datos(serie, "acumulado");
   const datosIzq = [
@@ -1604,17 +1920,21 @@ export function limitesDibujadosCombinado(
     ...datos(serie, "media15"),
     ...(ejePropio ? [] : datosDer),
   ];
+  const izq = repartirLimites(
+    limitesEje(serie, defs, "izquierdo"),
+    datosIzq,
+    escala,
+  );
+  const der = repartirLimites(
+    limitesEje(serie, defs, "derecho"),
+    datosDer,
+    escala,
+  );
   return {
-    izquierdo: repartirLimites(
-      limitesEje(serie, defs, "izquierdo"),
-      datosIzq,
-      escala,
-    ).dentro,
-    derecho: repartirLimites(
-      limitesEje(serie, defs, "derecho"),
-      datosDer,
-      escala,
-    ).dentro,
+    izquierdo: izq.dentro,
+    derecho: der.dentro,
+    bandaIzq: izq.banda,
+    bandaDer: der.banda,
   };
 }
 

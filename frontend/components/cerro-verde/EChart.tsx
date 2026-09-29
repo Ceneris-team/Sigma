@@ -5,6 +5,7 @@ import * as echarts from "echarts/core";
 import { EffectScatterChart, LineChart, ScatterChart } from "echarts/charts";
 import {
   DataZoomComponent,
+  GraphicComponent,
   GridComponent,
   LegendComponent,
   MarkAreaComponent,
@@ -22,6 +23,7 @@ import type {
 } from "echarts/charts";
 import type {
   DataZoomComponentOption,
+  GraphicComponentOption,
   GridComponentOption,
   LegendComponentOption,
   MarkAreaComponentOption,
@@ -38,6 +40,7 @@ echarts.use([
   TooltipComponent,
   LegendComponent,
   DataZoomComponent,
+  GraphicComponent,
   MarkLineComponent,
   MarkPointComponent,
   MarkAreaComponent,
@@ -53,6 +56,7 @@ export type EChartOption = ComposeOption<
   | TooltipComponentOption
   | LegendComponentOption
   | DataZoomComponentOption
+  | GraphicComponentOption
   | MarkLineComponentOption
   | MarkPointComponentOption
   | MarkAreaComponentOption
@@ -71,6 +75,7 @@ const COMPONENTES = new Set([
   "dataZoom",
   "legend",
   "title",
+  "graphic",
 ]);
 
 /** Rango visible del primer dataZoom, en porcentaje del eje. */
