@@ -1,9 +1,10 @@
 /**
  * Ejecución QA de los casos de cálculo del libro `QA_Casos_de_Prueba_y_RTM.xlsx`
- * (Jorge Luis Sacayco Rojas, 2026-09-28): CP-010 promedio por hora, CP-011 STEL,
- * CP-012 STEL sin cobertura, CP-013 TWA y CP-014 TWA sin cobertura.
+ * (Jorge Luis Sacayco Rojas, 2026-09-28): CP-007 malla de 5 min, CP-008 corte
+ * de medición, CP-010 promedio por hora, CP-011 STEL, CP-012 STEL sin
+ * cobertura, CP-013 TWA y CP-014 TWA sin cobertura.
  *
- * Estos cinco no caben en `qa-cp-ejecucion.spec.ts`, que es deliberadamente sin
+ * Estos siete no caben en `qa-cp-ejecucion.spec.ts`, que es deliberadamente sin
  * base: el cálculo vive en SQL (ventanas `RANGE ... PRECEDING`, `date_bin`,
  * dosis por día) y reimplementarlo en TypeScript para "probarlo" no probaría
  * nada — se estaría comparando una copia contra sí misma.
@@ -15,7 +16,7 @@
  * control de QA que piden los casos, con números calculables a mano, y
  * verificar el SQL de verdad.
  *
- * Sin DATABASE_URL los tres casos quedan omitidos, y el reporte de trazabilidad
+ * Sin DATABASE_URL los siete casos quedan omitidos, y el reporte de trazabilidad
  * los devuelve a "Pendiente" en vez de darlos por aprobados.
  */
 import * as dotenv from 'dotenv';
@@ -40,7 +41,7 @@ const hayBase = !!process.env.DATABASE_URL;
 const describeBase = hayBase ? describe : describe.skip;
 if (!hayBase) {
   console.warn(
-    'Sin DATABASE_URL: CP-010, CP-011 y CP-013 quedan omitidos, no aprobados.',
+    'Sin DATABASE_URL: CP-007, CP-008 y CP-010 a CP-014 quedan omitidos, no aprobados.',
   );
 }
 
@@ -97,6 +98,15 @@ type FilaHora = {
   maximo: number | null;
   cambio: number | null;
 };
+/** Un bloque de la malla fija de `bins`, con el tiempo vigente que le tocó. */
+type FilaBin = {
+  b: string;
+  v: number;
+  vmin: number;
+  vmax: number;
+  n: number;
+  dt_total: number;
+};
 type FilaExpo = {
   periodo_min: number;
   pico_valor: number | null;
@@ -121,6 +131,157 @@ const exposicionDe = async (filas: Lectura[]) =>
 /** Igualdad con tolerancia de coma flotante, en las unidades del gas. */
 const casi = (v: number | null, esperado: number) =>
   expect(v).toBeCloseTo(esperado, 6);
+
+/**
+ * La malla de `bins` en crudo, con el tiempo vigente que `dur` repartió en
+ * cada bloque. `sqlHoras` la resume por hora; aquí hace falta bloque a bloque,
+ * para poder decir dónde cae la marca de cada intervalo y dónde no hay ninguna.
+ */
+const binsDe = (filas: Lectura[]) =>
+  db.execute<FilaBin>(sql`
+    WITH ${cteIntervalos(hojaDeControl(filas))}
+    SELECT
+      to_char(b.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS b,
+      b.v, b.vmin, b.vmax, b.n,
+      COALESCE(
+        (
+          SELECT SUM(d.dt)::float8
+          FROM dur d
+          WHERE date_bin(make_interval(mins => ${CADENCIA_MIN}), d.t, TIMESTAMP '2000-01-01') = b.b
+        ),
+        0
+      ) AS dt_total
+    FROM bins b
+    ORDER BY b.b
+  `) as unknown as Promise<FilaBin[]>;
+
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * CP-007 (Funcional, RQ-05). Esperado del libro: «Las lecturas se ubican en la
+ * malla fija de 5 minutos, con 12 intervalos por hora».
+ *
+ * La palabra que carga el caso es **fija**. Una malla que arrancara en la
+ * primera lectura de cada equipo daría bloques distintos para dos detectores
+ * de la misma jornada, y entonces ni las horas ni los promedios de dos equipos
+ * serían comparables entre sí. Por eso `date_bin` va anclado a una fecha
+ * constante y no a los datos.
+ */
+describeBase(
+  'CP-007 · la malla de 5 min es fija, no relativa a los datos',
+  () => {
+    it('una hora medida entera da 12 intervalos, en las marcas de 5 en 5', async () => {
+      const bins = await binsDe(serieCada('2026-08-24T06:00:00', 12, 300, 3));
+      expect(bins).toHaveLength(12);
+      expect(60 / CADENCIA_MIN).toBe(12);
+      // Las marcas son :00, :05, … :55, sin excepción.
+      expect(bins.map((x) => x.b.slice(11))).toEqual(
+        Array.from(
+          { length: 12 },
+          (_, i) => `06:${String(i * 5).padStart(2, '0')}:00`,
+        ),
+      );
+    });
+
+    it('empezar a medir a las 06:02:30 no corre la malla', async () => {
+      // Misma cadencia, arrancando a mitad de un bloque. Si la malla naciera en
+      // la primera lectura, las marcas serían :02:30, :07:30, …
+      const bins = await binsDe(serieCada('2026-08-24T06:02:30', 4, 300, 3));
+      console.log(
+        `    CP-007 · primera lectura 06:02:30 → primer bloque ${bins[0].b.slice(11)}`,
+      );
+      expect(bins[0].b).toBe('2026-08-24T06:00:00');
+      expect(bins.map((x) => x.b.slice(14))).toEqual([
+        '00:00',
+        '05:00',
+        '10:00',
+        '15:00',
+      ]);
+    });
+
+    it('varias lecturas del mismo bloque son un intervalo, no varios', async () => {
+      // Una ráfaga de 6 lecturas cada 10 s cabe entera en el bloque de las 06:00.
+      const bins = await binsDe(
+        serieCada('2026-08-24T06:00:00', 6, 10, (i) => i),
+      );
+      expect(bins).toHaveLength(1);
+      expect(bins[0].n).toBe(6);
+      // El valor del bloque es el promedio de las 6, no la última ni la suma.
+      casi(bins[0].v, (0 + 1 + 2 + 3 + 4 + 5) / 6);
+      expect(bins[0].vmin).toBe(0);
+      expect(bins[0].vmax).toBe(5);
+    });
+  },
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * CP-008 (Límite, RQ-05). Precondición del libro: «Jornada con el equipo
+ * apagado entre las 06:08 y las 06:34». Esperado: «El tramo se presenta como
+ * corte de medición. En ningún punto se dibuja ni se tabula el valor cero».
+ *
+ * Un cero es una afirmación: dice que se midió y que no había gas. Un corte
+ * dice que no se midió. Rellenar el hueco con ceros hundiría el promedio de la
+ * hora y dibujaría una caída limpia a cero justo donde no se sabe nada, que es
+ * la lectura más tranquilizadora posible de un tramo sin información.
+ */
+describeBase('CP-008 · el tramo apagado es un corte, nunca un cero', () => {
+  /**
+   * La jornada del caso: medida hasta las 06:05, apagada hasta las 06:34 y de
+   * vuelta a las 06:35. El detector no graba nada mientras está apagado, así
+   * que el hueco es la ausencia de filas, no filas con valor 0.
+   */
+  const APAGADO: Lectura[] = [
+    ...serieCada('2026-08-24T06:00:00', 2, 300, 7),
+    ...serieCada('2026-08-24T06:35:00', 5, 300, 7),
+  ];
+
+  it('la malla salta el tramo: no hay bloques, y menos aún en cero', async () => {
+    const bins = await binsDe(APAGADO);
+    const marcas = bins.map((x) => x.b.slice(11, 16));
+    console.log(`    CP-008 · bloques con dato: ${marcas.join(' ')}`);
+
+    // De 06:05 se pasa a 06:35: los cinco bloques del apagado no existen.
+    expect(marcas).toEqual([
+      '06:00',
+      '06:05',
+      '06:35',
+      '06:40',
+      '06:45',
+      '06:50',
+      '06:55',
+    ]);
+    for (const m of ['06:10', '06:15', '06:20', '06:25', '06:30']) {
+      expect(marcas).not.toContain(m);
+    }
+    // Y lo que sí existe vale 7: ningún bloque quedó en cero por el camino.
+    expect(bins.every((x) => x.v === 7 && x.vmin === 7)).toBe(true);
+  });
+
+  it('la hora se tabula con su cobertura real, sin promediar contra ceros', async () => {
+    const [h6] = await horasDe(APAGADO);
+    // 7 intervalos de los 12 de la hora. Si el corte entrara como ceros, el
+    // promedio sería 7 × 7/12 = 4.08 en vez de 7.
+    expect(h6.intervalos).toBe(7);
+    casi(h6.promedio, 7);
+    expect(h6.minimo).toBe(7);
+    expect(h6.minimo).not.toBe(0);
+  });
+
+  it('el apagado no cuenta como tiempo expuesto', async () => {
+    const bins = await binsDe(APAGADO);
+    // La última lectura antes del corte (06:05) estuvo vigente 5 min, no los
+    // 30 que pasaron hasta la siguiente: `dur` topa en la cadencia. Sin ese
+    // tope, media hora sin medir entraría en la dosis del TWA como si el gas
+    // hubiera seguido en 7 ppm.
+    const b0605 = bins.find((x) => x.b.endsWith('06:05:00'))!;
+    casi(b0605.dt_total, CADENCIA_MIN * 60);
+
+    const e = await exposicionDe(APAGADO);
+    // Cobertura: 2 tramos de 5 min antes del corte y 4 después = 30 min.
+    casi(e.twa_cobertura, 30);
+    expect(e.twa_cobertura).not.toBeCloseTo(55, 1);
+  });
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 describeBase(
