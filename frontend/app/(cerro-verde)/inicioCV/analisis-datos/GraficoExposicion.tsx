@@ -13,6 +13,7 @@ import type {
   ClaseLimite,
   DefTrazo,
   Limite,
+  ModoEscala,
   PruebaEquipo,
 } from "./grafico-exposicion";
 import {
@@ -21,6 +22,8 @@ import {
   bandaDeTrazo,
   crucesEnTramos,
   definirTrazos,
+  desajusteCombinado,
+  desajusteTrazo,
   hayCruces,
   ID_GRAFICO_COMBINADO,
   idGraficoTrazo,
@@ -33,6 +36,7 @@ import {
   limitesFueraDeEscala,
   opcionCombinada,
   opcionTrazo,
+  pideInterruptor,
   pruebasEquipo,
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta, type EscalaEje } from "./ui";
@@ -162,7 +166,7 @@ function LeyendaTrazo({
   serie: Serie;
   def: DefTrazo;
   tema: Tema;
-  escala: EscalaEje;
+  escala: ModoEscala;
 }) {
   const conCruces = hayCruces(serie, def.trazo);
   const enTramos = conCruces && crucesEnTramos(serie, def.trazo);
@@ -283,10 +287,13 @@ function MargenTrazo({
   serie,
   def,
   escala,
+  conInterruptor,
 }: {
   serie: Serie;
   def: DefTrazo;
-  escala: EscalaEje;
+  escala: ModoEscala;
+  /** Si la tarjeta lleva interruptor, a él se manda y no a la barra de arriba. */
+  conInterruptor: boolean;
 }) {
   const alcanzado = extremoTrazo(serie, def);
   const porAbajo = serie.tipoAcumulado === "minimo";
@@ -311,7 +318,9 @@ function MargenTrazo({
         .map((l) => margenLimite(alcanzado, l, porAbajo, serie.unidad))
         .join(" · ")}
       {fuera.length > 0 &&
-        ` — ${fuera.length === 1 ? "su raya queda" : "sus rayas quedan"} fuera de esta escala; con Eje Y «Límites» se ve${fuera.length === 1 ? "" : "n"}.`}
+        ` — ${fuera.length === 1 ? "su raya queda" : "sus rayas quedan"} fuera de esta escala; ${
+          conInterruptor ? "pulsa «Con límites»" : "con Eje Y «Límites»"
+        } para ver${fuera.length === 1 ? "la" : "las"}.`}
     </p>
   );
 }
@@ -364,10 +373,148 @@ function LeyendaCombinada({
 }
 
 /**
+ * Las tres formas de encuadrar la misma jornada. No es una preferencia de
+ * dibujo: cada una contesta una pregunta distinta y, cuando el límite queda
+ * muy por encima de lo medido, ninguna contesta la de las otras.
+ *
+ * La primera es la de andar por casa y por eso es la que sale al elegir
+ * «Límites» arriba: parte el eje y así enseña las dos cosas a la vez. Las
+ * otras dos renuncian cada una a algo —la proporción o las rayas— a cambio
+ * de enseñar mejor lo que dejan.
+ */
+type VistaEje = "limites" | "completa" | "detalle";
+
+const OPCIONES_VISTA: Array<[VistaEje, string, string]> = [
+  [
+    "limites",
+    "Con límites",
+    "Eje partido: las rayas se van a su propia caja encima del gráfico, con su escala, y abajo la curva se ve a su tamaño. Es la única que enseña las dos cosas.",
+  ],
+  [
+    "completa",
+    "Proporción real",
+    "Un solo eje, desde cero hasta el límite. La curva sale diminuta: eso es exactamente lo lejos que estuvo la jornada del techo, sin ningún truco de escala.",
+  ],
+  [
+    "detalle",
+    "Curva ampliada",
+    "El recuadro entero para la curva, sin rayas ni banda. Los límites no caben en esta escala; la tarjeta los dice con palabras.",
+  ],
+];
+
+/** "12×" o "3.4×": pasadas dos cifras el número ya no se lee, se cuenta. */
+function vecesTexto(v: number): string {
+  return v >= 10 ? String(Math.round(v)) : v.toFixed(1);
+}
+
+/**
+ * Qué encuadre usa esta tarjeta y si hay que ofrecer los dos.
+ *
+ * Arranca en lo que pida la barra de filtros —quien elige «Límites» quiere
+ * ver los límites— y el interruptor lo mueve solo aquí: los cuatro gráficos
+ * se leen por separado, y arrastrarlos todos a la vez obligaría a subir a la
+ * barra cada vez que se quieren comparar dos.
+ *
+ * Lo elegido se guarda junto a la escala global con la que se eligió: al
+ * cambiarla arriba la tarjeta vuelve a obedecerla, en vez de quedarse en un
+ * botón que se pulsó hace rato para otra cosa.
+ */
+function useVistaEje(escala: EscalaEje, desajuste: number) {
+  const [elegido, setElegido] =
+    useState<{ escala: EscalaEje; vista: VistaEje }>();
+  const vista: VistaEje =
+    elegido?.escala === escala
+      ? elegido.vista
+      : escala === "limites"
+        ? "limites"
+        : "detalle";
+  const conInterruptor = pideInterruptor(desajuste);
+  return {
+    conInterruptor,
+    desajuste,
+    vista,
+    elegir: (v: VistaEje) => setElegido({ escala, vista: v }),
+    // Sin interruptor no hay nada que decidir: manda la barra de filtros.
+    modo: (!conInterruptor
+      ? escala
+      : vista === "limites"
+        ? "limites"
+        : vista === "completa"
+          ? "limitesPlanos"
+          : escala === "limites"
+            ? "datos"
+            : escala) as ModoEscala,
+  };
+}
+
+type Vista = ReturnType<typeof useVistaEje>;
+
+/**
+ * El interruptor, en las tarjetas donde un solo encuadre no llega. Va pegado
+ * al gráfico y no en la cabecera: la pregunta "¿y por qué no veo el límite?"
+ * se hace mirando el recuadro.
+ */
+function InterruptorVista({ vista }: { vista: Vista }) {
+  if (!vista.conInterruptor) return null;
+  return (
+    <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--lg-on-surface-variant)]">
+      <span>
+        El límite queda hasta{" "}
+        <b className="text-[var(--lg-on-surface)]">
+          {vecesTexto(vista.desajuste)}× por encima
+        </b>{" "}
+        de lo medido. Cómo encuadrarlo:
+      </span>
+      <span
+        role="radiogroup"
+        aria-label="Encuadre del eje"
+        className="inline-flex rounded-md bg-[var(--lg-overlay-soft)] p-0.5"
+      >
+        {OPCIONES_VISTA.map(([v, etiqueta, ayuda]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={vista.vista === v}
+            title={ayuda}
+            onClick={() => vista.elegir(v)}
+            className={`rounded px-2 py-0.5 transition-colors ${
+              vista.vista === v
+                ? "bg-[var(--lg-surface-container-highest)] font-semibold text-[var(--lg-on-surface)] shadow-sm"
+                : "hover:text-[var(--lg-on-surface)]"
+            }`}
+          >
+            {etiqueta}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
  * Alto de cada trazo solo: la lectura instantánea, la media móvil y el peor
  * valor / acumulado se ven del mismo tamaño y con el mismo zoom.
  */
 const ALTO_TRAZO = 440;
+
+/**
+ * Lo que crece el recuadro en la vista ampliada. La curva ya se ve a su
+ * tamaño por la escala; esto es para que la forma —una subida de 0.2 ppm en
+ * diez minutos— tenga píxeles donde dibujarse.
+ */
+const ALTO_EXTRA_DETALLE = 60;
+
+/** Alto del recuadro: la banda y la vista ampliada nunca coinciden. */
+function altoGrafico(base: number, vista: Vista, banda: Limite[]): number {
+  if (banda.length > 0) return base + ALTO_EXTRA_BANDA;
+  return (
+    base +
+    (vista.conInterruptor && vista.vista === "detalle"
+      ? ALTO_EXTRA_DETALLE
+      : 0)
+  );
+}
 
 /**
  * La lectura instantánea en grande, para la vista principal de la página:
@@ -384,26 +531,35 @@ export function LecturaInstantanea({
   tema: Tema;
   escala: EscalaEje;
 }) {
+  const [def] = definirTrazos(serie, tema).filter((d) => d.trazo === "lectura");
+  const vista = useVistaEje(escala, desajusteTrazo(serie, def));
   if (serie.puntos.length < 2)
     return (
       <Aviso tono="info">
         Hacen falta al menos dos lecturas para dibujar la curva.
       </Aviso>
     );
-  const [def] = definirTrazos(serie, tema).filter((d) => d.trazo === "lectura");
-  const banda = bandaDeTrazo(serie, def, escala);
+  const banda = bandaDeTrazo(serie, def, vista.modo);
   return (
     <>
       <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
         {def.descripcion}
       </p>
-      <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
-      <MargenTrazo serie={serie} def={def} escala={escala} />
+      <LeyendaTrazo serie={serie} def={def} tema={tema} escala={vista.modo} />
+      <MargenTrazo
+        serie={serie}
+        def={def}
+        escala={vista.modo}
+        conInterruptor={vista.conInterruptor}
+      />
       <NotaBanda banda={banda} />
+      <InterruptorVista vista={vista} />
       <GraficoConZoom
         serie={serie}
-        alto={ALTO_TRAZO + (banda.length ? ALTO_EXTRA_BANDA : 0)}
-        opcion={(zoom) => opcionTrazo({ serie, def, tema, escala, zoom })}
+        alto={altoGrafico(ALTO_TRAZO, vista, banda)}
+        opcion={(zoom) =>
+          opcionTrazo({ serie, def, tema, escala: vista.modo, zoom })
+        }
       />
       <NotaPrueba serie={serie} />
     </>
@@ -536,6 +692,142 @@ function NotaJornada({
 }
 
 /**
+ * Una tarjeta de trazo suelto: la media móvil o el acumulado, con su
+ * interruptor de encuadre propio. Es un componente y no un trozo del bucle
+ * porque cada tarjeta recuerda por su cuenta con qué escala se está mirando.
+ */
+function TarjetaTrazo({
+  serie,
+  def,
+  tema,
+  escala,
+  porExposicion,
+}: {
+  serie: Serie;
+  def: DefTrazo;
+  tema: Tema;
+  escala: EscalaEje;
+  porExposicion: boolean;
+}) {
+  const vista = useVistaEje(escala, desajusteTrazo(serie, def));
+  const banda = bandaDeTrazo(serie, def, vista.modo);
+  return (
+    <Tarjeta
+      id={idGraficoTrazo(def.trazo)}
+      titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}
+    >
+      <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+        {def.descripcion}
+      </p>
+      <LeyendaTrazo serie={serie} def={def} tema={tema} escala={vista.modo} />
+      <MargenTrazo
+        serie={serie}
+        def={def}
+        escala={vista.modo}
+        conInterruptor={vista.conInterruptor}
+      />
+      <NotaBanda banda={banda} />
+      <InterruptorVista vista={vista} />
+      <GraficoConZoom
+        serie={serie}
+        alto={altoGrafico(ALTO_TRAZO, vista, banda)}
+        opcion={(zoom) =>
+          opcionTrazo({ serie, def, tema, escala: vista.modo, zoom })
+        }
+      />
+      {def.trazo === "acumulado" && porExposicion && (
+        <NotaJornada serie={serie} limite={def.limite} />
+      )}
+    </Tarjeta>
+  );
+}
+
+/** Alto de «Los tres juntos»: tres curvas en el mismo recuadro. */
+const ALTO_COMBINADO = 420;
+
+/**
+ * Los tres trazos superpuestos, con su propio interruptor. El de aquí no
+ * sigue a los de arriba a propósito: esta tarjeta es la que se lleva al
+ * informe, y la escala con la que se exporta se elige mirándola a ella.
+ */
+function TarjetaCombinada({
+  serie,
+  defs,
+  tema,
+  escala,
+}: {
+  serie: Serie;
+  defs: DefTrazo[];
+  tema: Tema;
+  escala: EscalaEje;
+}) {
+  const vista = useVistaEje(escala, desajusteCombinado(serie, defs));
+  const porExposicion = serie.tipoAcumulado === "twa";
+  const porAbajo = serie.tipoAcumulado === "minimo";
+  const fueraDeEscala = limitesFueraDeEscala(serie, defs, vista.modo);
+  const dibujados = limitesDibujadosCombinado(serie, defs, vista.modo);
+  const enBanda = [...dibujados.bandaIzq, ...dibujados.bandaDer];
+  return (
+    <Tarjeta
+      id={ID_GRAFICO_COMBINADO}
+      titulo={`Los tres juntos · ${gasLabel(serie.gas)}`}
+      extra={
+        // Solo el TWA lleva eje propio; los demás comparten el de la izquierda.
+        porExposicion ? (
+          <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
+            Eje izquierdo: concentración · eje derecho:{" "}
+            {defs[2].titulo.split(" · ")[0].toLowerCase()}
+          </span>
+        ) : null
+      }
+    >
+      {/* La lectura instantánea ya no tiene tarjeta propia aquí abajo: es el
+          gráfico principal. Sin decirlo, su curva azul parecía otra cosa. */}
+      <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+        La curva azul es la misma <b>lectura instantánea</b> del gráfico de
+        arriba; encima van «{defs[1].titulo}» y «{defs[2].titulo}» para
+        compararlos.
+      </p>
+      <LeyendaCombinada serie={serie} dibujados={dibujados} tema={tema} />
+      <NotaBanda banda={enBanda} />
+      {fueraDeEscala.length > 0 && (
+        <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
+          <b className="text-[var(--lg-on-surface)]">Fuera de esta escala:</b>{" "}
+          {fueraDeEscala
+            .map(({ limite: l, alcanzado, esAcumulado }) =>
+              alcanzado === null
+                ? l.etiqueta
+                : `${margenLimite(alcanzado, l, porAbajo, serie.unidad)} (${esAcumulado ? "acumulado" : l.clase === "stel" ? "STEL máx" : porAbajo ? "mín" : "máx"} ${fmtValor(alcanzado)} ${serie.unidad})`,
+            )
+            .join(" · ")}
+          .{" "}
+          {vista.conInterruptor
+            ? "Pulsa «Con límites» para dibujarlas."
+            : "Con Eje Y «Límites» se dibujan."}
+        </p>
+      )}
+      <InterruptorVista vista={vista} />
+      <GraficoConZoom
+        serie={serie}
+        alto={altoGrafico(ALTO_COMBINADO, vista, enBanda)}
+        opcion={(zoom) =>
+          opcionCombinada({ serie, tema, defs, escala: vista.modo, zoom })
+        }
+      />
+      {porExposicion && (
+        <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+          Los dos ejes tienen escalas distintas a propósito: en una jornada
+          limpia el acumulado vale centésimas de lo que marca un pico, y con un
+          solo eje quedaría pegado al suelo.
+        </p>
+      )}
+      {/* Los tramos sin lecturas ya se detallan bajo el gráfico principal;
+          aquí basta la franja gris. */}
+    </Tarjeta>
+  );
+}
+
+/**
  * Los tres trazos de la jornada, primero uno por uno y luego superpuestos.
  *
  * Separarlos no es decoración: cada uno responde una pregunta distinta y con
@@ -554,10 +846,6 @@ export function GraficoExposicion({
 }) {
   const defs = definirTrazos(serie, tema);
   const porExposicion = serie.tipoAcumulado === "twa";
-  const fueraDeEscala = limitesFueraDeEscala(serie, defs, escala);
-  const dibujados = limitesDibujadosCombinado(serie, defs, escala);
-  const enBanda = [...dibujados.bandaIzq, ...dibujados.bandaDer];
-  const porAbajo = serie.tipoAcumulado === "minimo";
 
   if (serie.puntos.length < 2)
     return (
@@ -577,86 +865,18 @@ export function GraficoExposicion({
       {defs
         .filter((def) => def.trazo !== "lectura")
         .map((def) => (
-          <Tarjeta
+          <TarjetaTrazo
             key={def.trazo}
-            id={idGraficoTrazo(def.trazo)}
-            titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}
-          >
-            <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-              {def.descripcion}
-            </p>
-            <LeyendaTrazo serie={serie} def={def} tema={tema} escala={escala} />
-            <MargenTrazo serie={serie} def={def} escala={escala} />
-            <NotaBanda banda={bandaDeTrazo(serie, def, escala)} />
-            <GraficoConZoom
-              serie={serie}
-              alto={
-                ALTO_TRAZO +
-                (bandaDeTrazo(serie, def, escala).length
-                  ? ALTO_EXTRA_BANDA
-                  : 0)
-              }
-              opcion={(zoom) => opcionTrazo({ serie, def, tema, escala, zoom })}
-            />
-            {def.trazo === "acumulado" && porExposicion && (
-              <NotaJornada serie={serie} limite={def.limite} />
-            )}
-          </Tarjeta>
+            serie={serie}
+            def={def}
+            tema={tema}
+            escala={escala}
+            porExposicion={porExposicion}
+          />
         ))}
 
       {/* Y los tres juntos. */}
-      <Tarjeta
-        id={ID_GRAFICO_COMBINADO}
-        titulo={`Los tres juntos · ${gasLabel(serie.gas)}`}
-        extra={
-          // Solo el TWA lleva eje propio; los demás comparten el de la izquierda.
-          porExposicion ? (
-            <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-              Eje izquierdo: concentración · eje derecho:{" "}
-              {defs[2].titulo.split(" · ")[0].toLowerCase()}
-            </span>
-          ) : null
-        }
-      >
-        {/* La lectura instantánea ya no tiene tarjeta propia aquí abajo: es el
-            gráfico principal. Sin decirlo, su curva azul parecía otra cosa. */}
-        <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-          La curva azul es la misma <b>lectura instantánea</b> del gráfico de
-          arriba; encima van «{defs[1].titulo}» y «{defs[2].titulo}» para
-          compararlos.
-        </p>
-        <LeyendaCombinada serie={serie} dibujados={dibujados} tema={tema} />
-        <NotaBanda banda={enBanda} />
-        {fueraDeEscala.length > 0 && (
-          <p className="mb-2 text-xs text-[var(--lg-on-surface-variant)]">
-            <b className="text-[var(--lg-on-surface)]">Fuera de esta escala:</b>{" "}
-            {fueraDeEscala
-              .map(({ limite: l, alcanzado, esAcumulado }) =>
-                alcanzado === null
-                  ? l.etiqueta
-                  : `${margenLimite(alcanzado, l, porAbajo, serie.unidad)} (${esAcumulado ? "acumulado" : l.clase === "stel" ? "STEL máx" : porAbajo ? "mín" : "máx"} ${fmtValor(alcanzado)} ${serie.unidad})`,
-              )
-              .join(" · ")}
-            . Con Eje Y «Límites» se dibujan.
-          </p>
-        )}
-        <GraficoConZoom
-          serie={serie}
-          alto={420 + (enBanda.length ? ALTO_EXTRA_BANDA : 0)}
-          opcion={(zoom) =>
-            opcionCombinada({ serie, tema, defs, escala, zoom })
-          }
-        />
-        {porExposicion && (
-          <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-            Los dos ejes tienen escalas distintas a propósito: en una jornada
-            limpia el acumulado vale centésimas de lo que marca un pico, y con
-            un solo eje quedaría pegado al suelo.
-          </p>
-        )}
-        {/* Los tramos sin lecturas ya se detallan bajo el gráfico principal;
-            aquí basta la franja gris. */}
-      </Tarjeta>
+      <TarjetaCombinada serie={serie} defs={defs} tema={tema} escala={escala} />
     </div>
   );
 }

@@ -30,6 +30,19 @@ import { rotulosLimites } from "./limites";
 
 export type Trazo = "lectura" | "media15" | "acumulado";
 
+/**
+ * Cómo encuadra el eje una tarjeta. Son las tres escalas que ofrece la barra
+ * de filtros más una cuarta que no se puede elegir desde ahí: la enciende el
+ * interruptor de la tarjeta cuando el límite queda desproporcionado con lo
+ * medido (ver `VECES_PARA_AMPLIAR`).
+ *
+ * "limitesPlanos" dibuja todas las rayas a su altura verdadera, sin banda ni
+ * eje partido, aunque la curva quede pegada al suelo: es la vista de
+ * contexto, la que responde "¿cuánto me falta para el techo?". La otra cara
+ * del interruptor es la escala de los datos, que responde "¿y qué pasó?".
+ */
+export type ModoEscala = EscalaEje | "limitesPlanos";
+
 /** Ancla de la tarjeta de cada trazo: las preguntas frecuentes llevan hasta ella. */
 export function idGraficoTrazo(trazo: Trazo): string {
   return `grafico-${trazo}`;
@@ -91,6 +104,17 @@ const MS_MIN = 60_000;
  */
 const VECES_RANGO = 3;
 
+/**
+ * Cuántas veces tiene que pasar el límite al dato para que la tarjeta ofrezca
+ * el interruptor. Con el límite a menos del triple, las dos vistas dibujan
+ * casi lo mismo y el interruptor sería un botón que no hace nada; a partir de
+ * ahí la curva empieza a no distinguirse del suelo —H₂S del 24/08: 1 ppm de
+ * pico contra un techo de 10— y hacen falta las dos, porque cada una contesta
+ * una pregunta distinta y ninguna de las dos es prescindible: una dice si se
+ * está lejos del límite, la otra qué pasó en la jornada.
+ */
+const VECES_PARA_AMPLIAR = 3;
+
 function extremos(datos: Array<[number, number]>): [number, number] | null {
   if (datos.length === 0) return null;
   let min = datos[0][1];
@@ -128,14 +152,21 @@ interface RepartoLimites {
  * como una raya recta pegada al suelo—: suben a una banda propia encima del
  * gráfico, con su escala. Así se ven las dos cosas, la jornada y el techo,
  * sin que una borre a la otra.
+ *
+ * Con "limitesPlanos" —la cara de contexto del interruptor de la tarjeta— no
+ * hay banda ni reparto: todas las rayas se dibujan a su altura verdadera y el
+ * eje se estira hasta la más alta. Ahí la curva pegada al suelo no es un
+ * defecto, es la respuesta.
  */
 function repartirLimites(
   limites: Limite[],
   datos: Array<[number, number]>,
-  escala?: EscalaEje,
+  escala?: ModoEscala,
 ): RepartoLimites {
   const rango = extremos(datos);
   if (!rango) return { dentro: [], banda: [], fuera: limites };
+  if (escala === "limitesPlanos")
+    return { dentro: limites, banda: [], fuera: [] };
   const reparto: RepartoLimites = { dentro: [], banda: [], fuera: [] };
   for (const l of limites) {
     if (cabeEnEscala(l.valor, rango)) reparto.dentro.push(l);
@@ -890,7 +921,7 @@ function marcaLimite(
 export function fueraDeEscalaTrazo(
   serie: Serie,
   def: DefTrazo,
-  escala?: EscalaEje,
+  escala?: ModoEscala,
 ): Limite[] {
   return repartirLimites(def.limites, datos(serie, def.trazo), escala).fuera;
 }
@@ -904,7 +935,7 @@ export function fueraDeEscalaTrazo(
 export function dentroDeEscalaTrazo(
   serie: Serie,
   def: DefTrazo,
-  escala?: EscalaEje,
+  escala?: ModoEscala,
 ): Limite[] {
   const { dentro, banda } = repartirLimites(
     def.limites,
@@ -922,7 +953,7 @@ export function dentroDeEscalaTrazo(
 export function bandaDeTrazo(
   serie: Serie,
   def: DefTrazo,
-  escala?: EscalaEje,
+  escala?: ModoEscala,
 ): Limite[] {
   return repartirLimites(def.limites, datos(serie, def.trazo), escala).banda;
 }
@@ -939,6 +970,54 @@ export function extremoTrazo(serie: Serie, def: DefTrazo): number | null {
   return serie.tipoAcumulado === "minimo"
     ? Math.min(...valores)
     : Math.max(...valores);
+}
+
+/**
+ * Cuántas veces pasa a lo medido el límite más alto de los que ni siquiera
+ * caben estirando el eje. Cero si todos caben: entonces las dos caras del
+ * interruptor dibujarían lo mismo y la tarjeta no lo ofrece.
+ */
+function desajuste(limites: Limite[], ds: Array<[number, number]>): number {
+  const rango = extremos(ds);
+  if (!rango) return 0;
+  const pico = Math.max(Math.abs(rango[0]), Math.abs(rango[1]));
+  // Una curva plana en cero no tiene detalle que ampliar.
+  if (pico <= 0) return 0;
+  const noCaben = limites.filter((l) => !cabeEnEscala(l.valor, rango));
+  if (noCaben.length === 0) return 0;
+  return Math.max(...noCaben.map((l) => Math.abs(l.valor))) / pico;
+}
+
+/** Lo desproporcionado que es el límite frente a este trazo. */
+export function desajusteTrazo(serie: Serie, def: DefTrazo): number {
+  return desajuste(def.limites, datos(serie, def.trazo));
+}
+
+/**
+ * Lo mismo para «Los tres juntos», midiendo cada eje contra su propia curva:
+ * el acumulado vale centésimas de lo que marca un pico, y compararlo con el
+ * límite de la concentración daría un número que no describe nada.
+ */
+export function desajusteCombinado(serie: Serie, defs: DefTrazo[]): number {
+  const ejePropio = serie.tipoAcumulado === "twa";
+  const datosDer = datos(serie, "acumulado");
+  const datosIzq = [
+    ...datos(serie, "lectura"),
+    ...datos(serie, "media15"),
+    ...(ejePropio ? [] : datosDer),
+  ];
+  return Math.max(
+    desajuste(limitesEje(serie, defs, "izquierdo"), datosIzq),
+    desajuste(limitesEje(serie, defs, "derecho"), datosDer),
+  );
+}
+
+/**
+ * Si con este desajuste la tarjeta tiene que ofrecer las dos vistas. Va aquí
+ * y no en la tarjeta para que el umbral viva junto a la cuenta que lo mide.
+ */
+export function pideInterruptor(desajuste: number): boolean {
+  return desajuste > VECES_PARA_AMPLIAR;
 }
 
 // ── Alertas: anillo pulsante en cada punto fuera de límite ─────────────────
@@ -1372,7 +1451,7 @@ interface OpcionesTrazo {
   serie: Serie;
   def: DefTrazo;
   tema: Tema;
-  escala?: EscalaEje;
+  escala?: ModoEscala;
   /**
    * Zoom del usuario, en % del eje. Vuelve en el dataZoom para no perderlo al
    * redibujar, y con él las pills se abren hacia dentro de lo que se ve.
@@ -1579,7 +1658,7 @@ export function opcionCombinada({
   serie: Serie;
   tema: Tema;
   defs: DefTrazo[];
-  escala?: EscalaEje;
+  escala?: ModoEscala;
   /** Zoom del usuario, en % del eje (ver `OpcionesTrazo`). */
   zoom?: RangoZoom;
 }): EChartOption {
@@ -1905,7 +1984,7 @@ export interface LimiteAusente {
 export function limitesDibujadosCombinado(
   serie: Serie,
   defs: DefTrazo[],
-  escala?: EscalaEje,
+  escala?: ModoEscala,
 ): {
   izquierdo: Limite[];
   derecho: Limite[];
@@ -1947,7 +2026,7 @@ export function limitesDibujadosCombinado(
 export function limitesFueraDeEscala(
   serie: Serie,
   defs: DefTrazo[],
-  escala?: EscalaEje,
+  escala?: ModoEscala,
 ): LimiteAusente[] {
   const ejePropio = serie.tipoAcumulado === "twa";
   const datosDer = datos(serie, "acumulado");
