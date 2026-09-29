@@ -2962,8 +2962,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     // dosis (lectura × tiempo vigente, de `dur`), repartida después sobre la
     // jornada igual que la curva acumulada: antes era el promedio de los
     // bloques de 5 min, que contaba la ráfaga por lecturas y dividía solo por
-    // lo medido, y el rótulo daba 0.0047 donde la curva terminaba en 0.0036. Cada métrica reporta cuántos minutos tuvo dato y solo
-    // es "confiable" con ≥ 10 de 15 min (STEL) o ≥ 6 h del día (TWA).
+    // lo medido, y el rótulo daba 0.0047 donde la curva terminaba en 0.0036.
+    // Cada métrica reporta cuántos minutos tuvo dato, y el umbral a partir del
+    // cual se da por "confiable" lo deciden `stelConfiable` y `twaConfiable`.
     const [expo] = await this.db.execute<{
       lecturas: number;
       negativas: number;
