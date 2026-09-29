@@ -1,9 +1,9 @@
 /**
  * Ejecución QA de los casos de cálculo del libro `QA_Casos_de_Prueba_y_RTM.xlsx`
- * (Jorge Luis Sacayco Rojas, 2026-09-28): CP-010 promedio por hora, CP-011 STEL
- * y CP-013 TWA.
+ * (Jorge Luis Sacayco Rojas, 2026-09-28): CP-010 promedio por hora, CP-011 STEL,
+ * CP-012 STEL sin cobertura, CP-013 TWA y CP-014 TWA sin cobertura.
  *
- * Estos tres no caben en `qa-cp-ejecucion.spec.ts`, que es deliberadamente sin
+ * Estos cinco no caben en `qa-cp-ejecucion.spec.ts`, que es deliberadamente sin
  * base: el cálculo vive en SQL (ventanas `RANGE ... PRECEDING`, `date_bin`,
  * dosis por día) y reimplementarlo en TypeScript para "probarlo" no probaría
  * nada — se estaría comparando una copia contra sí misma.
@@ -28,6 +28,10 @@ import {
   sqlExposicion,
   horasJornada,
   CADENCIA_MIN,
+  STEL_COBERTURA_MIN,
+  TWA_COBERTURA_MIN,
+  stelConfiable,
+  twaConfiable,
 } from './analisis-datos.service';
 
 dotenv.config();
@@ -84,7 +88,7 @@ function serieCada(
   );
 }
 
-interface FilaHora {
+type FilaHora = {
   hora: string;
   n: number | null;
   intervalos: number | null;
@@ -92,8 +96,8 @@ interface FilaHora {
   promedio: number | null;
   maximo: number | null;
   cambio: number | null;
-}
-interface FilaExpo {
+};
+type FilaExpo = {
   periodo_min: number;
   pico_valor: number | null;
   stel_valor: number | null;
@@ -101,7 +105,7 @@ interface FilaExpo {
   twa_dosis: number | null;
   twa_fecha: string | null;
   twa_cobertura: number | null;
-}
+};
 
 const horasDe = (filas: Lectura[]) =>
   db.execute<FilaHora>(
@@ -244,17 +248,73 @@ describeBase(
       expect(e.pico_valor).toBe(12);
       // Y el cuarto de hora está cubierto entero, así que el valor es confiable.
       casi(e.stel_cobertura, 15);
-      expect((e.stel_cobertura ?? 0) >= 10).toBe(true);
-    });
-
-    it('un cuarto de hora a medias se reporta como no confiable', async () => {
-      // Solo 9 de los 15 min con dato: por debajo de los 10 min mínimos.
-      const e = await exposicionDe(serieCada('2026-08-24T09:00:00', 4, 180, 3));
-      console.log(`    CP-011 · cobertura del cuarto: ${e.stel_cobertura} min`);
-      expect(e.stel_cobertura ?? 0).toBeLessThan(10);
+      expect(stelConfiable(e.stel_cobertura)).toBe(true);
     });
   },
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * CP-012 (Límite, RQ-07). Precondición del libro: «Ventana con solo 9 de los 15
+ * minutos cubiertos». Esperado: «El valor se muestra marcado como no confiable,
+ * por no alcanzar los 10 minutos mínimos de cobertura».
+ *
+ * Las dos mitades del esperado importan por igual, y la primera es la que se
+ * suele perder de vista: el valor **se muestra**. Ocultar un STEL flojo sería
+ * tan incorrecto como darlo por bueno — quien mira la pantalla necesita ver el
+ * número y, al lado, que se apoya en poco tiempo medido.
+ */
+describeBase('CP-012 · el STEL sin cobertura se marca, no se oculta', () => {
+  /** 4 lecturas cada 3 min: 9 min de dato dentro del cuarto de hora. */
+  const NUEVE_MIN = serieCada('2026-08-24T09:00:00', 4, 180, (i) => i + 1);
+
+  it('con 9 de los 15 min, el valor sale pero no es confiable', async () => {
+    const e = await exposicionDe(NUEVE_MIN);
+    casi(e.stel_cobertura, 9);
+    console.log(
+      `    CP-012 · cobertura ${e.stel_cobertura} min de ${STEL_COBERTURA_MIN} exigidos · STEL ${e.stel_valor} ppm · confiable: ${stelConfiable(e.stel_cobertura)}`,
+    );
+    // Se muestra: hay número, y es la media ponderada de los tres tramos de
+    // 3 min con valores 1, 2 y 3 → (1+2+3)×180 / 540 = 2 ppm.
+    expect(e.stel_valor).not.toBeNull();
+    casi(e.stel_valor, 2);
+    // Y se marca.
+    expect(stelConfiable(e.stel_cobertura)).toBe(false);
+  });
+
+  it('el límite son 10 minutos exactos, no 10 y algo', async () => {
+    // 5 lecturas cada 150 s: 4 tramos de 150 s = 600 s = 10 min justos.
+    const justo = await exposicionDe(
+      serieCada('2026-08-24T09:00:00', 5, 150, (i) => i + 1),
+    );
+    casi(justo.stel_cobertura, STEL_COBERTURA_MIN);
+    expect(stelConfiable(justo.stel_cobertura)).toBe(true);
+
+    // Un minuto menos y deja de serlo. El caso es de tipo Límite: lo que se
+    // verifica es el borde, no que "poca cobertura" dé false en general.
+    expect(stelConfiable(STEL_COBERTURA_MIN - 0.01)).toBe(false);
+    expect(stelConfiable(null)).toBe(false);
+  });
+
+  it('entre un cuarto flojo y uno cubierto, gana el cubierto aunque mida menos', async () => {
+    // Dos lecturas de 100 ppm pegadas (media altísima, cobertura de 5.5 min)
+    // frente a un cuarto de hora bien cubierto a 4 ppm.
+    const pico: Lectura[] = [
+      ['2026-08-24 09:00:00', 100],
+      ['2026-08-24 09:00:30', 100],
+    ];
+    const cubierto = serieCada('2026-08-24T10:00:00', 5, 300, 4);
+    const e = await exposicionDe([...pico, ...cubierto]);
+
+    console.log(
+      `    CP-012 · se eligió el cuarto de ${e.stel_valor} ppm con ${e.stel_cobertura} min, no el de 100 ppm con 5.5 min`,
+    );
+    // Si el orden no prefiriera la cobertura, el STEL de la jornada sería 100.
+    casi(e.stel_valor, 4);
+    expect(e.stel_valor).not.toBeCloseTo(100, 1);
+    expect(stelConfiable(e.stel_cobertura)).toBe(true);
+  });
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
@@ -299,7 +359,7 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
       `    CP-013 · el 25 acumuló ${100 * 12 * 300} ppm·s en 60 min; se eligió ${e.twa_fecha} con ${e.twa_dosis} ppm·s en ${e.twa_cobertura} min`,
     );
     expect(e.twa_fecha).toBe('2026-08-24');
-    expect((e.twa_cobertura ?? 0) >= 360).toBe(true);
+    expect(twaConfiable(e.twa_cobertura)).toBe(true);
     // OBSERVACIÓN para el libro: el caso dice "el día de mayor dosis" a secas.
     // La regla real es "el día de mayor dosis de entre los que llegan a 6 h",
     // que es más defendible pero no es lo que está escrito. Conviene precisar
@@ -337,3 +397,68 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     },
   );
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * CP-014 (Límite, RQ-08). Precondición del libro: «Jornada de 5 horas de
+ * duración». Esperado: «El TWA se muestra marcado como no confiable, por no
+ * alcanzar las 6 horas mínimas».
+ *
+ * Es el mismo criterio que CP-012 pero en la otra métrica, y aquí la razón de
+ * fondo se ve mejor: el TWA reparte la dosis sobre la jornada, de modo que
+ * media jornada medida da la mitad del número real. El error empuja siempre
+ * hacia abajo —hacia "conforme"—, que es la dirección peligrosa en un dato de
+ * seguridad. Por eso el rótulo no es un adorno.
+ */
+describeBase(
+  'CP-014 · el TWA de una jornada corta se marca, no se oculta',
+  () => {
+    /** 5 h medidas: 61 lecturas a la cadencia de 5 min. */
+    const JORNADA_5H = serieCada('2026-08-24T06:00:00', 61, 300, 5);
+
+    it('con 5 h medidas, el TWA sale pero no es confiable', async () => {
+      const e = await exposicionDe(JORNADA_5H);
+      casi(e.twa_cobertura, 300);
+      const twa = e.twa_dosis! / (horasJornada(e.periodo_min) * 3600);
+      console.log(
+        `    CP-014 · cobertura ${e.twa_cobertura} min de ${TWA_COBERTURA_MIN} exigidos · TWA ${twa} ppm · confiable: ${twaConfiable(e.twa_cobertura)}`,
+      );
+      // Se muestra: 5 ppm sostenidos durante 300 min son 90 000 ppm·s, repartidos
+      // sobre la jornada mínima de 8 h → 90000 / 28800 = 3.125 ppm.
+      expect(e.twa_dosis).not.toBeNull();
+      casi(e.twa_dosis, 90000);
+      casi(twa, 3.125);
+      // Y se marca.
+      expect(twaConfiable(e.twa_cobertura)).toBe(false);
+    });
+
+    it('el límite son 6 horas exactas', async () => {
+      // 73 lecturas cada 5 min: 72 tramos de 300 s = 21 600 s = 360 min justos.
+      const justo = await exposicionDe(
+        serieCada('2026-08-24T06:00:00', 73, 300, 5),
+      );
+      casi(justo.twa_cobertura, TWA_COBERTURA_MIN);
+      expect(twaConfiable(justo.twa_cobertura)).toBe(true);
+
+      // Cinco minutos menos y deja de serlo.
+      const corta = await exposicionDe(
+        serieCada('2026-08-24T06:00:00', 72, 300, 5),
+      );
+      casi(corta.twa_cobertura, 355);
+      expect(twaConfiable(corta.twa_cobertura)).toBe(false);
+      expect(twaConfiable(null)).toBe(false);
+    });
+
+    it('la jornada corta se reparte sobre 8 h, no sobre las 5 medidas', async () => {
+      const e = await exposicionDe(JORNADA_5H);
+      // El periodo medido son 300 min, pero la jornada de reparto se acota por
+      // abajo a 8 h: repartir sobre 5 h haría salir el TWA peor de lo que la
+      // norma castiga, porque el límite está escrito sobre una jornada de 8 h.
+      casi(e.periodo_min, 300);
+      expect(horasJornada(e.periodo_min)).toBe(8);
+      // Es justamente por este reparto que el número necesita el rótulo: sin él,
+      // 3.125 ppm se lee como una jornada completa que estuvo holgada.
+      expect(twaConfiable(e.twa_cobertura)).toBe(false);
+    });
+  },
+);

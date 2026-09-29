@@ -665,6 +665,28 @@ const HUECO_MIN = 10;
 
 /** Ventana del STEL: 15 min móviles, como la define la norma. */
 export const STEL_MIN = 15;
+
+/**
+ * Cobertura mínima para dar una métrica por confiable y no solo por
+ * indicativa. El STEL pide 10 de sus 15 min: con menos tiempo medido, un
+ * pico corto domina la media móvil y el número deja de representar al cuarto
+ * de hora. El TWA pide 6 h del día, porque la dosis de media jornada
+ * repartida sobre la jornada completa siempre sale baja, y baja es la
+ * dirección peligrosa en un dato de seguridad.
+ *
+ * Viven aquí, y no como números sueltos, porque la misma regla se aplica en
+ * dos sitios: el ORDER BY de `sqlExposicion`, que prefiere los tramos bien
+ * cubiertos, y la marca `confiable` que llega a la pantalla. Si se separaran,
+ * el sistema podría elegir un tramo y luego rotularlo con otro criterio.
+ */
+export const STEL_COBERTURA_MIN = 10;
+export const TWA_COBERTURA_MIN = 360;
+
+/** ¿Alcanza la cobertura medida para dar el número por confiable? */
+export const stelConfiable = (coberturaMin: number | null): boolean =>
+  (coberturaMin ?? 0) >= STEL_COBERTURA_MIN;
+export const twaConfiable = (coberturaMin: number | null): boolean =>
+  (coberturaMin ?? 0) >= TWA_COBERTURA_MIN;
 /**
  * La jornada no se elige: sale de lo que midió el detector, que va puesto en
  * el trabajador de la entrada a la salida. Se acota por los dos lados.
@@ -1607,7 +1629,7 @@ export function sqlExposicion(intervalos: SQL): SQL {
       stel AS (
         SELECT t - make_interval(mins => ${STEL_MIN}) AS cuarto, media15 AS prom, cob15 AS cob FROM movil
         WHERE media15 IS NOT NULL
-        ORDER BY (cob15 >= 10) DESC, media15 DESC, t LIMIT 1
+        ORDER BY (cob15 >= ${STEL_COBERTURA_MIN}) DESC, media15 DESC, t LIMIT 1
       ),
       dias AS (
         SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob
@@ -1615,7 +1637,7 @@ export function sqlExposicion(intervalos: SQL): SQL {
       ),
       twa AS (
         SELECT dia, dosis, cob FROM dias
-        ORDER BY (cob >= 360) DESC, dosis DESC LIMIT 1
+        ORDER BY (cob >= ${TWA_COBERTURA_MIN}) DESC, dosis DESC LIMIT 1
       ),
       pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
       minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
@@ -2973,7 +2995,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
               valor: num(expo.stel_valor)!,
               inicio: iso(expo.stel_inicio),
               coberturaMin: redondear(num(expo.stel_cobertura)),
-              confiable: (num(expo.stel_cobertura) ?? 0) >= 10,
+              confiable: stelConfiable(num(expo.stel_cobertura)),
             },
       twa:
         num(expo?.twa_dosis) === null
@@ -2982,7 +3004,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
               valor: num(expo.twa_dosis)! / (jornadaHoras * 3600),
               fecha: iso(expo.twa_fecha).slice(0, 10),
               coberturaMin: redondear(num(expo.twa_cobertura)),
-              confiable: (num(expo.twa_cobertura) ?? 0) >= 360,
+              confiable: twaConfiable(num(expo.twa_cobertura)),
             },
       aplicaExposicion,
       lecturas: expo?.lecturas ?? 0,
