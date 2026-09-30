@@ -19,10 +19,18 @@
  *
  * PE-07 (asistente de IA) y PE-09 (archivo fuera de norma) piden `--incluir`
  * porque uno paga por llamada al proveedor y el otro sube archivos. PE-01,
- * PE-02, PE-06 y PE-08 no se automatizan aqui a proposito: importan lecturas
- * de verdad o tumban el proceso, y un script de medicion no deberia escribir
- * en la base de quien lo corre ni reiniciarle el servidor. Quedan como
- * manuales y el informe lo dice, en vez de darlos por hechos.
+ * PE-02 y PE-06 no se automatizan aqui a proposito: importan lecturas de
+ * verdad, y un script de medicion no deberia escribir en la base de quien lo
+ * corre. Quedan como manuales y el informe lo dice, en vez de darlos por
+ * hechos.
+ *
+ * PE-08 es aparte: hay que matar el proceso que esta importando, y este script
+ * habla por HTTP con el backend de quien lo corre, asi que no puede tumbarlo.
+ * Lo mide `scripts/qa-pe08-corte.ts` (npm run test:estres:pe08), que levanta su
+ * propio proceso importador y lo mata. Aqui se recoge lo que dejo escrito:
+ *
+ *   npm run test:estres:pe08                     (mide)
+ *   npm run test:estres -- --incluir=PE-08       (lo pasa a la hoja)
  *
  * Metas entre corchetes
  * ---------------------
@@ -32,7 +40,7 @@
  * nunca en rojo. Medir esta bien; declarar aprobado contra una cifra que nadie
  * firmo, no.
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { hostname, userInfo, cpus, totalmem } from 'os';
@@ -393,6 +401,41 @@ const ESCENARIOS = {
       };
     },
   },
+  /**
+   * PE-08 no se mide aqui: hay que matar el proceso que importa, y este script
+   * habla por HTTP con el backend de quien lo corra. Lo mide
+   * `scripts/qa-pe08-corte.ts`, que levanta su propio proceso importador y lo
+   * mata con SIGKILL. Aqui solo se recoge lo que dejo escrito, para que el
+   * resultado entre en la hoja como los demas.
+   */
+  'PE-08': {
+    automatico: false,
+    titulo: 'Recuperacion ante caida',
+    porQuePide:
+      'lo mide otro script que mata un proceso importando de verdad en base',
+    correr() {
+      const ruta = join(carpeta, 'pe08-resultado.json');
+      if (!existsSync(ruta))
+        throw new Error(
+          'falta reportes/pe08-resultado.json: correr antes `npm run test:estres:pe08`',
+        );
+      const r = JSON.parse(readFileSync(ruta, 'utf8'));
+      // Una medicion vieja no vale: el codigo pudo cambiar desde entonces y la
+      // hoja quedaria diciendo algo que ya no se ha comprobado.
+      const horas = (Date.now() - Date.parse(r.generadoEn)) / 3600e3;
+      if (!(horas < 24))
+        throw new Error(
+          `la medicion de PE-08 es de hace ${horas.toFixed(0)} h: volver a correr \`npm run test:estres:pe08\``,
+        );
+      return {
+        ms: [],
+        fallos: r.fallos,
+        detalle: r.detalle,
+        contraMeta: r.fallos.length,
+        queMide: 'las jornadas que quedan a medias sin avisar',
+      };
+    },
+  },
 };
 
 /** Los que este script no ejecuta, y por que. Van al informe tal cual. */
@@ -400,7 +443,6 @@ const MANUALES = {
   'PE-01': 'importa lecturas de verdad en la base de quien corra el script',
   'PE-02': 'importa diez jornadas de verdad y deja rastro',
   'PE-06': 'necesita una fixture de 8 640 lecturas y la escribe en base',
-  'PE-08': 'exige detener el backend a media importacion',
 };
 
 /**

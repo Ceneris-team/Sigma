@@ -163,10 +163,10 @@ Tres hojas: `Portada`, `RTM`, `Resumen` (solo cobertura).
 
 ---
 
-## 4. Los cuatro defectos abiertos
+## 4. Los cinco defectos abiertos
 
-Tres son de severidad **alta** (DEF-01, DEF-02, DEF-04) y uno media (DEF-03).
-Ninguno está corregido.
+Cuatro son de severidad **alta** (DEF-01, DEF-02, DEF-04, DEF-05) y uno media
+(DEF-03). Ninguno está corregido.
 
 **DEF-01 — CP-035 · RQ-27 · Seguridad.** El endpoint que edita un umbral no
 declara permiso propio: hereda el de la clase, `campo:fichas_revisar`, que es el
@@ -202,9 +202,17 @@ destinatario — ni el formulario ni la API. Es el dato que demuestra que el avi
 se dio, y el único con el que se mide la demora en avisar, que el propio
 asistente calcula y recomienda comunicar.
 
-DEF-02 y DEF-04 son los que conviene llevar primero a la reunión: el TWA es el
-número con el que se declara si un trabajador estuvo dentro de límite, y el
-destinatario del aviso es lo único que sostiene una evacuación declarada.
+**DEF-05 — PE-08 · RQ-01 · Integridad.** Si el proceso muere entre dos archivos
+del lote, la jornada se queda sin un export obligatorio y el checklist de
+cobertura dice que está todo cubierto. Detalle y medición en §5. Es el único de
+los cinco que no salió de un caso del libro sino de un escenario de estrés, así
+que **no entra en la tasa de defectos** —que se calcula sobre casos ejecutados—
+pero sí cuenta para los criterios de salida.
+
+DEF-02, DEF-04 y DEF-05 son los que conviene llevar primero a la reunión: el TWA
+es el número con el que se declara si un trabajador estuvo dentro de límite, el
+destinatario del aviso es lo único que sostiene una evacuación declarada, y una
+jornada a la que le faltan lecturas sin decirlo contamina todo lo demás.
 
 **OBS-01** (CP-004): el mensaje de rechazo lista las columnas esperadas pero no
 dice cuál falta. **OBS-02** (CP-018): el 23.5 %vol de O₂ se cita a §6.1.5.A,
@@ -228,7 +236,7 @@ hoy se puede escribir algo que no sale en ninguna parte salvo en pantalla.
 
 ---
 
-## 5. Pruebas de estrés: cinco medidas, ninguna aprobada
+## 5. Pruebas de estrés: seis medidas, ninguna aprobada y una en rojo
 
 `backend/scripts/qa-estres.mjs`, registrado como `npm run test:estres`.
 
@@ -248,17 +256,27 @@ cd backend; $env:QA_EMAIL="..."; $env:QA_PASSWORD="..."; npm run test:estres -- 
   **PE-05** (20 usuarios / 15 min).
 - **PE-07** y **PE-09** piden `--incluir=`: uno paga por llamada al proveedor de
   IA, el otro sube archivos.
-- **PE-01, PE-02, PE-06 y PE-08 quedan manuales a propósito**: escriben lecturas
-  reales en la base o exigen detener el servicio.
+- **PE-01, PE-02 y PE-06 quedan manuales a propósito**: escriben lecturas
+  reales en la base de quien corra el script.
+- **PE-08 tiene script propio**, `npm run test:estres:pe08`
+  (`scripts/qa-pe08-corte.ts`). No cabe en `qa-estres.mjs` porque hay que
+  **matar** el proceso que importa, y ese script habla por HTTP con el backend
+  de quien lo corre: no puede tumbárselo. El suyo levanta su propio proceso
+  importador y lo mata con SIGKILL. Crea un programa de usar y tirar y lo borra
+  al terminar pase lo que pase; al final audita que no quedó nada y lo dice.
+  Deja el resultado en `reportes/pe08-resultado.json`, y
+  `npm run test:estres -- --incluir=PE-08` lo pasa a la hoja (se niega si la
+  medición tiene más de 24 h).
 
 **Las nueve metas están entre corchetes** (`[< 60 s]`, `[< 5 s API]`,
 `[p95 < 3 s]`). Los corchetes significan «propuesto, sin acordar». Mientras
 sigan así el script mide pero marca **Informativo**, nunca Aprobado. Acordarlas
 con el Product Owner es criterio de entrada del ciclo no funcional.
 
-**Ejecutado por primera vez de punta a punta el 30/09/2026.** Cinco escenarios
-medidos (PE-03, PE-04, PE-05, PE-07, PE-09), cero fallos, **cero aprobados**:
-las metas siguen entre corchetes, así que todos salen Informativo.
+**Ejecutado por primera vez de punta a punta el 30/09/2026.** Seis escenarios
+medidos. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin fallos y **sin aprobar**:
+las metas siguen entre corchetes, así que salen Informativo. El sexto, **PE-08,
+salió en rojo** — y ese rojo no depende de ninguna cifra por acordar.
 
 | Escenario | Medido | Meta propuesta |
 |---|---|---|
@@ -278,6 +296,36 @@ antes de presentarlo como bueno:
    suelo de coste, no el peor caso.
 4. PE-07 no llamó al proveedor: sin `ANTHROPIC_API_KEY` contesta el motor de
    reglas local, así que ese 0.04 s no incluye la latencia de la IA.
+
+### PE-08 · lo que deja una importación cortada (30/09, Fallido → DEF-05)
+
+Se mató el proceso importador con SIGKILL en dos momentos distintos. Para
+PostgreSQL eso es lo mismo que un `pm2 stop` o un corte de luz.
+
+- **A media escritura de un archivo: no queda nada.** `guardarArchivo` envuelve
+  el archivo entero en una transacción y se deshace sola. Quedaron 0
+  importaciones y 0 lecturas. Esta mitad está bien y conviene decirlo.
+- **Entre dos archivos del lote: queda la jornada a medias, y nadie avisa.** El
+  lote son **cinco transacciones seguidas, no una**. Con el Device Report el
+  último, quedaron 4 de 5 archivos: falta un obligatorio y con él **96 de 8 640
+  lecturas (1,1 %)** que ningún otro export respalda. Y el checklist de
+  cobertura muestra «*Los exports importados cubren todo lo que la plataforma
+  sabe leer*».
+
+La causa es estructural, no un olvido: `cobertura()` razona por **aportes**, y
+el Device Log y el Device Report aportan lo mismo (`lecturas` y `eventos`), así
+que por construcción no puede distinguir «llegaron los dos» de «llegó solo uno».
+La validación que sí exige los tres (`faltantesBlackline`) solo corre **al
+subir**; después nadie la vuelve a aplicar sobre lo que hay en base.
+
+Es exactamente lo que anticipaba la observación del libro: «una importación a
+medias deja una jornada que parece completa y no lo está». Queda fichado como
+**DEF-05**.
+
+Dos avisos sobre la cifra: las 96 lecturas dependen de cuánto se solapen los
+tres exports en la fixture —en una jornada real puede ser bastante más— y no se
+probó contra el backend real en marcha ni en producción, solo con un proceso
+importador propio.
 
 PE-09 se verificó aparte: no dejó ninguna importación en base.
 
@@ -302,7 +350,7 @@ PE-09 se verificó aparte: no dejó ninguna importación en base.
    versión. Falta saber el número.
 3. **CP-047 pendiente por diseño.** Exige la jornada real del 24/08 en la ruta
    autenticada; toda la verificación se hizo con datos sintéticos.
-4. **Los cuatro defectos sin corregir ni reverificar.** DEF-03 está además
+4. **Los cinco defectos sin corregir ni reverificar.** DEF-03 está además
    bloqueado por una decisión de producto, no por falta de tiempo (ver §4).
 5. **El banco de 1 056 gráficos vive solo en un scratchpad**, no en el repo: la
    evidencia de CP-042, CP-043, CP-045 y CP-046 no es reproducible por QA hoy.
@@ -311,10 +359,10 @@ PE-09 se verificó aparte: no dejó ninguna importación en base.
    y CP-047 (exige la jornada real del 24/08). Para cerrarlos hace falta
    navegador o el dato real, no más pruebas de Jest. **CP-027 es el único
    crítico que queda.**
-7. **Cuatro escenarios de estrés siguen siendo manuales por diseño**: PE-01,
-   PE-02, PE-06 y PE-08. El más valioso es PE-08 —cortar una importación a
-   media subida—, porque una jornada a medias *parece* completa. Y los cinco ya
-   medidos siguen sin poder aprobarse mientras las metas no se acuerden.
+7. **Tres escenarios de estrés siguen siendo manuales por diseño**: PE-01,
+   PE-02 y PE-06. Los tres escriben lecturas reales en la base de quien corra
+   el script. Y los cinco medidos siguen sin poder aprobarse mientras las metas
+   no se acuerden; PE-08 ya se midió y salió en rojo (§5).
 8. **El libro fuente `qa/QA_Casos_de_Prueba_y_RTM.xlsx` va por detrás** (15
    aprobados). El estado real vive en la copia de `entrega/` y en
    `reportes/..._ejecutado.xlsx`; el script de trazabilidad no toca el fuente

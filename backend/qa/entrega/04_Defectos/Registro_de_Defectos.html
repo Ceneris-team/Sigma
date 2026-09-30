@@ -96,6 +96,10 @@
           <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
           <td class="id">—</td>
           <td>Una evacuación se puede declarar sin decir a quién se comunicó</td></tr>
+      <tr><td class="id">DEF-05</td><td class="id">PE-08</td><td class="id">RQ-01</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
+          <td class="id">&mdash;</td>
+          <td>Una importación cortada a medias se presenta como jornada completa</td></tr>
       <tr><td class="id">OBS-01</td><td class="id">CP-004</td><td class="id">RQ-03</td>
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
           <td class="id">—</td>
@@ -116,7 +120,7 @@
   </table>
   <p style="font-size:13px;color:var(--suave)">
     La columna <i>Corregido en</i> se llena con la versión en que el defecto se resuelve y se
-    reverifica. Hoy los cuatro están abiertos, por eso va en blanco. Las observaciones no bloquean:
+    reverifica. Hoy los cinco están abiertos, por eso va en blanco. Las observaciones no bloquean:
     el caso pasó, pero deja algo anotado para corregir más adelante.
   </p>
 
@@ -125,14 +129,16 @@
     <div class="cifra"><b>41</b><span>casos ejecutados</span></div>
     <div class="cifra"><b>4</b><span>con defecto</span></div>
     <div class="cifra"><b>9,8 %</b><span>tasa de defectos</span></div>
-    <div class="cifra"><b>3</b><span>abiertos de severidad alta</span></div>
+    <div class="cifra"><b>4</b><span>abiertos de severidad alta</span></div>
     <div class="cifra"><b>0</b><span>corregidos y cerrados</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">
     Denominador: los <b>41 casos ejecutados</b> al 30/09/2026 (37 aprobados + 4 fallidos), no los
     47 del libro. Los 6 pendientes todavía no pueden aportar ni negar defectos, y contarlos como
     limpios bajaría la tasa sin haber probado nada. Las observaciones OBS-01 a OBS-04 no entran en
-    la tasa: su caso pasó.
+    la tasa: su caso pasó. <b>DEF-05 tampoco</b>: sale de un escenario de estrés
+    (PE-08), no de un caso del libro, y meterlo en el numerador sin meterlo en el
+    denominador inflaría la cifra. Va contado aparte, en el resumen de arriba.
   </p>
   <p style="font-size:13px;color:var(--suave)">
     <b>La tasa subió del 6,7 % al 9,8 % y eso no es un empeoramiento del producto:</b> nada se
@@ -367,6 +373,82 @@
     </div>
   </div>
 
+  <h2>DEF-05 · Importación cortada a medias</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-05</span>
+      <span class="etq abierto">Severidad alta</span>
+      <span class="etq abierto">Abierto</span>
+    </header>
+    <h3>Una importación cortada a medias se presenta como jornada completa</h3>
+    <dl class="campo">
+      <dt>Escenario que lo detecta</dt><dd>PE-08 — Recuperación ante caída (hoja Pruebas de Estrés)</dd>
+      <dt>Requisito</dt><dd>RQ-01 — importar la jornada del detector con el juego completo de exports</dd>
+      <dt>Componente</dt><dd>Backend · módulo Monitoreo / Análisis de Datos · importación por lote y checklist de cobertura</dd>
+      <dt>Detectado por</dt><dd>Jorge Luis Sacayco Rojas — 30/09/2026</dd>
+      <dt>Entorno</dt><dd>Desarrollo local · <code>npm run test:estres:pe08</code>, con un proceso importador propio matado con SIGKILL</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Subir los cinco exports de una jornada en un solo lote, con el Device Report el último.</li>
+        <li>Matar el proceso del backend cuando ya ha confirmado cuatro archivos y está escribiendo el quinto.</li>
+        <li>Volver a levantarlo y abrir la pantalla de Análisis de Datos.</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">O no queda nada de la importación, o la pantalla dice que la jornada
+      está a medias y cuál de los exports obligatorios no llegó.</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">Quedan cuatro de los cinco archivos. Falta el <b>Device Report</b>, que es
+      uno de los tres obligatorios, y con él <b>96 de 8 640 lecturas</b> (1,1 %) que ningún otro
+      export respalda. El checklist de cobertura, que existe justo para decir qué falta, muestra
+      «<i>Los exports importados cubren todo lo que la plataforma sabe leer</i>» y no señala nada.</p>
+      <p style="margin:.5rem 0 0">La causa es estructural: <code>cobertura()</code> razona por
+      <i>aportes</i>, y el Device Log y el Device Report aportan exactamente lo mismo
+      (<code>lecturas</code> y <code>eventos</code>). Por construcción el checklist no puede
+      distinguir «llegaron los dos» de «llegó solo uno». La validación que sí exige los tres
+      (<code>faltantesBlackline</code>) solo corre al subir, antes de guardar; después nadie la
+      vuelve a aplicar sobre lo que hay en base.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> es exactamente lo que anticipaba la observación del libro —«una
+      importación a medias deja una jornada que parece completa y no lo está»—. La jornada entra
+      en la tabla, en los KPI y en el informe con lecturas de menos, y el único aviso que el
+      módulo tiene para esto dice que está todo bien. El error va <b>hacia el lado inseguro</b>:
+      las lecturas que faltan pueden ser justo las del pico, y nadie tiene motivo para sospechar.
+    </div>
+
+    <div class="bloque"><b>Lo que sí funciona</b>
+      <p style="margin:0">Un corte <b>a media escritura de un archivo</b> no deja nada:
+      <code>guardarArchivo</code> envuelve el archivo entero en una transacción y PostgreSQL la
+      deshace. Se comprobó matando el proceso con la transacción abierta: 0 importaciones y 0
+      lecturas. El problema no es la atomicidad de un archivo, es que el lote son cinco
+      transacciones seguidas y no una.</p>
+    </div>
+
+    <div class="bloque"><b>Corrección propuesta</b>
+      <p style="margin:0">Dos caminos, y no son excluyentes. <b>(a)</b> Volver a aplicar
+      <code>faltantesBlackline</code> sobre lo que hay en base —no solo sobre el lote que se
+      sube—, para que la pantalla avise de un obligatorio ausente aunque llegara de otra tanda.
+      <b>(b)</b> Marcar el lote con un identificador común y darlo por cerrado solo cuando entren
+      todos sus archivos, de forma que un lote a medias se vea como tal. La (a) es más barata y
+      ya cubre lo peor; la (b) es la que además permite reanudar.</p>
+    </div>
+
+    <div class="bloque"><b>Alcance de la verificación</b>
+      <p style="margin:0">Se midió con un proceso importador propio matado con SIGKILL, que para
+      PostgreSQL es lo mismo que un <code>pm2 stop</code> o un corte de luz. <b>No</b> se probó
+      contra el backend real en marcha ni en el servidor de producción, y el número de lecturas
+      perdidas (96) depende de cuánto se solapen los tres exports de la jornada: en una jornada
+      real puede ser bastante mayor. Reproducible con <code>npm run test:estres:pe08</code>.</p>
+    </div>
+  </div>
+
   <h2>Observaciones</h2>
   <p style="font-size:13.5px;color:var(--suave);margin-top:0">
     Los cuatro casos pasaron. Se anotan para no perderlas, no para bloquear la entrega.
@@ -438,9 +520,9 @@
   <h2>Qué falta para cerrar este registro</h2>
   <div class="aviso">
     <ul style="margin:0">
-      <li>Los cuatro defectos están <b>abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 no se puede corregir sin decidir antes qué diseño se quiere (ver su ficha).</li>
+      <li>Los cinco defectos están <b>abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 no se puede corregir sin decidir antes qué diseño se quiere (ver su ficha).</li>
       <li><b>6 casos siguen pendientes</b> de ejecución, uno de ellos de prioridad Crítica (CP-027). Pueden aparecer defectos nuevos.</li>
-      <li>De las <b>nueve pruebas de estrés</b> se midieron cinco (PE-03, PE-04, PE-05, PE-07, PE-09) el 30/09/2026, sin ningún fallo y sin ninguna aprobada: las metas siguen sin acordar. Se midió en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados.</li>
+      <li>De las <b>nueve pruebas de estrés</b> se midieron seis el 30/09/2026. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin ningún fallo y sin ninguna aprobada, porque las metas siguen sin acordar; se midieron en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados. La sexta, <b>PE-08, salió en rojo</b> y de ahí sale DEF-05: ese no es un problema de rendimiento sino de integridad, y no depende de la máquina donde se mida. Quedan manuales PE-01, PE-02 y PE-06.</li>
       <li>Ningún defecto tiene todavía número en el gestor de incidencias del equipo. Los códigos DEF/OBS son los del libro de QA.</li>
     </ul>
   </div>

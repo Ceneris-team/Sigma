@@ -238,7 +238,7 @@
     <div class="cifra"><b>37</b><span>aprobados</span></div>
     <div class="cifra"><b>4</b><span>fallidos</span></div>
     <div class="cifra"><b>6</b><span>pendientes</span></div>
-    <div class="cifra"><b>5 / 9</b><span>estrés medidos</span></div>
+    <div class="cifra"><b>6 / 9</b><span>estrés medidos</span></div>
   </div>
   <table>
     <thead><tr><th>Defecto</th><th>Caso</th><th>Severidad</th><th>Qué está mal</th></tr></thead>
@@ -251,12 +251,15 @@
           <td>La jornada se guarda sin el trabajador que llevó el detector: solo se avisa de que está incompleta, y el aviso se ve únicamente con la jornada abierta.</td></tr>
       <tr><td class="id">DEF-04</td><td class="id">CP-025</td><td><span class="etq mal">Alta</span></td>
           <td>Una evacuación se puede declarar sin decir a quién se comunicó, y la jornada figura como «Completa». Es el dato que sostiene el aviso.</td></tr>
+      <tr><td class="id">DEF-05</td><td class="id">PE-08</td><td><span class="etq mal">Alta</span></td>
+          <td>Si el proceso muere entre dos archivos del lote, la jornada queda sin un export obligatorio y el checklist de cobertura dice que está todo cubierto.</td></tr>
     </tbody>
   </table>
-  <p>Con tres defectos de severidad alta abiertos, uno de severidad media y un caso crítico
+  <p>Con cuatro defectos de severidad alta abiertos, uno de severidad media y un caso crítico
   sin cerrar (CP-027), <b>el módulo no cumple hoy los criterios de salida</b> de este plan.
-  Los cinco escenarios de estrés medidos tampoco cuentan para la salida: se midieron sin
-  metas acordadas, así que ninguno está aprobado.</p>
+  De los seis escenarios de estrés medidos, cinco no cuentan para la salida porque se midieron
+  sin metas acordadas; el sexto, PE-08, sí cuenta: salió en rojo por integridad de datos, y eso
+  no depende de ninguna cifra por acordar.</p>
 
   <h2>10 · Riesgos</h2>
   <table>
