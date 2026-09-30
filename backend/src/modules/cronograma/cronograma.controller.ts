@@ -14,7 +14,6 @@ import {
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { Public } from '../auth/decorators/public.decorator';
 import { CronogramaService } from './cronograma.service';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
@@ -37,7 +36,6 @@ export class CronogramaController {
 
   // ─── HU-47: Preview bloques ────────────────────────────────────────────────
 
-  @Public()
   @Get('preview-bloques')
   // @RequierePermiso('proyectos', 'ver')
   @HttpCode(HttpStatus.OK)
@@ -255,7 +253,6 @@ export class CronogramaController {
 
   // ─── HU-19: Listar regimenes laborales ────────────────────────────────
 
-  @Public()
   @Get('regimenes-laborales')
   // @RequierePermiso('cronograma', 'ver')
   @HttpCode(HttpStatus.OK)

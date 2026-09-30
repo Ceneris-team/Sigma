@@ -89,7 +89,12 @@ export async function eliminarProgramaDemo(codigo: string): Promise<void> {
 
 export async function fetchPrograma(codigo: string): Promise<Programa | null> {
   try {
-    const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`);
+    // `credentials` explícito: estos endpoints ya exigen sesión, y el default
+    // ('same-origin') solo manda la cookie mientras API sea la ruta relativa
+    // '/api'. Si algún día se apunta a un origen absoluto, sin esto daría 401.
+    const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {
+      credentials: 'include',
+    });
     if (!res.ok) return null;
     return (await res.json()) as Programa;
   } catch {
@@ -104,6 +109,7 @@ export async function actualizarPrograma(
   try {
     const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {
       method: 'PATCH',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cambios),
     });

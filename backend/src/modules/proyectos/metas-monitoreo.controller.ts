@@ -10,12 +10,10 @@ import {
 } from '@nestjs/common';
 import { ProyectosService } from './proyectos.service';
 import { RegistrarMetasDto } from './dto/registrar-metas.dto';
-import { Public } from '../auth/decorators/public.decorator';
 
 /**
  * HU-48 — Metas de monitoreo bajo prefijo /api/proyectos
  */
-@Public()
 @Controller('api/proyectos')
 export class MetasMonitoreoController {
   constructor(private readonly proyectosService: ProyectosService) {}

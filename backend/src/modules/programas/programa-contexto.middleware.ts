@@ -25,13 +25,20 @@ function extraerToken(req: Request): string | null {
  * Middleware global que NUNCA bloquea: resuelve el contexto de programa de la
  * petición (ver `common/programa-contexto.ts`), lo deja en `req.programa`
  * (decorador @ProgramaActual) y lo publica en `programaContextoStorage` para
- * que los servicios lo lean con `programaActual()`. Corre también en rutas
- * @Public, que son la mayoría del backend.
+ * que los servicios lo lean con `programaActual()`. Corre antes que los guards,
+ * también en las dos rutas que siguen siendo públicas (login y el sync de RRHH).
  *
  * Prioridad: programa del JWT > header `X-Programa` > null (compartido).
  * Excepción: el rol `owner` cambia de espacio desde el selector, así que para
  * él manda el header aunque su usuario tenga `programa_id` (el owner real
  * está adscrito a SM); sin header, cae a su programa propio.
+ *
+ * SIN JWT VÁLIDO EL HEADER SE IGNORA POR COMPLETO. Antes no: una petición sin
+ * sesión podía elegir de qué cliente leer mandando `X-Programa` a mano, y
+ * mientras hubo 150 endpoints públicos eso era un selector de tenant abierto.
+ * Ahora una petición sin sesión (o con token caducado o falsificado) resuelve
+ * `null`, el mismo contexto compartido que tenía antes de que existieran los
+ * demos, y las rutas que exigen sesión mueren después en el `JwtAuthGuard`.
  */
 const ROL_OWNER = 'owner';
 @Injectable()
@@ -58,26 +65,35 @@ export class ProgramaContextoMiddleware implements NestMiddleware {
     const codigo = Array.isArray(header) ? header[0] : header;
     const porHeader = () => this.contexto.porCodigoPrograma(codigo ?? null);
 
+    // Sin cookie ni Bearer no hay nada que verificar: el header no basta para
+    // elegir un espacio. Devolver null y no mirarlo siquiera.
     const token = extraerToken(req);
-    if (token) {
-      try {
-        const payload = this.jwtService.verify<JwtPayload>(token, {
-          secret: this.configService.get<string>('JWT_SECRET'),
-        });
-        const esOwner = payload.rolNombre === ROL_OWNER;
-        if (esOwner) {
-          const elegido = await porHeader();
-          if (elegido) return elegido;
-        }
-        if (payload.programaId) {
-          const propio = await this.contexto.porProgramaId(payload.programaId);
-          if (propio) return propio;
-        }
-      } catch {
-        // Token inválido/expirado: lo rechaza JwtAuthGuard si la ruta lo exige.
-      }
+    if (!token) return null;
+
+    let payload: JwtPayload;
+    try {
+      payload = this.jwtService.verify<JwtPayload>(token, {
+        secret: this.configService.get<string>('JWT_SECRET'),
+      });
+    } catch {
+      // Token inválido o expirado: se trata igual que no traer ninguno. La
+      // petición la rechaza después JwtAuthGuard si la ruta exige sesión.
+      return null;
     }
 
+    if (payload.rolNombre === ROL_OWNER) {
+      // El owner sí cambia de espacio desde el selector, y su token lo acredita.
+      const elegido = await porHeader();
+      if (elegido) return elegido;
+    }
+    if (payload.programaId) {
+      const propio = await this.contexto.porProgramaId(payload.programaId);
+      if (propio) return propio;
+    }
+
+    // Sesión válida sin programa propio y sin ser owner: se respeta el header.
+    // TODO(Fase 1): con tenencia estricta esto pasa a ser un 403 — un usuario
+    // autenticado de un programa tampoco debería poder apuntar a otro.
     return porHeader();
   }
 }

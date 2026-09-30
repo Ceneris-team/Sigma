@@ -19,6 +19,9 @@ import { UpdateProgramaDto } from './dto/update-programa.dto';
 import { CrearDemoDto } from './dto/crear-demo.dto';
 import { ProgramaContextoService } from './programa-contexto.service';
 
+/** Único rol autorizado a eliminar un programa (ver `eliminarDemo`). */
+const ROL_OWNER = 'owner';
+
 export interface ProgramaResponse {
   id: string;
   nombre: string;
@@ -188,7 +191,21 @@ export class ProgramasService {
    * para que no queden huérfanos visibles desde la plataforma compartida.
    * SM y CV nunca se borran por esta vía.
    */
-  async eliminarDemo(codigo: string): Promise<void> {
+  /**
+   * Borra un programa demo con toda su isla de datos.
+   *
+   * `rolNombre` llega del JWT y se vuelve a comprobar aquí aunque el
+   * controlador ya use RolesGuard: el borrado es irreversible y arrastra
+   * proyectos, fichas, equipos y usuarios por CASCADE, así que no depende de
+   * que quien llame haya puesto el guard.
+   */
+  async eliminarDemo(codigo: string, rolNombre: string | null): Promise<void> {
+    if (rolNombre !== ROL_OWNER) {
+      throw new ForbiddenException(
+        'Solo el dueño de la plataforma puede eliminar un programa.',
+      );
+    }
+
     const [programa] = await this.db
       .select({ id: programas.id, esDemo: programas.esDemo, nombre: programas.nombre })
       .from(programas)

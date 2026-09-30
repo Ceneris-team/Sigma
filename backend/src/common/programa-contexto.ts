@@ -3,10 +3,15 @@
  * los entornos DEMO. Ver migración 0073_programas_demo_tenancy.sql.
  *
  * Cómo se resuelve el contexto (ProgramaContextoMiddleware):
+ *   0. Sin JWT válido → `null` directamente, y el header NI SE MIRA. Esto
+ *      cambió al cerrar los endpoints públicos: antes una petición sin sesión
+ *      podía elegir de qué cliente leer mandando `X-Programa` a mano, que con
+ *      150 endpoints abiertos equivalía a un selector de tenant sin llave.
  *   1. Si el JWT trae `programaId` (usuario de SM, CV o de un demo), manda ese.
  *      Un usuario nunca puede salirse de su programa por header.
- *   2. Si no (owner sin programa, o petición sin sesión), se lee el header
- *      `X-Programa` con el CÓDIGO del espacio que el frontend tiene abierto.
+ *   2. Si no (owner, que cambia de espacio desde el selector, o usuario sin
+ *      programa propio), se lee el header `X-Programa` con el CÓDIGO del
+ *      espacio que el frontend tiene abierto.
  *   3. Sin ninguno de los dos → `null`: comportamiento histórico (plataforma
  *      compartida SM/CV).
  *

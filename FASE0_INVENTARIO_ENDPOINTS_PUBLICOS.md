@@ -185,3 +185,100 @@ monitoreo ocupacional, que es un documento con valor legal frente al cliente.
   Con la tenencia estricta de la Fase 1, un fallo transitorio de BD pasaría de «contexto
   compartido» a «contexto nulo», y habrá que decidir si eso es 500 o lista vacía. Lo anoto
   para la Fase 1.
+
+---
+
+# Resultado de la ejecución (Fase 0 aplicada)
+
+Confirmado el alcance «cerrar los 150» y «añadir GET /health», el cierre quedó aplicado.
+
+## Superficie pública: de 150 a 3
+
+| | Antes | Después |
+|---|---|---|
+| Endpoints alcanzables sin sesión | **150** de 375 | **3** de 376 |
+| De ellos, que escriben | **53** | **1** (`/ausencias/sync`, con API key) |
+| Controladores `@Public()` de clase | **8** | **0** |
+
+Los tres que quedan: `POST /auth/login`, `POST /ausencias/sync` (con `RrhhApiKeyGuard`) y
+`GET /health` (nuevo, sin dato de negocio).
+
+## Verificación
+
+Contra el backend local (`localhost:3001`, base `sigma_db`) y el frontend (`localhost:3000`):
+
+```
+GET  /proyectos                                  401
+POST /proyectos                                  401
+DELETE /programas/ZZZ-NO-EXISTE                  401
+PATCH /monitoreo/fichas/:id/aprobar-informe      401
+POST /monitoreo/fichas/:id/firmas                401
+POST /programas/demo                             401
+POST /sedes-mineras/sembrar-catalogo             401
+GET  /monitoreo/agentes  con X-Programa: CV      401  (sin filtrar ninguna fila)
+GET  /health                                     200  {"estado":"ok","baseDatos":true,…}
+POST /auth/login (cuerpo vacío)                  400  ← accesible; es validación, no bloqueo
+```
+
+Con una sesión válida, los 11 endpoints cerrados que se probaron responden 200 y devuelven
+sus datos (`/proyectos` 14 filas, `/monitoreo/agentes` 23, `/clientes` 4, `/equipos/tipos`
+24, `/sedes-mineras` 8, `/comercial/pipeline` 5, `/api/proyectos/agentes/monitoreo` 17…).
+Cerrar no rompió ninguna lectura.
+
+Frontend, sin cookie: `/`, `/inicio`, `/inicioCV`, `/inicioCV/analisis-datos`,
+`/espacios/san-martin`, `/seleccionar-espacio` y `/campo/dosimetria` devuelven 307 a
+`/login?next=…`. Con cookie presente, `/inicio` e `/inicioCV` responden 200. `/login`, los
+assets de `public/` y el rewrite `/api` pasan sin tocarse.
+
+**Tests: 270 pasan (eran 245), 0 regresiones, 25 tests nuevos.** Los 36 fallos preexistentes
+siguen siendo exactamente los mismos, uno por uno.
+
+## Sobre la línea base de tests
+
+El criterio decía «los 248 tests siguen pasando». La realidad al empezar era **245 pasan y
+36 fallan** de 281, en 8 suites: `personal.service` (10), `jornadas-campo.trigger` (12),
+`equipos.service.hu04` (4), `proyectos.service.hu49` (4), `emos-sync` (2, necesita la base de
+Ceneris), `cronograma.controller.hu15` (2), `proyectos.service.hu44` (1) y
+`ficha-completitud.util` (1). Ninguno tiene que ver con autenticación. Los 3 errores de
+`tsc` que quedan son de `equipos.service.hu04.spec.ts` y explican 4 de esos fallos.
+
+Guardé la línea base y comparé test por test, porque sin eso «los tests siguen pasando» no
+era verificable. **Esos 36 fallos siguen abiertos y no son mi cambio, pero convendría
+atacarlos antes de la Fase 1:** sin una suite verde no hay red para un refactor de tenencia.
+
+## Dos desviaciones del plan, a propósito
+
+1. **No añadí `@UseGuards(JwtAuthGuard)` a nivel de clase** como pedía la tarea 2. Con
+   `JwtAuthGuard` ya registrado como `APP_GUARD` global, quitar el `@Public()` es suficiente:
+   añadirlo otra vez en la clase ejecutaría el mismo guard dos veces por petición sin cambiar
+   el resultado. Los `@UseGuards` que ya estaban se quedan como estaban.
+
+2. **`middleware.ts` no existe en Next 16: es `proxy.ts`**, y ya había uno. Era un no-op
+   deliberado («Dejar pasar todo — la protección se maneja en cada página con localStorage»).
+   Crear `middleware.ts` al lado no habría hecho nada. Modifiqué `proxy.ts`, que es el
+   archivo que Next carga, con la lógica que pedía la tarea 6.
+
+## Lo que sigue abierto
+
+1. **Rotar `JWT_SECRET`, `SMTP_PASS` y `CENERIS_DB_URL`.** Mientras el secreto siga siendo el
+   del historial, todo este cierre se salta firmando un token de `owner`. El aviso quedó
+   escrito en `backend/.env.example`, pero rotar es cosa tuya.
+2. **`COOKIE_SECURE=false`** sigue siendo necesario para el acceso por IP en http, así que el
+   JWT viaja en claro por esa vía. No lo toqué: cambiarlo rompe el acceso por IP.
+3. **El smoke de producción (`scripts/smoke-login.sh`) no se ejecutó**: apunta a
+   `sigma.ceneris.com` y `44.197.10.113`, pide `SMOKE_EMAIL`/`SMOKE_PASSWORD` y mis cambios
+   no están desplegados. Hay que correrlo **después** del despliegue, por las dos direcciones.
+4. **Si algo sondea `GET /`** (nginx, pm2, un uptime externo), apuntarlo a `/health`.
+
+## HALLAZGOS FUERA DE ALCANCE (añadidos tras ejecutar)
+
+- **~72 `@RequiereAuth()` quedaron redundantes** (71 en `monitoreo.controller.ts`, 1 en
+  `equipos.controller.ts`): sin clases `@Public()` ya no revierten nada. Son inocuos y los
+  dejé para no enterrar el diff de seguridad bajo 72 líneas de ruido. Limpieza aparte.
+- **`POST /programas/demo` y `PATCH /programas/:codigo`** ahora exigen sesión, pero cualquier
+  rol autenticado puede crear o renombrar un programa. Solo el DELETE quedó reservado al
+  `owner`, que es lo que pedía la tarea 3. Recomiendo extenderlo a esos dos.
+- **`fetchPrograma` y `actualizarPrograma`** devuelven `null` al fallar, así que un 401 pasa
+  en silencio y la UI muestra un espacio vacío sin decir que la sesión expiró. Les añadí el
+  `credentials` explícito, pero el tragarse el error sigue ahí.
+- `app/page.tsx` redirige siempre a `/login`, también con sesión. Es previo a este cambio.

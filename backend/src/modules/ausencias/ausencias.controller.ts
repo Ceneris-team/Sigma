@@ -214,7 +214,6 @@ export class AusenciasController {
   /**
    * Obtener saldo de vacaciones e historial de un trabajador.
    */
-  @Public()
   @Get('personal/:id/saldo-vacaciones')
   async getSaldoVacaciones(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getSaldoVacaciones(id);
@@ -223,13 +222,11 @@ export class AusenciasController {
   /**
    * Asignaciones a proyectos/monitoreos (para calendario de disponibilidad).
    */
-  @Public()
   @Get('personal/:id/asignaciones')
   async getAsignacionesPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getAsignacionesPorPersonal(id);
   }
 
-  @Public()
   @Get('personal/:id/bloques-cronograma')
   async getBloquesCronogramaPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getBloquesCronogramaPorPersonal(id);
@@ -238,7 +235,6 @@ export class AusenciasController {
   /**
    * Obtener todas las ausencias de un trabajador (para calendario).
    */
-  @Public()
   @Get('personal/:id')
   async getAusenciasPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getAusenciasPorPersonal(id);

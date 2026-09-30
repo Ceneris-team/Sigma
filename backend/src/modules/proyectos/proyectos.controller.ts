@@ -27,9 +27,7 @@ import {
   PermisosGuard,
   RequierePermiso,
 } from '../../common/guards/permisos.guard';
-import { Public } from '../auth/decorators/public.decorator';
 
-@Public()
 @Controller('proyectos')
 export class ProyectosController {
   constructor(private readonly proyectosService: ProyectosService) {}

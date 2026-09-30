@@ -18,9 +18,7 @@ import {
   ConvertirOportunidadDto,
   CrearOportunidadDto,
 } from './dto/oportunidad.dto';
-import { Public } from '../auth/decorators/public.decorator';
 
-@Public()
 @Controller('comercial')
 export class ComercialController {
   constructor(private readonly comercialService: ComercialService) {}

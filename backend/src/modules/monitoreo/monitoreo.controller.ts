@@ -95,7 +95,7 @@ import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
 import { ObservarFichaDto, AnularFichaDto } from './dto/revisar-ficha.dto';
-import { Public, RequiereAuth } from '../auth/decorators/public.decorator';
+import { RequiereAuth } from '../auth/decorators/public.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -105,7 +105,6 @@ import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
 import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
 import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto';
 
-@Public()
 @Controller('monitoreo')
 export class MonitoreoController {
   constructor(
@@ -1215,11 +1214,10 @@ export class MonitoreoController {
     return pdfDoc.save();
   }
 
-  // Requiere auth real: el controller es @Public() a nivel de clase, así que
-  // sin esto `req.user` queda undefined y la ficha se guarda con `creadoPor`
-  // null. Una ficha sin dueño no cae en ninguna tarjeta del grid de
-  // Borradores, pero sí suma al KPI — de ahí el "3 borradores" con todos los
-  // monitoristas en "Sin borradores".
+  // Necesita `req.user`: sin él la ficha se guarda con `creadoPor` null, no cae
+  // en ninguna tarjeta del grid de Borradores y sin embargo suma al KPI — de ahí
+  // el "3 borradores" con todos los monitoristas en "Sin borradores". Desde el
+  // cierre de los endpoints públicos lo garantiza el `JwtAuthGuard` global.
   @Post('fichas')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)

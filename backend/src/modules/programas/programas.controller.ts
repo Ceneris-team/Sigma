@@ -1,10 +1,19 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ProgramasService } from './programas.service';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
 import { CrearDemoDto } from './dto/crear-demo.dto';
-import { Public } from '../auth/decorators/public.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
 
-@Public()
+/**
+ * Borrar un programa es la operación más destructiva de la plataforma: arrastra
+ * por ON DELETE CASCADE sus proyectos, fichas, equipos, catálogos y usuarios.
+ * Se reserva al `owner`, el dueño de la plataforma.
+ */
+const ROLES_BORRAR_PROGRAMA = ['owner'];
+
 @Controller('programas')
 export class ProgramasController {
   constructor(private readonly programasService: ProgramasService) {}
@@ -49,11 +58,21 @@ export class ProgramasController {
 
   /**
    * DELETE /programas/:codigo — elimina un entorno demo con toda su isla de
-   * datos. San Martín y Cerro Verde son permanentes: responde 403.
+   * datos. Solo el `owner`; San Martín, Cerro Verde y cualquier otro programa
+   * permanente responden 403 aunque quien llame sea el owner.
+   *
+   * El rol se comprueba dos veces a propósito: aquí con el guard, y otra vez
+   * dentro del servicio. Así un futuro llamador interno que se salte el
+   * controlador tampoco puede borrar un programa.
    */
   @Delete(':codigo')
+  @Roles(...ROLES_BORRAR_PROGRAMA)
+  @UseGuards(RolesGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
-  async eliminarDemo(@Param('codigo') codigo: string) {
-    await this.programasService.eliminarDemo(codigo);
+  async eliminarDemo(
+    @Param('codigo') codigo: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.programasService.eliminarDemo(codigo, user?.rolNombre ?? null);
   }
 }

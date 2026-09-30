@@ -17,11 +17,9 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { SedesMinérasService } from './sedes-mineras.service';
-import { Public } from '../auth/decorators/public.decorator';
 import { CreateSedeDto } from './dto/create-sede.dto';
 import { UpdateSedeDto } from './dto/update-sede.dto';
 
-@Public()
 @Controller('sedes-mineras')
 export class SedesMinérasController {
   constructor(private readonly sedesService: SedesMinérasService) {}

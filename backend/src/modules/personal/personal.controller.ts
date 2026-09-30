@@ -12,7 +12,6 @@ import { GuardarHabilitacionDto } from './dto/guardar-habilitacion.dto';
 import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { Public } from '../auth/decorators/public.decorator';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
@@ -185,14 +184,12 @@ export class PersonalController {
   // ── Personal simplificado — Cerro Verde (DNI, puesto, área) ─────────────────
 
   /** GET /personal/cerro-verde — listado con su proyecto de Cerro Verde asignado */
-  @Public()
   @Get('personal/cerro-verde')
   listarPersonalCerroVerde() {
     return this.personalService.listarCerroVerde();
   }
 
   /** POST /personal/cerro-verde — crea (o reutiliza por DNI) y asigna opcionalmente a un proyecto */
-  @Public()
   @Post('personal/cerro-verde')
   @HttpCode(HttpStatus.CREATED)
   crearPersonalCerroVerde(@Body() dto: CrearPersonalCerroVerdeDto) {
@@ -200,7 +197,6 @@ export class PersonalController {
   }
 
   /** POST /personal/cerro-verde/:id/asignar — asigna un trabajador existente a un proyecto */
-  @Public()
   @Post('personal/cerro-verde/:id/asignar')
   @HttpCode(HttpStatus.OK)
   asignarPersonalCerroVerde(
@@ -211,7 +207,6 @@ export class PersonalController {
   }
 
   /** DELETE /personal/cerro-verde/:id/asignar/:proyectoId — desasigna del proyecto */
-  @Public()
   @Delete('personal/cerro-verde/:id/asignar/:proyectoId')
   @HttpCode(HttpStatus.OK)
   desasignarPersonalCerroVerde(
@@ -222,7 +217,6 @@ export class PersonalController {
   }
 
   /** DELETE /personal/cerro-verde/:id — elimina (soft-delete) al trabajador */
-  @Public()
   @Delete('personal/cerro-verde/:id')
   @HttpCode(HttpStatus.OK)
   eliminarPersonalCerroVerde(@Param('id', ParseUUIDPipe) id: string) {
@@ -237,7 +231,6 @@ export class PersonalController {
   // Ver 0057_personal_sap.sql.
 
   /** POST /personal/sap/importar-excel — carga (upsert por código SAP) el listado de RRHH. */
-  @Public()
   @Post('personal/sap/importar-excel')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
@@ -258,7 +251,6 @@ export class PersonalController {
   }
 
   /** GET /personal/sap?buscar=&page=&pageSize= — listado paginado/buscable para la tabla de administración. */
-  @Public()
   @Get('personal/sap')
   listarPersonalSap(
     @Query('buscar') buscar?: string,
@@ -279,7 +271,6 @@ export class PersonalController {
    * OJO: tiene que declararse ANTES de `personal/sap/:codSap`; si no, Nest
    * resuelve "catalogos" como un código SAP y esta ruta nunca se alcanza.
    */
-  @Public()
   @Get('personal/sap/catalogos')
   catalogosPersonalSap() {
     return this.personalSapService.listarCatalogos();
@@ -292,7 +283,6 @@ export class PersonalController {
    * Igual que `catalogos`: tiene que declararse ANTES de `personal/sap/:codSap`,
    * o Nest resuelve "plantilla-excel" como un código SAP y devuelve null.
    */
-  @Public()
   @Get('personal/sap/plantilla-excel')
   async plantillaPersonalSap(@Res() res: Response) {
     const buffer = await this.personalSapService.generarPlantillaExcel();
@@ -302,21 +292,18 @@ export class PersonalController {
   }
 
   /** GET /personal/sap/:codSap — datos SAP de referencia para un código (o null si no está importado). */
-  @Public()
   @Get('personal/sap/:codSap')
   buscarPersonalSap(@Param('codSap') codSap: string) {
     return this.personalSapService.buscarPorCodSap(codSap);
   }
 
   /** PUT /personal/sap/:codSap — corrige una fila ya importada (el código SAP es la clave, no se edita). */
-  @Public()
   @Put('personal/sap/:codSap')
   actualizarPersonalSap(@Param('codSap') codSap: string, @Body() dto: ActualizarPersonalSapDto) {
     return this.personalSapService.actualizar(codSap, dto);
   }
 
   /** DELETE /personal/sap/:codSap — elimina una fila importada por error. */
-  @Public()
   @Delete('personal/sap/:codSap')
   @HttpCode(HttpStatus.OK)
   eliminarPersonalSap(@Param('codSap') codSap: string) {
