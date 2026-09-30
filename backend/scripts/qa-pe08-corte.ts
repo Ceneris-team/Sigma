@@ -454,6 +454,15 @@ async function main(): Promise<void> {
     console.log(
       `  Y el checklist de cobertura dice: cubierto [${cobertura.cubierto.sort().join(', ')}] · falta [${cobertura.falta.join(', ') || 'nada'}]`,
     );
+    console.log(
+      `  Jornadas que da por incompletas: ${
+        cobertura.jornadasIncompletas
+          .map(
+            (j) => `${j.equipo ?? '(sin equipo)'} sin ${j.faltan.join(', ')}`,
+          )
+          .join(' | ') || '(ninguna)'
+      }`,
+    );
 
     // Cuánto se perdió: se completa la jornada y se mide la diferencia.
     const progC = await nuevoPrograma('jornada completa');
@@ -468,22 +477,27 @@ async function main(): Promise<void> {
       `  La jornada completa son ${n(c.lecturas)} lecturas; tras el corte hay ${n(b.lecturas)}.`,
     );
     console.log(
-      `  Perdidas sin que nada lo diga: ${n(perdidas)} lecturas (${((perdidas / c.lecturas) * 100).toFixed(1)} %).`,
+      `  Lecturas que se quedan fuera: ${n(perdidas)} lecturas (${((perdidas / c.lecturas) * 100).toFixed(1)} %).`,
     );
 
-    // ¿Avisa el módulo? No basta con que `falta` traiga algo: hay que ver si lo
-    // que falta lleva hasta el archivo que no llegó. `cobertura()` razona por
-    // aportes, y el Device Log y el Device Report aportan lo mismo
-    // ('lecturas' y 'eventos'), así que por construcción no puede distinguir
-    // "llegaron los dos" de "llegó solo uno".
-    const avisa = faltanObligatorios.length === 0 || cobertura.falta.length > 0;
+    // ¿Avisa el módulo? No vale mirar `falta`: razona por aportes, y el Device
+    // Log y el Device Report aportan lo mismo ('lecturas' y 'eventos'), así que
+    // por ahí es imposible distinguir "llegaron los dos" de "llegó solo uno".
+    // Eso era DEF-05. Lo que hay que mirar es `jornadasIncompletas`, que aplica
+    // el juicio de `faltantesBlackline` sobre lo que hay guardado; y no basta
+    // con que diga algo: tiene que nombrar al archivo que de verdad se quedó
+    // fuera, o estaría avisando de otra cosa.
+    const senalados = cobertura.jornadasIncompletas.flatMap((j) => j.faltan);
+    const avisa =
+      faltanObligatorios.length === 0 ||
+      faltanObligatorios.every((t) => senalados.includes(t));
     console.log(
       faltanObligatorios.length === 0
         ? '  [n/a] El corte no dejó fuera ningún obligatorio; repetir con otro orden de subida.'
         : avisa
-          ? '  [OK] Falta un obligatorio y el checklist lo refleja.'
-          : `  [FALLIDO] Falta ${faltanObligatorios.join(' y ')}, que es obligatorio, y el checklist\n` +
-            '           de cobertura no señala nada: la jornada se presenta como si estuviera entera.',
+          ? '  [OK] Falta un obligatorio y el módulo lo señala por su nombre.'
+          : `  [FALLIDO] Falta ${faltanObligatorios.join(' y ')}, que es obligatorio, y el módulo\n` +
+            '           no lo señala: la jornada se presenta como si estuviera entera.',
     );
 
     // ── Veredicto ────────────────────────────────────────────────────────────
@@ -511,7 +525,7 @@ async function main(): Promise<void> {
     if (!avisa)
       fallos.push(
         `tras el corte falta ${faltanObligatorios.join(' y ')}, que es obligatorio, ` +
-          `y el checklist de cobertura no señala nada`,
+          `y el modulo no lo senala como jornada incompleta`,
       );
     const salida = {
       generadoEn: new Date().toISOString(),
@@ -527,6 +541,7 @@ async function main(): Promise<void> {
         archivosDentro: b.archivos.map((x) => x.tipo_export),
         obligatoriosFuera: faltanObligatorios,
         coberturaFalta: cobertura.falta,
+        jornadasIncompletas: cobertura.jornadasIncompletas,
         lecturas: b.lecturas,
         lecturasCompleta: c.lecturas,
         lecturasPerdidas: perdidas,
@@ -538,8 +553,15 @@ async function main(): Promise<void> {
         `(la transaccion del archivo ${aLimpio ? 'se deshizo entera' : 'NO se deshizo'}). ` +
         `Corte entre archivos: entran ${b.importaciones} de ${archivos.length} ` +
         `[${b.archivos.map((x) => x.tipo_export).join(', ')}], se queda fuera ` +
-        `${faltanObligatorios.join(' y ') || 'ningun obligatorio'}, se pierden ${n(perdidas)} de ${n(c.lecturas)} lecturas ` +
-        `y la cobertura dice falta=[${cobertura.falta.join(', ') || 'nada'}].`,
+        `${faltanObligatorios.join(' y ') || 'ningun obligatorio'}, se pierden ${n(perdidas)} de ${n(c.lecturas)} lecturas, ` +
+        `la cobertura por aportes dice falta=[${cobertura.falta.join(', ') || 'nada'}] ` +
+        `y el aviso de jornada incompleta dice [${
+          cobertura.jornadasIncompletas
+            .map(
+              (j) => `${j.equipo ?? 'sin equipo'}: sin ${j.faltan.join('+')}`,
+            )
+            .join(' | ') || 'ninguna'
+        }].`,
     };
     const ruta = join(__dirname, '..', 'reportes', 'pe08-resultado.json');
     writeFileSync(ruta, JSON.stringify(salida, null, 2) + '\n', 'utf8');

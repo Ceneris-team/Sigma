@@ -97,8 +97,8 @@
           <td class="id">—</td>
           <td>Una evacuación se puede declarar sin decir a quién se comunicó</td></tr>
       <tr><td class="id">DEF-05</td><td class="id">PE-08</td><td class="id">RQ-01</td>
-          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
-          <td class="id">&mdash;</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq ok">Corregido</span></td>
+          <td class="id">30/09/2026</td>
           <td>Una importación cortada a medias se presenta como jornada completa</td></tr>
       <tr><td class="id">OBS-01</td><td class="id">CP-004</td><td class="id">RQ-03</td>
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
@@ -120,7 +120,9 @@
   </table>
   <p style="font-size:13px;color:var(--suave)">
     La columna <i>Corregido en</i> se llena con la versión en que el defecto se resuelve y se
-    reverifica. Hoy los cinco están abiertos, por eso va en blanco. Las observaciones no bloquean:
+    reverifica. De los cinco, cuatro siguen abiertos y por eso van en blanco. DEF-05 ya está
+    corregido y reverificado volviendo a correr PE-08, que era lo que lo destapó;
+    <b>falta la firma de QA</b> para darlo por cerrado. Las observaciones no bloquean:
     el caso pasó, pero deja algo anotado para corregir más adelante.
   </p>
 
@@ -129,8 +131,8 @@
     <div class="cifra"><b>41</b><span>casos ejecutados</span></div>
     <div class="cifra"><b>4</b><span>con defecto</span></div>
     <div class="cifra"><b>9,8 %</b><span>tasa de defectos</span></div>
-    <div class="cifra"><b>4</b><span>abiertos de severidad alta</span></div>
-    <div class="cifra"><b>0</b><span>corregidos y cerrados</span></div>
+    <div class="cifra"><b>3</b><span>abiertos de severidad alta</span></div>
+    <div class="cifra"><b>1</b><span>corregido, sin firmar</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">
     Denominador: los <b>41 casos ejecutados</b> al 30/09/2026 (37 aprobados + 4 fallidos), no los
@@ -440,6 +442,31 @@
       ya cubre lo peor; la (b) es la que además permite reanudar.</p>
     </div>
 
+    <div class="bloque"><b>Corrección aplicada — 30/09/2026</b>
+      <p style="margin:0"><code>cobertura()</code> vuelve a aplicar
+      <code>faltantesBlackline</code>, el mismo juicio que rechaza un lote incompleto, pero ahora
+      <b>sobre lo que hay guardado</b> y no solo sobre el lote que se sube. Devuelve un campo nuevo,
+      <code>jornadasIncompletas</code>, con el equipo y el nombre de los exports que le faltan; el
+      panel de la pantalla pasa a decir «<i>Una jornada está a medias: falta un export
+      obligatorio</i>» y nombra cuál volver a subir, en lugar de la frase de antes.</p>
+      <p style="margin:.5rem 0 0">Los equipos de cada archivo salen de la tabla puente
+      <code>gas_lectura_fuentes</code> y no de <code>gas_lecturas.importacion_id</code>, que se
+      queda con el archivo que llegó primero: por ahí el segundo export en adelante parecería no
+      traer equipo y <i>toda</i> jornada saldría incompleta.</p>
+    </div>
+
+    <div class="bloque"><b>Reverificación</b>
+      <p style="margin:0">Se volvió a correr <code>npm run test:estres:pe08</code> contra el código
+      corregido: mismo corte, mismos 96 de 8 640 lecturas fuera, y ahora el módulo señala
+      «<i>QA-PE08-DETECTOR sin device-report</i>». PE-08 pasa de Fallido a Informativo. Se añadieron
+      además seis pruebas de regresión en <code>qa-cp-importacion.spec.ts</code>, que cubren la
+      falta de cada uno de los tres obligatorios, el caso de un pivot opcional (que <b>no</b> debe
+      avisar), un CSV de Crowcon y un espacio vacío.</p>
+      <p style="margin:.5rem 0 0"><b>Lo que no se probó:</b> el panel no se abrió en un navegador.
+      Verlo exigiría dejar a propósito una jornada rota en la base, y el cambio de la pantalla es
+      el texto y la lista; el dato que lo alimenta sí está verificado. Queda para la firma de QA.</p>
+    </div>
+
     <div class="bloque"><b>Alcance de la verificación</b>
       <p style="margin:0">Se midió con un proceso importador propio matado con SIGKILL, que para
       PostgreSQL es lo mismo que un <code>pm2 stop</code> o un corte de luz. <b>No</b> se probó
@@ -520,9 +547,9 @@
   <h2>Qué falta para cerrar este registro</h2>
   <div class="aviso">
     <ul style="margin:0">
-      <li>Los cinco defectos están <b>abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 no se puede corregir sin decidir antes qué diseño se quiere (ver su ficha).</li>
+      <li><b>Cuatro defectos siguen abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 no se puede corregir sin decidir antes qué diseño se quiere (ver su ficha). DEF-05 ya está corregido y reverificado, a falta de la firma de QA.</li>
       <li><b>6 casos siguen pendientes</b> de ejecución, uno de ellos de prioridad Crítica (CP-027). Pueden aparecer defectos nuevos.</li>
-      <li>De las <b>nueve pruebas de estrés</b> se midieron seis el 30/09/2026. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin ningún fallo y sin ninguna aprobada, porque las metas siguen sin acordar; se midieron en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados. La sexta, <b>PE-08, salió en rojo</b> y de ahí sale DEF-05: ese no es un problema de rendimiento sino de integridad, y no depende de la máquina donde se mida. Quedan manuales PE-01, PE-02 y PE-06.</li>
+      <li>De las <b>nueve pruebas de estrés</b> se midieron seis el 30/09/2026. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin ningún fallo y sin ninguna aprobada, porque las metas siguen sin acordar; se midieron en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados. La sexta, <b>PE-08, salió en rojo</b> y de ahí salió DEF-05: ese no era un problema de rendimiento sino de integridad, y no depende de la máquina donde se mida. Corregido el mismo día, PE-08 vuelve a pasar y queda en Informativo como los demás, porque su meta también está entre corchetes. Quedan manuales PE-01, PE-02 y PE-06.</li>
       <li>Ningún defecto tiene todavía número en el gestor de incidencias del equipo. Los códigos DEF/OBS son los del libro de QA.</li>
     </ul>
   </div>

@@ -630,10 +630,30 @@ export interface ArchivoLote {
  * bloquea: quien solo tiene dos de los cinco exports tiene que poder trabajar
  * con ellos, pero sabiendo qué se está perdiendo.
  */
+/**
+ * Un equipo al que, mirando todo lo importado, le falta alguno de los tres
+ * exports obligatorios de Blackline. No es lo mismo que un aporte sin cubrir:
+ * el Device Log y el Device Report aportan los dos `lecturas` y `eventos`, así
+ * que con uno solo el checklist de aportes queda entero y aun así se han
+ * perdido las lecturas que solo traía el otro. Ver DEF-05.
+ */
+export interface JornadaIncompleta {
+  /** `null` solo si no hay ninguna lectura a la que atribuir el hueco. */
+  equipo: string | null;
+  faltan: TipoExport[];
+  /** Los que faltan, con el nombre que les da la consola de Blackline. */
+  nombres: string[];
+}
+
 export interface Cobertura {
   origen: OrigenLecturas;
   cubierto: AporteExport[];
   falta: AporteExport[];
+  /**
+   * Equipos con la jornada a medias. Vacío es lo normal; con algo dentro, lo
+   * importado no se puede presentar como completo aunque `falta` esté vacío.
+   */
+  jornadasIncompletas: JornadaIncompleta[];
 }
 
 export interface LimiteEquipoImportado {
@@ -2111,22 +2131,45 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    */
   async cobertura(): Promise<Cobertura> {
     const programaId = await this.programaId();
-    const filas = await this.db
-      .select({ origen: gasImportaciones.origen, tipo: gasImportaciones.tipoExport })
-      .from(gasImportaciones)
-      .where(eq(gasImportaciones.programaId, programaId));
+    // Qué equipos trajo cada archivo. Sale de la tabla puente y no de
+    // `gas_lecturas.importacion_id`, que se queda con el archivo que llegó
+    // primero: por ahí el segundo export en adelante parecería no traer equipo
+    // ninguno y toda jornada saldría incompleta.
+    const filas = await this.db.execute<{ origen: OrigenLecturas; tipo: TipoExport; equipos: string[] | null }>(sql`
+      SELECT i.origen, i.tipo_export AS tipo,
+             ARRAY_REMOVE(ARRAY_AGG(DISTINCT l.equipo), NULL) AS equipos
+      FROM gas_importaciones i
+      LEFT JOIN gas_lectura_fuentes f ON f.importacion_id = i.id
+      LEFT JOIN gas_lecturas l ON l.id = f.lectura_id
+      WHERE i.programa_id = ${programaId}
+      GROUP BY i.id, i.origen, i.tipo_export
+    `);
 
     const origen: OrigenLecturas = filas.length > 0 && filas.every((f) => f.origen === 'crowcon') ? 'crowcon' : 'blackline';
+    const archivos = filas.filter((f) => esTipoExport(f.tipo)).map((f) => ({ tipo: f.tipo, equipos: f.equipos ?? [] }));
     const cubierto = new Set<AporteExport>();
-    for (const f of filas) if (esTipoExport(f.tipo)) for (const a of APORTES[f.tipo]) cubierto.add(a);
+    for (const a of archivos) for (const aporte of APORTES[a.tipo]) cubierto.add(aporte);
 
     // Crowcon es un solo CSV y no declara ni eventos ni límites: pedírselos
     // sería marcarle para siempre un hueco que su consola no puede llenar.
     const esperados: AporteExport[] = origen === 'crowcon' ? ['lecturas'] : ['lecturas', 'eventos', 'exposicion', 'limites'];
+
+    // El mismo juicio que rechaza un lote incompleto, ahora sobre lo guardado.
+    // Sin esto, perder un archivo a mitad de la subida —porque el proceso se
+    // cayó entre dos— dejaba la jornada sin un obligatorio y la pantalla decía
+    // que estaba todo cubierto: DEF-05. `faltantesBlackline` ya se aplica al
+    // importar, pero solo contra los archivos de ese lote, y un lote que nunca
+    // llegó a terminar no vuelve a pasar por ahí.
+    const jornadasIncompletas = faltantesBlackline(archivos).map((j) => ({
+      ...j,
+      nombres: j.faltan.map((t) => NOMBRE_OBLIGATORIO[t] ?? t),
+    }));
+
     return {
       origen,
       cubierto: esperados.filter((a) => cubierto.has(a)),
       falta: esperados.filter((a) => !cubierto.has(a)),
+      jornadasIncompletas,
     };
   }
 

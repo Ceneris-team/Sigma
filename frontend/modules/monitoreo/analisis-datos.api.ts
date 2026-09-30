@@ -386,10 +386,27 @@ export interface ArchivoLote {
 }
 
 /** Qué cubre lo importado y qué falta. Informativo: nunca bloquea la subida. */
+/**
+ * Un equipo al que le falta alguno de los tres exports obligatorios de
+ * Blackline, mirando todo lo importado. No es lo mismo que un aporte sin
+ * cubrir: el Device Log y el Device Report aportan los dos lo mismo, así que
+ * con uno solo el checklist de aportes sale entero y aun así se han perdido
+ * las lecturas que solo traía el otro.
+ */
+export interface JornadaIncompleta {
+  /** `null` solo si no hay ninguna lectura a la que atribuir el hueco. */
+  equipo: string | null;
+  faltan: TipoExport[];
+  /** Los que faltan, con el nombre que les da la consola de Blackline. */
+  nombres: string[];
+}
+
 export interface Cobertura {
   origen: OrigenLecturas;
   cubierto: AporteExport[];
   falta: AporteExport[];
+  /** Vacío es lo normal. Con algo dentro, lo importado no está completo. */
+  jornadasIncompletas: JornadaIncompleta[];
 }
 
 export interface LimiteEquipoImportado {

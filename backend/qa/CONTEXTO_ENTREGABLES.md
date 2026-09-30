@@ -163,10 +163,11 @@ Tres hojas: `Portada`, `RTM`, `Resumen` (solo cobertura).
 
 ---
 
-## 4. Los cinco defectos abiertos
+## 4. Los defectos: cuatro abiertos y uno corregido
 
-Cuatro son de severidad **alta** (DEF-01, DEF-02, DEF-04, DEF-05) y uno media
-(DEF-03). Ninguno está corregido.
+Tres de los abiertos son de severidad **alta** (DEF-01, DEF-02, DEF-04) y uno
+media (DEF-03); ninguno de los cuatro está corregido. **DEF-05 sí está
+corregido y reverificado** (30/09), a falta de la firma de QA.
 
 **DEF-01 — CP-035 · RQ-27 · Seguridad.** El endpoint que edita un umbral no
 declara permiso propio: hereda el de la clase, `campo:fichas_revisar`, que es el
@@ -202,17 +203,25 @@ destinatario — ni el formulario ni la API. Es el dato que demuestra que el avi
 se dio, y el único con el que se mide la demora en avisar, que el propio
 asistente calcula y recomienda comunicar.
 
-**DEF-05 — PE-08 · RQ-01 · Integridad.** Si el proceso muere entre dos archivos
-del lote, la jornada se queda sin un export obligatorio y el checklist de
-cobertura dice que está todo cubierto. Detalle y medición en §5. Es el único de
-los cinco que no salió de un caso del libro sino de un escenario de estrés, así
-que **no entra en la tasa de defectos** —que se calcula sobre casos ejecutados—
-pero sí cuenta para los criterios de salida.
+**DEF-05 — PE-08 · RQ-01 · Integridad. CORREGIDO el 30/09.** Si el proceso moría
+entre dos archivos del lote, la jornada se quedaba sin un export obligatorio y
+el checklist de cobertura decía que estaba todo cubierto. Detalle y medición en
+§5. Es el único de los cinco que no salió de un caso del libro sino de un
+escenario de estrés, así que **no entra en la tasa de defectos** —que se calcula
+sobre casos ejecutados— pero sí contaba para los criterios de salida.
 
-DEF-02, DEF-04 y DEF-05 son los que conviene llevar primero a la reunión: el TWA
-es el número con el que se declara si un trabajador estuvo dentro de límite, el
-destinatario del aviso es lo único que sostiene una evacuación declarada, y una
-jornada a la que le faltan lecturas sin decirlo contamina todo lo demás.
+La corrección: `cobertura()` vuelve a aplicar `faltantesBlackline` **sobre lo
+guardado**, no solo sobre el lote que entra, y devuelve `jornadasIncompletas`
+con el equipo y el nombre del archivo que falta. La pantalla dice «Una jornada
+está a medias: falta un export obligatorio» en vez de la frase de antes.
+Reverificado volviendo a correr PE-08 —mismo corte, mismas 96 lecturas fuera, y
+ahora sí se señala— y fijado con seis pruebas de regresión en
+`qa-cp-importacion.spec.ts`. **El panel no se abrió en un navegador**: verlo
+exigiría dejar a propósito una jornada rota en la base.
+
+DEF-02 y DEF-04 son los que conviene llevar primero a la reunión: el TWA es el
+número con el que se declara si un trabajador estuvo dentro de límite, y el
+destinatario del aviso es lo único que sostiene una evacuación declarada.
 
 **OBS-01** (CP-004): el mensaje de rechazo lista las columnas esperadas pero no
 dice cuál falta. **OBS-02** (CP-018): el 23.5 %vol de O₂ se cita a §6.1.5.A,
@@ -236,7 +245,7 @@ hoy se puede escribir algo que no sale en ninguna parte salvo en pantalla.
 
 ---
 
-## 5. Pruebas de estrés: seis medidas, ninguna aprobada y una en rojo
+## 5. Pruebas de estrés: seis medidas, ninguna aprobada
 
 `backend/scripts/qa-estres.mjs`, registrado como `npm run test:estres`.
 
@@ -274,9 +283,10 @@ sigan así el script mide pero marca **Informativo**, nunca Aprobado. Acordarlas
 con el Product Owner es criterio de entrada del ciclo no funcional.
 
 **Ejecutado por primera vez de punta a punta el 30/09/2026.** Seis escenarios
-medidos. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin fallos y **sin aprobar**:
-las metas siguen entre corchetes, así que salen Informativo. El sexto, **PE-08,
-salió en rojo** — y ese rojo no depende de ninguna cifra por acordar.
+medidos, **ninguno aprobado**: las metas siguen entre corchetes, así que todos
+salen Informativo. **PE-08 salió en rojo el 30/09** —y ese rojo no dependía de
+ninguna cifra por acordar, sino de integridad de datos—; se corrigió el mismo
+día (DEF-05) y vuelve a pasar.
 
 | Escenario | Medido | Meta propuesta |
 |---|---|---|
@@ -318,9 +328,12 @@ que por construcción no puede distinguir «llegaron los dos» de «llegó solo 
 La validación que sí exige los tres (`faltantesBlackline`) solo corre **al
 subir**; después nadie la vuelve a aplicar sobre lo que hay en base.
 
-Es exactamente lo que anticipaba la observación del libro: «una importación a
-medias deja una jornada que parece completa y no lo está». Queda fichado como
-**DEF-05**.
+Era exactamente lo que anticipaba la observación del libro: «una importación a
+medias deja una jornada que parece completa y no lo está». Quedó fichado como
+**DEF-05** y **corregido el mismo día**: `cobertura()` vuelve a aplicar
+`faltantesBlackline` sobre lo guardado y devuelve `jornadasIncompletas`. Al
+repetir el corte, el módulo ya señala «QA-PE08-DETECTOR sin device-report» y
+PE-08 pasa a Informativo.
 
 Dos avisos sobre la cifra: las 96 lecturas dependen de cuánto se solapen los
 tres exports en la fixture —en una jornada real puede ser bastante más— y no se
@@ -350,8 +363,9 @@ PE-09 se verificó aparte: no dejó ninguna importación en base.
    versión. Falta saber el número.
 3. **CP-047 pendiente por diseño.** Exige la jornada real del 24/08 en la ruta
    autenticada; toda la verificación se hizo con datos sintéticos.
-4. **Los cinco defectos sin corregir ni reverificar.** DEF-03 está además
+4. **Cuatro defectos sin corregir ni reverificar.** DEF-03 está además
    bloqueado por una decisión de producto, no por falta de tiempo (ver §4).
+   DEF-05 ya está corregido; le falta la firma de QA.
 5. **El banco de 1 056 gráficos vive solo en un scratchpad**, no en el repo: la
    evidencia de CP-042, CP-043, CP-045 y CP-046 no es reproducible por QA hoy.
 6. **Los 6 pendientes ya no se pueden automatizar desde el servicio.** Son

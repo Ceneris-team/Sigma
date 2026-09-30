@@ -344,6 +344,8 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
         'lecturas',
         'limites',
       ]);
+      // Y ninguna jornada a medias: el equipo tiene sus tres obligatorios.
+      expect(cobertura.jornadasIncompletas).toEqual([]);
     });
   });
 
@@ -877,6 +879,96 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
         ),
       );
       expect(error).toMatch(/no encontrada/i);
+    });
+  });
+
+  /**
+   * Regresión de DEF-05, que salió de PE-08. Si el proceso muere entre dos
+   * archivos del lote, lo ya confirmado se queda —el lote son cinco
+   * transacciones seguidas, no una— y la jornada acaba sin uno de los tres
+   * obligatorios.
+   *
+   * Lo que hacía el defecto grave no era eso, sino que nadie lo decía: el
+   * checklist de cobertura razona por aportes, y el Device Log y el Device
+   * Report aportan los dos `lecturas` y `eventos`, así que con uno solo la
+   * lista sale entera. La pantalla mostraba «Los exports importados cubren
+   * todo lo que la plataforma sabe leer» con un obligatorio ausente y sus
+   * lecturas perdidas.
+   *
+   * Aquí se reproduce el estado que deja el corte —borrando el archivo, que en
+   * base es indistinguible de que nunca hubiera llegado— y se comprueba que
+   * ahora se avisa. El corte de verdad, matando el proceso, lo mide
+   * `scripts/qa-pe08-corte.ts`.
+   */
+  describe('DEF-05 · una jornada a la que le falta un obligatorio se avisa', () => {
+    /** La jornada completa menos el archivo `tipo`, como tras el corte. */
+    const sinElArchivo = (tipo: string) =>
+      enProgramaVacio(async (svc) => {
+        const lote = await svc.importarLote(await jornadaCompleta(), null);
+        const sobra = lote.archivos.find((a) => a.tipoExport === tipo)!;
+        await svc.eliminarImportacion(sobra.importacion!.id);
+        return svc.cobertura();
+      });
+
+    it('sin el Device Report la cobertura ya no dice que esté todo cubierto', async () => {
+      const cobertura = await sinElArchivo('device-report');
+
+      // Este es el caso que engañaba: por aportes no falta nada, porque el
+      // Device Log cubre `lecturas` y `eventos` él solo.
+      expect(cobertura.falta).toEqual([]);
+      // Y aun así la jornada está a medias, y ahora se dice.
+      expect(cobertura.jornadasIncompletas).toHaveLength(1);
+      const [j] = cobertura.jornadasIncompletas;
+      expect(j.equipo).toBe(EQUIPO);
+      expect(j.faltan).toEqual(['device-report']);
+      // Con el nombre que le da la consola, para que se sepa cuál volver a subir.
+      expect(j.nombres.join(' ')).toMatch(/Device Report/);
+    });
+
+    it('sin el Device Log pasa lo mismo, y se nombra al que falta', async () => {
+      const cobertura = await sinElArchivo('device-log');
+      expect(cobertura.falta).toEqual([]);
+      expect(cobertura.jornadasIncompletas).toHaveLength(1);
+      expect(cobertura.jornadasIncompletas[0].faltan).toEqual(['device-log']);
+    });
+
+    it('sin el STEL se avisa por los dos caminos: falta el aporte y falta el archivo', async () => {
+      const cobertura = await sinElArchivo('largo');
+      // El largo es el único que trae exposición, así que este sí se veía antes.
+      expect(cobertura.falta).toEqual(['exposicion']);
+      expect(cobertura.jornadasIncompletas[0].faltan).toEqual(['largo']);
+    });
+
+    it('perder un pivot no deja la jornada a medias: los opcionales no cuentan', async () => {
+      const cobertura = await sinElArchivo('pivot-promedio');
+      // El TWA.xlsx sigue cubriendo los límites, así que no falta ni el aporte.
+      expect(cobertura.falta).toEqual([]);
+      expect(cobertura.jornadasIncompletas).toEqual([]);
+    });
+
+    it('un CSV de Crowcon no tiene que traer los tres de Blackline', async () => {
+      const cobertura = await enProgramaVacio(async (svc) => {
+        await svc.importarLote(
+          [
+            {
+              buffer: Buffer.from(
+                'Time,O2 (%vol)\r\n24/ago./2026 08:00:00,20.8\r\n',
+                'utf8',
+              ),
+              nombreArchivo: 'Bocamina-3.csv',
+            },
+          ],
+          null,
+        );
+        return svc.cobertura();
+      });
+      expect(cobertura.origen).toBe('crowcon');
+      expect(cobertura.jornadasIncompletas).toEqual([]);
+    });
+
+    it('un programa sin nada importado no tiene jornadas a medias', async () => {
+      const cobertura = await enProgramaVacio((svc) => svc.cobertura());
+      expect(cobertura.jornadasIncompletas).toEqual([]);
     });
   });
 });
