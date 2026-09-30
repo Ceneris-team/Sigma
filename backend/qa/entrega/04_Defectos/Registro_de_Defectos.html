@@ -100,6 +100,10 @@
           <td><span class="etq abierto">Alta</span></td><td><span class="etq ok">Corregido</span></td>
           <td class="id">30/09/2026</td>
           <td>Una importación cortada a medias se presenta como jornada completa</td></tr>
+      <tr><td class="id">DEF-06</td><td class="id">CP-028</td><td class="id">RQ-18</td>
+          <td><span class="etq abierto">Media</span></td><td><span class="etq abierto">Abierto</span></td>
+          <td class="id">—</td>
+          <td>No existe la exportación a Excel de la tabla hora a hora</td></tr>
       <tr><td class="id">OBS-01</td><td class="id">CP-004</td><td class="id">RQ-03</td>
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
           <td class="id">—</td>
@@ -116,11 +120,19 @@
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
           <td class="id">—</td>
           <td>La justificación de una hora se escribe pero no llega al informe</td></tr>
+      <tr><td class="id">OBS-05</td><td class="id">CP-027</td><td class="id">RQ-17</td>
+          <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
+          <td class="id">—</td>
+          <td>La pantalla no publica la duración del episodio de alarma; el informe sí</td></tr>
+      <tr><td class="id">OBS-06</td><td class="id">CP-033</td><td class="id">RQ-24</td>
+          <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
+          <td class="id">—</td>
+          <td>El cambio de equipo no se pudo ejercitar: solo hay un equipo importado</td></tr>
     </tbody>
   </table>
   <p style="font-size:13px;color:var(--suave)">
     La columna <i>Corregido en</i> se llena con la versión en que el defecto se resuelve y se
-    reverifica. De los cinco, cuatro siguen abiertos y por eso van en blanco. DEF-05 ya está
+    reverifica. De los seis, cinco siguen abiertos y por eso van en blanco. DEF-05 ya está
     corregido y reverificado volviendo a correr PE-08, que era lo que lo destapó;
     <b>falta la firma de QA</b> para darlo por cerrado. Las observaciones no bloquean:
     el caso pasó, pero deja algo anotado para corregir más adelante.
@@ -128,26 +140,34 @@
 
   <h2>Tasa de defectos</h2>
   <div class="cifras">
-    <div class="cifra"><b>41</b><span>casos ejecutados</span></div>
-    <div class="cifra"><b>4</b><span>con defecto</span></div>
-    <div class="cifra"><b>9,8 %</b><span>tasa de defectos</span></div>
+    <div class="cifra"><b>46</b><span>casos ejecutados</span></div>
+    <div class="cifra"><b>5</b><span>con defecto</span></div>
+    <div class="cifra"><b>10,9 %</b><span>tasa de defectos</span></div>
     <div class="cifra"><b>3</b><span>abiertos de severidad alta</span></div>
     <div class="cifra"><b>1</b><span>corregido, sin firmar</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">
-    Denominador: los <b>41 casos ejecutados</b> al 30/09/2026 (37 aprobados + 4 fallidos), no los
-    47 del libro. Los 6 pendientes todavía no pueden aportar ni negar defectos, y contarlos como
-    limpios bajaría la tasa sin haber probado nada. Las observaciones OBS-01 a OBS-04 no entran en
-    la tasa: su caso pasó. <b>DEF-05 tampoco</b>: sale de un escenario de estrés
+    Denominador: los <b>46 casos ejecutados</b> al 30/09/2026 (41 aprobados + 5 fallidos), no los
+    47 del libro. El único pendiente, CP-027, todavía no puede aportar ni negar defectos, y
+    contarlo como limpio bajaría la tasa sin haber probado nada. Las observaciones OBS-01 a OBS-06
+    no entran en la tasa: su caso pasó, salvo OBS-05, cuyo caso sigue pendiente y por eso tampoco
+    cuenta. <b>DEF-05 tampoco</b>: sale de un escenario de estrés
     (PE-08), no de un caso del libro, y meterlo en el numerador sin meterlo en el
     denominador inflaría la cifra. Va contado aparte, en el resumen de arriba.
   </p>
   <p style="font-size:13px;color:var(--suave)">
-    <b>La tasa subió del 6,7 % al 9,8 % y eso no es un empeoramiento del producto:</b> nada se
-    rompió entre el 29 y el 30. Subió porque se ejecutaron once casos más y dos de ellos
-    (CP-024 y CP-025) sacaron a la luz defectos que ya estaban ahí, sin ejecutar. Al 29/09 el
-    denominador eran 30 casos y el numerador 2; hoy son 41 y 4. Cuanto más se prueba, más se
-    encuentra: la cifra del 29 era optimista, no mejor.
+    <b>La tasa ha ido del 6,7 % al 9,8 % y de ahí al 10,9 %, y ninguna subida es un empeoramiento
+    del producto:</b> nada se rompió entre medias. Subió porque se fue ejecutando lo que estaba
+    sin ejecutar y aparecieron defectos que ya estaban ahí: primero CP-024 y CP-025 (DEF-03 y
+    DEF-04), después CP-028 (DEF-06). Al 29/09 el denominador eran 30 casos y el numerador 2; a
+    media mañana del 30, 41 y 4; al cerrar el día, 46 y 5. Cuanto más se prueba, más se encuentra:
+    las cifras anteriores eran optimistas, no mejores.
+  </p>
+  <p style="font-size:13px;color:var(--suave)">
+    <b>DEF-06 no es un fallo de comportamiento sino una función que no está construida</b>, y eso
+    lo hace distinto de los otros cuatro abiertos. Se cuenta en la tasa porque salió de ejecutar un
+    caso del libro (CP-028) y porque el requisito que lo pide, RQ-18, tiene historia en el backlog:
+    no es un requisito descartado, es uno sin implementar.
   </p>
 
   <h2>DEF-01 · Permiso de edición de umbrales</h2>
@@ -476,9 +496,76 @@
     </div>
   </div>
 
+  <h2>DEF-06 · Exportación a Excel inexistente</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-06</span>
+      <span class="etq abierto">Severidad media</span>
+      <span class="etq abierto">Abierto</span>
+    </header>
+    <h3>No existe la exportación a Excel de la tabla hora a hora</h3>
+    <dl class="campo">
+      <dt>Caso que lo detecta</dt><dd>CP-028 — tipo E2E, prioridad Media</dd>
+      <dt>Requisito</dt><dd>RQ-18 — exportar la tabla hora a hora a Excel (backlog HU-10, HT-12)</dd>
+      <dt>Componente</dt><dd>Backend y frontend · módulo Monitoreo / Análisis de Datos</dd>
+      <dt>Detectado en</dt><dd>Ejecución E2E en navegador — 30/09/2026 · pendiente de firma de QA</dd>
+      <dt>Entorno</dt><dd>Desarrollo local · navegador contra la jornada real del 24/08, espacio CV, equipo 3571044063</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Entrar a Análisis de datos con una jornada importada.</li>
+        <li>Buscar la descarga del export en Excel de la tabla hora a hora.</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">Se descarga un Excel cuyas celdas reproducen exactamente los valores de
+      la pantalla, con las mismas unidades.</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">No hay nada que descargar: <b>la función no está construida</b>. El
+      controlador <code>analisis-datos.controller.ts</code> no declara ninguna ruta de exportación
+      —sus rutas son <code>resumen</code>, <code>serie</code>, <code>reporte</code>,
+      <code>seguridad</code>, <code>asistente</code>, <code>importar</code>,
+      <code>importar-lote</code>, <code>estado-gases</code>, <code>cobertura</code>,
+      <code>importaciones</code>, <code>umbrales</code> y <code>justificaciones</code>—; la carpeta
+      del módulo en el frontend no genera ninguna descarga fuera del reporte técnico en PDF, y
+      todas sus menciones a <code>.xlsx</code> son de <i>importación</i> de exports de Blackline.
+      En la pantalla cargada, los únicos botones son Actualizar, Reporte técnico, Limpiar todo,
+      Subir archivos, Justificar, Guardar jornada y Analizar con IA: la palabra «Excel» no aparece.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> no es un fallo de comportamiento sino un requisito sin implementar, y
+      por eso se comporta distinto de los otros abiertos: no hay nada que corregir, hay algo que
+      construir. Conviene decidirlo explícitamente en la reunión, porque caben dos salidas muy
+      distintas —construir el export o retirar RQ-18 del alcance— y hoy la matriz de trazabilidad
+      lo cuenta como requisito cubierto por un caso, lo que da la impresión de que está resuelto.
+      Mientras siga así, la tabla hora a hora solo sale del módulo a través del PDF, que no es
+      reutilizable como dato.
+    </div>
+
+    <div class="bloque"><b>Corrección propuesta</b>
+      <p style="margin:0">O construir el export —una ruta de descarga que sirva la misma consulta
+      que alimenta la tabla, para que las celdas no puedan divergir de la pantalla— o retirar
+      RQ-18 del alcance y dejarlo escrito, con CP-028 fuera del libro. Es decisión de producto, no
+      de QA.</p>
+    </div>
+
+    <div class="bloque"><b>Alcance de la verificación</b>
+      <p style="margin:0">Comprobado por los dos lados: por código, revisando las rutas del
+      controlador y buscando descargas en la carpeta del módulo del frontend, y por pantalla,
+      inventariando los controles de la página ya cargada con la jornada real del 24/08. No se
+      revisó si existe una exportación genérica en otro módulo de la plataforma.</p>
+    </div>
+  </div>
+
   <h2>Observaciones</h2>
   <p style="font-size:13.5px;color:var(--suave);margin-top:0">
-    Los cuatro casos pasaron. Se anotan para no perderlas, no para bloquear la entrega.
+    Se anotan para no perderlas, no para bloquear la entrega. Cinco salen de casos que pasaron;
+    OBS-05 sale de CP-027, que sigue pendiente.
   </p>
 
   <div class="ficha leve">
@@ -544,11 +631,46 @@
     </div>
   </div>
 
+  <div class="ficha leve">
+    <header><span class="cod">OBS-05</span><span class="etq obs">Baja</span><span class="etq obs">Caso pendiente</span></header>
+    <h3>La pantalla no publica la duración del episodio de alarma; el informe sí</h3>
+    <dl class="campo">
+      <dt>Caso</dt><dd>CP-027 · requisito RQ-17</dd>
+      <dt>Qué sí funciona</dt><dd>Pantalla e informe coinciden en lo que ambos publican: la cantidad de eventos (los dos dicen 2), la hora de inicio (06:39:14) y el valor pico (19.5 %vol), y los dos nombran los mismos eventos del detector, <i>High threshold detected</i> y <i>Peak reading</i>. Salen de la misma consulta.</dd>
+    </dl>
+    <div class="bloque"><b>Observación</b>
+      <p style="margin:0">El informe da la duración del episodio —14 s, de 06:39:14 a
+      06:39:28— y la pantalla no la publica en ningún sitio: solo dice «1 hora marcada» y la hora
+      del primer evento. No es que discrepen, es que <b>uno de los cuatro datos que CP-027 manda
+      comparar no está en una de las dos salidas</b>, así que el caso no se puede cerrar tal y
+      como está escrito. Conviene decidir si la pantalla debe mostrar la duración —el dato ya está
+      calculado— o si el caso debe comparar solo lo que ambas publican.</p>
+    </div>
+  </div>
+
+  <div class="ficha leve">
+    <header><span class="cod">OBS-06</span><span class="etq obs">Baja</span><span class="etq ok">Caso aprobado</span></header>
+    <h3>El cambio de equipo no se pudo ejercitar: solo hay un equipo importado</h3>
+    <dl class="campo">
+      <dt>Caso</dt><dd>CP-033 · requisito RQ-24</dd>
+      <dt>Qué sí funciona</dt><dd>Gas, rango de fechas y escala del eje se cambian y todos los paneles se actualizan de forma coherente; un rango sin datos muestra el estado vacío («Sin lecturas en el rango elegido») en vez de un gráfico en cero, que es lo que el caso exige.</dd>
+    </dl>
+    <div class="bloque"><b>Observación</b>
+      <p style="margin:0">La precondición pide «varias jornadas y equipos importados» y la base
+      solo tiene uno, el 3571044063, así que el selector de equipo tiene una única opción y ese
+      paso del caso no llegó a ejercitarse. El caso se da por aprobado porque su resultado
+      esperado —coherencia entre paneles y estado vacío en un rango sin datos— sí quedó
+      verificado, pero <b>el cambio de equipo sigue sin probarse</b> y hace falta importar una
+      segunda jornada de otro equipo para cerrarlo del todo.</p>
+    </div>
+  </div>
+
   <h2>Qué falta para cerrar este registro</h2>
   <div class="aviso">
     <ul style="margin:0">
-      <li><b>Cuatro defectos siguen abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 no se puede corregir sin decidir antes qué diseño se quiere (ver su ficha). DEF-05 ya está corregido y reverificado, a falta de la firma de QA.</li>
-      <li><b>6 casos siguen pendientes</b> de ejecución, uno de ellos de prioridad Crítica (CP-027). Pueden aparecer defectos nuevos.</li>
+      <li><b>Cinco defectos siguen abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 y DEF-06 no se pueden corregir sin decidir antes qué se quiere: el primero, qué diseño; el segundo, si RQ-18 se construye o se retira del alcance (ver sus fichas). DEF-05 ya está corregido y reverificado, a falta de la firma de QA.</li>
+      <li><b>Queda 1 caso pendiente</b> de ejecución, y es el de prioridad Crítica: <b>CP-027</b>. No está pendiente por falta de tiempo sino porque la pantalla no publica la duración del episodio (OBS-05) y porque la única jornada real disponible tiene un solo episodio de alarma, cuando el caso pide dos.</li>
+      <li><b>Los otros cinco pendientes se cerraron el 30/09</b> ejecutándolos en navegador contra la jornada real del 24/08: CP-023, CP-026, CP-033 y CP-047 aprobados, y CP-028 fallido, de donde sale DEF-06. Las firmas de QA están sin poner en las cinco filas.</li>
       <li>De las <b>nueve pruebas de estrés</b> se midieron seis el 30/09/2026. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin ningún fallo y sin ninguna aprobada, porque las metas siguen sin acordar; se midieron en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados. La sexta, <b>PE-08, salió en rojo</b> y de ahí salió DEF-05: ese no era un problema de rendimiento sino de integridad, y no depende de la máquina donde se mida. Corregido el mismo día, PE-08 vuelve a pasar y queda en Informativo como los demás, porque su meta también está entre corchetes. Quedan manuales PE-01, PE-02 y PE-06.</li>
       <li>Ningún defecto tiene todavía número en el gestor de incidencias del equipo. Los códigos DEF/OBS son los del libro de QA.</li>
     </ul>

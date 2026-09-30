@@ -152,7 +152,7 @@
     </tbody>
   </table>
   <p style="font-size:13px;color:var(--suave)">Por prioridad: 3 Crítica · 23 Alta · 18 Media · 3 Baja.<br>
-  Los cuatro casos E2E están hoy <b>pendientes</b>: exigen la aplicación en marcha y no se pueden automatizar con la suite actual.</p>
+  De los cuatro casos E2E, <b>tres se ejecutaron el 30/09</b> con la aplicación en marcha y manejada en navegador, contra la jornada real del 24/08: CP-023 y CP-026 aprobados y CP-028 fallido. El cuarto, <b>CP-027, sigue pendiente</b>, y no por falta de herramienta (ver §9).</p>
 
   <h3>4.3 Pruebas no funcionales</h3>
   <p>Los nueve escenarios PE-01 a PE-09 cubren importación de jornada completa y por lote,
@@ -226,18 +226,18 @@
   <div class="cifras">
     <div class="cifra"><b>29</b><span>requisitos</span></div>
     <div class="cifra"><b>29</b><span>con cobertura</span></div>
-    <div class="cifra"><b>21</b><span>aprobados</span></div>
-    <div class="cifra"><b>2</b><span>parciales</span></div>
-    <div class="cifra"><b>2</b><span>pendientes</span></div>
-    <div class="cifra"><b>4</b><span>fallidos</span></div>
+    <div class="cifra"><b>23</b><span>aprobados</span></div>
+    <div class="cifra"><b>1</b><span>parcial</span></div>
+    <div class="cifra"><b>0</b><span>pendientes</span></div>
+    <div class="cifra"><b>5</b><span>fallidos</span></div>
   </div>
 
   <h2>9 · Estado actual de la ejecución</h2>
   <div class="cifras">
     <div class="cifra"><b>47</b><span>casos funcionales</span></div>
-    <div class="cifra"><b>37</b><span>aprobados</span></div>
-    <div class="cifra"><b>4</b><span>fallidos</span></div>
-    <div class="cifra"><b>6</b><span>pendientes</span></div>
+    <div class="cifra"><b>41</b><span>aprobados</span></div>
+    <div class="cifra"><b>5</b><span>fallidos</span></div>
+    <div class="cifra"><b>1</b><span>pendiente</span></div>
     <div class="cifra"><b>6 / 9</b><span>estrés medidos</span></div>
   </div>
   <table>
@@ -253,10 +253,16 @@
           <td>Una evacuación se puede declarar sin decir a quién se comunicó, y la jornada figura como «Completa». Es el dato que sostiene el aviso.</td></tr>
       <tr><td class="id">DEF-05</td><td class="id">PE-08</td><td><span class="etq ok">Corregido</span></td>
           <td>Si el proceso moría entre dos archivos del lote, la jornada quedaba sin un export obligatorio y el checklist de cobertura decía que estaba todo cubierto. Corregido el 30/09 y reverificado con PE-08; falta la firma de QA.</td></tr>
+      <tr><td class="id">DEF-06</td><td class="id">CP-028</td><td><span class="etq mal">Media</span></td>
+          <td>No existe la exportación a Excel de la tabla hora a hora que pide RQ-18. No es un fallo de comportamiento: es un requisito con historia en el backlog (HU-10, HT-12) que no está implementado, ni en el backend ni en la pantalla.</td></tr>
     </tbody>
   </table>
-  <p>Con tres defectos de severidad alta abiertos, uno de severidad media y un caso crítico
+  <p>Con tres defectos de severidad alta abiertos, dos de severidad media y un caso crítico
   sin cerrar (CP-027), <b>el módulo no cumple hoy los criterios de salida</b> de este plan.
+  CP-027 no está pendiente por falta de medios —el resto de los E2E se cerraron en navegador el
+  mismo día— sino porque la pantalla no publica la duración del episodio de alarma que el caso
+  manda comparar contra el informe (OBS-05), y porque la única jornada real disponible tiene un
+  solo episodio, cuando el caso pide dos.
   Los seis escenarios de estrés medidos no cuentan para la salida: sus metas siguen entre
   corchetes, así que son cifras reales pero ninguna aprobada. PE-08 salió en rojo el 30/09 por
   integridad de datos —no por rendimiento—, se corrigió el mismo día y vuelve a pasar.</p>
