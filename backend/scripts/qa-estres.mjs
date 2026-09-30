@@ -136,7 +136,10 @@ async function pedir(ruta, opciones = {}) {
       estado: r.status,
       ok: r.ok,
       bytes: cuerpo.byteLength,
-      r,
+      // El cuerpo ya se consumio aqui para medir su tamaño, asi que se devuelve
+      // leido y no el `Response`: uno agotado no se puede volver a leer, y
+      // pedirselo otra vez aborta la corrida antes de medir nada.
+      json: () => JSON.parse(Buffer.from(cuerpo).toString('utf8')),
     };
   } catch (e) {
     return {
@@ -177,9 +180,9 @@ async function entrar() {
  * excelente.
  */
 async function descubrir() {
-  const { r, ok, estado } = await pedir('/monitoreo/analisis-datos/resumen');
+  const { json, ok, estado } = await pedir('/monitoreo/analisis-datos/resumen');
   if (!ok) throw new Error(`No se pudo leer el resumen (${estado}).`);
-  const { series = [] } = await r.json();
+  const { series = [] } = json();
   if (series.length === 0)
     throw new Error(
       'No hay ninguna serie importada: no hay nada que medir. Importa una jornada antes.',
@@ -193,9 +196,14 @@ async function descubrir() {
     .map((s) => s.hasta)
     .sort()
     .at(-1);
+  // Sin los milisegundos ni la Z: el DTO del asistente acota desde/hasta a 19
+  // caracteres (YYYY-MM-DDTHH:mm:ss) y un toISOString() completo son 24, que
+  // es un 400 antes de medir nada.
   const desde = new Date(
     new Date(hasta).getTime() - diasPE03 * 86400e3,
-  ).toISOString();
+  )
+    .toISOString()
+    .slice(0, 19);
   return { equipo, gases, desde, hasta, series: mias };
 }
 

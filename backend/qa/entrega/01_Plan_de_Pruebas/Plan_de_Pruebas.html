@@ -226,19 +226,19 @@
   <div class="cifras">
     <div class="cifra"><b>29</b><span>requisitos</span></div>
     <div class="cifra"><b>29</b><span>con cobertura</span></div>
-    <div class="cifra"><b>11</b><span>aprobados</span></div>
-    <div class="cifra"><b>6</b><span>parciales</span></div>
-    <div class="cifra"><b>10</b><span>pendientes</span></div>
-    <div class="cifra"><b>2</b><span>fallidos</span></div>
+    <div class="cifra"><b>21</b><span>aprobados</span></div>
+    <div class="cifra"><b>2</b><span>parciales</span></div>
+    <div class="cifra"><b>2</b><span>pendientes</span></div>
+    <div class="cifra"><b>4</b><span>fallidos</span></div>
   </div>
 
   <h2>9 · Estado actual de la ejecución</h2>
   <div class="cifras">
     <div class="cifra"><b>47</b><span>casos funcionales</span></div>
-    <div class="cifra"><b>28</b><span>aprobados</span></div>
-    <div class="cifra"><b>2</b><span>fallidos</span></div>
-    <div class="cifra"><b>17</b><span>pendientes</span></div>
-    <div class="cifra"><b>0 / 9</b><span>estrés ejecutados</span></div>
+    <div class="cifra"><b>37</b><span>aprobados</span></div>
+    <div class="cifra"><b>4</b><span>fallidos</span></div>
+    <div class="cifra"><b>6</b><span>pendientes</span></div>
+    <div class="cifra"><b>5 / 9</b><span>estrés medidos</span></div>
   </div>
   <table>
     <thead><tr><th>Defecto</th><th>Caso</th><th>Severidad</th><th>Qué está mal</th></tr></thead>
@@ -247,10 +247,16 @@
           <td>Editar un umbral hereda el permiso de consulta: quien puede ver el módulo puede mover un setpoint del estándar.</td></tr>
       <tr><td class="id">DEF-02</td><td class="id">CP-013</td><td><span class="etq mal">Alta</span></td>
           <td>El TWA se reparte sobre la jornada del rango consultado. El error va hacia abajo: una jornada sobreexpuesta puede verse conforme.</td></tr>
+      <tr><td class="id">DEF-03</td><td class="id">CP-024</td><td><span class="etq mal">Media</span></td>
+          <td>La jornada se guarda sin el trabajador que llevó el detector: solo se avisa de que está incompleta, y el aviso se ve únicamente con la jornada abierta.</td></tr>
+      <tr><td class="id">DEF-04</td><td class="id">CP-025</td><td><span class="etq mal">Alta</span></td>
+          <td>Una evacuación se puede declarar sin decir a quién se comunicó, y la jornada figura como «Completa». Es el dato que sostiene el aviso.</td></tr>
     </tbody>
   </table>
-  <p>Con dos defectos de severidad alta abiertos y tres casos críticos sin cerrar,
-  <b>el módulo no cumple hoy los criterios de salida</b> de este plan.</p>
+  <p>Con tres defectos de severidad alta abiertos, uno de severidad media y un caso crítico
+  sin cerrar (CP-027), <b>el módulo no cumple hoy los criterios de salida</b> de este plan.
+  Los cinco escenarios de estrés medidos tampoco cuentan para la salida: se midieron sin
+  metas acordadas, así que ninguno está aprobado.</p>
 
   <h2>10 · Riesgos</h2>
   <table>

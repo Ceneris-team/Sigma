@@ -71,7 +71,7 @@
     <dt>Responsable</dt>
     <dd>Jorge Luis Sacayco Rojas, Analista QA</dd>
     <dt>Fecha de corte</dt>
-    <dd>29/09/2026</dd>
+    <dd>30/09/2026</dd>
     <dt>Estado del documento</dt>
     <dd>Borrador (X) &nbsp;&nbsp; En revisión ( ) &nbsp;&nbsp; Aprobado ( )</dd>
   </dl>
@@ -88,6 +88,14 @@
           <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
           <td class="id">—</td>
           <td>El TWA se reparte sobre la jornada del rango consultado, no sobre la del día elegido</td></tr>
+      <tr><td class="id">DEF-03</td><td class="id">CP-024</td><td class="id">RQ-15</td>
+          <td><span class="etq abierto">Media</span></td><td><span class="etq abierto">Abierto</span></td>
+          <td class="id">—</td>
+          <td>La jornada se guarda sin el trabajador que llevó el detector</td></tr>
+      <tr><td class="id">DEF-04</td><td class="id">CP-025</td><td class="id">RQ-16</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
+          <td class="id">—</td>
+          <td>Una evacuación se puede declarar sin decir a quién se comunicó</td></tr>
       <tr><td class="id">OBS-01</td><td class="id">CP-004</td><td class="id">RQ-03</td>
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
           <td class="id">—</td>
@@ -96,27 +104,42 @@
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
           <td class="id">—</td>
           <td>El 23.5 %vol de O₂ se cita a la sección equivocada del estándar</td></tr>
+      <tr><td class="id">OBS-03</td><td class="id">CP-009</td><td class="id">RQ-26</td>
+          <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
+          <td class="id">—</td>
+          <td>El silencio de un archivo que se pisa con el hueco real deja de informarse entero</td></tr>
+      <tr><td class="id">OBS-04</td><td class="id">CP-022</td><td class="id">RQ-14</td>
+          <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
+          <td class="id">—</td>
+          <td>La justificación de una hora se escribe pero no llega al informe</td></tr>
     </tbody>
   </table>
   <p style="font-size:13px;color:var(--suave)">
     La columna <i>Corregido en</i> se llena con la versión en que el defecto se resuelve y se
-    reverifica. Hoy los dos están abiertos, por eso va en blanco. Las observaciones no bloquean:
+    reverifica. Hoy los cuatro están abiertos, por eso va en blanco. Las observaciones no bloquean:
     el caso pasó, pero deja algo anotado para corregir más adelante.
   </p>
 
   <h2>Tasa de defectos</h2>
   <div class="cifras">
-    <div class="cifra"><b>30</b><span>casos ejecutados</span></div>
-    <div class="cifra"><b>2</b><span>con defecto</span></div>
-    <div class="cifra"><b>6,7 %</b><span>tasa de defectos</span></div>
-    <div class="cifra"><b>2</b><span>abiertos de severidad alta</span></div>
+    <div class="cifra"><b>41</b><span>casos ejecutados</span></div>
+    <div class="cifra"><b>4</b><span>con defecto</span></div>
+    <div class="cifra"><b>9,8 %</b><span>tasa de defectos</span></div>
+    <div class="cifra"><b>3</b><span>abiertos de severidad alta</span></div>
     <div class="cifra"><b>0</b><span>corregidos y cerrados</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">
-    Denominador: los <b>30 casos ejecutados</b> al 29/09/2026 (28 aprobados + 2 fallidos), no los
-    47 del libro. Los 17 pendientes todavía no pueden aportar ni negar defectos, y contarlos como
-    limpios bajaría la tasa sin haber probado nada. Las observaciones OBS-01 y OBS-02 no entran en
+    Denominador: los <b>41 casos ejecutados</b> al 30/09/2026 (37 aprobados + 4 fallidos), no los
+    47 del libro. Los 6 pendientes todavía no pueden aportar ni negar defectos, y contarlos como
+    limpios bajaría la tasa sin haber probado nada. Las observaciones OBS-01 a OBS-04 no entran en
     la tasa: su caso pasó.
+  </p>
+  <p style="font-size:13px;color:var(--suave)">
+    <b>La tasa subió del 6,7 % al 9,8 % y eso no es un empeoramiento del producto:</b> nada se
+    rompió entre el 29 y el 30. Subió porque se ejecutaron once casos más y dos de ellos
+    (CP-024 y CP-025) sacaron a la luz defectos que ya estaban ahí, sin ejecutar. Al 29/09 el
+    denominador eran 30 casos y el numerador 2; hoy son 41 y 4. Cuanto más se prueba, más se
+    encuentra: la cifra del 29 era optimista, no mejor.
   </p>
 
   <h2>DEF-01 · Permiso de edición de umbrales</h2>
@@ -227,9 +250,126 @@
     </div>
   </div>
 
+  <h2>DEF-03 · Portador del detector no obligatorio</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-03</span>
+      <span class="etq abierto">Severidad media</span>
+      <span class="etq abierto">Abierto</span>
+    </header>
+    <h3>La jornada se guarda sin el trabajador que llevó el detector</h3>
+    <dl class="campo">
+      <dt>Caso que lo detecta</dt><dd>CP-024 — tipo Negativa, prioridad Media</dd>
+      <dt>Requisito</dt><dd>RQ-15 — registrar la jornada de monitoreo con los datos que el export no trae</dd>
+      <dt>Componente</dt><dd>Backend · módulo Monitoreo / Análisis de Datos · registro de jornada (SSOst0026 §6.1.4)</dd>
+      <dt>Detectado por</dt><dd>Jorge Luis Sacayco Rojas — 30/09/2026</dd>
+      <dt>Entorno</dt><dd>Desarrollo local · prueba automática contra base (<code>qa-cp-registro.spec.ts</code>)</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Abrir una jornada con lecturas y dejar vacío el campo «Trabajador (portador del detector)».</li>
+        <li>Guardar la jornada.</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">No se guarda y se señala el campo obligatorio. El detector graba su
+      número de serie, no el nombre de quien lo lleva, así que sin este dato la jornada no
+      identifica a nadie.</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">Se guarda. El campo <code>monitorista</code> está declarado
+      <code>@IsOptional()</code> en el DTO y el servicio lo acepta nulo a propósito: el registro
+      está pensado para llenarse por partes. Lo único que ocurre es que el formulario marca la
+      jornada como <i>incompleta</i> y lista «trabajador» entre lo que falta. Eso avisa, pero no
+      impide.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> una jornada guardada sin portador se ve igual que cualquier otra en
+      el listado y puede llegar al informe sin que nadie note el hueco. El aviso de «incompleta»
+      solo se ve con la jornada abierta. Si el informe sale así, la exposición medida no queda
+      atribuida a ninguna persona, que es justo lo que el registro existe para dejar por escrito.
+    </div>
+
+    <div class="bloque"><b>Corrección propuesta</b>
+      <p style="margin:0">Hay que elegir entre dos diseños, y es una decisión de producto, no
+      técnica: <b>(a)</b> rechazar el guardado sin portador, que es lo que dice el caso y obliga a
+      renunciar al llenado por partes; o <b>(b)</b> mantener el guardado parcial y reescribir
+      CP-024 para que verifique lo que sí existe —que la jornada no se pueda dar por cerrada, ni
+      entrar en el informe, mientras falte el portador—. La segunda encaja mejor con cómo se
+      trabaja en campo, pero exige que «cerrada» sea un estado real y no solo una etiqueta en
+      pantalla.</p>
+    </div>
+
+    <div class="bloque"><b>Alcance de la verificación</b>
+      <p style="margin:0">Se probó la API. La mitad que dice «se señala el campo obligatorio»
+      vive en el formulario y <b>no se probó</b>: exige la pantalla en marcha.</p>
+    </div>
+  </div>
+
+  <h2>DEF-04 · Evacuación sin destinatario del aviso</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-04</span>
+      <span class="etq abierto">Severidad alta</span>
+      <span class="etq abierto">Abierto</span>
+    </header>
+    <h3>Una evacuación se puede declarar sin decir a quién se comunicó</h3>
+    <dl class="campo">
+      <dt>Caso que lo detecta</dt><dd>CP-025 — tipo Funcional, prioridad Alta</dd>
+      <dt>Requisito</dt><dd>RQ-16 — exigir la declaración de evacuación y comunicación cuando se cruza la alarma alta</dd>
+      <dt>Componente</dt><dd>Backend · módulo Monitoreo / Análisis de Datos · registro de jornada (SSOst0026 §6.1.5.A)</dd>
+      <dt>Detectado por</dt><dd>Jorge Luis Sacayco Rojas — 30/09/2026</dd>
+      <dt>Entorno</dt><dd>Desarrollo local · prueba automática contra base (<code>qa-cp-registro.spec.ts</code>)</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Abrir una jornada con un cruce de la alarma alta (H₂S ≥ 15 ppm).</li>
+        <li>Marcar «hubo evacuación» y su hora, y dejar vacío «a quién se comunicó».</li>
+        <li>Guardar y mirar el estado de la jornada.</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">El registro no se puede cerrar sin los dos datos: si hubo evacuación y
+      a quién se comunicó.</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">Se guarda con el destinatario vacío y la jornada pasa a figurar como
+      <b>«Completa»</b>. De los dos datos, solo el primero se vigila: la regla de completitud del
+      formulario exige que se declare la evacuación cuando hay alarma alta, pero no pide el
+      destinatario en ningún momento. La API tampoco: <code>comunicadoA</code> es opcional.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> es el dato que demuestra que la evacuación se avisó, y el único
+      con el que se puede medir cuánto se tardó en avisar —el asistente calcula esa demora y la
+      recomienda comunicar—. Sin destinatario la jornada dice que se evacuó y no dice a quién se
+      le informó, pero se presenta como completa: el hueco no se ve por ninguna parte. Ante una
+      revisión del cliente, ese registro no sostiene la comunicación que declara.
+    </div>
+
+    <div class="bloque"><b>Corrección propuesta</b>
+      <p style="margin:0">Exigir <code>comunicadoA</code> —y con él su hora— cuando la jornada
+      declare evacuación, tanto en el formulario como en la API, y añadirlo a la lista de lo que
+      falta para dar la jornada por completa.</p>
+    </div>
+
+    <div class="bloque"><b>Alcance de la verificación</b>
+      <p style="margin:0">Se probó la API con una jornada que sí cruza el nivel de evacuación del
+      H₂S. La etiqueta «Completa» de la pantalla se verificó <b>por lectura del código</b>, no
+      ejecutándola. Al cerrar el defecto hay que reverificar las dos.</p>
+    </div>
+  </div>
+
   <h2>Observaciones</h2>
   <p style="font-size:13.5px;color:var(--suave);margin-top:0">
-    Los dos casos pasaron. Se anotan para no perderlas, no para bloquear la entrega.
+    Los cuatro casos pasaron. Se anotan para no perderlas, no para bloquear la entrega.
   </p>
 
   <div class="ficha leve">
@@ -262,18 +402,51 @@
     </div>
   </div>
 
+  <div class="ficha leve">
+    <header><span class="cod">OBS-03</span><span class="etq obs">Baja</span><span class="etq ok">Caso aprobado</span></header>
+    <h3>El silencio de un archivo que se pisa con el hueco real deja de informarse entero</h3>
+    <dl class="campo">
+      <dt>Caso</dt><dd>CP-009 · requisito RQ-26</dd>
+      <dt>Qué sí funciona</dt><dd>El hueco real de la jornada se lista siempre, y el silencio de un archivo que otro cubre se aparta como «cubierto» en lugar de alarmar: es lo que evita que alguien abra el Device Log suelto y crea que faltan datos.</dd>
+    </dl>
+    <div class="bloque"><b>Observación</b>
+      <p style="margin:0">Cuando el silencio de un archivo empieza antes del hueco real y termina
+      dentro de él, la pantalla no dice nada de la parte que sí estaba cubierta: el descarte por
+      solape se lleva la fila entera, no solo el trozo que se pisa. El error va del lado seguro
+      —nunca hace desaparecer un hueco, solo deja de tranquilizar sobre un tramo que sí tenía
+      datos—, por eso es observación y no defecto. Queda fijada como prueba en
+      <code>qa-cp-importacion.spec.ts</code>.</p>
+    </div>
+  </div>
+
+  <div class="ficha leve">
+    <header><span class="cod">OBS-04</span><span class="etq obs">Baja</span><span class="etq ok">Caso aprobado</span></header>
+    <h3>La justificación de una hora se escribe pero no llega al informe</h3>
+    <dl class="campo">
+      <dt>Caso</dt><dd>CP-022 · requisito RQ-14</dd>
+      <dt>Qué sí funciona</dt><dd>Lo que se escribe sobre un episodio de alarma queda pegado al episodio y no a la hora que lo contiene, que es lo que el caso exige: la alarma del 24/08 duró 14 segundos dentro de una hora cuyo promedio no delata nada. Las dos notas conviven, se editan y se borran por separado.</dd>
+    </dl>
+    <div class="bloque"><b>Observación</b>
+      <p style="margin:0">El informe recoge la explicación del episodio y <b>no la de la hora</b>:
+      no consulta <code>gas_justificaciones</code> en ningún momento. «Se presentan por separado»
+      se cumple en el sentido literal del caso, pero conviene decidir en la reunión si la nota de
+      hora tiene que imprimirse también, porque hoy se puede escribir y no sale en ninguna parte
+      salvo en la tabla de la pantalla.</p>
+    </div>
+  </div>
+
   <h2>Qué falta para cerrar este registro</h2>
   <div class="aviso">
     <ul style="margin:0">
-      <li>Los dos defectos están <b>abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar.</li>
-      <li><b>17 casos siguen pendientes</b> de ejecución, tres de ellos de prioridad Crítica (CP-015 ya aprobado; CP-020 y CP-027 pendientes). Pueden aparecer defectos nuevos.</li>
-      <li>Las <b>nueve pruebas de estrés</b> (PE-01 a PE-09) no se han ejecutado, así que no hay defectos de rendimiento — ni confirmados ni descartados.</li>
+      <li>Los cuatro defectos están <b>abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 no se puede corregir sin decidir antes qué diseño se quiere (ver su ficha).</li>
+      <li><b>6 casos siguen pendientes</b> de ejecución, uno de ellos de prioridad Crítica (CP-027). Pueden aparecer defectos nuevos.</li>
+      <li>De las <b>nueve pruebas de estrés</b> se midieron cinco (PE-03, PE-04, PE-05, PE-07, PE-09) el 30/09/2026, sin ningún fallo y sin ninguna aprobada: las metas siguen sin acordar. Se midió en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados.</li>
       <li>Ningún defecto tiene todavía número en el gestor de incidencias del equipo. Los códigos DEF/OBS son los del libro de QA.</li>
     </ul>
   </div>
 
   <footer>
-    Documento generado el 29/09/2026 a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1.
+    Documento generado el 30/09/2026 a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1.
     Acompaña al Plan de Pruebas y a la Matriz de Trazabilidad del módulo.
   </footer>
 </main>

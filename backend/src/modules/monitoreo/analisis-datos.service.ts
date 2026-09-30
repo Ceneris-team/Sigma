@@ -314,7 +314,11 @@ export interface Serie {
   gas: string;
   unidad: string;
   umbral: Umbral;
-  /** Intervalo de reporte del detector (min). */
+  /**
+   * Intervalo de la malla de análisis (min), no el del detector: Blackline
+   * reporta cada 5 min y Crowcon cada minuto, pero los dos se llevan a la
+   * misma malla para que las horas sean comparables entre orígenes.
+   */
   cadenciaMin: number;
   puntosPorHora: number;
   horas: HoraAgregada[];
