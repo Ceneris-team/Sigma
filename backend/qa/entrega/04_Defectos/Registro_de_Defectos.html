@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de defectos · Análisis de Datos de Gases</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --alto:#b3261e; --altof:#fce8e6; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:920px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  h3 { font-size:15px; margin:0 0 2px; }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.id { font-family:ui-monospace,Consolas,monospace; white-space:nowrap; }
+  .etq { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .etq.abierto { background:var(--altof); color:var(--alto); }
+  .etq.obs { background:var(--pendf); color:var(--pend); }
+  .etq.ok { background:var(--okf); color:var(--ok); }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 130px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .ficha { border:1px solid var(--linea); border-radius:8px; padding:18px 20px; margin:16px 0 0; }
+  .ficha.grave { border-left:4px solid var(--alto); }
+  .ficha.leve { border-left:4px solid #c9a227; }
+  .ficha header { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .ficha header .cod { font-family:ui-monospace,Consolas,monospace; font-weight:700; font-size:15px; }
+  .campo { display:grid; grid-template-columns:130px 1fr; gap:3px 16px; font-size:13.5px; margin:0 0 10px; }
+  .campo dt { color:var(--suave); }
+  .campo dd { margin:0; }
+  .bloque { margin:12px 0 0; }
+  .bloque b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em;
+              color:var(--suave); margin-bottom:3px; }
+  .impacto { background:var(--altof); border-radius:6px; padding:10px 14px; margin-top:12px; font-size:14px; }
+  .impacto.leve { background:#fdf9ec; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  ul,ol { margin:6px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; }
+                 .ficha { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Registro de defectos</h1>
+  <p class="sub">Módulo Análisis de Datos de Gases · Plataforma San Martín (Cerro Verde)</p>
+
+  <dl class="meta">
+    <dt>Entregable</dt>
+    <dd>Matriz de Responsabilidades de Documentación — rol Aseguramiento de Calidad (QA), carpeta 04_Defectos</dd>
+    <dt>Origen</dt>
+    <dd>Columna <i>Defecto</i> de QA_Casos_de_Prueba_y_RTM.xlsx v1.1, hoja Casos de Prueba</dd>
+    <dt>Responsable</dt>
+    <dd>Jorge Luis Sacayco Rojas, Analista QA</dd>
+    <dt>Fecha de corte</dt>
+    <dd>29/09/2026</dd>
+    <dt>Estado del documento</dt>
+    <dd>Borrador (X) &nbsp;&nbsp; En revisión ( ) &nbsp;&nbsp; Aprobado ( )</dd>
+  </dl>
+
+  <h2>Resumen</h2>
+  <table>
+    <thead><tr><th>Código</th><th>Caso</th><th>Requisito</th><th>Severidad</th><th>Estado</th><th>Corregido en</th><th>Título</th></tr></thead>
+    <tbody>
+      <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td class="id">RQ-27</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
+          <td class="id">—</td>
+          <td>Editar un umbral no exige un permiso distinto al de consultarlo</td></tr>
+      <tr><td class="id">DEF-02</td><td class="id">CP-013</td><td class="id">RQ-08</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
+          <td class="id">—</td>
+          <td>El TWA se reparte sobre la jornada del rango consultado, no sobre la del día elegido</td></tr>
+      <tr><td class="id">OBS-01</td><td class="id">CP-004</td><td class="id">RQ-03</td>
+          <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
+          <td class="id">—</td>
+          <td>El mensaje de rechazo no nombra la columna que falta</td></tr>
+      <tr><td class="id">OBS-02</td><td class="id">CP-018</td><td class="id">RQ-10</td>
+          <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
+          <td class="id">—</td>
+          <td>El 23.5 %vol de O₂ se cita a la sección equivocada del estándar</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px;color:var(--suave)">
+    La columna <i>Corregido en</i> se llena con la versión en que el defecto se resuelve y se
+    reverifica. Hoy los dos están abiertos, por eso va en blanco. Las observaciones no bloquean:
+    el caso pasó, pero deja algo anotado para corregir más adelante.
+  </p>
+
+  <h2>Tasa de defectos</h2>
+  <div class="cifras">
+    <div class="cifra"><b>30</b><span>casos ejecutados</span></div>
+    <div class="cifra"><b>2</b><span>con defecto</span></div>
+    <div class="cifra"><b>6,7 %</b><span>tasa de defectos</span></div>
+    <div class="cifra"><b>2</b><span>abiertos de severidad alta</span></div>
+    <div class="cifra"><b>0</b><span>corregidos y cerrados</span></div>
+  </div>
+  <p style="font-size:13px;color:var(--suave)">
+    Denominador: los <b>30 casos ejecutados</b> al 29/09/2026 (28 aprobados + 2 fallidos), no los
+    47 del libro. Los 17 pendientes todavía no pueden aportar ni negar defectos, y contarlos como
+    limpios bajaría la tasa sin haber probado nada. Las observaciones OBS-01 y OBS-02 no entran en
+    la tasa: su caso pasó.
+  </p>
+
+  <h2>DEF-01 · Permiso de edición de umbrales</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-01</span>
+      <span class="etq abierto">Severidad alta</span>
+      <span class="etq abierto">Abierto</span>
+    </header>
+    <h3>Editar un umbral no exige un permiso distinto al de consultarlo</h3>
+    <dl class="campo">
+      <dt>Caso que lo detecta</dt><dd>CP-035 — tipo Seguridad, prioridad Alta</dd>
+      <dt>Requisito</dt><dd>RQ-27 — restringir por rol quién puede editar umbrales y completar el registro de la jornada</dd>
+      <dt>Componente</dt><dd>Backend · módulo Monitoreo / Análisis de Datos · endpoint de edición de umbrales</dd>
+      <dt>Detectado por</dt><dd>Jorge Luis Sacayco Rojas — 28/09/2026</dd>
+      <dt>Entorno</dt><dd>Desarrollo local · verificado por inspección de decoradores (prueba automática)</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Autenticarse con un usuario que tenga <code>campo:fichas_revisar</code> y ningún permiso de configuración.</li>
+        <li>Llamar directamente a la API al endpoint que edita un umbral de gas.</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">La interfaz no ofrece la acción y la API responde <b>403</b>. El umbral no cambia.</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">El endpoint no declara permiso propio: hereda el de la clase,
+      <code>campo:fichas_revisar</code>, que es el mismo que exige consultar la serie.
+      La edición se acepta. Solo recibe 403 quien tampoco puede ver el módulo, que no es
+      el usuario del caso.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> cualquier usuario que pueda abrir Análisis de Datos puede mover
+      un setpoint del SSOst0026. Los umbrales son el criterio con el que se declara si una
+      jornada estuvo dentro de límite; moverlos cambia el resultado de las alarmas, del informe
+      y de lo que se le reporta al cliente. No hay pista de quién lo cambió ni aviso
+      de que se salió de la norma.
+    </div>
+
+    <div class="bloque"><b>Corrección propuesta</b>
+      <p style="margin:0">Declarar un permiso propio de configuración en el endpoint de edición,
+      separado del de consulta, y verificar que la interfaz tampoco ofrezca la acción sin él.</p>
+    </div>
+
+    <div class="bloque"><b>Alcance de la verificación</b>
+      <p style="margin:0">La mitad del caso que dice «la interfaz no ofrece la acción» <b>no se
+      probó</b>: exige la pantalla en marcha. Al cerrar el defecto hay que verificar las dos mitades.</p>
+    </div>
+  </div>
+
+  <h2>DEF-02 · Divisor del TWA</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-02</span>
+      <span class="etq abierto">Severidad alta</span>
+      <span class="etq abierto">Abierto</span>
+    </header>
+    <h3>El TWA se reparte sobre la jornada del rango consultado, no sobre la del día elegido</h3>
+    <dl class="campo">
+      <dt>Caso que lo detecta</dt><dd>CP-013 — tipo Funcional, prioridad Alta</dd>
+      <dt>Requisito</dt><dd>RQ-08 — calcular el TWA del día de mayor dosis e indicar su confiabilidad (SSOst0026)</dd>
+      <dt>Componente</dt><dd>Backend · cálculo de exposición · TWA</dd>
+      <dt>Detectado por</dt><dd>Jorge Luis Sacayco Rojas — 29/09/2026</dd>
+      <dt>Entorno</dt><dd>Desarrollo local · prueba automática con jornadas controladas</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Importar varias jornadas del mismo equipo, entre ellas el 24/08 y el 25/08.</li>
+        <li>Consultar el TWA solo del 24/08 y anotar el valor.</li>
+        <li>Consultar el TWA con el rango 24/08–25/08 y comparar el valor del mismo 24/08.</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">El TWA corresponde al día de mayor dosis y coincide con el cálculo manual.
+      No cambia porque la consulta abarque más días.</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">La <b>elección del día es correcta</b>: gana el 24/08, que es el de mayor
+      dosis entre los que llegan a 6 h de cobertura. Lo que falla es el <b>reparto</b>: la dosis se
+      divide entre la jornada del rango consultado y no entre la del día elegido.
+      El mismo 24/08 da <b>4.375 ppm</b> consultado solo y <b>2.1875 ppm</b> cuando el rango
+      abarca el 24 y el 25 — la mitad, por haber consultado dos días en vez de uno.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> el error va siempre <b>hacia abajo</b>. Una jornada sobreexpuesta
+      puede presentarse como conforme solo porque el usuario eligió un rango de fechas más amplio,
+      y el TWA es el número con el que se compara contra el límite de exposición del estándar.
+      Es un resultado que cambia según cómo se mire, cuando debería ser el mismo siempre.
+    </div>
+
+    <div class="bloque"><b>Corrección propuesta</b>
+      <p style="margin:0">Usar como divisor los minutos del día elegido. La consulta ya los
+      devuelve en <code>twa_cobertura</code>; es el divisor que corresponde.</p>
+    </div>
+
+    <div class="bloque"><b>Prueba de regresión al cerrarlo</b>
+      <p style="margin:0">CP-013 ya incluye el caso «el TWA de un día no cambia porque la consulta
+      abarque más días». Debe pasar en verde antes de dar el defecto por cerrado.</p>
+    </div>
+  </div>
+
+  <h2>Observaciones</h2>
+  <p style="font-size:13.5px;color:var(--suave);margin-top:0">
+    Los dos casos pasaron. Se anotan para no perderlas, no para bloquear la entrega.
+  </p>
+
+  <div class="ficha leve">
+    <header><span class="cod">OBS-01</span><span class="etq obs">Baja</span><span class="etq ok">Caso aprobado</span></header>
+    <h3>El mensaje de rechazo no nombra la columna que falta</h3>
+    <dl class="campo">
+      <dt>Caso</dt><dd>CP-004 · requisito RQ-03</dd>
+      <dt>Qué sí funciona</dt><dd>Con la columna de lectura renombrada el archivo se rechaza y no queda importación parcial: la validación corre antes de tocar la base.</dd>
+    </dl>
+    <div class="bloque"><b>Observación</b>
+      <p style="margin:0">El mensaje lista las columnas que sí se esperan, pero no dice cuál falta.
+      Quien corta es la capa de lectura del archivo; el parser por sí solo devuelve 0 filas y tipo
+      «desconocido» sin lanzar error. Para quien sube el archivo, saber el nombre exacto de la
+      columna ausente ahorra el viaje de ida y vuelta.</p>
+    </div>
+  </div>
+
+  <div class="ficha leve">
+    <header><span class="cod">OBS-02</span><span class="etq obs">Baja</span><span class="etq ok">Caso aprobado</span></header>
+    <h3>El 23.5 %vol de O₂ se cita a la sección equivocada del estándar</h3>
+    <dl class="campo">
+      <dt>Caso</dt><dd>CP-018 · requisito RQ-10</dd>
+      <dt>Qué sí funciona</dt><dd>Los siete gases del caso coinciden con el estándar en las dos fuentes: la tabla de referencia del servicio y la migración 0079 que siembra <code>gas_umbrales</code>. O₂ es el único gas con mínimo y máximo (19.5 a 23.5). El LEL no se presenta como norma, que es correcto: no está en el estándar.</dd>
+    </dl>
+    <div class="bloque"><b>Observación</b>
+      <p style="margin:0">El 23.5 %vol de O₂ se cita como <b>§6.1.5.A</b>, pero esa sección no define
+      alarma alta de O₂; ese valor sale de la tabla de aire tipo D del mismo estándar. El número es
+      correcto, la cita no. Conviene confirmarlo con el Product Owner antes de que el informe
+      salga al cliente citando una sección que no lo respalda.</p>
+    </div>
+  </div>
+
+  <h2>Qué falta para cerrar este registro</h2>
+  <div class="aviso">
+    <ul style="margin:0">
+      <li>Los dos defectos están <b>abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar.</li>
+      <li><b>17 casos siguen pendientes</b> de ejecución, tres de ellos de prioridad Crítica (CP-015 ya aprobado; CP-020 y CP-027 pendientes). Pueden aparecer defectos nuevos.</li>
+      <li>Las <b>nueve pruebas de estrés</b> (PE-01 a PE-09) no se han ejecutado, así que no hay defectos de rendimiento — ni confirmados ni descartados.</li>
+      <li>Ningún defecto tiene todavía número en el gestor de incidencias del equipo. Los códigos DEF/OBS son los del libro de QA.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Documento generado el 29/09/2026 a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1.
+    Acompaña al Plan de Pruebas y a la Matriz de Trazabilidad del módulo.
+  </footer>
+</main>
+</body>
+</html>

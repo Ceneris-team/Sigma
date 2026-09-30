@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan de Pruebas · Análisis de Datos de Gases</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --alto:#b3261e; --altof:#fce8e6; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:920px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  h3 { font-size:14px; margin:20px 0 6px; color:var(--tinta); }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; margin:10px 0; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.id,td.num { font-family:ui-monospace,Consolas,monospace; white-space:nowrap; }
+  td.num { text-align:right; }
+  .etq { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .etq.ok { background:var(--okf); color:var(--ok); }
+  .etq.pend { background:var(--pendf); color:var(--pend); }
+  .etq.mal { background:var(--altof); color:var(--alto); }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 130px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  .grave { border-left:4px solid var(--alto); background:var(--altof); padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  ul,ol { margin:6px 0; padding-left:22px; }
+  li { margin:4px 0; }
+  .firmas { display:grid; grid-template-columns:repeat(3,1fr); gap:28px 28px; margin-top:24px; }
+  .firma { border-top:1px solid var(--tinta); padding-top:6px; font-size:13px; margin-top:52px; }
+  .firma b { display:block; }
+  .firma span { color:var(--suave); }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; }
+                 h2 { break-after:avoid; } table { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plan de Pruebas</h1>
+  <p class="sub">Módulo Análisis de Datos de Gases · Plataforma San Martín (Cerro Verde)</p>
+
+  <dl class="meta">
+    <dt>Entregable</dt>
+    <dd>Matriz de Responsabilidades de Documentación — rol Aseguramiento de Calidad (QA), carpeta 01_Plan_de_Pruebas</dd>
+    <dt>Responsable</dt>
+    <dd>Jorge Luis Sacayco Rojas, Analista QA</dd>
+    <dt>Versión</dt>
+    <dd>1.0</dd>
+    <dt>Fecha</dt>
+    <dd>29/09/2026</dd>
+    <dt>Estado</dt>
+    <dd>Borrador (X) &nbsp;&nbsp; En revisión ( ) &nbsp;&nbsp; Aprobado ( )</dd>
+    <dt>Aprueban</dt>
+    <dd>Jareth, Scrum Master &nbsp;/&nbsp; Product Owner</dd>
+    <dt>Documentos que rige</dt>
+    <dd>QA_Casos_de_Prueba_y_RTM.xlsx · Registro de defectos · Evidencias de ejecución</dd>
+  </dl>
+
+  <div class="aviso">
+    <b>Nota sobre este borrador.</b> El plan se redactó a partir de lo ya documentado en el libro
+    de casos y de la ejecución realizada hasta el 29/09/2026. Las metas de las pruebas de estrés
+    están <b>propuestas, no acordadas</b>: en el libro se marcan entre corchetes y las fija el
+    Product Owner antes de ejecutar. Este plan no fija fechas: el cronograma lo lleva el sprint.
+  </div>
+
+  <h2>1 · Objetivo</h2>
+  <p>Verificar que el módulo Análisis de Datos de Gases calcula la exposición de los trabajadores
+  conforme al estándar <b>SSOst0026</b> de Cerro Verde, que los datos importados de los detectores
+  llegan íntegros al informe, y que el resultado que se le entrega al cliente es el mismo
+  sin importar cómo se consulte.</p>
+  <p>El módulo no es informativo: de su salida depende que una jornada se declare conforme o
+  sobreexpuesta. Un error de cálculo que subestime la exposición es la falla más grave que estas
+  pruebas deben atrapar.</p>
+
+  <h2>2 · Alcance</h2>
+  <h3>Entra en este plan</h3>
+  <ul>
+    <li>Importación de los exports de los detectores <b>Blackline</b> (formatos largo, ancho y pivot) y del CSV de <b>Crowcon</b>.</li>
+    <li>Cálculo de promedio por hora, <b>STEL</b> (media móvil de 15 min ponderada por tiempo) y <b>TWA</b> (jornada de mayor dosis).</li>
+    <li>Detección de episodios de alarma, su duración real y la fusión de cruces cercanos.</li>
+    <li>Configuración de umbrales por gas y su trazabilidad normativa.</li>
+    <li>Registro de la jornada: horas, portador, acompañante, justificaciones y declaración de evacuación.</li>
+    <li>Gráficos de exposición, incluido el encuadre del eje cuando el límite queda desproporcionado con lo medido.</li>
+    <li>Generación del informe técnico en PDF y la exportación a Excel.</li>
+    <li>Asistente de IA: qué datos recibe y su comportamiento sin proveedor disponible.</li>
+    <li>Control de acceso por rol a los endpoints del módulo.</li>
+  </ul>
+  <h3>Queda fuera</h3>
+  <ul>
+    <li>Los demás módulos de la plataforma, salvo la autenticación necesaria para entrar.</li>
+    <li>Pruebas de <b>accesibilidad, usabilidad y compatibilidad entre navegadores</b>: no hay requisito que las exija en esta versión.</li>
+    <li>Pruebas de penetración. El alcance de seguridad se limita a verificar que cada endpoint exija el permiso que le corresponde.</li>
+    <li>La calidad de la medición del detector: se asume que el export refleja lo que el equipo registró.</li>
+  </ul>
+
+  <h2>3 · Referencias</h2>
+  <table>
+    <tbody>
+      <tr><td><b>SSOst0026</b></td><td>Estándar de monitoreo de gases de Cerro Verde. Fuente de los umbrales (§6.1.5.A), del registro de jornada (§6.1.4.C.e y §6.1.4.D) y de los criterios de STEL y TWA.</td></tr>
+      <tr><td><b>Reporte de alarmas C1</b></td><td>Entregable del cliente cuya estructura debe reproducir el informe PDF.</td></tr>
+      <tr><td><b>QA_Casos_de_Prueba_y_RTM.xlsx</b></td><td>Los 47 casos funcionales, los 9 escenarios de estrés y la matriz de trazabilidad.</td></tr>
+      <tr><td><b>Matriz de Responsabilidades de Documentación</b></td><td>Define los cinco entregables del rol QA.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4 · Estrategia de pruebas</h2>
+  <p>La estrategia se apoya en dos ideas. La primera: los cálculos normativos se verifican
+  <b>contra el cálculo hecho a mano</b>, no contra lo que devolvió el sistema la vez anterior —
+  una prueba que solo congela el resultado actual no detecta que el resultado actual esté mal.
+  La segunda: todo lo que se pueda automatizar se automatiza, para que la regresión sea barata y
+  se pueda repetir en cada entrega.</p>
+
+  <h3>4.1 Niveles</h3>
+  <table>
+    <thead><tr><th>Nivel</th><th>Qué cubre</th><th>Cómo se ejecuta</th></tr></thead>
+    <tbody>
+      <tr><td>Unitario / de servicio</td><td>Parseo de exports y cálculos de exposición</td><td>Jest, automatizado</td></tr>
+      <tr><td>Integración</td><td>Importación completa contra base de datos</td><td>Jest, automatizado</td></tr>
+      <tr><td>Sistema (extremo a extremo)</td><td>Pantalla, informe PDF y export a Excel</td><td>Manual sobre el ambiente de pruebas</td></tr>
+      <tr><td>Regresión</td><td>Que un cambio no rompa lo anterior</td><td>Suite Jest + banco de invariantes de gráficos</td></tr>
+      <tr><td>Rendimiento / estrés</td><td>PE-01 a PE-09</td><td><code>npm run test:estres</code>, parcialmente automatizado</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.2 Tipos de prueba y reparto de los 47 casos</h3>
+  <table>
+    <thead><tr><th>Tipo</th><th class="num">Casos</th><th>Qué busca</th></tr></thead>
+    <tbody>
+      <tr><td>Funcional</td><td class="num">27</td><td>Que el resultado sea el correcto en el camino normal.</td></tr>
+      <tr><td>E2E</td><td class="num">4</td><td>Flujos críticos de punta a punta: completar el registro de la jornada, descargar el informe PDF y el Excel, y que lo descargado diga lo mismo que la pantalla.</td></tr>
+      <tr><td>Negativa</td><td class="num">6</td><td>Que el sistema rechace bien lo que está mal, con mensaje accionable y sin dejar datos a medias.</td></tr>
+      <tr><td>Límite</td><td class="num">5</td><td>El valor exacto del umbral: 10 minutos son 10, no 10 y algo; tocar el límite ya es cruzarlo.</td></tr>
+      <tr><td>Regresión</td><td class="num">3</td><td>Que los cambios de gráficos no rompan los 11 gases ya soportados.</td></tr>
+      <tr><td>Seguridad</td><td class="num">2</td><td>Que ningún endpoint del módulo quede abierto y que editar exija más permiso que mirar.</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px;color:var(--suave)">Por prioridad: 3 Crítica · 23 Alta · 18 Media · 3 Baja.<br>
+  Los cuatro casos E2E están hoy <b>pendientes</b>: exigen la aplicación en marcha y no se pueden automatizar con la suite actual.</p>
+
+  <h3>4.3 Pruebas no funcionales</h3>
+  <p>Los nueve escenarios PE-01 a PE-09 cubren importación de jornada completa y por lote,
+  consulta de series extensas, generación concurrente de informes, usuarios concurrentes en
+  pantalla, jornada de máxima densidad, asistente de IA bajo demanda, recuperación ante caída y
+  archivos fuera de norma.</p>
+  <p>Cinco de ellos están automatizados en <code>scripts/qa-estres.mjs</code>. PE-01, PE-02, PE-06 y
+  PE-08 se dejan manuales a propósito: escriben lecturas reales en la base o exigen detener el
+  servicio, y un script de medición no debe hacerle eso al ambiente de quien lo corre.</p>
+  <div class="aviso">
+    <b>Las nueve metas están sin acordar.</b> En el libro aparecen entre corchetes
+    (<code>[&lt; 60 s]</code>, <code>[&lt; 5 s API]</code>, <code>[p95 &lt; 3 s]</code>). Mientras
+    sigan así, el script mide y reporta pero marca el resultado como <b>Informativo</b>, nunca como
+    Aprobado: dar por buena una cifra que nadie firmó no es un resultado de prueba. Acordarlas con
+    el Product Owner es un <b>requisito de entrada</b> para ejecutar el ciclo no funcional.
+  </div>
+
+  <h2>5 · Ambiente de pruebas</h2>
+  <table>
+    <thead><tr><th>Elemento</th><th>Configuración</th></tr></thead>
+    <tbody>
+      <tr><td>Backend</td><td>NestJS + Drizzle ORM · puerto 3001 en desarrollo</td></tr>
+      <tr><td>Frontend</td><td>Next.js (App Router) · puerto 3000 en desarrollo</td></tr>
+      <tr><td>Base de datos</td><td>Instancia de pruebas, con los umbrales sembrados por la migración 0079</td></tr>
+      <tr><td>Producción (referencia)</td><td>EC2 con pm2 · nginx :443 → apache :80</td></tr>
+      <tr><td>Navegador</td><td>Chrome en escritorio, resolución de trabajo habitual del usuario</td></tr>
+      <tr><td>Usuarios de prueba</td><td>Uno con <code>campo:fichas_revisar</code> y otro sin permisos de configuración, para los casos de rol</td></tr>
+    </tbody>
+  </table>
+  <h3>Datos de prueba</h3>
+  <ul>
+    <li><b>Exports reales</b> de los detectores Blackline y Crowcon, incluida la jornada del 24/08 que sirve de referencia.</li>
+    <li><b>Jornadas sintéticas</b> construidas para forzar un caso concreto: tramo apagado, ráfaga corta, dos cruces a 6 y a 12 minutos, jornada de 5 h, jornada plana en cero.</li>
+    <li>Los datos sintéticos <b>no sustituyen</b> a los reales en los casos que verifican el comportamiento con el equipo del cliente; solo permiten provocar condiciones que el dato real no contiene.</li>
+  </ul>
+
+  <h2>6 · Herramientas</h2>
+  <table>
+    <thead><tr><th>Herramienta</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td><code>jest</code></td><td>Suite automatizada de parseo y cálculo. Genera el reporte HTML de ejecución que se archiva como evidencia.</td></tr>
+      <tr><td><code>npm run test:trazabilidad</code></td><td>Vuelca el resultado de la corrida sobre el libro de casos y la RTM, sin tocar el original.</td></tr>
+      <tr><td><code>npm run test:estres</code></td><td>Ejecuta los escenarios de carga automatizables contra un backend levantado.</td></tr>
+      <tr><td>Banco de invariantes de gráficos</td><td>Genera las opciones de gráfico reales sin navegador y las verifica contra 10 invariantes.</td></tr>
+      <tr><td>Excel</td><td>Libro de casos, RTM y resumen.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7 · Criterios de entrada y de salida</h2>
+  <h3>Para empezar un ciclo de pruebas</h3>
+  <ul>
+    <li>El ambiente está levantado y accesible, con los umbrales sembrados.</li>
+    <li>Los exports de referencia están disponibles.</li>
+    <li>Los casos del ciclo tienen escritas sus columnas previas (precondición, pasos, datos, resultado esperado).</li>
+    <li>Para el ciclo no funcional: las metas de PE-01 a PE-09 están acordadas y sin corchetes.</li>
+  </ul>
+  <h3>Para dar el módulo por probado</h3>
+  <ul>
+    <li><b>Cero defectos abiertos de severidad alta o crítica.</b></li>
+    <li>Los <b>tres casos de prioridad Crítica</b> ejecutados y aprobados.</li>
+    <li>Ningún requisito de la RTM sin al menos un caso que lo cubra, y ninguno en estado Fallido.</li>
+    <li>Los nueve escenarios de estrés ejecutados contra metas acordadas.</li>
+    <li>Evidencia archivada de cada ciclo y el registro de defectos al día.</li>
+  </ul>
+  <p style="font-size:13px;color:var(--suave)">Un requisito sin casos es un hueco de cobertura,
+  no un requisito aprobado. Un caso pendiente no es un caso que pasó.</p>
+
+  <h2>8 · Cobertura de requisitos</h2>
+  <p>La RTM cruza los <b>29 requisitos</b> del cliente contra los casos que los verifican.
+  Los 29 tienen al menos un caso asociado; lo que varía es cuántos de esos casos ya se ejecutaron.</p>
+  <div class="cifras">
+    <div class="cifra"><b>29</b><span>requisitos</span></div>
+    <div class="cifra"><b>29</b><span>con cobertura</span></div>
+    <div class="cifra"><b>11</b><span>aprobados</span></div>
+    <div class="cifra"><b>6</b><span>parciales</span></div>
+    <div class="cifra"><b>10</b><span>pendientes</span></div>
+    <div class="cifra"><b>2</b><span>fallidos</span></div>
+  </div>
+
+  <h2>9 · Estado actual de la ejecución</h2>
+  <div class="cifras">
+    <div class="cifra"><b>47</b><span>casos funcionales</span></div>
+    <div class="cifra"><b>28</b><span>aprobados</span></div>
+    <div class="cifra"><b>2</b><span>fallidos</span></div>
+    <div class="cifra"><b>17</b><span>pendientes</span></div>
+    <div class="cifra"><b>0 / 9</b><span>estrés ejecutados</span></div>
+  </div>
+  <table>
+    <thead><tr><th>Defecto</th><th>Caso</th><th>Severidad</th><th>Qué está mal</th></tr></thead>
+    <tbody>
+      <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td><span class="etq mal">Alta</span></td>
+          <td>Editar un umbral hereda el permiso de consulta: quien puede ver el módulo puede mover un setpoint del estándar.</td></tr>
+      <tr><td class="id">DEF-02</td><td class="id">CP-013</td><td><span class="etq mal">Alta</span></td>
+          <td>El TWA se reparte sobre la jornada del rango consultado. El error va hacia abajo: una jornada sobreexpuesta puede verse conforme.</td></tr>
+    </tbody>
+  </table>
+  <p>Con dos defectos de severidad alta abiertos y tres casos críticos sin cerrar,
+  <b>el módulo no cumple hoy los criterios de salida</b> de este plan.</p>
+
+  <h2>10 · Riesgos</h2>
+  <table>
+    <thead><tr><th>Riesgo</th><th>Efecto si ocurre</th><th>Qué hacemos</th></tr></thead>
+    <tbody>
+      <tr><td>Las metas de estrés no se acuerdan a tiempo</td><td>El ciclo no funcional se ejecuta sin criterio y no se puede declarar aprobado</td><td>Es criterio de entrada; se escala al Product Owner antes de abrir el ciclo</td></tr>
+      <tr><td>Los límites Low/High del export Blackline están mal etiquetados en origen</td><td>Se aplicarían como setpoints límites que no lo son</td><td>RQ-12 los muestra solo para comparar, nunca para calcular. Pendiente de confirmación con el Product Owner</td></tr>
+      <tr><td>El ciclo de sistema depende de datos reales del cliente</td><td>Casos como CP-020 y CP-027 quedan bloqueados</td><td>Se marcan Bloqueado, no Pendiente, para que el motivo quede visible</td></tr>
+      <tr><td>Los casos los ejecutó en parte desarrollo</td><td>Sesgo: quien escribió el código verifica su propio trabajo</td><td>QA repite y refrenda los casos automatizados antes del cierre</td></tr>
+      <tr><td>La cita normativa de un valor puede ser incorrecta (OBS-02)</td><td>El informe al cliente citaría una sección que no lo respalda</td><td>Confirmación con el Product Owner antes de la entrega</td></tr>
+    </tbody>
+  </table>
+
+  <h2>11 · Aprobaciones</h2>
+  <div class="firmas">
+    <div class="firma"><b>Jorge Luis Sacayco Rojas</b><span>Analista QA · elabora</span></div>
+    <div class="firma"><b>Jareth</b><span>Scrum Master · aprueba</span></div>
+    <div class="firma"><b>Product Owner</b><span>Alcance y criterios · valida</span></div>
+  </div>
+
+  <footer>
+    Plan de Pruebas v1.0 · 29/09/2026 · Módulo Análisis de Datos de Gases.
+    Redactado a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1 y de la ejecución al 29/09/2026.
+  </footer>
+</main>
+</body>
+</html>

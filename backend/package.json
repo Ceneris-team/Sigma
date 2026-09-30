@@ -19,6 +19,7 @@
     "test:cov:analisis": "jest --coverage --collectCoverageFrom=\"modules/monitoreo/analisis-datos*.ts\" --collectCoverageFrom=\"!**/*.spec.ts\" --coverageDirectory=../coverage-analisis-datos \"(analisis-datos|qa-cp).*\\.spec\\.ts$\"",
     "test:reporte": "node scripts/reporte-qa.mjs",
     "test:trazabilidad": "node scripts/qa-trazabilidad.mjs",
+    "test:estres": "node scripts/qa-estres.mjs",
     "test:evidencia": "node scripts/reporte-qa.mjs \"(analisis-datos|qa-cp).*\\.spec\\.ts$\" && node scripts/qa-trazabilidad.mjs --json=reportes/jest.json",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
