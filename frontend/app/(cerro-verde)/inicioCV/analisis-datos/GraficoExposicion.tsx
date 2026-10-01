@@ -319,7 +319,7 @@ function MargenTrazo({
         .join(" · ")}
       {fuera.length > 0 &&
         ` — ${fuera.length === 1 ? "su raya queda" : "sus rayas quedan"} fuera de esta escala; ${
-          conInterruptor ? "pulsa «Con límites»" : "con Eje Y «Límites»"
+          conInterruptor ? "pulsa «Proporción real»" : "con Eje Y «Límites»"
         } para ver${fuera.length === 1 ? "la" : "las"}.`}
     </p>
   );
@@ -382,14 +382,9 @@ function LeyendaCombinada({
  * otras dos renuncian cada una a algo —la proporción o las rayas— a cambio
  * de enseñar mejor lo que dejan.
  */
-type VistaEje = "limites" | "completa" | "detalle";
+type VistaEje = "completa" | "detalle";
 
 const OPCIONES_VISTA: Array<[VistaEje, string, string]> = [
-  [
-    "limites",
-    "Con límites",
-    "Eje partido: las rayas se van a su propia caja encima del gráfico, con su escala, y abajo la curva se ve a su tamaño. Es la única que enseña las dos cosas.",
-  ],
   [
     "completa",
     "Proporción real",
@@ -426,7 +421,7 @@ function useVistaEje(escala: EscalaEje, desajuste: number) {
     elegido?.escala === escala
       ? elegido.vista
       : escala === "limites"
-        ? "limites"
+        ? "completa"
         : "detalle";
   const conInterruptor = pideInterruptor(desajuste);
   return {
@@ -437,13 +432,11 @@ function useVistaEje(escala: EscalaEje, desajuste: number) {
     // Sin interruptor no hay nada que decidir: manda la barra de filtros.
     modo: (!conInterruptor
       ? escala
-      : vista === "limites"
-        ? "limites"
-        : vista === "completa"
-          ? "limitesPlanos"
-          : escala === "limites"
-            ? "datos"
-            : escala) as ModoEscala,
+      : vista === "completa"
+        ? "limitesPlanos"
+        : escala === "limites"
+          ? "datos"
+          : escala) as ModoEscala,
   };
 }
 
@@ -711,6 +704,22 @@ function TarjetaTrazo({
 }) {
   const vista = useVistaEje(escala, desajusteTrazo(serie, def));
   const banda = bandaDeTrazo(serie, def, vista.modo);
+  // STEL y TWA no bajan de 0 (los negativos del sensor no restan exposición):
+  // un trazo en 0 toda la jornada no tiene curva, solo una raya pegada al suelo.
+  if (porExposicion && extremoTrazo(serie, def) === 0)
+    return (
+      <Tarjeta
+        id={idGraficoTrazo(def.trazo)}
+        titulo={`${def.titulo} · ${gasLabel(serie.gas)}`}
+      >
+        <p className="text-sm text-[var(--lg-on-surface)]">
+          <b>0 {serie.unidad}</b> durante toda la jornada: sin exposición, no
+          hay curva que dibujar.
+          {def.limite !== null &&
+            ` Límite: ${fmtValor(def.limite)} ${serie.unidad}.`}
+        </p>
+      </Tarjeta>
+    );
   return (
     <Tarjeta
       id={idGraficoTrazo(def.trazo)}
@@ -802,7 +811,7 @@ function TarjetaCombinada({
             .join(" · ")}
           .{" "}
           {vista.conInterruptor
-            ? "Pulsa «Con límites» para dibujarlas."
+            ? "Pulsa «Proporción real» para dibujarlas."
             : "Con Eje Y «Límites» se dibujan."}
         </p>
       )}
