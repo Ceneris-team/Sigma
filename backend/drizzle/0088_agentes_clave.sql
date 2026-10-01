@@ -70,6 +70,9 @@ UPDATE agentes_monitoreo a
                     ('CV', 'Arsénico',                          'arsenico'),
                     ('CV', 'Plomo',                             'plomo'),
                     ('CV', 'Ácido Sulfúrico (Neblinas Ácidas)', 'neblina-acida'),
+                    -- Fila inactiva de 0004x (id f301a001-…03), anterior a 0058: su slug derivado
+                    -- también era `neblina-acida` y chocaba con el agente vigente.
+                    ('CV', 'Neblina ácida',                     'neblina-acida-legado'),
                     ('CV', 'Metales Pesados',                   'metales-pesados'),
                     ('CV', 'Gases VOC Blackline',               'gases-voc-blackline'),
                     ('CV', 'Gases SO2 y H2S',                   'gases-so2-h2s'),

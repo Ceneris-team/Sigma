@@ -134,32 +134,38 @@ BEGIN
   END IF;
 
   -- Lo que esta migración es responsable de dejar en cero: nada de CV puede
-  -- seguir apuntando a uno de los 7 agentes de San Martín.
+  -- seguir apuntando a uno de los 7 agentes de San Martín. Un cruce con OTRO agente
+  -- de SM (p. ej. un contador huérfano de "Gases") es previo y lo avisa el WARNING.
   SELECT string_agg(tabla || '=' || n::text, ', ') INTO cruces FROM (
     SELECT 'fichas_monitoreo' AS tabla, COUNT(*) AS n FROM fichas_monitoreo x
       JOIN proyectos p ON p.id = x.proyecto_id JOIN programas gp ON gp.id = p.programa_id
       JOIN agentes_monitoreo a ON a.id = x.agente_id JOIN programas ga ON ga.id = a.programa_id
      WHERE gp.codigo = 'CV' AND ga.codigo = 'SM'
+       AND a.nombre IN ('Dosimetría', 'Sonometría', 'Iluminación', 'Humos Metálicos', 'COV', 'Vibración Cuerpo Completo', 'Vibración Mano Brazo')
     UNION ALL
     SELECT 'cadenas_custodia', COUNT(*) FROM cadenas_custodia x
       JOIN proyectos p ON p.id = x.proyecto_id JOIN programas gp ON gp.id = p.programa_id
       JOIN agentes_monitoreo a ON a.id = x.agente_id JOIN programas ga ON ga.id = a.programa_id
      WHERE gp.codigo = 'CV' AND ga.codigo = 'SM'
+       AND a.nombre IN ('Dosimetría', 'Sonometría', 'Iluminación', 'Humos Metálicos', 'COV', 'Vibración Cuerpo Completo', 'Vibración Mano Brazo')
     UNION ALL
     SELECT 'contadores_codigo_ficha', COUNT(*) FROM contadores_codigo_ficha x
       JOIN proyectos p ON p.id = x.proyecto_id JOIN programas gp ON gp.id = p.programa_id
       JOIN agentes_monitoreo a ON a.id = x.agente_id JOIN programas ga ON ga.id = a.programa_id
      WHERE gp.codigo = 'CV' AND ga.codigo = 'SM'
+       AND a.nombre IN ('Dosimetría', 'Sonometría', 'Iluminación', 'Humos Metálicos', 'COV', 'Vibración Cuerpo Completo', 'Vibración Mano Brazo')
     UNION ALL
     SELECT 'evaluaciones_programadas', COUNT(*) FROM evaluaciones_programadas x
       JOIN proyectos p ON p.id = x.proyecto_id JOIN programas gp ON gp.id = p.programa_id
       JOIN agentes_monitoreo a ON a.id = x.agente_id JOIN programas ga ON ga.id = a.programa_id
      WHERE gp.codigo = 'CV' AND ga.codigo = 'SM'
+       AND a.nombre IN ('Dosimetría', 'Sonometría', 'Iluminación', 'Humos Metálicos', 'COV', 'Vibración Cuerpo Completo', 'Vibración Mano Brazo')
     UNION ALL
     SELECT 'proyecto_metas_monitoreo', COUNT(*) FROM proyecto_metas_monitoreo x
       JOIN proyectos p ON p.id = x.proyecto_id JOIN programas gp ON gp.id = p.programa_id
       JOIN agentes_monitoreo a ON a.id = x.agente_id JOIN programas ga ON ga.id = a.programa_id
      WHERE gp.codigo = 'CV' AND ga.codigo = 'SM'
+       AND a.nombre IN ('Dosimetría', 'Sonometría', 'Iluminación', 'Humos Metálicos', 'COV', 'Vibración Cuerpo Completo', 'Vibración Mano Brazo')
   ) AS q WHERE n > 0;
 
   IF cruces IS NOT NULL THEN
