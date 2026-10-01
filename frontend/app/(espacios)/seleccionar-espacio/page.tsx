@@ -12,7 +12,7 @@ import { GlassButton } from '@/components/espacios/ui/GlassButton';
 import { esEspacioEliminable } from '@/modules/espacios/api';
 import { useEspacios } from '@/modules/espacios/hooks';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import type { Espacio } from '@/modules/espacios/types';
+import type { CrearEspacioInput, Espacio } from '@/modules/espacios/types';
 
 const TRANSITION_MS = 600;
 
@@ -39,6 +39,15 @@ export default function SeleccionarEspacioPage() {
     setTimeout(() => {
       router.push(`/espacios/${espacio.id}`);
     }, TRANSITION_MS);
+  }
+
+  // Al crear un proyecto se entra directo a su configuración, sin volver a
+  // mostrar el selector detrás del modal.
+  async function handleCrear(input: CrearEspacioInput) {
+    const nuevo = await crear(input);
+    setNavegando(true);
+    router.push(`/espacios/${nuevo.id}/configuracion`);
+    return nuevo;
   }
 
   function pedirEliminar(espacio: Espacio) {
@@ -77,11 +86,13 @@ export default function SeleccionarEspacioPage() {
         <div className="blob-enter absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--lg-primary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
         <div className="blob-enter absolute bottom-1/4 right-1/4 w-96 h-96 bg-[var(--lg-secondary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
 
-        <div className="text-3xl font-semibold absolute top-24 text-center w-full z-10 text-[var(--lg-on-surface)]">
-          Seleccionar Proyecto
-        </div>
+        {!modalOpen && !navegando && (
+          <div className="text-3xl font-semibold absolute top-24 text-center w-full z-10 text-[var(--lg-on-surface)]">
+            Seleccionar Proyecto
+          </div>
+        )}
 
-        {!loading && (
+        {!loading && !modalOpen && !navegando && (
           <ProjectCarousel espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
         )}
       </main>
@@ -101,7 +112,7 @@ export default function SeleccionarEspacioPage() {
       <CreateEspacioModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onCreate={crear}
+        onCreate={handleCrear}
         espacios={espacios}
       />
 

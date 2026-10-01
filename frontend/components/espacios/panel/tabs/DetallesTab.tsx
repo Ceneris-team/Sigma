@@ -33,6 +33,8 @@ export function DetallesTab() {
   }, [toast]);
 
   const lideres = usuariosEspacio.filter((u) => u.rol === 'lider');
+  const modulosActivos = MODULOS_DISPONIBLES.filter((m) => espacio.modulos.includes(m.id));
+  const modulosDisponibles = MODULOS_DISPONIBLES.filter((m) => !espacio.modulos.includes(m.id));
 
   async function toggleModulo(id: ModuloEspacioId) {
     const modulos = espacio.modulos.includes(id)
@@ -188,25 +190,58 @@ export function DetallesTab() {
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-lg font-medium text-[var(--lg-on-surface)]">Módulos Activos</h3>
             </div>
-            <div className="flex flex-wrap gap-4 max-h-[220px] overflow-y-auto pr-1">
-              {MODULOS_DISPONIBLES.map((modulo) => {
-                const activo = espacio.modulos.includes(modulo.id);
-                return (
+            {modulosActivos.length === 0 ? (
+              <p className="text-sm text-[var(--lg-on-surface-variant)]">No hay módulos activos.</p>
+            ) : (
+              <div className="flex flex-wrap gap-4 pt-2">
+                {modulosActivos.map((modulo) => (
+                  <div key={modulo.id} className="relative">
+                    <div className="px-3 py-1.5 rounded-full text-sm flex items-center gap-2 bg-[var(--lg-primary)]/10 border border-[var(--lg-primary)]/30 text-[var(--lg-primary)]">
+                      <span className="material-symbols-outlined text-[16px]">{modulo.icono}</span>
+                      {MODULO_LABEL[modulo.id]}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleModulo(modulo.id)}
+                      title="Quitar del proyecto"
+                      aria-label={`Quitar ${MODULO_LABEL[modulo.id]} del proyecto`}
+                      className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--lg-surface-container-highest)] border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:bg-red-500/80 hover:border-red-500 hover:text-white transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">close</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </GlassCard>
+
+          <GlassCard>
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-lg font-medium text-[var(--lg-on-surface)]">
+                Módulos para agregar al proyecto
+              </h3>
+            </div>
+            {modulosDisponibles.length === 0 ? (
+              <p className="text-sm text-[var(--lg-on-surface-variant)]">
+                Ya agregaste todos los módulos disponibles.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-4">
+                {modulosDisponibles.map((modulo) => (
                   <button
                     key={modulo.id}
+                    type="button"
                     onClick={() => toggleModulo(modulo.id)}
-                    className={`px-3 py-1.5 rounded-full text-sm flex items-center gap-2 transition-colors ${
-                      activo
-                        ? 'bg-[var(--lg-primary)]/10 border border-[var(--lg-primary)]/30 text-[var(--lg-primary)]'
-                        : 'bg-[var(--lg-surface-bright)] border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-surface-container-highest)] hover:text-[var(--lg-on-surface)]'
-                    }`}
+                    title="Agregar al proyecto"
+                    className="px-3 py-1.5 rounded-full text-sm flex items-center gap-2 transition-colors bg-[var(--lg-surface-bright)] border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-surface-container-highest)] hover:text-[var(--lg-on-surface)]"
                   >
+                    <span className="material-symbols-outlined text-[16px]">add</span>
                     <span className="material-symbols-outlined text-[16px]">{modulo.icono}</span>
                     {MODULO_LABEL[modulo.id]}
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
           </GlassCard>
 
       </div>

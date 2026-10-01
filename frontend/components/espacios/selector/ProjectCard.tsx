@@ -93,23 +93,6 @@ export function ProjectCard({ espacio, offset, isActive, onClick, onDelete }: Pr
         style={{ background: `linear-gradient(to bottom right, rgba(${color},0.1), transparent)` }}
       />
 
-      {espacio.esDemo && (
-        <div className="absolute top-4 left-4 z-20">
-          <span
-            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-bold border shadow-sm backdrop-blur-md"
-            style={{
-              background: 'rgba(250, 204, 21, 0.22)',
-              borderColor: 'rgba(250, 204, 21, 0.6)',
-              color: 'rgb(250, 204, 21)',
-            }}
-            title={`Entorno de prueba: réplica de ${espacio.plantillaCodigo ?? 'la plantilla'} sin sus datos`}
-          >
-            <span className="material-symbols-outlined text-[12px]">science</span>
-            Demo
-          </span>
-        </div>
-      )}
-
       <div className="absolute top-4 right-4 z-20">
         <span
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-bold border shadow-sm backdrop-blur-md"
