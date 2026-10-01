@@ -15,12 +15,25 @@
  *   3. Sin ninguno de los dos → `null`: comportamiento histórico (plataforma
  *      compartida SM/CV).
  *
- * Regla "los demos son islas" (`filtroPrograma`):
+ * ## Dos reglas de aislamiento, y una bandera para pasar de una a la otra
+ *
+ * `TENANCY_ESTRICTA=true` (Fase 1) — cada fila pertenece a UN programa:
+ *   * Con contexto → solo filas con `programa_id = ctx.id`. Sin excepciones y
+ *     sin trato especial para los demos: un demo es un programa más.
+ *   * SIN contexto → NADA. Se falla cerrado a propósito: si no se pudo resolver
+ *     de qué espacio es la petición, ningún camino debe devolver datos de un
+ *     cliente por descuido. Una pantalla que se quede vacía con la bandera
+ *     puesta es una pantalla que no manda `X-Programa`, y eso se arregla ahí.
+ *
+ * Bandera apagada (comportamiento histórico, "los demos son islas"):
  *   * Contexto demo   → solo filas con `programa_id = demo.id`.
  *   * Cualquier otro  → filas con `programa_id IS NULL` (catálogo compartido) o
- *                       cuyo programa NO sea demo. Así SM y CV siguen viendo
- *                       exactamente lo mismo que antes de 0073, y nada de lo
- *                       que se cree dentro de un demo se cuela fuera.
+ *                       cuyo programa NO sea demo. SM y CV ven exactamente lo
+ *                       mismo: la única separación real es demo vs no-demo.
+ *
+ * La bandera existe para poder volver atrás SIN desplegar código si algo se ve
+ * mal en producción. Se lee en cada llamada, no al cargar el módulo, para que
+ * los tests puedan cambiarla y para que un reinicio baste para revertir.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { eq, sql, type SQL } from 'drizzle-orm';
@@ -53,6 +66,14 @@ export function programaActual(): ProgramaContexto | null {
 }
 
 /**
+ * ¿Está activa la tenancy estricta? Se consulta en cada llamada, no se cachea:
+ * revertir es reiniciar el proceso con la variable en `false`.
+ */
+export function tenancyEstricta(): boolean {
+  return (process.env.TENANCY_ESTRICTA ?? '').trim().toLowerCase() === 'true';
+}
+
+/**
  * Condición SQL para una columna `programa_id` según el contexto. Úsala en
  * TODA consulta que liste un catálogo o entidad con `programa_id`.
  */
@@ -60,6 +81,11 @@ export function filtroPrograma(
   columna: PgColumn,
   ctx: ProgramaContexto | null | undefined = programaActual(),
 ): SQL {
+  if (tenancyEstricta()) {
+    // Sin contexto no se devuelve nada: ver "fallar cerrado" en la cabecera.
+    if (!ctx) return sql`FALSE`;
+    return eq(columna, ctx.id);
+  }
   if (ctx?.esDemo) return eq(columna, ctx.id);
   return sql`(${columna} IS NULL OR ${columna} NOT IN (SELECT id FROM programas WHERE es_demo = TRUE))`;
 }
@@ -72,6 +98,21 @@ export function filtroPrograma(
 export function programaIdParaNuevo(
   ctx: ProgramaContexto | null | undefined = programaActual(),
 ): string | null {
+  if (tenancyEstricta()) {
+    // Con la tenancy estricta, una fila sin programa es una fila que NADIE va a
+    // volver a ver (`filtroPrograma` falla cerrado). Guardarla en silencio sería
+    // perder el dato, así que se corta aquí: todos los que llaman a esta función
+    // lo hacen desde un servicio dentro de una petición, donde no haber podido
+    // resolver el espacio es un error de programación, no un caso de uso.
+    if (!ctx) {
+      throw new Error(
+        'No se pudo resolver el programa de la petición y TENANCY_ESTRICTA está activa: ' +
+          'la fila nueva quedaría sin dueño y nadie la volvería a ver. ' +
+          'Revisa que el frontend mande la cabecera X-Programa.',
+      );
+    }
+    return ctx.id;
+  }
   return ctx?.esDemo ? ctx.id : null;
 }
 
@@ -112,6 +153,10 @@ export function proyectoDelPrograma(
   columnaProyectoId: PgColumn,
   ctx: ProgramaContexto | null | undefined = programaActual(),
 ): SQL {
+  if (tenancyEstricta()) {
+    if (!ctx) return sql`FALSE`;
+    return sql`${columnaProyectoId} IN (SELECT id FROM proyectos WHERE programa_id = ${ctx.id})`;
+  }
   if (ctx?.esDemo) {
     return sql`${columnaProyectoId} IN (SELECT id FROM proyectos WHERE programa_id = ${ctx.id})`;
   }

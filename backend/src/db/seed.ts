@@ -48,6 +48,7 @@ async function seed() {
   await db.insert(agentesMonitoreo).values(
     CATALOGO_17_AGENTES.map((a) => ({
       nombre: a.nombre,
+      clave: a.clave,
       descripcion: a.descripcion ?? null,
       metaPuntosPorDia: String(a.metaPuntosPorDia),
       tipoReferencia: a.tipoReferencia,

@@ -123,12 +123,25 @@ export class ProgramasService {
         })
         .returning({ id: programas.id });
 
-      // Agentes de higiene: SM copia su catálogo marcado; CV resuelve sus
-      // agentes por nombre contra el catálogo compartido completo, así que
-      // copia todo lo activo y compartido.
+      // Los tres catálogos se copian DEL PROGRAMA PLANTILLA, no de las filas
+      // con `programa_id IS NULL`.
+      //
+      // Antes de la Fase 1 el catálogo compartido eran precisamente esas filas
+      // NULL, y había que distinguir a mano: SM copiaba solo lo marcado con
+      // `catalogo_san_martin` y CV copiaba todo lo activo, porque resolvía sus
+      // agentes por nombre contra el catálogo completo. El backfill de 0087
+      // repartió esas filas entre SM y CV y no dejó ninguna en NULL, así que
+      // leer de NULL ahora no devolvería nada y un demo nuevo nacería SIN
+      // agentes, sin tipos de equipo y sin catálogos.
+      //
+      // Leer de la plantilla es además lo que un demo significa: una réplica de
+      // la estructura de SM o de CV. Y hace innecesario el caso especial de
+      // `catalogo_san_martin`, porque las filas del programa plantilla YA son
+      // su catálogo.
       const agentesOrigen = await tx
         .select({
           nombre: agentesMonitoreo.nombre,
+          clave: agentesMonitoreo.clave,
           descripcion: agentesMonitoreo.descripcion,
           metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
           tipoReferencia: agentesMonitoreo.tipoReferencia,
@@ -137,9 +150,8 @@ export class ProgramasService {
         .from(agentesMonitoreo)
         .where(
           and(
-            isNull(agentesMonitoreo.programaId),
+            eq(agentesMonitoreo.programaId, plantillaFila.id),
             eq(agentesMonitoreo.activo, true),
-            plantilla === 'SM' ? eq(agentesMonitoreo.catalogoSanMartin, true) : undefined,
           ),
         );
       if (agentesOrigen.length) {
@@ -151,7 +163,7 @@ export class ProgramasService {
       const tiposOrigen = await tx
         .select({ nombre: tiposEquipo.nombre, descripcion: tiposEquipo.descripcion })
         .from(tiposEquipo)
-        .where(and(isNull(tiposEquipo.programaId), eq(tiposEquipo.activo, true)));
+        .where(and(eq(tiposEquipo.programaId, plantillaFila.id), eq(tiposEquipo.activo, true)));
       if (tiposOrigen.length) {
         await tx
           .insert(tiposEquipo)
@@ -165,7 +177,12 @@ export class ProgramasService {
           orden: catalogoOpciones.orden,
         })
         .from(catalogoOpciones)
-        .where(and(isNull(catalogoOpciones.programaId), eq(catalogoOpciones.activo, true)));
+        .where(
+          and(
+            eq(catalogoOpciones.programaId, plantillaFila.id),
+            eq(catalogoOpciones.activo, true),
+          ),
+        );
       if (opcionesOrigen.length) {
         await tx
           .insert(catalogoOpciones)

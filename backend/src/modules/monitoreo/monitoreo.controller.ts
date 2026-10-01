@@ -186,11 +186,12 @@ export class MonitoreoController {
   }
 
   /**
-   * Catálogo de agentes de higiene. Sin parámetros devuelve la tabla completa
-   * — la comparten San Martín y Cerro Verde, y las pantallas de CV resuelven su
-   * agente por nombre exacto contra esta lista. Con `?catalogo=SM` devuelve solo
-   * el catálogo de San Martín (`catalogo_san_martin`, migración 0071), que es lo
-   * que necesita el selector de /campo.
+   * Catálogo de agentes de higiene DEL PROGRAMA de la petición. Ya no devuelve
+   * la tabla entera: desde la Fase 1 cada programa tiene sus propias filas y
+   * las pantallas de CV, que resuelven su agente por nombre exacto contra esta
+   * lista, verían dos "Dosimetría" si se mezclaran. Con `?catalogo=SM` devuelve
+   * el catálogo marcado de San Martín, que es lo que necesita el selector de
+   * /campo.
    */
   @Get('agentes')
   listarAgentes(@Query('catalogo') catalogo?: string) {

@@ -12,7 +12,12 @@ import * as schema from '../../db/schema';
 import { personal, roles, usuarios } from '../../db/schema/auth';
 import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes, programas } from '../../db/schema/proyectos';
-import { codigoProgramaEfectivo, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
+import {
+  codigoProgramaEfectivo,
+  programaActual,
+  programaIdParaNuevo,
+} from '../../common/programa-contexto';
+import { muroPersonal } from './muro-programa';
 import { jornadasCampo, ajustesDescanso, ausencias } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
@@ -135,25 +140,16 @@ export class PersonalService {
       conditions.push(eq(personal.disponibilidad, query.disponibilidad));
     }
 
-    // Muro por programa: cada espacio ve solo su personal. El personal histórico
-    // de San Martín tiene `programa_origen_id` en null, así que ese null cuenta
-    // como San Martín. El owner (programaId null) no entra aquí y los ve todos,
-    // salvo que tenga abierto un entorno demo (header X-Programa): ahí solo ve
-    // la isla del demo. Fuera de un demo, el personal de los demos nunca se lista.
-    const demo = programaActual();
-    const programaMuro = actor?.programaId ?? (demo?.esDemo ? demo.id : null);
-    if (programaMuro) {
-      const smId = await this._obtenerProgramaIdPorCodigo('SM');
-      conditions.push(
-        smId
-          ? sql`coalesce(${personal.programaOrigenId}, ${smId}) = ${programaMuro}`
-          : eq(personal.programaOrigenId, programaMuro),
-      );
-    } else {
-      conditions.push(
-        sql`(${personal.programaOrigenId} IS NULL OR ${personal.programaOrigenId} NOT IN (SELECT id FROM programas WHERE es_demo = TRUE))`,
-      );
-    }
+    // Muro por programa: cada espacio ve solo su personal. Ver `muroPersonal`,
+    // que está en su propio archivo para poder probarlo sin base de datos.
+    conditions.push(
+      muroPersonal({
+        columna: personal.programaOrigenId,
+        actorProgramaId: actor?.programaId,
+        ctx: programaActual(),
+        smId: await this._obtenerProgramaIdPorCodigo('SM'),
+      }),
+    );
 
     if (query.sedeId) {
       conditions.push(

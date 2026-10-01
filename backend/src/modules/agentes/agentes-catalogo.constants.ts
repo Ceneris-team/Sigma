@@ -2,6 +2,18 @@
 export type TipoReferenciaAgente = 'puesto' | 'area' | 'fuente';
 
 export interface AgenteCatalogoDef {
+  /**
+   * Identificador estable dentro del programa (`agentes_monitoreo.clave`,
+   * migración 0088). Es el segmento de la ruta `/campo/<clave>` de San Martín.
+   * El `nombre` es solo la etiqueta y se puede renombrar sin romper nada; la
+   * clave no se cambia, porque la Fase 4 versiona los esquemas de ficha contra
+   * ella.
+   *
+   * `cov` es el único sin ruta propia en San Martín. En Cerro Verde el mismo
+   * agente se consume desde `/inicioCV/gases-voc` y su copia lleva esa clave:
+   * la clave es única por programa, no global.
+   */
+  clave: string;
   nombre: string;
   tipoReferencia: TipoReferenciaAgente;
   metaPuntosPorDia: number;
@@ -9,23 +21,23 @@ export interface AgenteCatalogoDef {
 }
 
 export const CATALOGO_AGENTES_HIGIENE: AgenteCatalogoDef[] = [
-  { nombre: 'Dosimetría', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Exposición personal al ruido' },
-  { nombre: 'Sonometría', tipoReferencia: 'fuente', metaPuntosPorDia: 5, descripcion: 'Medición por fuente / máquina' },
-  { nombre: 'Vibración Mano Brazo', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Vibración segmento mano-brazo' },
-  { nombre: 'Vibración Cuerpo Completo', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Vibración cuerpo entero' },
-  { nombre: 'Estrés Térmico por Frío', tipoReferencia: 'area', metaPuntosPorDia: 5, descripcion: 'Estrés térmico por exposición al frío' },
-  { nombre: 'Estrés Térmico por Calor', tipoReferencia: 'area', metaPuntosPorDia: 5, descripcion: 'Estrés térmico por exposición al calor' },
-  { nombre: 'Radiación UV', tipoReferencia: 'area', metaPuntosPorDia: 4, descripcion: 'Radiación ultravioleta' },
-  { nombre: 'Iluminación', tipoReferencia: 'area', metaPuntosPorDia: 6, descripcion: 'Niveles de iluminación' },
-  { nombre: 'Partículas Inhalables', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Polvo inhalable' },
-  { nombre: 'Partículas Respirables', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Polvo respirable' },
-  { nombre: 'Sílice', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Sílice cristalina respirable' },
-  { nombre: 'Gases', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Gases químicos' },
-  { nombre: 'COV', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Compuestos orgánicos volátiles' },
-  { nombre: 'Humos Metálicos', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Humos metálicos' },
-  { nombre: 'Biológicos', tipoReferencia: 'fuente', metaPuntosPorDia: 3, descripcion: 'Agentes biológicos' },
-  { nombre: 'F. Disergonómicos', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores disergonómicos' },
-  { nombre: 'F. Psicosociales', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores psicosociales' },
+  { clave: 'dosimetria', nombre: 'Dosimetría', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Exposición personal al ruido' },
+  { clave: 'sonometria', nombre: 'Sonometría', tipoReferencia: 'fuente', metaPuntosPorDia: 5, descripcion: 'Medición por fuente / máquina' },
+  { clave: 'vibracion-mano-brazo', nombre: 'Vibración Mano Brazo', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Vibración segmento mano-brazo' },
+  { clave: 'vibracion-cuerpo-completo', nombre: 'Vibración Cuerpo Completo', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Vibración cuerpo entero' },
+  { clave: 'estres-termico-frio', nombre: 'Estrés Térmico por Frío', tipoReferencia: 'area', metaPuntosPorDia: 5, descripcion: 'Estrés térmico por exposición al frío' },
+  { clave: 'estres-termico-calor', nombre: 'Estrés Térmico por Calor', tipoReferencia: 'area', metaPuntosPorDia: 5, descripcion: 'Estrés térmico por exposición al calor' },
+  { clave: 'radiacion-uv', nombre: 'Radiación UV', tipoReferencia: 'area', metaPuntosPorDia: 4, descripcion: 'Radiación ultravioleta' },
+  { clave: 'iluminacion', nombre: 'Iluminación', tipoReferencia: 'area', metaPuntosPorDia: 6, descripcion: 'Niveles de iluminación' },
+  { clave: 'particulas-inhalables', nombre: 'Partículas Inhalables', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Polvo inhalable' },
+  { clave: 'particulas-respirables', nombre: 'Partículas Respirables', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Polvo respirable' },
+  { clave: 'silice', nombre: 'Sílice', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Sílice cristalina respirable' },
+  { clave: 'gases', nombre: 'Gases', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Gases químicos' },
+  { clave: 'cov', nombre: 'COV', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Compuestos orgánicos volátiles' },
+  { clave: 'humos-metalicos', nombre: 'Humos Metálicos', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Humos metálicos' },
+  { clave: 'biologicos', nombre: 'Biológicos', tipoReferencia: 'fuente', metaPuntosPorDia: 3, descripcion: 'Agentes biológicos' },
+  { clave: 'factores-disergonomicos', nombre: 'F. Disergonómicos', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores disergonómicos' },
+  { clave: 'factores-psicosociales', nombre: 'F. Psicosociales', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores psicosociales' },
 ];
 
 /** @deprecated Usar CATALOGO_AGENTES_HIGIENE */

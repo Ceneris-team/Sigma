@@ -28,6 +28,7 @@ import { agenteDeSanMartin } from '../../common/agentes-catalogo';
 import {
   codigoProgramaEfectivo,
   filtroPrograma,
+  programaActual,
   proyectoDelPrograma,
 } from '../../common/programa-contexto';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
@@ -161,13 +162,41 @@ export class MonitoreoService {
    * porque las pantallas de Cerro Verde buscan el suyo por nombre exacto acá.
    * Con `catalogo = 'SM'` se limita al catálogo de San Martín.
    */
+  /**
+   * Catálogo de agentes del programa de la petición.
+   *
+   * Es el endpoint del que cuelgan los 14 formularios de Cerro Verde, y cada
+   * uno busca el suyo COMPARANDO EL NOMBRE EXACTO contra esta lista
+   * (`agentes.find((a) => a.nombre === 'Dosimetría')`). Por eso el filtro por
+   * programa se aplica aquí SIEMPRE que haya contexto, también con
+   * `TENANCY_ESTRICTA` apagada: desde la migración 0089 hay dos filas llamadas
+   * "Dosimetría" (la de San Martín y la copia de Cerro Verde) y, si las dos
+   * entraran en la lista, ese `find` se quedaría con la que Postgres devolviera
+   * primero. Una ficha nueva podía acabar archivada contra el agente del otro
+   * cliente.
+   *
+   * Sin contexto de programa (owner que todavía no ha elegido espacio) se
+   * conserva el comportamiento anterior: con la bandera apagada no es momento
+   * de dejar pantallas vacías, y con la bandera puesta `filtroPrograma` ya
+   * falla cerrado por su cuenta.
+   *
+   * El orden lleva un desempate estable (`programaId`, `id`) para que, en los
+   * casos en que la lista pueda traer nombres repetidos, al menos no cambie de
+   * una petición a otra.
+   *
+   * Se devuelve también `clave`, el identificador estable de 0088: es con lo
+   * que el frontend debería resolver su agente en vez de con el nombre, que es
+   * una etiqueta editable.
+   */
   async listarAgentes(catalogo?: string) {
     const soloSanMartin = catalogo?.trim().toUpperCase() === 'SM';
+    const ctx = programaActual();
 
     return this.db
       .select({
         id: agentesMonitoreo.id,
         nombre: agentesMonitoreo.nombre,
+        clave: agentesMonitoreo.clave,
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
         tipoReferencia: agentesMonitoreo.tipoReferencia,
@@ -176,9 +205,14 @@ export class MonitoreoService {
       .where(
         soloSanMartin
           ? agenteDeSanMartin()
-          : and(eq(agentesMonitoreo.activo, true), filtroPrograma(agentesMonitoreo.programaId)),
+          : and(
+              eq(agentesMonitoreo.activo, true),
+              ctx
+                ? eq(agentesMonitoreo.programaId, ctx.id)
+                : filtroPrograma(agentesMonitoreo.programaId),
+            ),
       )
-      .orderBy(agentesMonitoreo.nombre);
+      .orderBy(agentesMonitoreo.nombre, agentesMonitoreo.programaId, agentesMonitoreo.id);
   }
 
   private async obtenerTipoReferenciaAgente(agenteId: string): Promise<TipoReferenciaAgente> {

@@ -104,6 +104,9 @@ const MIGRATION_FILES = [
   '0084_gas_registro_seguridad_monitorista.sql', // quién llevó el detector, aparte de quién acompañó: en Cerro Verde va el trabajador solo y sin este campo la jornada no se podía cerrar
   '0085_gas_alarma_justificaciones.sql', // justificar la alarma concreta (su tramo exacto) y no la hora que la contiene, que es lo que pide el informe
   '0086_gas_lecturas_eventos.sql', // todos los Event Type de cada lectura: con uno solo se perdía el "High threshold ended" que marca el fin de la alarma
+  '0087_tenancy_backfill_catalogos.sql', // cada fila de los catálogos pasa a tener dueño: sin esto, SM y CV siguen viendo lo mismo y un MINSUR nuevo nacería viendo los datos de SM
+  '0088_agentes_clave.sql', // el identificador del agente deja de ser su nombre: así se le puede cambiar la etiqueta sin romper los esquemas de ficha ni los descriptores de plantilla
+  '0089_agentes_copia_cerro_verde.sql', // Cerro Verde deja de compartir fila con San Martín en los 6 agentes que ambos usaban, COV incluido, que el plan no había detectado
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

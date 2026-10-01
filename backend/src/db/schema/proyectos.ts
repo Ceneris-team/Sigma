@@ -75,23 +75,41 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	tipoReferencia: tipoReferenciaAgente("tipo_referencia").default('puesto').notNull(),
 	activo: boolean().default(true).notNull(),
 	/**
-	 * Pertenece al catálogo de San Martín. La tabla es única para toda la
-	 * plataforma y `nombre` es UNIQUE, así que los agentes compartidos con Cerro
-	 * Verde (Dosimetría, Sonometría, Iluminación, ...) son la misma fila: la
-	 * separación se marca por catálogo, no por cliente. Cerro Verde no usa esta
-	 * columna — resuelve sus agentes por nombre contra `GET /monitoreo/agentes`.
+	 * Identificador ESTABLE del agente dentro de su programa (migración 0088).
+	 * Es el slug de la ruta que ya existía: en San Martín el segmento de
+	 * `/campo/<slug>`, en Cerro Verde el `id` de `AGENTES_CERRO_VERDE`. El
+	 * `nombre` pasó a ser una etiqueta editable; esta es la llave con la que la
+	 * Fase 4 versiona los esquemas de ficha y la Fase 5 nombra los descriptores
+	 * de plantilla.
+	 *
+	 * Es única POR PROGRAMA, no global: el mismo concepto puede llevar clave
+	 * distinta en cada uno. El caso real es `COV`, que en SM no tiene ruta y
+	 * queda como `cov`, y en CV se consume desde `/inicioCV/gases-voc`. No se
+	 * pueden cruzar agentes entre programas por clave, y no es un objetivo.
+	 */
+	clave: varchar({ length: 60 }).notNull(),
+	/**
+	 * @deprecated Desde la Fase 1 (0088). Discriminaba el catálogo de San Martín
+	 * cuando la tabla era única para toda la plataforma y `nombre` era UNIQUE
+	 * global, de modo que los agentes compartidos con Cerro Verde eran la misma
+	 * fila. Ese papel lo hace ahora `programaId`. Se conserva porque 0087 la usó
+	 * para repartir las filas y porque todavía la leen `agentes-catalogo.ts` y
+	 * `monitoreo.controller.ts`. No usar en código nuevo.
 	 */
 	catalogoSanMartin: boolean("catalogo_san_martin").default(false).notNull(),
 	/**
-	 * null = catálogo compartido (SM/CV, el histórico); con valor = copia
-	 * privada de un programa demo (0073). Un demo nace con su propia copia del
-	 * catálogo de la plantilla y lo que cree después no se ve fuera de él.
+	 * Programa dueño de la fila. Tras el backfill de 0087 ya no hay NULL: cada
+	 * agente pertenece a SM, a CV o a un demo. Antes, null significaba "catálogo
+	 * compartido SM/CV", que es justo lo que la Fase 1 vino a eliminar.
 	 */
 	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("agentes_monitoreo_nombre_compartido_key").on(table.nombre).where(sql`programa_id IS NULL`),
-	uniqueIndex("agentes_monitoreo_nombre_programa_key").on(table.programaId, table.nombre).where(sql`programa_id IS NOT NULL`),
+	// 0088 dejó atrás los dos índices parciales de 0073: existían porque
+	// `programa_id` podía ser NULL y Postgres trata los NULL como distintos en
+	// un UNIQUE compuesto. Sin NULL, el compuesto normal basta.
+	uniqueIndex("agentes_monitoreo_programa_nombre_key").on(table.programaId, table.nombre),
+	uniqueIndex("agentes_monitoreo_programa_clave_key").on(table.programaId, table.clave),
 	index("idx_agentes_monitoreo_programa").on(table.programaId),
 ]);
 
