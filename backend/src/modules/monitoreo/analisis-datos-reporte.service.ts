@@ -479,6 +479,24 @@ export class AnalisisDatosReporteService {
         };
       }),
     );
+    // Las observaciones son texto libre y no caben en una celda de alto fijo:
+    // van debajo, una línea por día, solo de los días que las tienen.
+    const conObservaciones = jornadas.filter((j) => j.registro?.observaciones?.trim());
+    if (conObservaciones.length > 0) {
+      doc.moveDown(0.4);
+      this.saltoSiNoCabe(doc, 28);
+      doc.font('Helvetica-Bold').fontSize(8).fillColor('#000000').text('Observaciones', PAGINA.margen, doc.y, { width: UTIL });
+      for (const j of conObservaciones) {
+        this.saltoSiNoCabe(doc, 14);
+        doc
+          .font('Helvetica-Bold')
+          .fontSize(8)
+          .fillColor('#000000')
+          .text(`${fechaCorta(j.fecha)}: `, PAGINA.margen, doc.y, { width: UTIL, continued: true })
+          .font('Helvetica')
+          .text(j.registro!.observaciones!.trim().replace(/\s*\n\s*/g, ' '));
+      }
+    }
     doc.moveDown(0.3);
     this.nota(
       doc,

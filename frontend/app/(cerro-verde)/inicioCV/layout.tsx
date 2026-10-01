@@ -37,7 +37,7 @@ function Shell({
   const titulo = tituloRuta === 'Cerro Verde' ? marca.nombre : tituloRuta;
   const { theme, toggleTheme } = useTheme();
 
-  const CV = acento(marca.colorRgb);
+  const CV = acento(marca.colorRgb, theme === 'light');
 
   return (
     <div className="min-h-screen w-full">
@@ -46,7 +46,10 @@ function Shell({
       <div className={`flex min-h-screen flex-col ${esVersionHistorica ? '' : 'ml-[250px]'}`}>
         {!esVersionHistorica && (
           // Topbar
-          <header className="sticky top-0 z-30 flex h-[74px] items-center justify-between border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-8 backdrop-blur-xl">
+          <header
+            style={{ visibility: marca.resuelta ? 'visible' : 'hidden' }}
+            className="sticky top-0 z-30 flex h-[74px] items-center justify-between border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-8 backdrop-blur-xl"
+          >
             <div className="flex items-center gap-3">
               <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
               <DemoBadge />

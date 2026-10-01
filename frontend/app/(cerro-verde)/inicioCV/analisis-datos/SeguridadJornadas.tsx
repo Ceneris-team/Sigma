@@ -512,10 +512,13 @@ export function SeguridadJornadas({
   desde,
   hasta,
   onGas,
+  onAlarmas,
 }: {
   equipo: string;
   /** Gas elegido arriba: el que filtra las alarmas que se listan. */
   gas: string;
+  /** Todas las alarmas cargadas, para que la tabla hora a hora sepa cuáles ya están justificadas. */
+  onAlarmas?: (alarmas: EpisodioAlarma[]) => void;
   /** Gases del equipo que el selector de arriba ofrece. */
   gases: string[];
   desde: string;
@@ -568,6 +571,10 @@ export function SeguridadJornadas({
   useEffect(() => {
     if (equipo) void cargar();
   }, [equipo, cargar]);
+
+  useEffect(() => {
+    onAlarmas?.((jornadas ?? []).flatMap((j) => j.alarmas));
+  }, [jornadas, onAlarmas]);
 
   // Otro equipo o rango: lo tecleado era de otras jornadas (ajuste de estado
   // durante el render, sin efecto).

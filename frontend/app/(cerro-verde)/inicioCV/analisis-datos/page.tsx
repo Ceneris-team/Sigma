@@ -21,6 +21,7 @@ import {
   obtenerSerie,
   type AlertaImportacion,
   type Cobertura,
+  type EpisodioAlarma,
   type OrigenLecturas,
   type Resumen,
   type Serie,
@@ -494,6 +495,23 @@ export default function AnalisisDatosPage() {
     setVentana(ventanaCentradaEn(posiciones, ventana, irA, MIN_POR_POSICION));
   };
 
+  // ── Alarmas del gas elegido, por hora ─────────────────────────────────────
+  // La justificación se escribe una sola vez, en la alarma: la tabla hora a
+  // hora solo muestra si la alarma de esa hora ya la tiene.
+  const [alarmasSeg, setAlarmasSeg] = useState<EpisodioAlarma[]>([]);
+  const alarmasPorHora = useMemo(() => {
+    const m = new Map<string, { total: number; sinJustificar: number }>();
+    for (const a of alarmasSeg) {
+      if (serie && a.gas !== serie.gas) continue;
+      const clave = a.inicio.slice(0, 13);
+      const prev = m.get(clave) ?? { total: 0, sinJustificar: 0 };
+      prev.total += 1;
+      if (!a.justificacion) prev.sinJustificar += 1;
+      m.set(clave, prev);
+    }
+    return m;
+  }, [alarmasSeg, serie]);
+
   // ── Filas de la tabla, con separadores en los huecos ──────────────────────
   const filasTabla = useMemo(() => {
     if (!serie) return [];
@@ -874,6 +892,7 @@ export default function AnalisisDatosPage() {
               <TablaHoras
                 serie={serie}
                 filas={filasTabla}
+                alarmasPorHora={alarmasPorHora}
                 edicion={edicionJust}
                 guardando={guardandoJust}
                 error={errorJust}
@@ -891,6 +910,7 @@ export default function AnalisisDatosPage() {
                 desde={desde}
                 hasta={hasta}
                 onGas={setGas}
+                onAlarmas={setAlarmasSeg}
               />
 
               {horasConDatos.length > 0 && (

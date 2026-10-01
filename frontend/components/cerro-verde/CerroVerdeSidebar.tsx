@@ -23,6 +23,7 @@ import { ROLES_EQUIPO_TRABAJO } from '@/modules/cerro-verde/equipo-trabajo.api';
 import { rolesEfectivosDeUsuario } from '@/modules/roles/hibrido';
 import { colorDeRol } from '@/modules/roles/roles-colores';
 import { acento, useMarcaProyectoCV } from '@/modules/espacios/useMarcaProyectoCV';
+import { useTheme } from '@/modules/theme/ThemeContext';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
 
 interface NavItem {
@@ -106,7 +107,8 @@ export function CerroVerdeSidebar() {
   const { usuario, logout } = useAuth();
   const esDemo = useEsEntornoDemo();
   const marca = useMarcaProyectoCV();
-  const CV = acento(marca.colorRgb);
+  const { theme } = useTheme();
+  const CV = acento(marca.colorRgb, theme === 'light');
   const CV_ACCENT = CV.solido;
 
   // `owner` es el dueño de la plataforma: ve todos los módulos de Cerro Verde,
@@ -128,7 +130,11 @@ export function CerroVerdeSidebar() {
     href === '/inicioCV' ? pathname === '/inicioCV' : pathname.startsWith(href);
 
   return (
-    <aside className="fixed left-0 top-0 bottom-0 z-40 flex w-[250px] flex-col border-r border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/95 backdrop-blur-xl">
+    <aside
+      // Hasta saber la marca del proyecto se reserva el espacio sin pintar nada.
+      style={{ visibility: marca.resuelta ? 'visible' : 'hidden' }}
+      className="fixed left-0 top-0 bottom-0 z-40 flex w-[250px] flex-col border-r border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/95 backdrop-blur-xl"
+    >
       {/* Marca */}
       <div className="flex items-center gap-3 px-5 h-[74px] border-b border-[var(--lg-overlay-border)]">
         <div

@@ -6,6 +6,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useEsEntornoDemo } from '@/modules/espacios/useEntornoDemo';
 import { PorCompletarWidget } from '@/components/cerro-verde/PorCompletarWidget';
 import { acento, useMarcaProyectoCV } from '@/modules/espacios/useMarcaProyectoCV';
+import { useTheme } from '@/modules/theme/ThemeContext';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
 
 interface ModuloCard {
@@ -49,7 +50,8 @@ export default function InicioCerroVerdePage() {
   const esMonitorista = usuario?.rol?.nombre === 'monitorista';
   const esDemo = useEsEntornoDemo();
   const marca = useMarcaProyectoCV();
-  const CV = acento(marca.colorRgb);
+  const { theme } = useTheme();
+  const CV = acento(marca.colorRgb, theme === 'light');
   const CV_ACCENT = CV.solido;
   const modulos = MODULOS.filter(
     (m) => (!m.soloDemo || esDemo) && (!m.modulo || !marca.modulos || marca.modulos.has(m.modulo)),

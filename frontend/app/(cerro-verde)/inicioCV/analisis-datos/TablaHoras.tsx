@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  IconAlertTriangle,
   IconArrowDownRight,
   IconArrowUpRight,
+  IconCircleCheck,
   IconMessage2,
   IconMessagePlus,
 } from "@tabler/icons-react";
@@ -60,6 +62,7 @@ function Limite({
 export function TablaHoras({
   serie,
   filas,
+  alarmasPorHora,
   edicion,
   guardando,
   error,
@@ -68,6 +71,8 @@ export function TablaHoras({
 }: {
   serie: Serie;
   filas: FilaTabla[];
+  /** Alarmas del gas por hora (`YYYY-MM-DDTHH`): cuántas hay y cuántas faltan por justificar. */
+  alarmasPorHora: Map<string, { total: number; sinJustificar: number }>;
   edicion: EdicionJust;
   guardando: boolean;
   error: string | null;
@@ -98,7 +103,7 @@ export function TablaHoras({
       <p className="-mt-2 mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
         Análisis técnico: cada hora se evalúa contra los límites del SSOst0026
         para identificar exactamente cuándo y por cuánto se excedió el umbral.
-        El registro de la jornada (pestaña Seguridad) es el sustento
+        El registro de la jornada (al final de esta página) es el sustento
         operativo; esta tabla es el respaldo técnico que lo fundamenta.
       </p>
       {filas.length === 0 ? (
@@ -150,6 +155,7 @@ export function TablaHoras({
                     key={f.h.hora}
                     h={f.h}
                     serie={serie}
+                    alarmas={alarmasPorHora.get(f.h.hora.slice(0, 13)) ?? null}
                     edicion={edicion}
                     guardando={guardando}
                     error={error}
@@ -179,6 +185,7 @@ export function TablaHoras({
 function Fila({
   h,
   serie,
+  alarmas,
   edicion,
   guardando,
   error,
@@ -189,6 +196,7 @@ function Fila({
 }: {
   h: HoraAgregada;
   serie: Serie;
+  alarmas: { total: number; sinJustificar: number } | null;
   edicion: EdicionJust;
   guardando: boolean;
   error: string | null;
@@ -364,14 +372,32 @@ function Fila({
             />
             <span className="whitespace-pre-wrap">{h.justificacion}</span>
           </button>
+        ) : alarmas ? (
+          // Una sola justificación por alarma: la hora no pide la suya, solo
+          // dice si la alarma que contiene ya está justificada (más abajo, en
+          // el registro de la jornada).
+          alarmas.sinJustificar === 0 ? (
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-emerald-700 dark:text-emerald-300">
+              <IconCircleCheck size={14} />
+              {alarmas.total === 1 ? "Alarma justificada" : `${alarmas.total} alarmas justificadas`}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-amber-800 dark:text-amber-300">
+              <IconAlertTriangle size={14} />
+              {alarmas.sinJustificar === 1
+                ? "Falta justificar la alarma"
+                : `Faltan ${alarmas.sinJustificar} alarmas`}{" "}
+              en el registro de la jornada
+            </span>
+          )
         ) : (
           <button
             type="button"
-            className={`${btnEnlace} -ml-1.5 ${h.fueraLimite ? "text-amber-800 dark:text-amber-300" : ""}`}
+            className={`${btnEnlace} -ml-1.5`}
             onClick={() => onEditar({ hora: h.hora, texto: "" })}
           >
             <IconMessagePlus size={14} />
-            {h.fueraLimite ? "Justificar · pendiente" : "Justificar"}
+            Justificar
           </button>
         )}
       </td>
