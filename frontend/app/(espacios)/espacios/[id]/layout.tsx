@@ -1,8 +1,9 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { setProgramaActivo } from '@/lib/programa-activo';
+import { authService } from '@/modules/auth/services/auth.service';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { EspacioSidebar } from '@/components/espacios/panel/EspacioSidebar';
 import { ExitEspacioModal } from '@/components/espacios/panel/ExitEspacioModal';
@@ -34,6 +35,12 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
   // Espacio activo: desde aquí toda petición al API lleva `X-Programa`, así
   // el panel (subproyectos, usuarios, resumen) y el sitio operativo al que se
   // entre después ven la isla de este espacio (clave para los demos).
+  //
+  // Y además se reemite la sesión con el rol de ESTE espacio (Fase 1, tarea 5):
+  // la cabecera decide qué datos se ven, el token con qué permisos. Si falla
+  // —el usuario no tiene membresía aquí, o el backend es anterior a la Fase 1—
+  // se sigue adelante con la cabecera sola, que es el comportamiento de antes.
+  const ultimoProgramaRef = useRef<string | null>(null);
   useEffect(() => {
     if (!espacio) return;
     setProgramaActivo(
@@ -46,6 +53,14 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
           }
         : null,
     );
+
+    const codigo = espacio.programaCodigo;
+    if (!codigo || ultimoProgramaRef.current === codigo) return;
+    ultimoProgramaRef.current = codigo;
+    void authService.cambiarPrograma(codigo).catch(() => {
+      // Sin rol propio en este espacio se sigue con el rol global de siempre.
+      ultimoProgramaRef.current = null;
+    });
   }, [espacio]);
 
   if (loading) {

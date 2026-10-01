@@ -39,6 +39,18 @@ type MeResponse = {
   permisos: PermisosMap;
 };
 
+/** Respuesta de POST /auth/cambiar-programa. El token va en la cookie. */
+export type CambiarProgramaResponse = {
+  tokenType: string;
+  rol: { nombre: string; etiqueta: string };
+  programa: {
+    codigo: string;
+    nombre: string;
+    esDemo: boolean;
+    plantillaCodigo: string | null;
+  };
+};
+
 /** Compatible con respuestas antiguas de /auth/me (rolNombre plano). */
 export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -181,6 +193,40 @@ export const authService = {
       }
       throw err;
     }
+  },
+
+  /**
+   * Entra a un espacio y reemite la cookie con el rol y los permisos DE ESE
+   * espacio (Fase 1, tarea 5).
+   *
+   * La cabecera `X-Programa` ya decide qué datos se ven, pero no con qué
+   * permisos: el token seguía llevando el rol global. Esto hace falta para que
+   * la misma persona pueda ser gabinetista en un espacio y líder en otro.
+   *
+   * Después refresca el caché de permisos, porque `/auth/permisos` responde
+   * según el rol que lleve el token: sin esto la UI seguiría pintando los
+   * botones del rol anterior.
+   *
+   * Lanza ApiError 403 si el usuario no tiene acceso a ese espacio y 404 si no
+   * existe. Quien llama decide qué hacer.
+   */
+  async cambiarPrograma(codigo: string): Promise<CambiarProgramaResponse> {
+    const data = await apiFetch<CambiarProgramaResponse>('/auth/cambiar-programa', {
+      method: 'POST',
+      body: { codigo },
+    });
+
+    try {
+      const permisos = await apiFetch<PermisosMap>('/auth/permisos');
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
+      }
+    } catch {
+      // El cambio de espacio sí ocurrió (la cookie nueva ya está puesta). Si
+      // el refresco de permisos falla, el siguiente verifySession los corrige.
+    }
+
+    return data;
   },
 
   // ── Logout — backend limpia la cookie ────────────────────────────────────

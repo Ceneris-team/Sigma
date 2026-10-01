@@ -107,6 +107,8 @@ const MIGRATION_FILES = [
   '0087_tenancy_backfill_catalogos.sql', // cada fila de los catálogos pasa a tener dueño: sin esto, SM y CV siguen viendo lo mismo y un MINSUR nuevo nacería viendo los datos de SM
   '0088_agentes_clave.sql', // el identificador del agente deja de ser su nombre: así se le puede cambiar la etiqueta sin romper los esquemas de ficha ni los descriptores de plantilla
   '0089_agentes_copia_cerro_verde.sql', // Cerro Verde deja de compartir fila con San Martín en los 6 agentes que ambos usaban, COV incluido, que el plan no había detectado
+  '0090_usuario_programa_rol.sql', // el rol deja de ser global: la misma persona puede ser gabinetista en Cerro Verde y líder en San Martín
+  '0091_usuarios_permisos_version.sql', // un cambio de rol dejaba de notarse hasta 8 horas, lo que dura el JWT; el contador invalida el token viejo en la siguiente petición
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

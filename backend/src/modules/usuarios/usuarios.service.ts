@@ -6,11 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { hash } from 'bcrypt';
-import { eq, ne, and, isNotNull } from 'drizzle-orm';
+import { eq, ne, and, isNotNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { personal, roles, usuarios } from '../../db/schema/auth';
+import { personal, roles, usuarios, usuarioProgramaRol } from '../../db/schema/auth';
 import { programas } from '../../db/schema/proyectos';
 import { codigoProgramaEfectivo } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
@@ -124,6 +124,9 @@ export class UsuariosService {
       })
       .returning({ id: usuarios.id });
 
+    // Nace con su membresía, para que la tabla no quede coja desde el alta.
+    await this._sincronizarMembresia(creado.id, rolId);
+
     return this._obtenerPorId(creado.id);
   }
 
@@ -195,10 +198,48 @@ export class UsuariosService {
 
     await this.db
       .update(usuarios)
-      .set({ rolId, updatedAt: new Date().toISOString() })
+      .set({
+        rolId,
+        // Invalida el token que el usuario tenga abierto. Sin esto, los
+        // permisos viejos le seguirían valiendo hasta ocho horas, lo que dura
+        // el JWT. Ver 0091 y `JwtStrategy.validate`.
+        permisosVersion: sql`${usuarios.permisosVersion} + 1`,
+        updatedAt: new Date().toISOString(),
+      })
       .where(eq(usuarios.id, id));
 
+    await this._sincronizarMembresia(id, rolId);
+
     return this._obtenerPorId(id);
+  }
+
+  /**
+   * Deja `usuario_programa_rol` de acuerdo con el rol global que se acaba de
+   * escribir (Fase 1, tarea 4).
+   *
+   * Mientras el resto del código lea `usuarios.rol_id`, las dos fuentes tienen
+   * que decir lo mismo o `resolverRolEnPrograma` devolvería el rol viejo. En
+   * cuanto exista una pantalla para dar roles por programa, este espejo se
+   * retira y la membresía pasa a ser la única fuente.
+   *
+   * El usuario sin programa (el owner) no tiene membresía y no hay nada que
+   * sincronizar.
+   */
+  private async _sincronizarMembresia(usuarioId: string, rolId: string): Promise<void> {
+    const [fila] = await this.db
+      .select({ programaId: usuarios.programaId })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    if (!fila?.programaId) return;
+
+    await this.db
+      .insert(usuarioProgramaRol)
+      .values({ usuarioId, programaId: fila.programaId, rolId })
+      .onConflictDoUpdate({
+        target: [usuarioProgramaRol.usuarioId, usuarioProgramaRol.programaId],
+        set: { rolId, activo: true, updatedAt: new Date().toISOString() },
+      });
   }
 
   private _columnasUsuario() {
