@@ -193,21 +193,24 @@ export function DetallesTab() {
             {modulosActivos.length === 0 ? (
               <p className="text-sm text-[var(--lg-on-surface-variant)]">No hay módulos activos.</p>
             ) : (
-              <div className="flex flex-wrap gap-4 pt-2">
+              <div className="flex flex-wrap gap-3">
                 {modulosActivos.map((modulo) => (
-                  <div key={modulo.id} className="relative">
-                    <div className="px-3 py-1.5 rounded-full text-sm flex items-center gap-2 bg-[var(--lg-primary)]/10 border border-[var(--lg-primary)]/30 text-[var(--lg-primary)]">
-                      <span className="material-symbols-outlined text-[16px]">{modulo.icono}</span>
-                      {MODULO_LABEL[modulo.id]}
-                    </div>
+                  <div
+                    key={modulo.id}
+                    className="group flex items-center gap-2 rounded-xl border border-[rgba(0,245,255,0.35)] bg-[linear-gradient(135deg,rgba(0,245,255,0.14),rgba(0,245,255,0.04))] py-1.5 pl-3 pr-1.5 text-sm font-medium text-[var(--lg-on-surface)] shadow-[0_0_14px_rgba(0,245,255,0.12),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200 hover:border-[rgba(0,245,255,0.7)] hover:shadow-[0_0_20px_rgba(0,245,255,0.28),inset_0_1px_0_rgba(255,255,255,0.08)]"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-[var(--lg-primary)] drop-shadow-[0_0_6px_rgba(0,245,255,0.7)]">
+                      {modulo.icono}
+                    </span>
+                    {MODULO_LABEL[modulo.id]}
                     <button
                       type="button"
                       onClick={() => toggleModulo(modulo.id)}
                       title="Quitar del proyecto"
                       aria-label={`Quitar ${MODULO_LABEL[modulo.id]} del proyecto`}
-                      className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--lg-surface-container-highest)] border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:bg-red-500/80 hover:border-red-500 hover:text-white transition-colors"
+                      className="ml-1 flex h-6 w-6 items-center justify-center rounded-lg bg-white/5 text-[var(--lg-on-surface-variant)] transition-all duration-200 hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_10px_rgba(248,113,113,0.45)] focus:outline-none focus-visible:ring-1 focus-visible:ring-red-400"
                     >
-                      <span className="material-symbols-outlined text-[14px]">close</span>
+                      <span className="material-symbols-outlined text-[16px]">close</span>
                     </button>
                   </div>
                 ))}
@@ -226,18 +229,22 @@ export function DetallesTab() {
                 Ya agregaste todos los módulos disponibles.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-3">
                 {modulosDisponibles.map((modulo) => (
                   <button
                     key={modulo.id}
                     type="button"
                     onClick={() => toggleModulo(modulo.id)}
                     title="Agregar al proyecto"
-                    className="px-3 py-1.5 rounded-full text-sm flex items-center gap-2 transition-colors bg-[var(--lg-surface-bright)] border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-surface-container-highest)] hover:text-[var(--lg-on-surface)]"
+                    className="group flex items-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.03] py-1.5 pl-3 pr-1.5 text-sm text-[var(--lg-on-surface-variant)] transition-all duration-200 hover:border-solid hover:border-[rgba(0,245,255,0.6)] hover:bg-[rgba(0,245,255,0.08)] hover:text-[var(--lg-on-surface)] hover:shadow-[0_0_16px_rgba(0,245,255,0.2)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lg-primary)]"
                   >
-                    <span className="material-symbols-outlined text-[16px]">add</span>
-                    <span className="material-symbols-outlined text-[16px]">{modulo.icono}</span>
+                    <span className="material-symbols-outlined text-[18px] transition-colors group-hover:text-[var(--lg-primary)]">
+                      {modulo.icono}
+                    </span>
                     {MODULO_LABEL[modulo.id]}
+                    <span className="ml-1 flex h-6 w-6 items-center justify-center rounded-lg bg-white/5 transition-all duration-200 group-hover:bg-[rgba(0,245,255,0.2)] group-hover:text-[var(--lg-primary)]">
+                      <span className="material-symbols-outlined text-[16px]">add</span>
+                    </span>
                   </button>
                 ))}
               </div>
