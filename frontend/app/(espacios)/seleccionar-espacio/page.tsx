@@ -94,7 +94,7 @@ export default function SeleccionarEspacioPage() {
           add
         </span>
         <span className="absolute right-20 bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] px-4 py-2 rounded-lg text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 border border-white/10">
-          Crear entorno demo
+          Crear proyecto
         </span>
       </button>
 

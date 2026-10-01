@@ -22,8 +22,8 @@ import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { ROLES_EQUIPO_TRABAJO } from '@/modules/cerro-verde/equipo-trabajo.api';
 import { rolesEfectivosDeUsuario } from '@/modules/roles/hibrido';
 import { colorDeRol } from '@/modules/roles/roles-colores';
-
-const CV_ACCENT = 'rgb(255, 225, 108)';
+import { acento, useMarcaProyectoCV } from '@/modules/espacios/useMarcaProyectoCV';
+import type { ModuloEspacioId } from '@/modules/espacios/types';
 
 interface NavItem {
   label: string;
@@ -33,24 +33,28 @@ interface NavItem {
   roles?: string[];
   /** Solo existe dentro de los entornos demo; en el Cerro Verde real no se muestra. */
   soloDemo?: boolean;
+  /** Módulo del proyecto que lo habilita; en un demo solo aparece si está activo. */
+  modulo?: ModuloEspacioId;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/inicioCV', icon: <IconLayoutDashboard size={18} /> },
-  { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
-  { label: 'Cadenas', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
+  { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} />, modulo: 'personal' },
+  { label: 'Cadenas', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} />, modulo: 'cadenas' },
   // Composición de la cuadrilla (monitoristas / gabinetistas / híbridos). Es un
   // módulo de mando: monitoristas y gabinetistas no deben ni verlo.
   {
     label: 'Equipo de trabajo',
     href: '/inicioCV/equipo',
     icon: <IconUsersGroup size={18} />,
+    modulo: 'equipo_trabajo',
     roles: ROLES_EQUIPO_TRABAJO,
   },
   {
     label: 'Catálogos',
     href: '/inicioCV/catalogos',
     icon: <IconListDetails size={18} />,
+    modulo: 'catalogos',
     // Solo el supervisor (pedido del cliente 2026-08-21). `owner` entra igual
     // por el `esOwner ||` del filtro de abajo. Debe coincidir con
     // `ROLES_GESTION_CATALOGOS` del backend y con `ROLES_PERMITIDOS` de la
@@ -65,6 +69,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Cadenas por firmar',
     href: '/inicioCV/firmar-cadenas',
     icon: <IconRubberStamp size={18} />,
+    modulo: 'cadenas_por_firmar',
     roles: ['administrador_contrato'],
   },
   // Firma que se estampa en el PDF exportado — solo el administrador de contrato firma.
@@ -72,6 +77,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Mi firma',
     href: '/inicioCV/mi-firma',
     icon: <IconSignature size={18} />,
+    modulo: 'mi_firma',
     roles: ['administrador_contrato'],
   },
   // Tabla plana en el formato auditado del cliente, una fila por cadena aprobada.
@@ -79,15 +85,17 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Base de Datos',
     href: '/inicioCV/base-datos',
     icon: <IconDatabase size={18} />,
+    modulo: 'base_datos',
     roles: ['gabinete', 'administrador_contrato'],
   },
-  { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
+  { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} />, modulo: 'cadena_multiple' },
   // Tablero de gráficos sobre las cadenas del espacio. Nació en los demos de
   // CV para probarlo con datos de juguete; el CV real no lo ve todavía.
   {
     label: 'Análisis de datos',
     href: '/inicioCV/analisis-datos',
     icon: <IconChartHistogram size={18} />,
+    modulo: 'analisis_datos',
     soloDemo: true,
   },
 ];
@@ -97,6 +105,9 @@ export function CerroVerdeSidebar() {
   const router = useRouter();
   const { usuario, logout } = useAuth();
   const esDemo = useEsEntornoDemo();
+  const marca = useMarcaProyectoCV();
+  const CV = acento(marca.colorRgb);
+  const CV_ACCENT = CV.solido;
 
   // `owner` es el dueño de la plataforma: ve todos los módulos de Cerro Verde,
   // aunque un módulo declare `roles` acotados (Base de Datos, Informes, etc.).
@@ -109,6 +120,7 @@ export function CerroVerdeSidebar() {
   const navItems = NAV_ITEMS.filter(
     (item) =>
       (!item.soloDemo || esDemo) &&
+      (!item.modulo || !marca.modulos || marca.modulos.has(item.modulo)) &&
       (esOwner || !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol))),
   );
 
@@ -122,17 +134,17 @@ export function CerroVerdeSidebar() {
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           style={{
-            border: `1px solid rgba(255, 225, 108, 0.45)`,
+            border: `1px solid ${CV.alfa(0.45)}`,
             color: CV_ACCENT,
-            boxShadow: `0 0 16px rgba(255, 225, 108, 0.22)`,
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: `0 0 16px ${CV.alfa(0.22)}`,
+            background: CV.alfa(0.06),
           }}
         >
-          <span className="material-symbols-outlined">park</span>
+          <span className="material-symbols-outlined">{marca.icono}</span>
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">
-            Cerro Verde
+            {marca.nombre}
           </p>
           <p className="text-[10px] tracking-wider text-[var(--lg-on-surface-variant)] uppercase truncate">
             Gestión operativa
@@ -160,8 +172,8 @@ export function CerroVerdeSidebar() {
                 style={
                   active
                     ? {
-                        background: 'rgba(255, 225, 108, 0.10)',
-                        boxShadow: 'inset 0 0 0 1px rgba(255, 225, 108, 0.30)',
+                        background: CV.alfa(0.1),
+                        boxShadow: `inset 0 0 0 1px ${CV.alfa(0.3)}`,
                       }
                     : undefined
                 }
@@ -169,14 +181,14 @@ export function CerroVerdeSidebar() {
                 {active && (
                   <span
                     className="animate-nav-bar-in absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full"
-                    style={{ background: CV_ACCENT, boxShadow: '0 0 8px rgba(255,225,108,0.5)' }}
+                    style={{ background: CV_ACCENT, boxShadow: `0 0 8px ${CV.alfa(0.5)}` }}
                   />
                 )}
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-300"
                   style={{
                     color: active ? CV_ACCENT : undefined,
-                    background: active ? 'rgba(255, 225, 108, 0.12)' : 'var(--lg-overlay-medium)',
+                    background: active ? CV.alfa(0.12) : 'var(--lg-overlay-medium)',
                   }}
                 >
                   {item.icon}

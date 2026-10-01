@@ -5,8 +5,8 @@ import { IconClipboardList, IconLink, IconArrowRight, IconChartHistogram } from 
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useEsEntornoDemo } from '@/modules/espacios/useEntornoDemo';
 import { PorCompletarWidget } from '@/components/cerro-verde/PorCompletarWidget';
-
-const CV_ACCENT = 'rgb(255, 225, 108)';
+import { acento, useMarcaProyectoCV } from '@/modules/espacios/useMarcaProyectoCV';
+import type { ModuloEspacioId } from '@/modules/espacios/types';
 
 interface ModuloCard {
   href: string;
@@ -15,6 +15,8 @@ interface ModuloCard {
   icon: React.ReactNode;
   /** Solo dentro de los entornos demo (ver `CerroVerdeSidebar`). */
   soloDemo?: boolean;
+  /** Módulo del proyecto que lo habilita (solo filtra en los demos). */
+  modulo?: ModuloEspacioId;
 }
 
 const MODULOS: ModuloCard[] = [
@@ -23,18 +25,21 @@ const MODULOS: ModuloCard[] = [
     titulo: 'Fichas de campo',
     descripcion: 'Registrar una ficha de campo por agente de higiene',
     icon: <IconClipboardList size={24} />,
+    modulo: 'campo',
   },
   {
     href: '/inicioCV/cadena-multiple',
     titulo: 'Cadena múltiple',
     descripcion: 'Generar una cadena de custodia para varias muestras',
     icon: <IconLink size={24} />,
+    modulo: 'cadena_multiple',
   },
   {
     href: '/inicioCV/analisis-datos',
     titulo: 'Análisis de datos',
     descripcion: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline',
     icon: <IconChartHistogram size={24} />,
+    modulo: 'analisis_datos',
     soloDemo: true,
   },
 ];
@@ -43,7 +48,12 @@ export default function InicioCerroVerdePage() {
   const { usuario } = useAuth();
   const esMonitorista = usuario?.rol?.nombre === 'monitorista';
   const esDemo = useEsEntornoDemo();
-  const modulos = MODULOS.filter((m) => !m.soloDemo || esDemo);
+  const marca = useMarcaProyectoCV();
+  const CV = acento(marca.colorRgb);
+  const CV_ACCENT = CV.solido;
+  const modulos = MODULOS.filter(
+    (m) => (!m.soloDemo || esDemo) && (!m.modulo || !marca.modulos || marca.modulos.has(m.modulo)),
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -52,15 +62,15 @@ export default function InicioCerroVerdePage() {
       <section
         className="relative overflow-hidden rounded-3xl border px-7 py-7 md:px-9"
         style={{
-          borderColor: 'rgba(255, 225, 108, 0.18)',
+          borderColor: CV.alfa(0.18),
           background:
-            'radial-gradient(circle at top left, rgba(255,225,108,0.08) 0%, transparent 55%), var(--lg-surface-container)',
+            `radial-gradient(circle at top left, ${CV.alfa(0.08)} 0%, transparent 55%), var(--lg-surface-container)`,
         }}
       >
-        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full blur-3xl" style={{ background: 'rgba(255,225,108,0.10)' }} />
+        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full blur-3xl" style={{ background: CV.alfa(0.1) }} />
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)' }}
+          style={{ color: CV_ACCENT, background: CV.alfa(0.1) }}
         >
           Sitio operativo
         </span>
@@ -68,7 +78,7 @@ export default function InicioCerroVerdePage() {
           Resumen operativo
         </h2>
         <p className="mt-1.5 text-[13px] text-[var(--lg-on-surface-variant)]">
-          Accesos rápidos del monitoreo de higiene — Proyecto Cerro Verde.
+          Accesos rápidos del monitoreo de higiene — Proyecto {marca.nombre}.
         </p>
       </section>
 
@@ -87,15 +97,15 @@ export default function InicioCerroVerdePage() {
             >
               <div
                 className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl opacity-0 transition-opacity group-hover:opacity-100"
-                style={{ background: 'rgba(255,225,108,0.10)' }}
+                style={{ background: CV.alfa(0.1) }}
               />
               <div className="relative flex items-center gap-4">
                 <div
                   className="flex h-12 w-12 items-center justify-center rounded-xl"
                   style={{
                     color: CV_ACCENT,
-                    background: 'rgba(255, 225, 108, 0.10)',
-                    border: '1px solid rgba(255, 225, 108, 0.30)',
+                    background: CV.alfa(0.1),
+                    border: `1px solid ${CV.alfa(0.3)}`,
                   }}
                 >
                   {m.icon}

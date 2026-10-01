@@ -117,8 +117,10 @@ export interface CrearEspacioInput {
   modulos: ModuloEspacioId[];
   /** Todo espacio nuevo es un demo (POST /programas/demo); se conserva por compatibilidad. */
   tipo?: 'demo';
-  /** Programa cuya estructura replica el demo. */
+  /** Programa cuya estructura replica el demo (la UI siempre usa 'CV'). */
   plantilla: PlantillaDemo;
+  /** Color del proyecto, "r, g, b"; se aplica al diseño de Cerro Verde. */
+  colorRgb?: string;
 }
 
 export interface CrearUsuarioEspacioInput {

@@ -7,7 +7,6 @@ import type {
   Espacio,
   IconoEspacio,
   ModuloEspacioId,
-  PlantillaDemo,
 } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
@@ -18,7 +17,7 @@ interface CreateEspacioModalProps {
   open: boolean;
   onClose: () => void;
   onCreate: (input: CrearEspacioInput) => Promise<unknown>;
-  /** Espacios existentes: de aquí salen las plantillas (SM/CV) que un demo puede replicar. */
+  /** Espacios existentes: de aquí salen los módulos de Cerro Verde con los que arranca el formulario. */
   espacios?: Espacio[];
 }
 
@@ -27,54 +26,67 @@ interface CreateEspacioModalProps {
 // que solo creaba una tarjeta en el navegador sin programa detrás, y al entrar
 // mostraba la plataforma compartida (monitoristas, fichas… de San Martín).
 // San Martín y Cerro Verde son los únicos espacios permanentes.
-const ESTADO_INICIAL = {
-  plantilla: 'SM' as PlantillaDemo,
-  nombre: '',
-  codigo: 'DEMO-SM',
-  icono: 'corporate_fare' as IconoEspacio,
-  modulos: ['cronograma', 'personal'] as ModuloEspacioId[],
-};
-
-const PLANTILLAS: { codigo: PlantillaDemo; etiqueta: string }[] = [
-  { codigo: 'SM', etiqueta: 'Proyecto San Martín' },
-  { codigo: 'CV', etiqueta: 'Proyecto Cerro Verde' },
+/** Colores del proyecto: el diseño de Cerro Verde con otro acento (no amarillo). */
+const COLORES_PROYECTO = [
+  { nombre: 'Blanco', rgb: '240, 244, 248' },
+  { nombre: 'Gris', rgb: '148, 163, 184' },
+  { nombre: 'Cian', rgb: '0, 220, 229' },
+  { nombre: 'Violeta', rgb: '232, 179, 255' },
+  { nombre: 'Rojo', rgb: '255, 180, 171' },
+  { nombre: 'Verde', rgb: '34, 197, 94' },
+  { nombre: 'Amarillo', rgb: '255, 225, 108' },
 ];
 
-export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: CreateEspacioModalProps) {
+const MODULOS_BASE: ModuloEspacioId[] = ['inicio'];
+
+const ESTADO_INICIAL = {
+  colorRgb: COLORES_PROYECTO[0].rgb,
+  nombre: '',
+  codigo: '',
+  icono: 'corporate_fare' as IconoEspacio,
+  /** null = sin tocar: solo el módulo base. */
+  modulos: null as ModuloEspacioId[] | null,
+};
+
+/** SIGMA-XX con las iniciales del nombre: "Cerro Verde" → SIGMA-CV, "Minsur" → SIGMA-MS. */
+function codigoDesdeNombre(nombre: string): string {
+  const palabras = nombre
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter(Boolean);
+  if (palabras.length === 0) return '';
+  const iniciales =
+    palabras.length > 1
+      ? palabras[0][0] + palabras[1][0]
+      : palabras[0][0] + (palabras[0].length > 1 ? palabras[0].slice(-1) : '');
+  return `SIGMA-${iniciales}`;
+}
+
+export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioModalProps) {
   const [form, setForm] = useState(ESTADO_INICIAL);
   const [saving, setSaving] = useState(false);
+  const [codigoManual, setCodigoManual] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** Espacio real que sirve de plantilla (por su programa en la BD). */
-  function espacioPlantilla(codigo: PlantillaDemo): Espacio | undefined {
-    return (
-      espacios.find((e) => e.programaCodigo === codigo) ??
-      espacios.find((e) => e.id === (codigo === 'CV' ? 'cerro-verde' : 'san-martin'))
-    );
-  }
-
-  function elegirPlantilla(plantilla: PlantillaDemo) {
-    const base = espacioPlantilla(plantilla);
-    setForm((p) => ({
-      ...p,
-      plantilla,
-      icono: base?.icono ?? p.icono,
-      modulos: base?.modulos ?? p.modulos,
-      codigo: /^DEMO-(SM|CV)$/.test(p.codigo) ? `DEMO-${plantilla}` : p.codigo,
-    }));
-  }
+  // Solo "Inicio" arranca marcado; el usuario agrega el resto y el proyecto
+  // muestra únicamente los módulos que deje marcados.
+  const modulosActivos = form.modulos ?? MODULOS_BASE;
 
   function toggleModulo(id: ModuloEspacioId) {
-    setForm((prev) => ({
-      ...prev,
-      modulos: prev.modulos.includes(id)
-        ? prev.modulos.filter((m) => m !== id)
-        : [...prev.modulos, id],
-    }));
+    setForm((prev) => {
+      const actuales = prev.modulos ?? MODULOS_BASE;
+      return {
+        ...prev,
+        modulos: actuales.includes(id) ? actuales.filter((m) => m !== id) : [...actuales, id],
+      };
+    });
   }
 
   function handleClose() {
     setForm(ESTADO_INICIAL);
+    setCodigoManual(false);
     setError(null);
     onClose();
   }
@@ -89,9 +101,10 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
         nombre: form.nombre.trim(),
         codigo: form.codigo.trim(),
         icono: form.icono,
-        modulos: form.modulos,
+        modulos: modulosActivos,
         tipo: 'demo',
-        plantilla: form.plantilla,
+        plantilla: 'CV',
+        colorRgb: form.colorRgb,
       });
       handleClose();
     } catch (err) {
@@ -102,66 +115,74 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
   }
 
   return (
-    <GlassModal open={open} onClose={handleClose} title="Nuevo entorno demo">
+    <GlassModal open={open} onClose={handleClose} title="Nuevo proyecto">
       <form className="space-y-6" onSubmit={handleSubmit}>
-        <GlassField label="Replicar estructura de">
-          <div className="space-y-2">
-            {PLANTILLAS.map((p) => (
-              <label
-                key={p.codigo}
-                className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                  form.plantilla === p.codigo
-                    ? 'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/50'
-                    : 'bg-white/5 border-white/5 hover:bg-white/10'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="plantilla"
-                  value={p.codigo}
-                  checked={form.plantilla === p.codigo}
-                  onChange={() => elegirPlantilla(p.codigo)}
-                  className="bg-transparent border-white/20 text-[var(--lg-primary-fixed-dim)] focus:ring-[var(--lg-primary-fixed-dim)]"
-                />
-                <span className="text-sm text-[var(--lg-on-surface)]">{p.etiqueta}</span>
-                <span className="ml-auto text-[10px] font-bold tracking-wider text-[var(--lg-on-surface-variant)]">
-                  {p.codigo}
-                </span>
-              </label>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)] leading-relaxed">
-            El demo copia los módulos, formularios de fichas y catálogos (agentes de higiene,
-            tipos de equipo, opciones) del proyecto elegido. <strong>No</strong> trae sus subproyectos,
-            fichas, equipos, personal, monitoristas ni usuarios, y nada de lo que crees dentro del demo
-            aparecerá en el proyecto original. Se puede eliminar en cualquier momento desde el selector.
-          </p>
-        </GlassField>
+        <p className="text-xs text-[var(--lg-on-surface-variant)] leading-relaxed">
+          El proyecto replica el diseño y la estructura de Cerro Verde (módulos, formularios de
+          fichas y catálogos) con su propio nombre, icono y color. <strong>No</strong> trae
+          subproyectos, fichas, equipos, personal, monitoristas ni usuarios, y nada de lo que crees
+          dentro aparecerá en Cerro Verde. Se puede eliminar en cualquier momento desde el selector.
+        </p>
 
-        <GlassField label="Nombre del Demo">
+        <GlassField label="Nombre del proyecto">
           <GlassInput
-            placeholder="Ej. Demo San Martín"
+            placeholder="Ej. Minsur"
             value={form.nombre}
-            onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value }))}
+            onChange={(e) => {
+              const nombre = e.target.value;
+              setForm((p) => ({
+                ...p,
+                nombre,
+                codigo: codigoManual ? p.codigo : codigoDesdeNombre(nombre),
+              }));
+            }}
             required
           />
         </GlassField>
 
-        <GlassField label="Código (Identificador)">
+        <GlassField label="Código (identificador)">
           <GlassInput
-            placeholder="DEMO-SM"
+            placeholder="SIGMA-MS"
             className="uppercase"
             value={form.codigo}
-            onChange={(e) => setForm((p) => ({ ...p, codigo: e.target.value.toUpperCase() }))}
+            onChange={(e) => {
+              setCodigoManual(true);
+              setForm((p) => ({ ...p, codigo: e.target.value.toUpperCase() }));
+            }}
             required
           />
+        </GlassField>
+
+        <GlassField label="Color del proyecto">
+          <div className="flex flex-wrap gap-3">
+            {COLORES_PROYECTO.map((c) => (
+              <button
+                key={c.rgb}
+                type="button"
+                title={c.nombre}
+                aria-label={c.nombre}
+                onClick={() => setForm((p) => ({ ...p, colorRgb: c.rgb }))}
+                aria-pressed={form.colorRgb === c.rgb}
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${
+                  form.colorRgb === c.rgb
+                    ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-[#0b1413]'
+                    : 'opacity-70 hover:opacity-100 hover:scale-105'
+                }`}
+                style={{ background: `rgb(${c.rgb})` }}
+              >
+                {form.colorRgb === c.rgb && (
+                  <span className="material-symbols-outlined text-[18px] font-bold text-black/70">check</span>
+                )}
+              </button>
+            ))}
+          </div>
         </GlassField>
 
         <GlassField label="Icono Principal">
           <IconPicker value={form.icono} onChange={(icono) => setForm((p) => ({ ...p, icono }))} />
         </GlassField>
 
-        <GlassField label="Módulos (heredados de la plantilla)">
+        <GlassField label="Módulos del proyecto">
           <div className="space-y-2">
             {MODULOS_DISPONIBLES.map((modulo) => (
               <label
@@ -170,7 +191,7 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
               >
                 <input
                   type="checkbox"
-                  checked={form.modulos.includes(modulo.id)}
+                  checked={modulosActivos.includes(modulo.id)}
                   onChange={() => toggleModulo(modulo.id)}
                   className="rounded bg-transparent border-white/20 text-[var(--lg-primary-fixed-dim)] focus:ring-[var(--lg-primary-fixed-dim)]"
                 />
@@ -187,7 +208,7 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
         )}
 
         <GlassButton type="submit" className="w-full" disabled={saving}>
-          {saving ? 'Creando…' : 'Crear entorno demo'}
+          {saving ? 'Creando…' : 'Crear proyecto'}
         </GlassButton>
       </form>
     </GlassModal>

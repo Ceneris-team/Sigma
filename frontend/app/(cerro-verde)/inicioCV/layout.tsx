@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { IconSun, IconMoon } from '@tabler/icons-react';
 import { CerroVerdeSidebar } from '@/components/cerro-verde/CerroVerdeSidebar';
 import { useTheme } from '@/modules/theme/ThemeContext';
+import { acento, useMarcaProyectoCV } from '@/modules/espacios/useMarcaProyectoCV';
 
 const TITULOS: Record<string, string> = {
   '/inicioCV': 'Inicio',
@@ -31,10 +32,12 @@ function Shell({
   children?: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const titulo = tituloPorRuta(pathname);
+  const marca = useMarcaProyectoCV();
+  const tituloRuta = tituloPorRuta(pathname);
+  const titulo = tituloRuta === 'Cerro Verde' ? marca.nombre : tituloRuta;
   const { theme, toggleTheme } = useTheme();
 
-  const CV_ACCENT = 'rgb(255, 225, 108)';
+  const CV = acento(marca.colorRgb);
 
   return (
     <div className="min-h-screen w-full">
@@ -60,13 +63,13 @@ function Shell({
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
                 style={{
-                  color: CV_ACCENT,
-                  background: 'rgba(255, 225, 108, 0.10)',
-                  border: '1px solid rgba(255, 225, 108, 0.25)',
+                  color: CV.solido,
+                  background: CV.alfa(0.1),
+                  border: `1px solid ${CV.alfa(0.25)}`,
                 }}
               >
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: CV_ACCENT }} />
-                Proyecto Cerro Verde
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: CV.solido }} />
+                Proyecto {marca.nombre}
               </span>
             </div>
           </header>

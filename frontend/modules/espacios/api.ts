@@ -350,6 +350,12 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
       modulos: input.modulos.length ? [...new Set([...core, ...input.modulos])] : undefined,
     },
   });
+  if (input.colorRgb) {
+    await apiFetch(`/configuracion-espacio/${encodeURIComponent(programa.codigo)}`, {
+      method: 'PATCH',
+      body: { colorRgb: input.colorRgb },
+    });
+  }
   const espacio = await fetchEspacio(espacioIdParaPrograma(programa.codigo, true));
   if (!espacio) throw new Error('El demo se creó pero no se pudo leer su configuración. Recarga la página.');
   return espacio;

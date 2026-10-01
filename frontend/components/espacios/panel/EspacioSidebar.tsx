@@ -55,12 +55,6 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
               <p className="text-xs font-semibold tracking-wider text-[var(--lg-on-surface-variant)] truncate">
                 {espacio.codigo}
               </p>
-              {espacio.esDemo && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-yellow-400/50 bg-yellow-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-yellow-400">
-                  <span className="material-symbols-outlined text-[12px]">science</span>
-                  Demo de {espacio.plantillaCodigo ?? '—'}
-                </span>
-              )}
             </div>
           </div>
         </div>
