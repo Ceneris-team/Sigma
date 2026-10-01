@@ -1,6 +1,6 @@
 import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, uniqueIndex, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
-import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
+import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma, presetFicha, estadoEspacio } from "./enums"
 import { personal, usuarios } from "./auth"
 
 export const clientes = pgTable("clientes", {
@@ -124,6 +124,17 @@ export const programas = pgTable("programas", {
 	esDemo: boolean("es_demo").default(false).notNull(),
 	/** Código del programa del que el demo copió módulos y catálogos ('SM' | 'CV'). */
 	plantillaCodigo: varchar("plantilla_codigo", { length: 20 }),
+	/**
+	 * Familia de fichas y de exportación (0093). SM ⇒ PDF; CV ⇒ Excel + PDF
+	 * derivado. Nullable solo para no romper el `crearDemo` viejo durante el
+	 * despliegue: el código trata NULL como error (ver `formatoExportPermitido`).
+	 */
+	presetFicha: presetFicha("preset_ficha"),
+	/** Datos visuales del espacio (0093). Antes vivían en el localStorage. */
+	icono: varchar({ length: 40 }).default('corporate_fare').notNull(),
+	colorRgb: varchar("color_rgb", { length: 20 }).default('0, 220, 229').notNull(),
+	imagenUrl: varchar("imagen_url", { length: 500 }),
+	estado: estadoEspacio().default('activo').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

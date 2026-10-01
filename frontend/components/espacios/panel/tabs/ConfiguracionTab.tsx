@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { getErrorMessage } from '@/lib/api';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { ESTADOS_DISPONIBLES, ESTADO_LABEL } from '@/modules/espacios/constants';
 import type { EstadoEspacio } from '@/modules/espacios/types';
@@ -42,8 +43,8 @@ export function ConfiguracionTab() {
     try {
       await actualizar({ imagenUrl, estado });
       setToast({ type: 'success', message: 'Cambios aplicados correctamente' });
-    } catch {
-      setToast({ type: 'error', message: 'No se pudieron guardar los cambios' });
+    } catch (err) {
+      setToast({ type: 'error', message: getErrorMessage(err, 'No se pudieron guardar los cambios') });
     } finally {
       setSaving(false);
     }

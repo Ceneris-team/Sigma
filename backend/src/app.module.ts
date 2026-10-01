@@ -29,6 +29,7 @@ import { ReportesCampoModule } from './modules/reportes-campo/reportes-campo.mod
 import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
 import { HeadcountsModule } from './modules/headcounts/headcounts.module';
 import { CatalogosModule } from './modules/catalogos/catalogos.module';
+import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/configuracion-espacio.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { CatalogosModule } from './modules/catalogos/catalogos.module';
     PushNotificationsModule,
     HeadcountsModule,
     CatalogosModule,
+    ConfiguracionEspacioModule,
   ],
   controllers: [AppController],
   providers: [

@@ -1,0 +1,499 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+
+import * as schema from '../../db/schema';
+import { agentesMonitoreo, programas } from '../../db/schema/proyectos';
+import { roles, usuarios } from '../../db/schema/auth';
+import {
+  moduloDependencias,
+  modulos,
+  programaAgentes,
+  programaModulos,
+  programaRolModulos,
+} from '../../db/schema/configuracion';
+import { DB } from '../../db/tokens';
+import {
+  formatoExportPermitido,
+  formatoPrimarioDePreset,
+  validarModulosActivos,
+  type FormatoExport,
+  type PresetFicha,
+} from './reglas-configuracion';
+import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
+import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
+import { AgenteProgramaDto } from './dto/agentes-programa.dto';
+
+type Db = PostgresJsDatabase<typeof schema>;
+/** La conexión o una transacción abierta: la siembra corre dentro de la de POST /programas. */
+type Ejecutor = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
+
+const ROL_OWNER = 'owner';
+
+export interface ModuloCatalogoResponse {
+  clave: string;
+  etiqueta: string;
+  descripcion: string | null;
+  icono: string | null;
+  rutaBase: string | null;
+  orden: number;
+  esCore: boolean;
+  requiere: string[];
+}
+
+export interface EspacioResponse {
+  id: string;
+  codigo: string;
+  nombre: string;
+  ubicacion: string | null;
+  esDemo: boolean;
+  plantillaCodigo: string | null;
+  presetFicha: PresetFicha | null;
+  icono: string;
+  colorRgb: string;
+  imagenUrl: string | null;
+  estado: 'activo' | 'completado' | 'inactivo' | 'en_construccion';
+  createdAt: string;
+  /** Email del responsable del programa (programas.responsable_usuario_id). */
+  responsable: string | null;
+  modulosActivos: string[];
+}
+
+export interface AgenteProgramaResponse {
+  agenteId: string;
+  clave: string;
+  nombre: string;
+  /** Activo en el catálogo del programa (agentes_monitoreo.activo). */
+  activoEnCatalogo: boolean;
+  /** Elegido para el programa (programa_agentes.activo). */
+  activo: boolean;
+  orden: number;
+}
+
+/** Lo que recibe la siembra de un programa nuevo (real o demo). */
+export interface OpcionesSiembra {
+  /** Programa del que se copian la visibilidad por rol y, si no se indica `modulos`, los módulos. */
+  baseProgramaId: string;
+  /** Módulos encendidos. Sin indicar: los del programa base. */
+  modulos?: string[];
+  /** Claves de agente elegidas. Sin indicar: todos los activos del catálogo copiado. */
+  agentes?: string[];
+}
+
+const SELECT_ESPACIO = {
+  id: programas.id,
+  codigo: programas.codigo,
+  nombre: programas.nombre,
+  ubicacion: programas.ubicacion,
+  esDemo: programas.esDemo,
+  plantillaCodigo: programas.plantillaCodigo,
+  presetFicha: programas.presetFicha,
+  icono: programas.icono,
+  colorRgb: programas.colorRgb,
+  imagenUrl: programas.imagenUrl,
+  estado: programas.estado,
+  createdAt: programas.createdAt,
+  responsable: usuarios.email,
+};
+
+/**
+ * Configuración de espacios (Fase 2): qué módulos tiene encendidos cada
+ * programa, qué ve cada rol, qué agentes usa, su preset y sus datos visuales.
+ *
+ * Los programas se identifican por `codigo` en la URL, no por el contexto
+ * X-Programa: quien configura es el owner, que no pertenece a ningún programa
+ * y edita cualquiera de ellos. Por eso aquí no se usa `filtroPrograma`.
+ */
+@Injectable()
+export class ConfiguracionEspacioService {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  // ── Catálogo ────────────────────────────────────────────────────────────
+
+  async catalogoModulos(): Promise<ModuloCatalogoResponse[]> {
+    const [filas, deps] = await Promise.all([
+      this.db.select().from(modulos).orderBy(asc(modulos.orden)),
+      this.db.select().from(moduloDependencias),
+    ]);
+    return filas.map((m) => ({
+      clave: m.clave,
+      etiqueta: m.etiqueta,
+      descripcion: m.descripcion,
+      icono: m.icono,
+      rutaBase: m.rutaBase,
+      orden: m.orden,
+      esCore: m.esCore,
+      requiere: deps.filter((d) => d.moduloClave === m.clave).map((d) => d.requiereClave).sort(),
+    }));
+  }
+
+  // ── Espacios ────────────────────────────────────────────────────────────
+
+  /** Todos los programas activos con su configuración, para el selector de espacios. */
+  async listarEspacios(): Promise<EspacioResponse[]> {
+    const filas = await this.db
+      .select(SELECT_ESPACIO)
+      .from(programas)
+      .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
+      .where(eq(programas.activo, true))
+      .orderBy(asc(programas.esDemo), asc(programas.createdAt));
+    if (!filas.length) return [];
+
+    const encendidos = await this.db
+      .select({ programaId: programaModulos.programaId, clave: programaModulos.moduloClave })
+      .from(programaModulos)
+      .where(
+        and(
+          inArray(programaModulos.programaId, filas.map((f) => f.id)),
+          eq(programaModulos.activo, true),
+        ),
+      );
+
+    return filas.map((f) => ({
+      ...f,
+      modulosActivos: encendidos.filter((e) => e.programaId === f.id).map((e) => e.clave).sort(),
+    }));
+  }
+
+  async obtenerEspacio(codigo: string): Promise<EspacioResponse> {
+    const fila = await this._programa(codigo);
+    return { ...fila, modulosActivos: await this._modulosActivos(this.db, fila.id) };
+  }
+
+  async actualizarEspacio(codigo: string, dto: ActualizarEspacioDto): Promise<EspacioResponse> {
+    const programa = await this._programa(codigo);
+    const cambios: Partial<typeof programas.$inferInsert> = {};
+    if (dto.icono !== undefined) cambios.icono = dto.icono;
+    if (dto.colorRgb !== undefined) cambios.colorRgb = dto.colorRgb.replace(/\s+/g, '').split(',').join(', ');
+    if (dto.imagenUrl !== undefined) cambios.imagenUrl = dto.imagenUrl;
+    if (dto.estado !== undefined) cambios.estado = dto.estado;
+
+    if (Object.keys(cambios).length) {
+      await this.db
+        .update(programas)
+        .set({ ...cambios, updatedAt: new Date().toISOString() })
+        .where(eq(programas.id, programa.id));
+    }
+    return this.obtenerEspacio(programa.codigo);
+  }
+
+  // ── Módulos por programa ────────────────────────────────────────────────
+
+  /**
+   * Fija el conjunto completo de módulos encendidos. Se valida contra las
+   * dependencias ANTES de escribir: un 422 no deja nada a medias.
+   */
+  async fijarModulos(codigo: string, activos: string[]): Promise<EspacioResponse> {
+    const programa = await this._programa(codigo);
+    const anteriores = await this._modulosActivos(this.db, programa.id);
+    await this._validarModulos(activos, anteriores);
+    await this._escribirModulos(this.db, programa.id, activos);
+    return this.obtenerEspacio(programa.codigo);
+  }
+
+  /** Enciende o apaga un solo módulo, con la misma validación que `fijarModulos`. */
+  async cambiarModulo(codigo: string, clave: string, activo: boolean): Promise<EspacioResponse> {
+    const programa = await this._programa(codigo);
+    const anteriores = await this._modulosActivos(this.db, programa.id);
+    const nuevos = new Set(anteriores);
+    if (activo) nuevos.add(clave);
+    else nuevos.delete(clave);
+    return this.fijarModulos(programa.codigo, [...nuevos]);
+  }
+
+  // ── Visibilidad por rol ─────────────────────────────────────────────────
+
+  async rolesModulos(codigo: string) {
+    const programa = await this._programa(codigo);
+    const filas = await this.db
+      .select({
+        rol: roles.nombre,
+        rolEtiqueta: roles.etiqueta,
+        modulo: programaRolModulos.moduloClave,
+        visible: programaRolModulos.visible,
+      })
+      .from(programaRolModulos)
+      .innerJoin(roles, eq(roles.id, programaRolModulos.rolId))
+      .where(eq(programaRolModulos.programaId, programa.id))
+      .orderBy(asc(roles.nombre), asc(programaRolModulos.moduloClave));
+    return filas;
+  }
+
+  async fijarRolesModulos(codigo: string, asignaciones: AsignacionRolModuloDto[]) {
+    const programa = await this._programa(codigo);
+    if (asignaciones.some((a) => a.rol === ROL_OWNER && !a.visible)) {
+      throw new UnprocessableEntityException('El owner ve todos los módulos de todos los programas.');
+    }
+
+    if (!asignaciones.length) return this.rolesModulos(programa.codigo);
+
+    const nombresRol = [...new Set(asignaciones.map((a) => a.rol))];
+    const clavesModulo = [...new Set(asignaciones.map((a) => a.modulo))];
+    const [rolesBd, modulosBd] = await Promise.all([
+      this.db.select({ id: roles.id, nombre: roles.nombre }).from(roles).where(inArray(roles.nombre, nombresRol)),
+      this.db.select({ clave: modulos.clave }).from(modulos).where(inArray(modulos.clave, clavesModulo)),
+    ]);
+    const rolId = new Map(rolesBd.map((r) => [r.nombre, r.id]));
+    const rolesDesconocidos = nombresRol.filter((n) => !rolId.has(n));
+    const modulosDesconocidos = clavesModulo.filter((c) => !modulosBd.some((m) => m.clave === c));
+    if (rolesDesconocidos.length || modulosDesconocidos.length) {
+      throw new BadRequestException(
+        [
+          rolesDesconocidos.length ? `Roles que no existen: ${rolesDesconocidos.join(', ')}.` : '',
+          modulosDesconocidos.length ? `Módulos que no existen: ${modulosDesconocidos.join(', ')}.` : '',
+        ].filter(Boolean).join(' '),
+      );
+    }
+
+    const ahora = new Date().toISOString();
+    await this.db
+      .insert(programaRolModulos)
+      .values(
+        asignaciones.map((a) => ({
+          programaId: programa.id,
+          rolId: rolId.get(a.rol)!,
+          moduloClave: a.modulo,
+          visible: a.visible,
+          updatedAt: ahora,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [programaRolModulos.programaId, programaRolModulos.rolId, programaRolModulos.moduloClave],
+        set: { visible: sqlExcluded('visible'), updatedAt: ahora },
+      });
+    return this.rolesModulos(programa.codigo);
+  }
+
+  // ── Agentes por programa ────────────────────────────────────────────────
+
+  /**
+   * El catálogo de agentes del programa con la elección del owner encima. Un
+   * agente sin fila en `programa_agentes` (p. ej. sembrado por db:seed:agentes
+   * después de 0095) se muestra con su estado de catálogo y al final.
+   */
+  async agentes(codigo: string): Promise<AgenteProgramaResponse[]> {
+    const programa = await this._programa(codigo);
+    const filas = await this.db
+      .select({
+        agenteId: agentesMonitoreo.id,
+        clave: agentesMonitoreo.clave,
+        nombre: agentesMonitoreo.nombre,
+        activoEnCatalogo: agentesMonitoreo.activo,
+        activo: programaAgentes.activo,
+        orden: programaAgentes.orden,
+      })
+      .from(agentesMonitoreo)
+      .leftJoin(
+        programaAgentes,
+        and(
+          eq(programaAgentes.agenteId, agentesMonitoreo.id),
+          eq(programaAgentes.programaId, programa.id),
+        ),
+      )
+      .where(eq(agentesMonitoreo.programaId, programa.id));
+
+    return filas
+      .map((f) => ({
+        agenteId: f.agenteId,
+        clave: f.clave,
+        nombre: f.nombre,
+        activoEnCatalogo: f.activoEnCatalogo,
+        activo: f.activo ?? f.activoEnCatalogo,
+        orden: f.orden ?? Number.MAX_SAFE_INTEGER,
+      }))
+      .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'))
+      .map((f, i) => ({ ...f, orden: f.orden === Number.MAX_SAFE_INTEGER ? i + 1 : f.orden }));
+  }
+
+  /** Elige agentes por `clave`. Solo del catálogo del propio programa: los de otro son 422. */
+  async fijarAgentes(codigo: string, elegidos: AgenteProgramaDto[]): Promise<AgenteProgramaResponse[]> {
+    const programa = await this._programa(codigo);
+    const catalogo = await this.db
+      .select({ id: agentesMonitoreo.id, clave: agentesMonitoreo.clave })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.programaId, programa.id));
+    const idPorClave = new Map(catalogo.map((a) => [a.clave, a.id]));
+
+    const ajenos = elegidos.map((e) => e.clave).filter((c) => !idPorClave.has(c));
+    if (ajenos.length) {
+      throw new UnprocessableEntityException(
+        `Estos agentes no están en el catálogo de ${programa.nombre}: ${ajenos.join(', ')}.`,
+      );
+    }
+
+    if (elegidos.length) {
+      const ahora = new Date().toISOString();
+      await this.db
+        .insert(programaAgentes)
+        .values(
+          elegidos.map((e, i) => ({
+            programaId: programa.id,
+            agenteId: idPorClave.get(e.clave)!,
+            activo: e.activo,
+            orden: e.orden ?? i + 1,
+            updatedAt: ahora,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [programaAgentes.programaId, programaAgentes.agenteId],
+          set: { activo: sqlExcluded('activo'), orden: sqlExcluded('orden'), updatedAt: ahora },
+        });
+    }
+    return this.agentes(programa.codigo);
+  }
+
+  // ── Preset ──────────────────────────────────────────────────────────────
+
+  /**
+   * Comprueba que el programa pueda exportar en `formato`. 422 si es el
+   * formato del otro preset o si el programa no tiene preset. La Fase 5 lo
+   * engancha a los endpoints de export.
+   */
+  async validarFormatoExport(codigo: string, formato: FormatoExport): Promise<void> {
+    const programa = await this._programa(codigo);
+    if (!programa.presetFicha) {
+      throw new UnprocessableEntityException(
+        `${programa.nombre} no tiene preset de ficha: no se puede exportar hasta asignárselo.`,
+      );
+    }
+    if (!formatoExportPermitido(programa.presetFicha, formato)) {
+      const propio = formatoPrimarioDePreset(programa.presetFicha) === 'pdf' ? 'PDF' : 'Excel';
+      throw new UnprocessableEntityException(
+        `${programa.nombre} usa el preset ${programa.presetFicha}, que exporta ${propio}. ` +
+          `La exportación en ${formato === 'pdf' ? 'PDF' : 'Excel'} no está disponible para este programa.`,
+      );
+    }
+  }
+
+  // ── Siembra de un programa nuevo ────────────────────────────────────────
+
+  /**
+   * Deja un programa recién creado con su configuración completa: una fila por
+   * módulo del catálogo, la matriz de visibilidad copiada del programa base y
+   * la elección de agentes sobre el catálogo que se le acaba de copiar.
+   *
+   * Corre dentro de la transacción de quien crea el programa (`ejecutor`), así
+   * que un 422 aquí deshace también el programa. La validación de módulos va
+   * primero, antes de escribir nada.
+   */
+  async sembrarPrograma(ejecutor: Ejecutor, programaId: string, opciones: OpcionesSiembra): Promise<void> {
+    const activos = opciones.modulos ?? (await this._modulosActivos(ejecutor, opciones.baseProgramaId));
+    await this._validarModulos(activos, [], ejecutor);
+    await this._escribirModulos(ejecutor, programaId, activos);
+
+    const matriz = await ejecutor
+      .select({
+        rolId: programaRolModulos.rolId,
+        moduloClave: programaRolModulos.moduloClave,
+        visible: programaRolModulos.visible,
+      })
+      .from(programaRolModulos)
+      .where(eq(programaRolModulos.programaId, opciones.baseProgramaId));
+    if (matriz.length) {
+      await ejecutor
+        .insert(programaRolModulos)
+        .values(matriz.map((m) => ({ ...m, programaId })))
+        .onConflictDoNothing();
+    }
+
+    const agentes = await ejecutor
+      .select({ id: agentesMonitoreo.id, clave: agentesMonitoreo.clave, nombre: agentesMonitoreo.nombre, activo: agentesMonitoreo.activo })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.programaId, programaId))
+      .orderBy(asc(agentesMonitoreo.nombre));
+    if (opciones.agentes) {
+      const claves = new Set(agentes.map((a) => a.clave));
+      const desconocidos = opciones.agentes.filter((c) => !claves.has(c));
+      if (desconocidos.length) {
+        throw new UnprocessableEntityException(
+          `Estos agentes no existen en el catálogo del preset: ${desconocidos.join(', ')}.`,
+        );
+      }
+    }
+    if (agentes.length) {
+      const elegidos = opciones.agentes ? new Set(opciones.agentes) : null;
+      await ejecutor
+        .insert(programaAgentes)
+        .values(
+          agentes.map((a, i) => ({
+            programaId,
+            agenteId: a.id,
+            activo: elegidos ? elegidos.has(a.clave) : a.activo,
+            orden: i + 1,
+          })),
+        )
+        .onConflictDoNothing();
+    }
+  }
+
+  // ── Internos ────────────────────────────────────────────────────────────
+
+  private async _programa(codigo: string) {
+    const [fila] = await this.db
+      .select(SELECT_ESPACIO)
+      .from(programas)
+      .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
+      .where(eq(programas.codigo, codigo.toUpperCase()))
+      .limit(1);
+    if (!fila) throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
+    return fila;
+  }
+
+  private async _modulosActivos(ejecutor: Ejecutor, programaId: string): Promise<string[]> {
+    const filas = await ejecutor
+      .select({ clave: programaModulos.moduloClave })
+      .from(programaModulos)
+      .where(and(eq(programaModulos.programaId, programaId), eq(programaModulos.activo, true)));
+    return filas.map((f) => f.clave).sort();
+  }
+
+  private async _validarModulos(activos: string[], anteriores: string[], ejecutor: Ejecutor = this.db) {
+    const [catalogo, deps] = await Promise.all([
+      ejecutor.select({ clave: modulos.clave, etiqueta: modulos.etiqueta, esCore: modulos.esCore }).from(modulos),
+      ejecutor.select().from(moduloDependencias),
+    ]);
+    const r = validarModulosActivos(activos, catalogo, deps, anteriores);
+    if (!r.ok) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        error: 'Unprocessable Entity',
+        message: r.errores.join(' '),
+        bloqueos: r.bloqueos,
+        faltantes: r.faltantes,
+        desconocidos: r.desconocidos,
+      });
+    }
+  }
+
+  /** Una fila por módulo del catálogo: encendido si está en `activos`. */
+  private async _escribirModulos(ejecutor: Ejecutor, programaId: string, activos: string[]) {
+    const catalogo = await ejecutor.select({ clave: modulos.clave }).from(modulos);
+    const encendidos = new Set(activos);
+    const ahora = new Date().toISOString();
+    await ejecutor
+      .insert(programaModulos)
+      .values(
+        catalogo.map((m) => ({
+          programaId,
+          moduloClave: m.clave,
+          activo: encendidos.has(m.clave),
+          updatedAt: ahora,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [programaModulos.programaId, programaModulos.moduloClave],
+        set: { activo: sqlExcluded('activo'), updatedAt: ahora },
+      });
+  }
+}
+
+/** `excluded.<columna>` de un ON CONFLICT DO UPDATE. */
+function sqlExcluded(columna: string) {
+  return sql.raw(`excluded.${columna}`);
+}

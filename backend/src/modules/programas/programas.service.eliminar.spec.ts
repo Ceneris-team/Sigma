@@ -12,6 +12,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { ProgramasService } from './programas.service';
 import { ProgramaContextoService } from './programa-contexto.service';
+import { ConfiguracionEspacioService } from '../configuracion-espacio/configuracion-espacio.service';
 import { DB } from '../../db/tokens';
 
 const DEMO = { id: 'id-demo', esDemo: true, nombre: 'Demo Minsur' };
@@ -40,6 +41,8 @@ async function servicioCon(filas: unknown[]) {
       { provide: DB, useValue: mock },
       // `invalidar` limpia la caché de contextos tras borrar el programa.
       { provide: ProgramaContextoService, useValue: { invalidar: jest.fn() } },
+      // Solo interviene al CREAR programas; borrar no lo toca.
+      { provide: ConfiguracionEspacioService, useValue: { sembrarPrograma: jest.fn() } },
     ],
   }).compile();
   return { service: module.get(ProgramasService), transaction, db: mock };

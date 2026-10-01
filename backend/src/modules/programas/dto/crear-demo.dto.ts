@@ -1,4 +1,5 @@
-import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { ArrayUnique, IsArray, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { ICONOS_ESPACIO } from '../../configuracion-espacio/dto/actualizar-espacio.dto';
 
 /** Programas que un demo puede tomar como plantilla de estructura y catálogos. */
 export const PLANTILLAS_DEMO = ['SM', 'CV'] as const;
@@ -23,4 +24,15 @@ export class CrearDemoDto {
   @IsString()
   @Length(0, 300)
   ubicacion?: string;
+
+  /** Módulos encendidos. Sin indicar: los de la plantilla. Se validan en la misma transacción (422). */
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  modulos?: string[];
+
+  @IsOptional()
+  @IsIn(ICONOS_ESPACIO)
+  icono?: (typeof ICONOS_ESPACIO)[number];
 }

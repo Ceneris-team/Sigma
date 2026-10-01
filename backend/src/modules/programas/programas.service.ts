@@ -17,10 +17,15 @@ import { catalogoOpciones } from '../../db/schema/catalogos';
 import { DB } from '../../db/tokens';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
 import { CrearDemoDto } from './dto/crear-demo.dto';
+import { CrearProgramaDto } from './dto/crear-programa.dto';
 import { ProgramaContextoService } from './programa-contexto.service';
+import { ConfiguracionEspacioService } from '../configuracion-espacio/configuracion-espacio.service';
 
 /** Único rol autorizado a eliminar un programa (ver `eliminarDemo`). */
 const ROL_OWNER = 'owner';
+
+type Db = PostgresJsDatabase<typeof schema>;
+type Ejecutor = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 export interface ProgramaResponse {
   id: string;
@@ -36,6 +41,8 @@ export interface ProgramaResponse {
   esDemo: boolean;
   /** Programa cuya estructura replica el demo ('SM' | 'CV'); null si no es demo. */
   plantillaCodigo: string | null;
+  /** Familia de fichas y exportación (0093): SM ⇒ PDF, CV ⇒ Excel. */
+  presetFicha: 'SM' | 'CV' | null;
 }
 
 /** Resumen de lo que se copió al crear un demo. */
@@ -54,6 +61,7 @@ const SELECT_PROGRAMA = {
   ubicacion: programas.ubicacion,
   esDemo: programas.esDemo,
   plantillaCodigo: programas.plantillaCodigo,
+  presetFicha: programas.presetFicha,
   responsableNombres: usuarios.nombres,
   responsableApellidos: usuarios.apellidos,
   responsableEmail: usuarios.email,
@@ -65,6 +73,7 @@ export class ProgramasService {
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly contexto: ProgramaContextoService,
+    private readonly configuracion: ConfiguracionEspacioService,
   ) {}
 
   /** Todos los programas activos (SM, CV y los demos), para el selector de espacios. */
@@ -120,85 +129,169 @@ export class ProgramasService {
           ubicacion: dto.ubicacion?.trim() || null,
           esDemo: true,
           plantillaCodigo: plantilla,
+          // Un demo replica la estructura de su plantilla, preset incluido.
+          presetFicha: plantilla as 'SM' | 'CV',
+          icono: dto.icono ?? (plantilla === 'CV' ? 'park' : 'location_city'),
+          estado: 'en_construccion',
         })
         .returning({ id: programas.id });
 
-      // Los tres catálogos se copian DEL PROGRAMA PLANTILLA, no de las filas
-      // con `programa_id IS NULL`.
-      //
-      // Antes de la Fase 1 el catálogo compartido eran precisamente esas filas
-      // NULL, y había que distinguir a mano: SM copiaba solo lo marcado con
-      // `catalogo_san_martin` y CV copiaba todo lo activo, porque resolvía sus
-      // agentes por nombre contra el catálogo completo. El backfill de 0087
-      // repartió esas filas entre SM y CV y no dejó ninguna en NULL, así que
-      // leer de NULL ahora no devolvería nada y un demo nuevo nacería SIN
-      // agentes, sin tipos de equipo y sin catálogos.
-      //
-      // Leer de la plantilla es además lo que un demo significa: una réplica de
-      // la estructura de SM o de CV. Y hace innecesario el caso especial de
-      // `catalogo_san_martin`, porque las filas del programa plantilla YA son
-      // su catálogo.
-      const agentesOrigen = await tx
-        .select({
-          nombre: agentesMonitoreo.nombre,
-          clave: agentesMonitoreo.clave,
-          descripcion: agentesMonitoreo.descripcion,
-          metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
-          tipoReferencia: agentesMonitoreo.tipoReferencia,
-          catalogoSanMartin: agentesMonitoreo.catalogoSanMartin,
-        })
-        .from(agentesMonitoreo)
-        .where(
-          and(
-            eq(agentesMonitoreo.programaId, plantillaFila.id),
-            eq(agentesMonitoreo.activo, true),
-          ),
-        );
-      if (agentesOrigen.length) {
-        await tx
-          .insert(agentesMonitoreo)
-          .values(agentesOrigen.map((a) => ({ ...a, activo: true, programaId: demo.id })));
-      }
-
-      const tiposOrigen = await tx
-        .select({ nombre: tiposEquipo.nombre, descripcion: tiposEquipo.descripcion })
-        .from(tiposEquipo)
-        .where(and(eq(tiposEquipo.programaId, plantillaFila.id), eq(tiposEquipo.activo, true)));
-      if (tiposOrigen.length) {
-        await tx
-          .insert(tiposEquipo)
-          .values(tiposOrigen.map((t) => ({ ...t, activo: true, programaId: demo.id })));
-      }
-
-      const opcionesOrigen = await tx
-        .select({
-          campo: catalogoOpciones.campo,
-          valor: catalogoOpciones.valor,
-          orden: catalogoOpciones.orden,
-        })
-        .from(catalogoOpciones)
-        .where(
-          and(
-            eq(catalogoOpciones.programaId, plantillaFila.id),
-            eq(catalogoOpciones.activo, true),
-          ),
-        );
-      if (opcionesOrigen.length) {
-        await tx
-          .insert(catalogoOpciones)
-          .values(opcionesOrigen.map((o) => ({ ...o, activo: true, programaId: demo.id })));
-      }
-
-      return {
-        agentes: agentesOrigen.length,
-        tiposEquipo: tiposOrigen.length,
-        catalogoOpciones: opcionesOrigen.length,
-      };
+      const resumen = await this._copiarCatalogos(tx, plantillaFila.id, demo.id);
+      // Visibilidad y agentes de la plantilla (0094/0095); módulos, los
+      // elegidos o, si no se eligió nada, los de la plantilla.
+      await this.configuracion.sembrarPrograma(tx, demo.id, {
+        baseProgramaId: plantillaFila.id,
+        modulos: dto.modulos,
+      });
+      return resumen;
     });
 
     this.contexto.invalidar();
     const programa = await this.obtenerPorCodigo(codigo);
     return { ...programa, copiado };
+  }
+
+  /**
+   * POST /programas — crea un programa REAL (no demo), p. ej. MINSUR, sin
+   * tocar código ni SQL.
+   *
+   * El preset dice de qué programa base se copia el catálogo: SM o CV. Se
+   * copian solo los catálogos de referencia (agentes, tipos de equipo,
+   * opciones de desplegables), igual que un demo; ningún dato operativo.
+   * Después se siembran módulos, visibilidad por rol y agentes elegidos.
+   *
+   * Todo en una transacción: si la elección de módulos rompe una dependencia
+   * (422) o se pide un agente que el preset no tiene, no queda programa a
+   * medias. Un programa real no se puede borrar por el API (`eliminarDemo`
+   * solo acepta demos): uno creado por error se marca `estado = inactivo`.
+   */
+  async crearPrograma(dto: CrearProgramaDto): Promise<DemoCreadoResponse> {
+    const codigo = dto.codigo.toUpperCase();
+    const preset = dto.presetFicha;
+
+    const [existente] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.codigo, codigo))
+      .limit(1);
+    if (existente) {
+      throw new ConflictException(`Ya existe un programa con el código ${codigo}.`);
+    }
+
+    const [base] = await this.db
+      .select({ id: programas.id, esDemo: programas.esDemo })
+      .from(programas)
+      .where(eq(programas.codigo, preset))
+      .limit(1);
+    if (!base || base.esDemo) {
+      throw new NotFoundException(`El programa base ${preset} no está registrado.`);
+    }
+
+    const copiado = await this.db.transaction(async (tx) => {
+      const [nuevo] = await tx
+        .insert(programas)
+        .values({
+          nombre: dto.nombre.trim(),
+          codigo,
+          ubicacion: dto.ubicacion?.trim() || null,
+          esDemo: false,
+          presetFicha: preset,
+          ...(dto.icono ? { icono: dto.icono } : {}),
+          ...(dto.colorRgb ? { colorRgb: dto.colorRgb.replace(/\s+/g, '').split(',').join(', ') } : {}),
+        })
+        .returning({ id: programas.id });
+
+      const resumen = await this._copiarCatalogos(tx, base.id, nuevo.id);
+      await this.configuracion.sembrarPrograma(tx, nuevo.id, {
+        baseProgramaId: base.id,
+        modulos: dto.modulos,
+        agentes: dto.agentes,
+      });
+      return resumen;
+    });
+
+    this.contexto.invalidar();
+    const programa = await this.obtenerPorCodigo(codigo);
+    return { ...programa, copiado };
+  }
+
+  /**
+   * Copia a `destinoId` los catálogos de referencia ACTIVOS de `origenId`:
+   * agentes de higiene, tipos de equipo y opciones de catálogo, como filas
+   * propias del destino. Nada operativo.
+   */
+  private async _copiarCatalogos(tx: Ejecutor, origenId: string, destinoId: string) {
+    // Los tres catálogos se copian DEL PROGRAMA PLANTILLA, no de las filas
+    // con `programa_id IS NULL`.
+    //
+    // Antes de la Fase 1 el catálogo compartido eran precisamente esas filas
+    // NULL, y había que distinguir a mano: SM copiaba solo lo marcado con
+    // `catalogo_san_martin` y CV copiaba todo lo activo, porque resolvía sus
+    // agentes por nombre contra el catálogo completo. El backfill de 0087
+    // repartió esas filas entre SM y CV y no dejó ninguna en NULL, así que
+    // leer de NULL ahora no devolvería nada y un demo nuevo nacería SIN
+    // agentes, sin tipos de equipo y sin catálogos.
+    //
+    // Leer de la plantilla es además lo que un demo significa: una réplica de
+    // la estructura de SM o de CV. Y hace innecesario el caso especial de
+    // `catalogo_san_martin`, porque las filas del programa plantilla YA son
+    // su catálogo.
+    const agentesOrigen = await tx
+      .select({
+        nombre: agentesMonitoreo.nombre,
+        clave: agentesMonitoreo.clave,
+        descripcion: agentesMonitoreo.descripcion,
+        metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+        tipoReferencia: agentesMonitoreo.tipoReferencia,
+        catalogoSanMartin: agentesMonitoreo.catalogoSanMartin,
+      })
+      .from(agentesMonitoreo)
+      .where(
+        and(
+          eq(agentesMonitoreo.programaId, origenId),
+          eq(agentesMonitoreo.activo, true),
+        ),
+      );
+    if (agentesOrigen.length) {
+      await tx
+        .insert(agentesMonitoreo)
+        .values(agentesOrigen.map((a) => ({ ...a, activo: true, programaId: destinoId })));
+    }
+
+    const tiposOrigen = await tx
+      .select({ nombre: tiposEquipo.nombre, descripcion: tiposEquipo.descripcion })
+      .from(tiposEquipo)
+      .where(and(eq(tiposEquipo.programaId, origenId), eq(tiposEquipo.activo, true)));
+    if (tiposOrigen.length) {
+      await tx
+        .insert(tiposEquipo)
+        .values(tiposOrigen.map((t) => ({ ...t, activo: true, programaId: destinoId })));
+    }
+
+    const opcionesOrigen = await tx
+      .select({
+        campo: catalogoOpciones.campo,
+        valor: catalogoOpciones.valor,
+        orden: catalogoOpciones.orden,
+      })
+      .from(catalogoOpciones)
+      .where(
+        and(
+          eq(catalogoOpciones.programaId, origenId),
+          eq(catalogoOpciones.activo, true),
+        ),
+      );
+    if (opcionesOrigen.length) {
+      await tx
+        .insert(catalogoOpciones)
+        .values(opcionesOrigen.map((o) => ({ ...o, activo: true, programaId: destinoId })));
+    }
+
+    return {
+      agentes: agentesOrigen.length,
+      tiposEquipo: tiposOrigen.length,
+      catalogoOpciones: opcionesOrigen.length,
+    };
   }
 
   /**
@@ -315,6 +408,7 @@ export class ProgramasService {
     ubicacion: string | null;
     esDemo: boolean;
     plantillaCodigo: string | null;
+    presetFicha: 'SM' | 'CV' | null;
     responsableNombres: string | null;
     responsableApellidos: string | null;
     responsableEmail: string | null;
@@ -326,6 +420,7 @@ export class ProgramasService {
       ubicacion: row.ubicacion,
       esDemo: row.esDemo,
       plantillaCodigo: row.plantillaCodigo,
+      presetFicha: row.presetFicha,
       responsable: row.responsableEmail
         ? {
             nombres: row.responsableNombres ?? '',

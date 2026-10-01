@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { getErrorMessage } from '@/lib/api';
 import { MODULO_LABEL, MODULOS_DISPONIBLES } from '@/modules/espacios/constants';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useUsuariosEspacio } from '@/modules/espacios/hooks';
@@ -33,11 +34,16 @@ export function DetallesTab() {
 
   const lideres = usuariosEspacio.filter((u) => u.rol === 'lider');
 
-  function toggleModulo(id: ModuloEspacioId) {
+  async function toggleModulo(id: ModuloEspacioId) {
     const modulos = espacio.modulos.includes(id)
       ? espacio.modulos.filter((m) => m !== id)
       : [...espacio.modulos, id];
-    actualizar({ modulos });
+    try {
+      await actualizar({ modulos });
+    } catch (err) {
+      // El backend explica qué dependencia lo impide (422).
+      setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo cambiar el módulo') });
+    }
   }
 
   async function handleGuardar() {
@@ -47,8 +53,8 @@ export function DetallesTab() {
       setEditandoNombre(false);
       setEditandoCodigo(false);
       setToast({ type: 'success', message: 'Cambios aplicados correctamente' });
-    } catch {
-      setToast({ type: 'error', message: 'No se pudieron guardar los cambios' });
+    } catch (err) {
+      setToast({ type: 'error', message: getErrorMessage(err, 'No se pudieron guardar los cambios') });
     } finally {
       setSaving(false);
     }

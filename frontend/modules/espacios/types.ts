@@ -11,18 +11,35 @@ export type IconoEspacio =
   | 'location_city'
   | 'park';
 
+/** Claves de la tabla `modulos` del backend (0092). Espejo de MODULOS_DISPONIBLES. */
 export type ModuloEspacioId =
+  | 'inicio'
   | 'cronograma'
   | 'personal'
+  | 'equipo_trabajo'
   | 'equipos'
   | 'comercial'
   | 'emergencias'
-  | 'metas_monitoreo';
+  | 'metas_monitoreo'
+  | 'horas_extra'
+  | 'ausencias'
+  | 'campo'
+  | 'informes'
+  | 'cadenas'
+  | 'cadena_multiple'
+  | 'cadenas_por_firmar'
+  | 'mi_firma'
+  | 'base_datos'
+  | 'catalogos'
+  | 'analisis_datos'
+  | 'admin_monitoristas';
 
 export interface ModuloEspacio {
   id: ModuloEspacioId;
   etiqueta: string;
   icono: string;
+  /** No se puede apagar (modulos.es_core). */
+  esCore?: boolean;
 }
 
 export type RolUsuarioEspacio =
@@ -76,11 +93,14 @@ export interface Espacio {
   notificaciones: NotificacionEspacio[];
   createdAt: string;
   /**
-   * Programa real en el backend (tabla `programas`: SM, CV, DEMO-…). null en
-   * espacios creados solo en el navegador. Es el valor que viaja en el header
-   * `X-Programa` al entrar al espacio (ver lib/programa-activo.ts).
+   * Programa real en el backend (tabla `programas`: SM, CV, DEMO-…). Desde la
+   * Fase 2 todo espacio sale de un programa, así que siempre viene. Es el
+   * valor que viaja en el header `X-Programa` al entrar al espacio (ver
+   * lib/programa-activo.ts).
    */
   programaCodigo?: string | null;
+  /** 'SM' ⇒ exporta PDF; 'CV' ⇒ exporta Excel (+ PDF derivado). */
+  presetFicha?: 'SM' | 'CV' | null;
   /** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo`. */
   esDemo?: boolean;
   /** 'SM' | 'CV': plantilla del demo; decide qué dashboard se abre (/inicio o /inicioCV). */

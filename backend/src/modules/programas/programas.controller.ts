@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post
 import { ProgramasService } from './programas.service';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
 import { CrearDemoDto } from './dto/crear-demo.dto';
+import { CrearProgramaDto } from './dto/crear-programa.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -14,6 +15,9 @@ import type { JwtPayload } from '../auth/jwt-payload.interface';
  */
 const ROLES_BORRAR_PROGRAMA = ['owner'];
 
+/** Crear un programa real también es solo del owner. */
+const ROL_OWNER_PROGRAMAS = 'owner';
+
 @Controller('programas')
 export class ProgramasController {
   constructor(private readonly programasService: ProgramasService) {}
@@ -25,6 +29,19 @@ export class ProgramasController {
   @Get()
   async listar() {
     return this.programasService.listar();
+  }
+
+  /**
+   * POST /programas — crea un programa REAL (p. ej. MINSUR) con el preset,
+   * los módulos y los agentes elegidos. Solo el owner. 422 si la elección de
+   * módulos rompe una dependencia o pide un agente que el preset no tiene.
+   */
+  @Post()
+  @Roles(ROL_OWNER_PROGRAMAS)
+  @UseGuards(RolesGuard)
+  @HttpCode(HttpStatus.CREATED)
+  async crear(@Body() dto: CrearProgramaDto) {
+    return this.programasService.crearPrograma(dto);
   }
 
   /**

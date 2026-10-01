@@ -109,6 +109,10 @@ const MIGRATION_FILES = [
   '0089_agentes_copia_cerro_verde.sql', // Cerro Verde deja de compartir fila con San Martín en los 6 agentes que ambos usaban, COV incluido, que el plan no había detectado
   '0090_usuario_programa_rol.sql', // el rol deja de ser global: la misma persona puede ser gabinetista en Cerro Verde y líder en San Martín
   '0091_usuarios_permisos_version.sql', // un cambio de rol dejaba de notarse hasta 8 horas, lo que dura el JWT; el contador invalida el token viejo en la siguiente petición
+  '0092_modulos_catalogo.sql', // catálogo único de módulos (SM y CV) y sus dependencias reales: hasta aquí eran 6 ids en el localStorage que no filtraban nada
+  '0093_programas_configuracion.sql', // preset de ficha (SM ⇒ PDF, CV ⇒ Excel) e icono/color/portada/estado del espacio, que vivían en el navegador
+  '0094_programa_modulos.sql', // qué módulos tiene encendidos cada programa y cuáles ve cada rol, sembrado con lo que hoy muestran los dos menús
+  '0095_programa_agentes.sql', // qué agentes de su catálogo usa cada programa y en qué orden
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
