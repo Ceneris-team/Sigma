@@ -108,7 +108,7 @@ export function CerroVerdeSidebar() {
   const esDemo = useEsEntornoDemo();
   const marca = useMarcaProyectoCV();
   const { theme } = useTheme();
-  const CV = acento(marca.colorRgb, theme === 'light');
+  const CV = acento(marca.colorRgb, theme === 'light' && marca.oscurecerEnClaro);
   const CV_ACCENT = CV.solido;
 
   // `owner` es el dueño de la plataforma: ve todos los módulos de Cerro Verde,

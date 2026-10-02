@@ -38,7 +38,7 @@ const MODULOS: ModuloCard[] = [
   {
     href: '/inicioCV/analisis-datos',
     titulo: 'Análisis de datos',
-    descripcion: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline',
+    descripcion: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline, Crowcon y Hanwei',
     icon: <IconChartHistogram size={24} />,
     modulo: 'analisis_datos',
     soloDemo: true,
@@ -51,7 +51,7 @@ export default function InicioCerroVerdePage() {
   const esDemo = useEsEntornoDemo();
   const marca = useMarcaProyectoCV();
   const { theme } = useTheme();
-  const CV = acento(marca.colorRgb, theme === 'light');
+  const CV = acento(marca.colorRgb, theme === 'light' && marca.oscurecerEnClaro);
   const CV_ACCENT = CV.solido;
   const modulos = MODULOS.filter(
     (m) => (!m.soloDemo || esDemo) && (!m.modulo || !marca.modulos || marca.modulos.has(m.modulo)),

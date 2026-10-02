@@ -28,7 +28,7 @@ export function CvPanelHero({
   // El ícono lleva el color del proyecto (blanco en Minsur) y se oscurece solo en modo día.
   const marca = useMarcaProyectoCV();
   const { theme } = useTheme();
-  const CV = acento(marca.colorRgb, theme === 'light');
+  const CV = acento(marca.colorRgb, theme === 'light' && marca.oscurecerEnClaro);
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
       <div className="flex items-start gap-4">

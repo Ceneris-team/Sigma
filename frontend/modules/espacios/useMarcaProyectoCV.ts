@@ -15,6 +15,8 @@ export interface MarcaProyectoCV {
   colorRgb: string;
   /** Módulos activos del proyecto; null = no se filtra (Cerro Verde real). */
   modulos: Set<ModuloEspacioId> | null;
+  /** Modo día: oscurece el acento si es muy claro. Cerro Verde no: su color es fijo. */
+  oscurecerEnClaro: boolean;
   /** false mientras no se sabe qué marca corresponde: el shell espera en vez de pintar una equivocada. */
   resuelta: boolean;
 }
@@ -24,6 +26,7 @@ export const MARCA_CERRO_VERDE: MarcaProyectoCV = {
   icono: 'park',
   colorRgb: '255, 225, 108',
   modulos: null,
+  oscurecerEnClaro: false,
   resuelta: false,
 };
 
@@ -63,7 +66,7 @@ const enCurso = new Map<string, Promise<MarcaProyectoCV>>();
 
 const CLAVE_STORAGE = 'sigma:marca-proyecto:';
 
-type MarcaGuardada = Omit<MarcaProyectoCV, 'modulos' | 'resuelta'> & { modulos: string[] };
+type MarcaGuardada = Omit<MarcaProyectoCV, 'modulos' | 'resuelta' | 'oscurecerEnClaro'> & { modulos: string[] };
 
 /** Sobrevive a la recarga: sin esto cada F5 vuelve a mostrar la marca por defecto un instante. */
 function leerGuardada(codigo: string): MarcaProyectoCV | undefined {
@@ -78,6 +81,7 @@ function leerGuardada(codigo: string): MarcaProyectoCV | undefined {
       icono: g.icono,
       colorRgb: g.colorRgb,
       modulos: new Set(g.modulos as ModuloEspacioId[]),
+      oscurecerEnClaro: true,
       resuelta: true,
     };
     cache.set(codigo, marca);
@@ -112,6 +116,7 @@ function pedirMarca(codigo: string): Promise<MarcaProyectoCV> {
           icono: c.icono,
           colorRgb: c.colorRgb,
           modulos: new Set(c.modulosActivos as ModuloEspacioId[]),
+          oscurecerEnClaro: true,
           resuelta: true,
         };
         guardar(codigo, resuelta);
@@ -125,7 +130,7 @@ function pedirMarca(codigo: string): Promise<MarcaProyectoCV> {
 
 /** Sin acceso a la configuración (no es el owner): neutra, con el nombre del proyecto y todos los módulos. */
 function marcaNeutra(nombre: string): MarcaProyectoCV {
-  return { ...MARCA_CERRO_VERDE, nombre, colorRgb: '240, 244, 248', modulos: null, resuelta: true };
+  return { ...MARCA_CERRO_VERDE, nombre, colorRgb: '240, 244, 248', modulos: null, oscurecerEnClaro: true, resuelta: true };
 }
 
 /**

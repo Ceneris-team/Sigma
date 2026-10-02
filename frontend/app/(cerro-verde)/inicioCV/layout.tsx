@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense } from 'react';
-import { DemoBadge } from '@/components/layout/DemoBadge';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { IconSun, IconMoon } from '@tabler/icons-react';
 import { CerroVerdeSidebar } from '@/components/cerro-verde/CerroVerdeSidebar';
@@ -37,7 +36,7 @@ function Shell({
   const titulo = tituloRuta === 'Cerro Verde' ? marca.nombre : tituloRuta;
   const { theme, toggleTheme } = useTheme();
 
-  const CV = acento(marca.colorRgb, theme === 'light');
+  const CV = acento(marca.colorRgb, theme === 'light' && marca.oscurecerEnClaro);
 
   return (
     <div className="min-h-screen w-full">
@@ -52,7 +51,6 @@ function Shell({
           >
             <div className="flex items-center gap-3">
               <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
-              <DemoBadge />
             </div>
             <div className="flex items-center gap-4">
               <button
