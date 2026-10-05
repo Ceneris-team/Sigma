@@ -2,9 +2,12 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { unlink } from 'fs/promises';
+import { basename, join } from 'path';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -38,6 +41,9 @@ type Db = PostgresJsDatabase<typeof schema>;
 type Ejecutor = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const ROL_OWNER = 'owner';
+
+/** Prefijo de las portadas que sube POST /uploads/portada-espacio. */
+const PREFIJO_PORTADAS = '/uploads/portadas/';
 
 /** El panel muestra las últimas; el resto sigue en la tabla. */
 const LIMITE_NOTIFICACIONES = 50;
@@ -127,6 +133,8 @@ const SELECT_ESPACIO = {
  */
 @Injectable()
 export class ConfiguracionEspacioService {
+  private readonly logger = new Logger(ConfiguracionEspacioService.name);
+
   constructor(@Inject(DB) private readonly db: Db) {}
 
   // ── Catálogo ────────────────────────────────────────────────────────────
@@ -195,7 +203,34 @@ export class ConfiguracionEspacioService {
         .set({ ...cambios, updatedAt: new Date().toISOString() })
         .where(eq(programas.id, programa.id));
     }
+    if (cambios.imagenUrl !== undefined && programa.imagenUrl && programa.imagenUrl !== cambios.imagenUrl) {
+      await this._borrarPortadaSiHuerfana(programa.imagenUrl);
+    }
     return this.obtenerEspacio(programa.codigo);
+  }
+
+  /**
+   * Al cambiar o quitar la portada, el archivo anterior se borra del disco si
+   * era una subida nuestra y ya ningún programa la usa. Es limpieza: si falla,
+   * se registra y el cambio de portada sigue hecho.
+   */
+  private async _borrarPortadaSiHuerfana(url: string) {
+    if (!url.startsWith(PREFIJO_PORTADAS)) return; // URL externa: no es nuestra
+    const archivo = basename(url);
+    if (archivo !== url.slice(PREFIJO_PORTADAS.length)) return; // nada de ../
+    const [enUso] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.imagenUrl, url))
+      .limit(1);
+    if (enUso) return;
+    try {
+      await unlink(join(process.cwd(), 'uploads', 'portadas', archivo));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
+        this.logger.warn(`No se pudo borrar la portada ${archivo}: ${(e as Error).message}`);
+      }
+    }
   }
 
   // ── Módulos por programa ────────────────────────────────────────────────
@@ -205,21 +240,38 @@ export class ConfiguracionEspacioService {
    * dependencias ANTES de escribir: un 422 no deja nada a medias.
    */
   async fijarModulos(codigo: string, activos: string[]): Promise<EspacioResponse> {
-    const programa = await this._programa(codigo);
-    const anteriores = await this._modulosActivos(this.db, programa.id);
-    await this._validarModulos(activos, anteriores);
-    await this._escribirModulos(this.db, programa.id, activos);
-    return this.obtenerEspacio(programa.codigo);
+    return this._cambiarModulosConBloqueo(codigo, () => activos);
   }
 
   /** Enciende o apaga un solo módulo, con la misma validación que `fijarModulos`. */
   async cambiarModulo(codigo: string, clave: string, activo: boolean): Promise<EspacioResponse> {
+    return this._cambiarModulosConBloqueo(codigo, (anteriores) => {
+      const nuevos = new Set(anteriores);
+      if (activo) nuevos.add(clave);
+      else nuevos.delete(clave);
+      return [...nuevos];
+    });
+  }
+
+  /**
+   * Leer, validar y escribir en una transacción con la fila del programa
+   * bloqueada (FOR UPDATE): dos cambios a la vez sobre el mismo programa se
+   * encolan en vez de pisarse (p. ej. dos PATCH de módulos distintos que
+   * partían de la misma lista anterior y el segundo deshacía el primero).
+   */
+  private async _cambiarModulosConBloqueo(
+    codigo: string,
+    calcular: (anteriores: string[]) => string[],
+  ): Promise<EspacioResponse> {
     const programa = await this._programa(codigo);
-    const anteriores = await this._modulosActivos(this.db, programa.id);
-    const nuevos = new Set(anteriores);
-    if (activo) nuevos.add(clave);
-    else nuevos.delete(clave);
-    return this.fijarModulos(programa.codigo, [...nuevos]);
+    await this.db.transaction(async (tx) => {
+      await tx.select({ id: programas.id }).from(programas).where(eq(programas.id, programa.id)).for('update');
+      const anteriores = await this._modulosActivos(tx, programa.id);
+      const activos = calcular(anteriores);
+      await this._validarModulos(activos, anteriores, tx);
+      await this._escribirModulos(tx, programa.id, activos);
+    });
+    return this.obtenerEspacio(programa.codigo);
   }
 
   // ── Visibilidad por rol ─────────────────────────────────────────────────

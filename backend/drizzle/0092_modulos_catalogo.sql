@@ -5,7 +5,7 @@
   navegador (`sigma:espacios:v2`), con solo 6 ids, todos de San Martín, y no
   filtraba nada. Esta tabla es el catálogo único de módulos de la plataforma,
   SM y CV juntos. Qué módulo tiene encendido cada programa va en
-  `programa_modulos` (0093).
+  `programa_modulos` (0094).
 
   `ruta_base` es SOLO el segmento ('personal', 'mi-firma'), no la URL: SM y CV
   montan hoy el mismo módulo en rutas distintas (/personal y /inicioCV/personal)

@@ -12,7 +12,6 @@ const RUTAS_PERMITIDAS_MONITORISTA: ReglaRuta[] = [
   // Su propia firma: la ve y, si no tiene una predefinida en el servidor, sube
   // la suya para que se estampe sola en las fichas que llene.
   { tipo: 'exacta', ruta: '/mi-firma' },
-  { tipo: 'prefijo', ruta: '/reportes-campo' },
   { tipo: 'prefijo', ruta: '/equipos' },
   // Informes técnicos: consulta de agentes/fichas. Programar evaluaciones,
   // aprobar informes y eliminar fichas se ocultan a nivel de componente.
