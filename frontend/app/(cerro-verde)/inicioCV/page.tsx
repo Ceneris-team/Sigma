@@ -16,7 +16,7 @@ interface ModuloCard {
   icon: React.ReactNode;
   /** Solo dentro de los entornos demo (ver `CerroVerdeSidebar`). */
   soloDemo?: boolean;
-  /** Módulo del proyecto que lo habilita (solo filtra en los demos). */
+  /** Módulo del catálogo al que pertenece; hoy no filtra (Fase 3). */
   modulo?: ModuloEspacioId;
 }
 
@@ -53,9 +53,8 @@ export default function InicioCerroVerdePage() {
   const { theme } = useTheme();
   const CV = acento(marca.colorRgb, theme === 'light' && marca.oscurecerEnClaro);
   const CV_ACCENT = CV.solido;
-  const modulos = MODULOS.filter(
-    (m) => (!m.soloDemo || esDemo) && (!m.modulo || !marca.modulos || marca.modulos.has(m.modulo)),
-  );
+  // Los módulos apagados del espacio no se ocultan todavía: es la Fase 3 (ver CerroVerdeSidebar).
+  const modulos = MODULOS.filter((m) => !m.soloDemo || esDemo);
 
   return (
     <div className="flex flex-col gap-8">

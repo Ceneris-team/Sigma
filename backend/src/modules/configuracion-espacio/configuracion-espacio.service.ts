@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -24,7 +25,7 @@ import {
   programaRolModulos,
 } from '../../db/schema/configuracion';
 import { DB } from '../../db/tokens';
-import { exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
+import { esMiembroDelPrograma, exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import {
   formatoExportPermitido,
   formatoPrimarioDePreset,
@@ -47,6 +48,13 @@ const PREFIJO_PORTADAS = '/uploads/portadas/';
 
 /** El panel muestra las últimas; el resto sigue en la tabla. */
 const LIMITE_NOTIFICACIONES = 50;
+
+export interface MarcaEspacioResponse {
+  codigo: string;
+  nombre: string;
+  icono: string;
+  colorRgb: string;
+}
 
 export interface NotificacionResponse {
   id: string;
@@ -562,6 +570,18 @@ export class ConfiguracionEspacioService {
    * administrador de ESE programa (ver common/acceso-programa). Va antes de
    * leer o escribir nada de su configuración.
    */
+  /**
+   * Nombre, icono y color del espacio, para pintar su shell. La lee cualquier
+   * miembro del programa (la configuración completa, solo quien lo administra).
+   */
+  async marca(codigo: string, actor: Actor): Promise<MarcaEspacioResponse> {
+    const programa = await this._programa(codigo);
+    if (!esMiembroDelPrograma(actor, programa.id)) {
+      throw new ForbiddenException(`No perteneces a ${programa.nombre}.`);
+    }
+    return { codigo: programa.codigo, nombre: programa.nombre, icono: programa.icono, colorRgb: programa.colorRgb };
+  }
+
   async programaAdministrable(codigo: string, actor: Actor) {
     const programa = await this._programa(codigo);
     exigirAdministrarPrograma(actor, programa);

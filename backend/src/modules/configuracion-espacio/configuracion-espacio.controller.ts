@@ -29,6 +29,7 @@ import { FijarAgentesDto } from './dto/agentes-programa.dto';
  * datos visuales de cada programa.
  *
  * - El owner configura todos y es el único que lista los programas (selector).
+ * - Cualquier miembro del programa lee su marca (GET :codigo/marca).
  * - Un administrador configura SOLO el programa de su sesión (ver
  *   common/acceso-programa). `@Roles` deja pasar a los dos; el servicio
  *   comprueba sobre qué programa con `programaAdministrable`.
@@ -53,6 +54,13 @@ export class ConfiguracionEspacioController {
   @Get('modulos')
   catalogo() {
     return this.service.catalogoModulos();
+  }
+
+  /** GET /configuracion-espacio/:codigo/marca — nombre, icono y color. Cualquier miembro del programa. */
+  @Get(':codigo/marca')
+  @Roles()
+  marca(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    return this.service.marca(codigo, user);
   }
 
   @Get(':codigo')

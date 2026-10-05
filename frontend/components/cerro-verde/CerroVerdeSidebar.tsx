@@ -36,7 +36,10 @@ interface NavItem {
   roles?: string[];
   /** Solo existe dentro de los entornos demo; en el Cerro Verde real no se muestra. */
   soloDemo?: boolean;
-  /** Módulo del proyecto que lo habilita; en un demo solo aparece si está activo. */
+  /**
+   * Módulo del catálogo al que pertenece. Hoy NO filtra: ocultar los módulos
+   * apagados de un espacio (menú y rutas, para todos sus miembros) es la Fase 3.
+   */
   modulo?: ModuloEspacioId;
 }
 
@@ -124,7 +127,6 @@ export function CerroVerdeSidebar() {
   const navItems = NAV_ITEMS.filter(
     (item) =>
       (!item.soloDemo || esDemo) &&
-      (!item.modulo || !marca.modulos || marca.modulos.has(item.modulo)) &&
       (esOwner || !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol))),
   );
 

@@ -35,6 +35,16 @@ export function puedeAdministrarPrograma(actor: Actor | null | undefined, progra
   return actor.rolNombre === ROL_ADMINISTRADOR_PROGRAMA && !!actor.programaId && actor.programaId === programaId;
 }
 
+/**
+ * Pertenece al programa: el owner (todos) o cualquiera cuyo programa de sesión
+ * sea este. Basta para LEER lo que el espacio muestra a sus miembros (marca),
+ * no para configurarlo.
+ */
+export function esMiembroDelPrograma(actor: Actor | null | undefined, programaId: string): boolean {
+  if (!actor) return false;
+  return esOwner(actor) || (!!actor.programaId && actor.programaId === programaId);
+}
+
 export function exigirAdministrarPrograma(
   actor: Actor | null | undefined,
   programa: { id: string; nombre: string },

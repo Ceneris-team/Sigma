@@ -3,7 +3,7 @@
  * da la configuración de Cerro Verde y la de ningún otro programa.
  */
 import { ForbiddenException } from '@nestjs/common';
-import { exigirAdministrarPrograma, puedeAdministrarPrograma } from './acceso-programa';
+import { esMiembroDelPrograma, exigirAdministrarPrograma, puedeAdministrarPrograma } from './acceso-programa';
 
 const CV = { id: 'id-cv', nombre: 'Cerro Verde' };
 const SM = { id: 'id-sm', nombre: 'San Martín' };
@@ -39,5 +39,23 @@ describe('acceso-programa — quién administra un programa', () => {
 
   it('sin sesión, nada', () => {
     expect(puedeAdministrarPrograma(null, CV.id)).toBe(false);
+  });
+});
+
+describe('acceso-programa — quién es miembro de un programa', () => {
+  const monitoristaCv = { sub: 'u-mon', rolNombre: 'monitorista', programaId: CV.id };
+
+  it('cualquier rol es miembro de su programa de sesión, no de otro', () => {
+    expect(esMiembroDelPrograma(monitoristaCv, CV.id)).toBe(true);
+    expect(esMiembroDelPrograma(monitoristaCv, SM.id)).toBe(false);
+  });
+
+  it('el owner es miembro de todos', () => {
+    expect(esMiembroDelPrograma(owner, SM.id)).toBe(true);
+  });
+
+  it('sin programa de sesión o sin sesión, de ninguno', () => {
+    expect(esMiembroDelPrograma({ ...monitoristaCv, programaId: null }, CV.id)).toBe(false);
+    expect(esMiembroDelPrograma(null, CV.id)).toBe(false);
   });
 });

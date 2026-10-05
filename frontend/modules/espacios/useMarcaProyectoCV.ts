@@ -1,10 +1,9 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 import { getProgramaActivo } from '@/lib/programa-activo';
 import { authService } from '@/modules/auth/services/auth.service';
-import type { ModuloEspacioId } from './types';
 
 /** Identidad visual del proyecto que se pinta con el diseño de Cerro Verde. */
 export interface MarcaProyectoCV {
@@ -13,8 +12,6 @@ export interface MarcaProyectoCV {
   icono: string;
   /** "r, g, b" para usar dentro de rgba(...). */
   colorRgb: string;
-  /** Módulos activos del proyecto; null = no se filtra (Cerro Verde real). */
-  modulos: Set<ModuloEspacioId> | null;
   /** Modo día: oscurece el acento si es muy claro. Cerro Verde no: su color es fijo. */
   oscurecerEnClaro: boolean;
   /** false mientras no se sabe qué marca corresponde: el shell espera en vez de pintar una equivocada. */
@@ -25,16 +22,15 @@ export const MARCA_CERRO_VERDE: MarcaProyectoCV = {
   nombre: 'Cerro Verde',
   icono: 'park',
   colorRgb: '255, 225, 108',
-  modulos: null,
   oscurecerEnClaro: false,
   resuelta: false,
 };
 
-interface ConfiguracionEspacioApi {
+/** GET /configuracion-espacio/:codigo/marca: la lee cualquier miembro del espacio. */
+interface MarcaEspacioApi {
   nombre: string;
   icono: string;
   colorRgb: string;
-  modulosActivos: string[];
 }
 
 /**
@@ -95,7 +91,7 @@ function limpiarCopiasViejas(): void {
   }
 }
 
-type MarcaGuardada = Omit<MarcaProyectoCV, 'modulos' | 'resuelta' | 'oscurecerEnClaro'> & { modulos: string[] };
+type MarcaGuardada = Omit<MarcaProyectoCV, 'resuelta' | 'oscurecerEnClaro'>;
 
 /** Sobrevive a la recarga de la pestaña: sin esto cada F5 vuelve a mostrar la marca por defecto un instante. */
 function leerGuardada(codigo: string): MarcaProyectoCV | undefined {
@@ -109,7 +105,6 @@ function leerGuardada(codigo: string): MarcaProyectoCV | undefined {
       nombre: g.nombre,
       icono: g.icono,
       colorRgb: g.colorRgb,
-      modulos: new Set(g.modulos as ModuloEspacioId[]),
       oscurecerEnClaro: true,
       resuelta: true,
     };
@@ -127,7 +122,6 @@ function guardar(codigo: string, marca: MarcaProyectoCV): void {
       nombre: marca.nombre,
       icono: marca.icono,
       colorRgb: marca.colorRgb,
-      modulos: [...(marca.modulos ?? [])],
     };
     almacen()?.setItem(CLAVE_STORAGE + codigo, JSON.stringify(g));
   } catch {
@@ -138,13 +132,12 @@ function guardar(codigo: string, marca: MarcaProyectoCV): void {
 function pedirMarca(codigo: string): Promise<MarcaProyectoCV> {
   let p = enCurso.get(codigo);
   if (!p) {
-    p = apiFetch<ConfiguracionEspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`)
+    p = apiFetch<MarcaEspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}/marca`)
       .then((c) => {
         const resuelta: MarcaProyectoCV = {
           nombre: c.nombre,
           icono: c.icono,
           colorRgb: c.colorRgb,
-          modulos: new Set(c.modulosActivos as ModuloEspacioId[]),
           oscurecerEnClaro: true,
           resuelta: true,
         };
@@ -157,14 +150,15 @@ function pedirMarca(codigo: string): Promise<MarcaProyectoCV> {
   return p;
 }
 
-/** Sin acceso a la configuración (no es el owner): neutra, con el nombre del proyecto y todos los módulos. */
+/** Sin acceso a la marca (p. ej. la sesión ya no es de este espacio): neutra, con el nombre del proyecto. */
 function marcaNeutra(nombre: string): MarcaProyectoCV {
-  return { ...MARCA_CERRO_VERDE, nombre, colorRgb: '240, 244, 248', modulos: null, oscurecerEnClaro: true, resuelta: true };
+  return { ...MARCA_CERRO_VERDE, nombre, colorRgb: '240, 244, 248', oscurecerEnClaro: true, resuelta: true };
 }
 
 /**
  * Marca del proyecto activo. Un entorno demo hereda el diseño de Cerro Verde
- * pero con SU nombre, icono, color y módulos (los que se marcaron al crearlo).
+ * pero con SU nombre, icono y color. Los módulos apagados NO se ocultan aquí:
+ * respetarlos en menú y rutas es la Fase 3.
  * Mientras no se sabe cuál es (`resuelta: false`) el shell no debe pintarla:
  * la última conocida se guarda en la pestaña (sessionStorage), así que solo
  * la primera carga de cada pestaña espera a la API.
@@ -199,9 +193,11 @@ export function useMarcaProyectoCV(): MarcaProyectoCV {
         .then((resuelta) => {
           if (!cancelado) setMarca(resuelta);
         })
-        .catch(() => {
+        .catch((e: unknown) => {
           if (cancelado || guardada) return;
-          if (intento < 3) {
+          // 403/404 no se arreglan reintentando; un 401 o un fallo de red sí (sesión a medio cargar).
+          const definitivo = e instanceof ApiError && [403, 404].includes(e.status);
+          if (!definitivo && intento < 3) {
             timer = setTimeout(() => cargar(intento + 1), 700 * (intento + 1));
             return;
           }
