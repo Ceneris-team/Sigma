@@ -4,7 +4,7 @@ import { IconLink } from '@tabler/icons-react';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-export default function CadenaMultipleCerroVerdePage() {
+export default function CadenaMultiplePage() {
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
       {/* Hero */}
@@ -25,7 +25,7 @@ export default function CadenaMultipleCerroVerdePage() {
             Cadena múltiple
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Generación de cadenas de custodia para varias muestras — Cerro Verde
+            Generación de cadenas de custodia para varias muestras
           </p>
         </div>
       </div>
@@ -45,7 +45,7 @@ export default function CadenaMultipleCerroVerdePage() {
           Módulo en construcción
         </p>
         <p className="text-[13px] text-[var(--lg-on-surface-variant)] max-w-md">
-          La cadena de custodia múltiple para Cerro Verde se habilitará próximamente,
+          La cadena de custodia múltiple se habilitará próximamente,
           siguiendo el mismo flujo que San Martín una vez definido el alcance por agente.
         </p>
       </section>

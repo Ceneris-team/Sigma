@@ -1,10 +1,10 @@
 'use client';
 
-import { SegunPlantilla } from '@/modules/espacios/SegunPlantilla';
-import PersonalSM from './PersonalSM';
-import PersonalCV from './PersonalCV';
+import { SegunMotor } from '@/modules/espacios/SegunMotor';
+import PersonalPdf from './PersonalPdf';
+import PersonalExcel from './PersonalExcel';
 
-/** Personal: la pantalla de SM o la de CV, según la plantilla del espacio. */
+/** Personal del espacio: la pantalla de la familia del motor del preset del espacio. */
 export default function PersonalPage() {
-  return <SegunPlantilla SM={PersonalSM} CV={PersonalCV} />;
+  return <SegunMotor pdfDescriptor={PersonalPdf} excelPlantilla={PersonalExcel} />;
 }

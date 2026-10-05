@@ -1,7 +1,7 @@
 import { apiFetch } from '@/lib/api';
 
 /** Guarda (o reemplaza) la firma propia del usuario logueado — se estampa en
- *  el PDF de Cerro Verde exportado cuando este usuario aprueba una cadena. */
+ *  el PDF exportado cuando este usuario firma una cadena. */
 export async function guardarMiFirma(imagenBase64: string): Promise<{ firmaImagenUrl: string }> {
   return apiFetch<{ firmaImagenUrl: string }>('/auth/me/firma', {
     method: 'POST',

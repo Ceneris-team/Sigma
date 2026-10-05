@@ -51,7 +51,7 @@ export type RolUsuarioPersonal =
   | 'administrador'
   | 'lider'
   | 'owner'
-  | 'administrador_contrato';
+  | 'aprobador_firmante';
 
 /**
  * Cuenta con rol monitorista creada en el panel del espacio (apartado

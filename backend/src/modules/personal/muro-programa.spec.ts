@@ -24,14 +24,14 @@ const DEMO: ProgramaContexto = {
 const muro = (opciones: {
   actorProgramaId?: string | null;
   ctx?: ProgramaContexto | null;
-  smId?: string | null;
+  idProgramaPersonalHistorico?: string | null;
 }) =>
   aSql(
     muroPersonal({
       columna: personal.programaOrigenId,
       actorProgramaId: opciones.actorProgramaId ?? null,
       ctx: opciones.ctx ?? null,
-      smId: opciones.smId === undefined ? SM_ID : opciones.smId,
+      idProgramaPersonalHistorico: opciones.idProgramaPersonalHistorico === undefined ? SM_ID : opciones.idProgramaPersonalHistorico,
     }),
   );
 
@@ -90,7 +90,7 @@ describe('muroPersonal', () => {
     });
 
     it('sin el id de San Martín compara en crudo, sin coalesce', () => {
-      const q = muro({ ctx: CV, smId: null });
+      const q = muro({ ctx: CV, idProgramaPersonalHistorico: null });
       expect(q.sql).not.toContain('coalesce');
       expect(q.params).toEqual([CV_ID]);
     });

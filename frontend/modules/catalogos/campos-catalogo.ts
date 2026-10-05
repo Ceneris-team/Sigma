@@ -1,5 +1,5 @@
 /**
- * Manifiesto de los catálogos de Cerro Verde: qué campo de selección tiene
+ * Manifiesto de los catálogos de la familia excel_plantilla: qué campo de selección tiene
  * cada cadena y cuáles comparte con las demás.
  *
  * Es la **fuente única de verdad** de dos cosas a la vez:

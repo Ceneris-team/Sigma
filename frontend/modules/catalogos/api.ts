@@ -20,7 +20,7 @@ export interface OpcionCatalogo {
  * tragaban el error y el `<select>` quedaba solo con "Seleccione...", así que
  * no había forma de llenar esos campos offline.
  *
- * Solo las consumen las pantallas de Cerro Verde, así que no cambia nada para
+ * Solo las consumen las pantallas de la familia excel_plantilla, así que no cambia nada para
  * el resto del dashboard. Con conexión el comportamiento es idéntico: se pide
  * al API y de paso se cachea.
  */

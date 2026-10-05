@@ -22,7 +22,7 @@ const ROLES_GESTION_USUARIOS = ROLES_ADMINISTRAN_PROGRAMA;
 export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
-  /** GET /usuarios?programa=CV — owner y administradores. Expone emails y
+  /** GET /usuarios?programa=<código> — owner y administradores. Expone emails y
    *  roles, así que ya no lo lista cualquier sesión: el owner ve el programa
    *  que pida (o todos, sin `programa`); un administrador, solo el suyo. */
   @Get()

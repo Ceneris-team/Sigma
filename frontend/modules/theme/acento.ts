@@ -6,7 +6,7 @@
 
 /**
  * En modo claro un acento casi blanco (p. ej. el neutro de un proyecto sin
- * color propio, o el amarillo de Cerro Verde) desaparece sobre el fondo: se
+ * color propio, p. ej. un amarillo) desaparece sobre el fondo: se
  * oscurece hasta que se lea.
  */
 export function legibleEnClaro(colorRgb: string): string {

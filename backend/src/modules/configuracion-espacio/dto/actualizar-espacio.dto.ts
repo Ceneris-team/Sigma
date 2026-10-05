@@ -9,6 +9,9 @@ export const ESTADOS_ESPACIO = ['activo', 'completado', 'inactivo', 'en_construc
  * rechazan URLs externas y data URIs: la portada vivía como data URI en el
  * localStorage y eso es justo lo que esta fase retira.
  */
+/** Clave de presets_ficha: un dato, así que solo se valida su forma. */
+export const PATRON_CLAVE_PRESET = /^[a-z0-9_-]{1,40}$/;
+
 export const PATRON_IMAGEN_ESPACIO = /^\/(espacios|uploads\/portadas)\/[A-Za-z0-9._-]+$/;
 
 export class ActualizarEspacioDto {
@@ -36,4 +39,19 @@ export class ActualizarEspacioDto {
   @IsOptional()
   @IsIn(ESTADOS_ESPACIO, { message: `El estado debe ser uno de: ${ESTADOS_ESPACIO.join(', ')}.` })
   estado?: (typeof ESTADOS_ESPACIO)[number];
+
+  /**
+   * Clave de un preset activo de `presets_ficha`. El servicio la valida contra
+   * la tabla y solo la acepta mientras el programa no tenga fichas.
+   */
+  @IsOptional()
+  @IsString()
+  @Matches(PATRON_CLAVE_PRESET, { message: 'La clave del preset solo admite minúsculas, números, "_" y "-".' })
+  presetFicha?: string;
+
+  /** Plantilla del código de subproyecto: '{CODIGO}-{####}'. La valida el servicio. */
+  @IsOptional()
+  @IsString()
+  @Length(1, 40)
+  formatoCodigoProyecto?: string;
 }

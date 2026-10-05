@@ -2,7 +2,7 @@ import { apiFetch } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
 
 /**
- * Listado SAP de referencia (Cerro Verde). Se usa para dos cosas en la cadena:
+ * Listado SAP de referencia del programa. Se usa para dos cosas en la cadena:
  * precargar "Superintendencia" al elegir colaborador (queda editable) y, con
  * `SuperintendenciaSap`, alertar si el monitorista la corrige y diverge de SAP
  * (puede que el colaborador esté apoyando otra área ese día).
@@ -97,7 +97,7 @@ export interface ListaPersonalSap {
   total: number;
 }
 
-/** Listado paginado/buscable, para la tabla de administración en /inicioCV/personal. */
+/** Listado paginado/buscable, para la tabla de administración en Personal. */
 export async function listarPersonalSap(params: {
   buscar?: string;
   page?: number;

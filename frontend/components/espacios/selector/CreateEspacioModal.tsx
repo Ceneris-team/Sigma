@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchPresetsFicha } from '@/modules/espacios/api';
 import { useCatalogoModulos } from '@/modules/espacios/hooks';
-import type { CrearEspacioInput, Espacio, IconoEspacio } from '@/modules/espacios/types';
+import type { CrearEspacioInput, Espacio, IconoEspacio, PresetFicha } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
@@ -12,16 +13,18 @@ interface CreateEspacioModalProps {
   open: boolean;
   onClose: () => void;
   onCreate: (input: CrearEspacioInput) => Promise<unknown>;
-  /** Espacios existentes: de aquí salen los módulos de Cerro Verde con los que arranca el formulario. */
+  /** Espacios existentes: de aquí salen los programas que un demo puede replicar. */
   espacios?: Espacio[];
 }
 
-// Todo espacio nuevo es un DEMO: un programa aislado en la BD que replica la
-// estructura de SM o CV sin sus datos. Antes existía un tipo "Proyecto real"
-// que solo creaba una tarjeta en el navegador sin programa detrás, y al entrar
-// mostraba la plataforma compartida (monitoristas, fichas… de San Martín).
-// San Martín y Cerro Verde son los únicos espacios permanentes.
-/** Colores del proyecto: el diseño de Cerro Verde con otro acento (no amarillo). */
+/**
+ * Alta de un espacio, sin tocar código ni SQL:
+ *   - Programa: real y permanente, con su preset de ficha (tabla
+ *     presets_ficha). Copia los catálogos del programa base del preset.
+ *   - Demo: isla de prueba que replica otro programa (preset incluido) y se
+ *     puede eliminar desde el selector.
+ * Agentes, roles y formato de código se ajustan después en su panel.
+ */
 const COLORES_PROYECTO = [
   { nombre: 'Blanco', rgb: '240, 244, 248' },
   { nombre: 'Gris', rgb: '148, 163, 184' },
@@ -33,23 +36,34 @@ const COLORES_PROYECTO = [
 ];
 
 const ESTADO_INICIAL = {
+  tipo: 'programa' as CrearEspacioInput['tipo'],
   colorRgb: COLORES_PROYECTO[0].rgb,
   nombre: '',
   codigo: '',
   icono: 'corporate_fare' as IconoEspacio,
+  presetFicha: '',
+  plantilla: '',
   /** null = sin tocar: solo el módulo base. */
   modulos: null as string[] | null,
 };
 
-/** SIGMA-XX con las iniciales del nombre: "Cerro Verde" → SIGMA-CV, "Minsur" → SIGMA-MS. */
-function codigoDesdeNombre(nombre: string): string {
-  const palabras = nombre
+function palabrasDe(nombre: string): string[] {
+  return nombre
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toUpperCase()
     .split(/[^A-Z0-9]+/)
     .filter(Boolean);
+}
+
+/**
+ * Código sugerido a partir del nombre. Un programa usa el propio nombre
+ * ("Mi Cliente" → MI-CLIENTE); un demo, SIGMA- más las iniciales.
+ */
+function codigoDesdeNombre(nombre: string, tipo: CrearEspacioInput['tipo']): string {
+  const palabras = palabrasDe(nombre);
   if (palabras.length === 0) return '';
+  if (tipo === 'programa') return palabras.join('-').slice(0, 20);
   const iniciales =
     palabras.length > 1
       ? palabras[0][0] + palabras[1][0]
@@ -57,14 +71,28 @@ function codigoDesdeNombre(nombre: string): string {
   return `SIGMA-${iniciales}`;
 }
 
-export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioModalProps) {
+const claseSelect =
+  'w-full bg-white/5 border-b border-white/10 rounded-t-md px-4 py-3 text-[var(--lg-on-surface)] focus:outline-none focus:border-[var(--lg-primary-fixed-dim)] focus:bg-white/10 transition-colors text-base';
+const claseOpcion = 'bg-[var(--lg-surface-container-high)] text-[var(--lg-on-surface)]';
+
+export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: CreateEspacioModalProps) {
   const [form, setForm] = useState(ESTADO_INICIAL);
   const [saving, setSaving] = useState(false);
   const [codigoManual, setCodigoManual] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [presets, setPresets] = useState<PresetFicha[]>([]);
   const { catalogo, error: errorCatalogo } = useCatalogoModulos();
   // Los módulos base (es_core) van siempre y no se pueden desmarcar.
   const modulosBase = catalogo.filter((m) => m.esCore).map((m) => m.clave);
+  const programasReales = espacios.filter((e) => !e.esDemo && e.programaCodigo);
+
+  // Presets activos de la BD: insertar una fila en presets_ficha basta para verla aquí.
+  useEffect(() => {
+    if (!open) return;
+    fetchPresetsFicha()
+      .then(setPresets)
+      .catch(() => setPresets([]));
+  }, [open]);
 
   // Solo "Inicio" arranca marcado; el usuario agrega el resto y el proyecto
   // muestra únicamente los módulos que deje marcados.
@@ -94,13 +122,13 @@ export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioMod
     setError(null);
     try {
       await onCreate({
+        tipo: form.tipo,
         nombre: form.nombre.trim(),
         codigo: form.codigo.trim(),
         icono: form.icono,
         modulos: modulosActivos,
-        tipo: 'demo',
-        plantilla: 'CV',
         colorRgb: form.colorRgb,
+        ...(form.tipo === 'programa' ? { presetFicha: form.presetFicha } : { plantilla: form.plantilla }),
       });
       handleClose();
     } catch (err) {
@@ -110,26 +138,50 @@ export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioMod
     }
   }
 
+  const presetElegido = presets.find((p) => p.clave === form.presetFicha);
+
   return (
     <GlassModal open={open} onClose={handleClose} title="Nuevo proyecto">
       <form className="space-y-6" onSubmit={handleSubmit}>
-        <p className="text-xs text-[var(--lg-on-surface-variant)] leading-relaxed">
-          El proyecto replica el diseño y la estructura de Cerro Verde (módulos, formularios de
-          fichas y catálogos) con su propio nombre, icono y color. <strong>No</strong> trae
-          subproyectos, fichas, equipos, personal, monitoristas ni usuarios, y nada de lo que crees
-          dentro aparecerá en Cerro Verde. Se puede eliminar en cualquier momento desde el selector.
-        </p>
+        <GlassField label="Tipo">
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ['programa', 'Programa', 'Permanente, con su propio preset de fichas.'],
+                ['demo', 'Demo', 'Isla de prueba que replica otro programa. Se puede eliminar.'],
+              ] as const
+            ).map(([valor, etiqueta, ayuda]) => (
+              <button
+                key={valor}
+                type="button"
+                aria-pressed={form.tipo === valor}
+                onClick={() =>
+                  setForm((p) => ({
+                    ...p,
+                    tipo: valor,
+                    codigo: codigoManual ? p.codigo : codigoDesdeNombre(p.nombre, valor),
+                  }))
+                }
+                className={`rounded-lg border p-3 text-left transition-colors ${
+                  form.tipo === valor ? 'border-[var(--lg-primary)] bg-[var(--lg-primary)]/10' : 'border-white/10 bg-white/5'
+                }`}
+              >
+                <span className="block text-sm font-semibold text-[var(--lg-on-surface)]">{etiqueta}</span>
+                <span className="block text-xs text-[var(--lg-on-surface-variant)]">{ayuda}</span>
+              </button>
+            ))}
+          </div>
+        </GlassField>
 
         <GlassField label="Nombre del proyecto">
           <GlassInput
-            placeholder="Ej. Minsur"
             value={form.nombre}
             onChange={(e) => {
               const nombre = e.target.value;
               setForm((p) => ({
                 ...p,
                 nombre,
-                codigo: codigoManual ? p.codigo : codigoDesdeNombre(nombre),
+                codigo: codigoManual ? p.codigo : codigoDesdeNombre(nombre, p.tipo),
               }));
             }}
             required
@@ -138,7 +190,6 @@ export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioMod
 
         <GlassField label="Código (identificador)">
           <GlassInput
-            placeholder="SIGMA-MS"
             className="uppercase"
             value={form.codigo}
             onChange={(e) => {
@@ -148,6 +199,56 @@ export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioMod
             required
           />
         </GlassField>
+
+        {form.tipo === 'programa' ? (
+          <GlassField label="Preset de ficha">
+            <select
+              value={form.presetFicha}
+              onChange={(e) => setForm((p) => ({ ...p, presetFicha: e.target.value }))}
+              className={claseSelect}
+              required
+            >
+              <option value="" disabled className={claseOpcion}>
+                Elige un preset…
+              </option>
+              {presets.map((p) => (
+                <option key={p.clave} value={p.clave} className={claseOpcion}>
+                  {p.etiqueta}
+                </option>
+              ))}
+            </select>
+            {presetElegido && (
+              <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+                {presetElegido.programaBase
+                  ? `Copia agentes, tipos de equipo y catálogos de ${presetElegido.programaBase}.`
+                  : 'Este preset no tiene programa base: el proyecto nace sin catálogos.'}
+                {presetElegido.firmaFinal ? ' Incluye firma final del aprobador.' : ''}
+              </p>
+            )}
+          </GlassField>
+        ) : (
+          <GlassField label="Programa que replica">
+            <select
+              value={form.plantilla}
+              onChange={(e) => setForm((p) => ({ ...p, plantilla: e.target.value }))}
+              className={claseSelect}
+              required
+            >
+              <option value="" disabled className={claseOpcion}>
+                Elige un programa…
+              </option>
+              {programasReales.map((e) => (
+                <option key={e.programaCodigo!} value={e.programaCodigo!} className={claseOpcion}>
+                  {e.nombre}
+                </option>
+              ))}
+            </select>
+            <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+              Replica su estructura, preset y catálogos. <strong>No</strong> trae subproyectos, fichas, equipos,
+              personal ni usuarios, y nada de lo que crees dentro aparece en el programa original.
+            </p>
+          </GlassField>
+        )}
 
         <GlassField label="Color del proyecto">
           <div className="flex flex-wrap gap-3">

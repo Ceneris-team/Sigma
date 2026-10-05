@@ -2,6 +2,7 @@
 // Workspaces de nivel Owner (selector de espacios + panel de administración).
 // No confundir con `Proyecto` (backend/src/modules/proyectos): esa entidad es
 // el contrato de servicio operativo (cliente, sede, fechas, cronograma).
+import type { MotorExport } from '@/lib/modulos-rutas';
 
 export type IconoEspacio =
   | 'corporate_fare'
@@ -37,7 +38,8 @@ export type ModuloEspacioId =
   | 'base_datos'
   | 'catalogos'
   | 'analisis_datos'
-  | 'admin_monitoristas';
+  | 'admin_monitoristas'
+  | 'subproyectos';
 
 /** Una fila del catálogo de módulos (tabla `modulos`), tal como la sirve el backend. */
 export interface ModuloCatalogo {
@@ -59,7 +61,7 @@ export type RolUsuarioEspacio =
   | 'lider'
   | 'supervisor'
   | 'owner'
-  | 'administrador_contrato';
+  | 'aprobador_firmante';
 
 export type EstadoEspacio = 'activo' | 'completado' | 'inactivo' | 'en_construccion';
 
@@ -104,33 +106,53 @@ export interface Espacio {
   notificaciones: NotificacionEspacio[];
   createdAt: string;
   /**
-   * Programa real en el backend (tabla `programas`: SM, CV, DEMO-…). Desde la
-   * Fase 2 todo espacio sale de un programa, así que siempre viene. Es el
-   * valor que viaja en el header `X-Programa` al entrar al espacio (ver
-   * lib/programa-activo.ts).
+   * Programa real en el backend (tabla `programas`). Desde la Fase 2 todo
+   * espacio sale de un programa, así que siempre viene. Es el valor que viaja
+   * en el header `X-Programa` al entrar al espacio (ver lib/programa-activo.ts).
    */
   programaCodigo?: string | null;
-  /** 'SM' ⇒ exporta PDF; 'CV' ⇒ exporta Excel (+ PDF derivado). */
-  presetFicha?: 'SM' | 'CV' | null;
+  /** Clave del preset de ficha (presets_ficha.clave): un dato, el código no la compara. */
+  presetFicha?: string | null;
+  presetEtiqueta?: string | null;
+  /** Motor del preset: decide la exportación y la familia de pantallas. */
+  motorExport?: MotorExport | null;
+  /** El preset tiene firma final del aprobador sobre las cadenas aprobadas. */
+  firmaFinal?: boolean;
+  /** Plantilla del código de subproyecto: '{CODIGO}-{####}'. */
+  formatoCodigoProyecto?: string;
   /** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo`. */
   esDemo?: boolean;
-  /** 'SM' | 'CV': plantilla del demo; decide qué pantallas pinta (las de SM o las de CV). */
+  /** Código del programa que replica el demo (hereda su preset). */
   plantillaCodigo?: string | null;
 }
 
-/** Programas que un demo puede replicar. */
-export type PlantillaDemo = 'SM' | 'CV';
+/** Una fila activa de `presets_ficha` (GET /configuracion-espacio/presets). */
+export interface PresetFicha {
+  clave: string;
+  etiqueta: string;
+  motorExport: MotorExport;
+  firmaFinal: boolean;
+  /** Código del programa del que se copian los catálogos; null = nace sin ellos. */
+  programaBase: string | null;
+}
 
 export interface CrearEspacioInput {
   nombre: string;
   codigo: string;
   icono: IconoEspacio;
   modulos: string[];
-  /** Todo espacio nuevo es un demo (POST /programas/demo); se conserva por compatibilidad. */
-  tipo?: 'demo';
-  /** Programa cuya estructura replica el demo (la UI siempre usa 'CV'). */
-  plantilla: PlantillaDemo;
-  /** Color del proyecto, "r, g, b"; se aplica al diseño de Cerro Verde. */
+  /**
+   * 'programa': un programa real con su preset (POST /programas).
+   * 'demo': una isla de prueba que replica otro programa (POST /programas/demo).
+   */
+  tipo: 'programa' | 'demo';
+  /** Clave del preset de ficha; obligatoria para un programa real. */
+  presetFicha?: string;
+  /** Código del programa que replica un demo. */
+  plantilla?: string;
+  /** Claves de agente elegidas; sin indicar, todos los del catálogo copiado. */
+  agentes?: string[];
+  /** Color del proyecto, "r, g, b". */
   colorRgb?: string;
 }
 

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
+import { ROLES_GESTION_CATALOGOS } from '../../db/rbac-catalogo';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -16,14 +17,13 @@ import { ActualizarOpcionCatalogoDto } from './dto/actualizar-opcion-catalogo.dt
  *
  * `owner` se mantiene porque es el superusuario del sistema, que ya salta
  * cualquier restricción de módulo en el resto de la plataforma (ver el
- * `esOwner ||` del sidebar de Cerro Verde); dejarlo fuera lo bloquearía de un
+ * `esOwner ||` del menú del espacio); dejarlo fuera lo bloquearía de un
  * módulo que sí puede ver, sin ganar nada en seguridad.
  *
  * ⚠ La LECTURA (`GET`) sigue abierta a cualquier usuario autenticado: los 14
  * formularios de agente necesitan estas listas para poblar sus desplegables,
  * y quien los llena es el monitorista, no el supervisor.
  */
-const ROLES_GESTION_CATALOGOS = ['owner', 'supervisor'];
 
 @RequiereModulo('catalogos')
 @Controller('catalogos')

@@ -1,5 +1,5 @@
 /**
- * Prefijo del código de cadena de Cerro Verde por agente (`{DD.MM}_{PREFIJO}-{correlativo}_...`).
+ * Prefijo del código de cadena por día (motor excel_plantilla) por agente (`{DD.MM}_{PREFIJO}-{correlativo}_...`).
  *
  * Confirmados contra la celda CÓDIGO de Excel emitidos reales del cliente:
  * `DOS` (Dosimetría), `VIBCC` (Vibración Cuerpo Completo, ver
@@ -54,7 +54,7 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   // también es "VOC-01", no "VOCB-01" como se había asumido antes sin
   // verificar. No hay colisión de correlativo con COV/COVs: el contador se
   // calcula por `agenteId`, no por el texto del prefijo (ver
-  // `codigos-ficha.service.ts`, `generarCodigoCadenaCerroVerde`).
+  // `codigos-ficha.service.ts`, `generarCodigoCadenaPorDia`).
   cov: 'VOC',
   covs: 'VOC',
   'gases voc blackline': 'VOC',
@@ -76,7 +76,7 @@ function normalizarNombre(nombre: string): string {
     .trim();
 }
 
-export function prefijoCadenaCerroVerde(nombreAgente: string): string {
+export function prefijoCadenaPorAgente(nombreAgente: string): string {
   const normalizado = normalizarNombre(nombreAgente);
 
   const prefijo = PREFIJO_AGENTE_CV[normalizado];

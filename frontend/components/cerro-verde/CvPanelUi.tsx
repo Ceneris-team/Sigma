@@ -29,17 +29,17 @@ export function CvPanelHero({
   // El ícono lleva el color del proyecto (blanco en Minsur) y se oscurece solo en modo día.
   const espacio = useEspacioActivo();
   const { theme } = useTheme();
-  const CV = acento(espacio.colorRgb, theme === 'light');
+  const color = acento(espacio.colorRgb, theme === 'light');
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
       <div className="flex items-start gap-4">
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            border: `1px solid ${CV.alfa(0.45)}`,
-            color: CV.solido,
-            boxShadow: `0 0 24px ${CV.alfa(0.25)}`,
-            background: CV.alfa(0.06),
+            border: `1px solid ${color.alfa(0.45)}`,
+            color: color.solido,
+            boxShadow: `0 0 24px ${color.alfa(0.25)}`,
+            background: color.alfa(0.06),
           }}
         >
           {icon}

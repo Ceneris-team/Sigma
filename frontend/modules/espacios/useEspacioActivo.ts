@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
 import { getProgramaActivo } from '@/lib/programa-activo';
-import type { Plantilla } from '@/lib/modulos-rutas';
+import { MOTOR_POR_DEFECTO, type MotorExport } from '@/lib/modulos-rutas';
 import { authService } from '@/modules/auth/services/auth.service';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 
@@ -23,7 +23,10 @@ interface NavegacionApi {
   nombre: string;
   icono: string;
   colorRgb: string;
-  presetFicha: Plantilla | null;
+  /** presets_ficha.clave: un dato que el frontend no compara. */
+  presetFicha: string | null;
+  motorExport: MotorExport | null;
+  firmaFinal: boolean;
   modulosActivos: string[];
   modulos: ModuloNavegacion[];
 }
@@ -37,7 +40,10 @@ export interface EspacioActivo {
   icono: string;
   /** "r, g, b" (programas.color_rgb). */
   colorRgb: string;
-  plantilla: Plantilla;
+  /** Motor del preset: decide qué familia de pantallas se pinta. */
+  motor: MotorExport;
+  /** El preset del espacio tiene firma final del aprobador. */
+  firmaFinal: boolean;
   /** Encendidos y visibles para el rol, en orden de menú. */
   modulos: ModuloNavegacion[];
   /** Encendidos en el programa, para cualquier rol. */
@@ -50,7 +56,8 @@ const SIN_RESOLVER: EspacioActivo = {
   nombre: '',
   icono: 'dashboard',
   colorRgb: '240, 244, 248',
-  plantilla: 'SM',
+  motor: MOTOR_POR_DEFECTO,
+  firmaFinal: false,
   modulos: [],
   modulosActivos: [],
 };
@@ -104,7 +111,8 @@ function desdeApi(n: NavegacionApi): EspacioActivo {
     nombre: n.nombre,
     icono: n.icono,
     colorRgb: n.colorRgb,
-    plantilla: n.presetFicha ?? 'SM',
+    motor: n.motorExport ?? MOTOR_POR_DEFECTO,
+    firmaFinal: n.firmaFinal,
     modulos: n.modulos,
     modulosActivos: n.modulosActivos,
   };
@@ -117,6 +125,8 @@ function leerGuardado(codigo: string): EspacioActivo | undefined {
     const raw = almacen()?.getItem(CLAVE_STORAGE + codigo);
     if (!raw) return undefined;
     const e = JSON.parse(raw) as EspacioActivo;
+    // Copia de una versión anterior (sin motor): se ignora y se pide al API.
+    if (!e.motor) return undefined;
     cache.set(codigo, e);
     return e;
   } catch {

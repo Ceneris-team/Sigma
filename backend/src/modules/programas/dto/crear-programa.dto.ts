@@ -7,17 +7,15 @@ import {
   Length,
   Matches,
 } from 'class-validator';
-import { ICONOS_ESPACIO } from '../../configuracion-espacio/dto/actualizar-espacio.dto';
-
-export const PRESETS_FICHA = ['SM', 'CV'] as const;
-export type PresetFichaDto = (typeof PRESETS_FICHA)[number];
+import { ICONOS_ESPACIO, PATRON_CLAVE_PRESET } from '../../configuracion-espacio/dto/actualizar-espacio.dto';
 
 /**
- * POST /programas — un programa REAL (no demo), p. ej. MINSUR.
+ * POST /programas — un programa REAL (no demo).
  *
- * El preset decide de qué programa se copia el catálogo (agentes, tipos de
- * equipo, opciones de desplegables) y qué exportación tendrá: SM ⇒ PDF,
- * CV ⇒ Excel. No se puede cambiar después desde el API.
+ * `presetFicha` es la clave de una fila activa de `presets_ficha`: decide el
+ * motor de exportación y de qué programa se copia el catálogo (agentes, tipos
+ * de equipo, opciones de desplegables). Se valida contra la tabla, no contra
+ * una lista del código: un preset nuevo no necesita desplegar.
  */
 export class CrearProgramaDto {
   @IsString()
@@ -31,8 +29,9 @@ export class CrearProgramaDto {
   })
   codigo!: string;
 
-  @IsIn(PRESETS_FICHA, { message: 'El preset de ficha debe ser SM o CV.' })
-  presetFicha!: PresetFichaDto;
+  @IsString()
+  @Matches(PATRON_CLAVE_PRESET, { message: 'La clave del preset solo admite minúsculas, números, "_" y "-".' })
+  presetFicha!: string;
 
   @IsOptional()
   @IsString()

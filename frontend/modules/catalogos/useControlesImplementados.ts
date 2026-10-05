@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { listarCatalogo } from './api';
 
-/** Campo del catálogo compartido por todos los agentes CV (sin prefijo de agente). */
+/** Campo del catálogo compartido por todos los agentes de la familia (sin prefijo de agente). */
 export const CAMPO_CONTROLES_IMPLEMENTADOS = 'cv_control_implementado';
 
 /**

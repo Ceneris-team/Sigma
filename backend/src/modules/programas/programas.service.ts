@@ -10,7 +10,7 @@ import { eq, and, asc, isNull, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
+import { agentesMonitoreo, presetsFicha, programas, proyectos } from '../../db/schema/proyectos';
 import { usuarios } from '../../db/schema/auth';
 import { fichaFotos } from '../../db/schema/monitoreo';
 import { tiposEquipo } from '../../db/schema/equipos';
@@ -41,10 +41,10 @@ export interface ProgramaResponse {
   } | null;
   /** Entorno de prueba aislado (ver 0073_programas_demo_tenancy.sql). */
   esDemo: boolean;
-  /** Programa cuya estructura replica el demo ('SM' | 'CV'); null si no es demo. */
+  /** Programa cuya estructura replica el demo; null si no es demo. */
   plantillaCodigo: string | null;
-  /** Familia de fichas y exportación (0093): SM ⇒ PDF, CV ⇒ Excel. */
-  presetFicha: 'SM' | 'CV' | null;
+  /** Clave del preset de ficha (presets_ficha, 0098). */
+  presetFicha: string | null;
 }
 
 /** Resumen de lo que se copió al crear un demo. */
@@ -63,7 +63,7 @@ const SELECT_PROGRAMA = {
   ubicacion: programas.ubicacion,
   esDemo: programas.esDemo,
   plantillaCodigo: programas.plantillaCodigo,
-  presetFicha: programas.presetFicha,
+  presetFicha: presetsFicha.clave,
   responsableNombres: usuarios.nombres,
   responsableApellidos: usuarios.apellidos,
   responsableEmail: usuarios.email,
@@ -78,12 +78,13 @@ export class ProgramasService {
     private readonly configuracion: ConfiguracionEspacioService,
   ) {}
 
-  /** Todos los programas activos (SM, CV y los demos), para el selector de espacios. */
+  /** Todos los programas activos (reales y demos), para el selector de espacios. */
   async listar(): Promise<ProgramaResponse[]> {
     const filas = await this.db
       .select(SELECT_PROGRAMA)
       .from(programas)
       .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(programas.activo, true))
       .orderBy(asc(programas.esDemo), asc(programas.createdAt));
     return filas.map((f) => this._mapear(f));
@@ -91,7 +92,8 @@ export class ProgramasService {
 
   /**
    * Crea un entorno DEMO: un programa nuevo, marcado `es_demo`, que replica la
-   * ESTRUCTURA de la plantilla (SM o CV) sin traer sus datos operativos.
+   * ESTRUCTURA de la plantilla (cualquier programa no demo) sin sus datos
+   * operativos. Hereda su preset de ficha y su icono.
    *
    * Se copian solo catálogos de referencia, como filas propias del demo
    * (`programa_id = demo`): agentes de higiene, tipos de equipo y opciones de
@@ -114,7 +116,12 @@ export class ProgramasService {
     }
 
     const [plantillaFila] = await this.db
-      .select({ id: programas.id, esDemo: programas.esDemo })
+      .select({
+        id: programas.id,
+        esDemo: programas.esDemo,
+        presetFichaId: programas.presetFichaId,
+        icono: programas.icono,
+      })
       .from(programas)
       .where(eq(programas.codigo, plantilla))
       .limit(1);
@@ -132,8 +139,8 @@ export class ProgramasService {
           esDemo: true,
           plantillaCodigo: plantilla,
           // Un demo replica la estructura de su plantilla, preset incluido.
-          presetFicha: plantilla as 'SM' | 'CV',
-          icono: dto.icono ?? (plantilla === 'CV' ? 'park' : 'location_city'),
+          presetFichaId: plantillaFila.presetFichaId,
+          icono: dto.icono ?? plantillaFila.icono,
           estado: 'en_construccion',
         })
         .returning({ id: programas.id });
@@ -154,13 +161,13 @@ export class ProgramasService {
   }
 
   /**
-   * POST /programas — crea un programa REAL (no demo), p. ej. MINSUR, sin
-   * tocar código ni SQL.
+   * POST /programas — crea un programa REAL (no demo) sin tocar código ni SQL.
    *
-   * El preset dice de qué programa base se copia el catálogo: SM o CV. Se
-   * copian solo los catálogos de referencia (agentes, tipos de equipo,
-   * opciones de desplegables), igual que un demo; ningún dato operativo.
-   * Después se siembran módulos, visibilidad por rol y agentes elegidos.
+   * El preset es una fila de `presets_ficha`; su `programa_base_id` dice de
+   * qué programa se copian los catálogos de referencia (agentes, tipos de
+   * equipo, opciones de desplegables), igual que un demo; ningún dato
+   * operativo. Después se siembran módulos, visibilidad por rol y agentes.
+   * Un preset sin programa base crea un programa sin catálogos.
    *
    * Todo en una transacción: si la elección de módulos rompe una dependencia
    * (422) o se pide un agente que el preset no tiene, no queda programa a
@@ -169,7 +176,7 @@ export class ProgramasService {
    */
   async crearPrograma(dto: CrearProgramaDto): Promise<DemoCreadoResponse> {
     const codigo = dto.codigo.toUpperCase();
-    const preset = dto.presetFicha;
+    const preset = await this.configuracion.presetPorClave(dto.presetFicha);
 
     const [existente] = await this.db
       .select({ id: programas.id })
@@ -180,17 +187,21 @@ export class ProgramasService {
       throw new ConflictException(`Ya existe un programa con el código ${codigo}.`);
     }
 
-    // El programa base de un preset es el que lleva su código (SM o CV). El
-    // código ya no cambia (ver `actualizar`), pero se comprueba también el
-    // preset: copiar el catálogo de la otra familia daría fichas SM con
-    // agentes de CV, o al revés.
-    const [base] = await this.db
-      .select({ id: programas.id, esDemo: programas.esDemo, presetFicha: programas.presetFicha })
-      .from(programas)
-      .where(eq(programas.codigo, preset))
-      .limit(1);
-    if (!base || base.esDemo || base.presetFicha !== preset) {
-      throw new NotFoundException(`El programa base ${preset} no está registrado.`);
+    // Se comprueba que el programa base use el mismo preset: copiar el
+    // catálogo de otra familia daría fichas de un motor con agentes del otro.
+    let base: { id: string } | null = null;
+    if (preset.programaBaseId) {
+      const [fila] = await this.db
+        .select({ id: programas.id, esDemo: programas.esDemo, presetFichaId: programas.presetFichaId })
+        .from(programas)
+        .where(eq(programas.id, preset.programaBaseId))
+        .limit(1);
+      if (!fila || fila.esDemo || fila.presetFichaId !== preset.id) {
+        throw new UnprocessableEntityException(
+          `El programa base del preset ${preset.etiqueta} no existe, es un demo o usa otro preset.`,
+        );
+      }
+      base = fila;
     }
 
     const copiado = await this.db.transaction(async (tx) => {
@@ -201,15 +212,17 @@ export class ProgramasService {
           codigo,
           ubicacion: dto.ubicacion?.trim() || null,
           esDemo: false,
-          presetFicha: preset,
+          presetFichaId: preset.id,
           ...(dto.icono ? { icono: dto.icono } : {}),
           ...(dto.colorRgb ? { colorRgb: dto.colorRgb.replace(/\s+/g, '').split(',').join(', ') } : {}),
         })
         .returning({ id: programas.id });
 
-      const resumen = await this._copiarCatalogos(tx, base.id, nuevo.id);
+      const resumen = base
+        ? await this._copiarCatalogos(tx, base.id, nuevo.id)
+        : { agentes: 0, tiposEquipo: 0, catalogoOpciones: 0 };
       await this.configuracion.sembrarPrograma(tx, nuevo.id, {
-        baseProgramaId: base.id,
+        baseProgramaId: base?.id ?? null,
         modulos: dto.modulos,
         agentes: dto.agentes,
       });
@@ -239,9 +252,9 @@ export class ProgramasService {
     // agentes, sin tipos de equipo y sin catálogos.
     //
     // Leer de la plantilla es además lo que un demo significa: una réplica de
-    // la estructura de SM o de CV. Y hace innecesario el caso especial de
-    // `catalogo_san_martin`, porque las filas del programa plantilla YA son
-    // su catálogo.
+    // la estructura de otro programa. Y hace innecesaria la bandera deprecada
+    // `catalogo_san_martin` (0087), que ya no se lee ni se copia: las filas del
+    // programa plantilla YA son su catálogo.
     const agentesOrigen = await tx
       .select({
         nombre: agentesMonitoreo.nombre,
@@ -249,7 +262,6 @@ export class ProgramasService {
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
         tipoReferencia: agentesMonitoreo.tipoReferencia,
-        catalogoSanMartin: agentesMonitoreo.catalogoSanMartin,
       })
       .from(agentesMonitoreo)
       .where(
@@ -305,7 +317,7 @@ export class ProgramasService {
    * clientes y sedes del demo caen por `ON DELETE CASCADE` (0073); proyectos
    * y usuarios tienen `ON DELETE SET NULL`, así que se borran explícitamente
    * para que no queden huérfanos visibles desde la plataforma compartida.
-   * SM y CV nunca se borran por esta vía.
+   * Los programas reales nunca se borran por esta vía.
    */
   /**
    * Borra un programa demo con toda su isla de datos.
@@ -357,6 +369,7 @@ export class ProgramasService {
       .select(SELECT_PROGRAMA)
       .from(programas)
       .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(programas.codigo, codigo.toUpperCase()))
       .limit(1);
 
@@ -381,13 +394,12 @@ export class ProgramasService {
     if (!programa) {
       throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
     }
-    // Una administradora de CV renombra CV; SM o MINSUR, no.
+    // Quien administra un programa lo renombra; los demás, no.
     exigirAdministrarPrograma(actor, { id: programa.id as string, nombre: programa.nombre as string });
 
     // El código es el identificador estable del programa: lo usan las URLs
     // del API, el `plantilla_codigo` de los demos y `crearPrograma` para
-    // encontrar el programa base de un preset. Renombrar SM dejaba sin base a
-    // todo programa nuevo con preset SM. Se fija al crear y no cambia.
+    // enlazar presets y plantillas. Se fija al crear y no cambia.
     if (dto.codigo !== undefined && dto.codigo.toUpperCase() !== programa.codigo) {
       throw new UnprocessableEntityException(
         `El código de un programa no se puede cambiar (${programa.codigo}). Solo el nombre es editable.`,
@@ -413,7 +425,7 @@ export class ProgramasService {
     ubicacion: string | null;
     esDemo: boolean;
     plantillaCodigo: string | null;
-    presetFicha: 'SM' | 'CV' | null;
+    presetFicha: string | null;
     responsableNombres: string | null;
     responsableApellidos: string | null;
     responsableEmail: string | null;

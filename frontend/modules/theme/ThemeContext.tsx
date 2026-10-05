@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useSyncExternalStore, ReactNode }
  * Un solo provider y un solo sistema de tokens: los `--lg-*` de
  * components/espacios/theme/lumina-glass.css (`.lumina-glass` es la paleta
  * oscura, `.lumina-light` la sobreescribe en claro). Lo montan los tres
- * grupos de rutas — (dashboard), (cerro-verde) y (espacios) — y todos leen y
+ * grupos de rutas de antes de la Fase 3 y (espacios) — y todos leen y
  * escriben la misma preferencia, `sigma:tema`.
  *
  * Mientras las pantallas de San Martín sigan pintando con sus tokens propios
@@ -33,7 +33,7 @@ const STORAGE_KEY = 'sigma:tema';
  * preferencia de nadie y se borran:
  * - 'cerro-verde-theme' ('light' | 'dark'): la barra de Cerro Verde.
  * - 'lumina-modo-claro' ('true' | 'false'): el selector y el panel de espacios.
- * - 'sigma:tema:<CODIGO>' ('light' | 'dark'): el día/noche de cada demo de SM.
+ * - 'sigma:tema:<CODIGO>' ('light' | 'dark'): el día/noche de cada demo.
  */
 function migrarClavesViejas(storage: Storage): Theme | null {
   let tema: Theme | null = null;

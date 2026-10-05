@@ -4,8 +4,7 @@
 // ('/campo' = /espacios/[codigo]/campo, ver lib/rutas-espacio).
 import { rutaRelativa } from '@/lib/modulos-rutas';
 
-export const ROL_MONITORISTA = 'monitorista';
-export const ROL_OWNER = 'owner';
+export { ROL_MONITORISTA, ROL_OWNER } from './roles.generated';
 
 type ReglaRuta = { tipo: 'prefijo' | 'exacta'; ruta: string };
 
@@ -28,17 +27,18 @@ const RUTAS_EXCLUIDAS_MONITORISTA: ReglaRuta[] = [
 export const RUTA_INICIO_MONITORISTA = '/campo';
 export const RUTA_INICIO_OWNER = '/seleccionar-espacio';
 
-// Programas con dashboard propio: los usuarios de ese programa entran ahí
-// tras el login, sea cual sea su rol. San Martín usa el dashboard general.
-export const PROGRAMA_CODIGO_CERRO_VERDE = 'CV';
-export const RUTA_INICIO_POR_PROGRAMA: Record<string, string> = {
-  [PROGRAMA_CODIGO_CERRO_VERDE]: '/inicio',
-};
+// Con el motor excel_plantilla el equipo de campo trabaja en todo el espacio
+// (cadenas, oficina, revisión): cualquier rol entra a su inicio tras el login
+// y navega la app de su espacio. Lo decide el preset del programa, no su código.
+export const RUTA_INICIO_PLANTILLA_EXCEL = '/inicio';
 
-/** Un usuario del programa CV puede navegar la app de su espacio aunque su rol sea monitorista. */
-export function esRutaDeProgramaPermitida(programaCodigo: string | undefined, pathname: string): boolean {
-  const conDashboardPropio = !!programaCodigo && !!RUTA_INICIO_POR_PROGRAMA[programaCodigo];
-  return conDashboardPropio && !!rutaRelativa(pathname) && pathname.startsWith('/espacios/');
+export function tieneDashboardPropio(motor: string | null | undefined): boolean {
+  return motor === 'excel_plantilla';
+}
+
+/** Con dashboard propio, un monitorista puede navegar la app de su espacio. */
+export function esRutaDeProgramaPermitida(motor: string | null | undefined, pathname: string): boolean {
+  return tieneDashboardPropio(motor) && !!rutaRelativa(pathname) && pathname.startsWith('/espacios/');
 }
 
 function coincide(regla: ReglaRuta, pathname: string): boolean {

@@ -1,10 +1,6 @@
 import { ArrayUnique, IsArray, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ICONOS_ESPACIO } from '../../configuracion-espacio/dto/actualizar-espacio.dto';
 
-/** Programas que un demo puede tomar como plantilla de estructura y catálogos. */
-export const PLANTILLAS_DEMO = ['SM', 'CV'] as const;
-export type PlantillaDemo = (typeof PLANTILLAS_DEMO)[number];
-
 export class CrearDemoDto {
   @IsString()
   @Length(1, 200)
@@ -17,8 +13,11 @@ export class CrearDemoDto {
   })
   codigo!: string;
 
-  @IsIn(PLANTILLAS_DEMO, { message: 'La plantilla debe ser SM o CV.' })
-  plantilla!: PlantillaDemo;
+  /** Código de un programa NO demo cuya estructura, preset y catálogos replica. Lo valida el servicio. */
+  @IsString()
+  @Length(1, 20)
+  @Matches(/^[A-Za-z0-9-]+$/, { message: 'La plantilla es el código de un programa existente.' })
+  plantilla!: string;
 
   @IsOptional()
   @IsString()

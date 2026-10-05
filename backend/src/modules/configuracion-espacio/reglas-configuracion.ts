@@ -3,7 +3,8 @@
  * probarlas con objetos literales: el servicio carga el catálogo y delega aquí.
  */
 
-export type PresetFicha = 'SM' | 'CV';
+import type { MotorExport } from '../../common/preset-programa';
+
 export type FormatoExport = 'pdf' | 'excel';
 
 export interface ModuloCatalogo {
@@ -90,26 +91,30 @@ export function validarModulosActivos(
   return { ok: errores.length === 0, errores, bloqueos, faltantes, desconocidos };
 }
 
+/** Formato primario de cada motor de exportación (presets_ficha.motor_export, 0098). */
+const FORMATO_DE_MOTOR: Record<MotorExport, FormatoExport> = {
+  pdf_descriptor: 'pdf',
+  excel_plantilla: 'excel',
+};
+
 /**
- * Regla dura del preset: SM exporta PDF dibujado por código; CV exporta Excel
- * (y el PDF que se deriva de ese Excel). Pedir el formato ajeno es un error,
- * no una opción oculta. Un programa sin preset no exporta nada.
+ * Regla dura del preset: el motor pdf_descriptor exporta PDF dibujado por
+ * código; excel_plantilla exporta Excel (y el PDF que se deriva de ese Excel).
+ * Pedir el formato ajeno es un error, no una opción oculta. Un programa sin
+ * preset no exporta nada.
  *
- * Nota: el PDF de CV existe, pero es el DERIVADO del Excel. Aquí se valida el
- * formato PRIMARIO de la exportación; el endpoint del PDF derivado de CV lo
- * resuelve la Fase 5 como 'excel'.
+ * Nota: el PDF derivado del Excel existe, pero aquí se valida el formato
+ * PRIMARIO; sus endpoints se marcan 'excel'.
  */
 export function formatoExportPermitido(
-  preset: PresetFicha | null | undefined,
+  motor: MotorExport | null | undefined,
   formato: FormatoExport,
 ): boolean {
-  if (preset === 'SM') return formato === 'pdf';
-  if (preset === 'CV') return formato === 'excel';
-  return false;
+  return !!motor && FORMATO_DE_MOTOR[motor] === formato;
 }
 
-export function formatoPrimarioDePreset(preset: PresetFicha): FormatoExport {
-  return preset === 'SM' ? 'pdf' : 'excel';
+export function formatoPrimarioDeMotor(motor: MotorExport): FormatoExport {
+  return FORMATO_DE_MOTOR[motor];
 }
 
 /** Mismo formato que guarda la BD: "r, g, b" con cada canal entre 0 y 255. */

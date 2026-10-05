@@ -9,6 +9,7 @@ import { fmtFechaCv, rutaFichaCv } from '@/modules/monitoreo/cerro-verde-cadenas
 import { CV_ACCENT, CvError, CvEsqueleto, CvPanelHero, CvSeccion, CvVacio } from './CvPanelUi';
 import { CvBotonesExport } from './CvBotonesExport';
 import { CvRevisionFichaModal } from './CvRevisionFichaModal';
+import { programaParam } from '@/lib/programa-activo';
 
 /**
  * Bandeja de gabinete, en dos vistas que antes eran dos pestañas sueltas de
@@ -109,7 +110,7 @@ function PendientesTabla() {
 
   useEffect(() => {
     let vivo = true;
-    apiFetch<FichaPendiente[]>('/monitoreo/fichas/pendientes-revision?programa=CV')
+    apiFetch<FichaPendiente[]>(`/monitoreo/fichas/pendientes-revision?programa=${programaParam()}`)
       .then((data) => {
         if (vivo) setItems(data);
       })
@@ -409,8 +410,8 @@ export function RevisionPanel({ vista }: { vista: VistaRevisionPanel }) {
         titulo={vista === 'aprobadas' ? 'Aprobadas' : 'Revisión'}
         descripcion={
           vista === 'aprobadas'
-            ? 'Todas las cadenas de Cerro Verde ya aprobadas, de cualquier gabinetista.'
-            : 'Cadenas de Cerro Verde enviadas a revisión: apruébalas u obsérvalas con un motivo.'
+            ? 'Todas las cadenas del espacio ya aprobadas, de cualquier gabinetista.'
+            : 'Cadenas del espacio enviadas a revisión: apruébalas u obsérvalas con un motivo.'
         }
       />
       {vista === 'aprobadas' ? <AprobadasTabla /> : <PendientesTabla />}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { IconArrowRight, IconProgressCheck } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { programaParam } from '@/lib/programa-activo';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -71,7 +72,7 @@ export function PorCompletarTabContent() {
 
   useEffect(() => {
     Promise.all([
-      apiFetch<{ id: string; nombre: string }[]>('/monitoreo/proyectos?programa=CV'),
+      apiFetch<{ id: string; nombre: string }[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
       apiFetch<PendienteOficinaFicha[]>('/monitoreo/fichas/pendientes-oficina'),
     ])
       .then(([proyectosCV, pendientes]) => {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { programaParam } from '@/lib/programa-activo';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
@@ -419,7 +420,7 @@ function GasesSo2H2sCerroVerdeContent() {
         // buena de proyecto/agentes/roster, para que la ficha se pueda llenar
         // igual en la mina.
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<ProyectoCV[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
           cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
           cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);

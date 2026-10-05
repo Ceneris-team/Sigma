@@ -32,8 +32,8 @@ import {
 } from '@/lib/modulos-rutas';
 
 /**
- * Shell único de la plataforma (Fase 3, tarea 2): el diseño de Cerro Verde,
- * con día/noche, para San Martín, Cerro Verde y cualquier proyecto nuevo.
+ * Shell único de la plataforma (Fase 3, tarea 2): un solo diseño, con
+ * día/noche, para todos los programas, también los nuevos.
  *
  * El menú lo decide el API (módulos encendidos en el programa y visibles para
  * el rol: GET /configuracion-espacio/:codigo/navegacion); a dónde lleva cada
@@ -53,7 +53,7 @@ interface ItemMenu {
 
 function construirMenu(espacio: EspacioActivo): ItemMenu[] {
   return espacio.modulos.flatMap((m) => {
-    const entrada = entradaMenu(m.clave, espacio.plantilla);
+    const entrada = entradaMenu(m.clave, espacio.motor);
     if (!entrada) return [];
     return [
       {
@@ -335,7 +335,7 @@ export function AppShell({
 
   const clave = moduloDeRuta(pathname);
   const titulo =
-    tituloDeRuta(pathname, espacio.plantilla) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? espacio.nombre;
+    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? espacio.nombre;
   const conEquipos = espacio.modulos.some((m) => m.clave === 'equipos');
 
   useEffect(() => {
@@ -382,7 +382,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className={contenidoClassName ?? (espacio.plantilla === 'CV' ? 'flex-1 p-6 md:p-10' : 'flex-1 p-6')}>
+        <main className={contenidoClassName ?? (espacio.motor === 'excel_plantilla' ? 'flex-1 p-6 md:p-10' : 'flex-1 p-6')}>
           {children}
         </main>
       </div>

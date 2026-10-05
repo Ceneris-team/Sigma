@@ -22,7 +22,7 @@ export class CreateUsuarioDto {
   @IsIn(ROL_FRONTEND_VALUES)
   rol!: RolFrontend;
 
-  /** Código del programa dueño del usuario (SM, CV…). Por defecto SM. */
+  /** Código del programa dueño del usuario. Por defecto, el de la petición. */
   @IsOptional()
   @IsString()
   @Length(1, 20)

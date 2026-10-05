@@ -1,10 +1,10 @@
 'use client';
 
-import { SegunPlantilla } from '@/modules/espacios/SegunPlantilla';
-import InformesSM from './InformesSM';
-import InformesCV from './InformesCV';
+import { SegunMotor } from '@/modules/espacios/SegunMotor';
+import InformesPdf from './InformesPdf';
+import InformesExcel from './InformesExcel';
 
-/** Informes: la pantalla de SM o la de CV, según la plantilla del espacio. */
+/** Informes técnicos: la pantalla de la familia del motor del preset del espacio. */
 export default function InformesPage() {
-  return <SegunPlantilla SM={InformesSM} CV={InformesCV} />;
+  return <SegunMotor pdfDescriptor={InformesPdf} excelPlantilla={InformesExcel} />;
 }

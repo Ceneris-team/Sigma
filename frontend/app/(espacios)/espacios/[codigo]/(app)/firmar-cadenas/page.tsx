@@ -7,10 +7,10 @@ import { fmtFechaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
 import { CvBotonesExport } from '@/components/cerro-verde/CvBotonesExport';
 import {
   listarFichasAprobadasParaFirmar,
-  firmarComoAdminContrato,
-  quitarFirmaAdminContrato,
+  firmarFinal,
+  quitarFirmaFinal,
   type FichaAprobadaParaFirmar,
-} from '@/modules/monitoreo/admin-contrato.api';
+} from '@/modules/monitoreo/firma-final.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -52,8 +52,8 @@ export default function FirmarCadenasPage() {
     setFirmandoId(f.fichaId);
     setError(null);
     try {
-      if (f.firmada) await quitarFirmaAdminContrato(f.fichaId);
-      else await firmarComoAdminContrato(f.fichaId);
+      if (f.firmada) await quitarFirmaFinal(f.fichaId);
+      else await firmarFinal(f.fichaId);
       cargar();
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo actualizar la firma.'));
@@ -81,7 +81,7 @@ export default function FirmarCadenasPage() {
             Cadenas por firmar
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Cadenas de Cerro Verde ya aprobadas por gabinete. Marca &quot;Firmar&quot; en las que verificaste — el PDF que
+            Cadenas del programa ya aprobadas por gabinete. Marca &quot;Firmar&quot; en las que verificaste — el PDF que
             exportes de esas llevará también tu firma bajo &quot;Responsable de la revisión&quot;.
           </p>
         </div>
@@ -89,7 +89,7 @@ export default function FirmarCadenasPage() {
 
       {sinPermiso ? (
         <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-          No tienes permiso para ver esta bandeja. Solo el rol Administrador de Contrato puede acceder aquí.
+          No tienes permiso para ver esta bandeja. Solo el rol Aprobador / Firmante puede acceder aquí.
         </div>
       ) : (
         <section className="glass-card rounded-2xl p-6">

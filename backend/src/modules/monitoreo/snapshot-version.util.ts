@@ -26,7 +26,7 @@
 /** Clave reservada dentro del snapshot. No es un campo de `datosAgente`. */
 export const CLAVE_FICHA_SNAPSHOT = '__ficha';
 
-/** Columnas de `fichas_monitoreo` que los formularios CV rehidratan. */
+/** Columnas de `fichas_monitoreo` que los formularios de plantilla Excel rehidratan. */
 const CAMPOS_FICHA_SNAPSHOT = [
   'fechaCampo',
   'horaInicio',
@@ -49,7 +49,7 @@ const CAMPOS_FICHA_SNAPSHOT = [
  * escribir en `fichas_monitoreo` (se le toman solo las claves de arriba que
  * estén presentes).
  */
-export function construirSnapshotVersionCv(
+export function construirSnapshotVersion(
   datosAgente: Record<string, unknown>,
   valoresFila: Record<string, unknown>,
 ): Record<string, unknown> {

@@ -212,18 +212,17 @@ export const SLUG_A_NOMBRE: Record<string, string> = Object.fromEntries(
 );
 
 /**
- * `agentes_monitoreo` es una tabla COMPARTIDA por San Martín y Cerro Verde, y
- * `GET /monitoreo/agentes` la devuelve entera (los formularios de ambos
- * clientes buscan ahí su agente por nombre exacto, así que el endpoint no se
- * puede filtrar en el backend). El selector de /campo, en cambio, es solo de
- * San Martín: un agente sin entrada en `POR_NOMBRE` no tiene ficha ni ruta
- * acá, así que este catálogo es la lista blanca.
+ * ¿El agente tiene ficha en la familia pdf_descriptor? El selector de /campo
+ * solo ofrece los agentes con entrada en `POR_NOMBRE`: uno sin ella no tiene
+ * ficha ni ruta acá, así que este catálogo es la lista blanca. Desde la Fase 1
+ * `GET /monitoreo/agentes` ya devuelve solo el catálogo del programa del
+ * espacio; esto es la segunda barrera contra agentes sin formulario.
  *
- * Antes esto era una lista NEGRA con los agentes de Cerro Verde conocidos, y
- * se quedaba corta con cada agente nuevo del otro cliente (Plomo, Gases VOC
- * Blackline, Gases SO2 y H2S, Ácido Inorgánico Volátil aparecían mezclados).
+ * Antes esto era una lista NEGRA con los agentes de la otra familia conocidos,
+ * y se quedaba corta con cada agente nuevo (Plomo, Gases VOC Blackline, Gases
+ * SO2 y H2S, Ácido Inorgánico Volátil aparecían mezclados).
  */
-export function esAgenteSanMartin(nombre: string): boolean {
+export function tieneFichaPdfDescriptor(nombre: string): boolean {
   return nombre in POR_NOMBRE;
 }
 

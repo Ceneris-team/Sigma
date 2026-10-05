@@ -217,7 +217,7 @@ export default function BaseDatosPage() {
               Base de Datos
             </h1>
             <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-              Todas las cadenas de Cerro Verde ya aprobadas por gabinete, en el formato oficial auditado. Las
+              Todas las cadenas del espacio ya aprobadas por gabinete, en el formato oficial auditado. Las
               columnas que SIGMA no puede llenar automáticamente (p. ej. resultados de laboratorio) quedan en
               blanco — corrígelas con &quot;Editar&quot;.
             </p>

@@ -11,7 +11,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { ROL_OWNER } from '@/modules/auth/monitorista-access';
+import { ROLES_GESTION_CATALOGOS } from '@/modules/auth/roles.generated';
 import { rolesEfectivosDeUsuario } from '@/modules/roles/hibrido';
 import { getErrorMessage } from '@/lib/api';
 import {
@@ -30,13 +30,12 @@ import {
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
 /**
- * Solo el supervisor administra los catálogos (pedido del cliente 2026-08-21).
- * `owner` se conserva por ser el superusuario del sistema, que ya entra a todos
- * los módulos del panel. Debe coincidir con `ROLES_GESTION_CATALOGOS` del
- * backend (`catalogos.controller.ts`): si aquí se abriera a un rol más, ese rol
- * vería la pantalla pero cada guardado le respondería 403.
+ * Solo el supervisor administra los catálogos (pedido del cliente 2026-08-21);
+ * `owner` se conserva por ser el superusuario del sistema. La lista es la del
+ * backend (`ROLES_GESTION_CATALOGOS`, generada desde rbac-catalogo): no puede
+ * desalinearse y dejar a un rol viendo la pantalla con cada guardado en 403.
  */
-const ROLES_PERMITIDOS = [ROL_OWNER, 'supervisor'];
+const ROLES_PERMITIDOS = ROLES_GESTION_CATALOGOS;
 
 const inputCls =
   'rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors';
@@ -70,7 +69,7 @@ function primerCampoDe(grupoId: string): string | null {
   return camposDeGrupo(grupoId)[0]?.campo ?? null;
 }
 
-export default function CatalogosCerroVerdePage() {
+export default function CatalogosPage() {
   const { usuario } = useAuth();
   const rolesUsuario = rolesEfectivosDeUsuario(usuario);
   const puedeGestionar =

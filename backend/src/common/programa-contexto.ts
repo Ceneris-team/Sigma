@@ -7,13 +7,13 @@
  *      cambió al cerrar los endpoints públicos: antes una petición sin sesión
  *      podía elegir de qué cliente leer mandando `X-Programa` a mano, que con
  *      150 endpoints abiertos equivalía a un selector de tenant sin llave.
- *   1. Si el JWT trae `programaId` (usuario de SM, CV o de un demo), manda ese.
+ *   1. Si el JWT trae `programaId` (usuario de un programa o de un demo), manda ese.
  *      Un usuario nunca puede salirse de su programa por header.
  *   2. Si no (owner, que cambia de espacio desde el selector, o usuario sin
  *      programa propio), se lee el header `X-Programa` con el CÓDIGO del
  *      espacio que el frontend tiene abierto.
  *   3. Sin ninguno de los dos → `null`: comportamiento histórico (plataforma
- *      compartida SM/CV).
+ *      compartida entre los programas reales).
  *
  * ## Dos reglas de aislamiento, y una bandera para pasar de una a la otra
  *
@@ -28,8 +28,8 @@
  * Bandera apagada (comportamiento histórico, "los demos son islas"):
  *   * Contexto demo   → solo filas con `programa_id = demo.id`.
  *   * Cualquier otro  → filas con `programa_id IS NULL` (catálogo compartido) o
- *                       cuyo programa NO sea demo. SM y CV ven exactamente lo
- *                       mismo: la única separación real es demo vs no-demo.
+ *                       cuyo programa NO sea demo. Todos los programas reales
+ *                       ven lo mismo: la única separación real es demo vs no-demo.
  *
  * La bandera existe para poder volver atrás SIN desplegar código si algo se ve
  * mal en producción. Se lee en cada llamada, no al cargar el módulo, para que
@@ -43,7 +43,7 @@ export interface ProgramaContexto {
   id: string;
   codigo: string;
   esDemo: boolean;
-  /** Código del programa que el demo replica ('SM' | 'CV'); null si no es demo. */
+  /** Código del programa que el demo replica; null si no es demo. */
   plantillaCodigo: string | null;
 }
 
@@ -91,9 +91,22 @@ export function filtroPrograma(
 }
 
 /**
+ * "Pertenece al programa de la petición", sobre una columna de id de programa.
+ * Es lo que antes se escribía como `programas.codigo = <cliente>` en las
+ * pantallas de un solo programa (bandejas, base de datos, padrón): ahora cada
+ * espacio ve lo suyo. Sin contexto no devuelve nada (falla cerrado).
+ */
+export function esProgramaDeLaPeticion(
+  columnaProgramaId: PgColumn,
+  ctx: ProgramaContexto | null | undefined = programaActual(),
+): SQL {
+  return ctx ? eq(columnaProgramaId, ctx.id) : sql`FALSE`;
+}
+
+/**
  * Valor de `programa_id` para una fila nueva: el id del demo cuando se está
  * dentro de uno, `null` (compartido) en el resto de casos. Mantiene intacto el
- * comportamiento de SM/CV, cuyas filas históricas también son `null`.
+ * comportamiento de los programas reales, cuyas filas históricas también son `null`.
  */
 export function programaIdParaNuevo(
   ctx: ProgramaContexto | null | undefined = programaActual(),
@@ -117,23 +130,11 @@ export function programaIdParaNuevo(
 }
 
 /**
- * Código de programa "efectivo" para las pantallas que hoy discriminan por
- * código (`?catalogo=SM`, dashboards de CV…): un demo se comporta como su
- * plantilla. Devuelve el código tal cual para SM/CV y `null` sin contexto.
- */
-export function codigoPlantilla(
-  ctx: ProgramaContexto | null | undefined = programaActual(),
-): string | null {
-  if (!ctx) return null;
-  return ctx.esDemo ? (ctx.plantillaCodigo ?? ctx.codigo) : ctx.codigo;
-}
-
-/**
  * Código de programa "efectivo" para las consultas que reciben el código por
- * la RUTA (`?programa=CV`, `eq(programas.codigo, 'CV')`…). Dentro de un demo
- * cuya plantilla es ese código, el código pasa a ser el del demo: así las
- * pantallas de CV/SM, que llevan el código cableado, ven la isla del demo y no
- * la del programa real.
+ * la RUTA (`?programa=<código>`, `/proyectos/programa/:codigo`). Dentro de un
+ * demo, pedir el código de su plantilla devuelve el del demo: un cliente viejo
+ * que todavía mande el código de la plantilla ve la isla del demo y no los
+ * datos del programa real. Con el código del propio espacio es la identidad.
  */
 export function codigoProgramaEfectivo(
   codigo: string,

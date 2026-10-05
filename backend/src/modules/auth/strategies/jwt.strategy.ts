@@ -8,6 +8,7 @@ import { db } from '../../../db/client';
 import { usuarios } from '../../../db/schema';
 import type { JwtPayload } from '../jwt-payload.interface';
 import { permisosCaducados } from '../permisos-version';
+import { rolVigente } from '../alias-roles';
 import { TOKEN_COOKIE } from '../auth.controller';
 
 // Cookie HttpOnly primero (caso normal del frontend),
@@ -60,6 +61,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
-    return payload;
+    // Un rol renombrado (roles.alias, 0101) sigue valiendo en los JWT viejos.
+    const rolNombre = await rolVigente(payload.rolNombre);
+    return rolNombre === payload.rolNombre ? payload : { ...payload, rolNombre };
   }
 }

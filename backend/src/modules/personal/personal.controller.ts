@@ -17,8 +17,8 @@ import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
 import { CrearPersonalDto } from './dto/crear-personal.dto';
 import { AsignarProyectoMonitoristaDto } from './dto/asignar-proyecto-monitorista.dto';
-import { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
-import { AsignarPersonalCerroVerdeDto } from './dto/asignar-personal-cerro-verde.dto';
+import { CrearPersonalSimpleDto } from './dto/crear-personal-simple.dto';
+import { AsignarPersonalSimpleDto } from './dto/asignar-personal-simple.dto';
 import { PersonalSapService } from './personal-sap.service';
 import { ActualizarPersonalSapDto } from './dto/actualizar-personal-sap.dto';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
@@ -74,7 +74,7 @@ export class PersonalController {
   }
 
   /**
-   * GET /personal/usuarios-panel?programa=SM
+   * GET /personal/usuarios-panel?programa=<código>
    * Apartado "Monitoristas" de Ver personal: cuentas creadas en el panel del
    * espacio, con su proyecto asignado y su fecha de alta. `programa` acota al
    * espacio que pregunta; sin él devuelve los de todos los programas.
@@ -195,54 +195,54 @@ export class PersonalController {
     return this.personalService.importarDesdeExcel(archivo.buffer);
   }
 
-  // ── Personal simplificado — Cerro Verde (DNI, puesto, área) ─────────────────
+  // ── Personal simplificado (DNI, puesto, área) del programa de la petición ───
 
-  /** GET /personal/cerro-verde — listado con su proyecto de Cerro Verde asignado */
+  /** GET /personal/simple — listado con su proyecto del programa asignado */
   @RequiereModulo('personal')
-  @Get('personal/cerro-verde')
-  listarPersonalCerroVerde() {
-    return this.personalService.listarCerroVerde();
+  @Get('personal/simple')
+  listarPersonalSimple() {
+    return this.personalService.listarSimple();
   }
 
-  /** POST /personal/cerro-verde — crea (o reutiliza por DNI) y asigna opcionalmente a un proyecto */
+  /** POST /personal/simple — crea (o reutiliza por DNI) y asigna opcionalmente a un proyecto */
   @RequiereModulo('personal')
-  @Post('personal/cerro-verde')
+  @Post('personal/simple')
   @HttpCode(HttpStatus.CREATED)
-  crearPersonalCerroVerde(@Body() dto: CrearPersonalCerroVerdeDto) {
-    return this.personalService.crearParaCerroVerde(dto);
+  crearPersonalSimple(@Body() dto: CrearPersonalSimpleDto) {
+    return this.personalService.crearSimple(dto);
   }
 
-  /** POST /personal/cerro-verde/:id/asignar — asigna un trabajador existente a un proyecto */
+  /** POST /personal/simple/:id/asignar — asigna un trabajador existente a un proyecto */
   @RequiereModulo('personal')
-  @Post('personal/cerro-verde/:id/asignar')
+  @Post('personal/simple/:id/asignar')
   @HttpCode(HttpStatus.OK)
-  asignarPersonalCerroVerde(
+  asignarPersonalSimple(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AsignarPersonalCerroVerdeDto,
+    @Body() dto: AsignarPersonalSimpleDto,
   ) {
-    return this.personalService.asignarACerroVerde(id, dto.proyectoId);
+    return this.personalService.asignarSimple(id, dto.proyectoId);
   }
 
-  /** DELETE /personal/cerro-verde/:id/asignar/:proyectoId — desasigna del proyecto */
+  /** DELETE /personal/simple/:id/asignar/:proyectoId — desasigna del proyecto */
   @RequiereModulo('personal')
-  @Delete('personal/cerro-verde/:id/asignar/:proyectoId')
+  @Delete('personal/simple/:id/asignar/:proyectoId')
   @HttpCode(HttpStatus.OK)
-  desasignarPersonalCerroVerde(
+  desasignarPersonalSimple(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
   ) {
-    return this.personalService.desasignarDeCerroVerde(id, proyectoId);
+    return this.personalService.desasignarSimple(id, proyectoId);
   }
 
-  /** DELETE /personal/cerro-verde/:id — elimina (soft-delete) al trabajador */
+  /** DELETE /personal/simple/:id — elimina (soft-delete) al trabajador */
   @RequiereModulo('personal')
-  @Delete('personal/cerro-verde/:id')
+  @Delete('personal/simple/:id')
   @HttpCode(HttpStatus.OK)
-  eliminarPersonalCerroVerde(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.eliminarCerroVerde(id);
+  eliminarPersonalSimple(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.eliminarSimple(id);
   }
 
-  // ── Listado SAP de referencia (Cerro Verde) ─────────────────────────────────
+  // ── Listado SAP de referencia ───────────────────────────────────────────────
   // Alimenta "Datos del Puesto y Personal Evaluado" de la ficha de campo: el
   // monitorista elige el puesto (posición SAP), eso filtra el buscador de
   // colaboradores y, al elegir a la persona, se autocompleta su superintendencia

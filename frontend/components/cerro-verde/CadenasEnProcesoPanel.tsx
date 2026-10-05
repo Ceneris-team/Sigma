@@ -16,6 +16,7 @@ import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
 import { esAgenteCv, fmtFechaCv, rutaFichaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
 import { PARAM_BORRADOR_NUEVO } from './FichasCampoTabs';
 import { CV_ACCENT, CvError, CvEsqueleto, CvPanelHero, CvSeccion, CvVacio } from './CvPanelUi';
+import { programaParam } from '@/lib/programa-activo';
 
 /**
  * Bandeja de cadenas en curso. Cubre las dos vistas que antes vivían en dos
@@ -106,7 +107,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
   useEffect(() => {
     let vivo = true;
     Promise.all([
-      apiFetch<{ id: string; nombre: string }[]>('/monitoreo/proyectos?programa=CV'),
+      apiFetch<{ id: string; nombre: string }[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
       apiFetch<CadenaEnProceso[]>(copy.endpoint),
     ])
       .then(([proyectosCV, cadenas]) => {

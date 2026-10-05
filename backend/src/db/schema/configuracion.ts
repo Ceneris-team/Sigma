@@ -14,7 +14,7 @@ export const modulos = pgTable("modulos", {
 	etiqueta: varchar({ length: 100 }).notNull(),
 	descripcion: text(),
 	icono: varchar({ length: 60 }),
-	/** Segmento de ruta, no la URL completa: SM y CV montan el mismo módulo en rutas distintas hasta la Fase 3. */
+	/** Segmento de ruta, no la URL completa: la app lo monta bajo /espacios/[codigo]/[ruta_base]. */
 	rutaBase: varchar("ruta_base", { length: 100 }),
 	orden: smallint().default(0).notNull(),
 	/** Ningún programa puede apagarlo. */

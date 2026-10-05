@@ -1,5 +1,5 @@
 // frontend/modules/espacios/programa-api.ts
-// Datos generales reales (BD) para los "programas" (San Martín, Cerro Verde, etc.).
+// Datos generales reales (BD) de los "programas".
 // Independiente del mock de `Espacio`: solo cubre código, nombre, responsable y ubicación.
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -24,26 +24,14 @@ export interface DemoCreado extends Programa {
 }
 
 /**
- * Id de espacio (`Espacio.id`) → código de programa en la BD. Desde la Fase 3
- * son el mismo valor; el registro queda para no pedir dos veces lo ya visto
- * (`fetchEspacios` lo llena con `registrarProgramaDeEspacio`).
- */
-export const ESPACIO_A_PROGRAMA_CODIGO: Record<string, string> = {};
-
-export function registrarProgramaDeEspacio(espacioId: string, codigo: string): void {
-  ESPACIO_A_PROGRAMA_CODIGO[espacioId] = codigo;
-}
-
-/**
  * Id del espacio: su código de programa, el mismo segmento de
- * /espacios/[codigo] (Fase 3). Los alias de antes (san-martin, cerro-verde,
- * demo-…) solo sobreviven como redirecciones del proxy (lib/rutas-espacio).
+ * /espacios/[codigo] (Fase 3).
  */
-export function espacioIdParaPrograma(codigo: string, _esDemo?: boolean): string {
+export function espacioIdParaPrograma(codigo: string): string {
   return codigo;
 }
 
-/** Todos los programas activos: SM, CV y los entornos demo. */
+/** Todos los programas activos: los reales y los entornos demo. */
 export async function fetchProgramas(): Promise<Programa[]> {
   try {
     const res = await fetch(`${API}/programas`, { credentials: 'include' });
@@ -65,7 +53,7 @@ async function mensajeError(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
-/** Crea un entorno demo aislado que replica la estructura de `plantilla` (SM | CV). */
+/** Crea un entorno demo aislado que replica la estructura del programa `plantilla`. */
 export async function crearProgramaDemo(input: {
   nombre: string;
   codigo: string;
@@ -83,7 +71,7 @@ export async function crearProgramaDemo(input: {
 
 /**
  * Elimina un entorno demo con toda su isla de datos. El backend rechaza con
- * 403 cualquier programa permanente (SM, CV).
+ * 403 cualquier programa real.
  */
 export async function eliminarProgramaDemo(codigo: string): Promise<void> {
   const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {

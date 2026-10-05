@@ -145,11 +145,11 @@
 
 /* Variante clara, scoped al subárbol donde se aplique (no al .lumina-glass
    global del layout) — usada en la pantalla "Seleccionar Proyecto" (espacios)
-   y en el dashboard de Cerro Verde (inicioCV) vía toggle claro/oscuro. */
+   y en el inicio de la familia excel_plantilla vía toggle claro/oscuro. */
 .lumina-light {
   /* Paleta unificada modo claro — fondo de página #F9FAFB, cards blancas,
      bordes #e5e7eb, texto #111827/#4b5563. El acento primario por defecto es
-     el morado de San Martín; Cerro Verde lo sobreescribe con ámbar vía estilo
+     morado; cada espacio lo sobreescribe con su color vía estilo
      inline en el layout de cada espacio (ver espacios/[id]/layout.tsx). */
   --lg-surface: #f9fafb;
   --lg-surface-dim: #f3f4f6;

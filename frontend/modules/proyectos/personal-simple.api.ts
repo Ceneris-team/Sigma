@@ -1,10 +1,10 @@
-// frontend/modules/proyectos/personal-cerro-verde.api.ts
-// Personal simplificado para Cerro Verde: DNI, nombre, puesto, área y su
-// proyecto asignado (sin las validaciones de EMO/ausencias de San Martín).
+// frontend/modules/proyectos/personal-simple.api.ts
+// Personal simplificado del programa del espacio: DNI, nombre, puesto, área y
+// su proyecto asignado (sin las validaciones de EMO/ausencias de HU-14).
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-export interface PersonalCerroVerde {
+export interface PersonalSimple {
   id: string;
   dni: string;
   nombres: string;
@@ -16,7 +16,7 @@ export interface PersonalCerroVerde {
   proyectoNombre: string | null;
 }
 
-export interface CrearPersonalCerroVerdeInput {
+export interface CrearPersonalSimpleInput {
   dni: string;
   nombres: string;
   apellidos: string;
@@ -35,16 +35,16 @@ async function parseError(res: Response): Promise<string> {
   }
 }
 
-export async function listarPersonalCerroVerde(): Promise<PersonalCerroVerde[]> {
-  const res = await fetch(`${API}/personal/cerro-verde`, { credentials: 'include' });
+export async function listarPersonalSimple(): Promise<PersonalSimple[]> {
+  const res = await fetch(`${API}/personal/simple`, { credentials: 'include' });
   if (!res.ok) throw new Error(await parseError(res));
   return res.json();
 }
 
-export async function crearPersonalCerroVerde(
-  data: CrearPersonalCerroVerdeInput,
-): Promise<PersonalCerroVerde> {
-  const res = await fetch(`${API}/personal/cerro-verde`, {
+export async function crearPersonalSimple(
+  data: CrearPersonalSimpleInput,
+): Promise<PersonalSimple> {
+  const res = await fetch(`${API}/personal/simple`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
@@ -54,11 +54,11 @@ export async function crearPersonalCerroVerde(
   return res.json();
 }
 
-export async function asignarPersonalCerroVerde(
+export async function asignarPersonalSimple(
   personalId: string,
   proyectoId: string,
-): Promise<PersonalCerroVerde> {
-  const res = await fetch(`${API}/personal/cerro-verde/${personalId}/asignar`, {
+): Promise<PersonalSimple> {
+  const res = await fetch(`${API}/personal/simple/${personalId}/asignar`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
@@ -68,19 +68,19 @@ export async function asignarPersonalCerroVerde(
   return res.json();
 }
 
-export async function desasignarPersonalCerroVerde(
+export async function desasignarPersonalSimple(
   personalId: string,
   proyectoId: string,
 ): Promise<void> {
-  const res = await fetch(`${API}/personal/cerro-verde/${personalId}/asignar/${proyectoId}`, {
+  const res = await fetch(`${API}/personal/simple/${personalId}/asignar/${proyectoId}`, {
     method: 'DELETE',
     credentials: 'include',
   });
   if (!res.ok) throw new Error(await parseError(res));
 }
 
-export async function eliminarPersonalCerroVerde(personalId: string): Promise<void> {
-  const res = await fetch(`${API}/personal/cerro-verde/${personalId}`, {
+export async function eliminarPersonalSimple(personalId: string): Promise<void> {
+  const res = await fetch(`${API}/personal/simple/${personalId}`, {
     method: 'DELETE',
     credentials: 'include',
   });

@@ -3,6 +3,7 @@
 // localStorage solo cachea metadata UI (usuario + permisos) — no es fuente de verdad.
 
 import { apiFetch, ApiError } from '@/lib/api';
+import { rolCanonico } from '@/modules/auth/roles.generated';
 import type { LoginDto, LoginResponse, PermisosMap, UsuarioAuth } from '@/types/auth.types';
 import { cachearCredencialOffline, verificarCredencialOffline } from '../offline-login';
 
@@ -48,6 +49,7 @@ export type CambiarProgramaResponse = {
     nombre: string;
     esDemo: boolean;
     plantillaCodigo: string | null;
+    motorExport?: 'pdf_descriptor' | 'excel_plantilla' | null;
   };
 };
 
@@ -56,7 +58,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
   if (!raw || typeof raw !== 'object') return null;
   const u = raw as Record<string, unknown>;
 
-  // Programa/espacio del usuario (SM, CV…). Ausente en respuestas antiguas.
+  // Programa/espacio del usuario. Ausente en respuestas antiguas.
   let programa: UsuarioAuth['programa'] = null;
   if (u.programa && typeof u.programa === 'object') {
     const p = u.programa as {
@@ -64,6 +66,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
       nombre?: string;
       esDemo?: boolean;
       plantillaCodigo?: string | null;
+      motorExport?: 'pdf_descriptor' | 'excel_plantilla' | null;
     };
     if (p.codigo) {
       programa = {
@@ -71,14 +74,15 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
         nombre: String(p.nombre ?? ''),
         esDemo: !!p.esDemo,
         plantillaCodigo: p.plantillaCodigo ?? null,
+        motorExport: p.motorExport ?? null,
       };
     }
   }
 
-  // Firma propia (administrador de contrato). Ausente en respuestas antiguas.
+  // Firma propia (aprobador firmante, monitorista). Ausente en respuestas antiguas.
   const firmaImagenUrl = typeof u.firmaImagenUrl === 'string' ? u.firmaImagenUrl : null;
 
-  // Modo híbrido (Cerro Verde): ausente en respuestas antiguas / roles sin
+  // Modo híbrido: ausente en respuestas antiguas / roles sin
   // este campo. Ver backend/src/common/roles-hibridos.ts.
   const hibrido = typeof u.hibrido === 'boolean' ? u.hibrido : undefined;
 
@@ -90,7 +94,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
       apellidos: String(u.apellidos),
       email: String(u.email),
       rol: {
-        nombre: String(rol.nombre ?? ''),
+        nombre: rolCanonico(String(rol.nombre ?? '')) ?? '',
         etiqueta: String(rol.etiqueta ?? ''),
       },
       programa,
@@ -105,7 +109,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
       apellidos: String(u.apellidos),
       email: String(u.email),
       rol: {
-        nombre: String(u.rolNombre),
+        nombre: rolCanonico(String(u.rolNombre)) ?? '',
         etiqueta: String(u.rolEtiqueta ?? u.rolNombre),
       },
       programa,

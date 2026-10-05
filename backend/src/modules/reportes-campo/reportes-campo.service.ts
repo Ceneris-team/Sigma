@@ -93,7 +93,7 @@ export class ReportesCampoService {
       .from(proyectos)
       .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      // Isla por programa: un demo no lista los proyectos de SM/CV ni al revés.
+      // Isla por programa: un demo no lista los proyectos de los programas reales ni al revés.
       .where(and(inArray(proyectos.estado, [...ESTADOS_EJECUCION]), filtroPrograma(proyectos.programaId)))
       .orderBy(proyectos.fechaInicio);
 

@@ -7,7 +7,8 @@ import { extname, join } from 'path';
 import sharp from 'sharp';
 import * as schema from '../../db/schema';
 import { historialFicha } from '../../db/schema/monitoreo';
-import { roles, usuarios } from '../../db/schema/auth';
+import { roles, usuarioProgramaRol, usuarios } from '../../db/schema/auth';
+import { ROLES_FIRMA_FINAL } from '../../db/rbac-catalogo';
 import { DB } from '../../db/tokens';
 import { anclaNativa, anclaProporcional, cajaDeFirma } from './ancla-imagen.util';
 
@@ -15,10 +16,10 @@ type Ancla = { tl: { col: number; row: number }; br: { col: number; row: number 
 
 /**
  * Estampa, **solo en el PDF** (nunca en el Excel — el cliente pidió el Excel sin
- * ninguna firma), la firma del administrador de contrato según la última
- * acción registrada en `historial_ficha` para esa ficha — no de quien está
+ * ninguna firma), la firma del aprobador firmante según la última acción
+ * registrada en `historial_ficha` para esa ficha — no de quien está
  * exportando en ese momento. Los gabinetistas ya no firman (decisión del
- * cliente: solo el administrador de contrato pone su firma en la cadena).
+ * cliente: solo el aprobador firmante pone su firma en la cadena).
  *
  * Se aplica sobre el `Workbook` ya construido, ANTES de pasarlo a
  * `HojaExcelPdfService`. Como `construirWorkbook()` genera un workbook nuevo
@@ -32,13 +33,13 @@ export class FirmaAprobadorService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
   /**
-   * Firma del administrador de contrato que confirmó la ficha (última acción
+   * Firma del aprobador firmante que confirmó la ficha (última acción
    * `firmada`), sobre "Responsable de la revisión". Solo estampa si él la
    * seleccionó explícitamente — nunca por defecto.
    *
    * `celdaNombre` es la celda donde el export ya escribió el nombre elegido
    * del catálogo "Responsable de la revisión" (p. ej. `BA78` en Dosimetría).
-   * La firma subida por el administrador de contrato ya trae su nombre,
+   * La firma subida por el aprobador firmante ya trae su nombre,
    * título y colegiatura integrados en la propia imagen (decisión del
    * cliente), así que si la firma se estampa, ese texto se limpia para no
    * mostrar un nombre de catálogo distinto tachado por la firma encima.
@@ -49,14 +50,14 @@ export class FirmaAprobadorService {
     ancla: Ancla,
     celdaNombre?: string,
   ): Promise<void> {
-    await this.estampar(wb, fichaId, 'firmada', ['administrador_contrato'], ancla, celdaNombre);
+    await this.estampar(wb, fichaId, 'firmada', ROLES_FIRMA_FINAL, ancla, celdaNombre);
   }
 
   private async estampar(
     wb: ExcelJS.Workbook,
     fichaId: string,
     accion: string,
-    rolesPermitidos: string[],
+    rolesPermitidos: readonly string[],
     ancla: Ancla,
     celdaNombre?: string,
   ): Promise<void> {
@@ -75,9 +76,16 @@ export class FirmaAprobadorService {
         .innerJoin(roles, eq(usuarios.rolId, roles.id))
         .where(eq(usuarios.id, ultima.usuarioId))
         .limit(1);
-      if (!firmante?.firmaImagenUrl || !rolesPermitidos.includes(firmante.rolNombre)) {
-        return;
-      }
+      if (!firmante?.firmaImagenUrl) return;
+      // El rol puede ser el global o el de una membresía por programa
+      // (usuario_programa_rol): el aprobador firmante se asigna por programa.
+      const membresias = await this.db
+        .select({ rolNombre: roles.nombre })
+        .from(usuarioProgramaRol)
+        .innerJoin(roles, eq(usuarioProgramaRol.rolId, roles.id))
+        .where(and(eq(usuarioProgramaRol.usuarioId, ultima.usuarioId), eq(usuarioProgramaRol.activo, true)));
+      const rolesFirmante = [firmante.rolNombre, ...membresias.map((m) => m.rolNombre)];
+      if (!rolesFirmante.some((r) => rolesPermitidos.includes(r))) return;
 
       const abs = join(process.cwd(), firmante.firmaImagenUrl.replace(/^\//, ''));
       if (!existsSync(abs)) return;

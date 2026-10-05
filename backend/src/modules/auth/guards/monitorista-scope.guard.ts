@@ -45,11 +45,11 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
     pattern: /^\/ausencias\/personal\/[^/]+\/historial-faltas$/,
   },
   { methods: '*', pattern: /^\/informes(\/|$)/ },
-  // Personal simplificado de Cerro Verde: listar, crear y asignar/desasignar.
-  { methods: ['GET', 'POST', 'DELETE'], pattern: /^\/personal\/cerro-verde(\/|$)/ },
+  // Personal simplificado del programa: listar, crear y asignar/desasignar.
+  { methods: ['GET', 'POST', 'DELETE'], pattern: /^\/personal\/simple(\/|$)/ },
   // Listado SAP de referencia: buscar/validar superintendencia al armar una
   // cadena, y administrar el listado (importar/listar/editar/eliminar) desde
-  // /inicioCV/personal, accesible a este rol.
+  // la pantalla de Personal del espacio, accesible a este rol.
   { methods: '*', pattern: /^\/personal\/sap(\/|$)/ },
   // Catálogos de opciones de fichas (marca/modelo, jornada, régimen, etc.):
   // el monitorista puede tanto leerlos (para llenar la ficha) como

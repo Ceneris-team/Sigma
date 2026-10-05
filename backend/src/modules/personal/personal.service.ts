@@ -25,7 +25,7 @@ import type { QueryPersonalDto } from './dto/query-personal.dto';
 import type { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import type { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import type { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
-import type { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
+import type { CrearPersonalSimpleDto } from './dto/crear-personal-simple.dto';
 import type { CrearPersonalDto } from './dto/crear-personal.dto';
 import {
   calcularPeriodoDescansoProyectado,
@@ -147,7 +147,7 @@ export class PersonalService {
         columna: personal.programaOrigenId,
         actorProgramaId: actor?.programaId,
         ctx: programaActual(),
-        smId: await this._obtenerProgramaIdPorCodigo('SM'),
+        idProgramaPersonalHistorico: await this._programaDelPersonalHistorico(),
       }),
     );
 
@@ -290,7 +290,7 @@ export class PersonalService {
    * administradores tienen cuenta pero no son personal de campo, así que no
    * pintan en este listado.
    *
-   * `programaCodigo` (SM, CV…) acota al espacio que pregunta, igual que hace el
+   * `programaCodigo` acota al espacio que pregunta, igual que hace el
    * panel de Usuarios permitidos. Sin él salían mezcladas cuentas de otros
    * programas, que aquí se veían pero en su panel de origen no.
    *
@@ -1601,35 +1601,33 @@ export class PersonalService {
     };
   }
 
-  // ── Personal simplificado — Cerro Verde ─────────────────────────────────────
+  // ── Personal simplificado del programa de la petición ───────────────────────
   // Alta rápida (DNI, nombre, puesto, área) sin las validaciones de EMO/ausencias
-  // de San Martín (HU-14): Cerro Verde aún no gestiona esos datos.
+  // de HU-14, para los programas que todavía no gestionan esos datos.
 
-  private async _obtenerProgramaCV() {
-    const [programa] = await this.db
-      .select({ id: programas.id })
-      .from(programas)
-      .where(eq(programas.codigo, codigoProgramaEfectivo('CV')))
-      .limit(1);
-    if (!programa) {
-      throw new NotFoundException('El programa Cerro Verde no está registrado.');
+  private _programaDeLaPeticion(): { id: string } {
+    const ctx = programaActual();
+    if (!ctx) {
+      throw new NotFoundException('No se pudo resolver el espacio de la petición: entra desde un espacio.');
     }
-    return programa;
+    return { id: ctx.id };
   }
 
-  /** Id de un programa por su código (SM, CV…), o null si no está registrado. */
-  /** Búsqueda literal por código (sin mapear a demo): sirve para el `coalesce`
-   *  del muro de personal, donde 'SM' debe seguir siendo el SM real. */
-  private async _obtenerProgramaIdPorCodigo(codigo: string): Promise<string | null> {
+  /**
+   * Programa dueño de la planilla histórica: el personal con
+   * `programa_origen_id` NULL es suyo (`programas.personal_sin_programa`,
+   * 0102). Es un dato, no un código cableado; null si ninguno lo reclama.
+   */
+  private async _programaDelPersonalHistorico(): Promise<string | null> {
     const [programa] = await this.db
       .select({ id: programas.id })
       .from(programas)
-      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      .where(eq(programas.personalSinPrograma, true))
       .limit(1);
     return programa?.id ?? null;
   }
 
-  private async _asignarPersonalAProyectoCV(personalId: string, proyectoId: string) {
+  private async _asignarPersonalAProyectoDelPrograma(personalId: string, proyectoId: string) {
     const [proyecto] = await this.db
       .select({ id: proyectos.id, programaId: proyectos.programaId })
       .from(proyectos)
@@ -1638,9 +1636,9 @@ export class PersonalService {
     if (!proyecto) {
       throw new NotFoundException('El proyecto indicado no existe.');
     }
-    const programa = await this._obtenerProgramaCV();
+    const programa = this._programaDeLaPeticion();
     if (proyecto.programaId !== programa.id) {
-      throw new BadRequestException('El proyecto indicado no pertenece a Cerro Verde.');
+      throw new BadRequestException('El proyecto indicado no pertenece a este programa.');
     }
 
     const [yaAsignado] = await this.db
@@ -1665,12 +1663,12 @@ export class PersonalService {
   }
 
   /**
-   * Crea (o reutiliza por DNI) un trabajador con los datos mínimos que usa
-   * Cerro Verde y, si se indica proyectoId, lo asigna de inmediato.
+   * Crea (o reutiliza por DNI) un trabajador con los datos mínimos del alta
+   * simplificada y, si se indica proyectoId, lo asigna de inmediato.
    */
-  async crearParaCerroVerde(dto: CrearPersonalCerroVerdeDto) {
+  async crearSimple(dto: CrearPersonalSimpleDto) {
     const dni = dto.dni.trim();
-    const programa = await this._obtenerProgramaCV();
+    const programa = this._programaDeLaPeticion();
 
     const [existente] = await this.db
       .select({ id: personal.id })
@@ -1711,13 +1709,13 @@ export class PersonalService {
     }
 
     if (dto.proyectoId) {
-      await this._asignarPersonalAProyectoCV(personalId, dto.proyectoId);
+      await this._asignarPersonalAProyectoDelPrograma(personalId, dto.proyectoId);
     }
 
-    return this._detallePersonalCV(personalId);
+    return this._detallePersonalSimple(personalId);
   }
 
-  async asignarACerroVerde(personalId: string, proyectoId: string) {
+  async asignarSimple(personalId: string, proyectoId: string) {
     const [trabajador] = await this.db
       .select({ id: personal.id })
       .from(personal)
@@ -1726,11 +1724,11 @@ export class PersonalService {
     if (!trabajador) {
       throw new NotFoundException('Trabajador no encontrado o inactivo.');
     }
-    await this._asignarPersonalAProyectoCV(personalId, proyectoId);
-    return this._detallePersonalCV(personalId);
+    await this._asignarPersonalAProyectoDelPrograma(personalId, proyectoId);
+    return this._detallePersonalSimple(personalId);
   }
 
-  async desasignarDeCerroVerde(personalId: string, proyectoId: string) {
+  async desasignarSimple(personalId: string, proyectoId: string) {
     const hoy = new Date().toISOString().slice(0, 10);
     await this.db
       .update(proyectoPersonal)
@@ -1748,7 +1746,7 @@ export class PersonalService {
   /** Eliminar (soft-delete, mismo patrón que equipos): no borra el registro
    *  para no perder su historial de jornadas/EMOs/habilitaciones, solo lo
    *  saca de los listados activos. */
-  async eliminarCerroVerde(personalId: string) {
+  async eliminarSimple(personalId: string) {
     const [trabajador] = await this.db
       .select({ id: personal.id })
       .from(personal)
@@ -1777,7 +1775,7 @@ export class PersonalService {
     return { ok: true };
   }
 
-  private async _detallePersonalCV(personalId: string) {
+  private async _detallePersonalSimple(personalId: string) {
     const [row] = await this.db
       .select({
         id: personal.id,
@@ -1805,16 +1803,16 @@ export class PersonalService {
   }
 
   /**
-   * Lista el personal de Cerro Verde: los que tienen una asignación vigente a
-   * un proyecto del programa CV, más los registrados desde este flujo que aún
+   * Lista el personal simplificado del programa: los que tienen una asignación
+   * vigente a un proyecto del programa, más los registrados desde este flujo que aún
    * no tienen proyecto (`programa_origen_id`). Estos últimos son los que
    * alimentan el bucket "Personal sin proyecto" del panel de asignación.
    *
    * El origen se distingue por columna, no por ausencia de asignación: filtrar
    * por "sin proyecto" a secas expondría personal de otros programas.
    */
-  async listarCerroVerde() {
-    const programa = await this._obtenerProgramaCV();
+  async listarSimple() {
+    const programa = this._programaDeLaPeticion();
 
     const rows = await this.db
       .select({
@@ -1844,15 +1842,15 @@ export class PersonalService {
 
     // Un trabajador puede tener varias asignaciones vigentes y el join lo
     // duplica. Se colapsa a una fila por trabajador, quedándose con la
-    // asignación de Cerro Verde si existe; las de otros programas se ignoran
+    // asignación de este programa si existe; las de otros programas se ignoran
     // para no exponerlas en esta vista.
     const porTrabajador = new Map<string, (typeof rows)[number]>();
     for (const row of rows) {
       const previo = porTrabajador.get(row.id);
-      const esAsignacionCV = row.proyectoProgramaId === programa.id;
+      const esAsignacionDelPrograma = row.proyectoProgramaId === programa.id;
       if (!previo) {
-        porTrabajador.set(row.id, esAsignacionCV ? row : { ...row, proyectoId: null, proyectoNombre: null });
-      } else if (esAsignacionCV && !previo.proyectoId) {
+        porTrabajador.set(row.id, esAsignacionDelPrograma ? row : { ...row, proyectoId: null, proyectoNombre: null });
+      } else if (esAsignacionDelPrograma && !previo.proyectoId) {
         porTrabajador.set(row.id, row);
       }
     }

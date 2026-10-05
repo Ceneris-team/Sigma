@@ -6,6 +6,7 @@ import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useUsuariosEspacio } from '@/modules/espacios/hooks';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
+import { ROL_APROBADOR_FIRMANTE } from '@/modules/auth/roles.generated';
 import { estiloBadgeRol, visualDeRol } from '@/modules/roles/roles-colores';
 import type {
   CrearUsuarioEspacioInput,
@@ -21,7 +22,7 @@ import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
 
 // El tinte del badge sale de la paleta única de roles (`modules/roles/roles-colores`),
-// la misma que usa "Equipo de trabajo" de Cerro Verde: cada rol tiene SU color y
+// la misma que usa "Equipo de trabajo": cada rol tiene SU color y
 // ninguno se repite. Antes monitorista y administrador compartían --lg-primary,
 // así que el badge no distinguía uno de otro.
 
@@ -43,10 +44,11 @@ export function UsuariosTab() {
   const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'supervisor', 'lider', 'administrador'];
 
   async function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
-    // 'administrador_contrato' queda fuera del ciclo a propósito (pensado
-    // para un único usuario) — sin este corte, indexOf devuelve -1 y el
-    // cálculo de "siguiente" lo degradaría en silencio a 'monitorista'.
-    if (rolActual === 'owner' || rolActual === 'administrador_contrato') return;
+    // 'aprobador_firmante' queda fuera del ciclo a propósito: no es un escalón
+    // de alcance sino una capacidad (firma final); se asigna desde "Editar".
+    // Sin este corte, indexOf devuelve -1 y el cálculo de "siguiente" lo
+    // degradaría en silencio a 'monitorista'.
+    if (rolActual === 'owner' || rolActual === ROL_APROBADOR_FIRMANTE) return;
     const idx = ORDEN_ROLES.indexOf(rolActual);
     const siguiente = ORDEN_ROLES[(idx + 1) % ORDEN_ROLES.length];
     setErrorRol(null);
@@ -132,7 +134,7 @@ export function UsuariosTab() {
                 </td>
                 <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
                 <td className="px-6 py-4">
-                  {usuario.rol === 'owner' || usuario.rol === 'administrador_contrato' ? (
+                  {usuario.rol === 'owner' || usuario.rol === ROL_APROBADOR_FIRMANTE ? (
                     <span
                       className="px-3 py-1.5 rounded-full text-xs inline-flex items-center gap-1"
                       style={estiloBadgeRol(usuario.rol)}

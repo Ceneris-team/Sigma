@@ -317,7 +317,7 @@ export function CadenasAprobadasTabContent() {
               Aprobadas
             </h1>
             <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-              Todas las cadenas de Cerro Verde ya aprobadas, de cualquier gabinetista.
+              Todas las cadenas del espacio ya aprobadas, de cualquier gabinetista.
             </p>
           </div>
         </div>

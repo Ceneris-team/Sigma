@@ -14,6 +14,7 @@ import {
   type FichaPendienteCv,
 } from '@/modules/cerro-verde/cv-offline';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { programaParam } from '@/lib/programa-activo';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -114,7 +115,7 @@ export function BorradoresTabContent() {
   const cargar = () => {
     const locales = listarPendientesCv().map(pendienteComoBorrador);
     Promise.all([
-      apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+      apiFetch<ProyectoCV[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
       apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores'),
     ])
       .then(([proyectosCV, borradores]) => {
@@ -210,7 +211,7 @@ export function BorradoresTabContent() {
             Borradores
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Fichas de Cerro Verde guardadas como borrador (o devueltas con una observación) para continuar luego.
+            Fichas del espacio guardadas como borrador (o devueltas con una observación) para continuar luego.
           </p>
         </div>
       </div>

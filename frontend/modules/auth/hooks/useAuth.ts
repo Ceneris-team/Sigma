@@ -11,7 +11,8 @@ import {
   RUTA_INICIO_MONITORISTA,
   ROL_OWNER,
   RUTA_INICIO_OWNER,
-  RUTA_INICIO_POR_PROGRAMA,
+  RUTA_INICIO_PLANTILLA_EXCEL,
+  tieneDashboardPropio,
 } from '../monitorista-access';
 
 // Solo permitimos rutas internas en `next` para evitar open-redirect
@@ -40,15 +41,15 @@ export function rutaInicioParaRol(rolNombre: string | undefined): string {
 
 /**
  * URL de inicio del usuario, dentro de su espacio (/espacios/[codigo]/…): si
- * su programa tiene dashboard propio (p. ej. Cerro Verde) entra a su inicio
- * sea cual sea su rol; si no, se decide por rol como siempre (inicio, o
- * /campo para el monitorista). El owner, al selector de proyectos.
+ * el preset de su programa tiene dashboard propio (motor excel_plantilla) entra
+ * a su inicio sea cual sea su rol; si no, se decide por rol como siempre
+ * (inicio, o /campo para el monitorista). El owner, al selector de proyectos.
  */
 export function rutaInicioParaUsuario(usuario: UsuarioAuth | null | undefined): string {
-  // Un usuario de un demo entra al dashboard de la plantilla que replica.
-  const plantilla = usuario?.programa?.plantillaCodigo ?? usuario?.programa?.codigo;
-  const relativa =
-    (plantilla ? RUTA_INICIO_POR_PROGRAMA[plantilla] : undefined) ?? rutaInicioParaRol(usuario?.rol?.nombre);
+  // Un demo hereda el preset de su plantilla, así que su motor ya es el suyo.
+  const relativa = tieneDashboardPropio(usuario?.programa?.motorExport)
+    ? RUTA_INICIO_PLANTILLA_EXCEL
+    : rutaInicioParaRol(usuario?.rol?.nombre);
   const codigo = usuario?.programa?.codigo;
   if (relativa === RUTA_INICIO_OWNER || !codigo) return relativa;
   return rutaEspacio(codigo, relativa);

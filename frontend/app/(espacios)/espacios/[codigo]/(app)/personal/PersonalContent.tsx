@@ -31,6 +31,7 @@ import {
   IconMail,
 } from '@tabler/icons-react';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { programaParam } from '@/lib/programa-activo';
 
 function fmtFechaProyecto(d: string | null | undefined) {
   if (!d) return '—';
@@ -48,10 +49,9 @@ function fmtFechaAlta(d: string | null | undefined) {
   return fecha.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-/** Este dashboard es el del espacio San Martín; Cerro Verde tiene el suyo en
- *  `(cerro-verde)`. Sin acotar por programa, aquí salían cuentas de CV que su
- *  propio panel de Usuarios permitidos no muestra. */
-const PROGRAMA_ESPACIO = 'SM';
+/** Las cuentas se acotan al programa del espacio activo: sin eso aquí salían
+ *  cuentas de otros programas que su propio panel de Usuarios permitidos no
+ *  muestra. */
 
 const ROL_LABEL: Record<RolUsuarioPersonal, string> = {
   monitorista: 'Monitorista',
@@ -59,7 +59,7 @@ const ROL_LABEL: Record<RolUsuarioPersonal, string> = {
   administrador: 'Administrador',
   lider: 'Líder de proyecto',
   owner: 'Owner',
-  administrador_contrato: 'Adm. de contrato',
+  aprobador_firmante: 'Aprobador / Firmante',
 };
 
 function ResumenProyecto({ w }: { w: PersonalItem }) {
@@ -236,7 +236,7 @@ export default function PersonalContent() {
   // Cuentas del panel: se piden una sola vez y no dependen de los filtros de
   // planilla, que se aplican en cliente sobre la ficha enlazada.
   useEffect(() => {
-    fetchUsuariosPanel(PROGRAMA_ESPACIO)
+    fetchUsuariosPanel(programaParam())
       .then(setUsuariosPanel)
       .catch((err) => console.error('No se pudieron cargar las cuentas del panel', err));
     fetchProyectosAsignables()
@@ -252,7 +252,7 @@ export default function PersonalContent() {
     setError('');
     try {
       await asignarProyectoMonitorista(usuarioId, proyectoId);
-      setUsuariosPanel(await fetchUsuariosPanel(PROGRAMA_ESPACIO));
+      setUsuariosPanel(await fetchUsuariosPanel(programaParam()));
     } catch (err) {
       setError(getErrorMessage(err, 'No se pudo cambiar el proyecto del monitorista'));
     } finally {

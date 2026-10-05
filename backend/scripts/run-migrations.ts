@@ -115,6 +115,11 @@ const MIGRATION_FILES = [
   '0095_programa_agentes.sql', // qué agentes de su catálogo usa cada programa y en qué orden
   '0096_notificaciones_espacio.sql', // «nueva ficha registrada» vivía en el localStorage del monitorista y el owner nunca la veía: pasa a la BD y la crea un trigger al insertar la ficha
   '0097_modulos_segmentos_reservados.sql', // la app pasa a /espacios/[codigo]/[ruta_base]: ningún módulo puede usar 'admin' (se comería el panel) ni las secciones del panel; admin_monitoristas pasa a 'monitoristas'
+  '0098_presets_ficha.sql', // el preset de ficha deja de ser un enum con nombres de cliente: tabla presets_ficha con su motor de exportación, y programas.preset_ficha_id
+  '0099_formato_codigo_proyecto.sql', // fuera el CHECK '^SM-…' de proyectos.codigo: cada programa tiene su plantilla de código y su correlativo
+  '0100_modulo_subproyectos.sql', // subproyectos pasa a ser un módulo que se puede apagar, con las dependencias de cronograma, metas y comercial
+  '0101_rol_aprobador_firmante.sql', // administrador_contrato se renombra a aprobador_firmante; el nombre viejo queda como alias para los JWT en circulación
+  '0102_programas_personal_sin_programa.sql', // el dueño del personal sin programa de origen (planilla histórica) pasa a ser una columna de programas en vez de un código cableado
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

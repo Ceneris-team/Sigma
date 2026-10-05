@@ -20,7 +20,7 @@ const CV_ACCENT = 'rgb(255, 225, 108)';
  * la entrada para los demás roles, pero el rol se vuelve a comprobar en esta
  * pantalla (URL directa) y una tercera vez en el backend, que responde 403.
  */
-export default function EquipoTrabajoCerroVerdePage() {
+export default function EquipoTrabajoPage() {
   const router = useRouter();
   const { usuario } = useAuth();
 

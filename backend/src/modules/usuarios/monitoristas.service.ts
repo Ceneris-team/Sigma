@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { existsSync } from 'fs';
-import { codigoProgramaEfectivo } from '../../common/programa-contexto';
+import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
 import { join } from 'path';
 import { and, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -25,8 +25,12 @@ import { LLAMADA_INTERNA, UsuariosService } from './usuarios.service';
 /** Rol (nombre en BD) de los monitoristas de campo. */
 const ROL_MONITORISTA = 'monitorista';
 
-/** Programa por defecto del panel: San Martín. */
-const PROGRAMA_POR_DEFECTO = 'SM';
+/** Sin `programa` explícito, el de la petición: no hay un programa por defecto cableado. */
+function programaPorDefecto(): string {
+  const codigo = programaActual()?.codigo;
+  if (!codigo) throw new BadRequestException('Indica el programa o entra desde un espacio.');
+  return codigo;
+}
 
 /** Firmas versionadas en `uploads/firmas_monitoristas`, cuyo archivo lleva el
  *  nombre de la persona. Espejo de
@@ -105,7 +109,7 @@ export class MonitoristasService {
 
   async listar(programaCodigo?: string): Promise<MonitoristaAdminItem[]> {
     const programaId = await this._resolverProgramaId(
-      programaCodigo ?? PROGRAMA_POR_DEFECTO,
+      programaCodigo ?? programaPorDefecto(),
     );
 
     const filas = await this.db
@@ -140,7 +144,7 @@ export class MonitoristasService {
       contrasena: dto.contrasena,
       rol: ROL_MONITORISTA,
       dni: dto.dni,
-      programa: dto.programa ?? PROGRAMA_POR_DEFECTO,
+      programa: dto.programa ?? programaPorDefecto(),
     }, LLAMADA_INTERNA);
 
     return this._obtenerPorId(id);

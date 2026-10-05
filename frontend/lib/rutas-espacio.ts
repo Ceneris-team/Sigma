@@ -4,9 +4,10 @@
  *   /espacios/[codigo]/[ruta_base]/…   la app del espacio (un módulo por segmento)
  *   /espacios/[codigo]/admin/…         el panel del owner / administrador
  *
- * `codigo` es programas.codigo tal cual (SM, CV, SIGMA-MR…). Las rutas de
- * antes (/inicio*, /inicioCV*, /campo…, /espacios/san-martin/…) siguen
- * funcionando: el proxy las redirige con `rutaLegada` al espacio de la sesión.
+ * `codigo` es programas.codigo tal cual. Las rutas de la app de antes de la
+ * Fase 3 (/inicio*, /campo… y el dashboard viejo de la familia excel_plantilla)
+ * siguen funcionando: el proxy las redirige con `rutaLegada` al espacio de la
+ * sesión.
  *
  * Archivo sin React a propósito: lo importa proxy.ts.
  */
@@ -68,8 +69,11 @@ export function separarRutaEspacio(pathname: string): RutaDeEspacio | null {
 
 // ── Rutas de antes de la Fase 3 ────────────────────────────────────────────
 
-/** Formularios de agente que colgaban de /inicioCV/<slug>: ahora /campo/<slug>. */
-export const FORMULARIOS_CV = [
+/**
+ * Formularios de agente de la familia excel_plantilla. Colgaban del dashboard
+ * viejo (<PREFIJO_DASHBOARD_LEGADO>/<slug>); ahora /campo/<slug>.
+ */
+export const FORMULARIOS_PLANTILLA_EXCEL = [
   'acido-inorganico-volatil',
   'arsenico',
   'dosimetria',
@@ -86,16 +90,24 @@ export const FORMULARIOS_CV = [
   'vibracion',
 ] as const;
 
-/** /inicioCV/<x> → /<y>: lo que cambió de nombre al montarse por módulo. */
-const RENOMBRES_CV: Record<string, string> = {
+/**
+ * Prefijo del dashboard viejo de la familia excel_plantilla. Se conserva SOLO
+ * como redirección: los formularios de campo (Fase 4) todavía navegan a
+ * <prefijo>/nueva-ficha al volver, y sin esto quedarían en un 404. Cuando la
+ * Fase 4 los corrija, esta constante y su rama de `rutaLegada` se borran.
+ */
+const PREFIJO_DASHBOARD_LEGADO = '/inicioCV';
+
+/** <PREFIJO_DASHBOARD_LEGADO>/<x> → /<y>: lo que cambió de nombre al montarse por módulo. */
+const RENOMBRES_DASHBOARD_LEGADO: Record<string, string> = {
   'nueva-ficha': '/cadenas',
   firmas: '/firmar-cadenas',
   informes: '/cadenas?tab=informes',
-  ...Object.fromEntries(FORMULARIOS_CV.map((s) => [s, `/campo/${s}`])),
+  ...Object.fromEntries(FORMULARIOS_PLANTILLA_EXCEL.map((s) => [s, `/campo/${s}`])),
 };
 
-/** Prefijos de la app de SM que pasan tal cual bajo el espacio. */
-const PREFIJOS_SM = [
+/** Prefijos de la app de antes de la Fase 3 que pasan tal cual bajo el espacio. */
+const PREFIJOS_LEGADOS = [
   '/ausencias',
   '/campo',
   '/comercial',
@@ -108,9 +120,6 @@ const PREFIJOS_SM = [
   '/mi-firma',
   '/personal',
 ];
-
-/** Alias del panel por id de espacio que usaban SM y CV antes de ir por código. */
-const ALIAS_PANEL: Record<string, string> = { 'san-martin': 'SM', 'cerro-verde': 'CV' };
 
 function bajoPrefijo(prefijo: string, pathname: string): boolean {
   return pathname === prefijo || pathname.startsWith(`${prefijo}/`);
@@ -135,11 +144,11 @@ export type DestinoLegado =
  * ser permanentes: dependen de quién pregunta).
  */
 export function rutaLegada(pathname: string, search = ''): DestinoLegado | null {
-  if (pathname === '/inicio' || pathname === '/inicioCV') return { tipo: 'app', ruta: conQuery('/inicio', search) };
+  if (pathname === '/inicio' || pathname === PREFIJO_DASHBOARD_LEGADO) return { tipo: 'app', ruta: conQuery('/inicio', search) };
 
-  if (pathname.startsWith('/inicioCV/')) {
-    const [primero, ...resto] = pathname.slice('/inicioCV/'.length).split('/');
-    const base = RENOMBRES_CV[primero] ?? `/${primero}`;
+  if (pathname.startsWith(`${PREFIJO_DASHBOARD_LEGADO}/`)) {
+    const [primero, ...resto] = pathname.slice(PREFIJO_DASHBOARD_LEGADO.length + 1).split('/');
+    const base = RENOMBRES_DASHBOARD_LEGADO[primero] ?? `/${primero}`;
     const [ruta, q] = base.split('?');
     const completa = `${ruta}${resto.length ? `/${resto.join('/')}` : ''}${q ? `?${q}` : ''}`;
     return { tipo: 'app', ruta: conQuery(completa, search) };
@@ -149,16 +158,12 @@ export function rutaLegada(pathname: string, search = ''): DestinoLegado | null 
     return { tipo: 'app', ruta: conQuery(pathname.replace(/^\/admin\/monitoristas/, '/monitoristas'), search) };
   }
 
-  if (PREFIJOS_SM.some((p) => bajoPrefijo(p, pathname))) return { tipo: 'app', ruta: conQuery(pathname, search) };
+  if (PREFIJOS_LEGADOS.some((p) => bajoPrefijo(p, pathname))) return { tipo: 'app', ruta: conQuery(pathname, search) };
 
-  // Panel: /espacios/<alias o slug>/<seccion> → /espacios/<CODIGO>/admin/<seccion>.
+  // Panel: /espacios/<slug>/<seccion> → /espacios/<CODIGO>/admin/<seccion>.
   const panel = /^\/espacios\/([^/]+)(?:\/([^/]+))?\/?$/.exec(pathname);
   if (panel) {
     const [, id, seccion] = panel;
-    const codigo = ALIAS_PANEL[id];
-    if (codigo && (!seccion || SECCIONES_PANEL.includes(seccion))) {
-      return { tipo: 'absoluta', url: conQuery(rutaPanelEspacio(codigo, seccion), search) };
-    }
     if (seccion && SECCIONES_PANEL.includes(seccion)) {
       // Demos y proyectos nuevos usaban su código en minúsculas como id.
       return { tipo: 'absoluta', url: conQuery(rutaPanelEspacio(id.toUpperCase(), seccion), search) };

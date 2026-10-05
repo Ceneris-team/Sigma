@@ -53,7 +53,7 @@ const MS_POR_UNIDAD: Record<UnidadDuracionHibrido, number> = {
 };
 
 /**
- * Composición del equipo de un programa (Cerro Verde): quién monitorea, quién
+ * Composición del equipo de un programa: quién monitorea, quién
  * gabinetea y a qué monitoristas se les prestó temporalmente a gabinete (modo
  * híbrido: switch, no suma — mientras dura, trabajan como gabinete y no como
  * monitoristas). Un solo sentido: un gabinetista no se reasigna a monitorista

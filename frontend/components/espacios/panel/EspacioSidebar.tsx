@@ -4,22 +4,29 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Espacio } from '@/modules/espacios/types';
 import { rutaEspacio, rutaPanelEspacio } from '@/lib/rutas-espacio';
+import { SECCIONES_PANEL_DE_MODULO } from '@/lib/modulos-rutas';
 
-function tabs(codigo: string) {
+/** Secciones del panel; las de un módulo apagado no salen (ver SECCIONES_PANEL_DE_MODULO). */
+function tabs(codigo: string, modulosActivos: string[]) {
   return [
-    { href: rutaPanelEspacio(codigo, 'detalles'), label: 'Detalles', icon: 'analytics' },
-    { href: rutaPanelEspacio(codigo, 'subproyectos'), label: 'Subproyectos', icon: 'account_tree' },
-    { href: rutaPanelEspacio(codigo, 'usuarios'), label: 'Usuarios permitidos', icon: 'group' },
-    { href: rutaPanelEspacio(codigo, 'notificaciones'), label: 'Notificaciones', icon: 'notifications_active' },
-    { href: rutaPanelEspacio(codigo, 'configuracion'), label: 'Configuración', icon: 'settings' },
-  ];
+    { seccion: 'detalles', label: 'Detalles', icon: 'analytics' },
+    { seccion: 'subproyectos', label: 'Subproyectos', icon: 'account_tree' },
+    { seccion: 'usuarios', label: 'Usuarios permitidos', icon: 'group' },
+    { seccion: 'notificaciones', label: 'Notificaciones', icon: 'notifications_active' },
+    { seccion: 'configuracion', label: 'Configuración', icon: 'settings' },
+  ]
+    .filter((t) => {
+      const modulo = SECCIONES_PANEL_DE_MODULO[t.seccion];
+      return !modulo || modulosActivos.includes(modulo);
+    })
+    .map(({ seccion, ...t }) => ({ ...t, href: rutaPanelEspacio(codigo, seccion) }));
 }
 
 interface EspacioSidebarProps {
   espacio: Espacio;
 }
 
-/** La app del espacio; qué pantalla de inicio pinta (SM o CV) lo decide su plantilla. */
+/** La app del espacio; qué pantalla de inicio pinta lo decide el motor de su preset. */
 function rutaSitioOperativo(espacio: Espacio): string {
   return rutaEspacio(espacio.programaCodigo ?? espacio.id);
 }
@@ -59,7 +66,7 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
         </div>
 
         <nav className="flex-1 px-4 space-y-1">
-          {tabs(espacio.id).map((tab) => {
+          {tabs(espacio.id, espacio.modulos).map((tab) => {
             const active = pathname?.startsWith(tab.href);
             return (
               <Link

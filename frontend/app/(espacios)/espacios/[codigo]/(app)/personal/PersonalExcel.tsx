@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconDownload, IconFileSpreadsheet, IconPencil, IconTrash, IconUserPlus, IconUsers } from '@tabler/icons-react';
 import {
-  crearPersonalCerroVerde,
-  eliminarPersonalCerroVerde,
-  listarPersonalCerroVerde,
-  type CrearPersonalCerroVerdeInput,
-  type PersonalCerroVerde,
-} from '@/modules/proyectos/personal-cerro-verde.api';
+  crearPersonalSimple,
+  eliminarPersonalSimple,
+  listarPersonalSimple,
+  type CrearPersonalSimpleInput,
+  type PersonalSimple,
+} from '@/modules/proyectos/personal-simple.api';
 import {
   descargarPlantillaPersonalSap,
   importarPersonalSapExcel,
@@ -16,7 +16,7 @@ import {
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-const FORM_VACIO: CrearPersonalCerroVerdeInput = {
+const FORM_VACIO: CrearPersonalSimpleInput = {
   dni: '',
   nombres: '',
   apellidos: '',
@@ -25,11 +25,11 @@ const FORM_VACIO: CrearPersonalCerroVerdeInput = {
   codSap: '',
 };
 
-export default function PersonalCerroVerdePage() {
-  const [personal, setPersonal] = useState<PersonalCerroVerde[]>([]);
+export default function PersonalExcelPage() {
+  const [personal, setPersonal] = useState<PersonalSimple[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalAbierto, setModalAbierto] = useState(false);
-  const [personalEditando, setPersonalEditando] = useState<PersonalCerroVerde | null>(null);
+  const [personalEditando, setPersonalEditando] = useState<PersonalSimple | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,7 +65,7 @@ export default function PersonalCerroVerdePage() {
   const cargarDatos = async () => {
     setCargando(true);
     try {
-      const personalData = await listarPersonalCerroVerde();
+      const personalData = await listarPersonalSimple();
       setPersonal(personalData);
     } catch {
       setPersonal([]);
@@ -79,7 +79,7 @@ export default function PersonalCerroVerdePage() {
     void (async () => {
       setCargando(true);
       try {
-        const personalData = await listarPersonalCerroVerde();
+        const personalData = await listarPersonalSimple();
         if (!activo) return;
         setPersonal(personalData);
       } catch {
@@ -125,12 +125,12 @@ export default function PersonalCerroVerdePage() {
     }
   };
 
-  const eliminar = async (p: PersonalCerroVerde) => {
+  const eliminar = async (p: PersonalSimple) => {
     if (!window.confirm(`¿Eliminar a ${p.nombres} ${p.apellidos}? Podrás volver a registrarlo con el mismo DNI si te equivocas.`)) return;
     setEliminandoId(p.id);
     setError(null);
     try {
-      await eliminarPersonalCerroVerde(p.id);
+      await eliminarPersonalSimple(p.id);
       setPersonal((prev) => prev.filter((x) => x.id !== p.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo eliminar el personal.');
@@ -160,7 +160,7 @@ export default function PersonalCerroVerdePage() {
               Personal
             </h1>
             <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-              Registra trabajadores (DNI, puesto, área) de Cerro Verde.
+              Registra trabajadores (DNI, puesto, área) del programa.
             </p>
           </div>
         </div>
@@ -389,12 +389,12 @@ function PersonalFormModal({
   onGuardado,
 }: {
   /** Si viene, el modal edita este registro en vez de crear uno nuevo (el DNI no se toca). */
-  inicial?: PersonalCerroVerde;
+  inicial?: PersonalSimple;
   onCerrar: () => void;
   onGuardado: () => void | Promise<void>;
 }) {
   const editando = !!inicial;
-  const [form, setForm] = useState<CrearPersonalCerroVerdeInput>(
+  const [form, setForm] = useState<CrearPersonalSimpleInput>(
     inicial
       ? {
           dni: inicial.dni,
@@ -426,7 +426,7 @@ function PersonalFormModal({
     setGuardando(true);
     setError(null);
     try {
-      await crearPersonalCerroVerde({
+      await crearPersonalSimple({
         dni: form.dni.trim(),
         nombres: form.nombres.trim(),
         apellidos: form.apellidos.trim(),

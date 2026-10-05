@@ -18,10 +18,12 @@ import {
   rolesPermisos,
   permisos,
   programas,
+  presetsFicha,
 } from '../../db/schema';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './jwt-payload.interface';
 import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firma.util';
+import { ROLES_CON_FIRMA_PROPIA } from '../../db/rbac-catalogo';
 
 @Injectable()
 export class AuthService {
@@ -31,7 +33,7 @@ export class AuthService {
    * Permisos efectivos de un rol como pares `{modulo, accion}`.
    *
    * `owner` es el dueño de la plataforma: superusuario que debe ver todos los
-   * módulos de todos los programas (San Martín, Cerro Verde…). Está fuera del
+   * módulos de todos los programas. Está fuera del
    * catálogo RBAC —no tiene filas en `roles_permisos`—, así que se le concede
    * el catálogo COMPLETO de `permisos` (incluye los añadidos por migración,
    * como `campo:fichas_revisar`). El resto de roles se resuelve por su tabla.
@@ -51,7 +53,7 @@ export class AuthService {
    * Rol efectivo de un usuario DENTRO de un programa (Fase 1, tareas 4 y 5).
    *
    * Manda la membresía de `usuario_programa_rol`: así la misma persona puede
-   * ser gabinetista en Cerro Verde y líder de proyecto en San Martín. Si no hay
+   * ser gabinetista en un programa y líder de proyecto en otro. Si no hay
    * membresía se cae a `usuarios.rol_id`, el rol global, por dos motivos:
    *
    *   · el owner no tiene membresía ninguna — no pertenece a un programa,
@@ -118,12 +120,14 @@ export class AuthService {
         programaNombre:   programas.nombre,
         programaEsDemo:   programas.esDemo,
         programaPlantilla: programas.plantillaCodigo,
+        programaMotor:    presetsFicha.motorExport,
         hibrido:          usuarios.hibrido,
         permisosVersion:  usuarios.permisosVersion,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .leftJoin(programas, eq(usuarios.programaId, programas.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(sql`lower(${usuarios.email}) = ${dto.email.trim().toLowerCase()}`)
       .limit(1);
 
@@ -214,6 +218,7 @@ export class AuthService {
               nombre: usuario.programaNombre ?? '',
               esDemo: usuario.programaEsDemo ?? false,
               plantillaCodigo: usuario.programaPlantilla ?? null,
+              motorExport: usuario.programaMotor ?? null,
             }
           : null,
         hibrido: usuario.hibrido,
@@ -249,8 +254,10 @@ export class AuthService {
         nombre: programas.nombre,
         esDemo: programas.esDemo,
         plantillaCodigo: programas.plantillaCodigo,
+        motorExport: presetsFicha.motorExport,
       })
       .from(programas)
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(sql`upper(${programas.codigo}) = ${codigo}`)
       .limit(1);
     if (!programa) throw new NotFoundException(`No existe el programa ${codigo}.`);
@@ -316,6 +323,7 @@ export class AuthService {
         nombre: programa.nombre,
         esDemo: programa.esDemo ?? false,
         plantillaCodigo: programa.plantillaCodigo ?? null,
+        motorExport: programa.motorExport ?? null,
       },
     };
   }
@@ -344,12 +352,14 @@ export class AuthService {
         programaNombre: programas.nombre,
         programaEsDemo: programas.esDemo,
         programaPlantilla: programas.plantillaCodigo,
+        programaMotor: presetsFicha.motorExport,
         firmaImagenUrl: usuarios.firmaImagenUrl,
         hibrido: usuarios.hibrido,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .leftJoin(programas, eq(usuarios.programaId, programas.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(usuarios.id, usuarioId))
       .limit(1);
 
@@ -372,6 +382,7 @@ export class AuthService {
             nombre: row.programaNombre ?? '',
             esDemo: row.programaEsDemo ?? false,
             plantillaCodigo: row.programaPlantilla ?? null,
+            motorExport: row.programaMotor ?? null,
           }
         : null,
       firmaImagenUrl: row.firmaImagenUrl,
@@ -383,14 +394,15 @@ export class AuthService {
   }
 
   // ── Firma propia ────────────────────────────────────────────────────────────
-  /** Roles habilitados para registrar una firma propia:
-   *  - `administrador_contrato`: se estampa en el PDF de Cerro Verde exportado.
-   *    Los gabinetistas ya no firman (un único usuario, Christofer Begazo).
+  /** Roles habilitados para registrar una firma propia (ROLES_CON_FIRMA_PROPIA
+   *  de rbac-catalogo):
+   *  - `aprobador_firmante`: se estampa en el PDF exportado de los programas
+   *    cuyo preset tiene firma final. Los gabinetistas ya no firman.
    *  - `monitorista`: su firma se precarga sola al cerrar una ficha de campo.
    *    Los monitoristas con firma predefinida en `uploads/firmas_monitoristas`
    *    ya la tenían; este registro cubre a los demás, que suben una foto o
    *    escaneo (.png/.jpg/.jpeg) desde el propio panel de firmas. */
-  static readonly ROLES_CON_FIRMA_PROPIA = ['administrador_contrato', 'monitorista'];
+  static readonly ROLES_CON_FIRMA_PROPIA: readonly string[] = ROLES_CON_FIRMA_PROPIA;
 
   async guardarFirmaPropia(usuarioId: string, imagenBase64: string) {
     const url = guardarFirmaUsuario(imagenBase64, usuarioId);

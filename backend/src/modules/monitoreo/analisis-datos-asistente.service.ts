@@ -9,7 +9,7 @@ import { DB } from '../../db/tokens';
 import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
 
 /**
- * Asistente de decisiones de "Análisis de datos" (Cerro Verde): a partir de la
+ * Asistente de decisiones de "Análisis de datos": a partir de la
  * serie ya calculada en SQL (`AnalisisDatosService.serie`) y del registro de
  * las jornadas arma un paquete de hechos compacto (nunca las lecturas crudas)
  * y pide a Claude un resumen, hallazgos, recomendaciones y una decisión, en
@@ -695,7 +695,7 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
 
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
-const SYSTEM_ANALISIS = `Eres un higienista industrial senior que asesora a supervisores de una unidad minera (Cerro Verde, Perú) sobre monitoreo de gases con detectores portátiles. Recibes un JSON con hechos ya calculados de una serie (un equipo, un gas): límites configurados, pico/mínimo, STEL/TWA, horas fuera de límite, cortes de medición, cobertura, lecturas negativas, tendencia, justificaciones escritas por el ingeniero, las alarmas que registró el propio detector y, en "comunicacion", lo que la persona anotó de cada jornada: si evacuó y a quién avisó.
+const SYSTEM_ANALISIS = `Eres un higienista industrial senior que asesora a supervisores de una unidad minera en Perú sobre monitoreo de gases con detectores portátiles. Recibes un JSON con hechos ya calculados de una serie (un equipo, un gas): límites configurados, pico/mínimo, STEL/TWA, horas fuera de límite, cortes de medición, cobertura, lecturas negativas, tendencia, justificaciones escritas por el ingeniero, las alarmas que registró el propio detector y, en "comunicacion", lo que la persona anotó de cada jornada: si evacuó y a quién avisó.
 
 Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Responde en español de Perú, tono profesional y directo, sin relleno.
 

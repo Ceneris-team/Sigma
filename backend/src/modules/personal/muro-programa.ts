@@ -3,8 +3,9 @@
  *
  * Esta tabla no pasa por `filtroPrograma` porque su columna es
  * `programa_origen_id` y ahí el null NO significa "compartido": significa "es
- * de San Martín". Es la planilla histórica, que entró por Excel antes de que
- * existieran los programas. Por eso el muro compara con un `coalesce`.
+ * del programa dueño de la planilla histórica" (`programas.personal_sin_programa`,
+ * 0102), que entró por Excel antes de que existieran los programas. Por eso el
+ * muro compara con un `coalesce`.
  *
  * Está fuera del servicio para poder probarlo sin base de datos.
  */
@@ -20,26 +21,26 @@ export interface EntradaMuroPersonal {
   actorProgramaId: string | null | undefined;
   /** Contexto de la petición (`programaActual()`): para el owner, el del header. */
   ctx: ProgramaContexto | null | undefined;
-  /** Id del programa 'SM', con el que se equipara el null histórico. */
-  smId: string | null;
+  /** Id del programa dueño de la planilla histórica, con el que se equipara el null. */
+  idProgramaPersonalHistorico: string | null;
 }
 
 /**
  * Condición para listar `personal`.
  *
  * Con `TENANCY_ESTRICTA` el muro es el programa de la petición, venga del JWT o
- * de la cabecera: el owner dentro del espacio de Cerro Verde ve el personal de
- * Cerro Verde y nada más. Sin contexto no devuelve nada, igual que
+ * de la cabecera: el owner dentro del espacio de un programa ve el personal de
+ * ese programa y nada más. Sin contexto no devuelve nada, igual que
  * `filtroPrograma`.
  *
  * Con la bandera apagada se mantiene el comportamiento histórico: quien tiene
  * programa propio ve el suyo, un demo ve su isla, y el owner los ve todos
  * menos los de los demos.
  */
-export function muroPersonal({ columna, actorProgramaId, ctx, smId }: EntradaMuroPersonal): SQL {
+export function muroPersonal({ columna, actorProgramaId, ctx, idProgramaPersonalHistorico }: EntradaMuroPersonal): SQL {
   const propio = (programaId: string): SQL =>
-    smId
-      ? sql`coalesce(${columna}, ${smId}) = ${programaId}`
+    idProgramaPersonalHistorico
+      ? sql`coalesce(${columna}, ${idProgramaPersonalHistorico}) = ${programaId}`
       : eq(columna, programaId);
 
   if (tenancyEstricta()) {

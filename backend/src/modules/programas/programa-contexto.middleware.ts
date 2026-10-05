@@ -31,7 +31,7 @@ function extraerToken(req: Request): string | null {
  * Prioridad: programa del JWT > header `X-Programa` > null (compartido).
  * Excepción: el rol `owner` cambia de espacio desde el selector, así que para
  * él manda el header aunque su usuario tenga `programa_id` (el owner real
- * está adscrito a SM); sin header, cae a su programa propio.
+ * está adscrito a otro programa); sin header, cae a su programa propio.
  *
  * SIN JWT VÁLIDO EL HEADER SE IGNORA POR COMPLETO. Antes no: una petición sin
  * sesión podía elegir de qué cliente leer mandando `X-Programa` a mano, y

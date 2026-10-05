@@ -7,8 +7,8 @@
  *    guards del backend, y una cookie caducada acaba en el 401 que `apiFetch`
  *    convierte en redirección a /login.
  *
- * 2. URLs de antes de la Fase 3 (/inicio*, /inicioCV*, /campo…,
- *    /espacios/san-martin/…) → su sitio bajo /espacios/[codigo]/… (ver
+ * 2. URLs de antes de la Fase 3 (/inicio*, el dashboard viejo, /campo…,
+ *    /espacios/<slug>/<sección>) → su sitio bajo /espacios/[codigo]/… (ver
  *    lib/rutas-espacio). El código lo pone el programa de la SESIÓN, así que
  *    la redirección depende de quién pregunta: 307 con `no-store`, nunca un
  *    301. Un 301 lo cachea el navegador por URL, sin saber de sesiones, y el
@@ -141,7 +141,8 @@ export async function proxy(request: NextRequest) {
   if (espacio.resto === '/') return redirigir(request, rutaEspacio(espacio.codigo) + search);
 
   const modulo = moduloDeRuta(pathname);
-  // `inicio` es core: ningún programa lo puede apagar. El panel (admin/) no es de ningún módulo.
+  // `inicio` es core: ningún programa lo puede apagar. Del panel (admin/) solo
+  // las secciones de SECCIONES_PANEL_DE_MODULO son de un módulo.
   if (!modulo || modulo === 'inicio') return NextResponse.next();
 
   const activos = await modulosActivos(espacio.codigo, token);

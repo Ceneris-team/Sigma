@@ -86,6 +86,7 @@ import {
   type OpcionTrabajoDomestico,
 } from '../monitoreo/psicosocial-cuestionario.constants';
 import { TIPOS_LUMINARIA } from '../monitoreo/iluminacion.constants';
+import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
 
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'cadenas-custodia');
 
@@ -544,16 +545,11 @@ export class CadenasCustodiaService {
     // Este renumerado masivo produce códigos con el formato de San Martín
     // (GLO.SM....). Cerro Verde tiene su propio esquema de código de cadena
     // ({DD.MM}_{prefijo}-{correlativo}_...), generado por
-    // `CodigosFichaService.generarCodigoCadenaCerroVerde` al guardar cada
+    // `CodigosFichaService.generarCodigoCadenaPorDia` al guardar cada
     // ficha — nunca debe pasar por aquí, o le pisa el código a fichas de CV
     // con el formato equivocado (ya pasó una vez, ver HANDOFF 2026-08-05).
-    const [proyectoRegen] = await this.db
-      .select({ programaCodigo: programas.codigo })
-      .from(proyectos)
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (proyectoRegen?.programaCodigo === 'CV') {
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, proyectoId);
+    if (usaPlantillaExcel) {
       return { regeneradas: 0, errores: 0 };
     }
 

@@ -15,7 +15,7 @@ import {
 } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
-import { codigoProgramaEfectivo } from '../../common/programa-contexto';
+import { programaActual } from '../../common/programa-contexto';
 import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util';
 
 /**
@@ -37,7 +37,7 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
  * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
  *
  * Aislamiento: cada fila lleva el `programa_id` real del espacio activo
- * (`codigoProgramaEfectivo('CV')` → CV o el demo que lo replica).
+ * (el programa de la petición, o el demo que se tenga abierto).
  */
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
@@ -1705,12 +1705,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     }
   }
 
-  /** id del programa real del espacio activo (CV o su demo). Lo usa también el reporte. */
+  /** id del programa del espacio activo (el de la petición). Lo usa también el reporte. */
   async programaId(): Promise<string> {
-    const codigo = codigoProgramaEfectivo('CV');
-    const [p] = await this.db.select({ id: programas.id }).from(programas).where(eq(programas.codigo, codigo)).limit(1);
-    if (!p) throw new NotFoundException(`No existe el programa "${codigo}".`);
-    return p.id;
+    const ctx = programaActual();
+    if (!ctx) throw new NotFoundException('No se pudo resolver el espacio de la petición: entra desde un espacio.');
+    return ctx.id;
   }
 
   // ── Resumen ────────────────────────────────────────────────────────────────

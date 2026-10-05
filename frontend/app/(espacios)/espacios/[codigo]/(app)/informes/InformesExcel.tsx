@@ -9,7 +9,7 @@ import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
  * como la pestaña a la derecha de "Revisión" (ver `FichasCampoTabs`). Esta
  * pantalla queda solo como redirección para no romper enlaces ya compartidos.
  */
-export default function InformesCerroVerdePage() {
+export default function InformesExcelPage() {
   const router = useRouter();
   const ruta = useRutaEspacio();
   useEffect(() => {

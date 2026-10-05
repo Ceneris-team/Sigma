@@ -28,10 +28,11 @@ import { RevisionPanel } from '@/components/cerro-verde/RevisionPanel';
 import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
 import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
 import { cvFetchCache } from '@/modules/cerro-verde/cv-offline';
+import { getProgramaActivo, programaParam } from '@/lib/programa-activo';
 import { apiFetch } from '@/lib/api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
-interface ProyectoCV {
+interface ProyectoEspacio {
   id: string;
   codigo: string | null;
   nombre: string;
@@ -86,31 +87,34 @@ function guardarCondicionesHoy(usuarioId: string, datos: CondicionesAmbientales)
   }
 }
 
-const RUTA_PROYECTOS_CV = '/monitoreo/proyectos?programa=CV';
+/** Proyectos del espacio activo (la clave de la caché offline incluye su código). */
+function rutaProyectosDelEspacio(): string {
+  return `/monitoreo/proyectos?programa=${programaParam()}`;
+}
 
 const SIN_PROYECTO_OFFLINE =
-  'Sin conexión y sin el proyecto de Cerro Verde guardado en este dispositivo. Abra esta pantalla una vez con internet y después podrá crear fichas sin conexión.';
+  'Sin conexión y sin el proyecto del espacio guardado en este dispositivo. Abra esta pantalla una vez con internet y después podrá crear fichas sin conexión.';
 
 /**
- * Cerro Verde ya no pide elegir/crear un proyecto para armar una cadena
- * (decisión del cliente, confirmada por la ingeniera Jenny: "que vaya
+ * La familia excel_plantilla no pide elegir/crear un proyecto para armar una
+ * cadena (decisión del cliente, confirmada por la ingeniera Jenny: "que vaya
  * directamente a crear cadenas"). El campo `proyectoId` sigue existiendo en el
  * backend (fichas_monitoreo.proyecto_id es obligatorio), así que se resuelve
- * solo, en silencio: se reutiliza el primer proyecto activo del programa CV
- * si existe, o se crea uno con datos por defecto la primera vez que no hay
- * ninguno (p. ej. una base recién sembrada).
+ * solo, en silencio: se reutiliza el primer proyecto activo del programa del
+ * espacio si existe, o se crea uno con datos por defecto la primera vez que no
+ * hay ninguno (p. ej. un programa recién dado de alta).
  *
  * La lectura va por `cvFetchCache` —igual que en las 12 pantallas de agente—
  * porque en la mina esta pantalla es el paso previo a llenar una ficha offline:
  * con `fetch` pelado, sin red la lista fallaba, se caía al POST de creación
  * (que también falla) y el monitorista veía "No se pudo preparar el proyecto"
- * con el botón Continuar deshabilitado. Cerro Verde tiene un único proyecto, y
- * ya cacheado alcanza para seguir trabajando sin conexión.
+ * con el botón Continuar deshabilitado. El programa suele tener un único
+ * proyecto, y ya cacheado alcanza para seguir trabajando sin conexión.
  */
-async function resolverProyectoCvPorDefecto(): Promise<string> {
-  let proyectos: ProyectoCV[];
+async function resolverProyectoPorDefecto(): Promise<string> {
+  let proyectos: ProyectoEspacio[];
   try {
-    proyectos = await cvFetchCache<ProyectoCV[]>(RUTA_PROYECTOS_CV);
+    proyectos = await cvFetchCache<ProyectoEspacio[]>(rutaProyectosDelEspacio());
   } catch {
     // Ni API ni copia local: es la primera vez que se abre esta pantalla y
     // encima sin red. No hay nada que inventar (crear el proyecto exige API).
@@ -122,11 +126,13 @@ async function resolverProyectoCvPorDefecto(): Promise<string> {
   const hoy = fechaHoyLocal();
   const fechaFin = `${Number(hoy.slice(0, 4)) + 5}${hoy.slice(4)}`;
   try {
-    const creado = await apiFetch<{ id: string }>('/proyectos/programa/CV', {
+    const espacio = getProgramaActivo();
+    const creado = await apiFetch<{ id: string }>(`/proyectos/programa/${programaParam()}`, {
       method: 'POST',
       body: {
         nombre: 'Monitoreo',
-        sedeNombre: 'Cerro Verde',
+        // La sede por defecto lleva el nombre del programa: es un dato suyo.
+        sedeNombre: espacio?.nombre || espacio?.codigo || 'Sede principal',
         fechaInicio: hoy,
         fechaFin,
       },
@@ -135,7 +141,7 @@ async function resolverProyectoCvPorDefecto(): Promise<string> {
   } catch {
     // Sin proyecto en la base: sin red no se puede sembrar el primero.
     const sinRed = typeof navigator !== 'undefined' && !navigator.onLine;
-    throw new Error(sinRed ? SIN_PROYECTO_OFFLINE : 'No se pudo preparar el proyecto de Cerro Verde.');
+    throw new Error(sinRed ? SIN_PROYECTO_OFFLINE : 'No se pudo preparar el proyecto del espacio.');
   }
 }
 
@@ -253,7 +259,7 @@ function FichasTabContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
-  // El proyecto ya no lo elige el monitorista (ver resolverProyectoCvPorDefecto):
+  // El proyecto ya no lo elige el monitorista (ver resolverProyectoPorDefecto):
   // se resuelve solo, en silencio, para poder armar la URL del formulario.
   // Si el proyectoId ya viene en la URL no hay nada que resolver, así que el
   // estado arranca directamente en "listo" en vez de apagar la carga desde un
@@ -305,10 +311,10 @@ function FichasTabContent() {
     let activo = true;
     void (async () => {
       try {
-        const id = await resolverProyectoCvPorDefecto();
+        const id = await resolverProyectoPorDefecto();
         if (activo) setProyectoId(id);
       } catch (e) {
-        if (activo) setErrorProyecto(e instanceof Error ? e.message : 'No se pudo preparar el proyecto de Cerro Verde.');
+        if (activo) setErrorProyecto(e instanceof Error ? e.message : 'No se pudo preparar el proyecto del espacio.');
       } finally {
         if (activo) setCargandoProyecto(false);
       }
@@ -417,7 +423,7 @@ function FichasTabContent() {
                 <EstadoConexionBadge />
               </div>
               <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-                Seleccione el agente de higiene a monitorear — Cerro Verde
+                Seleccione el agente de higiene a monitorear
               </p>
             </div>
           </div>
@@ -588,7 +594,7 @@ function VistaCadenasContent({ vista }: { vista: VistaCadenas }) {
   }
 }
 
-function NuevaFichaCerroVerdeContent() {
+function NuevaFichaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
@@ -640,10 +646,10 @@ function NuevaFichaCerroVerdeContent() {
   );
 }
 
-export default function NuevaFichaCerroVerdePage() {
+export default function NuevaFichaPage() {
   return (
     <Suspense fallback={<div className="mx-auto w-full max-w-6xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
-      <NuevaFichaCerroVerdeContent />
+      <NuevaFichaContent />
     </Suspense>
   );
 }

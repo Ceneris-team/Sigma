@@ -12,7 +12,7 @@ import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
 import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
-import { MonitoreoVibracionCvService } from './monitoreo-vibracion-cv.service';
+import { MonitoreoVibracionPlantillaService } from './monitoreo-vibracion-plantilla.service';
 import { MonitoreoPolvoService } from './monitoreo-polvo.service';
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
@@ -28,7 +28,7 @@ import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { SonometriaPdfService } from './sonometria-pdf.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
-import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
+import { VibracionPdfExtraccionService } from './vibracion-pdf-extraccion.service';
 import { VibracionCvExportService } from './vibracion-cv-export.service';
 import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
@@ -80,7 +80,7 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     MonitoreoSonometriaService,
     MonitoreoVibracionManoBrazoService,
     MonitoreoVibracionCuerpoCompletoService,
-    MonitoreoVibracionCvService,
+    MonitoreoVibracionPlantillaService,
     MonitoreoPolvoService,
     MonitoreoGasesService,
     MonitoreoBiologicosService,
@@ -101,7 +101,7 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     AnalisisDatosAsistenteService,
     AnalisisDatosReporteService,
     DosimetriaPdfExportService,
-    VibracionCvPdfService,
+    VibracionPdfExtraccionService,
     VibracionCvExportService,
     VibracionCvPdfExportService,
     PolvoExportService,
@@ -137,7 +137,7 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     MonitoreoSonometriaService,
     MonitoreoVibracionManoBrazoService,
     MonitoreoVibracionCuerpoCompletoService,
-    MonitoreoVibracionCvService,
+    MonitoreoVibracionPlantillaService,
     MonitoreoPolvoService,
     MonitoreoGasesService,
     MonitoreoBiologicosService,

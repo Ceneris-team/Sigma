@@ -94,14 +94,14 @@ describe('validarModulosActivos', () => {
   });
 });
 
-describe('formatoExportPermitido — la regla dura del preset', () => {
+describe('formatoExportPermitido — la regla dura del preset, por motor', () => {
   it.each([
-    ['SM', 'pdf', true],
-    ['SM', 'excel', false],
-    ['CV', 'excel', true],
-    ['CV', 'pdf', false],
-  ] as const)('preset %s pidiendo %s ⇒ %s', (preset, formato, esperado) => {
-    expect(formatoExportPermitido(preset, formato)).toBe(esperado);
+    ['pdf_descriptor', 'pdf', true],
+    ['pdf_descriptor', 'excel', false],
+    ['excel_plantilla', 'excel', true],
+    ['excel_plantilla', 'pdf', false],
+  ] as const)('motor %s pidiendo %s ⇒ %s', (motor, formato, esperado) => {
+    expect(formatoExportPermitido(motor, formato)).toBe(esperado);
   });
 
   it('un programa sin preset no exporta en ningún formato', () => {

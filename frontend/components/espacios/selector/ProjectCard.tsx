@@ -8,7 +8,7 @@ interface ProjectCardProps {
   offset: number;
   isActive: boolean;
   onClick: () => void;
-  /** Solo se invoca desde tarjetas eliminables: SM y CV no tienen botón de eliminar. */
+  /** Solo se invoca desde tarjetas eliminables: los programas reales no tienen botón de eliminar. */
   onDelete?: (espacio: Espacio) => void;
 }
 
@@ -120,7 +120,7 @@ export function ProjectCard({ espacio, offset, isActive, onClick, onDelete }: Pr
         </div>
       </div>
 
-      {/* Eliminar: solo espacios de prueba. San Martín y Cerro Verde son permanentes
+      {/* Eliminar: solo espacios de prueba. Los programas reales son permanentes
           y nunca reciben este botón. Se muestra en la tarjeta activa para no
           borrar por accidente una de las laterales. */}
       {onDelete && isActive && esEspacioEliminable(espacio) && (

@@ -26,11 +26,11 @@ import {
 } from '@/modules/monitoristas/api';
 import type { MonitoristaAdmin } from '@/modules/monitoristas/types';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-
-/** Espejo de ROLES_ADMIN_MONITORISTAS en monitoristas.controller.ts. El backend
- *  ya responde 403 al resto; esto evita además que alguien que entre por URL vea
- *  el panel vacío sin entender por qué. */
-const ROLES_ADMIN_MONITORISTAS = ['owner', 'administrador', 'lider_proyecto'];
+import { programaParam } from '@/lib/programa-activo';
+// Fuente única: backend/src/db/rbac-catalogo.ts. El backend ya responde 403 al
+// resto; esto evita además que alguien que entre por URL vea el panel vacío
+// sin entender por qué.
+import { ROLES_ADMIN_MONITORISTAS } from '@/modules/auth/roles.generated';
 
 const FORMATOS_FIRMA = ['image/png', 'image/jpeg'];
 const MAX_FIRMA_BYTES = 4 * 1024 * 1024;
@@ -70,7 +70,7 @@ export default function AdminMonitoristasPage() {
     setCargando(true);
     setError('');
     try {
-      setItems(await listarMonitoristas('SM'));
+      setItems(await listarMonitoristas(programaParam()));
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudieron cargar los monitoristas.'));
     } finally {

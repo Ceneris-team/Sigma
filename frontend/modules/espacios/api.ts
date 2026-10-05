@@ -9,12 +9,7 @@
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
 import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
-import {
-  ESPACIO_A_PROGRAMA_CODIGO,
-  espacioIdParaPrograma,
-  registrarProgramaDeEspacio,
-  type DemoCreado,
-} from './programa-api';
+import { espacioIdParaPrograma, type DemoCreado } from './programa-api';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
@@ -24,6 +19,7 @@ import type {
   IconoEspacio,
   ModuloCatalogo,
   NotificacionEspacio,
+  PresetFicha,
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
@@ -36,8 +32,6 @@ import {
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
 
-/** Espacios que nunca se eliminan: San Martín y Cerro Verde. */
-const ESPACIOS_PERMANENTES = new Set(['SM', 'CV']);
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 // ── Lo que devuelve el backend ────────────────────────────────────────────
@@ -49,7 +43,11 @@ interface EspacioApi {
   ubicacion: string | null;
   esDemo: boolean;
   plantillaCodigo: string | null;
-  presetFicha: 'SM' | 'CV' | null;
+  presetFicha: string | null;
+  presetEtiqueta: string | null;
+  motorExport: Espacio['motorExport'];
+  firmaFinal: boolean;
+  formatoCodigoProyecto: string;
   icono: string;
   colorRgb: string;
   imagenUrl: string | null;
@@ -101,8 +99,7 @@ function urlImagenParaGuardar(url: string): string {
 }
 
 function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Espacio {
-  const id = espacioIdParaPrograma(p.codigo, p.esDemo);
-  registrarProgramaDeEspacio(id, p.codigo);
+  const id = espacioIdParaPrograma(p.codigo);
   return {
     id,
     nombre: p.nombre,
@@ -123,32 +120,19 @@ function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Es
     esDemo: p.esDemo,
     plantillaCodigo: p.plantillaCodigo,
     presetFicha: p.presetFicha,
+    presetEtiqueta: p.presetEtiqueta,
+    motorExport: p.motorExport,
+    firmaFinal: p.firmaFinal,
+    formatoCodigoProyecto: p.formatoCodigoProyecto,
   };
 }
 
 /**
- * Código de programa de un espacio cuando aún no se conoce (recarga directa de
- * /espacios/minsur o /espacios/demo-…). Primero se prueba el código que
- * `espacioIdParaPrograma` habría producido: es lo único que puede hacer un
- * administrador de ese programa, que no lista los demás (`fetchEspacios` es
- * del owner). Si no, se listan todos.
+ * Código de programa de un espacio. Desde la Fase 3 el id del espacio ES su
+ * código (el segmento de /espacios/[codigo]), así que no hay nada que buscar.
  */
 async function codigoDeEspacio(espacioId: string): Promise<string | null> {
-  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return ESPACIO_A_PROGRAMA_CODIGO[espacioId];
-  const candidatos = new Set([espacioId, espacioId.toUpperCase()]);
-  for (const codigo of candidatos) {
-    try {
-      const p = await apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`);
-      if (espacioIdParaPrograma(p.codigo, p.esDemo) === espacioId) {
-        registrarProgramaDeEspacio(espacioId, p.codigo);
-        return p.codigo;
-      }
-    } catch {
-      /* no existe o no es suyo: siguiente candidato */
-    }
-  }
-  await fetchEspacios();
-  return ESPACIO_A_PROGRAMA_CODIGO[espacioId] ?? null;
+  return espacioId || null;
 }
 
 async function codigoDeEspacioOError(espacioId: string): Promise<string> {
@@ -197,55 +181,47 @@ export interface SubproyectoEspacio {
   estado: string;
 }
 
-function normalizarNombre(valor: string): string {
-  return valor
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
 /**
- * Lista los subproyectos (`proyectos` en backend) del espacio. "San Martín"
- * no es un cliente real: representa toda la plataforma, así que ve todos los
- * proyectos activos del sistema (mismo criterio que `obtenerResumenPorCliente`).
- * Los espacios con programa propio en BD (p. ej. Cerro Verde) listan por
- * `programa_id`; el resto se filtra por razón social del cliente.
+ * Subproyectos (`proyectos` en el backend) del espacio: los del programa, por
+ * su código. Ningún nombre de cliente cambia el criterio.
  */
-export async function fetchSubproyectosEspacio(
-  espacioId: string,
-  nombreEspacio: string,
-): Promise<SubproyectoEspacio[]> {
-  const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
-  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[espacioId];
-  const esPlataformaSanMartin = normalizarNombre(nombreCliente) === 'san martin';
-
+export async function fetchSubproyectosEspacio(codigoPrograma: string): Promise<SubproyectoEspacio[]> {
   try {
-    if (codigoPrograma && !esPlataformaSanMartin) {
-      const res = await fetch(`${API}/proyectos/programa/${encodeURIComponent(codigoPrograma)}`);
-      if (!res.ok) return [];
-      const propios = (await res.json()) as Array<
+    const propios = await apiFetch<
+      Array<
         Omit<SubproyectoEspacio, 'codigo' | 'clienteRazonSocial'> & {
           codigo: string | null;
           clienteRazonSocial: string | null;
         }
-      >;
-      return propios.map((p) => ({
-        ...p,
-        codigo: p.codigo ?? '—',
-        clienteRazonSocial: p.clienteRazonSocial ?? nombreCliente,
-      }));
-    }
-
-    const res = await fetch(`${API}/proyectos`);
-    if (!res.ok) return [];
-    const todos = (await res.json()) as SubproyectoEspacio[];
-
-    if (esPlataformaSanMartin) return todos;
-    return todos.filter((p) => normalizarNombre(p.clienteRazonSocial) === normalizarNombre(nombreCliente));
+      >
+    >(`/proyectos/programa/${encodeURIComponent(codigoPrograma)}`);
+    return propios.map((p) => ({
+      ...p,
+      codigo: p.codigo ?? '—',
+      clienteRazonSocial: p.clienteRazonSocial ?? '',
+    }));
   } catch {
     return [];
   }
+}
+
+export interface NuevoSubproyectoInput {
+  nombre: string;
+  /** Nombre de sede libre: el backend la busca o la crea. */
+  sedeNombre: string;
+  fechaInicio: string;
+  fechaFin: string;
+}
+
+/** Crea un subproyecto del programa; el backend le pone el código de su plantilla. */
+export async function crearSubproyectoEspacio(
+  codigoPrograma: string,
+  input: NuevoSubproyectoInput,
+): Promise<SubproyectoEspacio> {
+  return apiFetch<SubproyectoEspacio>(`/proyectos/programa/${encodeURIComponent(codigoPrograma)}`, {
+    method: 'POST',
+    body: input,
+  });
 }
 
 // ── Espacios ──────────────────────────────────────────────────────────────
@@ -284,38 +260,84 @@ export async function fetchEspacio(id: string): Promise<Espacio | null> {
 }
 
 /**
- * Todo espacio nuevo sigue siendo un DEMO con programa propio en la BD (la
- * baja del entorno demo es de la Fase 3). Icono y módulos viajan en la misma
- * petición: si la elección de módulos rompe una dependencia, el backend
- * responde 422 y no se crea nada.
+ * Da de alta un espacio. Un programa real (POST /programas) lleva su preset de
+ * ficha, módulos y agentes en la misma petición; un demo (POST /programas/demo)
+ * replica otro programa, preset incluido. Si la elección de módulos rompe una
+ * dependencia, el backend responde 422 y no se crea nada.
  */
 export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
-  if (!input.plantilla) throw new Error('Elige el proyecto que el demo va a replicar.');
+  if (input.tipo === 'programa' && !input.presetFicha) throw new Error('Elige el preset de ficha del programa.');
+  if (input.tipo === 'demo' && !input.plantilla) throw new Error('Elige el programa que el demo va a replicar.');
 
   // Los módulos base (`inicio`) no se pueden apagar: se añaden siempre, el
   // formulario no tiene por qué marcarlos.
   const core = (await fetchCatalogoModulos()).filter((m) => m.esCore).map((m) => m.clave);
-  // Por apiFetch (origen propio, /api) y no por `crearProgramaDemo` de
-  // programa-api.ts, que apunta a NEXT_PUBLIC_API_URL ?? localhost:3001.
-  const programa = await apiFetch<DemoCreado>('/programas/demo', {
-    method: 'POST',
-    body: {
-      nombre: input.nombre,
-      codigo: input.codigo,
-      plantilla: input.plantilla,
-      icono: input.icono,
-      modulos: input.modulos.length ? [...new Set([...core, ...input.modulos])] : undefined,
-    },
-  });
-  if (input.colorRgb) {
+  const modulos = input.modulos.length ? [...new Set([...core, ...input.modulos])] : undefined;
+  const programa =
+    input.tipo === 'programa'
+      ? await apiFetch<DemoCreado>('/programas', {
+          method: 'POST',
+          body: {
+            nombre: input.nombre,
+            codigo: input.codigo,
+            presetFicha: input.presetFicha,
+            icono: input.icono,
+            colorRgb: input.colorRgb,
+            modulos,
+            agentes: input.agentes,
+          },
+        })
+      : await apiFetch<DemoCreado>('/programas/demo', {
+          method: 'POST',
+          body: { nombre: input.nombre, codigo: input.codigo, plantilla: input.plantilla, icono: input.icono, modulos },
+        });
+  if (input.tipo === 'demo' && input.colorRgb) {
     await apiFetch(`/configuracion-espacio/${encodeURIComponent(programa.codigo)}`, {
       method: 'PATCH',
       body: { colorRgb: input.colorRgb },
     });
   }
-  const espacio = await fetchEspacio(espacioIdParaPrograma(programa.codigo, true));
-  if (!espacio) throw new Error('El demo se creó pero no se pudo leer su configuración. Recarga la página.');
+  const espacio = await fetchEspacio(espacioIdParaPrograma(programa.codigo));
+  if (!espacio) throw new Error('El espacio se creó pero no se pudo leer su configuración. Recarga la página.');
   return espacio;
+}
+
+/**
+ * Presets de ficha activos (tabla `presets_ficha`). Es la única lista: una
+ * fila nueva en la BD aparece aquí sin desplegar.
+ */
+export function fetchPresetsFicha(): Promise<PresetFicha[]> {
+  return apiFetch<PresetFicha[]>('/configuracion-espacio/presets');
+}
+
+// ── Agentes de higiene del programa (programa_agentes, 0095) ────────────
+
+export interface AgenteEspacio {
+  agenteId: string;
+  clave: string;
+  nombre: string;
+  /** Activo en el catálogo del programa (agentes_monitoreo.activo). */
+  activoEnCatalogo: boolean;
+  /** Elegido para el programa (programa_agentes.activo). */
+  activo: boolean;
+  orden: number;
+}
+
+export async function fetchAgentesEspacio(id: string): Promise<AgenteEspacio[]> {
+  const codigo = await codigoDeEspacioOError(id);
+  return apiFetch<AgenteEspacio[]>(`/configuracion-espacio/${encodeURIComponent(codigo)}/agentes`);
+}
+
+/** Fija qué agentes del catálogo del programa usa (por clave) y su orden. */
+export async function fijarAgentesEspacio(
+  id: string,
+  agentes: Array<{ clave: string; activo: boolean; orden: number }>,
+): Promise<AgenteEspacio[]> {
+  const codigo = await codigoDeEspacioOError(id);
+  return apiFetch<AgenteEspacio[]>(`/configuracion-espacio/${encodeURIComponent(codigo)}/agentes`, {
+    method: 'PUT',
+    body: { agentes },
+  });
 }
 
 // ── Catálogo de módulos ───────────────────────────────────────────────────
@@ -350,12 +372,12 @@ export async function cambiarModuloEspacio(id: string, clave: string, activo: bo
   return { ...aEspacio(p), id };
 }
 
-/** San Martín y Cerro Verde son permanentes: solo los demos se eliminan. */
+/** Los programas reales son permanentes: solo los demos se eliminan (el backend lo exige igual). */
 export function esEspacioEliminable(espacio: Espacio): boolean {
-  return !ESPACIOS_PERMANENTES.has(espacio.id) && espacio.esDemo === true && !!espacio.programaCodigo;
+  return espacio.esDemo === true && !!espacio.programaCodigo;
 }
 
-/** Elimina un demo en la BD, con toda su isla de datos. SM y CV se rechazan aquí mismo. */
+/** Elimina un demo en la BD, con toda su isla de datos. Un programa real se rechaza aquí mismo. */
 export async function eliminarEspacio(id: string): Promise<void> {
   const espacio = await fetchEspacio(id);
   if (!espacio) throw new Error('Espacio no encontrado');
@@ -364,14 +386,13 @@ export async function eliminarEspacio(id: string): Promise<void> {
   }
 
   await apiFetch(`/programas/${encodeURIComponent(espacio.programaCodigo)}`, { method: 'DELETE' });
-  delete ESPACIO_A_PROGRAMA_CODIGO[id];
 }
 
 /** Una portada recién elegida llega como data URI: se comprime y se sube como archivo. */
 async function subirPortada(dataUri: string): Promise<string> {
   const blob = await (await fetch(dataUri)).blob();
   const original = new File([blob], 'portada', { type: blob.type || 'image/jpeg' });
-  // Mismo compresor que las fotos de CV: el proxy de producción corta en 1 MB.
+  // Mismo compresor que las fotos de las fichas: el proxy de producción corta en 1 MB.
   const archivo = await comprimirFotoCv(original);
   const form = new FormData();
   form.append('file', archivo, archivo.name || 'portada.jpg');
@@ -391,7 +412,18 @@ async function subirPortada(dataUri: string): Promise<string> {
 export async function actualizarEspacio(
   id: string,
   cambios: Partial<
-    Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'codigo' | 'modulos' | 'estado'>
+    Pick<
+      Espacio,
+      | 'imagenUrl'
+      | 'ubicacion'
+      | 'responsable'
+      | 'nombre'
+      | 'codigo'
+      | 'modulos'
+      | 'estado'
+      | 'presetFicha'
+      | 'formatoCodigoProyecto'
+    >
   >,
 ): Promise<Espacio> {
   if (cambios.ubicacion !== undefined || cambios.responsable !== undefined) {
@@ -405,8 +437,16 @@ export async function actualizarEspacio(
     throw new Error('El código de un proyecto no se puede cambiar.');
   }
 
-  const visuales: { imagenUrl?: string | null; estado?: EstadoEspacio } = {};
+  const visuales: {
+    imagenUrl?: string | null;
+    estado?: EstadoEspacio;
+    presetFicha?: string;
+    formatoCodigoProyecto?: string;
+  } = {};
   if (cambios.estado !== undefined) visuales.estado = cambios.estado;
+  // Preset y formato de código: solo el owner; el backend responde 403/422 con el motivo.
+  if (cambios.presetFicha) visuales.presetFicha = cambios.presetFicha;
+  if (cambios.formatoCodigoProyecto !== undefined) visuales.formatoCodigoProyecto = cambios.formatoCodigoProyecto;
   if (cambios.imagenUrl !== undefined) {
     visuales.imagenUrl =
       cambios.imagenUrl === null

@@ -24,7 +24,7 @@ export default function SeleccionarEspacioPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
-  // Demo pendiente de confirmar su eliminación (SM/CV nunca llegan aquí).
+  // Demo pendiente de confirmar su eliminación (los programas reales nunca llegan aquí).
   const [demoAEliminar, setDemoAEliminar] = useState<Espacio | null>(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -150,7 +150,7 @@ export default function SeleccionarEspacioPage() {
         </p>
         <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
           Se borrarán sus subproyectos, fichas, equipos, catálogos y usuarios. Esta acción no se
-          puede deshacer. San Martín y Cerro Verde no se ven afectados.
+          puede deshacer. Los programas reales no se ven afectados.
         </p>
         {errorEliminar && (
           <p className="text-sm text-[var(--lg-error)] mb-6" role="alert">

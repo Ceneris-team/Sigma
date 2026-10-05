@@ -13,7 +13,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal, roles, usuarios, usuarioProgramaRol } from '../../db/schema/auth';
 import { programas } from '../../db/schema/proyectos';
-import { codigoProgramaEfectivo } from '../../common/programa-contexto';
+import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
 import { ROL_OWNER, esOwner, puedeAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
@@ -78,7 +78,7 @@ export class UsuariosService {
   // que ya autorizó por su cuenta — hoy solo MonitoristasService.
 
   /**
-   * Lista usuarios; con `programaCodigo` (SM, CV…) filtra solo los del programa,
+   * Lista usuarios; con `programaCodigo` filtra solo los del programa,
    * para que cada espacio del selector vea únicamente sus propios usuarios.
    *
    * El owner puede listar cualquiera (o todos, sin código). Un administrador
@@ -110,11 +110,16 @@ export class UsuariosService {
 
   async crear(dto: CreateUsuarioDto, actor: Actor | null): Promise<UsuarioResponse> {
     // Un administrador da de alta en SU programa: sin `programa` va al suyo
-    // (no al 'SM' por defecto) y con el de otro es 403.
+    // y con el de otro es 403. Sin ninguno de los dos, el de la petición: ya
+    // no hay un programa "por defecto" cableado.
+    const programaPedido = dto.programa ?? programaActual()?.codigo;
+    if (!programaPedido && (actor === LLAMADA_INTERNA || esOwner(actor) || !actor.programaId)) {
+      throw new BadRequestException('Indica el programa del usuario o entra desde un espacio.');
+    }
     const programa =
       !dto.programa && actor !== LLAMADA_INTERNA && !esOwner(actor) && actor.programaId
         ? { id: actor.programaId }
-        : await this._resolverPrograma(dto.programa ?? 'SM');
+        : await this._resolverPrograma(programaPedido!);
     if (actor !== LLAMADA_INTERNA && !puedeAdministrarPrograma(actor, programa.id)) {
       throw new ForbiddenException('Solo puedes crear usuarios en tu propio proyecto.');
     }

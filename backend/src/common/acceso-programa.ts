@@ -6,8 +6,8 @@
  *   color.
  * - Un `administrador` administra SOLO el programa de su sesión: el rol del
  *   JWT es el de su programa activo (`usuario_programa_rol`, Fase 1), así que
- *   ser administradora de Cerro Verde da la configuración de Cerro Verde y de
- *   ningún otro. Para delegarle un programa a alguien basta con darle ese rol
+ *   ser administradora de un programa da la configuración de ese programa y
+ *   de ningún otro. Para delegarle un programa a alguien basta con darle ese rol
  *   en ese programa.
  *
  * Esta es la única definición de la regla: la usan configuracion-espacio,
@@ -16,9 +16,10 @@
  */
 import { ForbiddenException } from '@nestjs/common';
 import type { JwtPayload } from '../modules/auth/jwt-payload.interface';
+import { ROL_ADMINISTRADOR, ROL_OWNER } from '../db/rbac-catalogo';
 
-export const ROL_OWNER = 'owner';
-export const ROL_ADMINISTRADOR_PROGRAMA = 'administrador';
+export { ROL_OWNER };
+export const ROL_ADMINISTRADOR_PROGRAMA = ROL_ADMINISTRADOR;
 
 /** Roles que pueden llegar a los endpoints de administración de un programa. */
 export const ROLES_ADMINISTRAN_PROGRAMA = [ROL_OWNER, ROL_ADMINISTRADOR_PROGRAMA];

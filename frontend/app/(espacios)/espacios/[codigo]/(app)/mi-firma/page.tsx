@@ -1,10 +1,10 @@
 'use client';
 
-import { SegunPlantilla } from '@/modules/espacios/SegunPlantilla';
-import MiFirmaSM from './MiFirmaSM';
-import MiFirmaCV from './MiFirmaCV';
+import { SegunMotor } from '@/modules/espacios/SegunMotor';
+import MiFirmaPdf from './MiFirmaPdf';
+import MiFirmaExcel from './MiFirmaExcel';
 
-/** Mi firma: la pantalla de SM o la de CV, según la plantilla del espacio. */
+/** Mi firma: la pantalla de la familia del motor del preset del espacio. */
 export default function MiFirmaPage() {
-  return <SegunPlantilla SM={MiFirmaSM} CV={MiFirmaCV} />;
+  return <SegunMotor pdfDescriptor={MiFirmaPdf} excelPlantilla={MiFirmaExcel} />;
 }

@@ -12,7 +12,7 @@ export function useCodigoEspacio(): string | null {
 }
 
 /**
- * `ruta('/campo/firmas/1')` → '/espacios/CV/campo/firmas/1': enlaces dentro
+ * `ruta('/campo/firmas/1')` → '/espacios/ABC/campo/firmas/1': enlaces dentro
  * del espacio en el que se está. Fuera de uno (selector, login) usa el de la
  * sesión.
  */

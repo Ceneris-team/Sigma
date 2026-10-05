@@ -28,7 +28,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname  = usePathname();
   const verified  = useRef(false);
   const [rolNombre, setRolNombre] = useState<string | null>(null);
-  const [programaCodigo, setProgramaCodigo] = useState<string | null>(null);
+  const [motorPrograma, setMotorPrograma] = useState<string | null>(null);
   const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
 
   // Verificamos la sesión UNA vez con /auth/me al montar.
@@ -47,10 +47,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       }
       setUsuario(session.usuario ?? null);
       setRolNombre(session.usuario?.rol?.nombre ?? null);
-      // Un demo se comporta como su plantilla (CV → puede navegar toda la app de su espacio).
-      setProgramaCodigo(
-        session.usuario?.programa?.plantillaCodigo ?? session.usuario?.programa?.codigo ?? null,
-      );
+      // El motor del preset decide si el programa tiene dashboard propio (un demo hereda el de su plantilla).
+      setMotorPrograma(session.usuario?.programa?.motorExport ?? null);
     })();
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,13 +65,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   // Re-evaluamos en cada cambio de ruta (incluida navegación client-side),
   // usando el rol ya conocido — no requiere golpear de nuevo el backend.
-  // Los usuarios de un programa con dashboard propio (p. ej. Cerro Verde)
+  // Los usuarios de un programa con dashboard propio (motor excel_plantilla)
   // pueden navegar ese dashboard aunque su rol sea monitorista.
   const denied =
     rolNombre === ROL_MONITORISTA &&
     !!pathname &&
     !esRutaPermitidaParaMonitorista(pathname) &&
-    !esRutaDeProgramaPermitida(programaCodigo ?? undefined, pathname);
+    !esRutaDeProgramaPermitida(motorPrograma, pathname);
 
   if (fueraDeSuEspacio) return null;
 

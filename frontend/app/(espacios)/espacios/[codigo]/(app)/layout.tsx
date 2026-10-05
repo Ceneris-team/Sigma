@@ -6,7 +6,7 @@ import { AppShell } from '@/components/shell/AppShell';
 
 function ShellSegunUrl({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
-  // Las versiones históricas de una ficha de CV (`?version=campo|oficina|gabinete`,
+  // Las versiones históricas de una ficha (`?version=campo|oficina|gabinete`,
   // ver `CvRevisionFichaModal` → `VersionOverlay`) se abren dentro de un
   // iframe en otro modal: ahí no debe verse NADA del shell (ni barra lateral
   // ni topbar); dos niveles de navegación dentro de un modal confunden. El
@@ -16,7 +16,7 @@ function ShellSegunUrl({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * La app de un espacio: un solo shell para SM, CV y cualquier proyecto nuevo
+ * La app de un espacio: un solo shell para todos los programas, también los nuevos
  * (Fase 3). Debajo cuelga una carpeta por módulo, con el nombre de su
  * ruta_base.
  */

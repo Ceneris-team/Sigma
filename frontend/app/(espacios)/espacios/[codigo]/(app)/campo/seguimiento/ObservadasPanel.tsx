@@ -22,12 +22,12 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { getAgentVisual } from '@/components/campo/agentIcons';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { programaParam } from '@/lib/programa-activo';
 
 // Este panel vive bajo (dashboard), que es el espacio de San Martín: el backend
 // necesita el código explícito porque quien lo abre (líder, administrador,
 // owner) no tiene programa propio y sin esto el grid mezcla monitoristas y
 // fichas de Cerro Verde.
-const PROGRAMA = 'SM';
 
 interface FichaObservada {
   id: string;
@@ -402,7 +402,7 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
     setLoading(true);
     const carga = esLider
       ? apiFetch<MonitoristasResponse>(
-          `/monitoreo/monitoristas-con-observadas?programa=${PROGRAMA}`,
+          `/monitoreo/monitoristas-con-observadas?programa=${programaParam()}`,
         ).then((data) => {
           if (!cancelled) setEquipo(data);
         })

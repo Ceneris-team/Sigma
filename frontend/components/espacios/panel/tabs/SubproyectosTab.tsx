@@ -1,8 +1,22 @@
 'use client';
 
+import { useState } from 'react';
+import { getErrorMessage } from '@/lib/api';
+import { crearSubproyectoEspacio } from '@/modules/espacios/api';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useSubproyectosEspacio } from '@/modules/espacios/hooks';
+import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
+import { GlassField, GlassInput } from '../../ui/GlassInput';
+
+const FORM_VACIO = { nombre: '', sedeNombre: '', fechaInicio: '', fechaFin: '' };
+
+/** Ejemplo del código que tendrá el próximo subproyecto, a partir de la plantilla del programa. */
+function ejemploCodigo(formato: string | undefined, codigoPrograma: string): string {
+  return (formato ?? '{CODIGO}-{####}')
+    .replace(/\{CODIGO\}/g, codigoPrograma)
+    .replace(/\{(#+)\}/, (_, n: string) => '0'.repeat(n.length - 1) + '1');
+}
 
 const ESTADO_LABEL: Record<string, string> = {
   en_planificacion: 'En planificación',
@@ -14,7 +28,31 @@ const ESTADO_LABEL: Record<string, string> = {
 
 export function SubproyectosTab() {
   const { espacio } = useEspacioContext();
-  const { subproyectos, loading: cargandoSubproyectos } = useSubproyectosEspacio(espacio.id, espacio.nombre);
+  const codigoPrograma = espacio.programaCodigo ?? espacio.id;
+  const {
+    subproyectos,
+    loading: cargandoSubproyectos,
+    recargar,
+  } = useSubproyectosEspacio(codigoPrograma);
+  const [form, setForm] = useState(FORM_VACIO);
+  const [creando, setCreando] = useState(false);
+  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+
+  async function crear(e: React.FormEvent) {
+    e.preventDefault();
+    setCreando(true);
+    setMensaje(null);
+    try {
+      const nuevo = await crearSubproyectoEspacio(codigoPrograma, form);
+      setForm(FORM_VACIO);
+      setMensaje({ tipo: 'ok', texto: `Subproyecto creado con el código ${nuevo.codigo}.` });
+      await recargar();
+    } catch (err) {
+      setMensaje({ tipo: 'error', texto: getErrorMessage(err, 'No se pudo crear el subproyecto.') });
+    } finally {
+      setCreando(false);
+    }
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-6 md:px-10">
@@ -31,6 +69,66 @@ export function SubproyectosTab() {
           {!cargandoSubproyectos && `${subproyectos.length} subproyecto${subproyectos.length !== 1 ? 's' : ''}`}
         </p>
       </header>
+
+      <GlassCard className="mb-8">
+        <form className="grid gap-4 md:grid-cols-2" onSubmit={crear}>
+          <div className="md:col-span-2 flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-base font-semibold text-[var(--lg-on-surface)]">Nuevo subproyecto</h3>
+            <p className="text-xs text-[var(--lg-on-surface-variant)]">
+              El código lo asigna el sistema con la plantilla del programa (
+              <span className="font-mono">{espacio.formatoCodigoProyecto ?? '{CODIGO}-{####}'}</span>), p. ej.{' '}
+              <span className="font-mono text-[var(--lg-primary)]">
+                {ejemploCodigo(espacio.formatoCodigoProyecto, codigoPrograma)}
+              </span>
+              .
+            </p>
+          </div>
+          <GlassField label="Nombre">
+            <GlassInput
+              value={form.nombre}
+              onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
+              required
+            />
+          </GlassField>
+          <GlassField label="Sede">
+            <GlassInput
+              value={form.sedeNombre}
+              onChange={(e) => setForm((f) => ({ ...f, sedeNombre: e.target.value }))}
+              placeholder="Se crea si no existe"
+              required
+            />
+          </GlassField>
+          <GlassField label="Inicio">
+            <GlassInput
+              type="date"
+              value={form.fechaInicio}
+              onChange={(e) => setForm((f) => ({ ...f, fechaInicio: e.target.value }))}
+              required
+            />
+          </GlassField>
+          <GlassField label="Fin">
+            <GlassInput
+              type="date"
+              value={form.fechaFin}
+              onChange={(e) => setForm((f) => ({ ...f, fechaFin: e.target.value }))}
+              required
+            />
+          </GlassField>
+          <div className="md:col-span-2 flex flex-wrap items-center gap-4">
+            <GlassButton type="submit" disabled={creando}>
+              {creando ? 'Creando…' : 'Crear subproyecto'}
+            </GlassButton>
+            {mensaje && (
+              <p
+                role="status"
+                className={`text-sm ${mensaje.tipo === 'error' ? 'text-[var(--lg-error,#ffb4ab)]' : 'text-emerald-400'}`}
+              >
+                {mensaje.texto}
+              </p>
+            )}
+          </div>
+        </form>
+      </GlassCard>
 
       <GlassCard className="!p-0 overflow-hidden">
         <div className="px-8 pt-7 pb-5 border-b border-white/10">

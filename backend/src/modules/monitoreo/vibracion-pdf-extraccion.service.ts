@@ -5,7 +5,7 @@ import { rasterizarPaginaPdf } from './pdftoppm.util';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const pdfParse = require('pdf-parse');
 
-export interface ExtraccionPdfVibracionCv {
+export interface ExtraccionPdfVibracion {
   numeroSerie: string | null;
   vibrometroModelo: string | null;
   horaInicio: string | null;
@@ -56,10 +56,10 @@ export interface ExtraccionPdfVibracionCv {
  * la norma ISO 2631-1 que el formulario ya trae por defecto.
  */
 @Injectable()
-export class VibracionCvPdfService {
-  private readonly logger = new Logger(VibracionCvPdfService.name);
+export class VibracionPdfExtraccionService {
+  private readonly logger = new Logger(VibracionPdfExtraccionService.name);
 
-  async extraer(buffer: Buffer): Promise<ExtraccionPdfVibracionCv> {
+  async extraer(buffer: Buffer): Promise<ExtraccionPdfVibracion> {
     let texto: string;
     try {
       const data = await pdfParse(buffer);

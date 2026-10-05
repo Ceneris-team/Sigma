@@ -4,11 +4,12 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import PDFDocument = require('pdfkit');
 import * as schema from '../../db/schema';
 import { gasUmbrales } from '../../db/schema/monitoreo';
+import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { AnalisisDatosService, CierreAlarma, FilaAlarma, JornadaSeguridad, rangoFechas, sqlAlarmas } from './analisis-datos.service';
 
 /**
- * "Reporte técnico ejecutivo" de Análisis de datos (Cerro Verde): el PDF que
+ * "Reporte técnico ejecutivo" de Análisis de datos: el PDF que
  * hoy se arma a mano y que la plataforma debe entregar.
  *
  * El formato lo fija el entregable que trajo la ing. Jenny Zarate —"REPORTE DE
@@ -133,7 +134,7 @@ export class AnalisisDatosReporteService {
 
   async generarPdf(params: ParamsReporte): Promise<{ buffer: Buffer; nombreArchivo: string }> {
     const bloques = await this.reunirDatos(params);
-    const buffer = await this.dibujar(bloques, params);
+    const buffer = await this.dibujar(bloques, params, await this.nombrePrograma());
     const sufijo = params.equipo ? `-${params.equipo}` : '';
     return { buffer, nombreArchivo: `reporte-tecnico-monitoreo-gases${sufijo}-${hoy()}.pdf` };
   }
@@ -283,7 +284,17 @@ export class AnalisisDatosReporteService {
 
   // ── Dibujo ─────────────────────────────────────────────────────────────────
 
-  private async dibujar(bloques: BloqueEquipo[], params: ParamsReporte): Promise<Buffer> {
+  /** Nombre del programa del espacio, para el pie de página. */
+  private async nombrePrograma(): Promise<string> {
+    const [fila] = await this.db
+      .select({ nombre: programas.nombre })
+      .from(programas)
+      .where(eq(programas.id, await this.analisis.programaId()))
+      .limit(1);
+    return fila?.nombre ?? '';
+  }
+
+  private async dibujar(bloques: BloqueEquipo[], params: ParamsReporte, nombrePrograma: string): Promise<Buffer> {
     const umbrales = await this.db
       .select()
       .from(gasUmbrales)
@@ -302,7 +313,7 @@ export class AnalisisDatosReporteService {
 
     this.portada(doc, bloques, params);
     bloques.forEach((bloque, i) => this.bloqueEquipo(doc, bloque, umbrales, i === 0));
-    this.numerarPaginas(doc);
+    this.numerarPaginas(doc, nombrePrograma);
 
     doc.end();
     await cerrado;
@@ -733,7 +744,7 @@ export class AnalisisDatosReporteService {
     if (doc.y + alto > PAGINA.alto - PAGINA.margen - PIE) doc.addPage();
   }
 
-  private numerarPaginas(doc: PDFKit.PDFDocument) {
+  private numerarPaginas(doc: PDFKit.PDFDocument, nombrePrograma: string) {
     const rango = doc.bufferedPageRange();
     for (let i = 0; i < rango.count; i++) {
       doc.switchToPage(rango.start + i);
@@ -746,7 +757,7 @@ export class AnalisisDatosReporteService {
         .fontSize(7.5)
         .fillColor(TEXTO_TENUE)
         .text(
-          `Analisis de datos · Cerro Verde · pagina ${i + 1} de ${rango.count}`,
+          `Analisis de datos · ${nombrePrograma} · pagina ${i + 1} de ${rango.count}`,
           PAGINA.margen,
           PAGINA.alto - PAGINA.margen - 8,
           { width: UTIL, align: 'center', lineBreak: false },

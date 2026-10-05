@@ -12,7 +12,7 @@ export interface JwtPayload {
   /** Permisos del rol de arriba, también los del programa activo. */
   permisos: string[];
   programaId: string | null; // programa activo (null = owner sin espacio elegido)
-  programaCodigo: string | null; // 'SM' | 'CV' | etc.
+  programaCodigo: string | null; // programas.codigo
   /**
    * `usuarios.permisos_version` al emitir el token. La estrategia JWT lo
    * compara con el de la base en cada petición: si no coincide, el token se

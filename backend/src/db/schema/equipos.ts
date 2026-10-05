@@ -35,7 +35,7 @@ export const tiposEquipo = pgTable(
     nombre: varchar({ length: 100 }).notNull(),
     descripcion: varchar({ length: 300 }),
     activo: boolean().default(true).notNull(),
-    // null = catálogo compartido (SM/CV); con valor = isla de un programa demo (0073).
+    // null = catálogo compartido entre programas reales; con valor = isla de un programa demo (0073).
     programaId: uuid('programa_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
@@ -73,7 +73,7 @@ export const equipos = pgTable(
     proyectoAsignadoId: uuid('proyecto_asignado_id'),
     fechaRetornoEstimada: date('fecha_retorno_estimada'),
     activo: boolean().default(true).notNull(),
-    // null = inventario compartido (SM/CV); con valor = isla de un programa demo (0073).
+    // null = inventario compartido entre programas reales; con valor = isla de un programa demo (0073).
     programaId: uuid('programa_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()

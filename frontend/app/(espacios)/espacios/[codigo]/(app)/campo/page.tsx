@@ -9,7 +9,7 @@ import {
   horaFinEsPosteriorAInicio,
   MSJ_HORAS_CAMPO_INVALIDAS,
 } from './campo.constants';
-import { configFichaPorAgente, esAgenteSanMartin, SLUG_A_NOMBRE } from './ficha-campo.config';
+import { configFichaPorAgente, tieneFichaPdfDescriptor, SLUG_A_NOMBRE } from './ficha-campo.config';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CustomSelect } from '@/components/campo/CustomSelect';
@@ -94,9 +94,9 @@ const DNI_MAX_DIGITOS = 8;
 const DNI_REGEX = /^\d{1,8}$/;
 
 // El catálogo de agentes es compartido con Cerro Verde: acá solo se muestran
-// los que tienen ficha de San Martín (ver `esAgenteSanMartin`).
-function filtrarAgentesSanMartin(lista: Agente[]): Agente[] {
-  return lista.filter((a) => esAgenteSanMartin(a.nombre));
+// los que tienen ficha en esta familia (ver `tieneFichaPdfDescriptor`).
+function filtrarAgentesConFicha(lista: Agente[]): Agente[] {
+  return lista.filter((a) => tieneFichaPdfDescriptor(a.nombre));
 }
 
 function normalizarDniInput(value: string): string {
@@ -612,11 +612,11 @@ function CampoPageContent() {
     setErrorCatalogo(null);
     try {
       const [a, p, tipos] = await Promise.all([
-        apiFetch<Agente[]>('/monitoreo/agentes?catalogo=SM'),
+        apiFetch<Agente[]>('/monitoreo/agentes'),
         apiFetch<Proyecto[]>('/monitoreo/proyectos'),
         apiFetch<TipoEquipo[]>('/equipos/tipos'),
       ]);
-      setAgentes(filtrarAgentesSanMartin(a));
+      setAgentes(filtrarAgentesConFicha(a));
       setProyectos(p);
       setProyectosCargados(true);
       setTiposEquipo(tipos);
@@ -640,7 +640,7 @@ function CampoPageContent() {
       const cachedAgentes = readCatalogoCache<Agente[]>(CACHE_KEYS.agentes);
       const cachedProyectos = readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos);
       const cachedTipos = readCatalogoCache<TipoEquipo[]>(CACHE_KEYS.tiposEquipo);
-      if (cachedAgentes?.length) setAgentes(filtrarAgentesSanMartin(cachedAgentes));
+      if (cachedAgentes?.length) setAgentes(filtrarAgentesConFicha(cachedAgentes));
       if (cachedProyectos?.length) setProyectos(cachedProyectos);
       if (cachedTipos?.length) setTiposEquipo(cachedTipos);
       setPendientesCount(getFichasPendientes().length);

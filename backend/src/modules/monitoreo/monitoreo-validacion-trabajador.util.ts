@@ -5,6 +5,7 @@ import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { ausencias } from '../../db/schema/personal';
 import { programas, proyectoPersonal, proyectos } from '../../db/schema/proyectos';
+import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
 
 const ESTADOS_AUSENCIA_BLOQUEO = [
   'pendiente',
@@ -157,18 +158,13 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
 
   const personalIdValidado = persona.id;
 
-  // Cerro Verde no exige asignación previa a un proyecto puntual (decisión del
+  // El motor excel_plantilla no exige asignación previa a un proyecto puntual (decisión del
   // cliente, confirmada por la ingeniera Jenny): cualquier colaborador del
-  // programa sirve para cualquier proyecto/cadena CV, identificado por su
+  // programa sirve para cualquier proyecto/cadena del programa, identificado por su
   // código SAP. San Martín mantiene la exigencia de asignación de siempre.
-  const [proyecto] = await db
-    .select({ programaCodigo: programas.codigo })
-    .from(proyectos)
-    .leftJoin(programas, eq(proyectos.programaId, programas.id))
-    .where(eq(proyectos.id, proyectoId))
-    .limit(1);
+  const usaPlantillaExcel = await proyectoUsaPlantillaExcel(db, proyectoId);
 
-  if (proyecto?.programaCodigo !== 'CV') {
+  if (!usaPlantillaExcel) {
     const [asignacion] = await db
       .select({ id: proyectoPersonal.id })
       .from(proyectoPersonal)

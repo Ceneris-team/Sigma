@@ -1,7 +1,7 @@
 import { apiFetch } from '@/lib/api';
 
-/** Cadena de Cerro Verde ya aprobada por gabinete, en la bandeja del
- *  Administrador de Contrato. */
+/** Cadena ya aprobada por gabinete, en la bandeja del aprobador firmante
+ *  (programas cuyo preset tiene firma final). */
 export interface FichaAprobadaParaFirmar {
   fichaId: string;
   fechaCampo: string;
@@ -23,11 +23,11 @@ export function listarFichasAprobadasParaFirmar(): Promise<FichaAprobadaParaFirm
 }
 
 /** El próximo PDF exportado de esta ficha lleva también la firma del
- *  administrador de contrato (bajo "Responsable de la revisión"). */
-export function firmarComoAdminContrato(fichaId: string): Promise<{ firmada: true }> {
-  return apiFetch(`/monitoreo/fichas/${fichaId}/firmar-admin-contrato`, { method: 'PATCH' });
+ *  aprobador firmante (bajo "Responsable de la revisión"). */
+export function firmarFinal(fichaId: string): Promise<{ firmada: true }> {
+  return apiFetch(`/monitoreo/fichas/${fichaId}/firma-final`, { method: 'PATCH' });
 }
 
-export function quitarFirmaAdminContrato(fichaId: string): Promise<{ firmada: false }> {
-  return apiFetch(`/monitoreo/fichas/${fichaId}/quitar-firma-admin-contrato`, { method: 'PATCH' });
+export function quitarFirmaFinal(fichaId: string): Promise<{ firmada: false }> {
+  return apiFetch(`/monitoreo/fichas/${fichaId}/quitar-firma-final`, { method: 'PATCH' });
 }

@@ -8,7 +8,8 @@ export const estadoEmo = pgEnum("estado_emo", ['vigente', 'por_vencer', 'vencido
 export const estadoFicha = pgEnum("estado_ficha", ['borrador', 'completa', 'sincronizada', 'con_incidencia', 'aprobada', 'observado', 'anulado', 'pendiente_oficina'])
 export const estadoInforme = pgEnum("estado_informe", ['borrador', 'en_revision', 'aprobado'])
 export const estadoOperatividad = pgEnum("estado_operatividad", ['operativo', 'inoperativo', 'en_mantenimiento', 'pendiente_revision'])
-export const presetFicha = pgEnum("preset_ficha", ['SM', 'CV'])
+/** Motor técnico de exportación de un preset de ficha (0098). Describe un motor, no un cliente. */
+export const motorExport = pgEnum("motor_export", ['pdf_descriptor', 'excel_plantilla'])
 export const estadoEspacio = pgEnum("estado_espacio", ['activo', 'completado', 'inactivo', 'en_construccion'])
 export const estadoProyecto =pgEnum("estado_proyecto", ['en_planificacion', 'activo', 'reprogramado', 'completado', 'cerrado'])
 export const estadoSync = pgEnum("estado_sync", ['pendiente', 'procesado', 'error', 'descartado'])

@@ -35,8 +35,11 @@ export class ProyectosController {
 
   /**
    * HU-12: Crear nuevo proyecto en el cronograma
-   * POST /proyectos
+   * POST /proyectos — alta de un subproyecto, con el código de la plantilla
+   * del programa (0099). Módulo `subproyectos` (0100): cronograma, metas y
+   * comercial, que también crean desde aquí, dependen de él.
    */
+  @RequiereModulo('subproyectos')
   @Post()
   // @UseGuards(JwtAuthGuard, PermisosGuard)
   // @RequierePermiso('proyectos', 'crear')
@@ -75,19 +78,23 @@ export class ProyectosController {
   }
 
   /**
-   * GET /proyectos/programa/:codigo — lista de proyectos de un programa
-   * (p. ej. CV) para el módulo "Crear proyectos para comenzar a modelar".
+   * GET /proyectos/programa/:codigo — subproyectos de un programa (pestaña
+   * Subproyectos del panel).
    */
+  @RequiereModulo('subproyectos')
   @Get('programa/:codigo')
   async listarPorPrograma(@Param('codigo') codigo: string) {
     return this.proyectosService.listarPorPrograma(codigo);
   }
 
   /**
-   * POST /proyectos/programa/:codigo — crea un proyecto asociado a un
-   * programa (nombre, sede, fecha inicio/fin) desde el módulo de creación
-   * rápida del dashboard del programa.
+   * POST /proyectos/programa/:codigo — crea un subproyecto del programa
+   * (nombre, sede, fecha inicio/fin) con su código. Lo usan el panel
+   * (`subproyectos`) y la pantalla de Cadenas, que crea el proyecto interno
+   * donde cuelgan sus fichas aunque el programa no trabaje con subproyectos
+   * (`campo`).
    */
+  @RequiereModulo('subproyectos', 'campo')
   @Post('programa/:codigo')
   @HttpCode(HttpStatus.CREATED)
   async crearParaPrograma(
@@ -151,6 +158,7 @@ export class ProyectosController {
    * básica sin guardar. Devuelve los campos que cambiarían y las advertencias
    * (recursos con posible conflicto y días registrados fuera del nuevo rango).
    */
+  @RequiereModulo('subproyectos')
   @Post(':id/basico/preview')
   @HttpCode(HttpStatus.OK)
   async previewEdicionBasica(
@@ -164,6 +172,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/basico — edita nombre, cliente, sede, fechas y tipo
    * de servicio de un proyecto (edición básica, HU-12).
    */
+  @RequiereModulo('subproyectos')
   @Patch(':id/basico')
   @HttpCode(HttpStatus.OK)
   async actualizarBasico(
@@ -179,6 +188,7 @@ export class ProyectosController {
    * DELETE /proyectos/:id — elimina (soft-delete) un proyecto: no borra
    * fichas/personal/equipos asociados, solo lo saca de los listados activos.
    */
+  @RequiereModulo('subproyectos')
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   async eliminar(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {

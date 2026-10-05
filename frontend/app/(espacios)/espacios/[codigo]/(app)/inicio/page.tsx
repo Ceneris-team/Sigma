@@ -1,10 +1,10 @@
 'use client';
 
-import { SegunPlantilla } from '@/modules/espacios/SegunPlantilla';
-import InicioSM from './InicioSM';
-import InicioCV from './InicioCV';
+import { SegunMotor } from '@/modules/espacios/SegunMotor';
+import InicioPdf from './InicioPdf';
+import InicioExcel from './InicioExcel';
 
-/** Inicio del espacio: la pantalla de SM o la de CV, según la plantilla del espacio. */
+/** Inicio del espacio: la pantalla de la familia del motor del preset del espacio. */
 export default function InicioPage() {
-  return <SegunPlantilla SM={InicioSM} CV={InicioCV} />;
+  return <SegunMotor pdfDescriptor={InicioPdf} excelPlantilla={InicioExcel} />;
 }

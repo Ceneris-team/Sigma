@@ -50,6 +50,15 @@ export class ConfiguracionEspacioController {
     return this.service.listarEspacios();
   }
 
+  /**
+   * GET /configuracion-espacio/presets — presets de ficha activos (tabla
+   * presets_ficha). Lo que el panel ofrece al crear o configurar un programa.
+   */
+  @Get('presets')
+  presets() {
+    return this.service.listarPresets();
+  }
+
   /** GET /configuracion-espacio/modulos — catálogo de módulos con sus dependencias. */
   @Get('modulos')
   catalogo() {
@@ -86,6 +95,9 @@ export class ConfiguracionEspacioController {
     await this.service.programaAdministrable(codigo, user);
     if (!esOwner(user) && (dto.icono !== undefined || dto.colorRgb !== undefined)) {
       throw new ForbiddenException('El icono y el color del proyecto solo los cambia el owner.');
+    }
+    if (!esOwner(user) && (dto.presetFicha !== undefined || dto.formatoCodigoProyecto !== undefined)) {
+      throw new ForbiddenException('El preset de ficha y el formato de código solo los cambia el owner.');
     }
     return this.service.actualizarEspacio(codigo, dto);
   }

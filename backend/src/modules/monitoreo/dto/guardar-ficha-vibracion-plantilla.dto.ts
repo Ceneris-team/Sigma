@@ -12,10 +12,10 @@ import {
 } from 'class-validator';
 import { DNI_TRABAJADOR_REGEX } from './crear-ficha.dto';
 
-/** Ficha de Vibración para Cerro Verde: sin equipo registrado por FK (el
+/** Ficha de Vibración de plantilla Excel: sin equipo registrado por FK (el
  * vibrómetro se declara como texto libre en datosAgente), y con el mismo
- * flujo borrador/generar-reporte que Dosimetría Cerro Verde. */
-export class GuardarFichaVibracionCvDto {
+ * flujo borrador/generar-reporte que Dosimetría de plantilla Excel. */
+export class GuardarFichaVibracionPlantillaDto {
   /** `pasar_revision`: el monitorista de campo entrega la cadena a la cola
    *  compartida de oficina ('pendiente_oficina'), sin la validación estricta
    *  de `generar`. `editar_revision`: correcciones del revisor (gabinete/líder)

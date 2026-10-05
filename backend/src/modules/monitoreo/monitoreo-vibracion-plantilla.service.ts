@@ -10,21 +10,22 @@ import * as schema from '../../db/schema';
 import { fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
-import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto';
+import { GuardarFichaVibracionPlantillaDto } from './dto/guardar-ficha-vibracion-plantilla.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { CodigosFichaService } from './codigos-ficha.service';
-import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
+import { prefijoCadenaPorAgente } from './prefijo-cadena.util';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
-import { construirSnapshotVersionCv } from './snapshot-version-cv.util';
+import { construirSnapshotVersion } from './snapshot-version.util';
+import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
 
-/** Ficha de Vibración de Cerro Verde: reutiliza la tabla genérica
- * fichasMonitoreo (igual que Dosimetría Cerro Verde), sin exigir un equipo
+/** Ficha de Vibración de plantilla Excel: reutiliza la tabla genérica
+ * fichasMonitoreo (igual que Dosimetría de plantilla Excel), sin exigir un equipo
  * registrado por FK — el vibrómetro se declara como texto libre dentro de
  * datosAgente. El tipo (Mano-Brazo / Cuerpo Completo) se resuelve del lado
  * del cliente eligiendo el agenteId correspondiente. */
 @Injectable()
-export class MonitoreoVibracionCvService {
+export class MonitoreoVibracionPlantillaService {
   constructor(
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly cadenasService: CadenasCustodiaService,
@@ -44,7 +45,7 @@ export class MonitoreoVibracionCvService {
   async generarCodigoCadena(
     proyectoId: string,
     agenteId: string,
-    datosCerroVerde?: {
+    datosCadena?: {
       superintendencia?: string | null;
       seg?: string | null;
       puestoTrabajo?: string | null;
@@ -54,19 +55,14 @@ export class MonitoreoVibracionCvService {
   ): Promise<{ codigoCadena: string }> {
     const nombreAgente = await this.obtenerNombreAgente(agenteId);
 
-    const [proyecto] = await this.db
-      .select({ programaCodigo: programas.codigo })
-      .from(proyectos)
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, proyectoId);
 
-    if (proyecto?.programaCodigo === 'CV') {
-      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaCerroVerde(
+    if (usaPlantillaExcel) {
+      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaPorDia(
         proyectoId,
         agenteId,
-        prefijoCadenaCerroVerde(nombreAgente),
-        datosCerroVerde,
+        prefijoCadenaPorAgente(nombreAgente),
+        datosCadena,
       );
       return { codigoCadena };
     }
@@ -87,7 +83,7 @@ export class MonitoreoVibracionCvService {
     }
   }
 
-  private validarGenerar(dto: GuardarFichaVibracionCvDto) {
+  private validarGenerar(dto: GuardarFichaVibracionPlantillaDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
     if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
       throw new BadRequestException(
@@ -101,7 +97,7 @@ export class MonitoreoVibracionCvService {
     }
   }
 
-  async guardar(dto: GuardarFichaVibracionCvDto, usuarioId?: string | null) {
+  async guardar(dto: GuardarFichaVibracionPlantillaDto, usuarioId?: string | null) {
     await validarTrabajadorEvaluadoSiPresente(this.db, {
       proyectoId: dto.proyectoId,
       personalId: dto.personalId,
@@ -175,15 +171,9 @@ export class MonitoreoVibracionCvService {
 
     // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
     // salta cuando la ficha ya trae código propio): hace falta saber si el
-    // proyecto es de Cerro Verde para decidir más abajo si corresponde generar
+    // proyecto usa plantilla Excel para decidir más abajo si corresponde generar
     // la cadena de custodia de San Martín.
-    const [proyectoPrograma] = await this.db
-      .select({ programaCodigo: programas.codigo })
-      .from(proyectos)
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(proyectos.id, dto.proyectoId))
-      .limit(1);
-    const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, dto.proyectoId);
 
     // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
     // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
@@ -256,7 +246,7 @@ export class MonitoreoVibracionCvService {
     // que el formulario también rehidrata (fecha, horas, colaborador,
     // Min/Máx/Pico/TWA, notas). Sin ellas, "Versión de campo" mostraba en vivo
     // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
-    const snapshotVersion = construirSnapshotVersionCv(datosAgente, valoresFila);
+    const snapshotVersion = construirSnapshotVersion(datosAgente, valoresFila);
     const valores = {
       ...valoresFila,
       // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
@@ -330,7 +320,7 @@ export class MonitoreoVibracionCvService {
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;
-    if (!esCerroVerde) {
+    if (!usaPlantillaExcel) {
       if (fichaId && cadenaCustodiaIdExistente) {
         await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
         cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);

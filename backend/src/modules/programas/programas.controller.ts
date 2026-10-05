@@ -25,7 +25,7 @@ export class ProgramasController {
   constructor(private readonly programasService: ProgramasService) {}
 
   /**
-   * GET /programas — todos los programas activos (San Martín, Cerro Verde y
+   * GET /programas — todos los programas activos (reales y
    * los entornos demo), para el selector de espacios.
    */
   @Get()
@@ -34,7 +34,7 @@ export class ProgramasController {
   }
 
   /**
-   * POST /programas — crea un programa REAL (p. ej. MINSUR) con el preset,
+   * POST /programas — crea un programa REAL con el preset,
    * los módulos y los agentes elegidos. Solo el owner. 422 si la elección de
    * módulos rompe una dependencia o pide un agente que el preset no tiene.
    */
@@ -61,7 +61,7 @@ export class ProgramasController {
   }
 
   /**
-   * GET /programas/:codigo — datos generales del programa (San Martín, Cerro Verde, etc.)
+   * GET /programas/:codigo — datos generales del programa
    */
   @Get(':codigo')
   async obtenerPorCodigo(@Param('codigo') codigo: string) {

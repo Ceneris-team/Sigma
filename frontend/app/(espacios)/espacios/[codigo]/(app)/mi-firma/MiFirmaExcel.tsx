@@ -130,7 +130,7 @@ export default function MiFirmaPage() {
             Mi firma
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Sube una foto o escaneo de tu firma/sello. Se estampa en el PDF de las cadenas de Cerro Verde que decidas firmar desde &quot;Cadenas por firmar&quot; — el Excel se exporta sin ninguna firma.
+            Sube una foto o escaneo de tu firma/sello. Se estampa en el PDF de las cadenas que decidas firmar desde &quot;Cadenas por firmar&quot; — el Excel se exporta sin ninguna firma.
           </p>
         </div>
       </div>

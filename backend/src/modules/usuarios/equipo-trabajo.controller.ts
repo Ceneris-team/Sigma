@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
+import { ROLES_EQUIPO_TRABAJO } from '../../db/rbac-catalogo';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -9,7 +10,7 @@ import { CambiarHibridoDto } from './dto/cambiar-hibrido.dto';
 import { EquipoTrabajoService } from './equipo-trabajo.service';
 
 /**
- * Módulo "Equipo de trabajo" (Cerro Verde).
+ * Módulo "Equipo de trabajo".
  *
  * Exige sesión (el `JwtAuthGuard` global se aplica porque no hay `@Public()`)
  * y además restringe por rol: solo owner, líder de proyecto y supervisor ven
@@ -18,7 +19,6 @@ import { EquipoTrabajoService } from './equipo-trabajo.service';
  * (RolesGuard no tiene bypass propio para superusuario, a diferencia de
  * PermisosGuard) — mismo criterio que ROLES_GESTION_CATALOGOS.
  */
-const ROLES_EQUIPO_TRABAJO = ['owner', 'lider_proyecto', 'supervisor'];
 
 @RequiereModulo('equipo_trabajo')
 @Controller('equipo-trabajo')
@@ -27,7 +27,7 @@ const ROLES_EQUIPO_TRABAJO = ['owner', 'lider_proyecto', 'supervisor'];
 export class EquipoTrabajoController {
   constructor(private readonly equipoTrabajoService: EquipoTrabajoService) {}
 
-  /** GET /equipo-trabajo?programa=CV — sin `programa` lista todo el padrón. */
+  /** GET /equipo-trabajo?programa=<código> — sin `programa` lista todo el padrón. */
   @Get()
   listar(@Query('programa') programa?: string) {
     return this.equipoTrabajoService.listar(programa);

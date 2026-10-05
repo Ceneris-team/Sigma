@@ -6,6 +6,7 @@ import { IconClockHour4, IconArrowRight } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
 import { esAgenteCv, rutaFichaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { programaParam } from '@/lib/programa-activo';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -39,7 +40,7 @@ export function PorCompletarWidget() {
   useEffect(() => {
     let vivo = true;
     Promise.all([
-      apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+      apiFetch<ProyectoCV[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
       apiFetch<BorradorFicha[]>('/monitoreo/fichas/pendientes-oficina'),
     ])
       .then(([proyectosCV, pendientes]) => {

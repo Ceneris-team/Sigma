@@ -43,14 +43,14 @@ const MODULOS: ModuloCard[] = [
   },
 ];
 
-export default function InicioCerroVerdePage() {
+export default function InicioExcelPage() {
   const { usuario } = useAuth();
   const esMonitorista = usuario?.rol?.nombre === 'monitorista';
   const espacio = useEspacioActivo();
 
   const { theme } = useTheme();
-  const CV = acento(espacio.colorRgb, theme === 'light');
-  const CV_ACCENT = CV.solido;
+  const color = acento(espacio.colorRgb, theme === 'light');
+  const ACENTO = color.solido;
   // Mismo criterio que el menú: módulos encendidos en el espacio y visibles para el rol.
   const modulos = MODULOS.filter((m) => espacio.modulos.some((v) => v.clave === m.modulo));
 
@@ -61,15 +61,15 @@ export default function InicioCerroVerdePage() {
       <section
         className="relative overflow-hidden rounded-3xl border px-7 py-7 md:px-9"
         style={{
-          borderColor: CV.alfa(0.18),
+          borderColor: color.alfa(0.18),
           background:
-            `radial-gradient(circle at top left, ${CV.alfa(0.08)} 0%, transparent 55%), var(--lg-surface-container)`,
+            `radial-gradient(circle at top left, ${color.alfa(0.08)} 0%, transparent 55%), var(--lg-surface-container)`,
         }}
       >
-        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full blur-3xl" style={{ background: CV.alfa(0.1) }} />
+        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full blur-3xl" style={{ background: color.alfa(0.1) }} />
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: CV_ACCENT, background: CV.alfa(0.1) }}
+          style={{ color: ACENTO, background: color.alfa(0.1) }}
         >
           Sitio operativo
         </span>
@@ -96,15 +96,15 @@ export default function InicioCerroVerdePage() {
             >
               <div
                 className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl opacity-0 transition-opacity group-hover:opacity-100"
-                style={{ background: CV.alfa(0.1) }}
+                style={{ background: color.alfa(0.1) }}
               />
               <div className="relative flex items-center gap-4">
                 <div
                   className="flex h-12 w-12 items-center justify-center rounded-xl"
                   style={{
-                    color: CV_ACCENT,
-                    background: CV.alfa(0.1),
-                    border: `1px solid ${CV.alfa(0.3)}`,
+                    color: ACENTO,
+                    background: color.alfa(0.1),
+                    border: `1px solid ${color.alfa(0.3)}`,
                   }}
                 >
                   {m.icon}
@@ -117,7 +117,7 @@ export default function InicioCerroVerdePage() {
               <IconArrowRight
                 size={18}
                 className="relative shrink-0 text-[var(--lg-on-surface-variant)] transition-transform duration-200 group-hover:translate-x-1"
-                style={{ color: CV_ACCENT }}
+                style={{ color: ACENTO }}
               />
             </Link>
           ))}

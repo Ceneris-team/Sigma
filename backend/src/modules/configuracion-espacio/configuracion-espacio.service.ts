@@ -13,7 +13,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
+import { agentesMonitoreo, presetsFicha, programas, proyectos } from '../../db/schema/proyectos';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
 import { roles, usuarios } from '../../db/schema/auth';
 import {
@@ -29,11 +29,12 @@ import { esMiembroDelPrograma, exigirAdministrarPrograma, type Actor } from '../
 import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import {
   formatoExportPermitido,
-  formatoPrimarioDePreset,
+  formatoPrimarioDeMotor,
   validarModulosActivos,
   type FormatoExport,
-  type PresetFicha,
 } from './reglas-configuracion';
+import type { MotorExport } from '../../common/preset-programa';
+import { errorFormatoCodigoProyecto } from '../../common/codigo-proyecto';
 import { ModulosActivosService } from './modulos-activos.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
@@ -66,8 +67,26 @@ export interface ModuloNavegacion {
   orden: number;
 }
 
-export interface NavegacionResponse extends MarcaEspacioResponse {
-  presetFicha: PresetFicha | null;
+/** Lo que el frontend necesita del preset: decide pantallas y exportación. */
+export interface PresetEspacio {
+  /** presets_ficha.clave: un dato, no algo que el código compare. */
+  presetFicha: string | null;
+  motorExport: MotorExport | null;
+  /** El programa tiene firma final del aprobador (presets_ficha.firma_final). */
+  firmaFinal: boolean;
+}
+
+export interface PresetFichaResponse {
+  clave: string;
+  etiqueta: string;
+  motorExport: MotorExport;
+  firmaFinal: boolean;
+  /** Código del programa del que se copian los catálogos; null = nace sin ellos. */
+  programaBase: string | null;
+  activo: boolean;
+}
+
+export interface NavegacionResponse extends MarcaEspacioResponse, PresetEspacio {
   /** Encendidos en el programa, para todos los roles (gating de rutas). */
   modulosActivos: string[];
   /** Encendidos Y visibles para el rol de quien pregunta, en orden de menú. */
@@ -94,14 +113,15 @@ export interface ModuloCatalogoResponse {
   requiere: string[];
 }
 
-export interface EspacioResponse {
+export interface EspacioResponse extends PresetEspacio {
   id: string;
   codigo: string;
   nombre: string;
   ubicacion: string | null;
   esDemo: boolean;
   plantillaCodigo: string | null;
-  presetFicha: PresetFicha | null;
+  presetEtiqueta: string | null;
+  formatoCodigoProyecto: string;
   icono: string;
   colorRgb: string;
   imagenUrl: string | null;
@@ -125,8 +145,12 @@ export interface AgenteProgramaResponse {
 
 /** Lo que recibe la siembra de un programa nuevo (real o demo). */
 export interface OpcionesSiembra {
-  /** Programa del que se copian la visibilidad por rol y, si no se indica `modulos`, los módulos. */
-  baseProgramaId: string;
+  /**
+   * Programa del que se copian la visibilidad por rol y, si no se indica
+   * `modulos`, los módulos. null: el programa nace solo con los módulos base
+   * y sin matriz de visibilidad (la arma el owner desde el panel).
+   */
+  baseProgramaId: string | null;
   /** Módulos encendidos. Sin indicar: los del programa base. */
   modulos?: string[];
   /** Claves de agente elegidas. Sin indicar: todos los activos del catálogo copiado. */
@@ -140,7 +164,11 @@ const SELECT_ESPACIO = {
   ubicacion: programas.ubicacion,
   esDemo: programas.esDemo,
   plantillaCodigo: programas.plantillaCodigo,
-  presetFicha: programas.presetFicha,
+  presetFicha: presetsFicha.clave,
+  presetEtiqueta: presetsFicha.etiqueta,
+  motorExport: presetsFicha.motorExport,
+  firmaFinalPreset: presetsFicha.firmaFinal,
+  formatoCodigoProyecto: programas.formatoCodigoProyecto,
   icono: programas.icono,
   colorRgb: programas.colorRgb,
   imagenUrl: programas.imagenUrl,
@@ -193,6 +221,7 @@ export class ConfiguracionEspacioService {
       .select(SELECT_ESPACIO)
       .from(programas)
       .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(programas.activo, true))
       .orderBy(asc(programas.esDemo), asc(programas.createdAt));
     if (!filas.length) return [];
@@ -208,14 +237,53 @@ export class ConfiguracionEspacioService {
       );
 
     return filas.map((f) => ({
-      ...f,
+      ...aEspacio(f),
       modulosActivos: encendidos.filter((e) => e.programaId === f.id).map((e) => e.clave).sort(),
     }));
   }
 
   async obtenerEspacio(codigo: string): Promise<EspacioResponse> {
     const fila = await this._programa(codigo);
-    return { ...fila, modulosActivos: await this._modulosActivos(this.db, fila.id) };
+    return { ...aEspacio(fila), modulosActivos: await this._modulosActivos(this.db, fila.id) };
+  }
+
+  // ── Presets de ficha ────────────────────────────────────────────────────
+
+  /**
+   * Presets de la tabla `presets_ficha` (0098), en su orden. Es la única
+   * lista de presets: insertar una fila activa basta para que el panel la
+   * ofrezca, sin desplegar.
+   */
+  async listarPresets(soloActivos = true): Promise<PresetFichaResponse[]> {
+    return this.db
+      .select({
+        clave: presetsFicha.clave,
+        etiqueta: presetsFicha.etiqueta,
+        motorExport: presetsFicha.motorExport,
+        firmaFinal: presetsFicha.firmaFinal,
+        programaBase: programas.codigo,
+        activo: presetsFicha.activo,
+      })
+      .from(presetsFicha)
+      .leftJoin(programas, eq(programas.id, presetsFicha.programaBaseId))
+      .where(soloActivos ? eq(presetsFicha.activo, true) : undefined)
+      .orderBy(asc(presetsFicha.orden), asc(presetsFicha.etiqueta));
+  }
+
+  /** Fila del preset por su clave; 422 si no existe o está inactivo. */
+  async presetPorClave(clave: string, ejecutor: Ejecutor = this.db) {
+    const [preset] = await ejecutor
+      .select()
+      .from(presetsFicha)
+      .where(and(eq(presetsFicha.clave, clave.trim().toLowerCase()), eq(presetsFicha.activo, true)))
+      .limit(1);
+    if (!preset) {
+      const disponibles = (await this.listarPresets()).map((p) => p.clave).join(', ');
+      throw new UnprocessableEntityException(
+        `El preset de ficha "${clave}" no existe o está inactivo. Disponibles: ${disponibles || 'ninguno'}.`,
+      );
+    }
+    return preset;
   }
 
   async actualizarEspacio(codigo: string, dto: ActualizarEspacioDto): Promise<EspacioResponse> {
@@ -225,6 +293,14 @@ export class ConfiguracionEspacioService {
     if (dto.colorRgb !== undefined) cambios.colorRgb = dto.colorRgb.replace(/\s+/g, '').split(',').join(', ');
     if (dto.imagenUrl !== undefined) cambios.imagenUrl = dto.imagenUrl;
     if (dto.estado !== undefined) cambios.estado = dto.estado;
+    if (dto.formatoCodigoProyecto !== undefined) {
+      const error = errorFormatoCodigoProyecto(dto.formatoCodigoProyecto);
+      if (error) throw new UnprocessableEntityException(error);
+      cambios.formatoCodigoProyecto = dto.formatoCodigoProyecto;
+    }
+    if (dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha) {
+      cambios.presetFichaId = await this._presetCambiable(programa, dto.presetFicha);
+    }
 
     if (Object.keys(cambios).length) {
       await this.db
@@ -236,6 +312,25 @@ export class ConfiguracionEspacioService {
       await this._borrarPortadaSiHuerfana(programa.imagenUrl);
     }
     return this.obtenerEspacio(programa.codigo);
+  }
+
+  /**
+   * El preset decide el formato de las fichas ya guardadas: cambiarlo con
+   * fichas dentro dejaría archivos de un motor bajo un programa del otro. Solo
+   * se permite mientras el programa no tenga ninguna ficha.
+   */
+  private async _presetCambiable(programa: { id: string; nombre: string }, clave: string): Promise<string> {
+    const preset = await this.presetPorClave(clave);
+    const [ficha] = await this.db
+      .select({ id: fichasMonitoreo.id })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(proyectos.id, fichasMonitoreo.proyectoId))
+      .where(eq(proyectos.programaId, programa.id))
+      .limit(1);
+    if (ficha) {
+      throw new UnprocessableEntityException(`${programa.nombre} ya tiene fichas: su preset no se puede cambiar.`);
+    }
+    return preset.id;
   }
 
   /**
@@ -465,27 +560,28 @@ export class ConfiguracionEspacioService {
    */
   async validarFormatoExportDeFicha(fichaId: string, formato: FormatoExport): Promise<void> {
     const [fila] = await this.db
-      .select({ nombre: programas.nombre, presetFicha: programas.presetFicha })
+      .select({ nombre: programas.nombre, presetFicha: presetsFicha.clave, motorExport: presetsFicha.motorExport })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(proyectos.id, fichasMonitoreo.proyectoId))
       .leftJoin(programas, eq(programas.id, proyectos.programaId))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!fila) return;
-    this._exigirFormato({ nombre: fila.nombre ?? 'El proyecto de esta ficha', presetFicha: fila.presetFicha }, formato);
+    this._exigirFormato({ ...fila, nombre: fila.nombre ?? 'El proyecto de esta ficha' }, formato);
   }
 
   private _exigirFormato(
-    programa: { nombre: string; presetFicha: PresetFicha | null },
+    programa: { nombre: string; presetFicha: string | null; motorExport: MotorExport | null },
     formato: FormatoExport,
   ): void {
-    if (!programa.presetFicha) {
+    if (!programa.presetFicha || !programa.motorExport) {
       throw new UnprocessableEntityException(
         `${programa.nombre} no tiene preset de ficha: no se puede exportar hasta asignárselo.`,
       );
     }
-    if (!formatoExportPermitido(programa.presetFicha, formato)) {
-      const propio = formatoPrimarioDePreset(programa.presetFicha) === 'pdf' ? 'PDF' : 'Excel';
+    if (!formatoExportPermitido(programa.motorExport, formato)) {
+      const propio = formatoPrimarioDeMotor(programa.motorExport) === 'pdf' ? 'PDF' : 'Excel';
       throw new UnprocessableEntityException(
         `${programa.nombre} usa el preset ${programa.presetFicha}, que exporta ${propio}. ` +
           `La exportación en ${formato === 'pdf' ? 'PDF' : 'Excel'} no está disponible para este programa.`,
@@ -505,11 +601,15 @@ export class ConfiguracionEspacioService {
    * primero, antes de escribir nada.
    */
   async sembrarPrograma(ejecutor: Ejecutor, programaId: string, opciones: OpcionesSiembra): Promise<void> {
-    const activos = opciones.modulos ?? (await this._modulosActivos(ejecutor, opciones.baseProgramaId));
+    const activos =
+      opciones.modulos ??
+      (opciones.baseProgramaId
+        ? await this._modulosActivos(ejecutor, opciones.baseProgramaId)
+        : (await ejecutor.select({ clave: modulos.clave }).from(modulos).where(eq(modulos.esCore, true))).map((m) => m.clave));
     await this._validarModulos(activos, [], ejecutor);
     await this._escribirModulos(ejecutor, programaId, activos);
 
-    const matriz = await ejecutor
+    const matriz = !opciones.baseProgramaId ? [] : await ejecutor
       .select({
         rolId: programaRolModulos.rolId,
         moduloClave: programaRolModulos.moduloClave,
@@ -653,6 +753,8 @@ export class ConfiguracionEspacioService {
       icono: programa.icono,
       colorRgb: programa.colorRgb,
       presetFicha: programa.presetFicha,
+      motorExport: programa.motorExport,
+      firmaFinal: programa.firmaFinalPreset ?? false,
       modulosActivos: encendidos.map((m) => m.clave),
       modulos: visibles,
     };
@@ -688,6 +790,7 @@ export class ConfiguracionEspacioService {
       .select(SELECT_ESPACIO)
       .from(programas)
       .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(programas.codigo, codigo.toUpperCase()))
       .limit(1);
     if (!fila) throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
@@ -740,6 +843,11 @@ export class ConfiguracionEspacioService {
         set: { activo: sqlExcluded('activo'), updatedAt: ahora },
       });
   }
+}
+
+/** Fila de SELECT_ESPACIO → respuesta: la capacidad de firma final con su nombre público. */
+function aEspacio<T extends { firmaFinalPreset: boolean | null }>({ firmaFinalPreset, ...resto }: T) {
+  return { ...resto, firmaFinal: firmaFinalPreset ?? false };
 }
 
 /** `excluded.<columna>` de un ON CONFLICT DO UPDATE. */

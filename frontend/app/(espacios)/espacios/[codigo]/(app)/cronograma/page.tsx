@@ -322,7 +322,7 @@ export default function CronogramaPage() {
               />
               <input
                 type="text"
-                placeholder="Buscar por nombre o código SM-XXXX..."
+                placeholder="Buscar por nombre o código..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 className={`

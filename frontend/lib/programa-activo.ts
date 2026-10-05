@@ -16,7 +16,7 @@ export interface ProgramaActivo {
   codigo: string;
   nombre: string;
   esDemo: boolean;
-  /** Código del programa real que el demo replica ('SM' | 'CV'); null si no es demo. */
+  /** Código del programa real que el demo replica; null si no es demo. */
   plantillaCodigo: string | null;
 }
 
@@ -70,6 +70,16 @@ export function codigoPlantillaActivo(): string | null {
   const p = getProgramaActivo();
   if (!p) return null;
   return p.esDemo ? (p.plantillaCodigo ?? p.codigo) : p.codigo;
+}
+
+/**
+ * Código del espacio activo, para los `?programa=` de la URL y los parámetros
+ * de programa del API. Las pantallas acotan por el espacio en el que se está,
+ * nunca por un código fijo. Los códigos solo llevan letras, números y guiones
+ * (lo valida el backend al crearlos), así que van tal cual en una URL.
+ */
+export function programaParam(): string {
+  return getProgramaActivo()?.codigo ?? '';
 }
 
 /** Cabeceras a añadir a una petición al API según el espacio activo. */

@@ -31,7 +31,7 @@ export const ROLES_VISUAL: Record<string, RolVisual> = {
   lider_proyecto: { color: '#F472B6', etiqueta: 'Líder de Proyecto', icono: 'flag' },
   supervisor: { color: '#FB923C', etiqueta: 'Supervisor', icono: 'supervisor_account' },
   administrador: { color: '#A78BFA', etiqueta: 'Administrador', icono: 'admin_panel_settings' },
-  administrador_contrato: { color: '#FBBF24', etiqueta: 'Administrador de Contrato', icono: 'shield_person' },
+  aprobador_firmante: { color: '#FBBF24', etiqueta: 'Aprobador / Firmante', icono: 'shield_person' },
   owner: { color: '#94A3B8', etiqueta: 'Owner', icono: 'workspace_premium' },
   soporte_tecnico: { color: '#2DD4BF', etiqueta: 'Soporte Técnico', icono: 'build' },
   solo_lectura: { color: '#64748B', etiqueta: 'Solo Lectura', icono: 'visibility' },

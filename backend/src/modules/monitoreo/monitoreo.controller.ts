@@ -27,11 +27,13 @@ import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { FormatoExport } from '../configuracion-espacio/preset-export.guard';
+import { ROLES_BASE_DATOS, ROLES_FIRMA_FINAL } from '../../db/rbac-catalogo';
+import { programaActual } from '../../common/programa-contexto';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { SonometriaPdfService } from './sonometria-pdf.service';
-import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
+import { VibracionPdfExtraccionService } from './vibracion-pdf-extraccion.service';
 import { VibracionCvExportService } from './vibracion-cv-export.service';
 import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
@@ -64,7 +66,7 @@ import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
 import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
-import { MonitoreoVibracionCvService } from './monitoreo-vibracion-cv.service';
+import { MonitoreoVibracionPlantillaService } from './monitoreo-vibracion-plantilla.service';
 import { MonitoreoPolvoService } from './monitoreo-polvo.service';
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
@@ -88,7 +90,7 @@ import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibr
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
 import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion-mano-brazo.dto';
-import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto';
+import { GuardarFichaVibracionPlantillaDto } from './dto/guardar-ficha-vibracion-plantilla.dto';
 import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { BaseDatosService } from './base-datos.service';
@@ -114,7 +116,7 @@ export class MonitoreoController {
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly dosimetriaPdfService: DosimetriaPdfService,
-    private readonly vibracionCvPdfService: VibracionCvPdfService,
+    private readonly vibracionPdfExtraccionService: VibracionPdfExtraccionService,
     private readonly vibracionCvExportService: VibracionCvExportService,
     private readonly vibracionCvPdfExportService: VibracionCvPdfExportService,
     private readonly dosimetriaExportService: DosimetriaExportService,
@@ -147,7 +149,7 @@ export class MonitoreoController {
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
     private readonly vibracionCuerpoCompletoService: MonitoreoVibracionCuerpoCompletoService,
-    private readonly vibracionCvService: MonitoreoVibracionCvService,
+    private readonly vibracionPlantillaService: MonitoreoVibracionPlantillaService,
     private readonly polvoService: MonitoreoPolvoService,
     private readonly gasesService: MonitoreoGasesService,
     private readonly biologicosService: MonitoreoBiologicosService,
@@ -191,14 +193,13 @@ export class MonitoreoController {
   /**
    * Catálogo de agentes de higiene DEL PROGRAMA de la petición. Ya no devuelve
    * la tabla entera: desde la Fase 1 cada programa tiene sus propias filas y
-   * las pantallas de CV, que resuelven su agente por nombre exacto contra esta
-   * lista, verían dos "Dosimetría" si se mezclaran. Con `?catalogo=SM` devuelve
-   * el catálogo marcado de San Martín, que es lo que necesita el selector de
-   * /campo.
+   * las pantallas que resuelven su agente por nombre exacto contra esta lista
+   * verían dos "Dosimetría" si se mezclaran. El viejo `?catalogo=…` se ignora:
+   * el catálogo del espacio ES el del programa de la petición.
    */
   @Get('agentes')
-  listarAgentes(@Query('catalogo') catalogo?: string) {
-    return this.monitoreoService.listarAgentes(catalogo);
+  listarAgentes() {
+    return this.monitoreoService.listarAgentes();
   }
 
   @Get('equipos')
@@ -776,7 +777,7 @@ export class MonitoreoController {
     if (pdf.mimetype !== 'application/pdf') {
       throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
     }
-    return this.vibracionCvPdfService.extraer(pdf.buffer);
+    return this.vibracionPdfExtraccionService.extraer(pdf.buffer);
   }
 
   // Requiere auth real (a diferencia del resto de @Post de este controller):
@@ -1169,11 +1170,11 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionCv(
-    @Body() dto: GuardarFichaVibracionCvDto,
+    @Body() dto: GuardarFichaVibracionPlantillaDto,
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.vibracionCvService.guardar(dto, usuarioId);
+    return this.vibracionPlantillaService.guardar(dto, usuarioId);
   }
 
   /** Ficha de Polvo/ArsÃ©nico/H.MetÃ¡licos/Plomo/Metales Pesados para Cerro
@@ -1426,30 +1427,28 @@ export class MonitoreoController {
     );
   }
 
-  /** Pestaña "Aprobadas" de la bandeja de gabinete (Cerro Verde): TODAS las
-   *  cadenas ya aprobadas, de cualquier gabinetista (no solo "por mí" como
+  /** Pestaña "Aprobadas" de la bandeja de gabinete: TODAS las cadenas del
+   *  programa ya aprobadas, de cualquier gabinetista (no solo "por mí" como
    *  `aprobadas-por-mi`, que es para el módulo de Informes) — con quién la
    *  aprobó, para poder filtrar en el frontend por agente/gabinetista/fecha.
-   *  Reutiliza la misma consulta que ya arma la bandeja del Administrador de
-   *  Contrato (ver `listarFichasAprobadasParaAdminContrato`). */
+   *  Misma consulta que la bandeja de firma final, sin exigir esa capacidad. */
   @Get('fichas/aprobadas')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
   listarFichasAprobadas() {
-    return this.monitoreoService.listarFichasAprobadasParaAdminContrato();
+    return this.monitoreoService.listarFichasAprobadasDelPrograma();
   }
 
-  /** "Base de Datos" (Cerro Verde): tabla plana en el formato auditado del
-   *  cliente, una fila por cadena aprobada. Solo gabinete y administrador de
-   *  contrato. */
+  /** "Base de Datos": tabla plana en el formato auditado del cliente, una
+   *  fila por cadena aprobada del programa. Solo ROLES_BASE_DATOS. */
   @RequiereModulo('base_datos')
   @Get('base-datos')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
   listarBaseDatos(@Request() req: any) {
-    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+    if (!ROLES_BASE_DATOS.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
     }
     return this.baseDatosService.listar();
@@ -1465,7 +1464,7 @@ export class MonitoreoController {
     @Body() dto: { codigo: string; valor: string },
     @Request() req: any,
   ) {
-    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+    if (!ROLES_BASE_DATOS.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
     }
     if (!dto?.codigo) throw new BadRequestException('Falta el código de columna a editar.');
@@ -1478,53 +1477,56 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
   async exportarBaseDatos(@Request() req: any, @Res() res: Response) {
-    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+    if (!ROLES_BASE_DATOS.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
     }
     const buffer = await this.baseDatosService.exportarExcel();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', 'attachment; filename="base-datos-cerro-verde.xlsx"');
+    res.setHeader('Content-Disposition', `attachment; filename="base-datos-${(programaActual()?.codigo ?? 'espacio').toLowerCase()}.xlsx"`);
     res.send(buffer);
   }
 
-  /** Bandeja del Administrador de Contrato: todas las cadenas de Cerro Verde
-   *  ya aprobadas por gabinete (cualquier gabinetista), con si él ya la firmó. */
+  /** Bandeja del aprobador firmante: las cadenas del programa ya aprobadas
+   *  por gabinete (cualquier gabinetista), con si él ya la firmó. Solo en
+   *  programas cuyo preset tiene firma final. */
   @RequiereModulo('cadenas_por_firmar')
   @Get('fichas/aprobadas-para-firmar')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
   listarFichasAprobadasParaFirmar(@Request() req: any) {
-    if (req.user?.rolNombre !== 'administrador_contrato') {
-      throw new ForbiddenException('Solo el Administrador de Contrato accede a esta bandeja.');
+    if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('Solo el aprobador firmante accede a esta bandeja.');
     }
-    return this.monitoreoService.listarFichasAprobadasParaAdminContrato();
+    return this.monitoreoService.listarFichasAprobadasDelPrograma(true);
   }
 
-  /** El administrador de contrato marca una cadena aprobada como firmada por
-   *  él: el próximo PDF exportado lleva también su firma. */
+  /** El aprobador firmante marca una cadena aprobada como firmada por él: el
+   *  próximo PDF exportado lleva también su firma. 422 si el preset del
+   *  programa no tiene firma final. */
   @RequiereModulo('cadenas_por_firmar')
-  @Patch('fichas/:id/firmar-admin-contrato')
+  // La URL con el nombre viejo del rol queda como alias para clientes con JS en caché.
+  @Patch(['fichas/:id/firma-final', 'fichas/:id/firmar-admin-contrato'])
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  firmarComoAdminContrato(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
-    if (req.user?.rolNombre !== 'administrador_contrato') {
-      throw new ForbiddenException('Solo el Administrador de Contrato puede firmar cadenas.');
+  firmarFinal(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('Solo el aprobador firmante puede firmar cadenas.');
     }
-    return this.monitoreoService.firmarComoAdminContrato(id, req.user?.sub ?? '');
+    return this.monitoreoService.firmarFinal(id, req.user?.sub ?? '');
   }
 
   @RequiereModulo('cadenas_por_firmar')
-  @Patch('fichas/:id/quitar-firma-admin-contrato')
+  @Patch(['fichas/:id/quitar-firma-final', 'fichas/:id/quitar-firma-admin-contrato'])
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  quitarFirmaAdminContrato(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
-    if (req.user?.rolNombre !== 'administrador_contrato') {
-      throw new ForbiddenException('Solo el Administrador de Contrato puede quitar su firma.');
+  quitarFirmaFinal(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('Solo el aprobador firmante puede quitar su firma.');
     }
-    return this.monitoreoService.quitarFirmaAdminContrato(id);
+    return this.monitoreoService.quitarFirmaFinal(id);
   }
 
   /** Detalle completo (campos + firmas) para la ventana emergente de revisión

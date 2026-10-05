@@ -1,6 +1,6 @@
 import { IsUUID } from 'class-validator';
 
-export class AsignarPersonalCerroVerdeDto {
+export class AsignarPersonalSimpleDto {
   @IsUUID()
   proyectoId: string;
 }
