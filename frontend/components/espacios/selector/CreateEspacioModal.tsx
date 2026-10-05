@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { fetchPresetsFicha } from '@/modules/espacios/api';
 import { useCatalogoModulos } from '@/modules/espacios/hooks';
-import type { CrearEspacioInput, Espacio, IconoEspacio, PresetFicha } from '@/modules/espacios/types';
+import { MODULO_FICHAS, type CrearEspacioInput, type Espacio, type IconoEspacio, type PresetFicha } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
@@ -19,8 +19,10 @@ interface CreateEspacioModalProps {
 
 /**
  * Alta de un espacio, sin tocar código ni SQL:
- *   - Programa: real y permanente, con su preset de ficha (tabla
- *     presets_ficha). Copia los catálogos del programa base del preset.
+ *   - Programa: real y permanente. Si enciende Fichas de campo elige su preset
+ *     de ficha (tabla presets_ficha) y copia los catálogos del programa base
+ *     del preset; sin fichas (p. ej. solo Análisis de datos) nace sin preset
+ *     ni agentes de higiene.
  *   - Demo: isla de prueba que replica otro programa (preset incluido) y se
  *     puede eliminar desde el selector.
  * Agentes, roles y formato de código se ajustan después en su panel.
@@ -97,6 +99,8 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
   // Solo "Inicio" arranca marcado; el usuario agrega el resto y el proyecto
   // muestra únicamente los módulos que deje marcados.
   const modulosActivos = form.modulos ?? modulosBase;
+  // El formato de ficha solo tiene sentido si el proyecto tiene fichas.
+  const conFichas = modulosActivos.includes(MODULO_FICHAS);
 
   function toggleModulo(id: string) {
     setForm((prev) => {
@@ -128,7 +132,9 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
         icono: form.icono,
         modulos: modulosActivos,
         colorRgb: form.colorRgb,
-        ...(form.tipo === 'programa' ? { presetFicha: form.presetFicha } : { plantilla: form.plantilla }),
+        ...(form.tipo === 'programa'
+          ? { presetFicha: conFichas ? form.presetFicha : undefined }
+          : { plantilla: form.plantilla }),
       });
       handleClose();
     } catch (err) {
@@ -147,7 +153,7 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ['programa', 'Programa', 'Permanente, con su propio preset de fichas.'],
+                ['programa', 'Programa', 'Permanente, con sus propios módulos.'],
                 ['demo', 'Demo', 'Isla de prueba que replica otro programa. Se puede eliminar.'],
               ] as const
             ).map(([valor, etiqueta, ayuda]) => (
@@ -200,33 +206,7 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
           />
         </GlassField>
 
-        {form.tipo === 'programa' ? (
-          <GlassField label="Preset de ficha">
-            <select
-              value={form.presetFicha}
-              onChange={(e) => setForm((p) => ({ ...p, presetFicha: e.target.value }))}
-              className={claseSelect}
-              required
-            >
-              <option value="" disabled className={claseOpcion}>
-                Elige un preset…
-              </option>
-              {presets.map((p) => (
-                <option key={p.clave} value={p.clave} className={claseOpcion}>
-                  {p.etiqueta}
-                </option>
-              ))}
-            </select>
-            {presetElegido && (
-              <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-                {presetElegido.programaBase
-                  ? `Copia agentes, tipos de equipo y catálogos de ${presetElegido.programaBase}.`
-                  : 'Este preset no tiene programa base: el proyecto nace sin catálogos.'}
-                {presetElegido.firmaFinal ? ' Incluye firma final del aprobador.' : ''}
-              </p>
-            )}
-          </GlassField>
-        ) : (
+        {form.tipo === 'demo' && (
           <GlassField label="Programa que replica">
             <select
               value={form.plantilla}
@@ -300,6 +280,40 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
             ))}
           </div>
         </GlassField>
+
+        {form.tipo === 'programa' &&
+          (conFichas ? (
+            <GlassField label="Formato de las fichas de campo">
+              <select
+                value={form.presetFicha}
+                onChange={(e) => setForm((p) => ({ ...p, presetFicha: e.target.value }))}
+                className={claseSelect}
+                required
+              >
+                <option value="" disabled className={claseOpcion}>
+                  Elige un preset…
+                </option>
+                {presets.map((p) => (
+                  <option key={p.clave} value={p.clave} className={claseOpcion}>
+                    {p.etiqueta}
+                  </option>
+                ))}
+              </select>
+              {presetElegido && (
+                <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+                  {presetElegido.programaBase
+                    ? `Copia agentes, tipos de equipo y catálogos de ${presetElegido.programaBase}.`
+                    : 'Este preset no tiene programa base: el proyecto nace sin catálogos.'}
+                  {presetElegido.firmaFinal ? ' Incluye firma final del aprobador.' : ''}
+                </p>
+              )}
+            </GlassField>
+          ) : (
+            <p className="text-xs text-[var(--lg-on-surface-variant)]">
+              Sin Fichas de campo el proyecto no exporta fichas ni usa agentes de higiene, así que no lleva formato
+              PDF/Excel. Si lo marcas, te pedirá elegirlo.
+            </p>
+          ))}
 
         {error && (
           <p className="text-sm text-[var(--lg-error,#ffb4ab)] bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">

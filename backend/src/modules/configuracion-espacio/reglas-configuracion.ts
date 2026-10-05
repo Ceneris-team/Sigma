@@ -117,6 +117,20 @@ export function formatoPrimarioDeMotor(motor: MotorExport): FormatoExport {
   return FORMATO_DE_MOTOR[motor];
 }
 
+/**
+ * Módulo que exige preset de ficha: el preset decide en qué formato se
+ * exportan las fichas. Todo lo demás de fichas (cadenas, informes, base de
+ * datos, mi firma) depende de él en `modulo_dependencias`, así que basta con
+ * mirar este. Un programa sin fichas (p. ej. solo Análisis de datos) no
+ * necesita preset.
+ */
+export const MODULO_FICHAS = 'campo';
+
+/** ¿Este conjunto de módulos se puede encender en un programa con o sin preset? */
+export function modulosCompatiblesConPreset(activos: readonly string[], conPreset: boolean): boolean {
+  return conPreset || !activos.includes(MODULO_FICHAS);
+}
+
 /** Mismo formato que guarda la BD: "r, g, b" con cada canal entre 0 y 255. */
 export function esColorRgbValido(valor: string): boolean {
   const m = /^\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*$/.exec(valor);

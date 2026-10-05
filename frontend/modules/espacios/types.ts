@@ -41,6 +41,12 @@ export type ModuloEspacioId =
   | 'admin_monitoristas'
   | 'subproyectos';
 
+/**
+ * Módulo que exige preset de ficha (formato PDF o Excel). El resto de lo de
+ * fichas depende de él, así que un programa sin este módulo nace sin preset.
+ */
+export const MODULO_FICHAS: ModuloEspacioId = 'campo';
+
 /** Una fila del catálogo de módulos (tabla `modulos`), tal como la sirve el backend. */
 export interface ModuloCatalogo {
   clave: string;
@@ -146,7 +152,7 @@ export interface CrearEspacioInput {
    * 'demo': una isla de prueba que replica otro programa (POST /programas/demo).
    */
   tipo: 'programa' | 'demo';
-  /** Clave del preset de ficha; obligatoria para un programa real. */
+  /** Clave del preset de ficha; obligatoria solo si el programa enciende Fichas de campo. */
   presetFicha?: string;
   /** Código del programa que replica un demo. */
   plantilla?: string;

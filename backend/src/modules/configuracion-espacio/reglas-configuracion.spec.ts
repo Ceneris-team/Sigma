@@ -6,6 +6,7 @@
 import {
   esColorRgbValido,
   formatoExportPermitido,
+  modulosCompatiblesConPreset,
   validarModulosActivos,
   type Dependencia,
   type ModuloCatalogo,
@@ -107,6 +108,20 @@ describe('formatoExportPermitido — la regla dura del preset, por motor', () =>
   it('un programa sin preset no exporta en ningún formato', () => {
     expect(formatoExportPermitido(null, 'pdf')).toBe(false);
     expect(formatoExportPermitido(undefined, 'excel')).toBe(false);
+  });
+});
+
+describe('modulosCompatiblesConPreset — solo Fichas de campo exige preset', () => {
+  it('un programa sin fichas (solo Análisis de datos) nace sin preset', () => {
+    expect(modulosCompatiblesConPreset(['inicio', 'analisis_datos'], false)).toBe(true);
+  });
+
+  it('encender Fichas de campo sin preset se rechaza', () => {
+    expect(modulosCompatiblesConPreset(['inicio', 'campo'], false)).toBe(false);
+  });
+
+  it('con preset, Fichas de campo se enciende', () => {
+    expect(modulosCompatiblesConPreset(['inicio', 'campo', 'cadenas'], true)).toBe(true);
   });
 });
 

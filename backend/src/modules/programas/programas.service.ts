@@ -151,6 +151,7 @@ export class ProgramasService {
       await this.configuracion.sembrarPrograma(tx, demo.id, {
         baseProgramaId: plantillaFila.id,
         modulos: dto.modulos,
+        conPreset: plantillaFila.presetFichaId !== null,
       });
       return resumen;
     });
@@ -176,7 +177,9 @@ export class ProgramasService {
    */
   async crearPrograma(dto: CrearProgramaDto): Promise<DemoCreadoResponse> {
     const codigo = dto.codigo.toUpperCase();
-    const preset = await this.configuracion.presetPorClave(dto.presetFicha);
+    // Sin preset el programa no tiene fichas: ni catálogos que copiar ni
+    // agentes. La siembra rechaza (422) encender Fichas de campo así.
+    const preset = dto.presetFicha ? await this.configuracion.presetPorClave(dto.presetFicha) : null;
 
     const [existente] = await this.db
       .select({ id: programas.id })
@@ -190,7 +193,7 @@ export class ProgramasService {
     // Se comprueba que el programa base use el mismo preset: copiar el
     // catálogo de otra familia daría fichas de un motor con agentes del otro.
     let base: { id: string } | null = null;
-    if (preset.programaBaseId) {
+    if (preset?.programaBaseId) {
       const [fila] = await this.db
         .select({ id: programas.id, esDemo: programas.esDemo, presetFichaId: programas.presetFichaId })
         .from(programas)
@@ -212,7 +215,7 @@ export class ProgramasService {
           codigo,
           ubicacion: dto.ubicacion?.trim() || null,
           esDemo: false,
-          presetFichaId: preset.id,
+          presetFichaId: preset?.id ?? null,
           ...(dto.icono ? { icono: dto.icono } : {}),
           ...(dto.colorRgb ? { colorRgb: dto.colorRgb.replace(/\s+/g, '').split(',').join(', ') } : {}),
         })
@@ -225,6 +228,7 @@ export class ProgramasService {
         baseProgramaId: base?.id ?? null,
         modulos: dto.modulos,
         agentes: dto.agentes,
+        conPreset: preset !== null,
       });
       return resumen;
     });

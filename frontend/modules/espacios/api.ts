@@ -23,6 +23,7 @@ import type {
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
+import { MODULO_FICHAS } from './types';
 import {
   cambiarRolUsuarioReal,
   crearUsuarioReal,
@@ -260,13 +261,16 @@ export async function fetchEspacio(id: string): Promise<Espacio | null> {
 }
 
 /**
- * Da de alta un espacio. Un programa real (POST /programas) lleva su preset de
- * ficha, módulos y agentes en la misma petición; un demo (POST /programas/demo)
- * replica otro programa, preset incluido. Si la elección de módulos rompe una
- * dependencia, el backend responde 422 y no se crea nada.
+ * Da de alta un espacio. Un programa real (POST /programas) lleva sus módulos,
+ * agentes y, si enciende Fichas de campo, su preset de ficha en la misma
+ * petición; un demo (POST /programas/demo) replica otro programa, preset
+ * incluido. Si la elección de módulos rompe una dependencia, el backend
+ * responde 422 y no se crea nada.
  */
 export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
-  if (input.tipo === 'programa' && !input.presetFicha) throw new Error('Elige el preset de ficha del programa.');
+  if (input.tipo === 'programa' && input.modulos.includes(MODULO_FICHAS) && !input.presetFicha) {
+    throw new Error('Fichas de campo necesita un formato de ficha: elige PDF o Excel.');
+  }
   if (input.tipo === 'demo' && !input.plantilla) throw new Error('Elige el programa que el demo va a replicar.');
 
   // Los módulos base (`inicio`) no se pueden apagar: se añaden siempre, el
@@ -280,7 +284,7 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
           body: {
             nombre: input.nombre,
             codigo: input.codigo,
-            presetFicha: input.presetFicha,
+            presetFicha: input.modulos.includes(MODULO_FICHAS) ? input.presetFicha : undefined,
             icono: input.icono,
             colorRgb: input.colorRgb,
             modulos,

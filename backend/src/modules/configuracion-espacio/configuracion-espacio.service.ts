@@ -30,6 +30,7 @@ import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import {
   formatoExportPermitido,
   formatoPrimarioDeMotor,
+  modulosCompatiblesConPreset,
   validarModulosActivos,
   type FormatoExport,
 } from './reglas-configuracion';
@@ -155,6 +156,8 @@ export interface OpcionesSiembra {
   modulos?: string[];
   /** Claves de agente elegidas. Sin indicar: todos los activos del catálogo copiado. */
   agentes?: string[];
+  /** El programa nace con preset de ficha. Sin él no puede encender Fichas de campo. */
+  conPreset: boolean;
 }
 
 const SELECT_ESPACIO = {
@@ -392,6 +395,7 @@ export class ConfiguracionEspacioService {
       await tx.select({ id: programas.id }).from(programas).where(eq(programas.id, programa.id)).for('update');
       const anteriores = await this._modulosActivos(tx, programa.id);
       const activos = calcular(anteriores);
+      this._exigirPresetSiHayFichas(activos, programa.presetFicha !== null);
       await this._validarModulos(activos, anteriores, tx);
       await this._escribirModulos(tx, programa.id, activos);
     });
@@ -606,6 +610,7 @@ export class ConfiguracionEspacioService {
       (opciones.baseProgramaId
         ? await this._modulosActivos(ejecutor, opciones.baseProgramaId)
         : (await ejecutor.select({ clave: modulos.clave }).from(modulos).where(eq(modulos.esCore, true))).map((m) => m.clave));
+    this._exigirPresetSiHayFichas(activos, opciones.conPreset);
     await this._validarModulos(activos, [], ejecutor);
     await this._escribirModulos(ejecutor, programaId, activos);
 
@@ -803,6 +808,14 @@ export class ConfiguracionEspacioService {
       .from(programaModulos)
       .where(and(eq(programaModulos.programaId, programaId), eq(programaModulos.activo, true)));
     return filas.map((f) => f.clave).sort();
+  }
+
+  /** 422 si se enciende Fichas de campo en un programa sin preset: no sabría en qué formato exportar. */
+  private _exigirPresetSiHayFichas(activos: string[], conPreset: boolean) {
+    if (modulosCompatiblesConPreset(activos, conPreset)) return;
+    throw new UnprocessableEntityException(
+      'Fichas de campo necesita un preset de ficha (formato PDF o Excel). Elígelo antes de encender el módulo.',
+    );
   }
 
   private async _validarModulos(activos: string[], anteriores: string[], ejecutor: Ejecutor = this.db) {

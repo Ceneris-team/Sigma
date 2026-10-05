@@ -16,6 +16,10 @@ import { ICONOS_ESPACIO, PATRON_CLAVE_PRESET } from '../../configuracion-espacio
  * motor de exportación y de qué programa se copia el catálogo (agentes, tipos
  * de equipo, opciones de desplegables). Se valida contra la tabla, no contra
  * una lista del código: un preset nuevo no necesita desplegar.
+ *
+ * Solo es obligatorio si el programa enciende Fichas de campo (`campo`): un
+ * programa sin fichas (p. ej. solo Análisis de datos) no exporta, no tiene
+ * agentes de higiene y nace sin preset.
  */
 export class CrearProgramaDto {
   @IsString()
@@ -29,9 +33,10 @@ export class CrearProgramaDto {
   })
   codigo!: string;
 
+  @IsOptional()
   @IsString()
   @Matches(PATRON_CLAVE_PRESET, { message: 'La clave del preset solo admite minúsculas, números, "_" y "-".' })
-  presetFicha!: string;
+  presetFicha?: string;
 
   @IsOptional()
   @IsString()
