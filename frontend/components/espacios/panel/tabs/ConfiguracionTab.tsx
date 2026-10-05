@@ -10,7 +10,7 @@ import {
   fijarAgentesEspacio,
   type AgenteEspacio,
 } from '@/modules/espacios/api';
-import type { EstadoEspacio, PresetFicha } from '@/modules/espacios/types';
+import { MODULO_FICHAS, type EstadoEspacio, type PresetFicha } from '@/modules/espacios/types';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_OWNER } from '@/modules/auth/roles.generated';
 import { GlassButton } from '../../ui/GlassButton';
@@ -30,6 +30,8 @@ export function ConfiguracionTab() {
   const { espacio, actualizar } = useEspacioContext();
   const { usuario } = useAuth();
   const esOwner = usuario?.rol?.nombre === ROL_OWNER;
+  // Preset y agentes de higiene solo existen para las fichas: sin ese módulo no se muestran.
+  const conFichas = espacio.modulos.includes(MODULO_FICHAS);
   const [imagenUrl, setImagenUrl] = useState<string | null>(espacio.imagenUrl ?? null);
   const [estado, setEstado] = useState<EstadoEspacio>(espacio.estado);
   const [presetFicha, setPresetFicha] = useState(espacio.presetFicha ?? '');
@@ -78,7 +80,7 @@ export function ConfiguracionTab() {
         imagenUrl,
         estado,
         // Solo lo que cambió: el backend rechaza cambiar el preset de un programa con fichas.
-        ...(esOwner && presetFicha && presetFicha !== espacio.presetFicha ? { presetFicha } : {}),
+        ...(esOwner && conFichas && presetFicha && presetFicha !== espacio.presetFicha ? { presetFicha } : {}),
         ...(esOwner && formatoCodigo && formatoCodigo !== espacio.formatoCodigoProyecto
           ? { formatoCodigoProyecto: formatoCodigo }
           : {}),
@@ -159,29 +161,31 @@ export function ConfiguracionTab() {
             </select>
           </GlassField>
 
-          <GlassField label="Preset de ficha">
-            <select
-              value={presetFicha}
-              onChange={(e) => setPresetFicha(e.target.value)}
-              disabled={!esOwner}
-              className={claseSelect}
-            >
-              {!presetFicha && (
-                <option value="" className={claseOpcion}>
-                  Sin preset (no exporta)
-                </option>
-              )}
-              {presets.map((p) => (
-                <option key={p.clave} value={p.clave} className={claseOpcion}>
-                  {p.etiqueta}
-                </option>
-              ))}
-            </select>
-            <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-              Decide la exportación y las pantallas de fichas. Solo se puede cambiar mientras el programa no tenga
-              fichas{esOwner ? '' : '; lo cambia el owner'}.
-            </p>
-          </GlassField>
+          {conFichas && (
+            <GlassField label="Preset de ficha">
+              <select
+                value={presetFicha}
+                onChange={(e) => setPresetFicha(e.target.value)}
+                disabled={!esOwner}
+                className={claseSelect}
+              >
+                {!presetFicha && (
+                  <option value="" className={claseOpcion}>
+                    Sin preset (no exporta)
+                  </option>
+                )}
+                {presets.map((p) => (
+                  <option key={p.clave} value={p.clave} className={claseOpcion}>
+                    {p.etiqueta}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+                Decide la exportación y las pantallas de fichas. Solo se puede cambiar mientras el programa no tenga
+                fichas{esOwner ? '' : '; lo cambia el owner'}.
+              </p>
+            </GlassField>
+          )}
 
           <GlassField label="Formato de código de subproyecto">
             <GlassInput
@@ -203,7 +207,7 @@ export function ConfiguracionTab() {
         </form>
       </GlassCard>
 
-      <GlassCard className="max-w-xl mt-8">
+      {conFichas && <GlassCard className="max-w-xl mt-8">
         <div className="space-y-4">
           <div>
             <h3 className="text-base font-semibold text-[var(--lg-on-surface)]">Agentes de higiene</h3>
@@ -239,7 +243,7 @@ export function ConfiguracionTab() {
             </GlassButton>
           )}
         </div>
-      </GlassCard>
+      </GlassCard>}
 
       <div
         role="status"

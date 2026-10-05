@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '@/lib/api';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useCatalogoModulos, useUsuariosEspacio } from '@/modules/espacios/hooks';
+import { fetchPresetsFicha } from '@/modules/espacios/api';
+import { MODULO_FICHAS, type PresetFicha } from '@/modules/espacios/types';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
 
@@ -22,6 +24,17 @@ export function DetallesTab() {
   const nombreInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  // Fichas de campo en un proyecto sin preset: primero se elige el formato.
+  const [eligiendoFormato, setEligiendoFormato] = useState(false);
+  const [presets, setPresets] = useState<PresetFicha[]>([]);
+  const [presetElegido, setPresetElegido] = useState('');
+
+  useEffect(() => {
+    if (!eligiendoFormato || presets.length) return;
+    fetchPresetsFicha()
+      .then(setPresets)
+      .catch(() => setPresets([]));
+  }, [eligiendoFormato, presets.length]);
 
   useEffect(() => {
     if (!toast) return;
@@ -39,12 +52,32 @@ export function DetallesTab() {
 
   // Solo viaja el módulo que cambia (PATCH de uno), nunca la lista entera.
   async function cambiar(clave: string, activo: boolean) {
+    // Sin preset el backend rechaza encender Fichas de campo: se pide antes aquí.
+    if (activo && clave === MODULO_FICHAS && !espacio.presetFicha) {
+      setEligiendoFormato(true);
+      return;
+    }
     setModuloEnCurso(clave);
     try {
       await cambiarModulo(clave, activo);
     } catch (err) {
       // El backend explica qué dependencia lo impide (422).
       setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo cambiar el módulo') });
+    } finally {
+      setModuloEnCurso(null);
+    }
+  }
+
+  async function encenderFichasConFormato() {
+    if (!presetElegido) return;
+    setModuloEnCurso(MODULO_FICHAS);
+    try {
+      await actualizar({ presetFicha: presetElegido });
+      await cambiarModulo(MODULO_FICHAS, true);
+      setEligiendoFormato(false);
+      setToast({ type: 'success', message: 'Fichas de campo agregado' });
+    } catch (err) {
+      setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo agregar Fichas de campo') });
     } finally {
       setModuloEnCurso(null);
     }
@@ -260,6 +293,39 @@ export function DetallesTab() {
                   </button>
                   );
                 })}
+              </div>
+            )}
+            {eligiendoFormato && (
+              <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+                <p className="text-sm text-[var(--lg-on-surface)]">
+                  Fichas de campo necesita un formato de ficha. Elígelo para agregar el módulo.
+                </p>
+                <select
+                  value={presetElegido}
+                  onChange={(e) => setPresetElegido(e.target.value)}
+                  className="w-full bg-white/5 border-b border-white/10 rounded-t-md px-4 py-3 text-[var(--lg-on-surface)] focus:outline-none focus:border-[var(--lg-primary-fixed-dim)] focus:bg-white/10 transition-colors text-base"
+                >
+                  <option value="" disabled className="bg-[var(--lg-surface-container-high)]">
+                    Elige un preset…
+                  </option>
+                  {presets.map((p) => (
+                    <option key={p.clave} value={p.clave} className="bg-[var(--lg-surface-container-high)]">
+                      {p.etiqueta}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex justify-end gap-2">
+                  <GlassButton type="button" variant="ghost" onClick={() => setEligiendoFormato(false)}>
+                    Cancelar
+                  </GlassButton>
+                  <GlassButton
+                    type="button"
+                    onClick={encenderFichasConFormato}
+                    disabled={!presetElegido || moduloEnCurso !== null}
+                  >
+                    {moduloEnCurso === MODULO_FICHAS ? 'Agregando…' : 'Agregar Fichas de campo'}
+                  </GlassButton>
+                </div>
               </div>
             )}
           </GlassCard>
