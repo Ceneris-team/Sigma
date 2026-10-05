@@ -25,6 +25,7 @@ import { extname, join } from 'path';
 import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
+import { FormatoExport } from '../configuracion-espacio/preset-export.guard';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
@@ -266,6 +267,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/dosimetria-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarDosimetriaExcel(
@@ -283,6 +285,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
   @Get('fichas/:id/export/vibracion-cv-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarVibracionCvExcel(
@@ -300,6 +303,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.DS-01.1, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/dosimetria-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarDosimetriaPdf(
@@ -314,6 +318,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.VB-01, renderizada a PDF (A3 horizontal, una página). */
   @Get('fichas/:id/export/vibracion-cv-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarVibracionCvPdf(
@@ -328,6 +333,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/polvo-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarPolvoExcel(
@@ -345,6 +351,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.DS-01.1 de Polvo, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/polvo-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarPolvoPdf(
@@ -359,6 +366,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Arsénico CV en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/arsenico-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarArsenicoExcel(
@@ -376,6 +384,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.DS-01.1 de Arsénico, renderizada a PDF (carta apaisado, una página). */
   @Get('fichas/:id/export/arsenico-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarArsenicoPdf(
@@ -390,6 +399,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Gases VOC CV en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/gases-voc-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarGasesVocExcel(
@@ -407,6 +417,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.DS-01.1 de Gases VOC, renderizada a PDF (carta apaisado, una página). */
   @Get('fichas/:id/export/gases-voc-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarGasesVocPdf(
@@ -421,6 +432,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Gases SO2 y H2S CV en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/gases-so2-h2s-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarGasesSo2H2sExcel(
@@ -438,6 +450,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.DS-01.1 de Gases SO2 y H2S, renderizada a PDF (A3 horizontal, una página). */
   @Get('fichas/:id/export/gases-so2-h2s-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarGasesSo2H2sPdf(
@@ -452,6 +465,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Ácido Inorgánico Volátil CV en el formato oficial (Excel). */
   @Get('fichas/:id/export/acido-inorganico-volatil-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarAcidoInorganicoVolatilExcel(
@@ -469,6 +483,7 @@ export class MonitoreoController {
 
   /** La misma cadena de Ácido Inorgánico Volátil, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/acido-inorganico-volatil-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarAcidoInorganicoVolatilPdf(
@@ -483,6 +498,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Gases VOC Blackline CV en el formato oficial CEN.GAS-01.1 (Excel). */
   @Get('fichas/:id/export/gases-voc-blackline-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarGasesVocBlacklineExcel(
@@ -500,6 +516,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.GAS-01.1 de Gases VOC Blackline, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/gases-voc-blackline-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarGasesVocBlacklinePdf(
@@ -514,6 +531,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Iluminación CV en el formato oficial CEN.SN-01 (Excel). */
   @Get('fichas/:id/export/iluminacion-cv-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarIluminacionCvExcel(
@@ -531,6 +549,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.SN-01 de Iluminación, renderizada a PDF. */
   @Get('fichas/:id/export/iluminacion-cv-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarIluminacionCvPdf(
@@ -545,6 +564,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Sonometría CV en el formato oficial CEN.SN-01 (Excel). */
   @Get('fichas/:id/export/sonometria-cv-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarSonometriaCvExcel(
@@ -562,6 +582,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.SN-01 de Sonometría, renderizada a PDF. */
   @Get('fichas/:id/export/sonometria-cv-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarSonometriaCvPdf(
@@ -576,6 +597,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Humos Metálicos CV en el formato oficial del cliente (Excel). */
   @Get('fichas/:id/export/humos-metalicos-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarHumosMetalicosExcel(
@@ -593,6 +615,7 @@ export class MonitoreoController {
 
   /** La misma cadena de Humos Metálicos, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/humos-metalicos-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarHumosMetalicosPdf(
@@ -607,6 +630,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Plomo CV en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/plomo-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarPlomoExcel(
@@ -624,6 +648,7 @@ export class MonitoreoController {
 
   /** La misma cadena CEN.DS-01.1 de Plomo, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/plomo-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarPlomoPdf(
@@ -638,6 +663,7 @@ export class MonitoreoController {
 
   /** Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) CV en el formato oficial (Excel). */
   @Get('fichas/:id/export/neblina-acida-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarNeblinaAcidaExcel(
@@ -661,6 +687,7 @@ export class MonitoreoController {
    * sin colaborador, donde nombre/registro/régimen salen con "No aplica".
    */
   @Get('fichas/:id/export/metales-pesados-excel')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarMetalesPesadosExcel(
@@ -679,6 +706,7 @@ export class MonitoreoController {
 
   /** La misma cadena de Metales Pesados, renderizada a PDF (A4 apaisado, una página). */
   @Get('fichas/:id/export/metales-pesados-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarMetalesPesadosPdf(
@@ -694,6 +722,7 @@ export class MonitoreoController {
 
   /** La misma cadena de Neblina Ácida, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/neblina-acida-pdf')
+  @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   async exportarNeblinaAcidaPdf(

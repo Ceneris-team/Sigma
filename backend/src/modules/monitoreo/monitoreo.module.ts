@@ -6,6 +6,7 @@ import { DrizzleModule } from '../../db/drizzle.module';
 import { InformesModule } from '../informes/informes.module';
 import { CadenasCustodiaModule } from '../cadenas-custodia/cadenas-custodia.module';
 import { PushNotificationsModule } from '../push-notifications/push-notifications.module';
+import { ConfiguracionEspacioModule } from '../configuracion-espacio/configuracion-espacio.module';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
@@ -67,6 +68,8 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     forwardRef(() => InformesModule),
     forwardRef(() => CadenasCustodiaModule),
     PushNotificationsModule,
+    // PresetExportGuard de los endpoints fichas/:id/export/*.
+    ConfiguracionEspacioModule,
   ],
   controllers: [MonitoreoController, AnalisisDatosController],
   providers: [

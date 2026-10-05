@@ -9,7 +9,8 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { agentesMonitoreo, programas } from '../../db/schema/proyectos';
+import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
+import { fichasMonitoreo } from '../../db/schema/monitoreo';
 import { roles, usuarios } from '../../db/schema/auth';
 import {
   moduloDependencias,
@@ -352,11 +353,35 @@ export class ConfiguracionEspacioService {
 
   /**
    * Comprueba que el programa pueda exportar en `formato`. 422 si es el
-   * formato del otro preset o si el programa no tiene preset. La Fase 5 lo
-   * engancha a los endpoints de export.
+   * formato del otro preset o si el programa no tiene preset.
    */
   async validarFormatoExport(codigo: string, formato: FormatoExport): Promise<void> {
-    const programa = await this._programa(codigo);
+    this._exigirFormato(await this._programa(codigo), formato);
+  }
+
+  /**
+   * Lo mismo, partiendo de una ficha: ficha → proyecto → programa. Es lo que
+   * usa `PresetExportGuard` en los endpoints `fichas/:id/export/*`.
+   *
+   * Una ficha que no existe pasa: el handler responde su propio 404. Un
+   * proyecto sin programa no tiene preset y no exporta (422).
+   */
+  async validarFormatoExportDeFicha(fichaId: string, formato: FormatoExport): Promise<void> {
+    const [fila] = await this.db
+      .select({ nombre: programas.nombre, presetFicha: programas.presetFicha })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(proyectos.id, fichasMonitoreo.proyectoId))
+      .leftJoin(programas, eq(programas.id, proyectos.programaId))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!fila) return;
+    this._exigirFormato({ nombre: fila.nombre ?? 'El proyecto de esta ficha', presetFicha: fila.presetFicha }, formato);
+  }
+
+  private _exigirFormato(
+    programa: { nombre: string; presetFicha: PresetFicha | null },
+    formato: FormatoExport,
+  ): void {
     if (!programa.presetFicha) {
       throw new UnprocessableEntityException(
         `${programa.nombre} no tiene preset de ficha: no se puede exportar hasta asignárselo.`,
