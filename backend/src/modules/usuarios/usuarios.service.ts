@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -14,6 +15,7 @@ import { personal, roles, usuarios, usuarioProgramaRol } from '../../db/schema/a
 import { programas } from '../../db/schema/proyectos';
 import { codigoProgramaEfectivo } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
+import { ROL_OWNER, esOwner, puedeAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -57,6 +59,9 @@ function normalizarEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** Actor de una llamada desde otro servicio que ya comprobó permisos (ver `UsuariosService`). */
+export const LLAMADA_INTERNA = null;
+
 function nombrePersonal(p: { apellidos: string | null; nombres: string | null }): string {
   return [p.apellidos ?? '', p.nombres ?? ''].map((s) => s.trim()).filter(Boolean).join(', ');
 }
@@ -68,15 +73,28 @@ export class UsuariosService {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
+  // `actor` en los métodos públicos: quién pide el cambio, para acotarlo a su
+  // programa (common/acceso-programa). LLAMADA_INTERNA (null) es otro servicio
+  // que ya autorizó por su cuenta — hoy solo MonitoristasService.
+
   /**
    * Lista usuarios; con `programaCodigo` (SM, CV…) filtra solo los del programa,
    * para que cada espacio del selector vea únicamente sus propios usuarios.
+   *
+   * El owner puede listar cualquiera (o todos, sin código). Un administrador
+   * solo el suyo: sin código se le acota a su programa, y pedir otro es 403.
    */
-  async listar(programaCodigo?: string): Promise<UsuarioResponse[]> {
+  async listar(programaCodigo: string | undefined, actor: Actor | null): Promise<UsuarioResponse[]> {
     let programaId: string | undefined;
     if (programaCodigo) {
       const programa = await this._resolverPrograma(programaCodigo);
       programaId = programa.id;
+    }
+    if (actor !== LLAMADA_INTERNA && !esOwner(actor)) {
+      programaId ??= actor.programaId ?? undefined;
+      if (!programaId || !puedeAdministrarPrograma(actor, programaId)) {
+        throw new ForbiddenException('Solo puedes ver los usuarios de tu propio proyecto.');
+      }
     }
 
     const filas = await this.db
@@ -90,13 +108,22 @@ export class UsuariosService {
     return filas.map(this._mapear);
   }
 
-  async crear(dto: CreateUsuarioDto): Promise<UsuarioResponse> {
+  async crear(dto: CreateUsuarioDto, actor: Actor | null): Promise<UsuarioResponse> {
+    // Un administrador da de alta en SU programa: sin `programa` va al suyo
+    // (no al 'SM' por defecto) y con el de otro es 403.
+    const programa =
+      !dto.programa && actor !== LLAMADA_INTERNA && !esOwner(actor) && actor.programaId
+        ? { id: actor.programaId }
+        : await this._resolverPrograma(dto.programa ?? 'SM');
+    if (actor !== LLAMADA_INTERNA && !puedeAdministrarPrograma(actor, programa.id)) {
+      throw new ForbiddenException('Solo puedes crear usuarios en tu propio proyecto.');
+    }
+
     const email = normalizarEmail(dto.email);
     await this._verificarEmailDisponible(email);
 
     const rolDb = ROL_FRONTEND_A_DB[dto.rol];
     const rolId = await this._resolverRolId(rolDb);
-    const programa = await this._resolverPrograma(dto.programa ?? 'SM');
 
     // Antes del hash: bcrypt con 12 rondas es caro y no vale la pena pagarlo
     // para una petición que va a ser rechazada.
@@ -130,8 +157,8 @@ export class UsuariosService {
     return this._obtenerPorId(creado.id);
   }
 
-  async actualizar(id: string, dto: UpdateUsuarioDto): Promise<UsuarioResponse> {
-    await this._verificarExiste(id);
+  async actualizar(id: string, dto: UpdateUsuarioDto, actor: Actor | null): Promise<UsuarioResponse> {
+    await this._exigirGestionable(id, actor);
     const email = normalizarEmail(dto.email);
     await this._verificarEmailDisponible(email, id);
 
@@ -161,8 +188,8 @@ export class UsuariosService {
     return this._obtenerPorId(id);
   }
 
-  async resetearContrasena(id: string, dto: ResetPasswordDto): Promise<UsuarioResponse> {
-    await this._verificarExiste(id);
+  async resetearContrasena(id: string, dto: ResetPasswordDto, actor: Actor | null): Promise<UsuarioResponse> {
+    await this._exigirGestionable(id, actor);
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
 
     await this.db
@@ -173,13 +200,13 @@ export class UsuariosService {
     return this._obtenerPorId(id);
   }
 
-  async eliminar(id: string): Promise<void> {
-    await this._verificarExiste(id);
+  async eliminar(id: string, actor: Actor | null): Promise<void> {
+    await this._exigirGestionable(id, actor);
     await this.db.delete(usuarios).where(eq(usuarios.id, id));
   }
 
-  async cambiarRol(id: string, dto: CambiarRolDto): Promise<UsuarioResponse> {
-    await this._verificarExiste(id);
+  async cambiarRol(id: string, dto: CambiarRolDto, actor: Actor | null): Promise<UsuarioResponse> {
+    await this._exigirGestionable(id, actor);
     const rolDb = ROL_FRONTEND_A_DB[dto.rol];
     const rolId = await this._resolverRolId(rolDb);
 
@@ -361,9 +388,24 @@ export class UsuariosService {
     return ficha.id;
   }
 
-  private async _verificarExiste(id: string): Promise<void> {
-    const [fila] = await this.db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.id, id)).limit(1);
+  /**
+   * 404 si no existe. Si quien llama no es el owner: 403 si el usuario es de
+   * otro programa (`usuarios.programa_id`) o si es el owner — el owner está
+   * adscrito a SM, y sin esto un administrador de SM podría cambiarle la
+   * contraseña.
+   */
+  private async _exigirGestionable(id: string, actor: Actor | null): Promise<void> {
+    const [fila] = await this.db
+      .select({ programaId: usuarios.programaId, rolNombre: roles.nombre })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(usuarios.id, id))
+      .limit(1);
     if (!fila) throw new NotFoundException('Usuario no encontrado');
+    if (actor === LLAMADA_INTERNA || esOwner(actor)) return;
+    if (fila.rolNombre === ROL_OWNER || !fila.programaId || !puedeAdministrarPrograma(actor, fila.programaId)) {
+      throw new ForbiddenException('Solo puedes gestionar usuarios de tu propio proyecto.');
+    }
   }
 
   private async _verificarEmailDisponible(email: string, excluirId?: string): Promise<void> {

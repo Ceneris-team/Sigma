@@ -13,6 +13,7 @@ import { ConfiguracionEspacioService } from '../configuracion-espacio/configurac
 import { DB } from '../../db/tokens';
 
 const SM = { id: 'id-sm', codigo: 'SM', nombre: 'San Martín', esDemo: false };
+const OWNER = { sub: 'u-owner', rolNombre: 'owner', programaId: null };
 
 async function servicio() {
   const set = jest.fn().mockReturnThis();
@@ -41,21 +42,21 @@ describe('ProgramasService.actualizar — el código no cambia', () => {
   it('cambiar el código responde 422 y no escribe nada', async () => {
     const { service, db } = await servicio();
 
-    await expect(service.actualizar('SM', { codigo: 'SM2' })).rejects.toThrow(UnprocessableEntityException);
+    await expect(service.actualizar('SM', { codigo: 'SM2' }, OWNER)).rejects.toThrow(UnprocessableEntityException);
     expect(db.update).not.toHaveBeenCalled();
   });
 
   it('mandar el mismo código (en otra caja) no es un cambio', async () => {
     const { service, set } = await servicio();
 
-    await expect(service.actualizar('sm', { codigo: 'sm', nombre: 'San Martín 2' })).resolves.toBe(SM);
+    await expect(service.actualizar('sm', { codigo: 'sm', nombre: 'San Martín 2' }, OWNER)).resolves.toBe(SM);
     expect(set).toHaveBeenCalledWith(expect.objectContaining({ nombre: 'San Martín 2' }));
   });
 
   it('el nombre se edita y la escritura no lleva código', async () => {
     const { service, set } = await servicio();
 
-    await service.actualizar('SM', { nombre: 'Minera San Martín' });
+    await service.actualizar('SM', { nombre: 'Minera San Martín' }, OWNER);
     expect(set.mock.calls[0][0]).not.toHaveProperty('codigo');
   });
 });

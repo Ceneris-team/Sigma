@@ -17,6 +17,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
+import { ROLES_ADMINISTRAN_PROGRAMA } from '../../common/acceso-programa';
 
 const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_PORTADA_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -83,7 +84,9 @@ export class UploadController {
    * solo el techo del backend.
    */
   @Post('portada-espacio')
-  @Roles('owner')
+  // El administrador de un programa también cambia su portada; a qué programa
+  // se asigna lo decide PATCH /configuracion-espacio/:codigo, que sí lo comprueba.
+  @Roles(...ROLES_ADMINISTRAN_PROGRAMA)
   @UseGuards(RolesGuard)
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(

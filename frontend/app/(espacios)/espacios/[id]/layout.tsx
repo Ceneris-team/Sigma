@@ -4,6 +4,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { setProgramaActivo } from '@/lib/programa-activo';
 import { authService } from '@/modules/auth/services/auth.service';
+import { rutaInicioParaUsuario, useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { EspacioSidebar } from '@/components/espacios/panel/EspacioSidebar';
 import { ExitEspacioModal } from '@/components/espacios/panel/ExitEspacioModal';
@@ -30,6 +32,10 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
   const router = useRouter();
   const { espacio, loading, recargar, actualizar } = useEspacio(params.id);
   const { modoClaro } = useLuminaTheme();
+  const { usuario } = useAuth();
+  // El owner sale al selector; un administrador, que solo configura su
+  // proyecto, vuelve a su dashboard (ver modules/auth/acceso-espacios).
+  const rutaSalida = usuario?.rol?.nombre === ROL_OWNER ? '/seleccionar-espacio' : rutaInicioParaUsuario(usuario);
   const [exitModalOpen, setExitModalOpen] = useState(false);
 
   // Espacio activo: desde aquí toda petición al API lleva `X-Programa`, así
@@ -95,7 +101,7 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
         open={exitModalOpen}
         onClose={() => setExitModalOpen(false)}
         nombreEspacio={espacio.nombre}
-        onConfirm={() => router.push('/seleccionar-espacio')}
+        onConfirm={() => router.push(rutaSalida)}
       />
     </EspacioContext.Provider>
   );

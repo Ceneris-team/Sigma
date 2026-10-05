@@ -12,6 +12,7 @@ import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
 import { MODULOS_DISPONIBLES } from './constants';
 import {
   ESPACIO_A_PROGRAMA_CODIGO,
+  espacioIdParaPrograma,
   registrarProgramaDeEspacio,
   type DemoCreado,
 } from './programa-api';
@@ -141,19 +142,6 @@ function escribirNotificaciones(store: StoreNotificaciones): void {
 
 // ── Mapeo programa ⇄ espacio ──────────────────────────────────────────────
 
-/**
- * Id del espacio (segmento /espacios/[id]). SM y CV conservan sus alias
- * históricos; los demos, el slug que ya tenían ('demo-…'); un programa real
- * nuevo, su código en minúsculas. La URL por código llega en la Fase 3.
- */
-function espacioIdParaPrograma(codigo: string, esDemo: boolean): string {
-  const cableado = Object.entries(ESPACIO_A_PROGRAMA_CODIGO).find(([, c]) => c === codigo);
-  if (cableado) return cableado[0];
-  const slug = codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  if (!esDemo) return slug;
-  return slug.startsWith('demo-') ? slug : `demo-${slug}`;
-}
-
 const MODULOS_CONOCIDOS = new Set<string>(MODULOS_DISPONIBLES.map((m) => m.id));
 
 /** Las portadas subidas las sirve el backend; las de /espacios/ son del frontend. */
@@ -192,9 +180,27 @@ function aEspacio(p: EspacioApi, notificaciones: StoreNotificaciones): Espacio {
   };
 }
 
-/** Código de programa de un espacio; lista los programas si aún no se conoce (recarga directa de /espacios/demo-…). */
+/**
+ * Código de programa de un espacio cuando aún no se conoce (recarga directa de
+ * /espacios/minsur o /espacios/demo-…). Primero se prueba el código que
+ * `espacioIdParaPrograma` habría producido: es lo único que puede hacer un
+ * administrador de ese programa, que no lista los demás (`fetchEspacios` es
+ * del owner). Si no, se listan todos.
+ */
 async function codigoDeEspacio(espacioId: string): Promise<string | null> {
   if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return ESPACIO_A_PROGRAMA_CODIGO[espacioId];
+  const candidatos = new Set([espacioId.toUpperCase(), espacioId.replace(/^demo-/, '').toUpperCase()]);
+  for (const codigo of candidatos) {
+    try {
+      const p = await apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`);
+      if (espacioIdParaPrograma(p.codigo, p.esDemo) === espacioId) {
+        registrarProgramaDeEspacio(espacioId, p.codigo);
+        return p.codigo;
+      }
+    } catch {
+      /* no existe o no es suyo: siguiente candidato */
+    }
+  }
   await fetchEspacios();
   return ESPACIO_A_PROGRAMA_CODIGO[espacioId] ?? null;
 }

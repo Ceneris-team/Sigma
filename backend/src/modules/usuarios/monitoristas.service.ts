@@ -20,7 +20,7 @@ import {
 } from '../auth/usuario-firma.util';
 import { CreateMonitoristaDto } from './dto/create-monitorista.dto';
 import { UpdateMonitoristaDto } from './dto/update-monitorista.dto';
-import { UsuariosService } from './usuarios.service';
+import { LLAMADA_INTERNA, UsuariosService } from './usuarios.service';
 
 /** Rol (nombre en BD) de los monitoristas de campo. */
 const ROL_MONITORISTA = 'monitorista';
@@ -141,7 +141,7 @@ export class MonitoristasService {
       rol: ROL_MONITORISTA,
       dni: dto.dni,
       programa: dto.programa ?? PROGRAMA_POR_DEFECTO,
-    });
+    }, LLAMADA_INTERNA);
 
     return this._obtenerPorId(id);
   }
@@ -160,7 +160,7 @@ export class MonitoristasService {
       apellidos: dto.apellidos,
       email: dto.email,
       ...(dto.dni !== undefined ? { dni: dto.dni } : {}),
-    });
+    }, LLAMADA_INTERNA);
 
     if (dto.activo !== undefined) {
       await this.db
@@ -205,7 +205,7 @@ export class MonitoristasService {
       .where(eq(usuarios.id, id))
       .limit(1);
     eliminarFirmaUsuarioArchivo(fila?.firmaImagenUrl ?? null);
-    await this.usuariosService.eliminar(id);
+    await this.usuariosService.eliminar(id, LLAMADA_INTERNA);
     return { id };
   }
 

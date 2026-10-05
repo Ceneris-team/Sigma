@@ -1,8 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, Patch, Put, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { PermisosGuard } from '../../common/guards/permisos.guard';
+import { ROL_OWNER, ROLES_ADMINISTRAN_PROGRAMA, esOwner } from '../../common/acceso-programa';
 import { ConfiguracionEspacioService } from './configuracion-espacio.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { CambiarModuloDto, FijarModulosDto } from './dto/modulos-programa.dto';
@@ -11,20 +14,25 @@ import { FijarAgentesDto } from './dto/agentes-programa.dto';
 
 /**
  * Configuración de espacios: módulos, visibilidad por rol, agentes, preset y
- * datos visuales de cada programa. Todo es del owner, el dueño de la
- * plataforma; ningún otro rol configura espacios.
+ * datos visuales de cada programa.
+ *
+ * - El owner configura todos y es el único que lista los programas (selector).
+ * - Un administrador configura SOLO el programa de su sesión (ver
+ *   common/acceso-programa). `@Roles` deja pasar a los dos; el servicio
+ *   comprueba sobre qué programa con `programaAdministrable`.
  *
  * Fase 2 solo GUARDA la configuración. Que el menú, las rutas y el API la
  * respeten (gating) es la Fase 3.
  */
 @Controller('configuracion-espacio')
 @UseGuards(JwtAuthGuard, PermisosGuard, RolesGuard)
-@Roles('owner')
+@Roles(...ROLES_ADMINISTRAN_PROGRAMA)
 export class ConfiguracionEspacioController {
   constructor(private readonly service: ConfiguracionEspacioService) {}
 
-  /** GET /configuracion-espacio — programas activos con su configuración (selector de espacios). */
+  /** GET /configuracion-espacio — todos los programas activos (selector de espacios). Solo el owner. */
   @Get()
+  @Roles(ROL_OWNER)
   listar() {
     return this.service.listarEspacios();
   }
@@ -36,49 +44,77 @@ export class ConfiguracionEspacioController {
   }
 
   @Get(':codigo')
-  obtener(@Param('codigo') codigo: string) {
+  async obtener(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    await this.service.programaAdministrable(codigo, user);
     return this.service.obtenerEspacio(codigo);
   }
 
-  /** PATCH /configuracion-espacio/:codigo — icono, color, portada y estado. */
+  /** PATCH /configuracion-espacio/:codigo — portada y estado; icono y color, solo el owner. */
   @Patch(':codigo')
-  actualizar(@Param('codigo') codigo: string, @Body() dto: ActualizarEspacioDto) {
+  async actualizar(
+    @Param('codigo') codigo: string,
+    @Body() dto: ActualizarEspacioDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.service.programaAdministrable(codigo, user);
+    if (!esOwner(user) && (dto.icono !== undefined || dto.colorRgb !== undefined)) {
+      throw new ForbiddenException('El icono y el color del proyecto solo los cambia el owner.');
+    }
     return this.service.actualizarEspacio(codigo, dto);
   }
 
   /** PUT /configuracion-espacio/:codigo/modulos — conjunto completo de módulos encendidos. 422 si rompe una dependencia. */
   @Put(':codigo/modulos')
-  fijarModulos(@Param('codigo') codigo: string, @Body() dto: FijarModulosDto) {
+  async fijarModulos(
+    @Param('codigo') codigo: string,
+    @Body() dto: FijarModulosDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.service.programaAdministrable(codigo, user);
     return this.service.fijarModulos(codigo, dto.activos);
   }
 
   /** PATCH /configuracion-espacio/:codigo/modulos/:clave — enciende o apaga uno. 422 si rompe una dependencia. */
   @Patch(':codigo/modulos/:clave')
-  cambiarModulo(
+  async cambiarModulo(
     @Param('codigo') codigo: string,
     @Param('clave') clave: string,
     @Body() dto: CambiarModuloDto,
+    @CurrentUser() user: JwtPayload,
   ) {
+    await this.service.programaAdministrable(codigo, user);
     return this.service.cambiarModulo(codigo, clave, dto.activo);
   }
 
   @Get(':codigo/roles-modulos')
-  rolesModulos(@Param('codigo') codigo: string) {
+  async rolesModulos(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    await this.service.programaAdministrable(codigo, user);
     return this.service.rolesModulos(codigo);
   }
 
   @Put(':codigo/roles-modulos')
-  fijarRolesModulos(@Param('codigo') codigo: string, @Body() dto: FijarRolesModulosDto) {
+  async fijarRolesModulos(
+    @Param('codigo') codigo: string,
+    @Body() dto: FijarRolesModulosDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.service.programaAdministrable(codigo, user);
     return this.service.fijarRolesModulos(codigo, dto.asignaciones);
   }
 
   @Get(':codigo/agentes')
-  agentes(@Param('codigo') codigo: string) {
+  async agentes(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    await this.service.programaAdministrable(codigo, user);
     return this.service.agentes(codigo);
   }
 
   @Put(':codigo/agentes')
-  fijarAgentes(@Param('codigo') codigo: string, @Body() dto: FijarAgentesDto) {
+  async fijarAgentes(
+    @Param('codigo') codigo: string,
+    @Body() dto: FijarAgentesDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.service.programaAdministrable(codigo, user);
     return this.service.fijarAgentes(codigo, dto.agentes);
   }
 }

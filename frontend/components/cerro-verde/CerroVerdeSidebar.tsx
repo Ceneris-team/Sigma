@@ -13,10 +13,12 @@ import {
   IconDatabase,
   IconLogout,
   IconChevronLeft,
+  IconSettings,
   IconUsersGroup,
   IconChartHistogram,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { rutaConfiguracionProyecto } from '@/modules/auth/acceso-espacios';
 import { useEsEntornoDemo } from '@/modules/espacios/useEntornoDemo';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { ROLES_EQUIPO_TRABAJO } from '@/modules/cerro-verde/equipo-trabajo.api';
@@ -220,6 +222,20 @@ export function CerroVerdeSidebar() {
           >
             <IconChevronLeft size={16} />
             Volver a proyectos
+          </button>
+        </div>
+      )}
+
+      {/* Un administrador configura SU proyecto desde aquí (sin selector):
+          módulos, usuarios, agentes, portada. Ver modules/auth/acceso-espacios. */}
+      {rutaConfiguracionProyecto(usuario) && (
+        <div className="px-3 pb-2">
+          <button
+            onClick={() => router.push(rutaConfiguracionProyecto(usuario)!)}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
+          >
+            <IconSettings size={16} />
+            Configuración del proyecto
           </button>
         </div>
       )}

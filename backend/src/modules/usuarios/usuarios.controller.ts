@@ -6,58 +6,65 @@ import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { UsuariosService } from './usuarios.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
+import { ROLES_ADMINISTRAN_PROGRAMA } from '../../common/acceso-programa';
 
 /** Gestionar usuarios (crear, cambiar rol, resetear contraseña, eliminar) es
  *  sensible: puede escalar a cualquiera a administrador. Mismo criterio que
  *  ROLES_GESTION_CATALOGOS en catalogos.controller.ts, pero más restrictivo
  *  porque acá se toca autenticación de terceros, no solo catálogos de fichas. */
-const ROLES_GESTION_USUARIOS = ['owner', 'administrador'];
+// A qué programa puede tocar cada uno lo decide el servicio (common/acceso-programa):
+// el owner, todos; un administrador, solo el de su sesión.
+const ROLES_GESTION_USUARIOS = ROLES_ADMINISTRAN_PROGRAMA;
 
 @Controller('usuarios')
 export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
-  /** GET /usuarios?programa=CV — sin `programa` lista todos (compatibilidad).
-   *  Sin restricción de rol adicional: cualquier sesión válida puede listar,
-   *  igual que el resto de catálogos de solo lectura. */
+  /** GET /usuarios?programa=CV — owner y administradores. Expone emails y
+   *  roles, así que ya no lo lista cualquier sesión: el owner ve el programa
+   *  que pida (o todos, sin `programa`); un administrador, solo el suyo. */
   @Get()
-  listar(@Query('programa') programa?: string) {
-    return this.usuariosService.listar(programa);
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  listar(@Query('programa') programa: string | undefined, @CurrentUser() user: JwtPayload) {
+    return this.usuariosService.listar(programa, user);
   }
 
   @Post()
   @Roles(...ROLES_GESTION_USUARIOS)
   @UseGuards(RolesGuard)
-  crear(@Body() dto: CreateUsuarioDto) {
-    return this.usuariosService.crear(dto);
+  crear(@Body() dto: CreateUsuarioDto, @CurrentUser() user: JwtPayload) {
+    return this.usuariosService.crear(dto, user);
   }
 
   @Patch(':id')
   @Roles(...ROLES_GESTION_USUARIOS)
   @UseGuards(RolesGuard)
-  actualizar(@Param('id') id: string, @Body() dto: UpdateUsuarioDto) {
-    return this.usuariosService.actualizar(id, dto);
+  actualizar(@Param('id') id: string, @Body() dto: UpdateUsuarioDto, @CurrentUser() user: JwtPayload) {
+    return this.usuariosService.actualizar(id, dto, user);
   }
 
   @Patch(':id/rol')
   @Roles(...ROLES_GESTION_USUARIOS)
   @UseGuards(RolesGuard)
-  cambiarRol(@Param('id') id: string, @Body() dto: CambiarRolDto) {
-    return this.usuariosService.cambiarRol(id, dto);
+  cambiarRol(@Param('id') id: string, @Body() dto: CambiarRolDto, @CurrentUser() user: JwtPayload) {
+    return this.usuariosService.cambiarRol(id, dto, user);
   }
 
   @Patch(':id/contrasena')
   @Roles(...ROLES_GESTION_USUARIOS)
   @UseGuards(RolesGuard)
-  resetearContrasena(@Param('id') id: string, @Body() dto: ResetPasswordDto) {
-    return this.usuariosService.resetearContrasena(id, dto);
+  resetearContrasena(@Param('id') id: string, @Body() dto: ResetPasswordDto, @CurrentUser() user: JwtPayload) {
+    return this.usuariosService.resetearContrasena(id, dto, user);
   }
 
   @Delete(':id')
   @Roles(...ROLES_GESTION_USUARIOS)
   @UseGuards(RolesGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
-  async eliminar(@Param('id') id: string) {
-    await this.usuariosService.eliminar(id);
+  async eliminar(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    await this.usuariosService.eliminar(id, user);
   }
 }

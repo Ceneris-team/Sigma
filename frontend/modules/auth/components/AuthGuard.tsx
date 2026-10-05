@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authService } from '../services/auth.service';
 import { ROL_MONITORISTA, esRutaPermitidaParaMonitorista, esRutaDeProgramaPermitida } from '../monitorista-access';
+import { puedeEntrarARutaDeEspacios } from '../acceso-espacios';
+import { rutaInicioParaUsuario } from '../hooks/useAuth';
+import type { UsuarioAuth } from '@/types/auth.types';
 
 /**
  * Protege cualquier subárbol del lado del cliente.
@@ -26,6 +29,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const verified  = useRef(false);
   const [rolNombre, setRolNombre] = useState<string | null>(null);
   const [programaCodigo, setProgramaCodigo] = useState<string | null>(null);
+  const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
 
   // Verificamos la sesión UNA vez con /auth/me al montar.
   useEffect(() => {
@@ -41,6 +45,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         router.replace(`/login${next}`);
         return;
       }
+      setUsuario(session.usuario ?? null);
       setRolNombre(session.usuario?.rol?.nombre ?? null);
       // Un demo se comporta como su plantilla (CV → puede navegar /inicioCV).
       setProgramaCodigo(
@@ -51,6 +56,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Selector de proyectos y panel de configuración (ver acceso-espacios): el
+  // selector es del owner; un administrador solo entra al panel de SU
+  // proyecto. A cualquier otro sitio se le devuelve a su inicio. El backend
+  // responde 403 de todos modos; esto evita enseñar una pantalla vacía.
+  const fueraDeSuEspacio = !!usuario && !!pathname && !puedeEntrarARutaDeEspacios(usuario, pathname);
+  useEffect(() => {
+    if (fueraDeSuEspacio) router.replace(rutaInicioParaUsuario(usuario));
+  }, [fueraDeSuEspacio, usuario, router]);
+
   // Re-evaluamos en cada cambio de ruta (incluida navegación client-side),
   // usando el rol ya conocido — no requiere golpear de nuevo el backend.
   // Los usuarios de un programa con dashboard propio (p. ej. Cerro Verde)
@@ -60,6 +74,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     !!pathname &&
     !esRutaPermitidaParaMonitorista(pathname) &&
     !esRutaDeProgramaPermitida(programaCodigo ?? undefined, pathname);
+
+  if (fueraDeSuEspacio) return null;
 
   if (denied) {
     return (

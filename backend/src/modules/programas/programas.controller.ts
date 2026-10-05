@@ -6,6 +6,7 @@ import { CrearProgramaDto } from './dto/crear-programa.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { PermisosGuard } from '../../common/guards/permisos.guard';
+import { ROLES_ADMINISTRAN_PROGRAMA } from '../../common/acceso-programa';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 
@@ -68,17 +69,19 @@ export class ProgramasController {
   }
 
   /**
-   * PATCH /programas/:codigo — edita el nombre del programa. Solo el owner.
+   * PATCH /programas/:codigo — edita el nombre del programa. El owner, o un
+   * administrador de ese mismo programa (ver common/acceso-programa).
    * El código no cambia: un `codigo` distinto del actual responde 422.
    */
   @Patch(':codigo')
-  @Roles(ROL_OWNER_PROGRAMAS)
+  @Roles(...ROLES_ADMINISTRAN_PROGRAMA)
   @UseGuards(PermisosGuard, RolesGuard)
   async actualizar(
     @Param('codigo') codigo: string,
     @Body() dto: UpdateProgramaDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    return this.programasService.actualizar(codigo, dto);
+    return this.programasService.actualizar(codigo, dto, user);
   }
 
   /**

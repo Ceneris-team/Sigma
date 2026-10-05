@@ -1,0 +1,37 @@
+// Quién entra al selector de proyectos y al panel de configuración de un
+// proyecto. Espejo de `backend/src/common/acceso-programa.ts`, que es quien
+// de verdad lo hace cumplir (403); aquí solo se evita mostrar pantallas que
+// el API iba a rechazar.
+//
+// - owner: el selector (/seleccionar-espacio) y el panel de cualquier proyecto.
+// - administrador: SOLO el panel de su propio proyecto (el de su sesión), al
+//   que llega por el enlace "Configuración del proyecto" de su barra lateral.
+//   Nunca el selector.
+// - el resto: ninguno de los dos.
+import type { UsuarioAuth } from '@/types/auth.types';
+import { espacioIdParaPrograma } from '@/modules/espacios/programa-api';
+import { ROL_OWNER } from './monitorista-access';
+
+export const ROL_ADMINISTRADOR_PROGRAMA = 'administrador';
+
+const RUTA_SELECTOR = '/seleccionar-espacio';
+const PREFIJO_PANEL = '/espacios/';
+
+/** Panel de configuración del proyecto del usuario, o null si no le toca. */
+export function rutaConfiguracionProyecto(usuario: UsuarioAuth | null | undefined): string | null {
+  const programa = usuario?.programa;
+  if (usuario?.rol?.nombre !== ROL_ADMINISTRADOR_PROGRAMA || !programa?.codigo) return null;
+  return `${PREFIJO_PANEL}${espacioIdParaPrograma(programa.codigo, programa.esDemo ?? false)}`;
+}
+
+/** ¿Puede `usuario` estar en `pathname`? Solo opina sobre el selector y el panel; el resto, sí. */
+export function puedeEntrarARutaDeEspacios(usuario: UsuarioAuth | null | undefined, pathname: string): boolean {
+  const enSelector = pathname === RUTA_SELECTOR || pathname.startsWith(`${RUTA_SELECTOR}/`);
+  const enPanel = pathname.startsWith(PREFIJO_PANEL);
+  if (!enSelector && !enPanel) return true;
+  if (usuario?.rol?.nombre === ROL_OWNER) return true;
+  if (enSelector) return false;
+
+  const propio = rutaConfiguracionProyecto(usuario);
+  return !!propio && (pathname === propio || pathname.startsWith(`${propio}/`));
+}

@@ -7,6 +7,7 @@ import {
   IconCalendar,
   IconChevronDown,
   IconChevronLeft,
+  IconSettings,
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconLayoutDashboard,
@@ -19,6 +20,7 @@ import {
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { rutaConfiguracionProyecto } from '@/modules/auth/acceso-espacios';
 import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
 import { ROL_MONITORISTA, ROL_OWNER, esRutaPermitidaParaMonitorista } from '@/modules/auth/monitorista-access';
 import SigmaLogo from '@/components/SigmaLogo';
@@ -552,6 +554,21 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
           >
             <IconChevronLeft size={17} className="flex-shrink-0" />
             {expanded && <span className="flex-1 text-left overflow-hidden text-ellipsis">Volver a proyectos</span>}
+          </button>
+        </div>
+      )}
+
+      {/* Configuración del proyecto (administrador de este programa, sin selector).
+          Ver modules/auth/acceso-espacios. */}
+      {rutaConfiguracionProyecto(usuario) && (
+        <div className="px-2 pb-1 flex-shrink-0">
+          <button
+            onClick={() => router.push(rutaConfiguracionProyecto(usuario)!)}
+            title={isSlim && !hovered ? 'Configuración del proyecto' : undefined}
+            className={`flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer transition-colors duration-150 whitespace-nowrap overflow-hidden ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'} ${textMain} ${hoverCls}`}
+          >
+            <IconSettings size={17} className="flex-shrink-0" />
+            {expanded && <span className="flex-1 text-left overflow-hidden text-ellipsis">Configuración del proyecto</span>}
           </button>
         </div>
       )}

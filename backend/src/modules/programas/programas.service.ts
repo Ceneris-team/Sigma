@@ -16,6 +16,7 @@ import { fichaFotos } from '../../db/schema/monitoreo';
 import { tiposEquipo } from '../../db/schema/equipos';
 import { catalogoOpciones } from '../../db/schema/catalogos';
 import { DB } from '../../db/tokens';
+import { exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
 import { CrearDemoDto } from './dto/crear-demo.dto';
 import { CrearProgramaDto } from './dto/crear-programa.dto';
@@ -369,6 +370,7 @@ export class ProgramasService {
   async actualizar(
     codigo: string,
     dto: UpdateProgramaDto,
+    actor: Actor,
   ): Promise<ProgramaResponse> {
     const [programa] = await this.db
       .select()
@@ -379,6 +381,8 @@ export class ProgramasService {
     if (!programa) {
       throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
     }
+    // Una administradora de CV renombra CV; SM o MINSUR, no.
+    exigirAdministrarPrograma(actor, { id: programa.id as string, nombre: programa.nombre as string });
 
     // El código es el identificador estable del programa: lo usan las URLs
     // del API, el `plantilla_codigo` de los demos y `crearPrograma` para

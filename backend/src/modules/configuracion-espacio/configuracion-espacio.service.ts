@@ -20,6 +20,7 @@ import {
   programaRolModulos,
 } from '../../db/schema/configuracion';
 import { DB } from '../../db/tokens';
+import { exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import {
   formatoExportPermitido,
   formatoPrimarioDePreset,
@@ -455,6 +456,19 @@ export class ConfiguracionEspacioService {
         )
         .onConflictDoNothing();
     }
+  }
+
+  // ── Acceso ──────────────────────────────────────────────────────────────
+
+  /**
+   * 404 si el programa no existe; 403 si quien llama no es el owner ni un
+   * administrador de ESE programa (ver common/acceso-programa). Va antes de
+   * leer o escribir nada de su configuración.
+   */
+  async programaAdministrable(codigo: string, actor: Actor) {
+    const programa = await this._programa(codigo);
+    exigirAdministrarPrograma(actor, programa);
+    return programa;
   }
 
   // ── Internos ────────────────────────────────────────────────────────────

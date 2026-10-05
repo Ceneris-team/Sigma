@@ -37,6 +37,19 @@ export function registrarProgramaDeEspacio(espacioId: string, codigo: string): v
   ESPACIO_A_PROGRAMA_CODIGO[espacioId] = codigo;
 }
 
+/**
+ * Id del espacio (segmento /espacios/[id]). SM y CV conservan sus alias
+ * históricos; los demos, el slug que ya tenían ('demo-…'); un programa real
+ * nuevo, su código en minúsculas. La URL por código llega en la Fase 3.
+ */
+export function espacioIdParaPrograma(codigo: string, esDemo: boolean): string {
+  const cableado = Object.entries(ESPACIO_A_PROGRAMA_CODIGO).find(([, c]) => c === codigo);
+  if (cableado) return cableado[0];
+  const slug = codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  if (!esDemo) return slug;
+  return slug.startsWith('demo-') ? slug : `demo-${slug}`;
+}
+
 /** Todos los programas activos: SM, CV y los entornos demo. */
 export async function fetchProgramas(): Promise<Programa[]> {
   try {
