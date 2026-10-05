@@ -10,13 +10,66 @@ import {
   IconUsers,
   IconClipboardList,
   IconTools,
+  IconChartHistogram,
 } from '@tabler/icons-react';
 import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
+import type { ModuloEspacioId } from '@/modules/espacios/types';
+
+// ── Accesos rápidos ───────────────────────────────────────────────────────────
+
+interface AccesoRapido {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+  accent: keyof typeof ACCENTS;
+  /** La tarjeta solo sale si el espacio tiene el módulo encendido y el rol lo ve. */
+  modulo: ModuloEspacioId;
+}
+
+const ACCESOS: AccesoRapido[] = [
+  {
+    href: '/campo',
+    icon: <IconClipboardList size={22} />,
+    title: 'Fichas de campo',
+    subtitle: 'Registrar y dar seguimiento a las fichas de monitoreo por agente',
+    accent: 'blue',
+    modulo: 'campo',
+  },
+  {
+    href: '/equipos',
+    icon: <IconTools size={22} />,
+    title: 'Equipos',
+    subtitle: 'Inventario de equipos y estado de calibración',
+    accent: 'emerald',
+    modulo: 'equipos',
+  },
+  {
+    href: '/analisis-datos',
+    icon: <IconChartHistogram size={22} />,
+    title: 'Análisis de datos',
+    subtitle: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline, Crowcon y Hanwei',
+    accent: 'blue',
+    modulo: 'analisis_datos',
+  },
+];
 
 // ── Página de inicio ──────────────────────────────────────────────────────────
 
 export default function InicioPage() {
+  const espacio = useEspacioActivo();
+  // Mismo criterio que el menú: módulos encendidos en el espacio y visibles para el rol.
+  const tiene = (modulo: ModuloEspacioId) => espacio.modulos.some((m) => m.clave === modulo);
+  const accesos = ACCESOS.filter((a) => tiene(a.modulo));
+  // Cada alerta depende de su módulo: calibración ⇒ equipos, EMOs ⇒ personal.
+  const alertaCalibracion = tiene('equipos');
+  const alertaEmo = tiene('personal');
+  const descripcion = tiene('campo')
+    ? 'Resumen operativo y accesos rápidos del monitoreo de higiene.'
+    : 'Accesos rápidos a los módulos habilitados en el proyecto.';
+
   return (
     <div className="flex flex-col gap-8">
 
@@ -31,52 +84,54 @@ export default function InicioPage() {
             <IconDeviceDesktopAnalytics size={28} />
           </div>
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#185FA5]/10 dark:bg-[#5ba3d9]/15 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#185FA5] dark:text-[#5ba3d9]">
-              Proyecto San Martín
-            </span>
+            {espacio.resuelta && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#185FA5]/10 dark:bg-[#5ba3d9]/15 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#185FA5] dark:text-[#5ba3d9]">
+                Proyecto {espacio.nombre}
+              </span>
+            )}
             <h1 className="mt-2 text-[26px] md:text-[30px] font-bold leading-none tracking-tight text-[#0B2341] dark:text-white">
               Sitio operativo
             </h1>
             <p className="mt-1.5 text-[13px] text-gray-500 dark:text-[#6f90a8]">
-              Resumen operativo y accesos rápidos del monitoreo de higiene.
+              {descripcion}
             </p>
           </div>
         </div>
       </section>
 
       {/* Accesos rápidos */}
-      <section>
-        <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
-          Accesos rápidos
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <QuickAccessCard
-            href={enEspacio("/campo")}
-            icon={<IconClipboardList size={22} />}
-            title="Fichas de campo"
-            subtitle="Registrar y dar seguimiento a las fichas de monitoreo por agente"
-            accent="blue"
-          />
-          <QuickAccessCard
-            href={enEspacio("/equipos")}
-            icon={<IconTools size={22} />}
-            title="Equipos"
-            subtitle="Inventario de equipos y estado de calibración"
-            accent="emerald"
-          />
-        </div>
-      </section>
+      {accesos.length > 0 && (
+        <section>
+          <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
+            Accesos rápidos
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {accesos.map((a) => (
+              <QuickAccessCard
+                key={a.href}
+                href={enEspacio(a.href)}
+                icon={a.icon}
+                title={a.title}
+                subtitle={a.subtitle}
+                accent={a.accent}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Widgets de alertas */}
-      <section>
-        <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
-          Alertas
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <WidgetAlertasCalibracion />
-          <WidgetAlertasEmo />
-        </div>
-      </section>
+      {(alertaCalibracion || alertaEmo) && (
+        <section>
+          <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
+            Alertas
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {alertaCalibracion && <WidgetAlertasCalibracion />}
+            {alertaEmo && <WidgetAlertasEmo />}
+          </div>
+        </section>
+      )}
 
     </div>
   );
