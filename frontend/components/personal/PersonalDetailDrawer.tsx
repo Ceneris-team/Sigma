@@ -15,6 +15,7 @@ import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';
 import { CalendarioDisponibilidad, type EventoCalendario } from './CalendarioDisponibilidad';
 import type { AusenciaItem, SaldoVacacionesResponse } from '@/modules/ausencias/ausencias.types';
 import { lineasNovedadesPersonal, mergeEventosCalendario } from '@/modules/personal/calendario-ausencias';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -188,7 +189,7 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
           <div className="flex items-center gap-2">
             {personalId && (
               <Link
-                href={`/personal/${personalId}`}
+                href={enEspacio(`/personal/${personalId}`)}
                 onClick={onClose}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:bg-[#185FA5]/10 dark:hover:bg-[#5ba3d9]/10 transition-colors"
                 title="Ver perfil completo con jornadas y descanso"

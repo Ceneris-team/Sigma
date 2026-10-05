@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { authService, SesionNoPersistidaError } from '../services/auth.service';
 import { ApiError } from '@/lib/api';
 import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
+import { rutaEspacio } from '@/lib/rutas-espacio';
 import {
   ROL_MONITORISTA,
   RUTA_INICIO_MONITORISTA,
@@ -29,6 +30,7 @@ function readNextFromUrl(): string | null {
   return params.get('next');
 }
 
+/** Pantalla de inicio por rol, relativa al espacio; la del owner (el selector) es absoluta. */
 export function rutaInicioParaRol(rolNombre: string | undefined): string {
   const rol = rolNombre?.toLowerCase();
   if (rol === ROL_MONITORISTA) return RUTA_INICIO_MONITORISTA;
@@ -37,16 +39,19 @@ export function rutaInicioParaRol(rolNombre: string | undefined): string {
 }
 
 /**
- * Ruta de inicio según el usuario completo: si pertenece a un programa con
- * dashboard propio (p. ej. Cerro Verde → /inicioCV) entra ahí; si no, se
- * decide por rol como siempre (San Martín → /inicio, monitorista → /campo…).
+ * URL de inicio del usuario, dentro de su espacio (/espacios/[codigo]/…): si
+ * su programa tiene dashboard propio (p. ej. Cerro Verde) entra a su inicio
+ * sea cual sea su rol; si no, se decide por rol como siempre (inicio, o
+ * /campo para el monitorista). El owner, al selector de proyectos.
  */
 export function rutaInicioParaUsuario(usuario: UsuarioAuth | null | undefined): string {
   // Un usuario de un demo entra al dashboard de la plantilla que replica.
-  const codigoPrograma = usuario?.programa?.plantillaCodigo ?? usuario?.programa?.codigo;
-  const rutaPrograma = codigoPrograma ? RUTA_INICIO_POR_PROGRAMA[codigoPrograma] : undefined;
-  if (rutaPrograma) return rutaPrograma;
-  return rutaInicioParaRol(usuario?.rol?.nombre);
+  const plantilla = usuario?.programa?.plantillaCodigo ?? usuario?.programa?.codigo;
+  const relativa =
+    (plantilla ? RUTA_INICIO_POR_PROGRAMA[plantilla] : undefined) ?? rutaInicioParaRol(usuario?.rol?.nombre);
+  const codigo = usuario?.programa?.codigo;
+  if (relativa === RUTA_INICIO_OWNER || !codigo) return relativa;
+  return rutaEspacio(codigo, relativa);
 }
 
 export function useAuth() {

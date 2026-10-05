@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { IconClockHour4, IconArrowRight } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
 import { esAgenteCv, rutaFichaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -77,7 +78,7 @@ export function PorCompletarWidget() {
         </h3>
         <button
           type="button"
-          onClick={() => router.push('/inicioCV/nueva-ficha?tab=seguimiento&vista=por-completar')}
+          onClick={() => router.push(enEspacio('/cadenas?tab=seguimiento&vista=por-completar'))}
           className="text-[11px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
         >
           Ver todas →

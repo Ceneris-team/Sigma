@@ -39,7 +39,8 @@ import {
   descargarCadenaSonometriaCvExcel,
   descargarCadenaSonometriaCvPdf,
 } from '@/modules/monitoreo/export.api';
-import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
+import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/cerro-verde-agentes';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -212,7 +213,7 @@ function rutaFichaCompleta(f: FichaAprobada): string | null {
                             ? 'sonometria'
                             : null;
   if (!slug) return null;
-  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  return enEspacio(`/campo/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`);
 }
 
 export function InformesTabContent() {

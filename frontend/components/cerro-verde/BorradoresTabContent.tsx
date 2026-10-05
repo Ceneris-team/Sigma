@@ -13,6 +13,7 @@ import {
   sincronizarPendientesCv,
   type FichaPendienteCv,
 } from '@/modules/cerro-verde/cv-offline';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -168,7 +169,7 @@ export function BorradoresTabContent() {
     const params = new URLSearchParams();
     params.set('proyectoId', b.proyectoId);
     params.set('ficha_id', b.id);
-    router.push(`/inicioCV/${slug}?${params}`);
+    router.push(enEspacio(`/campo/${slug}?${params}`));
   };
 
   const eliminar = async (b: BorradorFicha) => {

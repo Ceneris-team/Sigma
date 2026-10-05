@@ -17,6 +17,7 @@ import { rutaConfiguracionProyecto } from '@/modules/auth/acceso-espacios';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { colorDeRol } from '@/modules/roles/roles-colores';
 import { useEspacioActivo, type EspacioActivo } from '@/modules/espacios/useEspacioActivo';
+import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useTheme } from '@/modules/theme/ThemeContext';
 import { acento, variablesAcento } from '@/modules/theme/acento';
 import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
@@ -44,6 +45,7 @@ interface ItemMenu {
   clave: string;
   label: string;
   icono: string;
+  /** Relativo al espacio, como en lib/modulos-rutas; se completa al pintar el enlace. */
   href: string;
   subItems?: SubItemNav[];
   badge?: BadgeNav;
@@ -94,10 +96,11 @@ function Badge({ tipo }: { tipo?: BadgeNav }) {
 /** Campana de la barra superior: alertas de calibración. Solo con el módulo Equipos visible. */
 function CampanaAlertas() {
   const { noLeidas } = useAlertasCalibracion();
+  const ruta = useRutaEspacio();
   const n = noLeidas.length;
   return (
     <Link
-      href="/equipos/alertas"
+      href={ruta('/equipos/alertas')}
       className="relative flex items-center justify-center h-10 w-10 rounded-lg border border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
       aria-label={n > 0 ? `${n} alertas pendientes` : 'Notificaciones'}
     >
@@ -114,6 +117,7 @@ function CampanaAlertas() {
 function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMenu[] }) {
   const pathname = usePathname();
   const router = useRouter();
+  const ruta = useRutaEspacio();
   const { usuario, logout } = useAuth();
   const { theme } = useTheme();
   const A = acento(espacio.colorRgb, theme === 'light');
@@ -191,7 +195,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
 
             if (!item.subItems) {
               return (
-                <Link key={item.clave} href={item.href} className={claseItem(activo)} style={estiloActivo}>
+                <Link key={item.clave} href={ruta(item.href)} className={claseItem(activo)} style={estiloActivo}>
                   {marcaActiva}
                   {icono}
                   <span className="flex-1 truncate">{item.label}</span>
@@ -231,7 +235,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
                       return (
                         <Link
                           key={sub.href}
-                          href={sub.href}
+                          href={ruta(sub.href)}
                           className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
                             esActivo
                               ? 'font-semibold'
@@ -315,11 +319,12 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
 export function AppShell({
   children,
   sinShell = false,
-  contenidoClassName = 'flex-1 p-6 md:p-10',
+  contenidoClassName,
 }: {
   children: React.ReactNode;
   /** Sin barra lateral ni superior (p. ej. una ficha incrustada en el iframe de "Ver versión"). */
   sinShell?: boolean;
+  /** Por defecto, el margen al que están hechas las pantallas de cada plantilla. */
   contenidoClassName?: string;
 }) {
   const pathname = usePathname();
@@ -330,7 +335,7 @@ export function AppShell({
 
   const clave = moduloDeRuta(pathname);
   const titulo =
-    tituloDeRuta(pathname) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? espacio.nombre;
+    tituloDeRuta(pathname, espacio.plantilla) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? espacio.nombre;
   const conEquipos = espacio.modulos.some((m) => m.clave === 'equipos');
 
   useEffect(() => {
@@ -377,7 +382,9 @@ export function AppShell({
           </div>
         </header>
 
-        <main className={contenidoClassName}>{children}</main>
+        <main className={contenidoClassName ?? (espacio.plantilla === 'CV' ? 'flex-1 p-6 md:p-10' : 'flex-1 p-6')}>
+          {children}
+        </main>
       </div>
     </div>
   );

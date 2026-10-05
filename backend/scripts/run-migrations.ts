@@ -114,6 +114,7 @@ const MIGRATION_FILES = [
   '0094_programa_modulos.sql', // qué módulos tiene encendidos cada programa y cuáles ve cada rol, sembrado con lo que hoy muestran los dos menús
   '0095_programa_agentes.sql', // qué agentes de su catálogo usa cada programa y en qué orden
   '0096_notificaciones_espacio.sql', // «nueva ficha registrada» vivía en el localStorage del monitorista y el owner nunca la veía: pasa a la BD y la crea un trigger al insertar la ficha
+  '0097_modulos_segmentos_reservados.sql', // la app pasa a /espacios/[codigo]/[ruta_base]: ningún módulo puede usar 'admin' (se comería el panel) ni las secciones del panel; admin_monitoristas pasa a 'monitoristas'
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

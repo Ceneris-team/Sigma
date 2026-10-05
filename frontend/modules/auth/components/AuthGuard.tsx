@@ -47,7 +47,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       }
       setUsuario(session.usuario ?? null);
       setRolNombre(session.usuario?.rol?.nombre ?? null);
-      // Un demo se comporta como su plantilla (CV → puede navegar /inicioCV).
+      // Un demo se comporta como su plantilla (CV → puede navegar toda la app de su espacio).
       setProgramaCodigo(
         session.usuario?.programa?.plantillaCodigo ?? session.usuario?.programa?.codigo ?? null,
       );

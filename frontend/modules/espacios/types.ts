@@ -114,7 +114,7 @@ export interface Espacio {
   presetFicha?: 'SM' | 'CV' | null;
   /** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo`. */
   esDemo?: boolean;
-  /** 'SM' | 'CV': plantilla del demo; decide qué dashboard se abre (/inicio o /inicioCV). */
+  /** 'SM' | 'CV': plantilla del demo; decide qué pantallas pinta (las de SM o las de CV). */
   plantillaCodigo?: string | null;
 }
 

@@ -33,6 +33,7 @@ import {
   descargarCadenaGasesVocBlacklinePdf,
 } from '@/modules/monitoreo/export.api';
 import { CvRevisionFichaModal } from './CvRevisionFichaModal';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -176,7 +177,7 @@ function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaI
                           ? 'iluminacion'
                           : null;
   if (!slug) return null;
-  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  return enEspacio(`/campo/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`);
 }
 
 export function CadenasAprobadasTabContent() {

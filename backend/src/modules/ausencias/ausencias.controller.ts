@@ -33,6 +33,7 @@ import { PreviewAusenciaUrgenteDto } from './dto/preview-ausencia-urgente.dto';
 import { ValidarLiderDto, AprobarRrhhDto } from './dto/flujo-aprobacion.dto';
 import { RespaldoAusenciaFilePipe } from './pipes/respaldo-ausencia-file.pipe';
 import { Public } from '../auth/decorators/public.decorator';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
 @Controller('ausencias')
 export class AusenciasController {
@@ -53,6 +54,7 @@ export class AusenciasController {
   }
 
   // HU-10: Contadores del panel de control
+  @RequiereModulo('emergencias')
   @Get('control-panel')
   @UseGuards(JwtAuthGuard)
   async getControlPanelHu10() {
@@ -60,6 +62,7 @@ export class AusenciasController {
   }
 
   // HU-10: Registro reciente para tabla
+  @RequiereModulo('emergencias')
   @Get('registro-reciente')
   @UseGuards(JwtAuthGuard)
   async getRegistroRecienteHu10() {
@@ -67,6 +70,7 @@ export class AusenciasController {
   }
 
   // HU-10: Historial de faltas de un monitorista (modal al clic en registro reciente)
+  @RequiereModulo('emergencias')
   @Get('personal/:id/historial-faltas')
   @UseGuards(JwtAuthGuard)
   async getHistorialFaltasHu10(@Param('id', ParseUUIDPipe) id: string) {
@@ -78,6 +82,7 @@ export class AusenciasController {
    * Solo Líder de Proyecto puede crear ausencias manualmente.
    * Estado inicial: pendiente_rrhh (bandeja RRHH).
    */
+  @RequiereModulo('ausencias', 'personal', 'horas_extra')
   @Post()
   @UseGuards(JwtAuthGuard, LiderProyectoGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -92,6 +97,7 @@ export class AusenciasController {
   /**
    * HU-45: Vista previa de impacto y reemplazos (sin guardar).
    */
+  @RequiereModulo('emergencias')
   @Post('urgente/preview')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -106,6 +112,7 @@ export class AusenciasController {
   /**
    * HU-45: Registrar ausencia por enfermedad o emergencia (bloqueo inmediato + impacto).
    */
+  @RequiereModulo('emergencias')
   @Post('urgente')
   @UseGuards(JwtAuthGuard, LiderProyectoGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -120,6 +127,7 @@ export class AusenciasController {
   /**
    * HU-45: Adjuntar certificado, correo o foto al registro de ausencia.
    */
+  @RequiereModulo('emergencias')
   @Patch(':id/respaldo')
   @UseGuards(JwtAuthGuard, LiderProyectoGuard)
   @UseInterceptors(
@@ -140,6 +148,7 @@ export class AusenciasController {
    * Líder ve estado 'pendiente'. Administrador (RRHH) ve permiso/vacaciones en
    * pendiente, aprobado_lider o pendiente_rrhh.
    */
+  @RequiereModulo('ausencias')
   @Get('bandeja')
   @UseGuards(JwtAuthGuard)
   async listarBandeja(
@@ -153,6 +162,7 @@ export class AusenciasController {
   /**
    * HU-46: Contador de solicitudes pendientes para badge.
    */
+  @RequiereModulo('ausencias')
   @Get('bandeja/contador')
   @UseGuards(JwtAuthGuard)
   async contarPendientes(
@@ -166,6 +176,7 @@ export class AusenciasController {
   /**
    * HU-46: Líder de Proyecto valida (aprueba o rechaza) una solicitud.
    */
+  @RequiereModulo('ausencias')
   @Patch(':id/validar-lider')
   @UseGuards(JwtAuthGuard, LiderProyectoGuard)
   async validarLider(
@@ -180,6 +191,7 @@ export class AusenciasController {
   /**
    * HU-46: RRHH (Administrador) aprueba o rechaza definitivamente una solicitud.
    */
+  @RequiereModulo('ausencias')
   @Patch(':id/aprobar-rrhh')
   @UseGuards(JwtAuthGuard)
   async aprobarRrhh(
@@ -198,6 +210,7 @@ export class AusenciasController {
   /**
    * HU-46: Reporte mensual exportable a Excel.
    */
+  @RequiereModulo('ausencias')
   @Get('reporte-mensual')
   @UseGuards(JwtAuthGuard)
   async reporteMensual(
@@ -214,6 +227,7 @@ export class AusenciasController {
   /**
    * Obtener saldo de vacaciones e historial de un trabajador.
    */
+  @RequiereModulo('personal')
   @Get('personal/:id/saldo-vacaciones')
   async getSaldoVacaciones(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getSaldoVacaciones(id);
@@ -222,11 +236,13 @@ export class AusenciasController {
   /**
    * Asignaciones a proyectos/monitoreos (para calendario de disponibilidad).
    */
+  @RequiereModulo('personal', 'horas_extra')
   @Get('personal/:id/asignaciones')
   async getAsignacionesPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getAsignacionesPorPersonal(id);
   }
 
+  @RequiereModulo('personal')
   @Get('personal/:id/bloques-cronograma')
   async getBloquesCronogramaPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getBloquesCronogramaPorPersonal(id);
@@ -235,6 +251,7 @@ export class AusenciasController {
   /**
    * Obtener todas las ausencias de un trabajador (para calendario).
    */
+  @RequiereModulo('personal', 'horas_extra')
   @Get('personal/:id')
   async getAusenciasPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.ausenciasService.getAusenciasPorPersonal(id);

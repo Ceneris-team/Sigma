@@ -18,6 +18,7 @@ import {
 } from '@tabler/icons-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { slugAgenteCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -107,7 +108,7 @@ function urlVersion(
   });
   if (autor) params.set('versionAutor', autor);
   if (fecha) params.set('versionFecha', fecha);
-  return `/inicioCV/${slug}?${params.toString()}`;
+  return enEspacio(`/campo/${slug}?${params.toString()}`);
 }
 
 /** Fila clicable de la sección "Versiones" — icono + etiqueta + autor/fecha,

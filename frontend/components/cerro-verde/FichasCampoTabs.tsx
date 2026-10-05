@@ -17,6 +17,7 @@ import {
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { EVENTO_PENDIENTES_CV, contarPendientesCv } from '@/modules/cerro-verde/cv-offline';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -91,7 +92,7 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
   const params = new URLSearchParams({ tab: 'seguimiento', vista: 'borradores' });
   if (proyectoId) params.set('proyectoId', proyectoId);
   if (fichaId) params.set(PARAM_BORRADOR_NUEVO, fichaId);
-  return `/inicioCV/nueva-ficha?${params.toString()}`;
+  return enEspacio(`/cadenas?${params.toString()}`);
 }
 
 /**
@@ -249,7 +250,7 @@ export function FichasCampoTabsNav({
     if (tab === 'fichas') params.delete('tab');
     else params.set('tab', tab);
     const query = params.toString();
-    router.push(`/inicioCV/nueva-ficha${query ? `?${query}` : ''}`);
+    router.push(enEspacio(`/cadenas${query ? `?${query}` : ''}`));
   };
 
   const badgeDeTab = (tab: FichasCampoTab): number =>

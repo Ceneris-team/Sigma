@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconArrowRight, IconProgressCheck } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -94,7 +95,7 @@ export function PorCompletarTabContent() {
     const params = new URLSearchParams();
     params.set('proyectoId', b.proyectoId);
     params.set('ficha_id', b.id);
-    router.push(`/inicioCV/${slug}?${params}`);
+    router.push(enEspacio(`/campo/${slug}?${params}`));
   };
 
   return (

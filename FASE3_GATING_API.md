@@ -8,7 +8,7 @@ manda sobre el del controlador.
 Los módulos encendidos de cada programa se cachean en memoria durante 30 s (`ModulosActivosService`). El panel invalida
 la caché al encender o apagar un módulo, así que el cambio se nota en la siguiente petición.
 
-**Cubiertos: 261 de 393 endpoints (14 controladores).**
+**Cubiertos: 337 de 393 endpoints.** Los 56 restantes no son de ningún módulo desactivable (grupo 1, abajo).
 
 ## Cubiertos
 
@@ -30,28 +30,94 @@ la caché al encender o apagar un módulo, así que el cambio se nota en la sigu
 | `usuarios/monitoristas` | `admin_monitoristas` | 6 | |
 | `cadenas-custodia` | `cadenas` | 5 | no tiene consumidor en el frontend |
 
-## Sin cubrir: 132 endpoints
+Cubiertos por método en la segunda vuelta (76 endpoints que estaban en "sin cubrir"; detalle en el grupo 2):
+
+| Controlador | Módulo | Endpoints |
+|---|---|---|
+| `personal` | `personal` (los compartidos, con más claves) | 37 |
+| `ausencias` | `ausencias`, `emergencias` o `personal`, según el método | 16 |
+| `proyectos` | `cronograma` (los de ciclo de vida y asignación) | 11 |
+| `sedes-mineras` | `cronograma` (todo salvo el listado) | 10 |
+| `auth` | `me/firma` → `mi_firma` o `campo` | 2 |
+
+## Los 132 que estaban sin cubrir, en tres grupos
+
+### Grupo 1 · Correctamente fuera: 56
+
+No pertenecen a ningún módulo desactivable. Gatearlos rompería la plataforma o los otros módulos que los usan.
 
 | Controlador | Endpoints | Por qué |
 |---|---|---|
-| `auth` | 8 | Plataforma: sesión. |
-| `app` | 2 | Salud / raíz. |
-| `configuracion-espacio` | 14 | Es el propio panel que enciende y apaga módulos. |
-| `programas` | 6 | Plataforma: alta y baja de espacios. |
-| `usuarios` | 6 | Plataforma: usuarios del espacio. |
-| `uploads` | 2 | Transversal: firmas, fotos, portadas, sustentos. |
-| `push-tokens` | 2 | Transversal: notificaciones del móvil. |
-| `emos-sync` | 1 | Público con token propio (sync de RRHH), sin programa de sesión. |
-| `proyectos` | 20 | Transversal: el selector de proyecto lo usan campo, informes, cronograma, comercial e inicio. |
-| `personal` | 37 | Transversal: lo usan `personal`, cronograma (asignaciones), campo (búsqueda por DNI) y el personal simplificado de CV. Separarlo exige decidir endpoint por endpoint. |
-| `sedes-mineras` | 11 | Transversal: comercial, cronograma, personal y el alta de proyectos. |
-| `clientes` | 6 | Transversal: comercial y el alta y edición de proyectos. |
-| `ausencias` | 17 | Lo comparten tres módulos: `ausencias` (bandeja de solicitudes), `emergencias` (ausencias urgentes, registro de interrupción) y `personal` (disponibilidad, historial). `ausencias` está apagado en todos los programas, así que gatearlo por controlador rompería Emergencias y Personal en SM. Pendiente de repartir por método. |
+| `app` | 2 | Salud y raíz. |
+| `auth` | 6 | Sesión: login, logout, `me`, `perfil`, `permisos`, `cambiar-programa`. (`me/firma` sí era de un módulo: grupo 2.) |
+| `configuracion-espacio` | 14 | El propio panel que enciende y apaga módulos, más la marca y la navegación. |
+| `programas` | 6 | Alta y baja de espacios. |
+| `usuarios` | 6 | Usuarios del espacio (panel). |
+| `uploads` | 2 | Infraestructura: sustentos y portada del espacio. |
+| `push-tokens` | 2 | Infraestructura del móvil. |
+| `emos-sync` | 1 | Integración con token propio, sin programa de sesión. |
+| `ausencias` | 1 | `POST /ausencias/sync`: webhook de RRHH (`@Public`, API key), sin programa de sesión. |
+| `clientes` | 6 | Catálogo maestro: comercial, el alta de proyectos (`CrearProyectoModal`, que usan cronograma e informes) y la conversión de cotizaciones. |
+| `sedes-mineras` | 1 | `GET /`: el listado lo leen comercial, cronograma, personal y el alta de proyectos. |
+| `proyectos` | 9 | El proyecto es la entidad común: `GET /`, `GET /:id`, `POST /` y `resumen-cliente`, más el ciclo de vida que hace el panel y CV sin cronograma (`programa/:codigo` GET/POST, `:id/basico` y su `preview`, `DELETE /:id`). |
+
+### Grupo 2 · Hueco real, cubierto en esta fase: 76
+
+Pertenecían a un módulo desactivable. Con varias claves, el endpoint pasa si cualquiera de ellas está encendida (las
+que usan pantallas de varios módulos).
+
+| Endpoint | Módulo(s) | Quién lo usa |
+|---|---|---|
+| `GET /personal`, `GET /trabajadores` | `personal`, `campo`, `cronograma`, `horas_extra`, `emergencias` | Personal, roster offline de los formularios, asignación en cronograma, horas extra, registro de interrupción |
+| `GET /personal/dni/:dni` | `personal`, `campo`, `horas_extra` | Búsqueda por DNI |
+| `GET /personal/sap/:codSap`, `GET /personal/sap/catalogos` | `personal`, `campo` | Validación SAP de los formularios de CV |
+| Resto de `personal` (33): alta, resumen, disponibilidad, EMOs, alertas, export/import, habilitaciones, `cerro-verde/*`, `sap/*` de administración, detalle, jornadas, descansos, `usuarios-panel`, `proyectos-asignables`, `ceneris` | `personal` | Pantallas de Personal (SM y CV) |
+| `GET /ausencias/control-panel`, `registro-reciente`, `personal/:id/historial-faltas`, `POST urgente/preview`, `POST urgente`, `PATCH :id/respaldo` | `emergencias` | Emergencias y registro de interrupción |
+| `GET /ausencias/bandeja`, `bandeja/contador`, `PATCH :id/validar-lider`, `PATCH :id/aprobar-rrhh`, `GET reporte-mensual` | `ausencias` | Bandeja de solicitudes |
+| `POST /ausencias` | `ausencias`, `personal`, `horas_extra` | Registrar permiso o vacaciones desde el detalle de Personal y desde Horas extra |
+| `GET /ausencias/personal/:id`, `personal/:id/asignaciones` | `personal`, `horas_extra` | Detalle de Personal, Horas extra |
+| `GET /ausencias/personal/:id/saldo-vacaciones`, `personal/:id/bloques-cronograma` | `personal` | Detalle de Personal |
+| `proyectos`: `completados`, `:id/headcount`, `:id/sede`, `:id/personal/encargado`, `:id/cerrar`, `:id/puntaje-lider`, `:id/estado`, `:id/historial` | `cronograma` | Detalle e historial del cronograma |
+| `proyectos`: `GET :id/personal`, `GET :id/personal/disponible` | `cronograma`, `personal` | Asignación (cronograma, Personal → asignar) |
+| `proyectos`: `POST :id/personal` | `cronograma`, `personal`, `emergencias` | Además, el reemplazo del registro de interrupción |
+| `sedes-mineras`: todo salvo `GET /` (10) | `cronograma` | "Sedes y headcount" del cronograma |
+| `POST/DELETE /auth/me/firma` | `mi_firma`, `campo` | Mi firma y el panel de firmas de los formularios |
+
+### Grupo 3 · Módulo mal cortado: `ausencias`
+
+El controlador `ausencias` sirve a tres módulos a la vez, y no por casualidad: el módulo `ausencias` del catálogo
+("Solicitudes de ausencia") es solo la **bandeja**, pero el flujo tiene tres partes que viven en módulos distintos.
+
+| Parte | Endpoints | Módulo que de verdad la usa |
+|---|---|---|
+| Crear la solicitud | `POST /ausencias` | Personal (detalle → registrar ausencia) y Horas extra |
+| Aprobarla | `bandeja*`, `validar-lider`, `aprobar-rrhh`, `reporte-mensual` | `ausencias` |
+| Ausencia urgente | `urgente*`, `respaldo`, `control-panel`, `registro-reciente`, `historial-faltas` | `emergencias` |
+| Leer las ausencias de una persona | `personal/:id`, `saldo-vacaciones`, `asignaciones`, `bloques-cronograma` | Personal |
+
+Consecuencia hoy: `ausencias` está apagado en todos los programas, pero desde Personal se pueden seguir **creando**
+solicitudes (`pendiente_rrhh`) que llegan a una bandeja que nadie ve. Lo he cubierto por método para no romper nada,
+pero la frontera está mal.
+
+Propuesta (no aplicada, cambia URLs y pantallas):
+
+1. **`ausencias` pasa a ser el flujo completo de solicitudes**: crear + bandeja + aprobar + reporte. El botón "Registrar
+   ausencia" del detalle de Personal y el de Horas extra solo aparecen con `ausencias` encendido, y `POST /ausencias`
+   queda con `@RequiereModulo('ausencias')` a secas.
+2. **Las urgentes salen a un `EmergenciasController`** (`/emergencias/ausencias/...`), con `@RequiereModulo('emergencias')`
+   de clase. Es otro flujo: no se aprueba, se registra y se busca reemplazo.
+3. **Las lecturas por persona pasan a `PersonalController`** (`/personal/:id/ausencias`, `/personal/:id/saldo-vacaciones`…),
+   bajo `personal`. Horas extra las lee con `personal` o `horas_extra`, igual que hoy.
+4. `POST /ausencias/sync` (RRHH) se queda donde está: es una integración, no un módulo.
+
+Las rutas viejas pueden quedar un tiempo como alias del controlador nuevo para no romper el móvil, si lo usa.
 
 ## Riesgos conocidos
 
-- `inicio` es core y nunca se apaga, pero sus tableros leen datos de otros módulos (fichas, cronograma). En un programa
-  sin `campo`, los widgets que lean `/monitoreo/*` reciben 403. Hoy ningún programa tiene `campo` apagado.
+- `inicio` es core y nunca se apaga, pero sus tableros leen datos de otros módulos. En un programa sin `campo` (hoy
+  Minsur, SIGMA-MR), los widgets que leen `/monitoreo/*` (p. ej. "Por completar") reciben 403 y se quedan vacíos.
 - Para el monitorista, el `MonitoristaScopeGuard` sigue siendo una lista blanca de rutas aparte. Se le añadió
   `GET /configuracion-espacio/:codigo/(marca|navegacion)`: sin eso el monitorista no podía leer la marca de su espacio
   (pendiente que había quedado de la Fase 2, G) ni su menú.
+- La visibilidad por rol (`programa_rol_modulos`) decide el menú, no el acceso: un rol que no ve un módulo encendido
+  aún puede llamar a su API. Eso lo siguen limitando los permisos (`@RequierePermiso`) de cada endpoint, como antes.

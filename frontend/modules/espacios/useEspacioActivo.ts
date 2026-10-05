@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
 import { getProgramaActivo } from '@/lib/programa-activo';
 import type { Plantilla } from '@/lib/modulos-rutas';
@@ -143,8 +144,14 @@ function pedir(codigo: string): Promise<EspacioActivo> {
   return p;
 }
 
-/** Olvida lo cacheado: tras cambiar módulos en el panel, el menú se vuelve a pedir. */
-export function invalidarEspacioActivo(codigo?: string): void {
+/**
+ * Olvida lo cacheado tras cambiar la configuración del espacio en el panel:
+ * aquí (el menú se vuelve a pedir) y en el proxy, que da 404 a los módulos
+ * apagados y sin esto seguiría con la lista vieja unos segundos (el owner
+ * enciende un módulo, entra y ve "no encontrado"). Nunca falla: si el aviso
+ * al proxy no llega, su caché vence sola.
+ */
+export async function invalidarEspacioActivo(codigo?: string): Promise<void> {
   for (const c of codigo ? [codigo] : [...cache.keys()]) {
     cache.delete(c);
     try {
@@ -153,19 +160,28 @@ export function invalidarEspacioActivo(codigo?: string): void {
       /* storage no disponible */
     }
   }
+  try {
+    const qs = codigo ? `?codigo=${encodeURIComponent(codigo)}` : '';
+    await fetch(`/_sigma/navegacion/invalidar${qs}`, { method: 'POST', credentials: 'same-origin' });
+  } catch {
+    /* proxy inalcanzable: vence por TTL */
+  }
 }
 
 /**
- * Marca y menú del espacio de la sesión. La última respuesta se guarda en la
- * pestaña, así que solo la primera carga de cada pestaña espera al API; aun
- * así se refresca en cada montaje.
+ * Marca y menú del espacio en el que se está: el de la URL
+ * (/espacios/[codigo]/…) y, fuera de un espacio, el de la sesión. La última
+ * respuesta se guarda en la pestaña, así que solo la primera carga de cada
+ * pestaña espera al API; aun así se refresca en cada montaje.
  */
 export function useEspacioActivo(): EspacioActivo {
   const [espacio, setEspacio] = useState<EspacioActivo>(SIN_RESOLVER);
+  const params = useParams<{ codigo?: string }>();
+  const codigoUrl = params?.codigo ? decodeURIComponent(params.codigo) : null;
 
   useLayoutEffect(() => {
     limpiarCopiasViejas();
-    const codigo = codigoProgramaDeSesion();
+    const codigo = codigoUrl ?? codigoProgramaDeSesion();
     if (!codigo) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setEspacio({ ...SIN_RESOLVER, resuelta: true, nombre: 'SIGMA' });
@@ -198,7 +214,7 @@ export function useEspacioActivo(): EspacioActivo {
       cancelado = true;
       if (timer) clearTimeout(timer);
     };
-  }, []);
+  }, [codigoUrl]);
 
   return espacio;
 }

@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Espacio } from '@/modules/espacios/types';
+import { rutaEspacio, rutaPanelEspacio } from '@/lib/rutas-espacio';
 
-function tabs(espacioId: string) {
+function tabs(codigo: string) {
   return [
-    { href: `/espacios/${espacioId}/detalles`, label: 'Detalles', icon: 'analytics' },
-    { href: `/espacios/${espacioId}/subproyectos`, label: 'Subproyectos', icon: 'account_tree' },
-    { href: `/espacios/${espacioId}/usuarios`, label: 'Usuarios permitidos', icon: 'group' },
-    { href: `/espacios/${espacioId}/notificaciones`, label: 'Notificaciones', icon: 'notifications_active' },
-    { href: `/espacios/${espacioId}/configuracion`, label: 'Configuración', icon: 'settings' },
+    { href: rutaPanelEspacio(codigo, 'detalles'), label: 'Detalles', icon: 'analytics' },
+    { href: rutaPanelEspacio(codigo, 'subproyectos'), label: 'Subproyectos', icon: 'account_tree' },
+    { href: rutaPanelEspacio(codigo, 'usuarios'), label: 'Usuarios permitidos', icon: 'group' },
+    { href: rutaPanelEspacio(codigo, 'notificaciones'), label: 'Notificaciones', icon: 'notifications_active' },
+    { href: rutaPanelEspacio(codigo, 'configuracion'), label: 'Configuración', icon: 'settings' },
   ];
 }
 
@@ -18,11 +19,9 @@ interface EspacioSidebarProps {
   espacio: Espacio;
 }
 
-/** Dashboard del espacio: un demo abre el de su plantilla (CV → /inicioCV). */
+/** La app del espacio; qué pantalla de inicio pinta (SM o CV) lo decide su plantilla. */
 function rutaSitioOperativo(espacio: Espacio): string {
-  const plantilla = espacio.plantillaCodigo ?? espacio.programaCodigo ?? null;
-  if (plantilla === 'CV' || espacio.id === 'cerro-verde') return '/inicioCV';
-  return '/inicio';
+  return rutaEspacio(espacio.programaCodigo ?? espacio.id);
 }
 
 export function EspacioSidebar({ espacio }: EspacioSidebarProps) {

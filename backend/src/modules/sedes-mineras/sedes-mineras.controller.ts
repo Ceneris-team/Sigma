@@ -19,6 +19,7 @@ import type { Response } from 'express';
 import { SedesMinérasService } from './sedes-mineras.service';
 import { CreateSedeDto } from './dto/create-sede.dto';
 import { UpdateSedeDto } from './dto/update-sede.dto';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
 @Controller('sedes-mineras')
 export class SedesMinérasController {
@@ -32,21 +33,25 @@ export class SedesMinérasController {
     return this.sedesService.listarActivas();
   }
 
+  @RequiereModulo('cronograma')
   @Post('sembrar-catalogo')
   async sembrarCatalogo() {
     return this.sedesService.sembrarCatalogo();
   }
 
+  @RequiereModulo('cronograma')
   @Get(':id')
   async obtener(@Param('id', ParseUUIDPipe) id: string) {
     return this.sedesService.obtenerPorId(id);
   }
 
+  @RequiereModulo('cronograma')
   @Get(':id/historial-mensual')
   async historialMensual(@Param('id', ParseUUIDPipe) id: string) {
     return this.sedesService.listarHistorialMensualSede(id);
   }
 
+  @RequiereModulo('cronograma')
   @Get(':id/config-mes')
   async configMes(
     @Param('id', ParseUUIDPipe) id: string,
@@ -58,6 +63,7 @@ export class SedesMinérasController {
     return this.sedesService.resolverConfigParaMes(id, anioMes.trim());
   }
 
+  @RequiereModulo('cronograma')
   @Get(':id/plantilla-excel')
   async plantillaSede(
     @Param('id', ParseUUIDPipe) id: string,
@@ -72,11 +78,13 @@ export class SedesMinérasController {
     res.send(Buffer.from(buffer));
   }
 
+  @RequiereModulo('cronograma')
   @Post()
   async crear(@Body() dto: CreateSedeDto) {
     return this.sedesService.crear(dto);
   }
 
+  @RequiereModulo('cronograma')
   @Patch(':id')
   async actualizar(
     @Param('id', ParseUUIDPipe) id: string,
@@ -85,6 +93,7 @@ export class SedesMinérasController {
     return this.sedesService.actualizar(id, dto);
   }
 
+  @RequiereModulo('cronograma')
   @Post(':id/config-mensual')
   async guardarConfigSedeMes(
     @Param('id', ParseUUIDPipe) id: string,
@@ -102,11 +111,13 @@ export class SedesMinérasController {
     });
   }
 
+  @RequiereModulo('cronograma')
   @Delete(':id')
   async eliminar(@Param('id', ParseUUIDPipe) id: string) {
     return this.sedesService.eliminar(id);
   }
 
+  @RequiereModulo('cronograma')
   @Post(':id/importar-excel')
   @UseInterceptors(
     FileInterceptor('archivo', {

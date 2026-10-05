@@ -1,6 +1,8 @@
 // Mínimo privilegio para el rol "Monitorista de Campo" (monitorista).
 // Único lugar que define a qué rutas del dashboard puede entrar este rol;
-// Sidebar y AuthGuard consultan esta misma lista para mantenerlas en sync.
+// AuthGuard consulta esta lista. Las rutas son RELATIVAS al espacio
+// ('/campo' = /espacios/[codigo]/campo, ver lib/rutas-espacio).
+import { rutaRelativa } from '@/lib/modulos-rutas';
 
 export const ROL_MONITORISTA = 'monitorista';
 export const ROL_OWNER = 'owner';
@@ -30,13 +32,13 @@ export const RUTA_INICIO_OWNER = '/seleccionar-espacio';
 // tras el login, sea cual sea su rol. San Martín usa el dashboard general.
 export const PROGRAMA_CODIGO_CERRO_VERDE = 'CV';
 export const RUTA_INICIO_POR_PROGRAMA: Record<string, string> = {
-  [PROGRAMA_CODIGO_CERRO_VERDE]: '/inicioCV',
+  [PROGRAMA_CODIGO_CERRO_VERDE]: '/inicio',
 };
 
-/** Un usuario del programa CV puede navegar su propio dashboard aunque su rol sea monitorista. */
+/** Un usuario del programa CV puede navegar la app de su espacio aunque su rol sea monitorista. */
 export function esRutaDeProgramaPermitida(programaCodigo: string | undefined, pathname: string): boolean {
-  const inicio = programaCodigo ? RUTA_INICIO_POR_PROGRAMA[programaCodigo] : undefined;
-  return !!inicio && (pathname === inicio || pathname.startsWith(`${inicio}/`));
+  const conDashboardPropio = !!programaCodigo && !!RUTA_INICIO_POR_PROGRAMA[programaCodigo];
+  return conDashboardPropio && !!rutaRelativa(pathname) && pathname.startsWith('/espacios/');
 }
 
 function coincide(regla: ReglaRuta, pathname: string): boolean {
@@ -45,7 +47,9 @@ function coincide(regla: ReglaRuta, pathname: string): boolean {
     : pathname === regla.ruta || pathname.startsWith(`${regla.ruta}/`);
 }
 
-export function esRutaPermitidaParaMonitorista(pathname: string): boolean {
+export function esRutaPermitidaParaMonitorista(pathnameCompleto: string): boolean {
+  const pathname = rutaRelativa(pathnameCompleto);
+  if (!pathname) return false;
   if (RUTAS_EXCLUIDAS_MONITORISTA.some((r) => coincide(r, pathname))) return false;
   return RUTAS_PERMITIDAS_MONITORISTA.some((r) => coincide(r, pathname));
 }

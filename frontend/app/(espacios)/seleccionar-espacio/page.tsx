@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { setProgramaActivo } from '@/lib/programa-activo';
+import { rutaPanelEspacio } from '@/lib/rutas-espacio';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
 import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
@@ -37,7 +38,7 @@ export default function SeleccionarEspacioPage() {
   function handleSelect(espacio: Espacio) {
     setNavegando(true);
     setTimeout(() => {
-      router.push(`/espacios/${espacio.id}`);
+      router.push(rutaPanelEspacio(espacio.id));
     }, TRANSITION_MS);
   }
 
@@ -46,7 +47,7 @@ export default function SeleccionarEspacioPage() {
   async function handleCrear(input: CrearEspacioInput) {
     const nuevo = await crear(input);
     setNavegando(true);
-    router.push(`/espacios/${nuevo.id}/configuracion`);
+    router.push(rutaPanelEspacio(nuevo.id, 'configuracion'));
     return nuevo;
   }
 

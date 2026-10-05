@@ -9,25 +9,25 @@
 //   Nunca el selector.
 // - el resto: ninguno de los dos.
 import type { UsuarioAuth } from '@/types/auth.types';
-import { espacioIdParaPrograma } from '@/modules/espacios/programa-api';
+import { rutaPanelEspacio, separarRutaEspacio } from '@/lib/rutas-espacio';
 import { ROL_OWNER } from './monitorista-access';
 
 export const ROL_ADMINISTRADOR_PROGRAMA = 'administrador';
 
 const RUTA_SELECTOR = '/seleccionar-espacio';
-const PREFIJO_PANEL = '/espacios/';
 
 /** Panel de configuración del proyecto del usuario, o null si no le toca. */
 export function rutaConfiguracionProyecto(usuario: UsuarioAuth | null | undefined): string | null {
   const programa = usuario?.programa;
   if (usuario?.rol?.nombre !== ROL_ADMINISTRADOR_PROGRAMA || !programa?.codigo) return null;
-  return `${PREFIJO_PANEL}${espacioIdParaPrograma(programa.codigo, programa.esDemo ?? false)}`;
+  return rutaPanelEspacio(programa.codigo);
 }
 
 /** ¿Puede `usuario` estar en `pathname`? Solo opina sobre el selector y el panel; el resto, sí. */
 export function puedeEntrarARutaDeEspacios(usuario: UsuarioAuth | null | undefined, pathname: string): boolean {
   const enSelector = pathname === RUTA_SELECTOR || pathname.startsWith(`${RUTA_SELECTOR}/`);
-  const enPanel = pathname.startsWith(PREFIJO_PANEL);
+  // La app del espacio (/espacios/[codigo]/…) no es cosa de esta regla; su panel (…/admin) sí.
+  const enPanel = separarRutaEspacio(pathname)?.enPanel ?? false;
   if (!enSelector && !enPanel) return true;
   if (usuario?.rol?.nombre === ROL_OWNER) return true;
   if (enSelector) return false;

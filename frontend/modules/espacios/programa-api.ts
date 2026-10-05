@@ -24,30 +24,23 @@ export interface DemoCreado extends Programa {
 }
 
 /**
- * Códigos de espacio (id de `Espacio`) → código de programa real en la BD.
- * SM y CV van cableados; los demos se añaden al vuelo cuando `fetchEspacios`
- * los trae de `GET /programas` (ver `registrarProgramaDeEspacio`).
+ * Id de espacio (`Espacio.id`) → código de programa en la BD. Desde la Fase 3
+ * son el mismo valor; el registro queda para no pedir dos veces lo ya visto
+ * (`fetchEspacios` lo llena con `registrarProgramaDeEspacio`).
  */
-export const ESPACIO_A_PROGRAMA_CODIGO: Record<string, string> = {
-  'san-martin': 'SM',
-  'cerro-verde': 'CV',
-};
+export const ESPACIO_A_PROGRAMA_CODIGO: Record<string, string> = {};
 
 export function registrarProgramaDeEspacio(espacioId: string, codigo: string): void {
   ESPACIO_A_PROGRAMA_CODIGO[espacioId] = codigo;
 }
 
 /**
- * Id del espacio (segmento /espacios/[id]). SM y CV conservan sus alias
- * históricos; los demos, el slug que ya tenían ('demo-…'); un programa real
- * nuevo, su código en minúsculas. La URL por código llega en la Fase 3.
+ * Id del espacio: su código de programa, el mismo segmento de
+ * /espacios/[codigo] (Fase 3). Los alias de antes (san-martin, cerro-verde,
+ * demo-…) solo sobreviven como redirecciones del proxy (lib/rutas-espacio).
  */
-export function espacioIdParaPrograma(codigo: string, esDemo: boolean): string {
-  const cableado = Object.entries(ESPACIO_A_PROGRAMA_CODIGO).find(([, c]) => c === codigo);
-  if (cableado) return cableado[0];
-  const slug = codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  if (!esDemo) return slug;
-  return slug.startsWith('demo-') ? slug : `demo-${slug}`;
+export function espacioIdParaPrograma(codigo: string, _esDemo?: boolean): string {
+  return codigo;
 }
 
 /** Todos los programas activos: SM, CV y los entornos demo. */

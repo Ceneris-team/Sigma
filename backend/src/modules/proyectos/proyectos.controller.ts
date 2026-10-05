@@ -27,6 +27,7 @@ import {
   PermisosGuard,
   RequierePermiso,
 } from '../../common/guards/permisos.guard';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
 @Controller('proyectos')
 export class ProyectosController {
@@ -57,6 +58,7 @@ export class ProyectosController {
   /**
    * GET /proyectos/completados — proyectos cerrados con evaluación de liderazgo
    */
+  @RequiereModulo('cronograma')
   @Get('completados')
   async listarCompletados() {
     return this.proyectosService.listarCompletados();
@@ -111,6 +113,7 @@ export class ProyectosController {
    * HU-14 / SM120: Listado de personal activo con elegibilidad para el proyecto.
    * Incluye motivo de bloqueo para no elegibles.
    */
+  @RequiereModulo('cronograma', 'personal')
   @Get(':id/personal/disponible')
   async obtenerPersonalElegible(@Param('id', ParseUUIDPipe) id: string) {
     const data = await this.proyectosService.obtenerPersonalElegible(id);
@@ -121,6 +124,7 @@ export class ProyectosController {
    * GET /proyectos/:id/personal
    * HU-14: Listar trabajadores actualmente asignados al proyecto.
    */
+  @RequiereModulo('cronograma', 'personal')
   @Get(':id/personal')
   async obtenerPersonalAsignado(@Param('id', ParseUUIDPipe) id: string) {
     return this.proyectosService.obtenerPersonalAsignado(id);
@@ -130,6 +134,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/sede
    * Cambia la sede minera asociada al proyecto (catálogo activo).
    */
+  @RequiereModulo('cronograma')
   @Patch(':id/headcount')
   @HttpCode(HttpStatus.OK)
   async actualizarHeadcount(
@@ -181,6 +186,7 @@ export class ProyectosController {
     return this.proyectosService.eliminarProyecto(id, usuarioId);
   }
 
+  @RequiereModulo('cronograma')
   @Patch(':id/sede')
   @HttpCode(HttpStatus.OK)
   async actualizarSede(
@@ -196,6 +202,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/personal/encargado
    * Designa un encargado/líder entre el personal ya asignado (solo uno).
    */
+  @RequiereModulo('cronograma')
   @Patch(':id/personal/encargado')
   @HttpCode(HttpStatus.OK)
   async designarEncargado(
@@ -212,6 +219,7 @@ export class ProyectosController {
    * HU-14 / SM118: Asignar trabajadores disponibles a un proyecto.
    * SM119: Valida EMO vigente, ausencias y conflictos de asignación.
    */
+  @RequiereModulo('cronograma', 'personal', 'emergencias')
   @Post(':id/personal')
   @HttpCode(HttpStatus.CREATED)
   async asignarPersonal(
@@ -227,6 +235,7 @@ export class ProyectosController {
    * POST /proyectos/:id/cerrar — HU-12 + Req #15.
    * Cierra el proyecto (completado) y registra el puntaje de liderazgo (0-5).
    */
+  @RequiereModulo('cronograma')
   @Post(':id/cerrar')
   @HttpCode(HttpStatus.OK)
   async cerrarProyecto(
@@ -247,6 +256,7 @@ export class ProyectosController {
    * POST /proyectos/:id/puntaje-lider — Requerimiento #15.
    * Registra el puntaje (0-5) si el proyecto ya está cerrado sin evaluación previa.
    */
+  @RequiereModulo('cronograma')
   @Post(':id/puntaje-lider')
   @HttpCode(HttpStatus.OK)
   async registrarPuntajeLider(
@@ -269,6 +279,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/estado
    * Cambia manualmente el estado del proyecto con motivo obligatorio.
    */
+  @RequiereModulo('cronograma')
   @Patch(':id/estado')
   @HttpCode(HttpStatus.OK)
   async cambiarEstado(
@@ -284,6 +295,7 @@ export class ProyectosController {
    * GET /proyectos/:id/historial
    * Lista el historial cronológico de cambios del proyecto (HU-49).
    */
+  @RequiereModulo('cronograma')
   @Get(':id/historial')
   async getHistorial(
     @Param('id', ParseUUIDPipe) id: string,

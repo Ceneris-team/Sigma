@@ -12,10 +12,13 @@
  *
  * Archivo sin React a propósito: lo importa proxy.ts.
  *
- * Las rutas son las de hoy: /inicio* (plantilla SM) e /inicioCV* (plantilla
- * CV). Cuando se unifiquen bajo un prefijo por programa (Fase 3, tarea 3) solo
- * cambia este archivo.
+ * Las rutas son RELATIVAS al espacio: '/campo' es /espacios/[codigo]/campo
+ * (ver lib/rutas-espacio). Cada módulo cuelga de su ruta_base; los pocos
+ * caminos que SM y CV comparten (inicio, personal, informes, mi-firma y 4
+ * formularios de agente) tienen una página que elige la pantalla según la
+ * plantilla del espacio.
  */
+import { FORMULARIOS_CV, separarRutaEspacio } from './rutas-espacio';
 
 export type Plantilla = 'SM' | 'CV';
 
@@ -45,36 +48,22 @@ interface DefinicionModulo {
    * pantalla de SM, que es la única que existe.
    */
   menu: Partial<Record<Plantilla, EntradaMenu | null>>;
-  /** Títulos más finos que la etiqueta del módulo. `:x` es un segmento cualquiera; gana el primero que coincida. */
-  titulos?: Array<[string, string]>;
+  /**
+   * Títulos más finos que la etiqueta del módulo. `:x` es un segmento
+   * cualquiera; gana el primero que coincida. Con plantilla, solo vale en esa
+   * (los formularios que SM y CV comparten se titulan distinto).
+   */
+  titulos?: Array<[string, string] | [string, string, Plantilla]>;
 }
 
-/** Formularios de agente de Cerro Verde: cuelgan de /inicioCV y son del módulo `campo`. */
-const FORMULARIOS_CV = [
-  'acido-inorganico-volatil',
-  'arsenico',
-  'dosimetria',
-  'gases-so2-h2s',
-  'gases-voc',
-  'gases-voc-blackline',
-  'humos-metalicos',
-  'iluminacion',
-  'metales-pesados',
-  'neblina-acida',
-  'plomo',
-  'polvo',
-  'sonometria',
-  'vibracion',
-].map((r) => `/inicioCV/${r}`);
+/** Formularios de agente de Cerro Verde: /campo/<slug>, del módulo `campo`. */
+const RUTAS_FORMULARIOS_CV = FORMULARIOS_CV.map((r) => `/campo/${r}`);
 
 export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
   inicio: {
-    rutas: ['/inicio', '/inicioCV'],
-    menu: { SM: { href: '/inicio' }, CV: { href: '/inicioCV' } },
-    titulos: [
-      ['/inicio', 'Inicio'],
-      ['/inicioCV', 'Inicio'],
-    ],
+    rutas: ['/inicio'],
+    menu: { SM: { href: '/inicio' }, CV: { href: '/inicio' } },
+    titulos: [['/inicio', 'Inicio']],
   },
   cronograma: {
     rutas: ['/cronograma'],
@@ -99,7 +88,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
     ],
   },
   personal: {
-    rutas: ['/personal', '/inicioCV/personal'],
+    rutas: ['/personal'],
     menu: {
       SM: {
         href: '/personal',
@@ -111,7 +100,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
           { label: 'Alertas EMO', href: '/personal/alertas' },
         ],
       },
-      CV: { href: '/inicioCV/personal' },
+      CV: { href: '/personal' },
     },
     titulos: [
       ['/personal/disponibilidad', 'Disponibilidad por periodo'],
@@ -122,8 +111,8 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
     ],
   },
   equipo_trabajo: {
-    rutas: ['/inicioCV/equipo'],
-    menu: { CV: { href: '/inicioCV/equipo' } },
+    rutas: ['/equipo'],
+    menu: { CV: { href: '/equipo' } },
   },
   equipos: {
     rutas: ['/equipos'],
@@ -187,7 +176,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
     titulos: [['/ausencias/solicitudes', 'Solicitudes']],
   },
   campo: {
-    rutas: ['/campo', '/inicioCV/firmas', ...FORMULARIOS_CV],
+    rutas: ['/campo'],
     // En CV la captura entra por "Cadenas"; los formularios cuelgan de ahí.
     menu: { SM: { href: '/campo' }, CV: null },
     titulos: [
@@ -197,50 +186,46 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
       ['/campo/borradores', 'Borradores'],
       ['/campo/observadas', 'Fichas observadas'],
       ['/campo/firmas/:x', 'Firmas de la ficha'],
-      ['/inicioCV/firmas', 'Firmas'],
-      ...FORMULARIOS_CV.map((r): [string, string] => [r, 'Cadenas']),
+      ...RUTAS_FORMULARIOS_CV.map((r): [string, string, Plantilla] => [r, 'Cadenas', 'CV']),
     ],
   },
   informes: {
-    rutas: ['/informes', '/inicioCV/informes'],
+    rutas: ['/informes'],
     // Pestaña de Campo / Cadenas, no ítem de menú (decisión de la Fase 2).
     menu: { SM: null, CV: null },
-    titulos: [
-      ['/informes', 'Informes técnicos'],
-      ['/inicioCV/informes', 'Informes'],
-    ],
+    titulos: [['/informes', 'Informes técnicos']],
   },
   cadenas: {
-    rutas: ['/inicioCV/nueva-ficha'],
-    menu: { CV: { href: '/inicioCV/nueva-ficha' } },
+    rutas: ['/cadenas'],
+    menu: { CV: { href: '/cadenas' } },
   },
   cadena_multiple: {
-    rutas: ['/inicioCV/cadena-multiple'],
-    menu: { CV: { href: '/inicioCV/cadena-multiple' } },
+    rutas: ['/cadena-multiple'],
+    menu: { CV: { href: '/cadena-multiple' } },
   },
   cadenas_por_firmar: {
-    rutas: ['/inicioCV/firmar-cadenas'],
-    menu: { CV: { href: '/inicioCV/firmar-cadenas' } },
+    rutas: ['/firmar-cadenas'],
+    menu: { CV: { href: '/firmar-cadenas' } },
   },
   mi_firma: {
-    rutas: ['/mi-firma', '/inicioCV/mi-firma'],
-    menu: { SM: { href: '/mi-firma' }, CV: { href: '/inicioCV/mi-firma' } },
+    rutas: ['/mi-firma'],
+    menu: { SM: { href: '/mi-firma' }, CV: { href: '/mi-firma' } },
   },
   base_datos: {
-    rutas: ['/inicioCV/base-datos'],
-    menu: { CV: { href: '/inicioCV/base-datos' } },
+    rutas: ['/base-datos'],
+    menu: { CV: { href: '/base-datos' } },
   },
   catalogos: {
-    rutas: ['/inicioCV/catalogos'],
-    menu: { CV: { href: '/inicioCV/catalogos' } },
+    rutas: ['/catalogos'],
+    menu: { CV: { href: '/catalogos' } },
   },
   analisis_datos: {
-    rutas: ['/inicioCV/analisis-datos'],
-    menu: { CV: { href: '/inicioCV/analisis-datos' } },
+    rutas: ['/analisis-datos'],
+    menu: { CV: { href: '/analisis-datos' } },
   },
   admin_monitoristas: {
-    rutas: ['/admin/monitoristas'],
-    menu: { SM: { href: '/admin/monitoristas' } },
+    rutas: ['/monitoristas'],
+    menu: { SM: { href: '/monitoristas' } },
   },
 };
 
@@ -248,8 +233,22 @@ function esPrefijo(prefijo: string, pathname: string): boolean {
   return pathname === prefijo || pathname.startsWith(`${prefijo}/`);
 }
 
+/**
+ * Ruta relativa al espacio de `pathname`: '/espacios/CV/campo/x' → '/campo/x'.
+ * Una ruta ya relativa se devuelve tal cual; el panel (admin/…) no es de
+ * ningún módulo y da null.
+ */
+export function rutaRelativa(pathname: string): string | null {
+  if (!pathname.startsWith('/espacios/')) return pathname;
+  const r = separarRutaEspacio(pathname);
+  if (!r || r.enPanel) return null;
+  return r.resto === '/' ? '/inicio' : r.resto;
+}
+
 /** Módulo dueño de `pathname` (el de prefijo más largo), o null si la ruta no es de ningún módulo (login, selector, panel…). */
-export function moduloDeRuta(pathname: string): string | null {
+export function moduloDeRuta(pathnameCompleto: string): string | null {
+  const pathname = rutaRelativa(pathnameCompleto);
+  if (!pathname) return null;
   let mejor: { clave: string; largo: number } | null = null;
   for (const [clave, def] of Object.entries(MODULOS_RUTAS)) {
     for (const ruta of def.rutas) {
@@ -275,15 +274,19 @@ function coincidePatron(patron: string, pathname: string): boolean {
 }
 
 /** Título fino de la página, o null para que el shell use la etiqueta del módulo. */
-export function tituloDeRuta(pathname: string): string | null {
-  const clave = moduloDeRuta(pathname);
-  if (!clave) return null;
-  const titulo = MODULOS_RUTAS[clave].titulos?.find(([patron]) => coincidePatron(patron, pathname));
+export function tituloDeRuta(pathnameCompleto: string, plantilla?: Plantilla): string | null {
+  const pathname = rutaRelativa(pathnameCompleto);
+  const clave = pathname ? moduloDeRuta(pathname) : null;
+  if (!pathname || !clave) return null;
+  const titulo = MODULOS_RUTAS[clave].titulos?.find(
+    ([patron, , soloEn]) => (!soloEn || soloEn === plantilla) && coincidePatron(patron, pathname),
+  );
   return titulo?.[1] ?? null;
 }
 
 /** De los subítems, el que corresponde a `pathname` (el de href más largo que lo contenga). */
-export function subItemActivo(subItems: SubItemNav[], pathname: string): string | null {
+export function subItemActivo(subItems: SubItemNav[], pathnameCompleto: string): string | null {
+  const pathname = rutaRelativa(pathnameCompleto) ?? '';
   let mejor: string | null = null;
   for (const s of subItems) {
     if (esPrefijo(s.href, pathname) && (!mejor || s.href.length > mejor.length)) mejor = s.href;

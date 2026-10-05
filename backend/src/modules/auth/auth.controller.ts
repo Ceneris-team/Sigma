@@ -20,6 +20,7 @@ import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { JwtPayload } from './jwt-payload.interface';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
 export const TOKEN_COOKIE = 'sigma_token';
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
@@ -167,6 +168,7 @@ export class AuthController {
    * `AuthService.ROLES_CON_FIRMA_PROPIA`.
    */
   @UseGuards(JwtAuthGuard)
+  @RequiereModulo('mi_firma', 'campo')
   @Post('me/firma')
   @HttpCode(HttpStatus.OK)
   async guardarMiFirma(@CurrentUser() user: JwtPayload, @Body() dto: GuardarFirmaDto) {
@@ -180,6 +182,7 @@ export class AuthController {
    * DELETE /auth/me/firma
    */
   @UseGuards(JwtAuthGuard)
+  @RequiereModulo('mi_firma', 'campo')
   @Delete('me/firma')
   @HttpCode(HttpStatus.OK)
   async eliminarMiFirma(@CurrentUser() user: JwtPayload) {

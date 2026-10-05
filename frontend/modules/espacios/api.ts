@@ -37,7 +37,7 @@ import {
 } from './usuarios-api';
 
 /** Espacios que nunca se eliminan: San Martín y Cerro Verde. */
-const ESPACIOS_PERMANENTES = new Set(['san-martin', 'cerro-verde']);
+const ESPACIOS_PERMANENTES = new Set(['SM', 'CV']);
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 // ── Lo que devuelve el backend ────────────────────────────────────────────
@@ -135,7 +135,7 @@ function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Es
  */
 async function codigoDeEspacio(espacioId: string): Promise<string | null> {
   if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return ESPACIO_A_PROGRAMA_CODIGO[espacioId];
-  const candidatos = new Set([espacioId.toUpperCase(), espacioId.replace(/^demo-/, '').toUpperCase()]);
+  const candidatos = new Set([espacioId, espacioId.toUpperCase()]);
   for (const codigo of candidatos) {
     try {
       const p = await apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`);

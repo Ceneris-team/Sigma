@@ -61,6 +61,8 @@ export function useEspacio(id: string) {
   const actualizar = useCallback(
     async (cambios: Parameters<typeof api.actualizarEspacio>[1]) => {
       const actualizado = await api.actualizarEspacio(id, cambios);
+      // Puede traer módulos, nombre, icono o color: menú, marca y proxy se refrescan.
+      await invalidarEspacioActivo(actualizado.programaCodigo ?? undefined);
       // El PATCH no trae las notificaciones del panel: se conservan las cargadas.
       setEspacio((prev) => ({ ...actualizado, notificaciones: prev?.notificaciones ?? actualizado.notificaciones }));
       return actualizado;
@@ -72,7 +74,7 @@ export function useEspacio(id: string) {
     async (clave: string, activo: boolean) => {
       const actualizado = await api.cambiarModuloEspacio(id, clave, activo);
       // El menú del espacio (AppShell) se vuelve a pedir con los módulos nuevos.
-      invalidarEspacioActivo(actualizado.programaCodigo ?? undefined);
+      await invalidarEspacioActivo(actualizado.programaCodigo ?? undefined);
       // El PATCH no trae las notificaciones del panel: se conservan las cargadas.
       setEspacio((prev) => ({ ...actualizado, notificaciones: prev?.notificaciones ?? actualizado.notificaciones }));
       return actualizado;

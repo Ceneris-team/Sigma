@@ -1,6 +1,6 @@
 import { apiFetch, ApiError } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
-import { esAgenteSanMartin } from '@/app/(dashboard)/campo/ficha-campo.config';
+import { esAgenteSanMartin } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/ficha-campo.config';
 import type {
   AgentesResponse,
   GenerarInformeResponse,
