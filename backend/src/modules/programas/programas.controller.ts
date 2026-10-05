@@ -5,6 +5,7 @@ import { CrearDemoDto } from './dto/crear-demo.dto';
 import { CrearProgramaDto } from './dto/crear-programa.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { PermisosGuard } from '../../common/guards/permisos.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 
@@ -38,7 +39,7 @@ export class ProgramasController {
    */
   @Post()
   @Roles(ROL_OWNER_PROGRAMAS)
-  @UseGuards(RolesGuard)
+  @UseGuards(PermisosGuard, RolesGuard)
   @HttpCode(HttpStatus.CREATED)
   async crear(@Body() dto: CrearProgramaDto) {
     return this.programasService.crearPrograma(dto);
@@ -47,8 +48,12 @@ export class ProgramasController {
   /**
    * POST /programas/demo — crea un entorno de prueba aislado que replica la
    * estructura (módulos, formularios, catálogos) de SM o CV sin sus datos.
+   * Solo el owner: un demo nace con módulos y agentes sembrados, y su color
+   * se fija después con PATCH /configuracion-espacio, que ya era del owner.
    */
   @Post('demo')
+  @Roles(ROL_OWNER_PROGRAMAS)
+  @UseGuards(PermisosGuard, RolesGuard)
   @HttpCode(HttpStatus.CREATED)
   async crearDemo(@Body() dto: CrearDemoDto) {
     return this.programasService.crearDemo(dto);
@@ -63,9 +68,12 @@ export class ProgramasController {
   }
 
   /**
-   * PATCH /programas/:codigo — edita nombre y/o código del programa.
+   * PATCH /programas/:codigo — edita el nombre del programa. Solo el owner.
+   * El código no cambia: un `codigo` distinto del actual responde 422.
    */
   @Patch(':codigo')
+  @Roles(ROL_OWNER_PROGRAMAS)
+  @UseGuards(PermisosGuard, RolesGuard)
   async actualizar(
     @Param('codigo') codigo: string,
     @Body() dto: UpdateProgramaDto,

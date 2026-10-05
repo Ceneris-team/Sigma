@@ -18,11 +18,8 @@ export function DetallesTab() {
   const { usuarios: usuariosEspacio } = useUsuariosEspacio(espacio.id);
 
   const [nombre, setNombre] = useState(espacio.nombre);
-  const [codigo, setCodigo] = useState(espacio.codigo);
   const [editandoNombre, setEditandoNombre] = useState(false);
-  const [editandoCodigo, setEditandoCodigo] = useState(false);
   const nombreInputRef = useRef<HTMLInputElement>(null);
-  const codigoInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
 
@@ -51,9 +48,8 @@ export function DetallesTab() {
   async function handleGuardar() {
     setSaving(true);
     try {
-      await actualizar({ nombre: nombre.trim(), codigo: codigo.trim() });
+      await actualizar({ nombre: nombre.trim() });
       setEditandoNombre(false);
-      setEditandoCodigo(false);
       setToast({ type: 'success', message: 'Cambios aplicados correctamente' });
     } catch (err) {
       setToast({ type: 'error', message: getErrorMessage(err, 'No se pudieron guardar los cambios') });
@@ -113,29 +109,13 @@ export function DetallesTab() {
                 <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
                   Código de Proyecto
                 </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={codigoInputRef}
-                    value={codigo}
-                    onChange={(e) => setCodigo(e.target.value)}
-                    readOnly={!editandoCodigo}
-                    className={`w-full text-[var(--lg-primary)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--lg-primary)] ${
-                      editandoCodigo ? '' : 'cursor-default opacity-80'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodigo(espacio.codigo);
-                      setEditandoCodigo(true);
-                      setTimeout(() => codigoInputRef.current?.focus(), 0);
-                    }}
-                    className="shrink-0 flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)] hover:border-[var(--lg-primary)]/50 transition-colors"
-                    aria-label="Editar código de proyecto"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">edit</span>
-                  </button>
-                </div>
+                {/* El código es el identificador estable del programa: se fija al crearlo. */}
+                <input
+                  value={espacio.codigo}
+                  readOnly
+                  title="El código se fija al crear el proyecto y no se puede cambiar."
+                  className="w-full text-[var(--lg-primary)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none cursor-default opacity-80"
+                />
               </div>
               <div>
                 <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">

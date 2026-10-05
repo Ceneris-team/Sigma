@@ -104,7 +104,7 @@ export async function fetchPrograma(codigo: string): Promise<Programa | null> {
 
 export async function actualizarPrograma(
   codigo: string,
-  cambios: Partial<Pick<Programa, 'nombre' | 'codigo'>>,
+  cambios: Partial<Pick<Programa, 'nombre'>>,
 ): Promise<Programa | null> {
   try {
     const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {

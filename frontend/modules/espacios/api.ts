@@ -400,10 +400,9 @@ async function subirPortada(dataUri: string): Promise<string> {
 }
 
 /**
- * Guarda cambios del espacio en la BD. `ubicacion` y `responsable` se
- * aceptan por compatibilidad de firma pero no se editan desde aquí (no hay
- * pantalla que los cambie); si llegan, se rechazan para no perderlos en
- * silencio.
+ * Guarda cambios del espacio en la BD. `ubicacion`, `responsable` y `codigo`
+ * se aceptan por compatibilidad de firma pero no se editan desde aquí; si
+ * llegan con otro valor, se rechazan para no perderlos en silencio.
  */
 export async function actualizarEspacio(
   id: string,
@@ -414,7 +413,13 @@ export async function actualizarEspacio(
   if (cambios.ubicacion !== undefined || cambios.responsable !== undefined) {
     throw new Error('La ubicación y el responsable no se editan desde el panel del espacio.');
   }
-  let codigo = await codigoDeEspacioOError(id);
+  const codigo = await codigoDeEspacioOError(id);
+  // El código es el identificador estable del programa: el backend responde
+  // 422 si se intenta cambiar. Se corta aquí para no dejar a medias los
+  // demás cambios de la misma llamada.
+  if (cambios.codigo !== undefined && cambios.codigo.toUpperCase() !== codigo) {
+    throw new Error('El código de un proyecto no se puede cambiar.');
+  }
 
   const visuales: { imagenUrl?: string | null; estado?: EstadoEspacio } = {};
   if (cambios.estado !== undefined) visuales.estado = cambios.estado;
@@ -438,19 +443,14 @@ export async function actualizarEspacio(
     });
   }
 
-  // Nombre y código, al final: cambiar el código cambia la URL del API.
-  if (cambios.nombre !== undefined || cambios.codigo !== undefined) {
-    const programa = await apiFetch<{ codigo: string }>(`/programas/${encodeURIComponent(codigo)}`, {
+  if (cambios.nombre !== undefined) {
+    await apiFetch(`/programas/${encodeURIComponent(codigo)}`, {
       method: 'PATCH',
-      body: { nombre: cambios.nombre, codigo: cambios.codigo },
+      body: { nombre: cambios.nombre },
     });
-    codigo = programa.codigo;
-    ESPACIO_A_PROGRAMA_CODIGO[id] = codigo;
   }
 
   const p = await apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`);
-  // Se conserva el id con el que se entró: aunque cambie el código, la URL
-  // actual sigue resolviendo durante esta sesión (ver ESPACIO_A_PROGRAMA_CODIGO).
   return { ...aEspacio(p, leerNotificaciones()), id };
 }
 

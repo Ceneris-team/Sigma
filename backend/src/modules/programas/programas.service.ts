@@ -4,8 +4,9 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
-import { eq, ne, and, asc, isNull, inArray } from 'drizzle-orm';
+import { eq, and, asc, isNull, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
@@ -178,12 +179,16 @@ export class ProgramasService {
       throw new ConflictException(`Ya existe un programa con el código ${codigo}.`);
     }
 
+    // El programa base de un preset es el que lleva su código (SM o CV). El
+    // código ya no cambia (ver `actualizar`), pero se comprueba también el
+    // preset: copiar el catálogo de la otra familia daría fichas SM con
+    // agentes de CV, o al revés.
     const [base] = await this.db
-      .select({ id: programas.id, esDemo: programas.esDemo })
+      .select({ id: programas.id, esDemo: programas.esDemo, presetFicha: programas.presetFicha })
       .from(programas)
       .where(eq(programas.codigo, preset))
       .limit(1);
-    if (!base || base.esDemo) {
+    if (!base || base.esDemo || base.presetFicha !== preset) {
       throw new NotFoundException(`El programa base ${preset} no está registrado.`);
     }
 
@@ -375,30 +380,26 @@ export class ProgramasService {
       throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
     }
 
-    if (dto.codigo && dto.codigo.toUpperCase() !== programa.codigo) {
-      const nuevoCodigo = dto.codigo.toUpperCase();
-      const [existente] = await this.db
-        .select({ id: programas.id })
-        .from(programas)
-        .where(and(eq(programas.codigo, nuevoCodigo), ne(programas.id, programa.id)))
-        .limit(1);
-
-      if (existente) {
-        throw new ConflictException(`Ya existe un programa con el código ${nuevoCodigo}.`);
-      }
+    // El código es el identificador estable del programa: lo usan las URLs
+    // del API, el `plantilla_codigo` de los demos y `crearPrograma` para
+    // encontrar el programa base de un preset. Renombrar SM dejaba sin base a
+    // todo programa nuevo con preset SM. Se fija al crear y no cambia.
+    if (dto.codigo !== undefined && dto.codigo.toUpperCase() !== programa.codigo) {
+      throw new UnprocessableEntityException(
+        `El código de un programa no se puede cambiar (${programa.codigo}). Solo el nombre es editable.`,
+      );
     }
 
     await this.db
       .update(programas)
       .set({
         nombre: dto.nombre ?? programa.nombre,
-        codigo: dto.codigo ? dto.codigo.toUpperCase() : programa.codigo,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(programas.id, programa.id));
 
     this.contexto.invalidar();
-    return this.obtenerPorCodigo(dto.codigo ? dto.codigo.toUpperCase() : programa.codigo);
+    return this.obtenerPorCodigo(programa.codigo);
   }
 
   private _mapear(row: {
