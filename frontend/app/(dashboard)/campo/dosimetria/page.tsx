@@ -22,7 +22,6 @@ import {
   YAxis,
 } from 'recharts';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
@@ -844,7 +843,6 @@ function DosimetriaForm() {
       });
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
-      void notificarFichaRegistrada('Dosimetría');
       if (imagenesLocalesRef.current.length > 0) {
         subirImagenesPendientes(res.fichaId).catch(() => { /* se maneja en errorBlaze */ });
       }

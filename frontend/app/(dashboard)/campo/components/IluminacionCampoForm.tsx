@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
@@ -318,7 +317,6 @@ export function IluminacionCampoForm() {
       }>('/monitoreo/fichas/iluminacion', { method: 'POST', body: buildPayload(accion) });
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
-      void notificarFichaRegistrada('Iluminación');
       if (res.graficoReferencialUrl !== undefined) {
         setGraficoReferencialUrl(res.graficoReferencialUrl);
         setGraficoReferencialImagen(null);

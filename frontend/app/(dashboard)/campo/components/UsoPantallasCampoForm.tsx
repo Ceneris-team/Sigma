@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
@@ -275,7 +274,6 @@ export function UsoPantallasCampoForm() {
         '/monitoreo/fichas/uso-pantallas', { method: 'POST', body: JSON.stringify(buildPayload(accion)) }
       );
       setFichaId(res.fichaId); setCodigoCadena(res.codigoCadena);
-      void notificarFichaRegistrada('Uso de Pantallas');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) { mostrarError(getErrorMessage(e, 'Error al guardar.')); }

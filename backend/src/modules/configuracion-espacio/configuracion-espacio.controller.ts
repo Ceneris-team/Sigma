@@ -1,4 +1,16 @@
-import { Body, Controller, ForbiddenException, Get, Param, Patch, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -100,6 +112,25 @@ export class ConfiguracionEspacioController {
   ) {
     await this.service.programaAdministrable(codigo, user);
     return this.service.fijarRolesModulos(codigo, dto.asignaciones);
+  }
+
+  /** GET /configuracion-espacio/:codigo/notificaciones — las últimas del panel del espacio. */
+  @Get(':codigo/notificaciones')
+  async notificaciones(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    await this.service.programaAdministrable(codigo, user);
+    return this.service.notificaciones(codigo);
+  }
+
+  /** PATCH /configuracion-espacio/:codigo/notificaciones/:id/leida — la marca leída para todo el espacio. */
+  @Patch(':codigo/notificaciones/:id/leida')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async marcarNotificacionLeida(
+    @Param('codigo') codigo: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.service.programaAdministrable(codigo, user);
+    await this.service.marcarNotificacionLeida(codigo, id, user.sub);
   }
 
   @Get(':codigo/agentes')

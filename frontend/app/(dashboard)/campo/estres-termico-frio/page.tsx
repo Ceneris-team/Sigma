@@ -11,7 +11,6 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
-import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import {
   cachePersonal,
@@ -353,7 +352,6 @@ function EstresTermicoFrioForm() {
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
-      void notificarFichaRegistrada('Estrés Térmico (Frío)');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {

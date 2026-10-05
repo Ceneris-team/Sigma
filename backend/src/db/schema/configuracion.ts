@@ -4,7 +4,7 @@ import { roles } from "./auth"
 import { agentesMonitoreo, programas } from "./proyectos"
 
 /**
- * Configuración de espacios (Fase 2, migraciones 0092, 0094 y 0095).
+ * Configuración de espacios (Fase 2, migraciones 0092, 0094, 0095 y 0096).
  * `modulos` es el catálogo de la plataforma; las tablas `programa_*` son lo
  * que cada programa tiene encendido.
  */
@@ -59,3 +59,22 @@ export const programaAgentes = pgTable("programa_agentes", {
 }, (table) => [
 	primaryKey({ columns: [table.programaId, table.agenteId] }),
 ]);
+
+/**
+ * Avisos del panel de cada espacio (0096). Los crea el trigger
+ * `trg_notificar_ficha_registrada` al insertar una ficha; el código solo los
+ * lee y los marca como leídos. `leida` es del espacio, no de cada usuario.
+ * Las FK a fichas y usuarios existen en la BD (ON DELETE SET NULL).
+ */
+export const notificacionesEspacio = pgTable("notificaciones_espacio", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull().references(() => programas.id, { onDelete: 'cascade' }),
+	titulo: varchar({ length: 200 }).notNull(),
+	mensaje: text().notNull(),
+	fichaId: uuid("ficha_id"),
+	creadaPor: uuid("creada_por"),
+	leida: boolean().default(false).notNull(),
+	leidaPor: uuid("leida_por"),
+	leidaEn: timestamp("leida_en", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});

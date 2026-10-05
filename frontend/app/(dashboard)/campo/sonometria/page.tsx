@@ -26,7 +26,6 @@ import {
   YAxis,
 } from 'recharts';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
@@ -551,7 +550,6 @@ function SonometriaForm() {
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
-      void notificarFichaRegistrada('Sonometría');
       if (imagenesLocalesRef.current.length > 0) {
         subirImagenesPendientes(res.fichaId).catch(() => { /* se maneja en errorBlaze */ });
       }

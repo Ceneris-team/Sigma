@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
@@ -14,6 +14,7 @@ import { fichasMonitoreo } from '../../db/schema/monitoreo';
 import { roles, usuarios } from '../../db/schema/auth';
 import {
   moduloDependencias,
+  notificacionesEspacio,
   modulos,
   programaAgentes,
   programaModulos,
@@ -37,6 +38,18 @@ type Db = PostgresJsDatabase<typeof schema>;
 type Ejecutor = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const ROL_OWNER = 'owner';
+
+/** El panel muestra las últimas; el resto sigue en la tabla. */
+const LIMITE_NOTIFICACIONES = 50;
+
+export interface NotificacionResponse {
+  id: string;
+  titulo: string;
+  mensaje: string;
+  fecha: string;
+  leida: boolean;
+  fichaId: string | null;
+}
 
 export interface ModuloCatalogoResponse {
   clave: string;
@@ -456,6 +469,38 @@ export class ConfiguracionEspacioService {
         )
         .onConflictDoNothing();
     }
+  }
+
+  // ── Notificaciones del panel ────────────────────────────────────────────
+
+  /** Las últimas del programa, más recientes primero. Las crea el trigger de 0096. */
+  async notificaciones(codigo: string, limite = LIMITE_NOTIFICACIONES): Promise<NotificacionResponse[]> {
+    const programa = await this._programa(codigo);
+    const filas = await this.db
+      .select({
+        id: notificacionesEspacio.id,
+        titulo: notificacionesEspacio.titulo,
+        mensaje: notificacionesEspacio.mensaje,
+        fecha: notificacionesEspacio.createdAt,
+        leida: notificacionesEspacio.leida,
+        fichaId: notificacionesEspacio.fichaId,
+      })
+      .from(notificacionesEspacio)
+      .where(eq(notificacionesEspacio.programaId, programa.id))
+      .orderBy(desc(notificacionesEspacio.createdAt))
+      .limit(limite);
+    return filas;
+  }
+
+  /** Marca una como leída para todo el espacio. 404 si no es de este programa. */
+  async marcarNotificacionLeida(codigo: string, id: string, usuarioId: string): Promise<void> {
+    const programa = await this._programa(codigo);
+    const actualizadas = await this.db
+      .update(notificacionesEspacio)
+      .set({ leida: true, leidaPor: usuarioId, leidaEn: new Date().toISOString() })
+      .where(and(eq(notificacionesEspacio.id, id), eq(notificacionesEspacio.programaId, programa.id)))
+      .returning({ id: notificacionesEspacio.id });
+    if (!actualizadas.length) throw new NotFoundException('Notificación no encontrada en este espacio.');
   }
 
   // ── Acceso ──────────────────────────────────────────────────────────────

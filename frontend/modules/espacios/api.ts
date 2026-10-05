@@ -4,8 +4,8 @@
 //
 // La configuración (módulos, icono, color, portada, estado, preset) vive en la
 // BD: tabla `programas` y tablas `programa_*`, servidas por
-// GET/PATCH/PUT /configuracion-espacio. Lo único que sigue en el navegador son
-// las notificaciones, que no son configuración (ver NOTIF_KEY).
+// GET/PATCH/PUT /configuracion-espacio. Las notificaciones del panel también
+// (tabla `notificaciones_espacio`, 0096). En localStorage no queda nada.
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
 import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
@@ -59,83 +59,30 @@ interface EspacioApi {
   modulosActivos: string[];
 }
 
-// ── localStorage: limpieza del mock y notificaciones ──────────────────────
+// ── localStorage: limpieza de lo que dejaron versiones anteriores ─────────
 
-/** Claves del mock anterior. Ya no se leen como configuración: se borran. */
-const CLAVES_MOCK = ['sigma:espacios:v2', 'sigma:espacios'];
 /**
- * Notificaciones por espacio: { [espacioId]: NotificacionEspacio[] }. No son
- * configuración y nadie pidió llevarlas a la BD todavía, así que siguen siendo
- * por navegador, como antes, pero fuera del store de espacios.
+ * Claves que ya no se leen: el mock de espacios y las notificaciones por
+ * navegador. Los datos autoritativos son los de la BD; estas copias no se
+ * importan, se borran una vez y se avisa por consola.
  */
-const NOTIF_KEY = 'sigma:notificaciones-espacio';
-/** Ids de las notificaciones de ejemplo del seed del mock: no se rescatan. */
-const NOTIF_DE_EJEMPLO = new Set(['n-1', 'n-2']);
-
-type StoreNotificaciones = Record<string, NotificacionEspacio[]>;
+const CLAVES_VIEJAS = ['sigma:espacios:v2', 'sigma:espacios', 'sigma:notificaciones-espacio'];
 
 let mockLimpio = false;
 
-/**
- * Migración one-shot del mock: si quedan los stores viejos, NO se importan
- * (los datos autoritativos son los de la BD). Solo se rescatan sus
- * notificaciones a su propia clave y se borran. Se avisa por consola.
- */
 function limpiarMockLocal(): void {
   if (mockLimpio || typeof window === 'undefined') return;
   mockLimpio = true;
   try {
-    const presentes = CLAVES_MOCK.filter((k) => window.localStorage.getItem(k) !== null);
+    const presentes = CLAVES_VIEJAS.filter((k) => window.localStorage.getItem(k) !== null);
     if (!presentes.length) return;
-
-    if (window.localStorage.getItem(NOTIF_KEY) === null) {
-      const rescatadas: StoreNotificaciones = {};
-      for (const clave of presentes) {
-        try {
-          const viejos = JSON.parse(window.localStorage.getItem(clave) ?? '[]') as Array<{
-            id?: string;
-            notificaciones?: NotificacionEspacio[];
-          }>;
-          for (const e of viejos) {
-            const propias = (e.notificaciones ?? []).filter((n) => !NOTIF_DE_EJEMPLO.has(n.id));
-            if (e.id && propias.length && !rescatadas[e.id]) rescatadas[e.id] = propias;
-          }
-        } catch {
-          /* store corrupto: no hay nada que rescatar */
-        }
-      }
-      if (Object.keys(rescatadas).length) {
-        window.localStorage.setItem(NOTIF_KEY, JSON.stringify(rescatadas));
-      }
-    }
-
     for (const clave of presentes) window.localStorage.removeItem(clave);
     console.warn(
-      `[espacios] Se borró la configuración local de espacios (${presentes.join(', ')}). ` +
-        'Ya no se usa: módulos, portada, color y estado vienen de la base de datos. ' +
-        'Las notificaciones se conservaron aparte.',
+      `[espacios] Se borraron datos locales de espacios (${presentes.join(', ')}). ` +
+        'Ya no se usan: configuración y notificaciones vienen de la base de datos.',
     );
   } catch {
     /* localStorage no disponible */
-  }
-}
-
-function leerNotificaciones(): StoreNotificaciones {
-  if (typeof window === 'undefined') return {};
-  limpiarMockLocal();
-  try {
-    return JSON.parse(window.localStorage.getItem(NOTIF_KEY) ?? '{}') as StoreNotificaciones;
-  } catch {
-    return {};
-  }
-}
-
-function escribirNotificaciones(store: StoreNotificaciones): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(NOTIF_KEY, JSON.stringify(store));
-  } catch {
-    /* localStorage lleno o no disponible */
   }
 }
 
@@ -153,7 +100,7 @@ function urlImagenParaGuardar(url: string): string {
   return url.startsWith(base) ? url.slice(getApiUrl().length) : url;
 }
 
-function aEspacio(p: EspacioApi, notificaciones: StoreNotificaciones): Espacio {
+function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Espacio {
   const id = espacioIdParaPrograma(p.codigo, p.esDemo);
   registrarProgramaDeEspacio(id, p.codigo);
   return {
@@ -170,7 +117,7 @@ function aEspacio(p: EspacioApi, notificaciones: StoreNotificaciones): Espacio {
     // el catálogo de la BD y un módulo nuevo no puede "desaparecer".
     modulos: p.modulosActivos,
     usuarios: [],
-    notificaciones: notificaciones[id] ?? [],
+    notificaciones,
     createdAt: p.createdAt,
     programaCodigo: p.codigo,
     esDemo: p.esDemo,
@@ -312,8 +259,8 @@ export async function fetchEspacios(): Promise<Espacio[]> {
   limpiarMockLocal();
   try {
     const programas = await apiFetch<EspacioApi[]>('/configuracion-espacio');
-    const notificaciones = leerNotificaciones();
-    return programas.map((p) => aEspacio(p, notificaciones));
+    // El selector no muestra notificaciones: se cargan al abrir el panel.
+    return programas.map((p) => aEspacio(p));
   } catch (err) {
     console.error('[espacios] No se pudieron cargar los espacios:', getErrorMessage(err, 'error desconocido'));
     return [];
@@ -321,11 +268,16 @@ export async function fetchEspacios(): Promise<Espacio[]> {
 }
 
 export async function fetchEspacio(id: string): Promise<Espacio | null> {
+  limpiarMockLocal();
   const codigo = await codigoDeEspacio(id);
   if (!codigo) return null;
   try {
-    const p = await apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`);
-    return aEspacio(p, leerNotificaciones());
+    const [p, notificaciones] = await Promise.all([
+      apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`),
+      // Sin notificaciones el panel sigue funcionando: no tumban la carga.
+      fetchNotificacionesDe(codigo).catch(() => []),
+    ]);
+    return aEspacio(p, notificaciones);
   } catch {
     return null;
   }
@@ -395,7 +347,7 @@ export async function cambiarModuloEspacio(id: string, clave: string, activo: bo
     `/configuracion-espacio/${encodeURIComponent(codigo)}/modulos/${encodeURIComponent(clave)}`,
     { method: 'PATCH', body: { activo } },
   );
-  return { ...aEspacio(p, leerNotificaciones()), id };
+  return { ...aEspacio(p), id };
 }
 
 /** San Martín y Cerro Verde son permanentes: solo los demos se eliminan. */
@@ -413,11 +365,6 @@ export async function eliminarEspacio(id: string): Promise<void> {
 
   await apiFetch(`/programas/${encodeURIComponent(espacio.programaCodigo)}`, { method: 'DELETE' });
   delete ESPACIO_A_PROGRAMA_CODIGO[id];
-  const notificaciones = leerNotificaciones();
-  if (notificaciones[id]) {
-    delete notificaciones[id];
-    escribirNotificaciones(notificaciones);
-  }
 }
 
 /** Una portada recién elegida llega como data URI: se comprime y se sube como archivo. */
@@ -490,7 +437,7 @@ export async function actualizarEspacio(
   }
 
   const p = await apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`);
-  return { ...aEspacio(p, leerNotificaciones()), id };
+  return { ...aEspacio(p), id };
 }
 
 // ── Usuarios: todos los espacios tienen programa, así que todo va al backend ─
@@ -534,28 +481,20 @@ export async function eliminarUsuarioEspacio(_espacioId: string, usuarioId: stri
   return eliminarUsuarioReal(usuarioId);
 }
 
-// ── Notificaciones (por navegador, ver NOTIF_KEY) ─────────────────────────
+// ── Notificaciones del panel (tabla notificaciones_espacio, 0096) ───────
+//
+// Las crea el backend, con un trigger al insertar una ficha: el frontend ya
+// no las escribe. Aquí solo se leen y se marcan como leídas.
 
-export async function agregarNotificacion(
-  espacioId: string,
-  notif: Omit<NotificacionEspacio, 'id'>,
-): Promise<void> {
-  const store = leerNotificaciones();
-  const nueva = {
-    ...notif,
-    id: `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-  };
-  store[espacioId] = [nueva, ...(store[espacioId] ?? [])];
-  escribirNotificaciones(store);
+function fetchNotificacionesDe(codigo: string): Promise<NotificacionEspacio[]> {
+  return apiFetch<NotificacionEspacio[]>(`/configuracion-espacio/${encodeURIComponent(codigo)}/notificaciones`);
 }
 
-export async function marcarNotificacionLeida(
-  espacioId: string,
-  notificacionId: string,
-): Promise<void> {
-  const store = leerNotificaciones();
-  store[espacioId] = (store[espacioId] ?? []).map((n) =>
-    n.id === notificacionId ? { ...n, leida: true } : n,
+/** La marca leída para todo el espacio (no por usuario). */
+export async function marcarNotificacionLeida(espacioId: string, notificacionId: string): Promise<void> {
+  const codigo = await codigoDeEspacioOError(espacioId);
+  await apiFetch(
+    `/configuracion-espacio/${encodeURIComponent(codigo)}/notificaciones/${encodeURIComponent(notificacionId)}/leida`,
+    { method: 'PATCH' },
   );
-  escribirNotificaciones(store);
 }

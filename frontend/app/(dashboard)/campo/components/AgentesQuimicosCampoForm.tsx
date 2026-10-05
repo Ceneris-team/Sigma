@@ -9,7 +9,6 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
@@ -544,7 +543,6 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
-      void notificarFichaRegistrada(config.titulo);
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {

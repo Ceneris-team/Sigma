@@ -60,7 +60,8 @@ export function useEspacio(id: string) {
   const actualizar = useCallback(
     async (cambios: Parameters<typeof api.actualizarEspacio>[1]) => {
       const actualizado = await api.actualizarEspacio(id, cambios);
-      setEspacio(actualizado);
+      // El PATCH no trae las notificaciones del panel: se conservan las cargadas.
+      setEspacio((prev) => ({ ...actualizado, notificaciones: prev?.notificaciones ?? actualizado.notificaciones }));
       return actualizado;
     },
     [id],
@@ -69,7 +70,8 @@ export function useEspacio(id: string) {
   const cambiarModulo = useCallback(
     async (clave: string, activo: boolean) => {
       const actualizado = await api.cambiarModuloEspacio(id, clave, activo);
-      setEspacio(actualizado);
+      // El PATCH no trae las notificaciones del panel: se conservan las cargadas.
+      setEspacio((prev) => ({ ...actualizado, notificaciones: prev?.notificaciones ?? actualizado.notificaciones }));
       return actualizado;
     },
     [id],

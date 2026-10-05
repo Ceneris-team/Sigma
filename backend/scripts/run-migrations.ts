@@ -113,6 +113,7 @@ const MIGRATION_FILES = [
   '0093_programas_configuracion.sql', // preset de ficha (SM ⇒ PDF, CV ⇒ Excel) e icono/color/portada/estado del espacio, que vivían en el navegador
   '0094_programa_modulos.sql', // qué módulos tiene encendidos cada programa y cuáles ve cada rol, sembrado con lo que hoy muestran los dos menús
   '0095_programa_agentes.sql', // qué agentes de su catálogo usa cada programa y en qué orden
+  '0096_notificaciones_espacio.sql', // «nueva ficha registrada» vivía en el localStorage del monitorista y el owner nunca la veía: pasa a la BD y la crea un trigger al insertar la ficha
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
