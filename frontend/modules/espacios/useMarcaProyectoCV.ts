@@ -66,14 +66,43 @@ const enCurso = new Map<string, Promise<MarcaProyectoCV>>();
 
 const CLAVE_STORAGE = 'sigma:marca-proyecto:';
 
+/**
+ * La marca se guarda en sessionStorage, no en localStorage. Solo sirve para
+ * que un F5 no parpadee con la marca de Cerro Verde: dura lo que la pestaña
+ * y se refresca contra el API en cada carga. En localStorage era una copia de
+ * la configuración del espacio que sobrevivía días en cada equipo; la fuente
+ * de verdad es la BD (Fase 2).
+ */
+function almacen(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+let limpiezaHecha = false;
+
+/** Una vez por carga: borra las copias de la marca que dejaron versiones anteriores en localStorage. */
+function limpiarCopiasViejas(): void {
+  if (limpiezaHecha) return;
+  limpiezaHecha = true;
+  try {
+    const viejas = Object.keys(window.localStorage).filter((k) => k.startsWith(CLAVE_STORAGE));
+    for (const k of viejas) window.localStorage.removeItem(k);
+  } catch {
+    /* storage no disponible */
+  }
+}
+
 type MarcaGuardada = Omit<MarcaProyectoCV, 'modulos' | 'resuelta' | 'oscurecerEnClaro'> & { modulos: string[] };
 
-/** Sobrevive a la recarga: sin esto cada F5 vuelve a mostrar la marca por defecto un instante. */
+/** Sobrevive a la recarga de la pestaña: sin esto cada F5 vuelve a mostrar la marca por defecto un instante. */
 function leerGuardada(codigo: string): MarcaProyectoCV | undefined {
   const enMemoria = cache.get(codigo);
   if (enMemoria) return enMemoria;
   try {
-    const raw = window.localStorage.getItem(CLAVE_STORAGE + codigo);
+    const raw = almacen()?.getItem(CLAVE_STORAGE + codigo);
     if (!raw) return undefined;
     const g = JSON.parse(raw) as MarcaGuardada;
     const marca: MarcaProyectoCV = {
@@ -100,7 +129,7 @@ function guardar(codigo: string, marca: MarcaProyectoCV): void {
       colorRgb: marca.colorRgb,
       modulos: [...(marca.modulos ?? [])],
     };
-    window.localStorage.setItem(CLAVE_STORAGE + codigo, JSON.stringify(g));
+    almacen()?.setItem(CLAVE_STORAGE + codigo, JSON.stringify(g));
   } catch {
     /* storage no disponible */
   }
@@ -137,14 +166,15 @@ function marcaNeutra(nombre: string): MarcaProyectoCV {
  * Marca del proyecto activo. Un entorno demo hereda el diseño de Cerro Verde
  * pero con SU nombre, icono, color y módulos (los que se marcaron al crearlo).
  * Mientras no se sabe cuál es (`resuelta: false`) el shell no debe pintarla:
- * la última conocida se guarda en el navegador, así que solo la primera vez
- * hay que esperar a la API.
+ * la última conocida se guarda en la pestaña (sessionStorage), así que solo
+ * la primera carga de cada pestaña espera a la API.
  */
 export function useMarcaProyectoCV(): MarcaProyectoCV {
   const [marca, setMarca] = useState<MarcaProyectoCV>(MARCA_CERRO_VERDE);
 
   // Layout effect: resuelve la marca antes del primer pintado.
   useLayoutEffect(() => {
+    limpiarCopiasViejas();
     // Demo abierto por el owner, o programa demo del usuario logueado (un
     // usuario de Minsur no tiene "programa activo" en el navegador).
     const abierto = getProgramaActivo();
