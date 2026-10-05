@@ -1,13 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { MODULOS_DISPONIBLES } from '@/modules/espacios/constants';
-import type {
-  CrearEspacioInput,
-  Espacio,
-  IconoEspacio,
-  ModuloEspacioId,
-} from '@/modules/espacios/types';
+import { useCatalogoModulos } from '@/modules/espacios/hooks';
+import type { CrearEspacioInput, Espacio, IconoEspacio } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
@@ -37,15 +32,13 @@ const COLORES_PROYECTO = [
   { nombre: 'Amarillo', rgb: '255, 225, 108' },
 ];
 
-const MODULOS_BASE: ModuloEspacioId[] = ['inicio'];
-
 const ESTADO_INICIAL = {
   colorRgb: COLORES_PROYECTO[0].rgb,
   nombre: '',
   codigo: '',
   icono: 'corporate_fare' as IconoEspacio,
   /** null = sin tocar: solo el módulo base. */
-  modulos: null as ModuloEspacioId[] | null,
+  modulos: null as string[] | null,
 };
 
 /** SIGMA-XX con las iniciales del nombre: "Cerro Verde" → SIGMA-CV, "Minsur" → SIGMA-MS. */
@@ -69,14 +62,17 @@ export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioMod
   const [saving, setSaving] = useState(false);
   const [codigoManual, setCodigoManual] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { catalogo, error: errorCatalogo } = useCatalogoModulos();
+  // Los módulos base (es_core) van siempre y no se pueden desmarcar.
+  const modulosBase = catalogo.filter((m) => m.esCore).map((m) => m.clave);
 
   // Solo "Inicio" arranca marcado; el usuario agrega el resto y el proyecto
   // muestra únicamente los módulos que deje marcados.
-  const modulosActivos = form.modulos ?? MODULOS_BASE;
+  const modulosActivos = form.modulos ?? modulosBase;
 
-  function toggleModulo(id: ModuloEspacioId) {
+  function toggleModulo(id: string) {
     setForm((prev) => {
-      const actuales = prev.modulos ?? MODULOS_BASE;
+      const actuales = prev.modulos ?? modulosBase;
       return {
         ...prev,
         modulos: actuales.includes(id) ? actuales.filter((m) => m !== id) : [...actuales, id],
@@ -184,15 +180,18 @@ export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioMod
 
         <GlassField label="Módulos del proyecto">
           <div className="space-y-2">
-            {MODULOS_DISPONIBLES.map((modulo) => (
+            {errorCatalogo && <p className="text-sm text-red-300">{errorCatalogo}</p>}
+            {catalogo.map((modulo) => (
               <label
-                key={modulo.id}
+                key={modulo.clave}
+                title={modulo.descripcion ?? undefined}
                 className="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/5 cursor-pointer hover:bg-white/10"
               >
                 <input
                   type="checkbox"
-                  checked={modulosActivos.includes(modulo.id)}
-                  onChange={() => toggleModulo(modulo.id)}
+                  checked={modulo.esCore || modulosActivos.includes(modulo.clave)}
+                  disabled={modulo.esCore}
+                  onChange={() => toggleModulo(modulo.clave)}
                   className="rounded bg-transparent border-white/20 text-[var(--lg-primary-fixed-dim)] focus:ring-[var(--lg-primary-fixed-dim)]"
                 />
                 <span className="text-sm text-[var(--lg-on-surface)]">{modulo.etiqueta}</span>

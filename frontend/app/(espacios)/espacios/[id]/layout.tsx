@@ -30,7 +30,7 @@ const LIGHT_ACCENTS: Record<string, Record<string, string>> = {
 export default function EspacioLayout({ children }: { children: React.ReactNode }) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { espacio, loading, recargar, actualizar } = useEspacio(params.id);
+  const { espacio, loading, recargar, actualizar, cambiarModulo } = useEspacio(params.id);
   const { modoClaro } = useLuminaTheme();
   const { usuario } = useAuth();
   // El owner sale al selector; un administrador, que solo configura su
@@ -88,7 +88,7 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
   const accentStyle = modoClaro ? (LIGHT_ACCENTS[espacio.id] as React.CSSProperties) : undefined;
 
   return (
-    <EspacioContext.Provider value={{ espacio, recargar, actualizar }}>
+    <EspacioContext.Provider value={{ espacio, recargar, actualizar, cambiarModulo }}>
       <div className="min-h-screen flex" style={accentStyle}>
         <AppHeader onSalirDelProyecto={() => setExitModalOpen(true)} />
         <EspacioSidebar espacio={espacio} />

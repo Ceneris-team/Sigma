@@ -11,7 +11,12 @@ export type IconoEspacio =
   | 'location_city'
   | 'park';
 
-/** Claves de la tabla `modulos` del backend (0092). Espejo de MODULOS_DISPONIBLES. */
+/**
+ * Claves de módulo que el CÓDIGO nombra (p. ej. las barras laterales, para
+ * decir qué ítem pertenece a qué módulo). No es el catálogo: el catálogo es
+ * la tabla `modulos` (GET /configuracion-espacio/modulos, `ModuloCatalogo`),
+ * y un módulo nuevo existe aunque no esté en esta unión.
+ */
 export type ModuloEspacioId =
   | 'inicio'
   | 'cronograma'
@@ -34,12 +39,17 @@ export type ModuloEspacioId =
   | 'analisis_datos'
   | 'admin_monitoristas';
 
-export interface ModuloEspacio {
-  id: ModuloEspacioId;
+/** Una fila del catálogo de módulos (tabla `modulos`), tal como la sirve el backend. */
+export interface ModuloCatalogo {
+  clave: string;
   etiqueta: string;
-  icono: string;
+  descripcion: string | null;
+  icono: string | null;
+  orden: number;
   /** No se puede apagar (modulos.es_core). */
-  esCore?: boolean;
+  esCore: boolean;
+  /** Claves de los módulos que tienen que estar encendidos para encender este. */
+  requiere: string[];
 }
 
 export type RolUsuarioEspacio =
@@ -88,7 +98,8 @@ export interface Espacio {
   ubicacion: string | null;
   responsable: string | null;
   estado: EstadoEspacio;
-  modulos: ModuloEspacioId[];
+  /** Claves encendidas en la BD, todas: también las que el código no conoce. */
+  modulos: string[];
   usuarios: UsuarioEspacio[];
   notificaciones: NotificacionEspacio[];
   createdAt: string;
@@ -114,7 +125,7 @@ export interface CrearEspacioInput {
   nombre: string;
   codigo: string;
   icono: IconoEspacio;
-  modulos: ModuloEspacioId[];
+  modulos: string[];
   /** Todo espacio nuevo es un demo (POST /programas/demo); se conserva por compatibilidad. */
   tipo?: 'demo';
   /** Programa cuya estructura replica el demo (la UI siempre usa 'CV'). */

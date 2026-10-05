@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '@/lib/api';
-import { MODULO_LABEL, MODULOS_DISPONIBLES } from '@/modules/espacios/constants';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
-import { useUsuariosEspacio } from '@/modules/espacios/hooks';
-import type { ModuloEspacioId } from '@/modules/espacios/types';
+import { useCatalogoModulos, useUsuariosEspacio } from '@/modules/espacios/hooks';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
 
@@ -14,7 +12,9 @@ const TOAST_DURATION_MS = 3000;
 type Toast = { type: 'success' | 'error'; message: string };
 
 export function DetallesTab() {
-  const { espacio, actualizar } = useEspacioContext();
+  const { espacio, actualizar, cambiarModulo } = useEspacioContext();
+  const { catalogo, error: errorCatalogo } = useCatalogoModulos();
+  const [moduloEnCurso, setModuloEnCurso] = useState<string | null>(null);
   const { usuarios: usuariosEspacio } = useUsuariosEspacio(espacio.id);
 
   const [nombre, setNombre] = useState(espacio.nombre);
@@ -30,18 +30,23 @@ export function DetallesTab() {
   }, [toast]);
 
   const lideres = usuariosEspacio.filter((u) => u.rol === 'lider');
-  const modulosActivos = MODULOS_DISPONIBLES.filter((m) => espacio.modulos.includes(m.id));
-  const modulosDisponibles = MODULOS_DISPONIBLES.filter((m) => !espacio.modulos.includes(m.id));
+  // Los módulos se pintan con el catálogo de la BD, no con una lista del
+  // código: así un módulo nuevo aparece solo y nunca queda fuera de la vista.
+  const encendidos = new Set(espacio.modulos);
+  const etiqueta = (clave: string) => catalogo.find((m) => m.clave === clave)?.etiqueta ?? clave;
+  const modulosActivos = catalogo.filter((m) => encendidos.has(m.clave));
+  const modulosDisponibles = catalogo.filter((m) => !encendidos.has(m.clave));
 
-  async function toggleModulo(id: ModuloEspacioId) {
-    const modulos = espacio.modulos.includes(id)
-      ? espacio.modulos.filter((m) => m !== id)
-      : [...espacio.modulos, id];
+  // Solo viaja el módulo que cambia (PATCH de uno), nunca la lista entera.
+  async function cambiar(clave: string, activo: boolean) {
+    setModuloEnCurso(clave);
     try {
-      await actualizar({ modulos });
+      await cambiarModulo(clave, activo);
     } catch (err) {
       // El backend explica qué dependencia lo impide (422).
       setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo cambiar el módulo') });
+    } finally {
+      setModuloEnCurso(null);
     }
   }
 
@@ -170,28 +175,41 @@ export function DetallesTab() {
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-lg font-medium text-[var(--lg-on-surface)]">Módulos Activos</h3>
             </div>
-            {modulosActivos.length === 0 ? (
+            {errorCatalogo ? (
+              <p className="text-sm text-red-300">{errorCatalogo}</p>
+            ) : modulosActivos.length === 0 ? (
               <p className="text-sm text-[var(--lg-on-surface-variant)]">No hay módulos activos.</p>
             ) : (
               <div className="flex flex-wrap gap-3">
                 {modulosActivos.map((modulo) => (
                   <div
-                    key={modulo.id}
+                    key={modulo.clave}
+                    title={modulo.descripcion ?? undefined}
                     className="group flex items-center gap-2 rounded-xl border border-[rgba(0,245,255,0.35)] bg-[linear-gradient(135deg,rgba(0,245,255,0.14),rgba(0,245,255,0.04))] py-1.5 pl-3 pr-1.5 text-sm font-medium text-[var(--lg-on-surface)] shadow-[0_0_14px_rgba(0,245,255,0.12),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200 hover:border-[rgba(0,245,255,0.7)] hover:shadow-[0_0_20px_rgba(0,245,255,0.28),inset_0_1px_0_rgba(255,255,255,0.08)]"
                   >
                     <span className="material-symbols-outlined text-[18px] text-[var(--lg-primary)] drop-shadow-[0_0_6px_rgba(0,245,255,0.7)]">
                       {modulo.icono}
                     </span>
-                    {MODULO_LABEL[modulo.id]}
+                    {modulo.etiqueta}
+                    {modulo.esCore ? (
+                      <span
+                        title="Módulo base: no se puede quitar"
+                        className="ml-1 flex h-6 w-6 items-center justify-center text-[var(--lg-on-surface-variant)]"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">lock</span>
+                      </span>
+                    ) : (
                     <button
                       type="button"
-                      onClick={() => toggleModulo(modulo.id)}
+                      onClick={() => cambiar(modulo.clave, false)}
+                      disabled={moduloEnCurso !== null}
                       title="Quitar del proyecto"
-                      aria-label={`Quitar ${MODULO_LABEL[modulo.id]} del proyecto`}
+                      aria-label={`Quitar ${modulo.etiqueta} del proyecto`}
                       className="ml-1 flex h-6 w-6 items-center justify-center rounded-lg bg-white/5 text-[var(--lg-on-surface-variant)] transition-all duration-200 hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_10px_rgba(248,113,113,0.45)] focus:outline-none focus-visible:ring-1 focus-visible:ring-red-400"
                     >
                       <span className="material-symbols-outlined text-[16px]">close</span>
                     </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -204,29 +222,44 @@ export function DetallesTab() {
                 Módulos para agregar al proyecto
               </h3>
             </div>
-            {modulosDisponibles.length === 0 ? (
+            {errorCatalogo ? null : modulosDisponibles.length === 0 ? (
               <p className="text-sm text-[var(--lg-on-surface-variant)]">
                 Ya agregaste todos los módulos disponibles.
               </p>
             ) : (
               <div className="flex flex-wrap gap-3">
-                {modulosDisponibles.map((modulo) => (
+                {modulosDisponibles.map((modulo) => {
+                  // Lo que le falta para poder encenderse; el backend lo
+                  // rechazaría con 422, así que se avisa antes del clic.
+                  const faltan = modulo.requiere.filter((r) => !encendidos.has(r));
+                  return (
                   <button
-                    key={modulo.id}
+                    key={modulo.clave}
                     type="button"
-                    onClick={() => toggleModulo(modulo.id)}
-                    title="Agregar al proyecto"
+                    onClick={() => cambiar(modulo.clave, true)}
+                    disabled={moduloEnCurso !== null}
+                    title={
+                      faltan.length
+                        ? `Necesita ${faltan.map(etiqueta).join(', ')} encendido`
+                        : (modulo.descripcion ?? 'Agregar al proyecto')
+                    }
                     className="group flex items-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.03] py-1.5 pl-3 pr-1.5 text-sm text-[var(--lg-on-surface-variant)] transition-all duration-200 hover:border-solid hover:border-[rgba(0,245,255,0.6)] hover:bg-[rgba(0,245,255,0.08)] hover:text-[var(--lg-on-surface)] hover:shadow-[0_0_16px_rgba(0,245,255,0.2)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lg-primary)]"
                   >
                     <span className="material-symbols-outlined text-[18px] transition-colors group-hover:text-[var(--lg-primary)]">
                       {modulo.icono}
                     </span>
-                    {MODULO_LABEL[modulo.id]}
+                    {modulo.etiqueta}
+                    {faltan.length > 0 && (
+                      <span className="text-[11px] text-[var(--lg-on-surface-variant)] opacity-80">
+                        · necesita {faltan.map(etiqueta).join(', ')}
+                      </span>
+                    )}
                     <span className="ml-1 flex h-6 w-6 items-center justify-center rounded-lg bg-white/5 transition-all duration-200 group-hover:bg-[rgba(0,245,255,0.2)] group-hover:text-[var(--lg-primary)]">
                       <span className="material-symbols-outlined text-[16px]">add</span>
                     </span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
           </GlassCard>

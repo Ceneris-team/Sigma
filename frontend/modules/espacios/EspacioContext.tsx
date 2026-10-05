@@ -11,6 +11,8 @@ interface EspacioContextValue {
   espacio: Espacio;
   recargar: () => Promise<void>;
   actualizar: (cambios: CambiosEspacio) => Promise<Espacio>;
+  /** Enciende o apaga un solo módulo (422 con el motivo si rompe una dependencia). */
+  cambiarModulo: (clave: string, activo: boolean) => Promise<Espacio>;
 }
 
 export const EspacioContext = createContext<EspacioContextValue | null>(null);

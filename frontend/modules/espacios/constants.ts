@@ -1,5 +1,5 @@
 // frontend/modules/espacios/constants.ts
-import type { EstadoEspacio, IconoEspacio, ModuloEspacio, ModuloEspacioId } from './types';
+import type { EstadoEspacio, IconoEspacio } from './types';
 
 export const ICONOS_DISPONIBLES: IconoEspacio[] = [
   'corporate_fare',
@@ -10,38 +10,10 @@ export const ICONOS_DISPONIBLES: IconoEspacio[] = [
   'park',
 ];
 
-/**
- * Espejo del catálogo `modulos` del backend (0092), en su mismo orden. La
- * fuente de verdad es la BD (GET /configuracion-espacio/modulos); esta lista
- * solo pinta los checkboxes y tipa las claves. Si se añade un módulo en una
- * migración, hay que añadirlo también aquí y en `ModuloEspacioId`.
- */
-export const MODULOS_DISPONIBLES: ModuloEspacio[] = [
-  { id: 'inicio', etiqueta: 'Inicio', icono: 'dashboard', esCore: true },
-  { id: 'cronograma', etiqueta: 'Cronograma', icono: 'calendar_month' },
-  { id: 'personal', etiqueta: 'Personal', icono: 'groups' },
-  { id: 'equipo_trabajo', etiqueta: 'Equipo de trabajo', icono: 'group_work' },
-  { id: 'equipos', etiqueta: 'Equipos', icono: 'construction' },
-  { id: 'comercial', etiqueta: 'Comercial', icono: 'storefront' },
-  { id: 'emergencias', etiqueta: 'Emergencias', icono: 'emergency' },
-  { id: 'metas_monitoreo', etiqueta: 'Metas de monitoreo', icono: 'track_changes' },
-  { id: 'horas_extra', etiqueta: 'Horas extra', icono: 'more_time' },
-  { id: 'ausencias', etiqueta: 'Solicitudes de ausencia', icono: 'event_busy' },
-  { id: 'campo', etiqueta: 'Fichas de campo', icono: 'assignment' },
-  { id: 'informes', etiqueta: 'Informes', icono: 'description' },
-  { id: 'cadenas', etiqueta: 'Cadenas', icono: 'assignment' },
-  { id: 'cadena_multiple', etiqueta: 'Cadena múltiple', icono: 'link' },
-  { id: 'cadenas_por_firmar', etiqueta: 'Cadenas por firmar', icono: 'approval' },
-  { id: 'mi_firma', etiqueta: 'Mi firma', icono: 'signature' },
-  { id: 'base_datos', etiqueta: 'Base de datos', icono: 'database' },
-  { id: 'catalogos', etiqueta: 'Catálogos', icono: 'list_alt' },
-  { id: 'analisis_datos', etiqueta: 'Análisis de datos', icono: 'monitoring' },
-  { id: 'admin_monitoristas', etiqueta: 'Administrar monitoristas', icono: 'manage_accounts' },
-];
-
-export const MODULO_LABEL: Record<ModuloEspacioId, string> = Object.fromEntries(
-  MODULOS_DISPONIBLES.map((m) => [m.id, m.etiqueta]),
-) as Record<ModuloEspacioId, string>;
+// El catálogo de módulos NO vive aquí: es la tabla `modulos` del backend,
+// servida por GET /configuracion-espacio/modulos (`fetchCatalogoModulos`).
+// Una copia a mano se desincronizaba y el panel apagaba en silencio los
+// módulos que no conocía.
 
 // Paleta neon rotada para espacios sin color explícito.
 export const COLORES_NEON: string[] = [

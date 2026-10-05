@@ -7,6 +7,7 @@ import type {
   CrearUsuarioEspacioInput,
   EditarUsuarioEspacioInput,
   Espacio,
+  ModuloCatalogo,
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
@@ -65,7 +66,35 @@ export function useEspacio(id: string) {
     [id],
   );
 
-  return { espacio, loading, actualizar, recargar };
+  const cambiarModulo = useCallback(
+    async (clave: string, activo: boolean) => {
+      const actualizado = await api.cambiarModuloEspacio(id, clave, activo);
+      setEspacio(actualizado);
+      return actualizado;
+    },
+    [id],
+  );
+
+  return { espacio, loading, actualizar, cambiarModulo, recargar };
+}
+
+/** Catálogo de módulos de la BD. `error` si no se pudo cargar: sin catálogo no se pinta ningún módulo. */
+export function useCatalogoModulos() {
+  const [catalogo, setCatalogo] = useState<ModuloCatalogo[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+    api
+      .fetchCatalogoModulos()
+      .then((c) => activo && setCatalogo([...c].sort((a, b) => a.orden - b.orden)))
+      .catch(() => activo && setError('No se pudo cargar el catálogo de módulos.'));
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  return { catalogo, error };
 }
 
 export function useUsuariosEspacio(espacioId: string) {

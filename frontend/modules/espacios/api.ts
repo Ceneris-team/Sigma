@@ -9,7 +9,6 @@
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
 import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
-import { MODULOS_DISPONIBLES } from './constants';
 import {
   ESPACIO_A_PROGRAMA_CODIGO,
   espacioIdParaPrograma,
@@ -23,7 +22,7 @@ import type {
   Espacio,
   EstadoEspacio,
   IconoEspacio,
-  ModuloEspacioId,
+  ModuloCatalogo,
   NotificacionEspacio,
   RolUsuarioEspacio,
   UsuarioEspacio,
@@ -142,8 +141,6 @@ function escribirNotificaciones(store: StoreNotificaciones): void {
 
 // ── Mapeo programa ⇄ espacio ──────────────────────────────────────────────
 
-const MODULOS_CONOCIDOS = new Set<string>(MODULOS_DISPONIBLES.map((m) => m.id));
-
 /** Las portadas subidas las sirve el backend; las de /espacios/ son del frontend. */
 function urlImagenParaMostrar(url: string | null): string | null {
   if (!url) return null;
@@ -169,7 +166,9 @@ function aEspacio(p: EspacioApi, notificaciones: StoreNotificaciones): Espacio {
     ubicacion: p.ubicacion,
     responsable: p.responsable,
     estado: p.estado,
-    modulos: p.modulosActivos.filter((m): m is ModuloEspacioId => MODULOS_CONOCIDOS.has(m)),
+    // Todas, sin filtrar por lo que el código conozca: el panel las pinta con
+    // el catálogo de la BD y un módulo nuevo no puede "desaparecer".
+    modulos: p.modulosActivos,
     usuarios: [],
     notificaciones: notificaciones[id] ?? [],
     createdAt: p.createdAt,
@@ -343,7 +342,7 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
 
   // Los módulos base (`inicio`) no se pueden apagar: se añaden siempre, el
   // formulario no tiene por qué marcarlos.
-  const core = MODULOS_DISPONIBLES.filter((m) => m.esCore).map((m) => m.id);
+  const core = (await fetchCatalogoModulos()).filter((m) => m.esCore).map((m) => m.clave);
   // Por apiFetch (origen propio, /api) y no por `crearProgramaDemo` de
   // programa-api.ts, que apunta a NEXT_PUBLIC_API_URL ?? localhost:3001.
   const programa = await apiFetch<DemoCreado>('/programas/demo', {
@@ -365,6 +364,38 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
   const espacio = await fetchEspacio(espacioIdParaPrograma(programa.codigo, true));
   if (!espacio) throw new Error('El demo se creó pero no se pudo leer su configuración. Recarga la página.');
   return espacio;
+}
+
+// ── Catálogo de módulos ───────────────────────────────────────────────────
+
+let catalogoEnCurso: Promise<ModuloCatalogo[]> | null = null;
+
+/**
+ * Catálogo de módulos de la BD (tabla `modulos`), en su orden, con lo que
+ * requiere cada uno. Es la única lista de módulos del frontend. Se pide una
+ * vez por carga de página: solo cambia con una migración.
+ */
+export function fetchCatalogoModulos(): Promise<ModuloCatalogo[]> {
+  catalogoEnCurso ??= apiFetch<ModuloCatalogo[]>('/configuracion-espacio/modulos').catch((err) => {
+    catalogoEnCurso = null; // que el siguiente intento vuelva a pedirlo
+    throw err;
+  });
+  return catalogoEnCurso;
+}
+
+/**
+ * Enciende o apaga UN módulo. Solo viaja el que cambia: mandar la lista
+ * entera apagaba cualquier módulo que faltara en ella. El backend responde
+ * 422 con el motivo si rompe una dependencia («No se puede apagar Fichas de
+ * campo: lo necesitan…») y no cambia nada.
+ */
+export async function cambiarModuloEspacio(id: string, clave: string, activo: boolean): Promise<Espacio> {
+  const codigo = await codigoDeEspacioOError(id);
+  const p = await apiFetch<EspacioApi>(
+    `/configuracion-espacio/${encodeURIComponent(codigo)}/modulos/${encodeURIComponent(clave)}`,
+    { method: 'PATCH', body: { activo } },
+  );
+  return { ...aEspacio(p, leerNotificaciones()), id };
 }
 
 /** San Martín y Cerro Verde son permanentes: solo los demos se eliminan. */
@@ -442,6 +473,8 @@ export async function actualizarEspacio(
   }
 
   if (cambios.modulos !== undefined) {
+    // CONJUNTO COMPLETO: lo que no venga se apaga. Para encender o apagar uno
+    // solo está `cambiarModuloEspacio`, que no puede apagar nada por omisión.
     // 422 con el motivo (p. ej. qué módulos necesitan el que se quiso apagar).
     await apiFetch(`/configuracion-espacio/${encodeURIComponent(codigo)}/modulos`, {
       method: 'PUT',
