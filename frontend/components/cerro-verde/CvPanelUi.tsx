@@ -7,7 +7,8 @@
  * caja de error roja). Están aquí para que un cambio de estilo se haga una vez.
  */
 
-import { acento, useMarcaProyectoCV } from '@/modules/espacios/useMarcaProyectoCV';
+import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
+import { acento } from '@/modules/theme/acento';
 import { useTheme } from '@/modules/theme/ThemeContext';
 
 export const CV_ACCENT ='rgb(255, 225, 108)';
@@ -26,9 +27,9 @@ export function CvPanelHero({
   acciones?: React.ReactNode;
 }) {
   // El ícono lleva el color del proyecto (blanco en Minsur) y se oscurece solo en modo día.
-  const marca = useMarcaProyectoCV();
+  const espacio = useEspacioActivo();
   const { theme } = useTheme();
-  const CV = acento(marca.colorRgb, theme === 'light' && marca.oscurecerEnClaro);
+  const CV = acento(espacio.colorRgb, theme === 'light');
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
       <div className="flex items-start gap-4">

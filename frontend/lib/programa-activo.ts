@@ -30,6 +30,24 @@ export function getProgramaActivo(): ProgramaActivo | null {
   }
 }
 
+/**
+ * Copia del código activo en una cookie para el proxy (proxy.ts), que corre
+ * en el servidor y no ve el localStorage: con ella sabe en qué espacio está
+ * el owner y da 404 en la ruta de un módulo apagado. No es una credencial —
+ * el backend sigue decidiendo por el JWT— solo dice qué espacio está abierto.
+ */
+export const COOKIE_PROGRAMA = 'sigma_programa';
+
+function escribirCookiePrograma(codigo: string | null): void {
+  try {
+    document.cookie = codigo
+      ? `${COOKIE_PROGRAMA}=${encodeURIComponent(codigo)}; path=/; SameSite=Lax`
+      : `${COOKIE_PROGRAMA}=; path=/; SameSite=Lax; max-age=0`;
+  } catch {
+    /* sin document (SSR) */
+  }
+}
+
 export function setProgramaActivo(programa: ProgramaActivo | null): void {
   if (typeof window === 'undefined') return;
   try {
@@ -38,6 +56,13 @@ export function setProgramaActivo(programa: ProgramaActivo | null): void {
   } catch {
     /* storage no disponible */
   }
+  escribirCookiePrograma(programa?.codigo ?? null);
+}
+
+/** Al cargar: alinea la cookie con lo que ya había en localStorage (sesiones abiertas antes de existir la cookie). */
+export function sincronizarCookiePrograma(): void {
+  if (typeof window === 'undefined') return;
+  escribirCookiePrograma(getProgramaActivo()?.codigo ?? null);
 }
 
 /** Código con el que se comporta el espacio activo: un demo actúa como su plantilla. */

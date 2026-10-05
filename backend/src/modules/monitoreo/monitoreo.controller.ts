@@ -18,6 +18,7 @@
   UseInterceptors,
   UseGuards,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
@@ -106,6 +107,7 @@ import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
 import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
 import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto';
 
+@RequiereModulo('campo')
 @Controller('monitoreo')
 export class MonitoreoController {
   constructor(
@@ -1441,6 +1443,7 @@ export class MonitoreoController {
   /** "Base de Datos" (Cerro Verde): tabla plana en el formato auditado del
    *  cliente, una fila por cadena aprobada. Solo gabinete y administrador de
    *  contrato. */
+  @RequiereModulo('base_datos')
   @Get('base-datos')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
@@ -1452,6 +1455,7 @@ export class MonitoreoController {
     return this.baseDatosService.listar();
   }
 
+  @RequiereModulo('base_datos')
   @Patch('base-datos/:id')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
@@ -1468,6 +1472,7 @@ export class MonitoreoController {
     return this.baseDatosService.actualizarOverride(id, dto.codigo, dto.valor ?? '');
   }
 
+  @RequiereModulo('base_datos')
   @Get('base-datos/export')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
@@ -1484,6 +1489,7 @@ export class MonitoreoController {
 
   /** Bandeja del Administrador de Contrato: todas las cadenas de Cerro Verde
    *  ya aprobadas por gabinete (cualquier gabinetista), con si él ya la firmó. */
+  @RequiereModulo('cadenas_por_firmar')
   @Get('fichas/aprobadas-para-firmar')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
@@ -1497,6 +1503,7 @@ export class MonitoreoController {
 
   /** El administrador de contrato marca una cadena aprobada como firmada por
    *  él: el próximo PDF exportado lleva también su firma. */
+  @RequiereModulo('cadenas_por_firmar')
   @Patch('fichas/:id/firmar-admin-contrato')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
@@ -1508,6 +1515,7 @@ export class MonitoreoController {
     return this.monitoreoService.firmarComoAdminContrato(id, req.user?.sub ?? '');
   }
 
+  @RequiereModulo('cadenas_por_firmar')
   @Patch('fichas/:id/quitar-firma-admin-contrato')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)

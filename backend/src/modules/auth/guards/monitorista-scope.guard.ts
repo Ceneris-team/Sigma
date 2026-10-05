@@ -55,6 +55,9 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   // el monitorista puede tanto leerlos (para llenar la ficha) como
   // administrarlos (alta/edición/baja de opciones).
   { methods: '*', pattern: /^\/catalogos(\/|$)/ },
+  // Lo que pinta el shell de su espacio: marca (nombre, icono, color) y menú.
+  // El servicio comprueba que el espacio sea el suyo.
+  { methods: ['GET'], pattern: /^\/configuracion-espacio\/[^/]+\/(marca|navegacion)$/ },
 ];
 
 /**

@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -24,15 +25,18 @@ import { ActualizarOpcionCatalogoDto } from './dto/actualizar-opcion-catalogo.dt
  */
 const ROLES_GESTION_CATALOGOS = ['owner', 'supervisor'];
 
+@RequiereModulo('catalogos')
 @Controller('catalogos')
 export class CatalogosController {
   constructor(private readonly catalogosService: CatalogosService) {}
 
+  @RequiereModulo('catalogos', 'campo')
   @Get()
   listarTodos() {
     return this.catalogosService.listarTodos();
   }
 
+  @RequiereModulo('catalogos', 'campo')
   @Get(':campo')
   listarPorCampo(@Param('campo') campo: string) {
     return this.catalogosService.listarPorCampo(campo);

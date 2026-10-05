@@ -12,6 +12,7 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { ComercialService } from './comercial.service';
 import {
   ActualizarEstadoOportunidadDto,
@@ -19,6 +20,7 @@ import {
   CrearOportunidadDto,
 } from './dto/oportunidad.dto';
 
+@RequiereModulo('comercial')
 @Controller('comercial')
 export class ComercialController {
   constructor(private readonly comercialService: ComercialService) {}

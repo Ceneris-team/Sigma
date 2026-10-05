@@ -26,6 +26,7 @@ import {
 } from '../../db/schema/configuracion';
 import { DB } from '../../db/tokens';
 import { esMiembroDelPrograma, exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
+import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import {
   formatoExportPermitido,
   formatoPrimarioDePreset,
@@ -33,6 +34,7 @@ import {
   type FormatoExport,
   type PresetFicha,
 } from './reglas-configuracion';
+import { ModulosActivosService } from './modulos-activos.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
 import { AgenteProgramaDto } from './dto/agentes-programa.dto';
@@ -54,6 +56,22 @@ export interface MarcaEspacioResponse {
   nombre: string;
   icono: string;
   colorRgb: string;
+}
+
+export interface ModuloNavegacion {
+  clave: string;
+  etiqueta: string;
+  icono: string | null;
+  rutaBase: string | null;
+  orden: number;
+}
+
+export interface NavegacionResponse extends MarcaEspacioResponse {
+  presetFicha: PresetFicha | null;
+  /** Encendidos en el programa, para todos los roles (gating de rutas). */
+  modulosActivos: string[];
+  /** Encendidos Y visibles para el rol de quien pregunta, en orden de menú. */
+  modulos: ModuloNavegacion[];
 }
 
 export interface NotificacionResponse {
@@ -143,7 +161,10 @@ const SELECT_ESPACIO = {
 export class ConfiguracionEspacioService {
   private readonly logger = new Logger(ConfiguracionEspacioService.name);
 
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly modulosActivos: ModulosActivosService,
+  ) {}
 
   // ── Catálogo ────────────────────────────────────────────────────────────
 
@@ -279,6 +300,8 @@ export class ConfiguracionEspacioService {
       await this._validarModulos(activos, anteriores, tx);
       await this._escribirModulos(tx, programa.id, activos);
     });
+    // El API y la navegación dejan de ofrecer lo apagado desde la siguiente petición.
+    this.modulosActivos.invalidar(programa.id);
     return this.obtenerEspacio(programa.codigo);
   }
 
@@ -566,11 +589,6 @@ export class ConfiguracionEspacioService {
   // ── Acceso ──────────────────────────────────────────────────────────────
 
   /**
-   * 404 si el programa no existe; 403 si quien llama no es el owner ni un
-   * administrador de ESE programa (ver common/acceso-programa). Va antes de
-   * leer o escribir nada de su configuración.
-   */
-  /**
    * Nombre, icono y color del espacio, para pintar su shell. La lee cualquier
    * miembro del programa (la configuración completa, solo quien lo administra).
    */
@@ -582,6 +600,81 @@ export class ConfiguracionEspacioService {
     return { codigo: programa.codigo, nombre: programa.nombre, icono: programa.icono, colorRgb: programa.colorRgb };
   }
 
+  /**
+   * Lo que el shell necesita para pintarse (Fase 3): la marca y los módulos
+   * encendidos del programa y, de ellos, los que ve el rol de quien llama
+   * (`programa_rol_modulos`). El owner ve todos los encendidos. Un monitorista
+   * en modo híbrido vigente ve los del rol al que está prestado (gabinete),
+   * no los suyos: ver common/roles-hibridos.
+   *
+   * `modulosActivos` va aparte, sin filtrar por rol: es lo que usa el proxy
+   * del frontend para dar 404 en la ruta de un módulo apagado.
+   */
+  async navegacion(codigo: string, actor: Actor): Promise<NavegacionResponse> {
+    const programa = await this._programa(codigo);
+    if (!esMiembroDelPrograma(actor, programa.id)) {
+      throw new ForbiddenException(`No perteneces a ${programa.nombre}.`);
+    }
+
+    const encendidos = await this.db
+      .select({
+        clave: modulos.clave,
+        etiqueta: modulos.etiqueta,
+        icono: modulos.icono,
+        rutaBase: modulos.rutaBase,
+        orden: modulos.orden,
+      })
+      .from(programaModulos)
+      .innerJoin(modulos, eq(modulos.clave, programaModulos.moduloClave))
+      .where(and(eq(programaModulos.programaId, programa.id), eq(programaModulos.activo, true)))
+      .orderBy(asc(modulos.orden));
+
+    let visibles = encendidos;
+    if (actor.rolNombre !== ROL_OWNER) {
+      const rolesUsuario = await this._rolesEfectivos(actor);
+      const permitidos = await this.db
+        .select({ clave: programaRolModulos.moduloClave })
+        .from(programaRolModulos)
+        .innerJoin(roles, eq(roles.id, programaRolModulos.rolId))
+        .where(
+          and(
+            eq(programaRolModulos.programaId, programa.id),
+            inArray(roles.nombre, rolesUsuario),
+            eq(programaRolModulos.visible, true),
+          ),
+        );
+      const claves = new Set(permitidos.map((p) => p.clave));
+      visibles = encendidos.filter((m) => claves.has(m.clave));
+    }
+
+    return {
+      codigo: programa.codigo,
+      nombre: programa.nombre,
+      icono: programa.icono,
+      colorRgb: programa.colorRgb,
+      presetFicha: programa.presetFicha,
+      modulosActivos: encendidos.map((m) => m.clave),
+      modulos: visibles,
+    };
+  }
+
+  /** Rol del JWT, o el complementario si el usuario tiene un híbrido vigente (se lee de la BD, no del token). */
+  private async _rolesEfectivos(actor: Actor): Promise<string[]> {
+    if (!rolComplementario(actor.rolNombre)) return [actor.rolNombre];
+    const [fila] = await this.db
+      .select({ hibrido: usuarios.hibrido, expira: usuarios.hibridoExpiraEn })
+      .from(usuarios)
+      .where(eq(usuarios.id, actor.sub))
+      .limit(1);
+    const vigente = !!fila?.hibrido && !(fila.expira && new Date(fila.expira) <= new Date());
+    return rolesEfectivos(actor.rolNombre, vigente);
+  }
+
+  /**
+   * 404 si el programa no existe; 403 si quien llama no es el owner ni un
+   * administrador de ESE programa (ver common/acceso-programa). Va antes de
+   * leer o escribir nada de su configuración.
+   */
   async programaAdministrable(codigo: string, actor: Actor) {
     const programa = await this._programa(codigo);
     exigirAdministrarPrograma(actor, programa);

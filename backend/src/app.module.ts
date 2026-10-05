@@ -11,6 +11,7 @@ import { PersonalModule } from './modules/personal/personal.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { MonitoristaScopeGuard } from './modules/auth/guards/monitorista-scope.guard';
+import { ModuloActivoGuard } from './common/guards/modulo-activo.guard';
 import { ProgramaContextoMiddleware } from './modules/programas/programa-contexto.middleware';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { ProgramasModule } from './modules/programas/programas.module';
@@ -79,6 +80,12 @@ import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/conf
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    // Después de la sesión: 403 en los endpoints de un módulo apagado en el
+    // programa de la petición (@RequiereModulo). Ver common/guards/modulo-activo.guard.
+    {
+      provide: APP_GUARD,
+      useClass: ModuloActivoGuard,
     },
   ],
 })

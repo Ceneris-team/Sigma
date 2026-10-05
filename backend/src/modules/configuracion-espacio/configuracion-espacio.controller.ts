@@ -63,6 +63,13 @@ export class ConfiguracionEspacioController {
     return this.service.marca(codigo, user);
   }
 
+  /** GET /configuracion-espacio/:codigo/navegacion — módulos encendidos y los que ve el rol. Cualquier miembro. */
+  @Get(':codigo/navegacion')
+  @Roles()
+  navegacion(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    return this.service.navegacion(codigo, user);
+  }
+
   @Get(':codigo')
   async obtener(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
     await this.service.programaAdministrable(codigo, user);

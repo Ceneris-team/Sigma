@@ -11,10 +11,12 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { HorasExtraService } from './horas-extra.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @UseGuards(JwtAuthGuard)
+@RequiereModulo('horas_extra')
 @Controller('horas-extra')
 export class HorasExtraController {
   constructor(private readonly service: HorasExtraService) {}

@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { IconClipboardList, IconLink, IconArrowRight, IconChartHistogram } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { useEsEntornoDemo } from '@/modules/espacios/useEntornoDemo';
+import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { PorCompletarWidget } from '@/components/cerro-verde/PorCompletarWidget';
-import { acento, useMarcaProyectoCV } from '@/modules/espacios/useMarcaProyectoCV';
+import { acento } from '@/modules/theme/acento';
 import { useTheme } from '@/modules/theme/ThemeContext';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
 
@@ -14,10 +14,8 @@ interface ModuloCard {
   titulo: string;
   descripcion: string;
   icon: React.ReactNode;
-  /** Solo dentro de los entornos demo (ver `CerroVerdeSidebar`). */
-  soloDemo?: boolean;
-  /** Módulo del catálogo al que pertenece; hoy no filtra (Fase 3). */
-  modulo?: ModuloEspacioId;
+  /** Módulo del catálogo: la tarjeta solo sale si el espacio lo tiene encendido y el rol lo ve. */
+  modulo: ModuloEspacioId;
 }
 
 const MODULOS: ModuloCard[] = [
@@ -26,7 +24,7 @@ const MODULOS: ModuloCard[] = [
     titulo: 'Fichas de campo',
     descripcion: 'Registrar una ficha de campo por agente de higiene',
     icon: <IconClipboardList size={24} />,
-    modulo: 'campo',
+    modulo: 'cadenas',
   },
   {
     href: '/inicioCV/cadena-multiple',
@@ -41,20 +39,19 @@ const MODULOS: ModuloCard[] = [
     descripcion: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline, Crowcon y Hanwei',
     icon: <IconChartHistogram size={24} />,
     modulo: 'analisis_datos',
-    soloDemo: true,
   },
 ];
 
 export default function InicioCerroVerdePage() {
   const { usuario } = useAuth();
   const esMonitorista = usuario?.rol?.nombre === 'monitorista';
-  const esDemo = useEsEntornoDemo();
-  const marca = useMarcaProyectoCV();
+  const espacio = useEspacioActivo();
+
   const { theme } = useTheme();
-  const CV = acento(marca.colorRgb, theme === 'light' && marca.oscurecerEnClaro);
+  const CV = acento(espacio.colorRgb, theme === 'light');
   const CV_ACCENT = CV.solido;
-  // Los módulos apagados del espacio no se ocultan todavía: es la Fase 3 (ver CerroVerdeSidebar).
-  const modulos = MODULOS.filter((m) => !m.soloDemo || esDemo);
+  // Mismo criterio que el menú: módulos encendidos en el espacio y visibles para el rol.
+  const modulos = MODULOS.filter((m) => espacio.modulos.some((v) => v.clave === m.modulo));
 
   return (
     <div className="flex flex-col gap-8">
@@ -79,7 +76,7 @@ export default function InicioCerroVerdePage() {
           Resumen operativo
         </h2>
         <p className="mt-1.5 text-[13px] text-[var(--lg-on-surface-variant)]">
-          Accesos rápidos del monitoreo de higiene — Proyecto {marca.nombre}.
+          Accesos rápidos del monitoreo de higiene — Proyecto {espacio.nombre}.
         </p>
       </section>
 

@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { GuardarFirmaDto } from '../auth/dto/guardar-firma.dto';
@@ -29,6 +30,7 @@ import { MonitoristasService } from './monitoristas.service';
  */
 const ROLES_ADMIN_MONITORISTAS = ['owner', 'administrador', 'lider_proyecto'];
 
+@RequiereModulo('admin_monitoristas')
 @Controller('usuarios/monitoristas')
 @Roles(...ROLES_ADMIN_MONITORISTAS)
 @UseGuards(RolesGuard)

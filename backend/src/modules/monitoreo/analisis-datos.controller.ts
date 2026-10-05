@@ -17,6 +17,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
@@ -43,6 +44,7 @@ const MAX_ARCHIVOS_LOTE = 12;
  */
 @UseGuards(JwtAuthGuard, PermisosGuard)
 @RequierePermiso('campo', 'fichas_revisar')
+@RequiereModulo('analisis_datos')
 @Controller('monitoreo/analisis-datos')
 export class AnalisisDatosController {
   constructor(

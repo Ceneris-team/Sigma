@@ -3,12 +3,14 @@ import { DrizzleModule } from '../../db/drizzle.module';
 import { AuthModule } from '../auth/auth.module';
 import { ConfiguracionEspacioController } from './configuracion-espacio.controller';
 import { ConfiguracionEspacioService } from './configuracion-espacio.service';
+import { ModulosActivosService } from './modulos-activos.service';
 
 @Module({
   imports: [DrizzleModule, AuthModule],
   controllers: [ConfiguracionEspacioController],
-  providers: [ConfiguracionEspacioService],
+  providers: [ConfiguracionEspacioService, ModulosActivosService],
   // ProgramasService lo usa para sembrar la configuración de un programa nuevo.
-  exports: [ConfiguracionEspacioService],
+  // ModulosActivosService lo usa el ModuloActivoGuard global (app.module).
+  exports: [ConfiguracionEspacioService, ModulosActivosService],
 })
 export class ConfiguracionEspacioModule {}

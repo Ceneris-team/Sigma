@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -19,6 +20,7 @@ import { EquipoTrabajoService } from './equipo-trabajo.service';
  */
 const ROLES_EQUIPO_TRABAJO = ['owner', 'lider_proyecto', 'supervisor'];
 
+@RequiereModulo('equipo_trabajo')
 @Controller('equipo-trabajo')
 @Roles(...ROLES_EQUIPO_TRABAJO)
 @UseGuards(RolesGuard)

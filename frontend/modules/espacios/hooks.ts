@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import * as api from './api';
+import { invalidarEspacioActivo } from './useEspacioActivo';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
@@ -70,6 +71,8 @@ export function useEspacio(id: string) {
   const cambiarModulo = useCallback(
     async (clave: string, activo: boolean) => {
       const actualizado = await api.cambiarModuloEspacio(id, clave, activo);
+      // El menú del espacio (AppShell) se vuelve a pedir con los módulos nuevos.
+      invalidarEspacioActivo(actualizado.programaCodigo ?? undefined);
       // El PATCH no trae las notificaciones del panel: se conservan las cargadas.
       setEspacio((prev) => ({ ...actualizado, notificaciones: prev?.notificaciones ?? actualizado.notificaciones }));
       return actualizado;

@@ -27,6 +27,7 @@ import {
   Header,
   BadRequestException,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response as ExpressResponse } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -54,6 +55,7 @@ const USUARIO_SISTEMA_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
 
 // ─── Rutas /equipos — HU-01 ───────────────────────────────────────────────────
 
+@RequiereModulo('equipos')
 @Controller('equipos')
 export class EquiposController {
   constructor(
@@ -69,6 +71,7 @@ export class EquiposController {
   }
 
   // GET /equipos/tipos
+  @RequiereModulo('equipos', 'campo')
   @Get('tipos')
   getTiposEquipo() {
     return this.equiposService.getTiposEquipo();
@@ -88,6 +91,7 @@ export class EquiposController {
   }
 
   /** Búsqueda exacta por serie (ficha Dosimetría / campo). */
+  @RequiereModulo('equipos', 'campo')
   @Get('serie/:numeroSerie')
   buscarPorNumeroSerie(
     @Param('numeroSerie') numeroSerie: string,
@@ -264,6 +268,7 @@ export class EquiposController {
 // Registrar en EquiposModule:
 //   controllers: [EquiposController, ProyectoEquiposController]
 
+@RequiereModulo('equipos', 'cronograma')
 @Controller('proyectos/:proyectoId/equipos')
 export class ProyectoEquiposController {
   constructor(private readonly equiposService: EquiposService) {}
