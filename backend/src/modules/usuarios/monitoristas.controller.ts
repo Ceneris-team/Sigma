@@ -30,7 +30,7 @@ import { ROLES_ADMIN_MONITORISTAS } from '../../db/rbac-catalogo';
  * owner/administrador en UsuariosController.
  */
 
-@RequiereModulo('admin_monitoristas')
+@RequiereModulo('personal')
 @Controller('usuarios/monitoristas')
 @Roles(...ROLES_ADMIN_MONITORISTAS)
 @UseGuards(RolesGuard)

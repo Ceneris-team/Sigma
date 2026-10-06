@@ -27,6 +27,6 @@ const PersonalContent = dynamic(
   }
 );
 
-export default function PersonalPage() {
-  return <PersonalContent />;
+export default function PersonalPage({ vista = 'trabajadores' }: { vista?: 'trabajadores' | 'monitoristas' }) {
+  return <PersonalContent vista={vista} />;
 }

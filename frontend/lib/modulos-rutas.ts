@@ -34,6 +34,8 @@ export interface SubItemNav {
   label: string;
   href: string;
   badge?: BadgeNav;
+  /** Solo estos roles ven el subítem (el módulo es de todos, esta pantalla no). */
+  roles?: string[];
 }
 
 export interface EntradaMenu {
@@ -92,18 +94,20 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
     ],
   },
   personal: {
-    rutas: ['/personal'],
+    rutas: ['/personal', '/monitoristas'],
     menu: {
       pdf_descriptor: {
         href: '/personal',
         subItems: [
-          { label: 'Ver personal', href: '/personal' },
+          { label: 'Trabajadores', href: '/personal' },
+          { label: 'Administrar monitoristas', href: '/monitoristas', roles: ['owner', 'administrador', 'lider_proyecto'] },
           { label: 'Disponibilidad por periodo', href: '/personal/disponibilidad' },
         ],
       },
       excel_plantilla: { href: '/personal' },
     },
     titulos: [
+      ['/monitoristas', 'Administrar monitoristas'],
       ['/personal/disponibilidad', 'Disponibilidad por periodo'],
       ['/personal/:x', 'Detalle de Personal'],
     ],
@@ -177,10 +181,6 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
   analisis_datos: {
     rutas: ['/analisis-datos'],
     menu: { excel_plantilla: { href: '/analisis-datos' } },
-  },
-  admin_monitoristas: {
-    rutas: ['/monitoristas'],
-    menu: { pdf_descriptor: { href: '/monitoristas' } },
   },
 };
 

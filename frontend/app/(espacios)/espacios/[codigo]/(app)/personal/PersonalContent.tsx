@@ -159,7 +159,8 @@ function getInitials(w: PersonalItem) {
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 
-export default function PersonalContent() {
+/** `vista`: cada ítem del menú (Trabajadores / Monitoristas) monta su propia lista. */
+export default function PersonalContent({ vista = 'trabajadores' }: { vista?: TabPersonal }) {
   const sedesLoadedRef = useRef(false);
   const inputImportRef = useRef<HTMLInputElement>(null);
 
@@ -180,7 +181,7 @@ export default function PersonalContent() {
   const [viewMode, setViewMode]   = useState<'grid' | 'table'>('grid');
   const [page, setPage]           = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab]             = useState<TabPersonal>('trabajadores');
+  const tab = vista;
 
   // Restaurar modo de vista guardado
   useEffect(() => {
@@ -314,7 +315,6 @@ export default function PersonalContent() {
   const paginaTrabajadores = trabajadores.slice(desdeItem, desdeItem + ITEMS_PER_PAGE);
   const enPagina    = tab === 'monitoristas' ? paginaMonitoristas.length : paginaTrabajadores.length;
 
-  const cambiarTab = (siguiente: TabPersonal) => { setTab(siguiente); setPage(1); };
 
   const limpiarFiltros = () => { setFiltroDisp(''); setFiltroSede(''); setBusqueda(''); setPage(1); };
   const hayFiltros     = !!(filtroDisp || filtroSede || busqueda);
@@ -470,40 +470,6 @@ export default function PersonalContent() {
               <div className={`flex items-center gap-1 text-[11px] font-medium mt-1 ${pill} w-fit px-2 py-0.5 rounded-full`}>
                 <Icon size={11} /> {label}
               </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Pestañas: cuentas del panel vs. planilla importada */}
-      <div className="flex items-center gap-1 mb-4 border-b border-black/[0.07] dark:border-white/[0.07]">
-        {([
-          { key: 'monitoristas' as const, label: 'Monitoristas', icon: IconUserCheck, count: monitoristas.length },
-          { key: 'trabajadores' as const, label: 'Trabajadores',  icon: IconUsers,     count: trabajadores.length },
-        ]).map(({ key, label, icon: Icon, count }) => {
-          const activa = tab === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => cambiarTab(key)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-[13px] font-medium border-b-2 -mb-px transition-colors ${
-                activa
-                  ? 'border-[#185FA5] dark:border-[#5ba3d9] text-[#185FA5] dark:text-[#5ba3d9]'
-                  : 'border-transparent text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#7a9ab5]'
-              }`}
-            >
-              <Icon size={15} />
-              {label}
-              <span
-                className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${
-                  activa
-                    ? 'bg-[#185FA5]/10 dark:bg-[#5ba3d9]/15'
-                    : 'bg-gray-100 dark:bg-white/[0.06]'
-                }`}
-              >
-                {loading ? '—' : count}
-              </span>
             </button>
           );
         })}

@@ -34,7 +34,6 @@ export type ModuloEspacioId =
   | 'base_datos'
   | 'catalogos'
   | 'analisis_datos'
-  | 'admin_monitoristas'
   | 'subproyectos';
 
 /**

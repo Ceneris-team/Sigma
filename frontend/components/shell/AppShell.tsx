@@ -223,7 +223,9 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
                 </button>
                 {desplegado && (
                   <div className="ml-[22px] mt-1 mb-1 flex flex-col gap-0.5 border-l border-[var(--lg-overlay-border)] pl-3">
-                    {item.subItems.map((sub) => {
+                    {item.subItems
+                      .filter((sub) => !sub.roles || (usuario?.rol?.nombre && sub.roles.includes(usuario.rol.nombre)))
+                      .map((sub) => {
                       const esActivo = sub.href === subActivo;
                       return (
                         <Link

@@ -122,6 +122,7 @@ const MIGRATION_FILES = [
   '0102_programas_personal_sin_programa.sql', // el dueño del personal sin programa de origen (planilla histórica) pasa a ser una columna de programas en vez de un código cableado
   '0103_quitar_modulos_emergencias_horas_extra_ausencias.sql', // se retiran del catálogo emergencias, horas_extra y ausencias; los datos quedan intactos
   '0104_quitar_modulo_comercial.sql', // se retira comercial del catálogo; las tablas de oportunidades quedan intactas
+  '0105_unificar_admin_monitoristas_en_personal.sql', // Administrar monitoristas deja de ser un módulo aparte: es una pantalla de Personal
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
