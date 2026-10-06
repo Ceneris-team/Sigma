@@ -24,7 +24,6 @@ export type ModuloEspacioId =
   | 'personal'
   | 'equipo_trabajo'
   | 'equipos'
-  | 'comercial'
   | 'metas_monitoreo'
   | 'campo'
   | 'informes'

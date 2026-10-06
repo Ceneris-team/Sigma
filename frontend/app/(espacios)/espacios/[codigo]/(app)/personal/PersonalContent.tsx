@@ -22,7 +22,7 @@ import {
   IconBeach, IconSearch, IconX, IconMapPin, IconCalendar,
   IconChevronDown, IconChevronLeft, IconChevronRight,
   IconLoader2, IconUserOff, IconUsers, IconLayoutGrid, IconList, IconBriefcaseOff,
-  IconHeartRateMonitor, IconX as IconClose, IconExternalLink,
+  IconX as IconClose, IconExternalLink,
   IconClipboardList,
   IconDownload,
   IconUpload,
@@ -157,21 +157,6 @@ function getInitials(w: PersonalItem) {
   return inicialesPersonal(w);
 }
 
-interface EmoItem {
-  id: string;
-  fechaVencimiento: string | null;
-  fechaEmision?: string | null;
-  estadoAptitud?: string | null;
-  fuenteOrigen?: string | null;
-  vigente?: boolean;
-  restricciones?: string | null;
-}
-
-interface ModalEmosData {
-  personal: { nombres: string; apellidos: string; dni: string };
-  emos: EmoItem[];
-}
-
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export default function PersonalContent() {
@@ -206,9 +191,6 @@ export default function PersonalContent() {
     } catch { /* localStorage no disponible */ }
   }, []);
 
-  const [modalEmosOpen, setModalEmosOpen]     = useState(false);
-  const [modalEmosData, setModalEmosData]       = useState<ModalEmosData | null>(null);
-  const [modalEmosLoading, setModalEmosLoading] = useState(false);
   const [exportando, setExportando]             = useState(false);
   const [importando, setImportando]             = useState(false);
   const [modalNuevoOpen, setModalNuevoOpen]     = useState(false);
@@ -348,24 +330,6 @@ export default function PersonalContent() {
     try { localStorage.setItem('personalViewMode', mode); } catch { /* noop */ }
   };
 
-  const abrirModalEmos = async (personalId: string) => {
-    setModalEmosOpen(true);
-    setModalEmosLoading(true);
-    setModalEmosData(null);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/personal/${personalId}/emos`, {
-        credentials: 'include',
-      });
-      if (!res.ok) throw new Error('Error al cargar EMOs');
-      const data = await res.json();
-      setModalEmosData(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setModalEmosLoading(false);
-    }
-  };
-
   const exportarExcel = async () => {
     setExportando(true);
     try {
@@ -476,13 +440,6 @@ export default function PersonalContent() {
             {exportando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDownload size={14} />}
             Exportar Excel
           </button>
-          <Link
-            href={enEspacio("/personal/emos")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors border border-rose-200 dark:border-rose-800"
-          >
-            <IconHeartRateMonitor size={14} />
-            Ver EMOs
-          </Link>
           <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-[#3d5a72]">
             <IconUsers size={14} />
             <span>{resumen ? `${resumen.total} activos` : '—'}</span>
@@ -813,13 +770,6 @@ export default function PersonalContent() {
                     <td className="px-4 py-3">
                       {u.personalId ? (
                         <div className="flex items-center gap-2">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); abrirModalEmos(u.personalId!); }}
-                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors"
-                            title="Ver historial de EMOs"
-                          >
-                            <IconHeartRateMonitor size={10} /> EMOs
-                          </button>
                           <Link
                             href={enEspacio(`/personal/${u.personalId}`)}
                             onClick={(e) => e.stopPropagation()}
@@ -877,13 +827,6 @@ export default function PersonalContent() {
                     <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${cfg.pill}`}>
                       <Icon size={10} /> {cfg.label}
                     </span>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); abrirModalEmos(w.id); }}
-                      className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors"
-                      title="Ver historial de EMOs"
-                    >
-                      <IconHeartRateMonitor size={10} /> EMOs
-                    </button>
                   </div>
 
                   <ResumenProyecto w={w} />
@@ -987,13 +930,6 @@ export default function PersonalContent() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); abrirModalEmos(w.id); }}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors"
-                          title="Ver historial de EMOs"
-                        >
-                          <IconHeartRateMonitor size={10} /> EMOs
-                        </button>
                         <Link
                           href={enEspacio(`/personal/${w.id}`)}
                           onClick={(e) => e.stopPropagation()}
@@ -1009,124 +945,6 @@ export default function PersonalContent() {
               })}
             </tbody>
           </table>
-        </div>
-      )}
-
-      {/* Modal de historial EMOs */}
-      {modalEmosOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/60" onClick={() => setModalEmosOpen(false)}>
-          <div
-            className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[80vh] flex flex-col"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Header del modal */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
-              <div>
-                <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-                  Historial de EMOs
-                </h2>
-                {modalEmosData?.personal && (
-                  <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
-                    {modalEmosData.personal.nombres} {modalEmosData.personal.apellidos} · DNI {modalEmosData.personal.dni}
-                  </p>
-                )}
-              </div>
-              <button
-                onClick={() => setModalEmosOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/6 transition-colors"
-              >
-                <IconClose size={16} />
-              </button>
-            </div>
-
-            {/* Contenido */}
-            <div className="flex-1 overflow-y-auto p-5">
-              {modalEmosLoading && (
-                <div className="flex items-center justify-center h-32 text-gray-400 dark:text-[#3d5a72]">
-                  <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando EMOs...
-                </div>
-              )}
-
-              {!modalEmosLoading && !modalEmosData?.emos?.length && (
-                <div className="flex flex-col items-center justify-center h-32 gap-2 text-gray-400 dark:text-[#3d5a72]">
-                  <IconHeartRateMonitor size={32} className="opacity-30" />
-                  <p className="text-[13px]">No hay EMOs registrados para este trabajador.</p>
-                </div>
-              )}
-
-              {!modalEmosLoading && (modalEmosData?.emos?.length ?? 0) > 0 && (
-                <div className="space-y-3">
-                  {modalEmosData?.emos.map((emo: EmoItem) => {
-                    const venc = emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00') : null;
-                    const hoy = new Date(); hoy.setHours(0,0,0,0);
-                    const diff = venc ? Math.ceil((venc.getTime() - hoy.getTime()) / (1000*60*60*24)) : null;
-                    const estado = diff === null ? 'sin_emo' : diff < 0 ? 'vencido' : diff <= 30 ? 'por_vencer' : 'vigente';
-                    const estadoCls = estado === 'vencido'
-                      ? 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400'
-                      : estado === 'por_vencer'
-                        ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
-                        : 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400';
-                    const estadoLabel = estado === 'vencido' ? 'Vencido' : estado === 'por_vencer' ? `Por vencer (${diff}d)` : 'Vigente';
-
-                    return (
-                      <div
-                        key={emo.id}
-                        className="p-3 rounded-lg border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02]"
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className={`inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full ${estadoCls}`}>
-                            {estadoLabel}
-                          </span>
-                          {emo.vigente && (
-                            <span className="text-[10px] font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950 px-2 py-0.5 rounded-full">
-                              Actual
-                            </span>
-                          )}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-[12px]">
-                          <div>
-                            <span className="text-gray-400 dark:text-[#3d5a72]">Emisión:</span>{' '}
-                            <span className="text-gray-700 dark:text-[#7a9ab5]">
-                              {emo.fechaEmision ? new Date(emo.fechaEmision + 'T00:00:00').toLocaleDateString('es-PE') : '—'}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-gray-400 dark:text-[#3d5a72]">Vencimiento:</span>{' '}
-                            <span className="text-gray-700 dark:text-[#7a9ab5]">
-                              {emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00').toLocaleDateString('es-PE') : '—'}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-gray-400 dark:text-[#3d5a72]">Aptitud:</span>{' '}
-                            <span className="text-gray-700 dark:text-[#7a9ab5]">{emo.estadoAptitud ?? '—'}</span>
-                          </div>
-                          <div>
-                            <span className="text-gray-400 dark:text-[#3d5a72]">Origen:</span>{' '}
-                            <span className="text-gray-700 dark:text-[#7a9ab5]">{emo.fuenteOrigen === 'sistema_externo' ? 'Ceneris' : 'Manual'}</span>
-                          </div>
-                        </div>
-                        {emo.restricciones && (
-                          <p className="text-[11px] text-gray-500 dark:text-[#3d5a72] mt-2 border-t border-black/5 dark:border-white/5 pt-2">
-                            Restricciones: {emo.restricciones}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="px-5 py-3 border-t border-black/[0.07] dark:border-white/[0.07] flex justify-end">
-              <button
-                onClick={() => setModalEmosOpen(false)}
-                className="px-4 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors"
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
         </div>
       )}
 

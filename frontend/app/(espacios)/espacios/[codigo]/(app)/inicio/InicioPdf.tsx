@@ -7,7 +7,6 @@ import {
   IconCircleCheck,
   IconArrowRight,
   IconDeviceDesktopAnalytics,
-  IconUsers,
   IconClipboardList,
   IconTools,
   IconChartHistogram,
@@ -65,7 +64,6 @@ export default function InicioPage() {
   const accesos = ACCESOS.filter((a) => tiene(a.modulo));
   // Cada alerta depende de su módulo: calibración ⇒ equipos, EMOs ⇒ personal.
   const alertaCalibracion = tiene('equipos');
-  const alertaEmo = tiene('personal');
   const descripcion = tiene('campo')
     ? 'Resumen operativo y accesos rápidos del monitoreo de higiene.'
     : 'Accesos rápidos a los módulos habilitados en el proyecto.';
@@ -121,14 +119,13 @@ export default function InicioPage() {
       )}
 
       {/* Widgets de alertas */}
-      {(alertaCalibracion || alertaEmo) && (
+      {alertaCalibracion && (
         <section>
           <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
             Alertas
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {alertaCalibracion && <WidgetAlertasCalibracion />}
-            {alertaEmo && <WidgetAlertasEmo />}
           </div>
         </section>
       )}
@@ -274,41 +271,6 @@ function WidgetAlertasCalibracion() {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-// ── Widget alertas de EMO ─────────────────────────────────────────────────────
-// Placeholder — se conecta cuando HU-11 esté completa en frontend
-
-function WidgetAlertasEmo() {
-  return (
-    <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(11,35,65,0.04)]">
-
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.06]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center">
-            <IconUsers size={16} className="text-[#185FA5] dark:text-[#5ba3d9]" />
-          </div>
-          <span className="text-[13px] font-semibold text-gray-700 dark:text-[#7a9ab5]">
-            Vencimiento de EMOs
-          </span>
-        </div>
-        <Link
-          href={enEspacio("/personal/alertas")}
-          className="flex items-center gap-1 text-[11px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:gap-1.5 transition-all"
-        >
-          Ver todas <IconArrowRight size={11} />
-        </Link>
-      </div>
-
-      <div className="px-5 py-4">
-        <div className="flex items-center gap-2 text-gray-400 dark:text-[#3d5a72] py-2">
-          <IconCircleCheck size={16} className="text-green-500" />
-          <span className="text-[13px]">Sin alertas activas</span>
-        </div>
-      </div>
-
     </div>
   );
 }

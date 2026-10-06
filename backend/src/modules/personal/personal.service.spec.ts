@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PersonalService, EmoPersonalItem } from './personal.service';
+import { PersonalService } from './personal.service';
 import { DB } from '../../db/tokens';
+import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 
 const mockDb = {};
 
@@ -14,69 +15,19 @@ function relativeDate(offsetDays: number): string {
   return toDateStr(d);
 }
 
-function makeItem(overrides: Partial<EmoPersonalItem> = {}): EmoPersonalItem {
-  return {
-    personalId: 'uuid-001',
-    nombres: 'Juan',
-    apellidos: 'Pérez',
-    dni: '12345678',
-    cargo: 'Monitorista',
-    emoId: 'emo-001',
-    fechaEmision: '2024-01-01',
-    fechaVencimiento: relativeDate(60),
-    estadoAptitud: 'apto',
-    estadoEmo: 'vigente',
-    diasParaVencer: 60,
-    restricciones: null,
-    vigente: true,
-    ...overrides,
-  };
-}
-
 describe('PersonalService', () => {
   let service: PersonalService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [PersonalService, { provide: DB, useValue: mockDb }],
+      providers: [
+        PersonalService,
+        { provide: DB, useValue: mockDb },
+        { provide: CenerisDbService, useValue: {} },
+      ],
     }).compile();
 
     service = module.get<PersonalService>(PersonalService);
-  });
-
-  // ── SM-87 Test 1: getEmosResumen estructura ───────────────────────────────
-
-  describe('getEmosResumen()', () => {
-    it('retorna estructura correcta con todos los campos del resumen', async () => {
-      const mockItems: EmoPersonalItem[] = [
-        makeItem({ estadoEmo: 'vigente', estadoAptitud: 'apto' }),
-        makeItem({ personalId: 'uuid-002', estadoEmo: 'vigente', estadoAptitud: 'apto_con_restricciones' }),
-        makeItem({ personalId: 'uuid-003', estadoEmo: 'vigente', estadoAptitud: 'no_apto' }),
-        makeItem({ personalId: 'uuid-004', estadoEmo: 'por_vencer', estadoAptitud: 'apto' }),
-        makeItem({ personalId: 'uuid-005', estadoEmo: 'vencido', estadoAptitud: 'apto' }),
-        makeItem({ personalId: 'uuid-006', estadoEmo: 'sin_emo', estadoAptitud: null, emoId: null }),
-      ];
-
-      jest.spyOn(service, 'getEmosPersonal').mockResolvedValue(mockItems);
-      jest.spyOn(service as any, 'fetchUltimaSincronizacion').mockResolvedValue(null);
-
-      const resumen = await service.getEmosResumen();
-
-      expect(resumen).toHaveProperty('totalPersonal');
-      expect(resumen).toHaveProperty('aptosCampo');
-      expect(resumen).toHaveProperty('porVencer');
-      expect(resumen).toHaveProperty('vencidos');
-      expect(resumen).toHaveProperty('sinEmo');
-      expect(resumen).toHaveProperty('ultimaSincronizacion');
-
-      expect(resumen.totalPersonal).toBe(6);
-      // apto vigente + apto_con_restricciones vigente = 2 (no_apto vigente no cuenta)
-      expect(resumen.aptosCampo).toBe(2);
-      expect(resumen.porVencer).toBe(1);
-      expect(resumen.vencidos).toBe(1);
-      expect(resumen.sinEmo).toBe(1);
-      expect(resumen.ultimaSincronizacion).toBeNull();
-    });
   });
 
   // ── SM-87 Tests 2-5: calcularEstadoEmo ───────────────────────────────────
@@ -119,46 +70,6 @@ describe('PersonalService', () => {
     it('retorna "vigente" cuando faltan exactamente 31 días', () => {
       const en31 = relativeDate(31);
       expect(service.calcularEstadoEmo(en31)).toBe('vigente');
-    });
-  });
-
-  // ── SM-87 Test 6: getEmosPersonal sin campos clínicos ────────────────────
-
-  describe('getEmosPersonal()', () => {
-    it('no retorna campos clínicos en ningún elemento de la respuesta', async () => {
-      const mockPersona = {
-        id: 'uuid-001',
-        dni: '12345678',
-        nombres: 'Juan',
-        apellidos: 'Pérez',
-        cargo: 'Monitorista',
-      };
-      const mockEmo = {
-        id: 'emo-001',
-        personalId: 'uuid-001',
-        fechaEmision: '2024-01-01',
-        fechaVencimiento: relativeDate(90),
-        estadoAptitud: 'apto' as const,
-        restricciones: null,
-        vigente: true,
-      };
-
-      jest.spyOn(service as any, 'fetchPersonalActivo').mockResolvedValue([mockPersona]);
-      jest.spyOn(service as any, 'fetchUltimosEmos').mockResolvedValue([mockEmo]);
-
-      const items = await service.getEmosPersonal();
-
-      expect(items).toHaveLength(1);
-      expect(items[0]).not.toHaveProperty('datosClinicosJson');
-      expect(items[0]).not.toHaveProperty('archivoPdf');
-      expect(items[0]).not.toHaveProperty('tipoEmo');
-      expect(items[0]).not.toHaveProperty('stagingId');
-
-      // Verifica que sí tiene los campos esperados
-      expect(items[0]).toHaveProperty('personalId');
-      expect(items[0]).toHaveProperty('estadoAptitud');
-      expect(items[0]).toHaveProperty('estadoEmo');
-      expect(items[0]).toHaveProperty('fechaVencimiento');
     });
   });
 });

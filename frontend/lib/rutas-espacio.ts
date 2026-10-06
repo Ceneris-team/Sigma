@@ -109,7 +109,6 @@ const RENOMBRES_DASHBOARD_LEGADO: Record<string, string> = {
 /** Prefijos de la app de antes de la Fase 3 que pasan tal cual bajo el espacio. */
 const PREFIJOS_LEGADOS = [
   '/campo',
-  '/comercial',
   '/cronograma',
   '/equipos',
   '/informes',

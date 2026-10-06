@@ -99,18 +99,12 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
         subItems: [
           { label: 'Ver personal', href: '/personal' },
           { label: 'Disponibilidad por periodo', href: '/personal/disponibilidad' },
-          { label: 'Habilitaciones', href: '/personal/habilitaciones' },
-          { label: 'Ver EMOs', href: '/personal/emos' },
-          { label: 'Alertas EMO', href: '/personal/alertas' },
         ],
       },
       excel_plantilla: { href: '/personal' },
     },
     titulos: [
       ['/personal/disponibilidad', 'Disponibilidad por periodo'],
-      ['/personal/habilitaciones', 'Habilitaciones'],
-      ['/personal/emos', 'EMO'],
-      ['/personal/alertas', 'Alertas de Personal'],
       ['/personal/:x', 'Detalle de Personal'],
     ],
   },
@@ -130,24 +124,6 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
       },
     },
     titulos: [['/equipos/alertas', 'Alertas de Equipos']],
-  },
-  comercial: {
-    rutas: ['/comercial'],
-    menu: {
-      pdf_descriptor: {
-        href: '/comercial/pipeline',
-        subItems: [
-          { label: 'Pipeline de oportunidades', href: '/comercial/pipeline' },
-          { label: 'Alcance de servicio', href: '/comercial' },
-        ],
-      },
-    },
-    titulos: [
-      ['/comercial', 'Alcance de servicio'],
-      ['/comercial/pipeline', 'Pipeline comercial'],
-      ['/comercial/pipeline/:x/convertir', 'Conversión de Cotización'],
-      ['/comercial/:x', 'Alcance de servicio'],
-    ],
   },
   metas_monitoreo: {
     rutas: ['/metas-monitoreo'],

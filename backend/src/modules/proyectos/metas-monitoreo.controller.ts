@@ -20,7 +20,7 @@ import { RegistrarMetasDto } from './dto/registrar-metas.dto';
 export class MetasMonitoreoController {
   constructor(private readonly proyectosService: ProyectosService) {}
 
-  @RequiereModulo('metas_monitoreo', 'comercial')
+  @RequiereModulo('metas_monitoreo')
   @Get('agentes/monitoreo')
   listarAgentesMonitoreo() {
     return this.proyectosService.listarAgentesMonitoreo();

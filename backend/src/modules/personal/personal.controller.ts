@@ -4,11 +4,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { PersonalService } from './personal.service';
-import { HabilitacionesService } from './habilitaciones.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
 import { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
-import { QueryHabilitacionesDto } from './dto/query-habilitaciones.dto';
-import { GuardarHabilitacionDto } from './dto/guardar-habilitacion.dto';
 import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -28,18 +25,12 @@ import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
  *   GET /personal              → listado con filtros de disponibilidad y sede
  *   GET /trabajadores          → alias de /personal
  *   GET /personal/resumen      → conteo por estado
- *   GET /personal/emos         → estado EMO de todo el personal activo
- *   GET /personal/emos/resumen → resumen de EMOs (aptos, por vencer, etc.)
- *   GET /personal/:id/habilitaciones → HU-08 habilitaciones por sede
- *   POST/PUT /personal/:id/habilitaciones → carga y renovación (RRHH / Soporte)
- *   GET /personal/:id/emo      → EMO de un trabajador específico
  */
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class PersonalController {
   constructor(
     private readonly personalService: PersonalService,
-    private readonly habilitacionesService: HabilitacionesService,
     private readonly cenerisDbService: CenerisDbService,
     private readonly personalSapService: PersonalSapService,
   ) { }
@@ -130,27 +121,6 @@ export class PersonalController {
   @Get('personal/disponibilidad')
   consultarDisponibilidadPeriodo(@Query() query: QueryDisponibilidadPeriodoDto) {
     return this.personalService.consultarDisponibilidadPeriodo(query);
-  }
-
-  /** GET /personal/emos */
-  @RequiereModulo('personal')
-  @Get('personal/emos')
-  getEmosPersonal() {
-    return this.personalService.getEmosPersonal();
-  }
-
-  /** GET /personal/emos/resumen */
-  @RequiereModulo('personal')
-  @Get('personal/emos/resumen')
-  getEmosResumen() {
-    return this.personalService.getEmosResumen();
-  }
-
-  /** GET /personal/alertas — historial de alertas de vencimiento EMO (HU-11) */
-  @RequiereModulo('personal')
-  @Get('personal/alertas')
-  getAlertas() {
-    return this.personalService.getAlertas();
   }
 
   /**
@@ -336,67 +306,6 @@ export class PersonalController {
     return this.personalSapService.eliminar(codSap);
   }
 
-  // ── HU-08: Habilitaciones por persona ───────────────────────────────────────
-
-  /** GET /personal/:id/habilitaciones */
-  @RequiereModulo('personal')
-  @Get('personal/:id/habilitaciones')
-  getHabilitaciones(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: QueryHabilitacionesDto,
-  ) {
-    return this.habilitacionesService.getHabilitacionesPorPersonal(id, query);
-  }
-
-  /** POST /personal/:id/habilitaciones — carga inicial o nuevo documento */
-  @RequiereModulo('personal')
-  @Post('personal/:id/habilitaciones')
-  @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(
-    FileInterceptor('archivo', {
-      storage: memoryStorage(),
-      limits: { fileSize: 10 * 1024 * 1024 },
-    }),
-  )
-  crearHabilitacion(
-    @Param('id', ParseUUIDPipe) personalId: string,
-    @Body() dto: GuardarHabilitacionDto,
-    @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
-  ) {
-    const usuarioId = USUARIO_PLACEHOLDER_ID;
-    return this.habilitacionesService.crearHabilitacion(
-      personalId,
-      dto,
-      archivo,
-      usuarioId,
-    );
-  }
-
-  /** PUT /personal/:id/habilitaciones/:habilitacionId — renovación */
-  @RequiereModulo('personal')
-  @Put('personal/:id/habilitaciones/:habilitacionId')
-  @UseInterceptors(
-    FileInterceptor('archivo', {
-      storage: memoryStorage(),
-      limits: { fileSize: 10 * 1024 * 1024 },
-    }),
-  )
-  renovarHabilitacion(
-    @Param('id', ParseUUIDPipe) personalId: string,
-    @Param('habilitacionId', ParseUUIDPipe) habilitacionId: string,
-    @Body() dto: GuardarHabilitacionDto,
-    @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
-  ) {
-    const usuarioId = USUARIO_PLACEHOLDER_ID;
-    return this.habilitacionesService.renovarHabilitacion(
-      personalId,
-      habilitacionId,
-      dto,
-      archivo,
-      usuarioId,
-    );
-  }
-
   /** GET /personal/dni/:dni — Perfil por DNI (cargo, área, sede del trabajador) */
   @RequiereModulo('personal', 'campo')
   @Get('personal/dni/:dni')
@@ -409,20 +318,6 @@ export class PersonalController {
   @Get('personal/:id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.personalService.findOne(id);
-  }
-
-  /** GET /personal/:id/emo */
-  @RequiereModulo('personal')
-  @Get('personal/:id/emo')
-  getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.getEmoPersonal(id);
-  }
-
-  /** GET /personal/:id/emos */
-  @RequiereModulo('personal')
-  @Get('personal/:id/emos')
-  getEmosPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.getEmosPorPersonal(id);
   }
 
   // ── HU-09 SM-143: Jornadas de campo ───────────────────────────────────────
