@@ -28,7 +28,7 @@ export type MotorExport = 'pdf_descriptor' | 'excel_plantilla';
 export const MOTOR_POR_DEFECTO: MotorExport = 'pdf_descriptor';
 
 /** Contadores que el shell sabe pintar junto a un ítem. */
-export type BadgeNav = 'solicitudes-ausencia' | 'alertas-calibracion';
+export type BadgeNav = 'alertas-calibracion';
 
 export interface SubItemNav {
   label: string;
@@ -149,35 +149,10 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
       ['/comercial/:x', 'Alcance de servicio'],
     ],
   },
-  emergencias: {
-    rutas: ['/emergencias'],
-    menu: {
-      pdf_descriptor: {
-        href: '/emergencias/ausencias',
-        subItems: [
-          { label: 'Ausencias urgentes', href: '/emergencias/ausencias' },
-          { label: 'Registro de interrupción', href: '/emergencias/ausencias/registro' },
-        ],
-      },
-    },
-    titulos: [
-      ['/emergencias/ausencias', 'Emergencias y Ausencias'],
-      ['/emergencias/ausencias/registro', 'Registro de interrupción'],
-    ],
-  },
   metas_monitoreo: {
     rutas: ['/metas-monitoreo'],
     menu: { pdf_descriptor: { href: '/metas-monitoreo' } },
     titulos: [['/metas-monitoreo', 'Metas y Monitoreo']],
-  },
-  horas_extra: {
-    rutas: ['/horas-extra'],
-    menu: { pdf_descriptor: { href: '/horas-extra' } },
-  },
-  ausencias: {
-    rutas: ['/ausencias'],
-    menu: { pdf_descriptor: { href: '/ausencias/solicitudes', badge: 'solicitudes-ausencia' } },
-    titulos: [['/ausencias/solicitudes', 'Solicitudes']],
   },
   campo: {
     rutas: ['/campo'],

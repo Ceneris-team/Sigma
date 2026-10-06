@@ -120,6 +120,7 @@ const MIGRATION_FILES = [
   '0100_modulo_subproyectos.sql', // subproyectos pasa a ser un módulo que se puede apagar, con las dependencias de cronograma, metas y comercial
   '0101_rol_aprobador_firmante.sql', // administrador_contrato se renombra a aprobador_firmante; el nombre viejo queda como alias para los JWT en circulación
   '0102_programas_personal_sin_programa.sql', // el dueño del personal sin programa de origen (planilla histórica) pasa a ser una columna de programas en vez de un código cableado
+  '0103_quitar_modulos_emergencias_horas_extra_ausencias.sql', // se retiran del catálogo emergencias, horas_extra y ausencias; los datos quedan intactos
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -20,7 +20,6 @@ import { useEspacioActivo, type EspacioActivo } from '@/modules/espacios/useEspa
 import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useTheme } from '@/modules/theme/ThemeContext';
 import { acento, variablesAcento } from '@/modules/theme/acento';
-import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
 import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 import {
   entradaMenu,
@@ -68,11 +67,6 @@ function construirMenu(espacio: EspacioActivo): ItemMenu[] {
   });
 }
 
-function BadgeSolicitudes() {
-  const { count } = useContadorSolicitudes();
-  return <Contador n={count} />;
-}
-
 function BadgeAlertas() {
   const { noLeidas } = useAlertasCalibracion();
   return <Contador n={noLeidas.length} />;
@@ -88,7 +82,6 @@ function Contador({ n }: { n: number }) {
 }
 
 function Badge({ tipo }: { tipo?: BadgeNav }) {
-  if (tipo === 'solicitudes-ausencia') return <BadgeSolicitudes />;
   if (tipo === 'alertas-calibracion') return <BadgeAlertas />;
   return null;
 }

@@ -20,9 +20,7 @@ const RUTAS_PERMITIDAS_MONITORISTA: ReglaRuta[] = [
 ];
 
 // Sub-rutas dentro de un prefijo permitido que igual deben bloquearse.
-const RUTAS_EXCLUIDAS_MONITORISTA: ReglaRuta[] = [
-  { tipo: 'prefijo', ruta: '/emergencias/ausencias/registro' },
-];
+const RUTAS_EXCLUIDAS_MONITORISTA: ReglaRuta[] = [];
 
 export const RUTA_INICIO_MONITORISTA = '/campo';
 export const RUTA_INICIO_OWNER = '/seleccionar-espacio';

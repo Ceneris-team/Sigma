@@ -49,20 +49,46 @@ export function DetallesTab() {
   const etiqueta = (clave: string) => catalogo.find((m) => m.clave === clave)?.etiqueta ?? clave;
   const modulosActivos = catalogo.filter((m) => encendidos.has(m.clave));
   const modulosDisponibles = catalogo.filter((m) => !encendidos.has(m.clave));
+  // Listos: sus requisitos ya están encendidos. Bloqueados: esperan a otro módulo.
+  const modulosListos = modulosDisponibles.filter((m) => m.requiere.every((r) => encendidos.has(r)));
+  const modulosBloqueados = modulosDisponibles.filter((m) => !m.requiere.every((r) => encendidos.has(r)));
+
+  const [seleccionado, setSeleccionado] = useState<string | null>(null);
+  const [recienAgregado, setRecienAgregado] = useState<string | null>(null);
+  const moduloSel = modulosListos.find((m) => m.clave === seleccionado) ?? null;
+  const desbloqueaSel = moduloSel
+    ? modulosDisponibles.filter((m) => m.clave !== moduloSel.clave && m.requiere.includes(moduloSel.clave))
+    : [];
+  // Lo que quedó listo gracias al módulo recién agregado (puede quedarse para después).
+  const nuevosListos = recienAgregado
+    ? modulosListos.filter((m) => m.requiere.includes(recienAgregado))
+    : [];
+  // Por módulo activo: cuántos módulos dependientes siguen sin agregar.
+  const pendientesDe = (clave: string) => modulosListos.filter((m) => m.requiere.includes(clave));
+
+  async function agregarSeleccionado(clave: string) {
+    const ok = await cambiar(clave, true);
+    if (ok) {
+      setSeleccionado(null);
+      setRecienAgregado(clave);
+    }
+  }
 
   // Solo viaja el módulo que cambia (PATCH de uno), nunca la lista entera.
-  async function cambiar(clave: string, activo: boolean) {
+  async function cambiar(clave: string, activo: boolean): Promise<boolean> {
     // Sin preset el backend rechaza encender Fichas de campo: se pide antes aquí.
     if (activo && clave === MODULO_FICHAS && !espacio.presetFicha) {
       setEligiendoFormato(true);
-      return;
+      return false;
     }
     setModuloEnCurso(clave);
     try {
       await cambiarModulo(clave, activo);
+      return true;
     } catch (err) {
       // El backend explica qué dependencia lo impide (422).
       setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo cambiar el módulo') });
+      return false;
     } finally {
       setModuloEnCurso(null);
     }
@@ -75,6 +101,8 @@ export function DetallesTab() {
       await actualizar({ presetFicha: presetElegido });
       await cambiarModulo(MODULO_FICHAS, true);
       setEligiendoFormato(false);
+      setSeleccionado(null);
+      setRecienAgregado(MODULO_FICHAS);
       setToast({ type: 'success', message: 'Fichas de campo agregado' });
     } catch (err) {
       setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo agregar Fichas de campo') });
@@ -224,6 +252,22 @@ export function DetallesTab() {
                       {modulo.icono}
                     </span>
                     {modulo.etiqueta}
+                    {pendientesDe(modulo.clave).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSeleccionado(pendientesDe(modulo.clave)[0].clave);
+                          setRecienAgregado(null);
+                        }}
+                        title={`Pendientes por agregar: ${pendientesDe(modulo.clave)
+                          .map((m) => m.etiqueta)
+                          .join(', ')}`}
+                        className="flex items-center gap-0.5 rounded-full bg-[rgba(0,245,255,0.16)] px-2 py-0.5 text-[11px] font-semibold text-[var(--lg-primary)] transition-colors hover:bg-[rgba(0,245,255,0.3)]"
+                      >
+                        <span className="material-symbols-outlined text-[13px]">bolt</span>
+                        {pendientesDe(modulo.clave).length}
+                      </button>
+                    )}
                     {modulo.esCore ? (
                       <span
                         title="Módulo base: no se puede quitar"
@@ -260,40 +304,196 @@ export function DetallesTab() {
                 Ya agregaste todos los módulos disponibles.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-3">
-                {modulosDisponibles.map((modulo) => {
-                  // Lo que le falta para poder encenderse; el backend lo
-                  // rechazaría con 422, así que se avisa antes del clic.
-                  const faltan = modulo.requiere.filter((r) => !encendidos.has(r));
-                  return (
-                  <button
-                    key={modulo.clave}
-                    type="button"
-                    onClick={() => cambiar(modulo.clave, true)}
-                    disabled={moduloEnCurso !== null}
-                    title={
-                      faltan.length
-                        ? `Necesita ${faltan.map(etiqueta).join(', ')} encendido`
-                        : (modulo.descripcion ?? 'Agregar al proyecto')
-                    }
-                    className="group flex items-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.03] py-1.5 pl-3 pr-1.5 text-sm text-[var(--lg-on-surface-variant)] transition-all duration-200 hover:border-solid hover:border-[rgba(0,245,255,0.6)] hover:bg-[rgba(0,245,255,0.08)] hover:text-[var(--lg-on-surface)] hover:shadow-[0_0_16px_rgba(0,245,255,0.2)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lg-primary)]"
-                  >
-                    <span className="material-symbols-outlined text-[18px] transition-colors group-hover:text-[var(--lg-primary)]">
-                      {modulo.icono}
-                    </span>
-                    {modulo.etiqueta}
-                    {faltan.length > 0 && (
-                      <span className="text-[11px] text-[var(--lg-on-surface-variant)] opacity-80">
-                        · necesita {faltan.map(etiqueta).join(', ')}
-                      </span>
+              <>
+                {/* Maestro-detalle: la lista ofrece lo que ya se puede encender; al
+                    elegir uno, el panel cuenta qué hace y qué módulos habilita. */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                  <div className="flex flex-col gap-2">
+                    {modulosListos.map((modulo) => {
+                      const activo = seleccionado === modulo.clave;
+                      const desbloqueadoPor = modulo.requiere.map(etiqueta);
+                      return (
+                        <button
+                          key={modulo.clave}
+                          type="button"
+                          onClick={() => {
+                            setSeleccionado(modulo.clave);
+                            setRecienAgregado(null);
+                          }}
+                          aria-pressed={activo}
+                          className={`group relative flex items-center gap-3 overflow-hidden rounded-xl border px-3 py-2.5 text-left transition-all duration-300 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lg-primary)] ${
+                            activo
+                              ? 'border-[rgba(0,245,255,0.65)] bg-[linear-gradient(135deg,rgba(0,245,255,0.16),rgba(0,245,255,0.04))] shadow-[0_0_22px_rgba(0,245,255,0.22)]'
+                              : 'border-white/10 bg-white/[0.03] hover:border-[rgba(0,245,255,0.4)] hover:bg-[rgba(0,245,255,0.05)]'
+                          }`}
+                        >
+                          {activo && (
+                            <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-[var(--lg-primary)] shadow-[0_0_10px_rgba(0,245,255,0.9)]" />
+                          )}
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all duration-300 ${
+                              activo
+                                ? 'border-[rgba(0,245,255,0.6)] bg-[rgba(0,245,255,0.16)] text-[var(--lg-primary)]'
+                                : 'border-white/10 bg-white/5 text-[var(--lg-on-surface-variant)] group-hover:text-[var(--lg-primary)]'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[20px]">{modulo.icono}</span>
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-[var(--lg-on-surface)]">
+                              {modulo.etiqueta}
+                            </span>
+                            {desbloqueadoPor.length > 0 && (
+                              <span className="flex items-center gap-1 text-[11px] text-[var(--lg-on-surface-variant)]">
+                                <span className="material-symbols-outlined text-[12px] text-[var(--lg-primary)]">
+                                  bolt
+                                </span>
+                                <span className="truncate">Desbloqueado por {desbloqueadoPor.join(', ')}</span>
+                              </span>
+                            )}
+                          </span>
+                          <span className="material-symbols-outlined text-[18px] text-[var(--lg-on-surface-variant)] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-[var(--lg-primary)]">
+                            chevron_right
+                          </span>
+                        </button>
+                      );
+                    })}
+                    {modulosListos.length === 0 && (
+                      <p className="text-sm text-[var(--lg-on-surface-variant)]">
+                        No hay módulos listos para agregar.
+                      </p>
                     )}
-                    <span className="ml-1 flex h-6 w-6 items-center justify-center rounded-lg bg-white/5 transition-all duration-200 group-hover:bg-[rgba(0,245,255,0.2)] group-hover:text-[var(--lg-primary)]">
-                      <span className="material-symbols-outlined text-[16px]">add</span>
+                  </div>
+
+                  <aside className="relative min-h-[220px] overflow-hidden rounded-2xl border border-[rgba(0,245,255,0.22)] bg-[linear-gradient(160deg,rgba(0,245,255,0.07),rgba(255,255,255,0.02))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                    <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(0,245,255,0.8)] to-transparent" />
+                    {recienAgregado ? (
+                      <div className="flex h-full flex-col gap-4">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                            <span className="material-symbols-outlined text-[20px]">check</span>
+                          </span>
+                          <p className="text-sm font-medium text-[var(--lg-on-surface)]">
+                            {etiqueta(recienAgregado)} agregado
+                          </p>
+                        </div>
+                        {nuevosListos.length > 0 ? (
+                          <>
+                            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--lg-primary)]">
+                              <span className="material-symbols-outlined text-[15px]">lock_open</span>
+                              {nuevosListos.length === 1
+                                ? 'Se desbloqueó 1 módulo'
+                                : `Se desbloquearon ${nuevosListos.length} módulos`}
+                            </p>
+                            <div className="flex flex-col gap-2">
+                              {nuevosListos.map((m) => (
+                                <div
+                                  key={m.clave}
+                                  className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] py-1.5 pl-3 pr-1.5"
+                                >
+                                  <span className="material-symbols-outlined text-[18px] text-[var(--lg-primary)]">
+                                    {m.icono}
+                                  </span>
+                                  <span className="flex-1 truncate text-sm text-[var(--lg-on-surface)]">
+                                    {m.etiqueta}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSeleccionado(m.clave);
+                                      setRecienAgregado(null);
+                                    }}
+                                    className="rounded-md px-2 py-1 text-xs font-medium text-[var(--lg-primary)] transition-colors hover:bg-[rgba(0,245,255,0.14)]"
+                                  >
+                                    Ver
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                            <p className="mt-auto text-xs text-[var(--lg-on-surface-variant)]">
+                              No tienes que agregarlos ahora: seguirán en la lista, marcados como
+                              «Desbloqueado por», y el módulo activo mostrará cuántos quedan pendientes.
+                            </p>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setRecienAgregado(null)}
+                            className="mt-auto self-start text-xs text-[var(--lg-primary)] hover:underline"
+                          >
+                            Seguir agregando
+                          </button>
+                        )}
+                      </div>
+                    ) : moduloSel ? (
+                      <div className="flex h-full flex-col gap-4">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[rgba(0,245,255,0.5)] bg-[rgba(0,245,255,0.14)] text-[var(--lg-primary)] shadow-[0_0_18px_rgba(0,245,255,0.3)]">
+                            <span className="material-symbols-outlined text-[26px]">{moduloSel.icono}</span>
+                          </span>
+                          <h4 className="text-lg font-semibold text-[var(--lg-on-surface)]">
+                            {moduloSel.etiqueta}
+                          </h4>
+                        </div>
+                        <p className="text-sm leading-relaxed text-[var(--lg-on-surface-variant)]">
+                          {moduloSel.descripcion ?? 'Sin descripción disponible.'}
+                        </p>
+                        {desbloqueaSel.length > 0 && (
+                          <div className="rounded-xl border border-[rgba(0,245,255,0.2)] bg-[rgba(0,245,255,0.05)] p-3">
+                            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--lg-primary)]">
+                              <span className="material-symbols-outlined text-[15px]">bolt</span>
+                              {desbloqueaSel.length === 1
+                                ? 'Desbloquea 1 módulo más'
+                                : `Desbloquea ${desbloqueaSel.length} módulos más`}
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {desbloqueaSel.map((m) => (
+                                <span
+                                  key={m.clave}
+                                  className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-[var(--lg-on-surface)]"
+                                >
+                                  <span className="material-symbols-outlined text-[14px] text-[var(--lg-primary)]">
+                                    {m.icono}
+                                  </span>
+                                  {m.etiqueta}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        <div className="mt-auto flex justify-end">
+                          <GlassButton
+                            type="button"
+                            onClick={() => agregarSeleccionado(moduloSel.clave)}
+                            disabled={moduloEnCurso !== null}
+                          >
+                            {moduloEnCurso === moduloSel.clave ? 'Agregando…' : `Agregar ${moduloSel.etiqueta}`}
+                          </GlassButton>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 text-center">
+                        <span className="material-symbols-outlined text-[32px] text-[var(--lg-primary)] opacity-70">
+                          touch_app
+                        </span>
+                        <p className="text-sm text-[var(--lg-on-surface-variant)]">
+                          Elige un módulo para ver qué hace y qué desbloquea.
+                        </p>
+                      </div>
+                    )}
+                  </aside>
+                </div>
+                {modulosBloqueados.length > 0 && (
+                  <p className="mt-4 flex items-center gap-2 text-xs text-[var(--lg-on-surface-variant)]">
+                    <span className="material-symbols-outlined text-[15px] text-[var(--lg-primary)]">
+                      lock
                     </span>
-                  </button>
-                  );
-                })}
-              </div>
+                    {modulosBloqueados.length === 1
+                      ? '1 módulo más aparecerá al agregar los de la lista.'
+                      : `${modulosBloqueados.length} módulos más aparecerán al agregar los de la lista.`}
+                  </p>
+                )}
+              </>
             )}
             {eligiendoFormato && (
               <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">

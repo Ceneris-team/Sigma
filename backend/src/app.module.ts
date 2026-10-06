@@ -24,7 +24,6 @@ import { AusenciasModule } from './modules/ausencias/ausencias.module';
 import { InformesModule } from './modules/informes/informes.module';
 import { MonitoreoModule } from './modules/monitoreo/monitoreo.module';
 import { CadenasCustodiaModule } from './modules/cadenas-custodia/cadenas-custodia.module';
-import { HorasExtraModule } from './modules/horas-extra/horas-extra.module';
 import { ComercialModule } from './modules/comercial/comercial.module';
 import { ReportesCampoModule } from './modules/reportes-campo/reportes-campo.module';
 import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
@@ -54,7 +53,6 @@ import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/conf
     InformesModule,
     MonitoreoModule,
     CadenasCustodiaModule,
-    HorasExtraModule,
     ComercialModule,
     ReportesCampoModule,
     PushNotificationsModule,

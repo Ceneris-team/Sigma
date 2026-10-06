@@ -229,7 +229,7 @@ export class ProyectosController {
    * HU-14 / SM118: Asignar trabajadores disponibles a un proyecto.
    * SM119: Valida EMO vigente, ausencias y conflictos de asignación.
    */
-  @RequiereModulo('cronograma', 'personal', 'emergencias')
+  @RequiereModulo('cronograma', 'personal')
   @Post(':id/personal')
   @HttpCode(HttpStatus.CREATED)
   async asignarPersonal(

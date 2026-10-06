@@ -50,7 +50,7 @@ export class PersonalController {
    * SM-81: Retorna listado de personal activo con filtros de disponibilidad y sede.
    * SM-83: Solo retorna personal activo (activo = true).
    */
-  @RequiereModulo('personal', 'campo', 'cronograma', 'horas_extra', 'emergencias')
+  @RequiereModulo('personal', 'campo', 'cronograma')
   @Get(['personal', 'trabajadores'])
   findAll(@Query() query: QueryPersonalDto, @Request() req: any) {
     // Muro por programa: el espacio del usuario acota qué personal ve. El owner
@@ -398,7 +398,7 @@ export class PersonalController {
   }
 
   /** GET /personal/dni/:dni — Perfil por DNI (cargo, área, sede del trabajador) */
-  @RequiereModulo('personal', 'campo', 'horas_extra')
+  @RequiereModulo('personal', 'campo')
   @Get('personal/dni/:dni')
   findByDni(@Param('dni') dni: string) {
     return this.personalService.findByDni(dni);
