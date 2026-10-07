@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGMA Montaña de Nodos</title>
+<style>
+html{color-scheme:dark}
+html,body{margin:0;height:100%;background:#02050F;overflow:hidden;font-family:Segoe UI,Arial,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.brand{position:fixed;left:8%;top:50%;transform:translateY(-50%);z-index:1;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+.brand.on{opacity:1}
+.brand h1{margin:0;font-size:clamp(40px,6vw,84px);font-weight:400;letter-spacing:.35em;text-shadow:0 0 24px rgba(0,229,255,.25)}
+.brand p{margin:8px 0 0;font-size:13px;letter-spacing:.25em;color:#22d3ee}
+.card{position:fixed;right:8%;top:50%;transform:translateY(-50%);z-index:1;width:min(360px,80vw);padding:32px;border-radius:24px;background:rgba(10,16,40,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-sizing:border-box}
+.card h2{margin:0 0 20px;font-size:24px}
+.in{height:44px;border-radius:12px;background:rgba(2,5,15,.7);border:1px solid rgba(255,255,255,.1);margin-bottom:14px}
+.btn{height:46px;border-radius:12px;background:linear-gradient(90deg,#1E6BFF,#00B8D9);display:flex;align-items:center;justify-content:center;font-weight:600}
+.ctl{position:fixed;left:16px;bottom:16px;z-index:2;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(2,5,15,.6);padding:8px 12px;border-radius:10px}
+.ctl button{background:#1E6BFF;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+@media(max-width:800px){.brand{display:none}.card{right:50%;transform:translate(50%,-50%)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="brand" id="brand"><h1>SIGMA</h1><p>PLATAFORMA DE GESTIÓN OPERATIVA</p></div>
+<div class="card" id="card"><h2>Iniciar sesión</h2><div class="in"></div><div class="in"></div><div class="btn">Ingresar al sistema</div></div>
+<div class="ctl">
+  <button id="tg">Ocultar formulario</button>
+  <button id="rp">Repetir animación</button>
+  <label for="sp">Velocidad</label><input type="range" id="sp" min="0.2" max="1.5" step="0.1" value="1"><span id="spv">1×</span>
+  <label for="gl">Intensidad</label><input type="range" id="gl" min="50" max="150" step="5" value="100">
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,dpr=Math.min(window.devicePixelRatio||1,2),I=1;
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+resize();addEventListener('resize',resize);
+let mx=0,my=0,tx=0,ty=0;
+addEventListener('mousemove',e=>{tx=e.clientX/W-.5;ty=e.clientY/H-.5;});
+document.getElementById('tg').onclick=function(){const c=document.getElementById('card');const h=c.style.display==='none';c.style.display=h?'block':'none';this.textContent=h?'Ocultar formulario':'Mostrar formulario';};
+document.getElementById('gl').oninput=function(){I=this.value/100;};
+document.getElementById('rp').onclick=()=>restart();
+let SPD=1;document.getElementById('sp').oninput=function(){SPD=+this.value;document.getElementById('spv').textContent=SPD+'×';};
+
+function sprite(rgb){const s=64,o=document.createElement('canvas');o.width=o.height=s;const g=o.getContext('2d'),r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);r.addColorStop(0,'rgba('+rgb+',1)');r.addColorStop(.25,'rgba('+rgb+',.45)');r.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=r;g.fillRect(0,0,s,s);return o;}
+const spC=sprite('0,229,255'),spB=sprite('30,107,255'),spT=sprite('0,240,200'),spW=sprite('210,250,255');
+const R=Math.random;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+const easeOut=u=>1-Math.pow(1-u,3);
+
+/* ================= Relieve: cordillera de picos afilados ================= */
+function hash(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;}
+function vnoise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function ridged(x,y){let s=0,amp=.5,f=1,w=1;for(let o=0;o<5;o++){let n=1-Math.abs(vnoise(x*f,y*f)*2-1);n*=n;n*=w;w=Math.min(1,n*1.8);s+=n*amp;amp*=.5;f*=2.07;}return s;}
+// [x, z, altura, radio] · z mayor = más al fondo
+const PEAKS=[[-.35,.85,1.3,.7],[.65,1.2,1.08,.62],[1.6,.8,.92,.56],[-1.4,1.15,.95,.6],[-2.4,.6,.7,.55],[2.55,1.25,.82,.55],[.2,.25,.42,.42],[-1.05,.2,.38,.4],[1.1,.15,.34,.38]];
+function height(x,z){
+  let m=0,s=0;
+  for(const[px,pz,ph,pw] of PEAKS){const d=Math.hypot(x-px,(z-pz)*1.2)/pw;const v=ph*Math.pow(Math.max(0,1-d),1.45);if(v>m)m=v;s+=v;}
+  const massif=.32*clamp((z+.1)/1.1,0,1);             // macizo de fondo
+  const r=ridged(x*1.35+3.1,z*1.35+7.7);              // crestas y aristas
+  let h=m+.12*s+massif+(r-.42)*(.08+.42*Math.min(m+massif,1));
+  h+=.05*vnoise(x*4+11,z*4+5);                         // rugosidad del llano
+  return Math.max(0,h);
+}
+
+const COLS=58,ROWS=32,X0=-2.9,X1=2.9,Z0=-1.25,Z1=1.75,BASE=.62,ZC=.45;
+let nodes=[],tris=[],edges=[],nbr=[],ridgeNodes=[];
+function buildMesh(){
+  nodes=[];tris=[];edges=[];nbr=[];
+  const grid=[];
+  for(let r=0;r<ROWS;r++){grid[r]=[];for(let c=0;c<COLS;c++){
+    const ex=c>0&&c<COLS-1,ez=r>0&&r<ROWS-1;
+    const x=X0+(X1-X0)*c/(COLS-1)+(ex?(R()-.5)*.075:0);
+    const z=Z0+(Z1-Z0)*r/(ROWS-1)+(ez?(R()-.5)*.07:0);
+    const h=height(x,z);
+    grid[r][c]=nodes.length;
+    nodes.push({tx:x,ty:BASE-h,tz:z,h:h,
+      // nacimiento: aparecen sobre un plano, dispersos, y luego se levantan
+      sx:x+(R()-.5)*.35,sy:BASE+.05+(R()-.5)*.12,sz:z+(R()-.5)*.35,
+      born:0,rise:0,x:0,y:0,z:0});
+    nbr.push([]);
+  }}
+  const ek=new Set();
+  const addE=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(ek.has(k))return;ek.add(k);edges.push([a,b,R()*6]);nbr[a].push(b);nbr[b].push(a);};
+  for(let r=0;r<ROWS-1;r++)for(let c=0;c<COLS-1;c++){
+    const a=grid[r][c],b=grid[r][c+1],d=grid[r+1][c],e=grid[r+1][c+1];
+    if((r+c)%2){tris.push([a,b,e],[a,e,d]);}else{tris.push([a,b,d],[b,e,d]);}
+  }
+  tris.forEach(t=>{addE(t[0],t[1]);addE(t[1],t[2]);addE(t[2],t[0]);});
+  // tiempos: nacen de forma escalonada; se elevan en ola desde el pico principal
+  const mp=PEAKS[0];
+  nodes.forEach(n=>{
+    n.born=.15+R()*1.5;
+    n.rise=2.5+Math.hypot(n.tx-mp[0],n.tz-mp[1])*.38+R()*.25;
+  });
+  // nodos de cresta: más altos que el promedio de sus vecinos
+  ridgeNodes=[];
+  nodes.forEach((n,i)=>{const avg=nbr[i].reduce((s,j)=>s+nodes[j].h,0)/nbr[i].length;n.ridge=clamp((n.h-avg)*9,0,1)*clamp(n.h*1.4,0,1);if(n.ridge>.25)ridgeNodes.push(i);});
+}
+
+/* ================= Fondo (igual que el diseño original) ================= */
+const blobs=[{x:.35,y:.1,r:.5,c:'10,79,122',p:0},{x:.85,y:.85,r:.45,c:'11,90,95',p:2},{x:.05,y:.6,r:.4,c:'21,31,74',p:4},{x:.7,y:.3,r:.35,c:'12,70,120',p:1},{x:.15,y:.15,r:.3,c:'11,100,100',p:3}];
+const bokeh=[];for(let i=0;i<90;i++)bokeh.push({x:R()*.5,y:R(),r:3+R()*8,v:.01+R()*.03,a:.2+R()*.5,p:R()*6});
+
+/* ================= Color eléctrico por iluminación ================= */
+const RAMP=[[0,[2,6,20]],[.28,[6,26,70]],[.5,[14,62,160]],[.7,[30,107,255]],[.86,[39,184,255]],[1,[150,240,255]]];
+function ramp(l){for(let i=1;i<RAMP.length;i++){if(l<=RAMP[i][0]){const a=RAMP[i-1],b=RAMP[i],u=(l-a[0])/(b[0]-a[0]);return [a[1][0]+(b[1][0]-a[1][0])*u,a[1][1]+(b[1][1]-a[1][1])*u,a[1][2]+(b[1][2]-a[1][2])*u];}}return RAMP[RAMP.length-1][1];}
+const LX=-.55,LY=-.72,LZ=-.42,LN=Math.hypot(LX,LY,LZ);   // luz desde arriba-izquierda-frente
+const FOG=[4,14,38];
+
+/* ================= Cámara ================= */
+const TILT=.3,ct=Math.cos(TILT),st=Math.sin(TILT),DIST=3.4;
+let sc,ca,sa;
+function proj(n){
+  const x0=n.x,z0=n.z-ZC;const x=x0*ca+z0*sa,z1=-x0*sa+z0*ca;
+  const y=n.y*ct-z1*st,z=n.y*st+z1*ct;const p=DIST/(DIST+z);
+  n.px=W/2+(x+mx*.18)*p*sc;n.py=H*.68+(y+my*.1)*p*sc;n.pz=z;n.pp=p;
+}
+
+let pulses=[],nextP=0,last=performance.now(),t=0,brandOn=false;
+const T_FACE=4.1,T_FACE_D=1.7;
+function restart(){buildMesh();t=0;pulses=[];nextP=0;brandOn=false;document.getElementById('brand').classList.remove('on');}
+restart();
+
+function glow(sp,x,y,r,al){ctx.globalAlpha=Math.min(1,al*I);ctx.drawImage(sp,x-r,y-r,r*2,r*2);}
+
+function walk(){ // ruta de pulso: sube por la cresta hacia la cumbre
+  let i=ridgeNodes[Math.floor(R()*ridgeNodes.length)];const path=[i],seen=new Set(path);
+  for(let k=0;k<7;k++){let best=-1,bv=-1e9;for(const j of nbr[i]){if(seen.has(j))continue;const v=nodes[j].h+nodes[j].ridge*.3+R()*.08;if(v>bv){bv=v;best=j;}}if(best<0)break;path.push(best);seen.add(best);i=best;}
+  if(R()<.5)path.reverse();return path;
+}
+
+function frame(now){
+const dt=Math.min((now-last)/1000,.05)*SPD;last=now;t+=dt;
+mx+=(tx-mx)*.05;my+=(ty-my)*.05;
+sc=Math.max(W*.2,H*.48);
+const ang=Math.sin(t*.07)*.16+mx*.22;ca=Math.cos(ang);sa=Math.sin(ang);
+
+ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle='#02050F';ctx.fillRect(0,0,W,H);
+ctx.globalCompositeOperation='lighter';
+blobs.forEach(b=>{const x=(b.x+Math.sin(t*.12+b.p)*.08-mx*.03)*W,y=(b.y+Math.cos(t*.1+b.p)*.08-my*.03)*H,r=b.r*Math.max(W,H*1.4);const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+b.c+','+(.75*I)+')');g.addColorStop(1,'rgba('+b.c+',0)');ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);});
+bokeh.forEach(b=>{b.y-=b.v*dt;if(b.y<-.05){b.y=1.05;b.x=R()*.5;}const x=(b.x+Math.sin(t*.4+b.p)*.01)*W,y=b.y*H;glow(spC,x,y,b.r*1.8,b.a*(.5+.5*Math.sin(t+b.p)));});
+
+// --- posiciones animadas ---
+for(const n of nodes){
+  const u=ease(clamp((t-n.rise)/1.5,0,1));
+  const wob=(1-u)*Math.sin(t*1.3+n.born*7)*.02;
+  n.x=n.sx+(n.tx-n.sx)*u;n.y=n.sy+(n.ty-n.sy)*u+wob;n.z=n.sz+(n.tz-n.sz)*u;
+  n.a=easeOut(clamp((t-n.born)/.5,0,1));n.u=u;proj(n);
+}
+const faceA=ease(clamp((t-T_FACE)/T_FACE_D,0,1));
+if(faceA>.3&&!brandOn){brandOn=true;document.getElementById('brand').classList.add('on');}
+
+// halo de cumbres detrás de la cordillera
+if(faceA>0){const pk=nodes.reduce((a,b)=>b.h>a.h?b:a);glow(spT,pk.px,pk.py+H*.05,W*.42,.18*faceA);glow(spB,pk.px,pk.py,W*.3,.22*faceA);}
+
+// --- fase alámbrica: segmentos que nacen entre puntos ---
+const wireA=1-faceA;
+if(wireA>0){
+  ctx.lineWidth=1;ctx.strokeStyle='#27B8FF';
+  for(const e of edges){const a=nodes[e[0]],b=nodes[e[1]];
+    const g=clamp((t-Math.max(a.born,b.born)-.2)/.6,0,1);if(g<=0)continue;
+    const depth=clamp((a.pp+b.pp)-1.45,0,1.2);
+    ctx.globalAlpha=Math.min(.9,(.22+.12*Math.sin(t*1.2+e[2])+.3*(a.u*a.h+b.u*b.h)*.5)*depth*1.5*I*wireA*g);
+    ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(a.px+(b.px-a.px)*g,a.py+(b.py-a.py)*g);ctx.stroke();}
+}
+
+// --- caras low-poly sombreadas (orden del pintor) ---
+if(faceA>0){
+  ctx.globalCompositeOperation='source-over';
+  const order=tris.map((tr,i)=>[i,nodes[tr[0]].pz+nodes[tr[1]].pz+nodes[tr[2]].pz]).sort((p,q)=>q[1]-p[1]);
+  ctx.lineJoin='round';
+  for(const [i] of order){
+    const tr=tris[i],a=nodes[tr[0]],b=nodes[tr[1]],c=nodes[tr[2]];
+    const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const nl=Math.hypot(nx,ny,nz)||1;
+    if(ny>0){nx=-nx;ny=-ny;nz=-nz;}
+    let l=Math.max(0,(nx*LX+ny*LY+nz*LZ)/(nl*LN));
+    const hh=(a.h*a.u+b.h*b.u+c.h*c.u)/3;
+    l=clamp(.06+l*.82+hh*.16,0,1);
+    let col=ramp(Math.pow(l,1.15));
+    const fog=clamp((a.tz+b.tz+c.tz)/3*.32+.1,0,.55)*(1-hh*.5);   // profundidad atmosférica
+    col=[col[0]+(FOG[0]-col[0])*fog,col[1]+(FOG[1]-col[1])*fog,col[2]+(FOG[2]-col[2])*fog];
+    const k=Math.min(1,I*.85+.15);
+    ctx.globalAlpha=faceA*.95;
+    ctx.fillStyle='rgb('+(col[0]*k|0)+','+(col[1]*k|0)+','+(col[2]*k|0)+')';
+    ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(b.px,b.py);ctx.lineTo(c.px,c.py);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=faceA*Math.min(1,(.16+.5*hh+.25*l)*(1-fog)*I);
+    ctx.strokeStyle=l>.75?'#9BEFFF':'#27B8FF';ctx.lineWidth=.7;ctx.stroke();
+  }
+}
+
+ctx.globalCompositeOperation='lighter';
+// --- nodos ---
+for(let i=0;i<nodes.length;i++){const n=nodes[i];if(n.a<=0)continue;
+  const pop=n.a<1?1+.8*Math.sin(n.a*Math.PI):1;                    // destello al nacer
+  const vis=wireA+faceA*n.ridge;                                    // con caras: solo nodos de cresta
+  if(vis<.02)continue;
+  const s=(.5+.6*Math.min(n.h*n.u,1))*n.pp*pop;
+  glow(spB,n.px,n.py,15*s,.55*n.a*vis);glow(spC,n.px,n.py,6.5*s,.95*n.a*vis);
+  if(n.a<1)glow(spW,n.px,n.py,10*s,(1-n.a)*.9);
+}
+// --- pulsos eléctricos por las crestas ---
+if(faceA>.6&&t>nextP&&ridgeNodes.length){const path=walk();if(path.length>2)pulses.push({p:path,u:0,v:.55+R()*.4});nextP=t+.45+R()*.8;}
+pulses=pulses.filter(q=>(q.u+=dt*q.v/(q.p.length-1)*2.2)<1);
+for(const q of pulses){
+  const f=q.u*(q.p.length-1);
+  for(let k=0;k<7;k++){const ff=f-k*.12;if(ff<0)break;const s=Math.min(Math.floor(ff),q.p.length-2),w=ff-s;
+    const a=nodes[q.p[s]],b=nodes[q.p[s+1]],x=a.px+(b.px-a.px)*w,y=a.py+(b.py-a.py)*w;
+    const fade=Math.sin(Math.PI*q.u);glow(k?spC:spW,x,y,(k?11:9)*(1-k/8),fade*(1-k/7));}
+}
+glow(spT,W*.88,H*.98,W*.16,.35);
+
+ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+const vg=ctx.createRadialGradient(W*.68,H*.5,0,W*.68,H*.5,W*.3);vg.addColorStop(0,'rgba(2,5,15,.55)');vg.addColorStop(1,'rgba(2,5,15,0)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+const vl=ctx.createRadialGradient(W*.18,H*.5,0,W*.18,H*.5,W*.22);vl.addColorStop(0,'rgba(2,5,15,.5)');vl.addColorStop(1,'rgba(2,5,15,0)');ctx.fillStyle=vl;ctx.fillRect(0,0,W,H);
+const bt=ctx.createLinearGradient(0,H*.82,0,H);bt.addColorStop(0,'rgba(2,5,15,0)');bt.addColorStop(1,'rgba(2,5,15,.55)');ctx.fillStyle=bt;ctx.fillRect(0,H*.82,W,H*.18);
+requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
