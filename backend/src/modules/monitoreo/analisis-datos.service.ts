@@ -2003,7 +2003,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       [...EVENTOS_PRUEBA].map((e) => sql`${e}`),
       sql`, `,
     );
-    // Sin programa ni equipos (al arrancar) se recorre toda la tabla.
+    // Sin programa ni equipos (al arrancar) se recorre toda la tabla, y solo se
+    // tocan las lecturas que aún no están marcadas (HT-11): sin eso cada
+    // arranque reescribía en todos los programas las ya marcadas. Una
+    // importación, en cambio, necesita también las ya marcadas (ver arriba).
+    const alArrancar = programaId === null && equiposLote === null;
     const deBump = sql.join(
       [
         sql`b.es_prueba AND lower(b.evento) IN (${bumps})`,
@@ -2051,6 +2055,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       FROM limite
       WHERE l.programa_id = limite.programa_id AND l.equipo = limite.equipo AND l.gas = limite.gas
         AND l.fecha_local > limite.t0 AND l.fecha_local < limite.t1
+        ${alArrancar ? sql`AND NOT l.es_prueba` : sql``}
       RETURNING l.hash
     `);
     return new Set(filas.map((f) => f.hash));

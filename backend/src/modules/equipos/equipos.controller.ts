@@ -251,13 +251,6 @@ export class EquiposController {
   marcarAlertaLeida(@Param('id', ParseUUIDPipe) id: string) {
     return this.calibracionAlertService.marcarLeida(id);
   }
-
-  // POST /equipos/alertas/calibracion/forzar-verificacion — solo para dev, quitar antes de producción
-  @Post('alertas/calibracion/forzar-verificacion')
-  async forzarVerificacion() {
-    await this.calibracionAlertService.verificarYEnviarAlertas();
-    return { message: 'Verificación ejecutada' };
-  }
 }
 
 // ─── Rutas /proyectos/:proyectoId/equipos — HU-13 ────────────────────────────
