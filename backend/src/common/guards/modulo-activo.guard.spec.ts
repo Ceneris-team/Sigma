@@ -26,18 +26,29 @@ class Libre {
   cualquiera() {}
 }
 
-function contexto(clase: object, handler: () => void, programa: ProgramaContexto | null): ExecutionContext {
+function contexto(
+  clase: object,
+  handler: () => void,
+  programa: ProgramaContexto | null,
+  user?: { sub: string; rolNombre: string },
+): ExecutionContext {
   return {
     getHandler: () => handler,
     getClass: () => clase,
-    switchToHttp: () => ({ getRequest: () => ({ programa }) }),
+    switchToHttp: () => ({ getRequest: () => ({ programa, user }) }),
   } as unknown as ExecutionContext;
 }
 
-function guardCon(activos: string[]) {
+function guardCon(activos: string[], ocultos: string[] = [], rolEfectivo?: string) {
   const activosFn = jest.fn().mockResolvedValue(new Set(activos));
-  const servicio = { activos: activosFn } as unknown as ModulosActivosService;
-  return { guard: new ModuloActivoGuard(new Reflector(), servicio), activosFn };
+  const ocultosFn = jest.fn().mockResolvedValue(new Set(ocultos));
+  const rolEfectivoFn = jest.fn(async (_id: string, rol: string) => rolEfectivo ?? rol);
+  const servicio = {
+    activos: activosFn,
+    ocultos: ocultosFn,
+    rolEfectivo: rolEfectivoFn,
+  } as unknown as ModulosActivosService;
+  return { guard: new ModuloActivoGuard(new Reflector(), servicio), activosFn, ocultosFn };
 }
 
 describe('ModuloActivoGuard — un módulo apagado no responde', () => {
@@ -77,5 +88,53 @@ describe('ModuloActivoGuard — un módulo apagado no responde', () => {
     const { guard, activosFn } = guardCon([]);
     await expect(guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.fichas, null))).resolves.toBe(true);
     expect(activosFn).not.toHaveBeenCalled();
+  });
+});
+
+describe('ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde', () => {
+  const monitorista = { sub: 'u-1', rolNombre: 'monitorista' };
+
+  it('403 si el módulo está encendido pero oculto para el rol', async () => {
+    const { guard } = guardCon(['campo', 'base_datos'], ['base_datos']);
+    await expect(
+      guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.baseDatos, CV, monitorista)),
+    ).rejects.toMatchObject({ response: { moduloNoPermitido: ['base_datos'] } });
+  });
+
+  it('deja pasar si el módulo es visible para el rol', async () => {
+    const { guard } = guardCon(['campo', 'base_datos'], ['catalogos']);
+    await expect(
+      guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.baseDatos, CV, monitorista)),
+    ).resolves.toBe(true);
+  });
+
+  it('con varias claves basta una visible: catálogos oculto, campo visible', async () => {
+    const { guard } = guardCon(['campo', 'catalogos'], ['catalogos']);
+    await expect(
+      guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.opcionesCatalogo, CV, monitorista)),
+    ).resolves.toBe(true);
+  });
+
+  it('una clave visible pero apagada no cuenta', async () => {
+    const { guard } = guardCon(['catalogos'], ['catalogos']);
+    await expect(
+      guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.opcionesCatalogo, CV, monitorista)),
+    ).rejects.toMatchObject({ response: { moduloNoPermitido: ['catalogos'] } });
+  });
+
+  it('el owner no se restringe por rol', async () => {
+    const { guard, ocultosFn } = guardCon(['base_datos'], ['base_datos']);
+    await expect(
+      guard.canActivate(
+        contexto(Monitoreo, Monitoreo.prototype.baseDatos, CV, { sub: 'o', rolNombre: 'owner' }),
+      ),
+    ).resolves.toBe(true);
+    expect(ocultosFn).not.toHaveBeenCalled();
+  });
+
+  it('un híbrido vigente se juzga con el rol al que está prestado', async () => {
+    const { guard, ocultosFn } = guardCon(['campo'], [], 'gabinete');
+    await guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.fichas, CV, monitorista));
+    expect(ocultosFn).toHaveBeenCalledWith('p-cv', 'gabinete');
   });
 });

@@ -464,6 +464,8 @@ export class ConfiguracionEspacioService {
         target: [programaRolModulos.programaId, programaRolModulos.rolId, programaRolModulos.moduloClave],
         set: { visible: sqlExcluded('visible'), updatedAt: ahora },
       });
+    // El ModuloActivoGuard restringe por esta visibilidad (HT-03): que se note ya.
+    this.modulosActivos.invalidar(programa.id);
     return this.rolesModulos(programa.codigo);
   }
 

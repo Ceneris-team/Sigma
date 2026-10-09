@@ -8,6 +8,11 @@ manda sobre el del controlador.
 Los módulos encendidos de cada programa se cachean en memoria durante 30 s (`ModulosActivosService`). El panel invalida
 la caché al encender o apagar un módulo, así que el cambio se nota en la siguiente petición.
 
+**HT-03 (permisos por rol):** el mismo guard exige además que el módulo sea visible para el rol de quien llama
+(`programa_rol_modulos`); si no, 403 con `moduloNoPermitido: [...]`. Con varias claves basta una encendida y visible.
+Solo restringe una fila con `visible = false`; el owner no se restringe; un híbrido vigente cuenta con el rol prestado.
+El proxy del frontend da 404 en la ruta de un módulo que no está en el menú del usuario.
+
 **Cubiertos: 337 de 393 endpoints.** Los 56 restantes no son de ningún módulo desactivable (grupo 1, abajo).
 
 ## Cubiertos

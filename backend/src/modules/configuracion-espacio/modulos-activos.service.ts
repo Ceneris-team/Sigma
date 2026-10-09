@@ -2,18 +2,22 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import * as schema from '../../db/schema';
-import { programaModulos } from '../../db/schema/configuracion';
+import { roles, usuarios } from '../../db/schema/auth';
+import { programaModulos, programaRolModulos } from '../../db/schema/configuracion';
 import { DB } from '../../db/tokens';
 
 /** Corto a propósito: si falla una invalidación, un módulo apagado tarda esto en cerrarse. */
 const CACHE_TTL_MS = 30_000;
 
 /**
- * Módulos encendidos de cada programa (`programa_modulos.activo`), cacheados
- * en memoria para el `ModuloActivoGuard`, que los consulta en CADA petición
- * a un endpoint con @RequiereModulo. Los cambios del panel (fijarModulos /
- * cambiarModulo) llaman a `invalidar` y se notan en la siguiente petición.
+ * Módulos encendidos de cada programa (`programa_modulos.activo`) y los que
+ * cada rol tiene ocultos en él (`programa_rol_modulos.visible = false`),
+ * cacheados en memoria para el `ModuloActivoGuard`, que los consulta en CADA
+ * petición a un endpoint con @RequiereModulo. Los cambios del panel
+ * (fijarModulos / cambiarModulo / fijarRolesModulos) llaman a `invalidar` y
+ * se notan en la siguiente petición.
  */
 @Injectable()
 export class ModulosActivosService {
@@ -23,29 +27,81 @@ export class ModulosActivosService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
   async activos(programaId: string): Promise<Set<string>> {
-    const guardado = this.cache.get(programaId);
+    return this.cacheado(`activos|${programaId}`, () => this.cargarActivos(programaId));
+  }
+
+  /**
+   * Módulos que el rol tiene OCULTOS en el programa (HT-03). Solo cuenta una
+   * fila explícita con `visible = false`: un módulo sin fila para el rol (p. ej.
+   * `subproyectos`, que no sale en el menú) no se le restringe.
+   */
+  async ocultos(programaId: string, rolNombre: string): Promise<Set<string>> {
+    return this.cacheado(`ocultos|${programaId}|${rolNombre}`, () => this.cargarOcultos(programaId, rolNombre));
+  }
+
+  /**
+   * Rol con el que trabaja ahora el usuario: el complementario si tiene un
+   * híbrido vigente. Se lee de la BD en cada llamada (sin caché), porque el
+   * préstamo tiene que notarse al momento; ver common/roles-hibridos.
+   */
+  async rolEfectivo(usuarioId: string, rolNombre: string): Promise<string> {
+    if (!rolComplementario(rolNombre)) return rolNombre;
+    const [fila] = await this.db
+      .select({ hibrido: usuarios.hibrido, expira: usuarios.hibridoExpiraEn })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    const vigente = !!fila?.hibrido && !(fila.expira && new Date(fila.expira) <= new Date());
+    return rolesEfectivos(rolNombre, vigente)[0];
+  }
+
+  invalidar(programaId?: string): void {
+    if (!programaId) {
+      this.cache.clear();
+      return;
+    }
+    for (const clave of this.cache.keys()) {
+      if (clave.split('|')[1] === programaId) this.cache.delete(clave);
+    }
+  }
+
+  private async cacheado(clave: string, cargar: () => Promise<Set<string>>): Promise<Set<string>> {
+    const guardado = this.cache.get(clave);
     if (guardado && Date.now() - guardado.en < CACHE_TTL_MS) return guardado.claves;
 
-    let carga = this.enCurso.get(programaId);
+    let carga = this.enCurso.get(clave);
     if (!carga) {
-      carga = this.cargar(programaId).finally(() => this.enCurso.delete(programaId));
-      this.enCurso.set(programaId, carga);
+      carga = cargar()
+        .then((claves) => {
+          this.cache.set(clave, { claves, en: Date.now() });
+          return claves;
+        })
+        .finally(() => this.enCurso.delete(clave));
+      this.enCurso.set(clave, carga);
     }
     return carga;
   }
 
-  invalidar(programaId?: string): void {
-    if (programaId) this.cache.delete(programaId);
-    else this.cache.clear();
-  }
-
-  private async cargar(programaId: string): Promise<Set<string>> {
+  private async cargarActivos(programaId: string): Promise<Set<string>> {
     const filas = await this.db
       .select({ clave: programaModulos.moduloClave })
       .from(programaModulos)
       .where(and(eq(programaModulos.programaId, programaId), eq(programaModulos.activo, true)));
-    const claves = new Set(filas.map((f) => f.clave));
-    this.cache.set(programaId, { claves, en: Date.now() });
-    return claves;
+    return new Set(filas.map((f) => f.clave));
+  }
+
+  private async cargarOcultos(programaId: string, rolNombre: string): Promise<Set<string>> {
+    const filas = await this.db
+      .select({ clave: programaRolModulos.moduloClave })
+      .from(programaRolModulos)
+      .innerJoin(roles, eq(roles.id, programaRolModulos.rolId))
+      .where(
+        and(
+          eq(programaRolModulos.programaId, programaId),
+          eq(roles.nombre, rolNombre),
+          eq(programaRolModulos.visible, false),
+        ),
+      );
+    return new Set(filas.map((f) => f.clave));
   }
 }

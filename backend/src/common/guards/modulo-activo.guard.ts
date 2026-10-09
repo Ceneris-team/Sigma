@@ -12,6 +12,14 @@
  * JWT, o X-Programa para el owner). Aplica también al owner: dentro de un
  * espacio sin el módulo, el módulo no existe para nadie.
  *
+ * HT-03: además, el módulo tiene que ser VISIBLE para el rol de quien llama
+ * en ese programa (`programa_rol_modulos`, lo que el panel configura en
+ * "Roles y módulos"). Ocultarle un módulo a un rol ya no solo lo saca del
+ * menú: sus endpoints le responden 403. Con varias claves basta una
+ * encendida Y visible. Solo restringe una fila explícita con visible=false;
+ * el owner ve todo. Un monitorista con híbrido vigente se juzga con el rol al
+ * que está prestado (ver common/roles-hibridos).
+ *
  * Sin contexto de programa no hay nada que comprobar y se deja pasar: ese
  * caso ya lo cierra la tenencia (`filtroPrograma` falla cerrado con
  * TENANCY_ESTRICTA) y no es lo que esta capa resuelve.
@@ -23,6 +31,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
+import { ROL_OWNER } from '../../db/rbac-catalogo';
 import { REQUEST_PROGRAMA_KEY, type ProgramaContexto } from '../programa-contexto';
 import { ModulosActivosService } from '../../modules/configuracion-espacio/modulos-activos.service';
 
@@ -50,13 +59,30 @@ export class ModuloActivoGuard implements CanActivate {
     if (!programa) return true;
 
     const activos = await this.modulosActivos.activos(programa.id);
-    if (claves.some((c) => activos.has(c))) return true;
+    const encendidas = claves.filter((c) => activos.has(c));
+    if (!encendidas.length) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        message: `El módulo ${claves.join(' / ')} no está activo en ${programa.codigo}.`,
+        moduloInactivo: claves,
+      });
+    }
+
+    const usuario = request.user as { sub?: string; rolNombre?: string } | undefined;
+    if (!usuario?.rolNombre || usuario.rolNombre === ROL_OWNER) return true;
+
+    const rol = usuario.sub
+      ? await this.modulosActivos.rolEfectivo(usuario.sub, usuario.rolNombre)
+      : usuario.rolNombre;
+    const ocultos = await this.modulosActivos.ocultos(programa.id, rol);
+    if (encendidas.some((c) => !ocultos.has(c))) return true;
 
     throw new ForbiddenException({
       statusCode: 403,
       error: 'Forbidden',
-      message: `El módulo ${claves.join(' / ')} no está activo en ${programa.codigo}.`,
-      moduloInactivo: claves,
+      message: `Tu rol no tiene acceso al módulo ${encendidas.join(' / ')} en ${programa.codigo}.`,
+      moduloNoPermitido: encendidas,
     });
   }
 }

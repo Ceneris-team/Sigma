@@ -14,11 +14,12 @@
  *    301. Un 301 lo cachea el navegador por URL, sin saber de sesiones, y el
  *    siguiente usuario de ese equipo aterrizaría en el proyecto del anterior.
  *
- * 3. Gating por módulo (Fase 3, tarea 4): la ruta de un módulo APAGADO en el
- *    espacio de la URL responde 404. Qué ruta es de qué módulo lo dice
- *    lib/modulos-rutas (la misma definición del menú); qué módulos están
- *    encendidos, el backend (GET /configuracion-espacio/:codigo/navegacion),
- *    cacheado aquí por programa. Falla ABIERTO: si el backend no contesta se
+ * 3. Gating por módulo (Fase 3, tarea 4; HT-03): la ruta de un módulo APAGADO
+ *    en el espacio de la URL, u OCULTO para el rol de quien llama, responde
+ *    404. Qué ruta es de qué módulo lo dice lib/modulos-rutas (la misma
+ *    definición del menú); qué módulos puede abrir, el backend (los `modulos`
+ *    de GET /configuracion-espacio/:codigo/navegacion, los mismos del menú),
+ *    cacheado aquí por espacio y usuario. Falla ABIERTO: si el backend no contesta se
  *    sirve la página y manda la capa del API (ModuloActivoGuard). Un proxy que
  *    tumba la web entera cuando el backend parpadea es peor que una pantalla
  *    vacía.
@@ -51,9 +52,11 @@ const BACKEND = process.env.BACKEND_INTERNAL_URL ?? 'http://127.0.0.1:3001';
 const CACHE_MS = 5_000;
 const TIMEOUT_MS = 2_000;
 
-const cacheActivos = new Map<string, { activos: string[]; en: number }>();
+/** Por espacio y usuario (`CODIGO|sub`): lo visible depende del rol, y de un híbrido vigente. */
+const cacheVisibles = new Map<string, { visibles: string[]; en: number }>();
 
 interface PayloadSesion {
+  sub?: string;
   rolNombre?: string;
   programaCodigo?: string | null;
 }
@@ -76,9 +79,15 @@ function programaDeSesion(request: NextRequest, payload: PayloadSesion | null): 
   return payload.programaCodigo ?? null;
 }
 
-async function modulosActivos(codigo: string, token: string): Promise<string[] | null> {
-  const guardado = cacheActivos.get(codigo);
-  if (guardado && Date.now() - guardado.en < CACHE_MS) return guardado.activos;
+/**
+ * Módulos que quien llama puede abrir en el espacio: encendidos en el
+ * programa Y visibles para su rol (HT-03), los mismos que pinta su menú. El
+ * owner recibe todos los encendidos.
+ */
+async function modulosVisibles(codigo: string, token: string, sub: string): Promise<string[] | null> {
+  const clave = `${codigo}|${sub}`;
+  const guardado = cacheVisibles.get(clave);
+  if (guardado && Date.now() - guardado.en < CACHE_MS) return guardado.visibles;
   try {
     const res = await fetch(`${BACKEND}/configuracion-espacio/${encodeURIComponent(codigo)}/navegacion`, {
       headers: { Cookie: `${COOKIE_SESION}=${token}`, 'X-Programa': codigo },
@@ -86,10 +95,12 @@ async function modulosActivos(codigo: string, token: string): Promise<string[] |
       cache: 'no-store',
     });
     if (!res.ok) return null;
-    const { modulosActivos: activos } = (await res.json()) as { modulosActivos?: string[] };
-    if (!Array.isArray(activos)) return null;
-    cacheActivos.set(codigo, { activos, en: Date.now() });
-    return activos;
+    const { modulos } = (await res.json()) as { modulos?: { clave: string }[] };
+    if (!Array.isArray(modulos)) return null;
+    const visibles = modulos.map((m) => m.clave);
+    if (cacheVisibles.size > 500) cacheVisibles.clear();
+    cacheVisibles.set(clave, { visibles, en: Date.now() });
+    return visibles;
   } catch {
     return null;
   }
@@ -120,8 +131,9 @@ export async function proxy(request: NextRequest) {
   if (pathname === RUTA_INVALIDAR) {
     if (request.method !== 'POST') return new NextResponse(null, { status: 405 });
     const codigo = request.nextUrl.searchParams.get('codigo');
-    if (codigo) cacheActivos.delete(codigo);
-    else cacheActivos.clear();
+    if (codigo) {
+      for (const clave of cacheVisibles.keys()) if (clave.startsWith(`${codigo}|`)) cacheVisibles.delete(clave);
+    } else cacheVisibles.clear();
     return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   }
 
@@ -145,8 +157,9 @@ export async function proxy(request: NextRequest) {
   // las secciones de SECCIONES_PANEL_DE_MODULO son de un módulo.
   if (!modulo || modulo === 'inicio') return NextResponse.next();
 
-  const activos = await modulosActivos(espacio.codigo, token);
-  if (!activos || activos.includes(modulo)) return NextResponse.next();
+  const payload = decodificarJwt(token);
+  const visibles = await modulosVisibles(espacio.codigo, token, payload?.sub ?? token);
+  if (!visibles || visibles.includes(modulo)) return NextResponse.next();
 
   // Una ruta que no existe: Next sirve su página 404 con estado 404.
   const noEncontrado = request.nextUrl.clone();
