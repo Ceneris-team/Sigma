@@ -513,6 +513,21 @@ export function guardarUmbral(
   });
 }
 
+/** Campo editable de los límites vigentes (los del equipo no se editan). */
+export type CampoUmbral = keyof GuardarUmbralInput;
+
+/** Un cambio de los límites vigentes de un gas (HU-17). */
+export interface CambioUmbral {
+  fecha: string;
+  usuario: string | null;
+  cambios: Array<{ campo: CampoUmbral; antes: number | null; despues: number | null }>;
+}
+
+/** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto; el más reciente primero. */
+export function historialUmbral(gas: string): Promise<CambioUmbral[]> {
+  return apiFetch<CambioUmbral[]>(`${BASE}/umbrales/${encodeURIComponent(gas)}/historial`);
+}
+
 // ── Seguridad de la jornada ──────────────────────────────────────────────────
 // Lo que pide registrar SSOst0026 y el export del detector no puede traer,
 // porque no es dato del sensor sino de quien monitoreó.

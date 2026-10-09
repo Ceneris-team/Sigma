@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Ip,
   Param,
   ParseUUIDPipe,
   Post,
@@ -213,9 +214,25 @@ export class AnalisisDatosController {
     await this.analisisDatosService.eliminarImportacion(id);
   }
 
+  /**
+   * Límites vigentes de un gas: los únicos editables. Cada cambio queda
+   * auditado (HU-17). El DTO no admite los del equipo, que solo escribe la
+   * importación: con `forbidNonWhitelisted`, mandarlos da 400.
+   */
   @Put('umbrales/:gas')
-  guardarUmbral(@Param('gas') gas: string, @Body() dto: GuardarUmbralGasDto) {
-    return this.analisisDatosService.guardarUmbral(gas, dto);
+  guardarUmbral(
+    @Param('gas') gas: string,
+    @Body() dto: GuardarUmbralGasDto,
+    @CurrentUser() user: JwtPayload | undefined,
+    @Ip() ip: string,
+  ) {
+    return this.analisisDatosService.guardarUmbral(gas, dto, user?.sub ?? null, ip ?? null);
+  }
+
+  /** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto (HU-17). */
+  @Get('umbrales/:gas/historial')
+  historialUmbral(@Param('gas') gas: string) {
+    return this.analisisDatosService.historialUmbral(gas);
   }
 
   /** Justificación de una hora (texto vacío la borra). */

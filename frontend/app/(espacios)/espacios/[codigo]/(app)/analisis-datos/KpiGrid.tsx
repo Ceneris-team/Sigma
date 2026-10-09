@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconPencil } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   guardarUmbral,
+  historialUmbral,
+  type CambioUmbral,
+  type CampoUmbral,
   type Exposicion,
   type GuardarUmbralInput,
   type Serie,
@@ -416,6 +419,92 @@ function PanelLimites({
           onCancelar={() => onEditar(false)}
         />
       )}
+
+      {origen === "norma" && <HistorialLimites umbral={umbral} />}
+    </div>
+  );
+}
+
+// ── Historial de cambios de los vigentes (HU-17) ─────────────────────────────
+
+/**
+ * Quién cambió los límites vigentes del gas, cuándo y de cuánto a cuánto. Solo
+ * los vigentes: los del equipo salen del archivo y no se pueden editar, así que
+ * no tienen historial de cambios. Se pide al abrirlo y otra vez tras guardar
+ * (cambia `umbral`).
+ */
+function HistorialLimites({ umbral }: { umbral: Umbral }) {
+  const [abierto, setAbierto] = useState(false);
+  const [cambios, setCambios] = useState<CambioUmbral[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const cotas = nombresCotas(umbral.norma ?? umbral);
+  const etiqueta: Record<CampoUmbral, string> = {
+    limiteInferior: cotas.inferior,
+    limiteSuperior: cotas.superior,
+    evacuacion: "Alarma alta · evacuación",
+    holgura: "Margen de alerta",
+    stel: "STEL",
+    twa: "TWA",
+    umbralCambio: "Umbral de cambio",
+  };
+
+  useEffect(() => {
+    if (!abierto) return;
+    let vigente = true;
+    historialUmbral(umbral.gas)
+      .then((c) => {
+        if (!vigente) return;
+        setError(null);
+        setCambios(c);
+      })
+      .catch((e) => vigente && setError(getErrorMessage(e, "No se pudo cargar el historial.")));
+    return () => {
+      vigente = false;
+    };
+  }, [abierto, umbral]);
+
+  const valor = (v: number | null) => (v === null ? "sin límite" : `${fmtValor(v)} ${umbral.unidad}`);
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-[var(--lg-overlay-border)] pt-2">
+      <button
+        type="button"
+        onClick={() => setAbierto((a) => !a)}
+        aria-expanded={abierto}
+        className={`${btnEnlace} self-start`}
+      >
+        {abierto ? "Ocultar historial de cambios" : "Ver historial de cambios"}
+      </button>
+      {abierto &&
+        (error ? (
+          <CvError>{error}</CvError>
+        ) : cambios === null ? (
+          <p className="text-[12px] text-[var(--lg-on-surface-variant)]">Cargando…</p>
+        ) : cambios.length === 0 ? (
+          <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+            Nadie ha cambiado los límites de {gasLabel(umbral.gas)} en este espacio.
+          </p>
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {cambios.map((c, i) => (
+              <li key={`${c.fecha}-${i}`} className="text-[12px]">
+                <p className="text-[var(--lg-on-surface-variant)]">
+                  {new Date(c.fecha).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+                  <b className="font-semibold text-[var(--lg-on-surface)]">
+                    {c.usuario ?? "Usuario no registrado"}
+                  </b>
+                </p>
+                <ul className="ml-3 list-disc">
+                  {c.cambios.map((d) => (
+                    <li key={d.campo} className="tabular-nums">
+                      {etiqueta[d.campo]}: {valor(d.antes)} → <b>{valor(d.despues)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        ))}
     </div>
   );
 }

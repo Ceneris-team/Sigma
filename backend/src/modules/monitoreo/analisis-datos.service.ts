@@ -14,6 +14,7 @@ import {
   gasUmbrales,
 } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
+import { auditoriaAcciones, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { programaActual } from '../../common/programa-contexto';
 import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util';
@@ -558,6 +559,21 @@ export interface GuardarRegistroSeguridadInput {
   comunicadoA: string | null;
   comunicacionHora: string | null;
   observaciones: string | null;
+}
+
+/** Acción con la que se audita un cambio de los límites vigentes (HU-17). */
+const ACCION_UMBRAL = 'gas_umbral.actualizar';
+
+/** Los límites que se pueden editar. Los del equipo (`*_equipo`) salen del archivo y no se tocan. */
+const CAMPOS_UMBRAL_EDITABLES = ['limiteInferior', 'limiteSuperior', 'evacuacion', 'holgura', 'stel', 'twa', 'umbralCambio'] as const;
+type CampoUmbralEditable = (typeof CAMPOS_UMBRAL_EDITABLES)[number];
+type ValoresUmbral = Record<CampoUmbralEditable, number | null>;
+
+/** Un cambio de los límites vigentes de un gas: quién, cuándo y qué campo pasó de cuánto a cuánto. */
+export interface CambioUmbral {
+  fecha: string;
+  usuario: string | null;
+  cambios: Array<{ campo: CampoUmbralEditable; antes: number | null; despues: number | null }>;
 }
 
 export interface GuardarUmbralInput {
@@ -1409,6 +1425,19 @@ function normaDe(gas: string): UmbralNorma | null {
   if (!ref?.fuenteNorma) return null;
   const { limiteInferior, limiteSuperior, evacuacion, stel, twa } = ref;
   return { limiteInferior, limiteSuperior, evacuacion, stel, twa, fuente: ref.fuenteNorma };
+}
+
+/** Los límites editables de una fila, como números: lo que se guarda en la auditoría. */
+function valoresUmbral(u: typeof gasUmbrales.$inferSelect): ValoresUmbral {
+  return {
+    limiteInferior: num(u.limiteInferior),
+    limiteSuperior: num(u.limiteSuperior),
+    evacuacion: num(u.evacuacion),
+    holgura: num(u.holgura),
+    stel: num(u.stel),
+    twa: num(u.twa),
+    umbralCambio: num(u.umbralCambio),
+  };
 }
 
 function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
@@ -2719,7 +2748,13 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
 
   // ── Umbrales ───────────────────────────────────────────────────────────────
 
-  async guardarUmbral(gas: string, input: GuardarUmbralInput): Promise<Umbral> {
+  /**
+   * Guarda los límites VIGENTES de un gas y deja constancia en
+   * `auditoria_acciones` de quién, cuándo y qué valores cambió (HU-17). Los
+   * que trae el equipo no pasan por aquí: solo los escribe la importación.
+   * Guardar sin cambiar nada no deja registro.
+   */
+  async guardarUmbral(gas: string, input: GuardarUmbralInput, usuarioId: string | null = null, ip: string | null = null): Promise<Umbral> {
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
     const [existente] = await this.db
@@ -2728,25 +2763,77 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
       .limit(1);
     if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
-    const [actualizado] = await this.db
-      .update(gasUmbrales)
-      .set({
-        limiteInferior: texto(input.limiteInferior),
-        limiteSuperior: texto(input.limiteSuperior),
-        evacuacion: texto(input.evacuacion),
-        holgura: texto(input.holgura),
-        stel: texto(input.stel),
-        twa: texto(input.twa),
-        umbralCambio: String(input.umbralCambio),
-        // La procedencia solo se sostiene mientras los valores sigan siendo
-        // los del estándar: en cuanto el ingeniero cambia uno, deja de ser
-        // citable y la pantalla no debe seguir diciendo "SSOst0026".
-        fuenteNorma: sigueSiendoNorma(gasLimpio, input) ? (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma ?? null) : null,
-        updatedAt: sql`now()`,
+    const antes = valoresUmbral(existente);
+    return this.db.transaction(async (tx) => {
+      const [actualizado] = await tx
+        .update(gasUmbrales)
+        .set({
+          limiteInferior: texto(input.limiteInferior),
+          limiteSuperior: texto(input.limiteSuperior),
+          evacuacion: texto(input.evacuacion),
+          holgura: texto(input.holgura),
+          stel: texto(input.stel),
+          twa: texto(input.twa),
+          umbralCambio: String(input.umbralCambio),
+          // La procedencia solo se sostiene mientras los valores sigan siendo
+          // los del estándar: en cuanto el ingeniero cambia uno, deja de ser
+          // citable y la pantalla no debe seguir diciendo "SSOst0026".
+          fuenteNorma: sigueSiendoNorma(gasLimpio, input) ? (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma ?? null) : null,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(gasUmbrales.id, existente.id))
+        .returning();
+      const despues = valoresUmbral(actualizado);
+      if (CAMPOS_UMBRAL_EDITABLES.some((c) => antes[c] !== despues[c])) {
+        await tx.insert(auditoriaAcciones).values({
+          usuarioId,
+          accion: ACCION_UMBRAL,
+          tablaAfectada: 'gas_umbrales',
+          registroId: existente.id,
+          datosAntes: { programaId, gas: gasLimpio, ...antes },
+          datosDespues: { programaId, gas: gasLimpio, ...despues },
+          ipOrigen: ip?.slice(0, 45) ?? null,
+        });
+      }
+      return mapUmbral(actualizado);
+    });
+  }
+
+  /** Cambios de los límites vigentes de un gas en el espacio, del más reciente al más antiguo (HU-17). */
+  async historialUmbral(gas: string): Promise<CambioUmbral[]> {
+    const programaId = await this.programaId();
+    const gasLimpio = gas.trim().toUpperCase();
+    const [umbral] = await this.db
+      .select({ id: gasUmbrales.id })
+      .from(gasUmbrales)
+      .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
+      .limit(1);
+    if (!umbral) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
+    const filas = await this.db
+      .select({
+        fecha: auditoriaAcciones.createdAt,
+        antes: auditoriaAcciones.datosAntes,
+        despues: auditoriaAcciones.datosDespues,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
       })
-      .where(eq(gasUmbrales.id, existente.id))
-      .returning();
-    return mapUmbral(actualizado);
+      .from(auditoriaAcciones)
+      .leftJoin(usuarios, eq(usuarios.id, auditoriaAcciones.usuarioId))
+      .where(and(eq(auditoriaAcciones.accion, ACCION_UMBRAL), eq(auditoriaAcciones.registroId, umbral.id)))
+      .orderBy(desc(auditoriaAcciones.createdAt));
+    return filas.map((f) => {
+      const antes = (f.antes ?? {}) as Partial<ValoresUmbral>;
+      const despues = (f.despues ?? {}) as Partial<ValoresUmbral>;
+      return {
+        fecha: new Date(f.fecha).toISOString(),
+        usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
+        cambios: CAMPOS_UMBRAL_EDITABLES.filter((c) => (antes[c] ?? null) !== (despues[c] ?? null)).map((c) => ({
+          campo: c,
+          antes: antes[c] ?? null,
+          despues: despues[c] ?? null,
+        })),
+      };
+    });
   }
 
   // ── Justificaciones por hora ───────────────────────────────────────────────
