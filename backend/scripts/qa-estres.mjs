@@ -18,11 +18,16 @@
  * cuestan dinero y no dejan rastro en base de datos.
  *
  * PE-07 (asistente de IA) y PE-09 (archivo fuera de norma) piden `--incluir`
- * porque uno paga por llamada al proveedor y el otro sube archivos. PE-01,
- * PE-02 y PE-06 no se automatizan aqui a proposito: importan lecturas de
- * verdad, y un script de medicion no deberia escribir en la base de quien lo
- * corre. Quedan como manuales y el informe lo dice, en vez de darlos por
- * hechos.
+ * porque uno paga por llamada al proveedor y el otro sube archivos.
+ *
+ * PE-01, PE-02 y PE-06 importan lecturas de verdad, y un script de medicion
+ * no debe escribir en el programa de quien lo corre. Por eso piden
+ * `--incluir` y `--programa=` (sesion de owner): crean un DEMO de usar y
+ * tirar con la plantilla de ese programa, importan ahi y lo borran al
+ * terminar, tambien si la medicion falla, y comprueban que no quedo. Con
+ * `--pid=<pid del backend>` PE-02 mide ademas la memoria del proceso.
+ *
+ *   npm run test:estres -- --programa=MINSUR --incluir=PE-01,PE-02,PE-06,PE-07,PE-08,PE-09
  *
  * PE-08 es aparte: hay que matar el proceso que esta importando, y este script
  * habla por HTTP con el backend de quien lo corre, asi que no puede tumbarlo.
@@ -32,9 +37,9 @@
  *   npm run test:estres:pe08                     (mide)
  *   npm run test:estres -- --incluir=PE-08       (lo pasa a la hoja)
  *
- * Metas entre corchetes
- * ---------------------
- * La portada del libro dice que la meta la acuerda el lider tecnico antes de
+ * Metas
+ * -----
+ * La portada del libro dice que la meta la acuerda el Product Owner antes de
  * ejecutar, y marca con corchetes las que todavia son propuesta. Este script
  * respeta eso: con la meta entre corchetes el resultado sale "Informativo" y
  * nunca en rojo. Medir esta bien; declarar aprobado contra una cifra que nadie
@@ -62,6 +67,9 @@ const libroSalida = join(carpeta, 'QA_Pruebas_de_Estres_ejecutado.xlsx');
 const minutosPE05 = Number(arg('minutos', '15'));
 const diasPE03 = Number(arg('dias', '30'));
 const equipoFijo = arg('equipo', null);
+// El owner no tiene programa propio: sin `X-Programa` su sesion cae en San
+// Martin, que no tiene el modulo. `--programa=MINSUR` fija el espacio a medir.
+const programa = arg('programa', null);
 const incluir = new Set(
   (arg('incluir', '') || '')
     .split(',')
@@ -108,6 +116,7 @@ const sello = {
     ' ',
   ),
   base,
+  programa: programa ?? '(el de la sesion)',
 };
 
 // ── Medicion ────────────────────────────────────────────────────────────────
@@ -121,6 +130,13 @@ const pct = (ms, p) => {
   const o = [...ms].sort((a, b) => a - b);
   return o[Math.min(o.length - 1, Math.ceil((p / 100) * o.length) - 1)];
 };
+/**
+ * El maximo sin `Math.max(...ms)`: esparcir el arreglo pasa cada muestra como
+ * argumento, y PE-05 de 15 minutos junta ~200 000. Eso revienta la pila de
+ * llamadas ("Maximum call stack size exceeded") justo al final de la corrida y
+ * se pierde la medicion entera. En la corrida de 2 min (26 000) no se notaba.
+ */
+const maximo = (ms) => ms.reduce((a, b) => (b > a ? b : a), 0);
 const media = (ms) =>
   ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : 0;
 const seg = (ms) => `${(ms / 1000).toFixed(2)} s`;
@@ -134,6 +150,9 @@ async function pedir(ruta, opciones = {}) {
     const r = await fetch(base + ruta, {
       ...opciones,
       headers: {
+        // El programa de --programa va primero: una peticion que nombra otro
+        // (el demo de usar y tirar) tiene que ganarle, no al reves.
+        ...(programa ? { 'x-programa': programa } : {}),
         ...(opciones.headers ?? {}),
         ...(galletas ? { cookie: galletas } : {}),
       },
@@ -215,9 +234,331 @@ async function descubrir() {
   return { equipo, gases, desde, hasta, series: mias };
 }
 
+// ── Importaciones de usar y tirar (PE-01, PE-02, PE-06) ─────────────────────
+//
+// Los tres escriben lecturas, asi que no pueden ir contra el programa de quien
+// corre el script. Se crea un DEMO propio con la plantilla del programa medido
+// (POST /programas/demo, solo owner), se importa ahi y se borra al terminar
+// pase lo que pase (DELETE /programas/:codigo; las tablas de gases cuelgan del
+// programa con ON DELETE CASCADE). Al final se comprueba que el demo ya no
+// existe. Es el mismo patron que qa-pe08-corte.ts y el marco §6.
+
+const GASES_FIXTURE = [
+  ['O2', '%vol'],
+  ['H2S', 'ppm'],
+  ['CO', 'ppm'],
+  ['SO2', 'ppm'],
+  ['LEL', '%LEL'],
+];
+
+/** Instante `i` de una jornada que empieza a las 06:00, una lectura cada 10 s. */
+const instante = (dia, i) => {
+  const s = 6 * 3600 + i * 10;
+  const d = new Date(Date.parse(`${dia}T00:00:00Z`) + s * 1000);
+  return d.toISOString().slice(0, 19).replace('T', ' ');
+};
+const valorFixture = (gas, i) =>
+  gas === 'O2'
+    ? Number((20.9 - (i % 7) * 0.05).toFixed(2))
+    : gas === 'H2S'
+      ? Number((0.4 + (i % 11) * 0.08).toFixed(2))
+      : gas === 'CO'
+        ? Number((3 + (i % 13) * 0.5).toFixed(1))
+        : gas === 'SO2'
+          ? Number((0.1 + (i % 5) * 0.05).toFixed(2))
+          : 0;
+
+async function hojaXlsx(cabecera, filas) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Export');
+  ws.addRow(cabecera);
+  for (const f of filas) ws.addRow(f);
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+/**
+ * Los exports de Blackline de una jornada de `n` lecturas por gas: los tres
+ * obligatorios (largo, Device Log, Device Report) y, si se piden, los dos
+ * pivots. Mismo formato que las fixtures de qa-pe08-corte.ts.
+ */
+async function jornadaBlackline(equipo, dia, n, conPivots = false) {
+  const idx = Array.from({ length: n }, (_, i) => i);
+  const largo = await hojaXlsx(
+    ['Date/Time', 'Device ID', 'Sensor Type', 'Sensor Reading', 'Peak Reading', 'STEL Reading', 'TWA Reading', 'Sensor Units'],
+    idx.flatMap((i) =>
+      GASES_FIXTURE.map(([g, u]) => [instante(dia, i), equipo, g, valorFixture(g, i), '', 0, 0, u]),
+    ),
+  );
+  const ancho = (cab, tipo, unidad) =>
+    hojaXlsx(
+      [
+        ...cab,
+        ...GASES_FIXTURE.flatMap((_, k) => tipo(k + 1)),
+      ],
+      idx.map((i) => [
+        instante(dia, i),
+        'Location',
+        equipo,
+        ...GASES_FIXTURE.flatMap(([g, u]) => [g, valorFixture(g, i), unidad(u)]),
+      ]),
+    );
+  const deviceLog = await ancho(
+    ['Date/Time', 'Event Type', 'Device ID'],
+    (k) => [`Sensor ${k} Type`, `Sensor ${k} Reading`, `Sensor ${k} Unit`],
+    (u) => u,
+  );
+  const deviceReport = await ancho(
+    ['User_DateTime', 'Event_Type', 'Unit_ID'],
+    (k) => [`Sensor_${k}_Gas`, `Sensor_${k}_Reading`, `Sensor_${k}_Unit`],
+    (u) => u.replace('%', ''),
+  );
+  const archivos = [
+    ['STEL.xlsx', largo],
+    ['DeviceLog.xlsx', deviceLog],
+    [`DATA ${equipo}.xlsx`, deviceReport],
+  ];
+  if (conPivots) {
+    archivos.push([
+      'PROMEDIO.xlsx',
+      await hojaXlsx(
+        ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units', 'Promedio de Low Limit', 'Promedio de High Limit', 'Over Limit'],
+        [[equipo, `${dia} 06:00 AM`, 'O2', 20.9, '%vol', 19.5, 23.5, 0]],
+      ),
+    ]);
+    archivos.push([
+      'TWA.xlsx',
+      await hojaXlsx(
+        ['User', 'Incident Date', 'Sensor Type', 'Promedio de TWA Reading', 'Units', 'Promedio de TWA Limit', 'Over Limit'],
+        [[equipo, `${dia} 06:00 AM`, 'H2S', 0.4, 'ppm', 10, 0]],
+      ),
+    ]);
+  }
+  return archivos;
+}
+
+/** Sube un lote al programa `codigo` (no al de la sesion). */
+function subirLote(codigo, archivos) {
+  const fd = new FormData();
+  for (const [nombre, buffer] of archivos)
+    fd.append('archivos', new Blob([buffer]), nombre);
+  return pedir('/monitoreo/analisis-datos/importar-lote', {
+    method: 'POST',
+    body: fd,
+    headers: { 'x-programa': codigo },
+  });
+}
+
+/** Lecturas que dice haber guardado un lote. */
+const importadas = (x) => {
+  try {
+    return (x.json().archivos ?? []).reduce(
+      (n, a) => n + (a.importacion?.filasImportadas ?? 0),
+      0,
+    );
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Memoria residente del backend, si se dio `--pid=`. En Linux sale de /proc;
+ * en Windows de `tasklist`. Sin pid no se mide y el informe lo dice.
+ */
+const pidBackend = arg('pid', null);
+async function memoriaBackendMB() {
+  if (!pidBackend) return null;
+  try {
+    if (process.platform === 'linux') {
+      const st = readFileSync(`/proc/${pidBackend}/status`, 'utf8');
+      const kb = Number(/VmRSS:\s+(\d+)/.exec(st)?.[1]);
+      return kb ? Math.round(kb / 1024) : null;
+    }
+    const { execSync } = await import('child_process');
+    const out = execSync(`tasklist /FI "PID eq ${pidBackend}" /FO CSV /NH`).toString();
+    const kb = Number(/"([\d.,]+) K"/.exec(out)?.[1]?.replace(/[.,]/g, ''));
+    return kb ? Math.round(kb / 1024) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Crea el demo, corre `fn(codigo)` y lo borra siempre. Devuelve lo que midio
+ * `fn` mas la auditoria de que no quedo nada.
+ */
+async function enDemo(etiqueta, fn) {
+  if (!programa)
+    throw new Error('hace falta --programa=<codigo>: es la plantilla del demo de usar y tirar');
+  const codigo = `QA-${etiqueta}-${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
+  const alta = await pedir('/programas/demo', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      nombre: `QA estres ${etiqueta}`,
+      codigo,
+      plantilla: programa,
+      modulos: ['inicio', 'campo', 'analisis_datos'],
+    }),
+  });
+  if (!alta.ok)
+    throw new Error(
+      `no se pudo crear el demo de usar y tirar (HTTP ${alta.estado}); hace falta sesion de owner`,
+    );
+  let salida;
+  try {
+    salida = await fn(codigo);
+  } finally {
+    await pedir(`/programas/${codigo}`, { method: 'DELETE' });
+  }
+  const lista = await pedir('/programas');
+  const queda = lista.ok && lista.json().some((p) => p.codigo === codigo);
+  if (queda)
+    salida.fallos.push(`el demo ${codigo} no se borro: hay que borrarlo a mano`);
+  salida.detalle += queda
+    ? ` El demo ${codigo} NO se borro.`
+    : ` Demo ${codigo} creado y borrado: no quedo nada.`;
+  return salida;
+}
+
+/** Cuanto tarda la pantalla en tener la serie importada: el /resumen la lista. */
+async function hastaQueSeVe(codigo, equipo, t0) {
+  for (let i = 0; i < 120; i++) {
+    const r = await pedir('/monitoreo/analisis-datos/resumen', {
+      headers: { 'x-programa': codigo },
+    });
+    if (r.ok && r.json().series?.some((s) => s.equipo === equipo))
+      return performance.now() - t0;
+    await new Promise((ok) => setTimeout(ok, 250));
+  }
+  return Infinity;
+}
+
 // ── Los escenarios ──────────────────────────────────────────────────────────
 
 const ESCENARIOS = {
+  'PE-01': {
+    automatico: false,
+    titulo: 'Importacion de una jornada completa',
+    porQuePide: 'importa una jornada de verdad (en un demo propio que se borra)',
+    async correr() {
+      return enDemo('PE01', async (codigo) => {
+        // Turno de 12 h a 10 s: 4 320 instantes por gas, cinco gases.
+        const archivos = await jornadaBlackline('QA-PE01-BL', '2026-08-24', 4320, true);
+        const t0 = performance.now();
+        const x = await subirLote(codigo, archivos);
+        const listo = x.ok ? await hastaQueSeVe(codigo, 'QA-PE01-BL', t0) : Infinity;
+        const n = importadas(x);
+        rendimientoPE01 = Number.isFinite(listo) && n ? n / (listo / 1000) : null;
+        return {
+          ms: [listo],
+          fallos: x.ok ? [] : [`HTTP ${x.estado} al importar el lote`],
+          detalle:
+            `Los cinco exports de un turno de 12 h (4 320 instantes x 5 gases, ` +
+            `${Math.round(archivos.reduce((s, [, b]) => s + b.length, 0) / 1024)} KB) en una sola operacion. ` +
+            `Lote respondido en ${seg(x.ms)}; serie visible en pantalla a los ${seg(listo)}. ${n} lecturas guardadas.`,
+          contraMeta: listo,
+          queMide: 'el tiempo hasta que la pantalla queda utilizable',
+        };
+      });
+    },
+  },
+
+  'PE-02': {
+    automatico: false,
+    titulo: 'Importacion por lote',
+    porQuePide: 'importa diez jornadas (en un demo propio que se borra)',
+    async correr() {
+      return enDemo('PE02', async (codigo) => {
+        const memAntes = await memoriaBackendMB();
+        const jornadas = await Promise.all(
+          Array.from({ length: 10 }, (_, k) =>
+            jornadaBlackline(`QA-PE02-BL${String(k + 1).padStart(2, '0')}`, '2026-08-24', 2880),
+          ),
+        );
+        let memPico = memAntes;
+        let midiendo = true;
+        const muestreo = (async () => {
+          while (midiendo) {
+            const m = await memoriaBackendMB();
+            if (m && (!memPico || m > memPico)) memPico = m;
+            await new Promise((ok) => setTimeout(ok, 500));
+          }
+        })();
+        const t0 = performance.now();
+        // Las diez a la vez: es el peor caso para la memoria del proceso.
+        const res = await Promise.all(jornadas.map((a) => subirLote(codigo, a)));
+        const total = performance.now() - t0;
+        midiendo = false;
+        await muestreo;
+        // "Sin reinicio": la misma sesion sigue contestando despues del lote.
+        const sigue = await pedir('/monitoreo/analisis-datos/resumen', {
+          headers: { 'x-programa': codigo },
+        });
+        const fallos = res
+          .map((x, k) => (x.ok ? null : `jornada ${k + 1}: HTTP ${x.estado}${x.error ? ` (${x.error})` : ''}`))
+          .filter(Boolean);
+        if (!sigue.ok) fallos.push(`el backend no contesta despues del lote (HTTP ${sigue.estado})`);
+        const n = res.reduce((s, x) => s + importadas(x), 0);
+        return {
+          ms: res.map((x) => x.ms),
+          fallos,
+          detalle:
+            `10 jornadas de 8 h de 10 equipos distintos (3 exports obligatorios cada una), enviadas a la vez. ` +
+            `Total ${seg(total)}; la mas lenta ${seg(maximo(res.map((x) => x.ms)))}. ${n} lecturas guardadas. ` +
+            (memAntes
+              ? `Memoria del backend: ${memAntes} MB antes, pico ${memPico} MB.`
+              : 'Memoria del backend no medida (sin --pid).') +
+            ` El backend sigue contestando con la misma sesion: ${sigue.ok ? 'si' : 'NO'}.`,
+          contraMeta: total,
+          queMide: 'el tiempo total del lote',
+        };
+      });
+    },
+  },
+
+  'PE-06': {
+    automatico: false,
+    titulo: 'Jornada de maxima densidad',
+    porQuePide: 'importa 24 h a 10 s (en un demo propio que se borra)',
+    async correr() {
+      return enDemo('PE06', async (codigo) => {
+        const archivos = await jornadaBlackline('QA-PE06-BL', '2026-08-24', 8640, true);
+        const kb = Math.round(archivos.reduce((s, [, b]) => s + b.length, 0) / 1024);
+        const t0 = performance.now();
+        const x = await subirLote(codigo, archivos);
+        const listo = x.ok ? await hastaQueSeVe(codigo, 'QA-PE06-BL', t0) : Infinity;
+        const n = importadas(x);
+        const ritmo = Number.isFinite(listo) && n ? n / (listo / 1000) : 0;
+        const q = await pedir(
+          `/monitoreo/analisis-datos/serie?equipo=QA-PE06-BL&gas=H2S&desde=2026-08-24&hasta=2026-08-25`,
+          { headers: { 'x-programa': codigo } },
+        );
+        // "Sin degradacion": la jornada densa se importa al menos a la mitad
+        // del ritmo de la de 12 h (PE-01) y su serie se consulta en < 5 s,
+        // la misma meta de PE-03.
+        const violaciones = [];
+        if (!x.ok) violaciones.push(`HTTP ${x.estado} al importar`);
+        if (rendimientoPE01 && ritmo < rendimientoPE01 / 2)
+          violaciones.push(
+            `ritmo ${Math.round(ritmo)} lect/s, menos de la mitad del de PE-01 (${Math.round(rendimientoPE01)})`,
+          );
+        if (!q.ok || q.ms > 5000)
+          violaciones.push(`la serie del dia tarda ${seg(q.ms)} (HTTP ${q.estado})`);
+        return {
+          ms: [listo, q.ms],
+          fallos: violaciones,
+          detalle:
+            `24 h a 10 s: 8 640 instantes x 5 gases (${kb} KB en 5 exports). ` +
+            `Visible a los ${seg(listo)}; ${n} lecturas guardadas (${Math.round(ritmo)} lect/s` +
+            (rendimientoPE01 ? `, PE-01 iba a ${Math.round(rendimientoPE01)} lect/s` : '') +
+            `). Serie H2S del dia: ${seg(q.ms)}.`,
+          contraMeta: violaciones.length,
+          queMide: 'las degradaciones',
+        };
+      });
+    },
+  },
+
   'PE-03': {
     automatico: true,
     titulo: 'Consulta de serie extensa',
@@ -238,8 +579,8 @@ const ESCENARIOS = {
         fallos,
         detalle:
           `${d.gases.length} gases del equipo ${d.equipo} sobre ${diasPE03} dias. ` +
-          `Peor consulta ${seg(Math.max(...ms))}, mediana ${seg(pct(ms, 50))}.`,
-        contraMeta: Math.max(...ms),
+          `Peor consulta ${seg(maximo(ms))}, mediana ${seg(pct(ms, 50))}.`,
+        contraMeta: maximo(ms),
         queMide: 'la consulta mas lenta',
       };
     },
@@ -271,7 +612,7 @@ const ESCENARIOS = {
         ms,
         fallos,
         detalle:
-          `10 PDF a la vez. El ultimo llego a los ${seg(total)}; el mas lento tardo ${seg(Math.max(...ms))}. ` +
+          `10 PDF a la vez. El ultimo llego a los ${seg(total)}; el mas lento tardo ${seg(maximo(ms))}. ` +
           `${pdfs.length} de 10 correctos, ${kb} KB de media.`,
         contraMeta: fallos.length,
         queMide: 'los errores devueltos',
@@ -314,7 +655,7 @@ const ESCENARIOS = {
         fallos: fallos.slice(0, 10),
         detalle:
           `20 usuarios durante ${minutosPE05} min: ${ms.length} peticiones. ` +
-          `Promedio ${seg(media(ms))}, p95 ${seg(pct(ms, 95))}, peor ${seg(Math.max(...ms))}.` +
+          `Promedio ${seg(media(ms))}, p95 ${seg(pct(ms, 95))}, peor ${seg(maximo(ms))}.` +
           (fallos.length ? ` ${fallos.length} respuestas con error.` : ''),
         contraMeta: pct(ms, 95),
         queMide: 'el percentil 95',
@@ -351,8 +692,8 @@ const ESCENARIOS = {
         fallos,
         detalle:
           `${gases.length} analisis simultaneos sobre gases distintos. Total ${seg(total)}, ` +
-          `el mas lento ${seg(Math.max(...ms))}. Los aciertos de cache hay que leerlos en el log del backend.`,
-        contraMeta: Math.max(...ms),
+          `el mas lento ${seg(maximo(ms))}. Los aciertos de cache hay que leerlos en el log del backend.`,
+        contraMeta: maximo(ms),
         queMide: 'la respuesta mas lenta',
       };
     },
@@ -438,19 +779,22 @@ const ESCENARIOS = {
   },
 };
 
-/** Los que este script no ejecuta, y por que. Van al informe tal cual. */
-const MANUALES = {
-  'PE-01': 'importa lecturas de verdad en la base de quien corra el script',
-  'PE-02': 'importa diez jornadas de verdad y deja rastro',
-  'PE-06': 'necesita una fixture de 8 640 lecturas y la escribe en base',
-};
+/**
+ * Los que este script no ejecuta, y por que. Van al informe tal cual. PE-01,
+ * PE-02 y PE-06 ya no estan aqui: se miden con --incluir= sobre un demo de
+ * usar y tirar (ver enDemo).
+ */
+const MANUALES = {};
+
+/** Ritmo de importacion de PE-01, para juzgar la degradacion de PE-06. */
+let rendimientoPE01 = null;
 
 /**
  * Como se lee la meta. Entre corchetes es propuesta y no se juzga; sin
  * corchetes se intenta sacar la cifra y comparar. Si la frase no deja una
  * cifra clara, se dice, en vez de inventar un veredicto.
  */
-function juzgar(metaTexto, valor, queMide) {
+function juzgar(metaTexto, valor, queMide, incumplimientos = 0) {
   const t = String(metaTexto ?? '').trim();
   if (!t) return { estado: 'Pendiente', nota: 'sin meta escrita en el libro' };
   if (/^\[.*\]$/.test(t))
@@ -458,25 +802,29 @@ function juzgar(metaTexto, valor, queMide) {
       estado: 'Informativo',
       nota: `meta propuesta sin acordar (${t}); medido y no juzgado`,
     };
-  const seg1 = /<\s*([\d.]+)\s*s/i.exec(t);
+  // "< 5 s", "p95 < 3 s", "< 60 s", "< 10 min / sin reinicio".
+  const cifra = /<\s*([\d.]+)\s*(min|s)\b/i.exec(t);
   const cero = /^\s*0\s+/.test(t);
-  if (seg1) {
-    const limite = Number(seg1[1]) * 1000;
+  if (cifra) {
+    const limite = Number(cifra[1]) * (cifra[2].toLowerCase() === 'min' ? 60_000 : 1000);
+    const texto = `${cifra[1]} ${cifra[2]}`;
     return valor <= limite
-      ? { estado: 'Aprobado', nota: `${queMide} ${seg(valor)} <= ${seg1[1]} s` }
+      ? { estado: 'Aprobado', nota: `${queMide} ${seg(valor)} <= ${texto}` }
       : {
           estado: 'Fallido',
-          nota: `${queMide} ${seg(valor)} supera el limite de ${seg1[1]} s`,
+          nota: `${queMide} ${seg(valor)} supera el limite de ${texto}`,
         };
   }
   if (cero)
     return valor === 0
       ? { estado: 'Aprobado', nota: `${queMide}: ninguno` }
       : { estado: 'Fallido', nota: `${queMide}: ${valor}` };
-  return {
-    estado: 'Informativo',
-    nota: `la meta "${t}" no deja una cifra que comparar; revisar a mano`,
-  };
+  // Metas sin cifra ("sin timeout", "rechazo controlado", "sin datos
+  // parciales", "sin degradacion"): cada escenario devuelve en `fallos` lo que
+  // las incumple, con el criterio escrito en su detalle. Cero es cumplir.
+  return incumplimientos === 0
+    ? { estado: 'Aprobado', nota: `${t}: se cumple (${queMide}: ninguno)` }
+    : { estado: 'Fallido', nota: `${t}: no se cumple (${incumplimientos})` };
 }
 
 // ── Corrida ─────────────────────────────────────────────────────────────────
@@ -486,11 +834,12 @@ const say = (...t) => L.push(...t);
 const linea = '-'.repeat(78);
 
 say('PRUEBAS DE ESTRES');
-say('Plataforma San Martin | Modulo Analisis de datos de gases | Cerro Verde');
+say('SIGMA | Modulo Analisis de datos de gases | Minsur');
 say(linea);
 say(`Ejecutado:  ${sello.cuando}   por ${sello.quien}`);
 say(`Entorno:    ${sello.entorno}`);
 say(`API:        ${sello.base}`);
+say(`Programa:   ${sello.programa}`);
 say(`Comando:    ${sello.comando}`);
 say(linea);
 
@@ -574,12 +923,12 @@ for (const fila of hoja.getRows(2, hoja.rowCount) ?? []) {
     };
   }
   const v =
-    r.fallos.length && !/errores|rechazos/.test(r.queMide)
+    r.fallos.length && !/errores|rechazos|degradaciones|a medias/.test(r.queMide)
       ? {
           estado: 'Fallido',
           nota: `${r.fallos.length} peticion(es) con error: ${r.fallos.slice(0, 3).join('; ')}`,
         }
-      : juzgar(meta, r.contraMeta, r.queMide);
+      : juzgar(meta, r.contraMeta, r.queMide, r.fallos.length);
   process.stdout.write(`${v.estado}\n`);
   resultados.push({
     id,
@@ -626,7 +975,7 @@ say(
 if (cuenta('Informativo'))
   say(
     'Los "medidos" tienen la meta entre corchetes en el libro: son cifras reales,\n' +
-      'pero no se pueden dar por aprobadas hasta que el lider tecnico fije el numero.',
+      'pero no se pueden dar por aprobadas hasta que el Product Owner fije el numero.',
   );
 say(linea);
 

@@ -503,7 +503,7 @@ async function main(): Promise<void> {
     // ── Veredicto ────────────────────────────────────────────────────────────
     console.log('\n── Veredicto PE-08 ──');
     console.log(
-      `  Meta del libro: [sin datos parciales] — entre corchetes, o sea propuesta y sin acordar.`,
+      `  Meta del libro: sin datos parciales (acordada). Se cumple si ningún corte deja datos sin avisar.`,
     );
     console.log(
       `  Corte a media escritura de un archivo: ${aLimpio ? 'sin datos parciales' : 'CON datos parciales'}.`,
