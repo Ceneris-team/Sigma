@@ -2052,8 +2052,13 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       ],
       sql` AND `,
     );
+    // MATERIALIZED (DEF-07): sin él PostgreSQL funde los CTE en el UPDATE y,
+    // justo después de importar un detector nuevo, las estadísticas aún no
+    // conocen sus filas: estima 1, recorre la jornada entera fila por fila y
+    // la consulta pasa de ~30 ms a más de un minuto. Así primero se buscan
+    // los bumps (casi siempre ninguno) y solo después se toca la tabla.
     const filas = await this.db.execute<{ hash: string }>(sql`
-      WITH bump AS (
+      WITH bump AS MATERIALIZED (
         SELECT b.programa_id, b.equipo, b.gas, b.fecha_local AS t0,
                COALESCE(
                  (SELECT p.valor FROM gas_lecturas p
@@ -2066,7 +2071,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         FROM gas_lecturas b
         WHERE ${deBump}
       ),
-      limite AS (
+      limite AS MATERIALIZED (
         SELECT bump.*,
                LEAST(
                  bump.t0 + make_interval(mins => ${COLA_BUMP_MIN}),

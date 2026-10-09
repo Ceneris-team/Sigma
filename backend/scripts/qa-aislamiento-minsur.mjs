@@ -122,7 +122,7 @@ comprobar(
   conCabecera.estado >= 400 || JSON.stringify(equiposSup) === JSON.stringify(equiposMinsur),
   conCabecera.estado >= 400
     ? `HTTP ${conCabecera.estado}`
-    : `HTTP ${conCabecera.estado}, ve los mismos ${equiposSup.length} equipo(s) de Minsur`,
+    : `HTTP ${conCabecera.estado}, ve las mismas ${equiposSup.length} series de Minsur`,
 );
 const sinSesion = await fetch(`${base}${AD}/resumen`, { headers: { 'x-programa': 'MINSUR' } });
 comprobar('CP-052', 'sin sesión con X-Programa: MINSUR', sinSesion.status === 401, `HTTP ${sinSesion.status} (se espera 401)`);
