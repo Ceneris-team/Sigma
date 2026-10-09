@@ -217,7 +217,7 @@ export interface Serie {
   tipoAcumulado: "twa" | "minimo" | "maximo";
   /** Lo que de verdad duró el periodo medido, en minutos. */
   jornadaMin: number;
-  /** Horas sobre las que se repartió la dosis: lo medido, acotado a 8–16 h. */
+  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
   jornadaHoras: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;

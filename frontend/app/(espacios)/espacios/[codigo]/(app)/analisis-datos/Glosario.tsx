@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconChartLine, IconHelpCircle } from "@tabler/icons-react";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
-import { ORIGEN, fmtValor, gasLabel } from "./formato";
+import { ORIGEN, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { irAGrafico } from "./destacar";
 import { ID_GRAFICO_COMBINADO, idGraficoTrazo } from "./grafico-exposicion";
 import { Aviso, Chip, Colapsable } from "./ui";
@@ -35,6 +35,7 @@ export function terminosKpi(serie: Serie): Termino[] {
   const u = serie.unidad;
   const gas = gasLabel(serie.gas);
   const inst = !serie.exposicion.aplicaExposicion;
+  const twa = serie.exposicion.twa;
   return [
     {
       clave: "pico",
@@ -88,7 +89,22 @@ export function terminosKpi(serie: Serie): Termino[] {
       ),
       como: inst
         ? `No aplica a ${gas}, por lo mismo que el STEL.`
-        : "La jornada no se elige: es lo que midió el detector, que va puesto en el trabajador de la entrada a la salida. Se toma el día de mayor promedio. Confiable con al menos 6 h medidas; con menos, solo orientativo.",
+        : (
+          <>
+            Se toma el día de mayor dosis y se reparte entre las horas que ese
+            día tuvo lecturas, no entre la primera y la última: un corte no es
+            jornada.
+            {twa && serie.jornadaMin - twa.coberturaMin >= 1 && (
+              <>
+                {" "}
+                Aquí: {b(fmtMinutos(twa.coberturaMin))} con lecturas, de las{" "}
+                {fmtMinutos(serie.jornadaMin)} entre la primera y la última.
+              </>
+            )}{" "}
+            Con menos de 8 h se reparte igual sobre 8 h. Confiable con al menos
+            6 h medidas; con menos, solo orientativo.
+          </>
+        ),
       para: "Delata exposición acumulada del turno aunque ningún pico haya sido alto.",
     },
     {

@@ -33,6 +33,7 @@ import {
   TWA_COBERTURA_MIN,
   stelConfiable,
   twaConfiable,
+  twaDia,
 } from './analisis-datos.service';
 
 dotenv.config();
@@ -503,9 +504,9 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     // La jornada se acota por abajo a 8 h, porque el límite de TWA está
     // escrito sobre 8 h: repartir 7 h de dosis sobre 7 h la haría salir peor
     // de lo que la norma castiga.
-    const jornada = horasJornada(e.periodo_min);
+    const jornada = horasJornada(e.twa_cobertura!);
     expect(jornada).toBe(8);
-    const twa = e.twa_dosis! / (jornada * 3600);
+    const twa = twaDia(e.twa_dosis!, e.twa_cobertura!);
     console.log(`    CP-013 · TWA de la jornada del 24: ${twa} ppm`);
     casi(twa, 126000 / (8 * 3600));
     casi(twa, 4.375);
@@ -528,35 +529,37 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
   });
 
   /**
-   * DEFECTO ABIERTO (DEF-02). El TWA se reparte sobre `periodo_min`, que es el
-   * lapso de TODA la consulta, no la jornada del día elegido. Con un rango de
-   * un día sale bien; en cuanto el rango abarca dos, el divisor salta a las
-   * 16 h del tope y el mismo día pasa de 4.375 a 2.21 ppm.
+   * Regresión de DEF-02 (HU-01). El TWA se repartía sobre `periodo_min`, el
+   * lapso de TODA la consulta, y no sobre la jornada del día elegido. Con un
+   * rango de un día salía bien; en cuanto el rango abarcaba dos, el divisor
+   * saltaba a las 16 h del tope y el mismo día pasaba de 4.375 a 2.1875 ppm.
    *
-   * Importa la dirección del error: el TWA sale más bajo de lo real, o sea que
-   * una jornada sobreexpuesta puede presentarse como conforme. La consulta ya
-   * devuelve `twa_cobertura` — los minutos del día elegido —, que es el número
-   * con el que habría que repartir.
-   *
-   * Va como `it.failing` para que el día que se corrija, salte.
+   * Importa la dirección del error: el TWA salía más bajo de lo real, o sea
+   * que una jornada sobreexpuesta podía presentarse como conforme. Ahora se
+   * reparte sobre `twa_cobertura`, los minutos del propio día, con `twaDia`,
+   * la misma función que usa `serie()`.
    */
-  it.failing(
-    'el TWA de un día no cambia porque la consulta abarque más días',
-    async () => {
-      const solo = await exposicionDe(DIA_24);
-      const acompanado = await exposicionDe([...DIA_24, ...DIA_25]);
+  it('el TWA de un día no cambia porque la consulta abarque más días', async () => {
+    // El 24 es el día de mayor dosis en las dos consultas: el 25 se mide a
+    // menos ppm para que el rango no cambie de día elegido.
+    const DIA_25_BAJO = serieCada('2026-08-25T06:00:00', 85, 300, 1);
+    const solo = await exposicionDe(DIA_24);
+    const enRango = await exposicionDe([...DIA_24, ...DIA_25_BAJO]);
 
-      const twaDe = (e: FilaExpo, dosis: number) =>
-        dosis / (horasJornada(e.periodo_min) * 3600);
-      // El mismo día 24, con su misma dosis, en las dos consultas.
-      const aSolas = twaDe(solo, solo.twa_dosis!);
-      const enRango = twaDe(acompanado, solo.twa_dosis!);
-      console.log(
-        `    CP-013 · DEF-02: el día 24 da ${aSolas} ppm consultado solo y ${enRango} ppm dentro de un rango de dos días`,
-      );
-      casi(enRango, aSolas);
-    },
-  );
+    expect(enRango.twa_fecha).toBe('2026-08-24');
+    const aSolas = twaDia(solo.twa_dosis!, solo.twa_cobertura!);
+    const dentro = twaDia(enRango.twa_dosis!, enRango.twa_cobertura!);
+    // Lo que daba el divisor viejo, para que el caso diga de dónde viene.
+    const conDivisorViejo =
+      enRango.twa_dosis! / (horasJornada(enRango.periodo_min) * 3600);
+    console.log(
+      `    CP-013 · DEF-02: el día 24 da ${aSolas} ppm solo y ${dentro} ppm en un rango de dos días (antes ${conDivisorViejo})`,
+    );
+    casi(aSolas, 4.375);
+    casi(dentro, aSolas);
+    casi(conDivisorViejo, 2.1875);
+    expect(dentro).not.toBeCloseTo(conDivisorViejo, 1);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -580,7 +583,7 @@ describeBase(
     it('con 5 h medidas, el TWA sale pero no es confiable', async () => {
       const e = await exposicionDe(JORNADA_5H);
       casi(e.twa_cobertura, 300);
-      const twa = e.twa_dosis! / (horasJornada(e.periodo_min) * 3600);
+      const twa = twaDia(e.twa_dosis!, e.twa_cobertura!);
       console.log(
         `    CP-014 · cobertura ${e.twa_cobertura} min de ${TWA_COBERTURA_MIN} exigidos · TWA ${twa} ppm · confiable: ${twaConfiable(e.twa_cobertura)}`,
       );

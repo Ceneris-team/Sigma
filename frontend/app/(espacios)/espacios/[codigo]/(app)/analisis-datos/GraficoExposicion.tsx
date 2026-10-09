@@ -646,10 +646,11 @@ function NotaJornada({
       {serie.jornadaMin > 16 * 60 ? (
         <>
           El rango elegido cubre <b>{fmtMinutos(serie.jornadaMin)}</b>: es más
-          de un turno, y el TWA se compara por jornada. La dosis se reparte
-          sobre 16 h, el tope de lo que puede llamarse jornada, así que este
-          porcentaje sirve de orientación. Para el informe, mira un día a la
-          vez.
+          de un turno, y el TWA se compara por jornada. El valor es el del día
+          de mayor dosis, repartida sobre las{" "}
+          <b>{fmtMinutos(serie.jornadaHoras * 60)}</b> de ese día, y el
+          acumulado vuelve a cero cada día. Da lo mismo que consultando ese día
+          solo.
         </>
       ) : serie.factorJornada < 1 && serie.twaNorma !== null ? (
         <>
@@ -658,7 +659,7 @@ function NotaJornada({
             {fmtValor(serie.twaNorma)} {serie.unidad}
           </b>{" "}
           está escrito para una jornada de 8 h. Este turno duró{" "}
-          <b>{fmtMinutos(serie.jornadaMin)}</b>, así que baja a{" "}
+          <b>{fmtMinutos(serie.jornadaHoras * 60)}</b>, así que baja a{" "}
           <b>
             {fmtValor(limite ?? 0)} {serie.unidad}
           </b>
@@ -675,7 +676,7 @@ function NotaJornada({
         </>
       ) : (
         <>
-          La dosis se reparte sobre las <b>{fmtMinutos(serie.jornadaMin)}</b>{" "}
+          La dosis se reparte sobre las <b>{fmtMinutos(serie.jornadaHoras * 60)}</b>{" "}
           que duró el turno, no sobre una jornada fija: sale del propio
           detector, que lo lleva puesto el trabajador de la entrada a la salida.
         </>

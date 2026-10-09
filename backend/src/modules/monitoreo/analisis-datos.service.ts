@@ -350,7 +350,7 @@ export interface Serie {
   tipoAcumulado: 'twa' | 'minimo' | 'maximo';
   /** Lo que de verdad duró el periodo medido, en minutos y sin redondear. */
   jornadaMin: number;
-  /** Horas sobre las que se repartió la dosis (lo medido, acotado a 8–16 h). */
+  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
   jornadaHoras: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
@@ -728,6 +728,17 @@ export function horasJornada(periodoMin: number): number {
   const h = periodoMin / 60;
   if (!Number.isFinite(h) || h <= 0) return JORNADA_MIN_H;
   return Math.min(Math.max(h, JORNADA_MIN_H), JORNADA_MAX_H);
+}
+
+/**
+ * TWA de un día: su dosis repartida sobre su propia jornada, que son los
+ * minutos que ese día tuvo dato (`twa_cobertura` de `sqlExposicion`). Antes se
+ * repartía sobre el lapso de toda la consulta, y en cuanto el rango abarcaba
+ * dos días el divisor saltaba a las 16 h del tope: el mismo día pasaba de
+ * 4.375 a 2.1875 ppm y una jornada sobreexpuesta podía salir conforme (DEF-02).
+ */
+export function twaDia(dosis: number, coberturaMin: number): number {
+  return dosis / (horasJornada(coberturaMin) * 3600);
 }
 
 /**
@@ -1584,10 +1595,14 @@ export function cteIntervalos(filas: SQL): SQL {
         -- cadencia nominal (los 26 min apagado no son exposición sostenida).
         -- LEAST ignora los NULL, así que sin el CASE la última lectura se
         -- llevaría una cadencia entera de exposición que nunca ocurrió.
+        -- La siguiente se busca dentro del mismo día: la última lectura de
+        -- una jornada no puede valer más porque la consulta incluya el día
+        -- siguiente, o el TWA de ese día cambiaría con el rango (DEF-02).
         SELECT t, v, vc,
-               CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
-                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
+               CASE WHEN LEAD(t) OVER dia IS NULL THEN 0
+                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER dia - t)), ${CADENCIA_MIN} * 60.0) END AS dt
         FROM lect
+        WINDOW dia AS (PARTITION BY date_trunc('day', t) ORDER BY t)
       ),
       movil AS (
         -- Media de los últimos 15 min ponderada por tiempo, no por número de
@@ -3030,8 +3045,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
 
     const redondear = (v: number | null, d = 1) => (v === null ? 0 : Math.round(v * 10 ** d) / 10 ** d);
     // La jornada sale de aquí y no de un selector: es el tiempo que el
-    // detector estuvo midiendo, con sus minutos.
-    const jornadaHoras = horasJornada(redondear(num(expo?.periodo_min)));
+    // detector estuvo midiendo el día del TWA, con sus minutos. Sin TWA (O₂,
+    // LEL, o nada medido) se cae al periodo de la consulta. Nunca es el rango
+    // entero: el TWA de un día no puede depender de cuántos días se pidieron.
+    const twaCobertura = num(expo?.twa_cobertura);
+    const jornadaHoras = horasJornada(redondear(twaCobertura ?? num(expo?.periodo_min)));
     const exposicion: Exposicion = {
       pico: num(expo?.pico_valor) === null ? null : { valor: num(expo.pico_valor)!, hora: iso(expo.pico_hora) },
       minimo: num(expo?.min_valor) === null ? null : { valor: num(expo.min_valor)!, hora: iso(expo.min_hora) },
@@ -3048,7 +3066,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         num(expo?.twa_dosis) === null
           ? null
           : {
-              valor: num(expo.twa_dosis)! / (jornadaHoras * 3600),
+              valor: twaDia(num(expo.twa_dosis)!, redondear(twaCobertura)),
               fecha: iso(expo.twa_fecha).slice(0, 10),
               coberturaMin: redondear(num(expo.twa_cobertura)),
               confiable: twaConfiable(num(expo.twa_cobertura)),
@@ -3121,9 +3139,12 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     //
     // La dosis pondera cada lectura por el tiempo que estuvo vigente (hasta la
     // siguiente), topado en la cadencia nominal: los 26 min que el equipo pasó
-    // apagado son tiempo no medido, no exposición sostenida.
+    // apagado son tiempo no medido, no exposición sostenida. Vuelve a cero
+    // cada día, igual que `dias` en `sqlExposicion`: en un rango de varios
+    // días cada jornada acaba en su propio TWA, y la del día elegido en el
+    // mismo número del rótulo.
     const acumSql = aplicaExposicion
-      ? sql`SUM(vc * dt) OVER (ORDER BY t) / (${jornadaHoras} * 3600.0)`
+      ? sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t) / (${jornadaHoras} * 3600.0)`
       : gas === 'LEL'
         ? sql`MAX(v) OVER (ORDER BY t)`
         : sql`MIN(v) OVER (ORDER BY t)`;
