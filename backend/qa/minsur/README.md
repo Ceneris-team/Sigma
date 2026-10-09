@@ -11,7 +11,7 @@ están en [`../_marco/README.md`](../_marco/README.md). El relevo detallado est�
   (CP-015, CP-020, CP-027 y CP-052) están aprobados.
 - RTM: **35 de 35 requisitos** cubiertos y aprobados.
 - Jest: **211 de 211** en verde en 19 suites del backend, ninguna en `it.failing`. Cada historia
-  se corre además por separado con `npm run test:por-hu` (reporte por historia en `03_Evidencias/MIN_Sprint2_por_historia/`).
+  se corre además por separado con `npm run test:por-hu` (un reporte HTML por historia en `03_Evidencias/MIN_Sprint2_por_historia/`).
 - Estrés: **9 de 9 ejecutados contra metas acordadas**; 8 aprobados y PE-05 fallido.
 - Defectos: DEF-01 a DEF-07 corregidos; **DEF-08 abierto** (severidad media, PE-05).
 - Tasa de defectos: **9,3 %** (5 sobre 54 casos ejecutados).
