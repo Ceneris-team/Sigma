@@ -5,6 +5,7 @@
  *   npm run test:estres -- --minutos=2           (PE-05 corto, para ensayar)
  *   npm run test:estres -- --incluir=PE-07,PE-09
  *   npm run test:estres -- --base=http://localhost:3001 --dias=30
+ *   npm run test:estres -- --programa=MINSUR      (espacio a medir, cabecera X-Programa)
  *
  * La hoja "Pruebas de Estres" del libro dice que escenario es cada PE-nn, que
  * carga aplicar y con que meta se compara. Este script aplica la carga, mide, y
@@ -62,6 +63,9 @@ const libroSalida = join(carpeta, 'QA_Pruebas_de_Estres_ejecutado.xlsx');
 const minutosPE05 = Number(arg('minutos', '15'));
 const diasPE03 = Number(arg('dias', '30'));
 const equipoFijo = arg('equipo', null);
+// Espacio contra el que se mide (cabecera X-Programa). Sin él, la sesión del
+// owner cae en su programa por defecto, que puede no tener el módulo.
+const programa = arg('programa', null);
 const incluir = new Set(
   (arg('incluir', '') || '')
     .split(',')
@@ -124,6 +128,11 @@ const pct = (ms, p) => {
 const media = (ms) =>
   ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : 0;
 const seg = (ms) => `${(ms / 1000).toFixed(2)} s`;
+/**
+ * Máximo sin `Math.max(...ms)`: con 15 minutos de PE-05 son ~200 000 muestras
+ * y repartirlas como argumentos desborda la pila de llamadas.
+ */
+const maximo = (ms) => ms.reduce((a, b) => (b > a ? b : a), 0);
 
 let galletas = '';
 
@@ -136,6 +145,7 @@ async function pedir(ruta, opciones = {}) {
       headers: {
         ...(opciones.headers ?? {}),
         ...(galletas ? { cookie: galletas } : {}),
+        ...(programa ? { 'X-Programa': programa } : {}),
       },
     });
     const cuerpo = await r.arrayBuffer();
@@ -238,8 +248,8 @@ const ESCENARIOS = {
         fallos,
         detalle:
           `${d.gases.length} gases del equipo ${d.equipo} sobre ${diasPE03} dias. ` +
-          `Peor consulta ${seg(Math.max(...ms))}, mediana ${seg(pct(ms, 50))}.`,
-        contraMeta: Math.max(...ms),
+          `Peor consulta ${seg(maximo(ms))}, mediana ${seg(pct(ms, 50))}.`,
+        contraMeta: maximo(ms),
         queMide: 'la consulta mas lenta',
       };
     },
@@ -271,7 +281,7 @@ const ESCENARIOS = {
         ms,
         fallos,
         detalle:
-          `10 PDF a la vez. El ultimo llego a los ${seg(total)}; el mas lento tardo ${seg(Math.max(...ms))}. ` +
+          `10 PDF a la vez. El ultimo llego a los ${seg(total)}; el mas lento tardo ${seg(maximo(ms))}. ` +
           `${pdfs.length} de 10 correctos, ${kb} KB de media.`,
         contraMeta: fallos.length,
         queMide: 'los errores devueltos',
@@ -314,7 +324,7 @@ const ESCENARIOS = {
         fallos: fallos.slice(0, 10),
         detalle:
           `20 usuarios durante ${minutosPE05} min: ${ms.length} peticiones. ` +
-          `Promedio ${seg(media(ms))}, p95 ${seg(pct(ms, 95))}, peor ${seg(Math.max(...ms))}.` +
+          `Promedio ${seg(media(ms))}, p95 ${seg(pct(ms, 95))}, peor ${seg(maximo(ms))}.` +
           (fallos.length ? ` ${fallos.length} respuestas con error.` : ''),
         contraMeta: pct(ms, 95),
         queMide: 'el percentil 95',
@@ -351,8 +361,8 @@ const ESCENARIOS = {
         fallos,
         detalle:
           `${gases.length} analisis simultaneos sobre gases distintos. Total ${seg(total)}, ` +
-          `el mas lento ${seg(Math.max(...ms))}. Los aciertos de cache hay que leerlos en el log del backend.`,
-        contraMeta: Math.max(...ms),
+          `el mas lento ${seg(maximo(ms))}. Los aciertos de cache hay que leerlos en el log del backend.`,
+        contraMeta: maximo(ms),
         queMide: 'la respuesta mas lenta',
       };
     },

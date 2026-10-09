@@ -62,9 +62,9 @@
     <dt>Responsable</dt>
     <dd>Jorge Luis Sacayco Rojas, Analista QA</dd>
     <dt>Versión</dt>
-    <dd>1.1</dd>
+    <dd>1.2</dd>
     <dt>Fecha</dt>
-    <dd>29/09/2026 · rev. 1.1 del 09/10/2026 (defectos corregidos y criterios de salida)</dd>
+    <dd>29/09/2026 · rev. 1.2 del 09/10/2026 (defectos corregidos, historias del MIN Sprint 2 y visto bueno de QA)</dd>
     <dt>Estado</dt>
     <dd>Borrador (X) &nbsp;&nbsp; En revisión ( ) &nbsp;&nbsp; Aprobado ( )</dd>
     <dt>Aprueban</dt>
@@ -221,28 +221,30 @@
   no un requisito aprobado. Un caso pendiente no es un caso que pasó.</p>
 
   <h2>8 · Cobertura de requisitos</h2>
-  <p>La RTM cruza los <b>29 requisitos</b> del cliente contra los casos que los verifican.
-  Los 29 tienen al menos un caso asociado; lo que varía es cuántos de esos casos ya se ejecutaron.</p>
+  <p>La RTM cruza los <b>34 requisitos</b> contra los casos que los verifican: los 29 del cliente y
+  RQ-30 a RQ-34, de las historias del MIN Sprint 2 (MIN-39, MIN-52, MIN-53, MIN-55 y MIN-56).
+  Los 34 tienen al menos un caso asociado; lo que varía es cuántos de esos casos ya se ejecutaron.</p>
   <div class="cifras">
-    <div class="cifra"><b>29</b><span>requisitos</span></div>
-    <div class="cifra"><b>29</b><span>con cobertura</span></div>
-    <div class="cifra"><b>28</b><span>aprobados</span></div>
-    <div class="cifra"><b>1</b><span>parciales</span></div>
+    <div class="cifra"><b>34</b><span>requisitos</span></div>
+    <div class="cifra"><b>34</b><span>con cobertura</span></div>
+    <div class="cifra"><b>34</b><span>aprobados</span></div>
+    <div class="cifra"><b>0</b><span>parciales</span></div>
     <div class="cifra"><b>0</b><span>pendientes</span></div>
     <div class="cifra"><b>0</b><span>fallidos</span></div>
   </div>
 
   <h2>9 · Estado actual de la ejecución</h2>
   <div class="cifras">
-    <div class="cifra"><b>47</b><span>casos funcionales</span></div>
-    <div class="cifra"><b>46</b><span>aprobados</span></div>
+    <div class="cifra"><b>52</b><span>casos funcionales</span></div>
+    <div class="cifra"><b>52</b><span>aprobados</span></div>
     <div class="cifra"><b>0</b><span>fallidos</span></div>
-    <div class="cifra"><b>1</b><span>pendiente (paso de pantalla)</span></div>
+    <div class="cifra"><b>0</b><span>pendientes</span></div>
     <div class="cifra"><b>6 / 9</b><span>estrés medidos</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026: los seis defectos están corregidos
-  y reverificados con su prueba automática (174 pruebas en verde). Lo ejecutó desarrollo; falta el
-  refrendo y la firma de QA.</p>
+  y reverificados con su prueba automática. CP-028 y CP-035 se cerraron en navegador, y CP-048 a
+  CP-052 cubren las historias del MIN Sprint 2 que no tenían caso. QA (Jorge Luis Sacayco Rojas) dio
+  su visto bueno el 09/10/2026.</p>
   <table>
     <thead><tr><th>Defecto</th><th>Caso</th><th>Estado</th><th>Qué estaba mal · cómo quedó</th></tr></thead>
     <tbody>
@@ -266,15 +268,15 @@
     <thead><tr><th>Criterio (§7)</th><th>Estado</th><th>Qué falta</th></tr></thead>
     <tbody>
       <tr><td>Cero defectos abiertos de severidad alta o crítica</td><td><span class="etq ok">Cumple</span></td>
-          <td>Firma de QA sobre DEF-01, DEF-02, DEF-04 y DEF-05.</td></tr>
+          <td>Nada: los seis defectos tienen el visto bueno de QA del 09/10/2026.</td></tr>
       <tr><td>Los tres casos de prioridad Crítica ejecutados y aprobados</td><td><span class="etq ok">Cumple</span></td>
-          <td>CP-015, CP-020 y CP-027 aprobados. CP-027 se ejecutó con una jornada sembrada de dos episodios, porque la real tiene uno.</td></tr>
+          <td>Son cuatro desde el 09/10: CP-015, CP-020, CP-027 y CP-051, todos aprobados. CP-027 se ejecutó con una jornada sembrada de dos episodios, porque la real tiene uno.</td></tr>
       <tr><td>Ningún requisito sin casos y ninguno en Fallido</td><td><span class="etq ok">Cumple</span></td>
-          <td>Ninguno en Fallido. RQ-18 aprobado: CP-028 pasó en navegador el 09/10. RQ-27 queda Parcial hasta ejecutar en navegador el paso de pantalla de CP-035.</td></tr>
+          <td>Nada: los 34 requisitos aprobados, incluidos RQ-18 y RQ-27 (CP-028 y CP-035 en navegador el 09/10).</td></tr>
       <tr><td>Los nueve escenarios de estrés ejecutados contra metas acordadas</td><td><span class="etq mal">No cumple</span></td>
           <td>Las metas siguen entre corchetes y PE-01, PE-02 y PE-06 sin medir. Lo bloquea una decisión del Product Owner, no el código.</td></tr>
       <tr><td>Evidencia archivada y registro de defectos al día</td><td><span class="etq ok">Cumple</span></td>
-          <td>Evidencia del 09/10 en 03_Evidencias.</td></tr>
+          <td>Evidencias del 09/10 en 03_Evidencias: corrección de defectos y MIN Sprint 2.</td></tr>
     </tbody>
   </table>
   <p>Con esto <b>el módulo cumple cuatro de los cinco criterios de salida</b>. El que falta, el ciclo de
@@ -306,7 +308,7 @@
   </div>
 
   <footer>
-    Plan de Pruebas v1.1 · 09/10/2026 · Módulo Análisis de Datos de Gases.
+    Plan de Pruebas v1.2 · 09/10/2026 · Módulo Análisis de Datos de Gases.
     Redactado a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1 y de la ejecución al 29/09/2026.
   </footer>
 </main>

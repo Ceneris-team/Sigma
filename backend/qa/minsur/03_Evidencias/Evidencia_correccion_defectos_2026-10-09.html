@@ -58,7 +58,7 @@
     <dt>Entorno</dt>
     <dd>Desarrollo local · PostgreSQL local · rama <code>fix/fase-0-seguridad</code></dd>
     <dt>Ejecutado por</dt>
-    <dd>Desarrollo, con pruebas automáticas · <b>pendiente de refrendo y firma de QA</b></dd>
+    <dd>Desarrollo, con pruebas automáticas · refrendado por QA (Jorge Luis Sacayco Rojas) el 09/10/2026</dd>
     <dt>Acompaña a</dt>
     <dd>Reporte_de_ejecucion_Jest_2026-10-09.html (la corrida completa)</dd>
   </dl>
@@ -68,8 +68,8 @@
     <div class="cifra"><b>174 / 174</b><span>pruebas en verde, 11 suites</span></div>
     <div class="cifra"><b>6</b><span>defectos corregidos</span></div>
     <div class="cifra"><b>0</b><span>defectos abiertos</span></div>
-    <div class="cifra"><b>5</b><span>casos que pasan a Aprobado</span></div>
-    <div class="cifra"><b>1</b><span>caso a falta del paso de pantalla</span></div>
+    <div class="cifra"><b>6</b><span>casos que pasan a Aprobado</span></div>
+    <div class="cifra"><b>0</b><span>casos pendientes</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">Hasta ayer, cuatro de estas pruebas iban como
   <code>it.failing</code>: estaban en verde <i>porque</i> el defecto seguía ahí. Hoy no queda ninguna
@@ -78,7 +78,7 @@
   <table>
     <thead><tr><th>Defecto</th><th>Caso</th><th>Estado del caso</th><th>Qué se cambió</th></tr></thead>
     <tbody>
-      <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td><span class="estado pend">Pendiente</span></td>
+      <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td><span class="estado ok">Aprobado</span></td>
           <td><code>PUT umbrales/:gas</code> exige <code>campo:umbrales_editar</code>. Migración
           <code>0106_permiso_umbrales_editar.sql</code>: el permiso lo tienen administrador y
           lider_proyecto. La pantalla oculta «Configurar límites» sin él.</td></tr>
@@ -142,10 +142,9 @@ con campo:umbrales_editar          → editar: permitido</pre>
   <h2>5 · Lo que esta evidencia no cubre</h2>
   <div class="aviso">
     <ul style="margin:0">
-      <li><b>El paso de pantalla de CP-035</b>: entrar con un usuario sin <code>campo:umbrales_editar</code>
-          para ver que no aparece «Configurar límites». Hasta hacerlo, el caso sigue en Pendiente y RQ-27
-          en Parcial. (El de CP-028 se hizo el 09/10: ver la sección 3.)</li>
-      <li><b>Las firmas de QA</b> de los seis defectos y de los casos aprobados hoy.</li>
+      <li><b>El paso de pantalla de CP-035</b> se hizo el 09/10 y está en
+          <code>Evidencia_MIN_Sprint2_2026-10-09.html</code>; el de CP-028, en la sección 3.</li>
+      <li><b>Las firmas de QA</b>: QA dio su visto bueno el 09/10/2026.</li>
       <li><b>El ciclo de estrés</b> sigue sin metas acordadas. No es un defecto: es el único criterio de
           salida que falta, y lo decide el Product Owner.</li>
     </ul>
