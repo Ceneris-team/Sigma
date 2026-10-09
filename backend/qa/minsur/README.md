@@ -7,13 +7,13 @@ están en [`../_marco/README.md`](../_marco/README.md). El relevo detallado est�
 
 ## Estado al 09/10/2026 · corte del MIN Sprint 2
 
-- Casos: **53 de 53 aprobados**, 0 fallidos y 0 pendientes. Los cuatro críticos
+- Casos: **54 de 54 aprobados**, 0 fallidos y 0 pendientes. Los cuatro críticos
   (CP-015, CP-020, CP-027 y CP-052) están aprobados.
 - RTM: **35 de 35 requisitos** cubiertos y aprobados.
-- Jest: **197 de 197** en verde en 12 suites, ninguna en `it.failing`.
+- Jest: **199 de 199** en verde en 12 suites, ninguna en `it.failing`.
 - Estrés: **9 de 9 ejecutados contra metas acordadas**; 8 aprobados y PE-05 fallido.
 - Defectos: DEF-01 a DEF-07 corregidos; **DEF-08 abierto** (severidad media, PE-05).
-- Tasa de defectos: **9,4 %** (5 sobre 53 casos ejecutados).
+- Tasa de defectos: **9,3 %** (5 sobre 54 casos ejecutados).
 - **Criterios de salida: se cumplen los 5.** Falta la firma de QA.
 
 | Defecto | Qué se cambió |
@@ -33,7 +33,7 @@ están en [`../_marco/README.md`](../_marco/README.md). El relevo detallado est�
 |---|---|---|---|
 | MIN-9 | HU-02 · Importar exportaciones de Crowcon | CP-006 | Aprobado |
 | MIN-18 | HU-07 · Eliminar una importación | CP-034 | Aprobado |
-| MIN-17 | HU-30 · Vaciar las importaciones del módulo | CP-034 (RQ-25) | Aprobado |
+| MIN-17 | HU-30 · Vaciar las importaciones del módulo | **CP-054** (RQ-25) | Aprobado |
 | MIN-32 | HU-36 · Filtrar el rango con fecha y hora | CP-033, CP-044 (RQ-24) | Aprobado |
 | MIN-39 | HU-17 · Auditar cambios de límites | **CP-048** (RQ-30) | Aprobado |
 | MIN-52 | HT-01 · Separar el módulo de Cerro Verde | **CP-051** (RQ-31) | Aprobado |
@@ -43,7 +43,7 @@ están en [`../_marco/README.md`](../_marco/README.md). El relevo detallado est�
 | MIN-56 | HT-11 · Procesos de arranque sin tocar otros programas | **CP-050** (RQ-34) | Aprobado |
 | MIN-57 | HT-12 · Actualizar la librería xlsx del frontend | **CP-053** (RQ-35) | Aprobado |
 
-Las pruebas de CP-048, CP-049, CP-050, CP-052 y DEF-07 están en
+Las pruebas de CP-048, CP-049, CP-050, CP-052, CP-054 y DEF-07 están en
 `src/modules/monitoreo/qa-cp-sprint2.spec.ts`. Las comprobaciones de API de CP-035, CP-051 y
 CP-052 están en `scripts/qa-aislamiento-minsur.mjs`.
 

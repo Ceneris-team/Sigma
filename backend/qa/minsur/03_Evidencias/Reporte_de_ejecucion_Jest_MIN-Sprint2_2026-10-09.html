@@ -40,13 +40,13 @@
   <h1>Reporte de ejecucion de pruebas automaticas</h1>
   <p class="meta">
     SIGMA - Modulo Analisis de datos de gases - Minsur<br>
-    Ejecutado por Jorge Luis Sacayco Rojas (QA) - 09/10/2026 20:34 -
-    Jest, 12 suites en 16.5 s
+    Ejecutado por Jorge Luis Sacayco Rojas (QA) - 09/10/2026 21:06 -
+    Jest, 12 suites en 16.9 s
   </p>
 
   <div class="tarjetas">
-    <div class="tarjeta"><b>197</b><span>Pruebas</span></div>
-    <div class="tarjeta"><b style="color:var(--ok)">197</b><span>Aprobadas</span></div>
+    <div class="tarjeta"><b>199</b><span>Pruebas</span></div>
+    <div class="tarjeta"><b style="color:var(--ok)">199</b><span>Aprobadas</span></div>
     <div class="tarjeta"><b style="color:var(--mal)">0</b><span>Fallidas</span></div>
     <div class="tarjeta"><b style="color:var(--obs)">0</b><span>Defectos abiertos</span></div>
     <div class="tarjeta"><b>0</b><span>Omitidas</span></div>
@@ -282,6 +282,12 @@
       <td>QA · MIN Sprint 2 &gt; CP-052 · Minsur no lee la jornada de Cerro Verde aunque el detector se llame igual</td>
       <td class="num">2</td>
       <td><span class="chip passed">Aprobado</span></td>
+    </tr>
+<tr>
+      <td class="id">CP-054</td>
+      <td>QA · MIN Sprint 2 &gt; CP-054 · vaciar las importaciones del módulo</td>
+      <td class="num">2</td>
+      <td><span class="chip passed">Aprobado</span></td>
     </tr></tbody>
   </table>
   <p class="meta">"Defecto abierto" es una prueba marcada <code>it.failing</code>: hoy pasa porque el
@@ -289,7 +295,7 @@
 
   <h2>Detalle por archivo de pruebas</h2>
   <section class="suite">
-      <h3>qa-cp-registro.spec.ts <small>src/modules/monitoreo/qa-cp-registro.spec.ts - 2409 ms</small></h3>
+      <h3>qa-cp-registro.spec.ts <small>src/modules/monitoreo/qa-cp-registro.spec.ts - 2350 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -297,109 +303,109 @@
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-021 · la justificación de una hora persiste donde se escribió</td>
               <td>vuelve con la hora a la que se escribió, y solo con esa</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">99</td>
+              <td class="num">110</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-021 · la justificación de una hora persiste donde se escribió</td>
               <td>volver a escribir en la misma hora reemplaza, no acumula</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">48</td>
+              <td class="num">43</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-021 · la justificación de una hora persiste donde se escribió</td>
               <td>guardar el texto vacío la borra, y la hora queda como si nunca se hubiera escrito</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">86</td>
+              <td class="num">73</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-022 · la justificación se pega al episodio, no a la hora que lo contiene</td>
               <td>la alarma dura 14 s y el promedio de su hora no delata nada</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">58</td>
+              <td class="num">35</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-022 · la justificación se pega al episodio, no a la hora que lo contiene</td>
               <td>lo escrito en el episodio no aparece como justificación de la hora</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">47</td>
+              <td class="num">40</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-022 · la justificación se pega al episodio, no a la hora que lo contiene</td>
               <td>las dos conviven sin mezclarse: cada una vuelve con su texto</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">50</td>
+              <td class="num">46</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-022 · la justificación se pega al episodio, no a la hora que lo contiene</td>
               <td>borrar la nota del episodio no toca la de la hora</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">65</td>
+              <td class="num">41</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-022 · la justificación se pega al episodio, no a la hora que lo contiene</td>
               <td>el informe recoge la explicación del episodio, no la de la hora</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">50</td>
+              <td class="num">43</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-031 · el análisis guardado caduca cuando cambian los hechos</td>
               <td>la segunda consulta sale de la caché: el mismo texto sin volver a redactar</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">61</td>
+              <td class="num">120</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-031 · el análisis guardado caduca cuando cambian los hechos</td>
               <td>cambiar un umbral tira la caché y se vuelve a redactar</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">175</td>
+              <td class="num">135</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-031 · el análisis guardado caduca cuando cambian los hechos</td>
               <td>escribir una justificación tira la caché, y corregir su texto también</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">186</td>
+              <td class="num">106</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-024 · la jornada no se guarda sin el portador del detector</td>
               <td>sin el trabajador se rechaza con un mensaje que nombra el campo, y no queda nada guardado</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">55</td>
+              <td class="num">12</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-024 · la jornada no se guarda sin el portador del detector</td>
               <td>un nombre en blanco cuenta como vacío</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">7</td>
+              <td class="num">5</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-024 · la jornada no se guarda sin el portador del detector</td>
               <td>con el trabajador se guarda, aunque falte todo lo opcional</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">12</td>
+              <td class="num">10</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-025 · la evacuación declarada exige a quién se comunicó</td>
               <td>el día cruzó el nivel de evacuación, y sin destinatario no se guarda</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">16</td>
+              <td class="num">18</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-025 · la evacuación declarada exige a quién se comunicó</td>
               <td>con el destinatario se guarda y vuelve con la jornada</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">22</td>
+              <td class="num">23</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · lo que la persona registra sobre la jornada &gt; CP-027 · las alarmas de la pantalla y las del PDF son las mismas</td>
               <td>coinciden en cantidad, hora de inicio, duración y pico</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">65</td>
+              <td class="num">53</td>
             </tr>
         </tbody>
       </table>
     </section>
 <section class="suite">
-      <h3>qa-cp-sprint2.spec.ts <small>src/modules/monitoreo/qa-cp-sprint2.spec.ts - 3437 ms</small></h3>
+      <h3>qa-cp-sprint2.spec.ts <small>src/modules/monitoreo/qa-cp-sprint2.spec.ts - 3788 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -407,55 +413,55 @@
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-048 · cada cambio de los límites vigentes queda auditado</td>
               <td>registra quién, cuándo y de cuánto a cuánto, solo del campo que cambió</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">95</td>
+              <td class="num">178</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-048 · cada cambio de los límites vigentes queda auditado</td>
               <td>guardar sin cambiar ningún valor no deja registro</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">14</td>
+              <td class="num">12</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-048 · cada cambio de los límites vigentes queda auditado</td>
               <td>lista los cambios del más reciente al más antiguo</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">26</td>
+              <td class="num">19</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-048 · cada cambio de los límites vigentes queda auditado</td>
               <td>el historial de un programa no muestra los cambios de otro</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">23</td>
+              <td class="num">18</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-048 · cada cambio de los límites vigentes queda auditado</td>
               <td>no queda nada fuera de la transacción</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">4</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-049 · el personal de un invitado queda en su demo</td>
               <td>la ficha que nace con la cuenta lleva el programa del demo, no queda huérfana</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">308</td>
+              <td class="num">276</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-049 · el personal de un invitado queda en su demo</td>
               <td>una cuenta del demo no puede enlazarse por DNI al trabajador de otro programa</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">20</td>
+              <td class="num">14</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-049 · el personal de un invitado queda en su demo</td>
               <td>al borrar el demo se va también su personal</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">342</td>
+              <td class="num">360</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-049 · el personal de un invitado queda en su demo</td>
               <td>solo el owner puede borrar un demo</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">7</td>
+              <td class="num">4</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-049 · el personal de un invitado queda en su demo</td>
@@ -467,13 +473,13 @@
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-050 · el arranque no toca otros programas ni lo ya marcado</td>
               <td>marca solo la cola pendiente y no reescribe lo ya marcado</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">112</td>
+              <td class="num">116</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-050 · el arranque no toca otros programas ni lo ya marcado</td>
               <td>no quedan procesos programados que recorran todos los programas</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">20</td>
+              <td class="num">28</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-050 · el arranque no toca otros programas ni lo ya marcado</td>
@@ -482,22 +488,34 @@
               <td class="num">1</td>
             </tr>
 <tr class="passed">
+              <td class="grupo">QA · MIN Sprint 2 &gt; CP-054 · vaciar las importaciones del módulo</td>
+              <td>se van los archivos y sus lecturas del programa; umbrales, notas y otros programas se quedan</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">41</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · MIN Sprint 2 &gt; CP-054 · vaciar las importaciones del módulo</td>
+              <td>no queda nada fuera de la transacción</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; DEF-07 · la cola del bump tras importar un detector nuevo</td>
               <td>no se dispara con una jornada nueva sin bumps</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1286</td>
+              <td class="num">1575</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; DEF-07 · la cola del bump tras importar un detector nuevo</td>
               <td>no queda nada fuera de la transacción</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">2</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-052 · Minsur no lee la jornada de Cerro Verde aunque el detector se llame igual</td>
               <td>resumen, serie y umbrales salen solo del programa activo</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">91</td>
+              <td class="num">50</td>
             </tr>
 <tr class="passed">
               <td class="grupo">QA · MIN Sprint 2 &gt; CP-052 · Minsur no lee la jornada de Cerro Verde aunque el detector se llame igual</td>
@@ -509,7 +527,7 @@
       </table>
     </section>
 <section class="suite">
-      <h3>qa-cp-ejecucion.spec.ts <small>src/modules/monitoreo/qa-cp-ejecucion.spec.ts - 1234 ms</small></h3>
+      <h3>qa-cp-ejecucion.spec.ts <small>src/modules/monitoreo/qa-cp-ejecucion.spec.ts - 2098 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -517,61 +535,61 @@
               <td class="grupo">CP-001 · el tipo de export se detecta por las columnas, no por el nombre</td>
               <td>un export largo renombrado a "reporte_final.xlsx" se sigue leyendo como largo</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">121</td>
+              <td class="num">152</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-001 · el tipo de export se detecta por las columnas, no por el nombre</td>
               <td>el mismo libro da el mismo tipo con tres nombres distintos</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">48</td>
+              <td class="num">52</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-002 · subir solo el export largo avisa de los dos que faltan</td>
               <td>la importación no se completa y el mensaje nombra DeviceLog y Device Report</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">14</td>
+              <td class="num">51</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-002 · subir solo el export largo avisa de los dos que faltan</td>
               <td>faltantesBlackline lo dice igual sin pasar por el archivo</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-004 · un export con la columna de lectura renombrada se rechaza</td>
               <td>la importación lo rechaza con un mensaje accionable</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">38</td>
+              <td class="num">53</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-004 · un export con la columna de lectura renombrada se rechaza</td>
               <td>el parseo por sí solo no lanza: devuelve 0 filas y tipo "desconocido"</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">39</td>
+              <td class="num">36</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
               <td>H2S: alarma baja 10, alarma alta 15</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
+              <td class="num">4</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
               <td>CL2: alarma baja 0.5, alarma alta 1</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
               <td>SO2: alarma baja 2, alarma alta 5</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
               <td>CO2: alarma baja 5000, alarma alta 30000</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
@@ -595,7 +613,7 @@
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
               <td>CO: alarma baja 25, alarma alta 50</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">2</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
@@ -607,13 +625,13 @@
               <td class="grupo">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</td>
               <td>el LEL no se presenta como norma: no está en el estándar</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-029 · al asistente solo le llegan hechos ya calculados</td>
               <td>los hechos no llevan ni una lectura cruda</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">2</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-029 · al asistente solo le llegan hechos ya calculados</td>
@@ -625,19 +643,19 @@
               <td class="grupo">CP-030 · sin ANTHROPIC_API_KEY responde el motor de reglas</td>
               <td>devuelve motor "reglas", con la misma estructura y sin error para el usuario</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
+              <td class="num">3</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-030 · sin ANTHROPIC_API_KEY responde el motor de reglas</td>
               <td>no sale a la red: sin clave no se llama a la API</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">3</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-036 · sin sesión ningún endpoint del módulo queda abierto</td>
               <td>los 16 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39) se descubren por sus decoradores</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">2</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-036 · sin sesión ningún endpoint del módulo queda abierto</td>
@@ -655,7 +673,7 @@
               <td class="grupo">CP-035 · editar un umbral sin permiso de configuración debe dar 403</td>
               <td>editar un umbral exige un permiso distinto al de solo mirar</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">4</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-035 · editar un umbral sin permiso de configuración debe dar 403</td>
@@ -667,7 +685,7 @@
               <td class="grupo">CP-035 · editar un umbral sin permiso de configuración debe dar 403</td>
               <td>con campo:umbrales_editar la edición pasa el guard</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-035 · editar un umbral sin permiso de configuración debe dar 403</td>
@@ -679,7 +697,7 @@
       </table>
     </section>
 <section class="suite">
-      <h3>analisis-datos.parser.spec.ts <small>src/modules/monitoreo/analisis-datos.parser.spec.ts - 829 ms</small></h3>
+      <h3>analisis-datos.parser.spec.ts <small>src/modules/monitoreo/analisis-datos.parser.spec.ts - 911 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -687,97 +705,97 @@
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>lee el formato ancho: una fila con dos sensores da dos lecturas</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">98</td>
+              <td class="num">105</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>descarta el sensor que trae lectura pero no gas, sin contar la fila como omitida</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">38</td>
+              <td class="num">25</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>cuenta como omitida la fila de servicio que no trae ninguna lectura</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">38</td>
+              <td class="num">39</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>deduplica el mismo instante repetido con varios eventos sin perder ninguno</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">38</td>
+              <td class="num">87</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>da el mismo resultado lean las filas repetidas en el orden que sea</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">100</td>
+              <td class="num">99</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>no deduplica dos lecturas distintas del mismo instante: el mínimo real se conserva</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">34</td>
+              <td class="num">40</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>marca el Gas bump como prueba: es calibración, no exposición</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">19</td>
+              <td class="num">18</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>distingue los dos exports anchos por cómo nombran el sensor</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">31</td>
+              <td class="num">47</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>unifica la unidad de O₂: el Device Report escribe "vol" y el Device Log "%vol"</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">22</td>
+              <td class="num">36</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>lee el formato largo con "Sensor Units" y guarda el STEL/TWA del propio equipo</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">33</td>
+              <td class="num">34</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>rechaza con un mensaje accionable el export que solo trae el TWA acumulado</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">65</td>
+              <td class="num">62</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>importa el export de TWA por sus límites cuando trae la columna "TWA Limit"</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">30</td>
+              <td class="num">15</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>guarda los Low/High Limit del pivot de promedios sin importar su serie</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">11</td>
+              <td class="num">15</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>rechaza con un mensaje accionable el pivot de promedios que no trae ni límites</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">10</td>
+              <td class="num">17</td>
             </tr>
 <tr class="passed">
               <td class="grupo">AnalisisDatosService · parseo de exports Blackline</td>
               <td>acepta el export largo que no trae Device ID: el equipo va en "User"</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">8</td>
+              <td class="num">26</td>
             </tr>
         </tbody>
       </table>
     </section>
 <section class="suite">
-      <h3>qa-cp-jornada.spec.ts <small>src/modules/monitoreo/qa-cp-jornada.spec.ts - 704 ms</small></h3>
+      <h3>qa-cp-jornada.spec.ts <small>src/modules/monitoreo/qa-cp-jornada.spec.ts - 671 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -785,139 +803,371 @@
               <td class="grupo">CP-015 · el mínimo es el de la lectura cruda, y la alarma existe</td>
               <td>el mínimo de la jornada es 19.5, no el promedio del bloque que lo contiene</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">46</td>
+              <td class="num">49</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-015 · el mínimo es el de la lectura cruda, y la alarma existe</td>
               <td>la alarma aparece, dura 14 segundos y su pico es 19.5</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">23</td>
+              <td class="num">19</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-015 · el mínimo es el de la lectura cruda, y la alarma existe</td>
               <td>tocar el límite ya es cruzarlo: 19.5 contra 19.5 alarma</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">44</td>
+              <td class="num">37</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-015 · el mínimo es el de la lectura cruda, y la alarma existe</td>
               <td>el fin es la lectura de vuelta, no la última fuera de límite</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">18</td>
+              <td class="num">10</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-016 · dos cruces cercanos son un solo episodio</td>
               <td>a 6 minutos de distancia se reportan fusionados</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">16</td>
+              <td class="num">11</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-016 · dos cruces cercanos son un solo episodio</td>
               <td>justo en los 10 minutos declarados todavía fusiona</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">17</td>
+              <td class="num">11</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-017 · dos cruces lejanos son dos episodios</td>
               <td>a 12 minutos de distancia se reportan por separado</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">15</td>
+              <td class="num">20</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-017 · dos cruces lejanos son dos episodios</td>
               <td>un minuto por encima del corte ya los parte</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">35</td>
+              <td class="num">24</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-032 · el episodio conserva su duración al segundo</td>
               <td>inicio y fin van al segundo, no encajados en la malla de 5 min</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">8</td>
+              <td class="num">14</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-032 · el episodio conserva su duración al segundo</td>
               <td>la duración es menor que un tramo de la malla y no se redondea a él</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">11</td>
+              <td class="num">10</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-032 · el episodio conserva su duración al segundo</td>
               <td>el instante del pico también es el real, no el del bloque</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">25</td>
+              <td class="num">9</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-019 · un umbral editado deja de citar la norma</td>
               <td>la alarma baja de CO a 30 ppm borra la cita del SSOst0026</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">12</td>
+              <td class="num">14</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-019 · un umbral editado deja de citar la norma</td>
               <td>guardar los mismos valores del estándar conserva la cita</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">7</td>
+              <td class="num">11</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-019 · un umbral editado deja de citar la norma</td>
               <td>la holgura y el umbral de cambio no invalidan la cita</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">7</td>
+              <td class="num">8</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-019 · un umbral editado deja de citar la norma</td>
               <td>la tabla del estándar sigue disponible para poder volver a ella</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">11</td>
+              <td class="num">15</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-037 · la malla del gráfico es continua y marca el hueco</td>
               <td>hay un bloque por cada intervalo, también donde no se midió</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">37</td>
+              <td class="num">32</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-037 · la malla del gráfico es continua y marca el hueco</td>
               <td>dos bloques vecinos están siempre a 5 minutos, sin excepción</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">46</td>
+              <td class="num">51</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-037 · la malla del gráfico es continua y marca el hueco</td>
               <td>el intervalo sin lectura es un hueco, no un cero</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">46</td>
+              <td class="num">40</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-038 · el resumen por gas y el estado de la jornada</td>
               <td>una fila por gas, cada una con su propia unidad</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">21</td>
+              <td class="num">10</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-038 · el resumen por gas y el estado de la jornada</td>
               <td>el estado distingue el gas que cruzó del que no</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">21</td>
+              <td class="num">14</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-038 · el resumen por gas y el estado de la jornada</td>
               <td>el pico y el mínimo llevan la hora exacta de su lectura</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">10</td>
+              <td class="num">15</td>
             </tr>
 <tr class="passed">
               <td class="grupo">CP-038 · el resumen por gas y el estado de la jornada</td>
               <td>el gas patrón del bump test no entra en el resumen</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">10</td>
+              <td class="num">14</td>
             </tr>
         </tbody>
       </table>
     </section>
 <section class="suite">
-      <h3>programa-contexto.middleware.spec.ts <small>src/modules/programas/programa-contexto.middleware.spec.ts - 364 ms</small></h3>
+      <h3>qa-cp-exposicion.spec.ts <small>src/modules/monitoreo/qa-cp-exposicion.spec.ts - 461 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">CP-007 · la malla de 5 min es fija, no relativa a los datos</td>
+              <td>una hora medida entera da 12 intervalos, en las marcas de 5 en 5</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">25</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-007 · la malla de 5 min es fija, no relativa a los datos</td>
+              <td>empezar a medir a las 06:02:30 no corre la malla</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-007 · la malla de 5 min es fija, no relativa a los datos</td>
+              <td>varias lecturas del mismo bloque son un intervalo, no varios</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">14</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-008 · el tramo apagado es un corte, nunca un cero</td>
+              <td>la malla salta el tramo: no hay bloques, y menos aún en cero</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">8</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-008 · el tramo apagado es un corte, nunca un cero</td>
+              <td>la hora se tabula con su cobertura real, sin promediar contra ceros</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-008 · el tramo apagado es un corte, nunca un cero</td>
+              <td>el apagado no cuenta como tiempo expuesto</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">8</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
+              <td>el promedio de la hora es el de sus 12 puntos, con mínimo y máximo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">26</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
+              <td>la hora informa su cobertura: 12 intervalos de 5 min es una hora completa</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
+              <td>la hora sin ninguna lectura sale en la tabla, vacía, no desaparece</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
+              <td>el cambio respecto de la hora anterior es la resta de los promedios</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-011 · el STEL es la media de 15 min ponderada por tiempo</td>
+              <td>el STEL coincide con la media ponderada por tiempo calculada a mano</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">5</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-011 · el STEL es la media de 15 min ponderada por tiempo</td>
+              <td>no es la media por número de lecturas: la ráfaga no pesa 9 veces más</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">13</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-011 · el STEL es la media de 15 min ponderada por tiempo</td>
+              <td>el STEL se calcula sobre lecturas crudas, no sobre la malla de 5 min</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">5</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-012 · el STEL sin cobertura se marca, no se oculta</td>
+              <td>con 9 de los 15 min, el valor sale pero no es confiable</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">7</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-012 · el STEL sin cobertura se marca, no se oculta</td>
+              <td>el límite son 10 minutos exactos, no 10 y algo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-012 · el STEL sin cobertura se marca, no se oculta</td>
+              <td>entre un cuarto flojo y uno cubierto, gana el cubierto aunque mida menos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
+              <td>entre dos jornadas completas, el TWA es el de la de mayor dosis</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
+              <td>la dosis es lectura × tiempo vigente, y el TWA la reparte sobre la jornada</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">13</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
+              <td>un día con más dosis pero sin 6 h de cobertura no se elige</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">9</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
+              <td>el TWA de un día no cambia porque la consulta abarque más días</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-014 · el TWA de una jornada corta se marca, no se oculta</td>
+              <td>con 5 h medidas, el TWA sale pero no es confiable</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">6</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-014 · el TWA de una jornada corta se marca, no se oculta</td>
+              <td>el límite son 6 horas exactas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">10</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">CP-014 · el TWA de una jornada corta se marca, no se oculta</td>
+              <td>la jornada corta se reparte sobre 8 h, no sobre las 5 medidas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>proyecto-del-programa.guard.spec.ts <small>src/common/guards/proyecto-del-programa.guard.spec.ts - 251 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>toma :proyectoId de cualquier controlador</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>toma :id como proyecto bajo proyectos y api/proyectos, no en programa/:codigo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>el :id de una ficha es una ficha, también en base-datos/:id</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>versiones de informe, equipos, clientes, sedes y cadenas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>personal por id, DNI y código SAP</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>proyecto en el cuerpo y en la query</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>?programa= en la query es un código de programa (monitoreo/proyectos?programa=SM)</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>el :id de un controlador sin regla no es nada</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">recursosDeLaPeticion</td>
+              <td>no repite y descarta lo que no tiene forma de UUID</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ProyectoDelProgramaGuard</td>
+              <td>deja pasar un proyecto del programa de la petición</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ProyectoDelProgramaGuard</td>
+              <td>responde 404 si el proyecto es de otro programa</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ProyectoDelProgramaGuard</td>
+              <td>no consulta nada si la ruta no trae recurso</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ProyectoDelProgramaGuard</td>
+              <td>no consulta nada en una ruta pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>programa-contexto.middleware.spec.ts <small>src/modules/programas/programa-contexto.middleware.spec.ts - 315 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -925,7 +1175,7 @@
               <td class="grupo">ProgramaContextoMiddleware — X-Programa sin sesión</td>
               <td>sin token, X-Programa se ignora por completo</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">2</td>
             </tr>
 <tr class="passed">
               <td class="grupo">ProgramaContextoMiddleware — X-Programa sin sesión</td>
@@ -967,7 +1217,7 @@
               <td class="grupo">ProgramaContextoMiddleware — X-Programa sin sesión</td>
               <td>un Bearer válido vale igual que la cookie</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">22</td>
             </tr>
 <tr class="passed">
               <td class="grupo">ProgramaContextoMiddleware — X-Programa sin sesión</td>
@@ -979,289 +1229,159 @@
       </table>
     </section>
 <section class="suite">
-      <h3>qa-cp-exposicion.spec.ts <small>src/modules/monitoreo/qa-cp-exposicion.spec.ts - 481 ms</small></h3>
+      <h3>qa-cp-importacion.spec.ts <small>src/modules/monitoreo/qa-cp-importacion.spec.ts - 5668 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
         <tr class="passed">
-              <td class="grupo">CP-007 · la malla de 5 min es fija, no relativa a los datos</td>
-              <td>una hora medida entera da 12 intervalos, en las marcas de 5 en 5</td>
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-003 · la jornada completa de cinco archivos</td>
+              <td>reconoce los cinco, y la lectura que traen tres archivos se guarda una sola vez</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">44</td>
+              <td class="num">614</td>
             </tr>
 <tr class="passed">
-              <td class="grupo">CP-007 · la malla de 5 min es fija, no relativa a los datos</td>
-              <td>empezar a medir a las 06:02:30 no corre la malla</td>
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-003 · la jornada completa de cinco archivos</td>
+              <td>el segundo y el tercer export no suman filas nuevas: las cuenta como duplicadas</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">4</td>
+              <td class="num">276</td>
             </tr>
 <tr class="passed">
-              <td class="grupo">CP-007 · la malla de 5 min es fija, no relativa a los datos</td>
-              <td>varias lecturas del mismo bloque son un intervalo, no varios</td>
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-003 · la jornada completa de cinco archivos</td>
+              <td>la cobertura queda completa: lecturas, eventos, exposición y límites</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">211</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-020 · los límites del equipo no desplazan al estándar</td>
+              <td>el umbral vigente sigue siendo el del SSOst0026, y el del equipo se guarda aparte</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">153</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-020 · los límites del equipo no desplazan al estándar</td>
+              <td>los KPI y la tabla hora a hora evalúan contra 19.5, no contra 25</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">179</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-020 · los límites del equipo no desplazan al estándar</td>
+              <td>ninguna hora sale fuera de límite por los valores del equipo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">174</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-005 · el reporte de otro equipo colado en el lote</td>
+              <td>no importa nada y el mensaje nombra al equipo intruso y lo que le falta</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">88</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-005 · el reporte de otro equipo colado en el lote</td>
+              <td>la base queda intacta: no se guarda ni la parte buena del lote</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">92</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-006 · el CSV de Crowcon</td>
+              <td>entra solo, sin pedirle los obligatorios de Blackline, y toma el equipo del nombre del archivo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">77</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-006 · el CSV de Crowcon</td>
+              <td>guarda las 30 lecturas por minuto de cada gas, sin promediarlas al entrar</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">77</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-006 · el CSV de Crowcon</td>
+              <td>la serie se dibuja en la malla de 5 min aunque el detector grabe cada minuto</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">83</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-009 · huecos y cobertura de la jornada</td>
+              <td>el hueco real de la jornada se lista, y el del archivo suelto se aparta como cubierto</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">275</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-009 · huecos y cobertura de la jornada</td>
+              <td>la cobertura de cada hora dice cuántos minutos se midieron de los 60</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">275</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-009 · huecos y cobertura de la jornada</td>
+              <td>el silencio de un archivo que además se pisa con el hueco real no se informa como cubierto</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">186</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
+              <td>borrar uno de los tres obligatorios no se lleva las lecturas que los otros también traen</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">733</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
+              <td>borrar los tres obligatorios deja la serie sin lecturas y los KPI se recalculan</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">372</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
+              <td>lo que escribió la persona no se borra con el archivo, pero deja de mostrarse</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">310</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
+              <td>borrar una importación que no es de este programa no borra nada</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">108</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
+              <td>sin el Device Report la cobertura ya no dice que esté todo cubierto</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">122</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
+              <td>sin el Device Log pasa lo mismo, y se nombra al que falta</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">136</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
+              <td>sin el STEL se avisa por los dos caminos: falta el aporte y falta el archivo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">241</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
+              <td>perder un pivot no deja la jornada a medias: los opcionales no cuentan</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">127</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
+              <td>un CSV de Crowcon no tiene que traer los tres de Blackline</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">14</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
+              <td>un programa sin nada importado no tiene jornadas a medias</td>
               <td><span class="chip passed">Aprobado</span></td>
               <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-008 · el tramo apagado es un corte, nunca un cero</td>
-              <td>la malla salta el tramo: no hay bloques, y menos aún en cero</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-008 · el tramo apagado es un corte, nunca un cero</td>
-              <td>la hora se tabula con su cobertura real, sin promediar contra ceros</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">30</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-008 · el tramo apagado es un corte, nunca un cero</td>
-              <td>el apagado no cuenta como tiempo expuesto</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">8</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
-              <td>el promedio de la hora es el de sus 12 puntos, con mínimo y máximo</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">4</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
-              <td>la hora informa su cobertura: 12 intervalos de 5 min es una hora completa</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">4</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
-              <td>la hora sin ninguna lectura sale en la tabla, vacía, no desaparece</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-010 · el promedio por hora coincide con el cálculo manual</td>
-              <td>el cambio respecto de la hora anterior es la resta de los promedios</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-011 · el STEL es la media de 15 min ponderada por tiempo</td>
-              <td>el STEL coincide con la media ponderada por tiempo calculada a mano</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">5</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-011 · el STEL es la media de 15 min ponderada por tiempo</td>
-              <td>no es la media por número de lecturas: la ráfaga no pesa 9 veces más</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">4</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-011 · el STEL es la media de 15 min ponderada por tiempo</td>
-              <td>el STEL se calcula sobre lecturas crudas, no sobre la malla de 5 min</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-012 · el STEL sin cobertura se marca, no se oculta</td>
-              <td>con 9 de los 15 min, el valor sale pero no es confiable</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-012 · el STEL sin cobertura se marca, no se oculta</td>
-              <td>el límite son 10 minutos exactos, no 10 y algo</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">7</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-012 · el STEL sin cobertura se marca, no se oculta</td>
-              <td>entre un cuarto flojo y uno cubierto, gana el cubierto aunque mida menos</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
-              <td>entre dos jornadas completas, el TWA es el de la de mayor dosis</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">21</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
-              <td>la dosis es lectura × tiempo vigente, y el TWA la reparte sobre la jornada</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">10</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
-              <td>un día con más dosis pero sin 6 h de cobertura no se elige</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">10</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-013 · el TWA sale del día de mayor dosis</td>
-              <td>el TWA de un día no cambia porque la consulta abarque más días</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">19</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-014 · el TWA de una jornada corta se marca, no se oculta</td>
-              <td>con 5 h medidas, el TWA sale pero no es confiable</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">5</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-014 · el TWA de una jornada corta se marca, no se oculta</td>
-              <td>el límite son 6 horas exactas</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">22</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">CP-014 · el TWA de una jornada corta se marca, no se oculta</td>
-              <td>la jornada corta se reparte sobre 8 h, no sobre las 5 medidas</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">6</td>
             </tr>
         </tbody>
       </table>
     </section>
 <section class="suite">
-      <h3>analisis-datos.obligatorios.spec.ts <small>src/modules/monitoreo/analisis-datos.obligatorios.spec.ts - 240 ms</small></h3>
-      <table>
-        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
-        <tbody>
-        <tr class="passed">
-              <td class="grupo">faltantesBlackline</td>
-              <td>acepta el juego completo de un equipo, con o sin los opcionales</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">faltantesBlackline</td>
-              <td>rechaza el Device Log solo: fue el que dibujó huecos que el STEL cubría</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">faltantesBlackline</td>
-              <td>exige el juego por equipo cuando el lote trae varios</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">faltantesBlackline</td>
-              <td>rechaza un lote de solo pivots: traen límites, no serie</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">faltantesBlackline</td>
-              <td>no le pide nada a Crowcon</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">rangoFechas</td>
-              <td>un hasta sin hora incluye todo el día</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">rangoFechas</td>
-              <td>con hora corta al segundo, inclusive</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-        </tbody>
-      </table>
-    </section>
-<section class="suite">
-      <h3>proyecto-del-programa.guard.spec.ts <small>src/common/guards/proyecto-del-programa.guard.spec.ts - 316 ms</small></h3>
-      <table>
-        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
-        <tbody>
-        <tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>toma :proyectoId de cualquier controlador</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>toma :id como proyecto bajo proyectos y api/proyectos, no en programa/:codigo</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>el :id de una ficha es una ficha, también en base-datos/:id</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>versiones de informe, equipos, clientes, sedes y cadenas</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">27</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>personal por id, DNI y código SAP</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>proyecto en el cuerpo y en la query</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>?programa= en la query es un código de programa (monitoreo/proyectos?programa=SM)</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>el :id de un controlador sin regla no es nada</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">recursosDeLaPeticion</td>
-              <td>no repite y descarta lo que no tiene forma de UUID</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">ProyectoDelProgramaGuard</td>
-              <td>deja pasar un proyecto del programa de la petición</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">ProyectoDelProgramaGuard</td>
-              <td>responde 404 si el proyecto es de otro programa</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">ProyectoDelProgramaGuard</td>
-              <td>no consulta nada si la ruta no trae recurso</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">ProyectoDelProgramaGuard</td>
-              <td>no consulta nada en una ruta pública</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
-            </tr>
-        </tbody>
-      </table>
-    </section>
-<section class="suite">
-      <h3>modulo-activo.guard.spec.ts <small>src/common/guards/modulo-activo.guard.spec.ts - 304 ms</small></h3>
+      <h3>modulo-activo.guard.spec.ts <small>src/common/guards/modulo-activo.guard.spec.ts - 139 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -1269,13 +1389,13 @@
               <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
               <td>deja pasar si el módulo del controlador está encendido</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">2</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
               <td>403 si el módulo del controlador está apagado</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">9</td>
+              <td class="num">7</td>
             </tr>
 <tr class="passed">
               <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
@@ -1329,19 +1449,69 @@
               <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
               <td>el owner no se restringe por rol</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">0</td>
             </tr>
 <tr class="passed">
               <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
               <td>un híbrido vigente se juzga con el rol al que está prestado</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">70</td>
+              <td class="num">1</td>
             </tr>
         </tbody>
       </table>
     </section>
 <section class="suite">
-      <h3>programa-contexto.spec.ts <small>src/common/programa-contexto.spec.ts - 192 ms</small></h3>
+      <h3>analisis-datos.obligatorios.spec.ts <small>src/modules/monitoreo/analisis-datos.obligatorios.spec.ts - 204 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">faltantesBlackline</td>
+              <td>acepta el juego completo de un equipo, con o sin los opcionales</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">faltantesBlackline</td>
+              <td>rechaza el Device Log solo: fue el que dibujó huecos que el STEL cubría</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">faltantesBlackline</td>
+              <td>exige el juego por equipo cuando el lote trae varios</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">faltantesBlackline</td>
+              <td>rechaza un lote de solo pivots: traen límites, no serie</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">faltantesBlackline</td>
+              <td>no le pide nada a Crowcon</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">rangoFechas</td>
+              <td>un hasta sin hora incluye todo el día</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">rangoFechas</td>
+              <td>con hora corta al segundo, inclusive</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>programa-contexto.spec.ts <small>src/common/programa-contexto.spec.ts - 81 ms</small></h3>
       <table>
         <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
         <tbody>
@@ -1349,7 +1519,7 @@
               <td class="grupo">programa-contexto · tenancy &gt; bandera apagada (comportamiento histórico)</td>
               <td>no está estricta</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">19</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">programa-contexto · tenancy &gt; bandera apagada (comportamiento histórico)</td>
@@ -1367,31 +1537,31 @@
               <td class="grupo">programa-contexto · tenancy &gt; bandera apagada (comportamiento histórico)</td>
               <td>una fila nueva de SM nace compartida (programa_id NULL)</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">0</td>
             </tr>
 <tr class="passed">
               <td class="grupo">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</td>
               <td>está estricta</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">0</td>
+              <td class="num">1</td>
             </tr>
 <tr class="passed">
               <td class="grupo">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</td>
               <td>SM y CV dejan de compartir condición, y cada uno filtra por su id</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">0</td>
             </tr>
 <tr class="passed">
               <td class="grupo">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</td>
               <td>un demo se filtra igual que cualquier otro programa, sin trato especial</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">0</td>
             </tr>
 <tr class="passed">
               <td class="grupo">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</td>
               <td>sin contexto no devuelve NADA: falla cerrado</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">1</td>
+              <td class="num">0</td>
             </tr>
 <tr class="passed">
               <td class="grupo">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</td>
@@ -1409,159 +1579,7 @@
               <td class="grupo">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</td>
               <td>sin contexto, escribir revienta en vez de dejar una fila sin dueño</td>
               <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">9</td>
-            </tr>
-        </tbody>
-      </table>
-    </section>
-<section class="suite">
-      <h3>qa-cp-importacion.spec.ts <small>src/modules/monitoreo/qa-cp-importacion.spec.ts - 6019 ms</small></h3>
-      <table>
-        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
-        <tbody>
-        <tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-003 · la jornada completa de cinco archivos</td>
-              <td>reconoce los cinco, y la lectura que traen tres archivos se guarda una sola vez</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">369</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-003 · la jornada completa de cinco archivos</td>
-              <td>el segundo y el tercer export no suman filas nuevas: las cuenta como duplicadas</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">236</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-003 · la jornada completa de cinco archivos</td>
-              <td>la cobertura queda completa: lecturas, eventos, exposición y límites</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">240</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-020 · los límites del equipo no desplazan al estándar</td>
-              <td>el umbral vigente sigue siendo el del SSOst0026, y el del equipo se guarda aparte</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">193</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-020 · los límites del equipo no desplazan al estándar</td>
-              <td>los KPI y la tabla hora a hora evalúan contra 19.5, no contra 25</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">237</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-020 · los límites del equipo no desplazan al estándar</td>
-              <td>ninguna hora sale fuera de límite por los valores del equipo</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">204</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-005 · el reporte de otro equipo colado en el lote</td>
-              <td>no importa nada y el mensaje nombra al equipo intruso y lo que le falta</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">81</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-005 · el reporte de otro equipo colado en el lote</td>
-              <td>la base queda intacta: no se guarda ni la parte buena del lote</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">89</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-006 · el CSV de Crowcon</td>
-              <td>entra solo, sin pedirle los obligatorios de Blackline, y toma el equipo del nombre del archivo</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">94</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-006 · el CSV de Crowcon</td>
-              <td>guarda las 30 lecturas por minuto de cada gas, sin promediarlas al entrar</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">120</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-006 · el CSV de Crowcon</td>
-              <td>la serie se dibuja en la malla de 5 min aunque el detector grabe cada minuto</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">153</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-009 · huecos y cobertura de la jornada</td>
-              <td>el hueco real de la jornada se lista, y el del archivo suelto se aparta como cubierto</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">259</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-009 · huecos y cobertura de la jornada</td>
-              <td>la cobertura de cada hora dice cuántos minutos se midieron de los 60</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">243</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-009 · huecos y cobertura de la jornada</td>
-              <td>el silencio de un archivo que además se pisa con el hueco real no se informa como cubierto</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">142</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
-              <td>borrar uno de los tres obligatorios no se lleva las lecturas que los otros también traen</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">274</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
-              <td>borrar los tres obligatorios deja la serie sin lecturas y los KPI se recalculan</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">400</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
-              <td>lo que escribió la persona no se borra con el archivo, pero deja de mostrarse</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">473</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; CP-034 · borrar una importación y lo que no se lleva por delante</td>
-              <td>borrar una importación que no es de este programa no borra nada</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">203</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
-              <td>sin el Device Report la cobertura ya no dice que esté todo cubierto</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">271</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
-              <td>sin el Device Log pasa lo mismo, y se nombra al que falta</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">179</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
-              <td>sin el STEL se avisa por los dos caminos: falta el aporte y falta el archivo</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">292</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
-              <td>perder un pivot no deja la jornada a medias: los opcionales no cuentan</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">181</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
-              <td>un CSV de Crowcon no tiene que traer los tres de Blackline</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">23</td>
-            </tr>
-<tr class="passed">
-              <td class="grupo">QA · entrada de datos de Análisis de Datos &gt; DEF-05 · una jornada a la que le falta un obligatorio se avisa</td>
-              <td>un programa sin nada importado no tiene jornadas a medias</td>
-              <td><span class="chip passed">Aprobado</span></td>
-              <td class="num">3</td>
+              <td class="num">10</td>
             </tr>
         </tbody>
       </table>

@@ -7,17 +7,17 @@ Estado al 09/10/2026 (corte del MIN Sprint 2)
 0. MARCADOR AL 09/10/2026
 -------------------------------------------------------------------------------
 
-  Casos del libro ....... 53 Aprobado | 0 Fallido | 0 Pendiente   (de 53)
-  Jest .................. 197 / 197 en 12 suites, ninguna it.failing
+  Casos del libro ....... 54 Aprobado | 0 Fallido | 0 Pendiente   (de 54)
+  Jest .................. 199 / 199 en 12 suites, ninguna it.failing
   RTM ................... 35 Aprobado de 35
   Estres ................ 9 ejecutados contra metas ACORDADAS | 8 Aprobado | PE-05 Fallido
   Defectos .............. DEF-01 a DEF-07 corregidos sin firmar | DEF-08 abierto (media)
-  Tasa de defectos ...... 9,4 %  (5 sobre 53 casos ejecutados)
+  Tasa de defectos ...... 9,3 %  (5 sobre 54 casos ejecutados)
   Criterios de salida ... 5 de 5
 
 Lo que se hizo el 09/10:
-  - CP-048 a CP-053 para las historias del sprint sin prueba (MIN-39, MIN-55,
-    MIN-56, MIN-52, MIN-53, MIN-57). Jest en qa-cp-sprint2.spec.ts; API en
+  - CP-048 a CP-054 para las historias del sprint sin prueba (MIN-39, MIN-55,
+    MIN-56, MIN-52, MIN-53, MIN-57, MIN-17). Jest en qa-cp-sprint2.spec.ts; API en
     scripts/qa-aislamiento-minsur.mjs. RQ-30 a RQ-35 en la RTM.
   - CP-035 en navegador: supervisor sin "Configurar limites", administrador con
     el. RQ-27 pasa a Aprobado.

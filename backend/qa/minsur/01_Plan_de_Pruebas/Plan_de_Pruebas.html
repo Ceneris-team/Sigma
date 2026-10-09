@@ -75,7 +75,7 @@
 
   <div class="aviso">
     <b>Nota sobre esta versión.</b> La 1.2 recoge el cierre del MIN Sprint 2: seis casos nuevos para las
-    historias que no tenían prueba (CP-048 a CP-053), el paso de pantalla de CP-035 y el primer ciclo de
+    historias que no tenían prueba (CP-048 a CP-054), el paso de pantalla de CP-035 y el primer ciclo de
     estrés completo contra <b>metas acordadas</b> con el Product Owner (ya sin corchetes). Este plan no fija
     fechas: el cronograma lo lleva el sprint.
   </div>
@@ -115,7 +115,7 @@
     <tbody>
       <tr><td><b>SSOst0026</b></td><td>Estándar de monitoreo de gases de Cerro Verde. Fuente de los umbrales (§6.1.5.A), del registro de jornada (§6.1.4.C.e y §6.1.4.D) y de los criterios de STEL y TWA.</td></tr>
       <tr><td><b>Reporte de alarmas C1</b></td><td>Entregable del cliente cuya estructura debe reproducir el informe PDF.</td></tr>
-      <tr><td><b>QA_Casos_de_Prueba_y_RTM.xlsx</b></td><td>Los 53 casos funcionales, los 9 escenarios de estrés y la matriz de trazabilidad (35 requisitos).</td></tr>
+      <tr><td><b>QA_Casos_de_Prueba_y_RTM.xlsx</b></td><td>Los 54 casos funcionales, los 9 escenarios de estrés y la matriz de trazabilidad (35 requisitos).</td></tr>
       <tr><td><b>Matriz de Responsabilidades de Documentación</b></td><td>Define los cinco entregables del rol QA.</td></tr>
     </tbody>
   </table>
@@ -139,11 +139,11 @@
     </tbody>
   </table>
 
-  <h3>4.2 Tipos de prueba y reparto de los 53 casos</h3>
+  <h3>4.2 Tipos de prueba y reparto de los 54 casos</h3>
   <table>
     <thead><tr><th>Tipo</th><th class="num">Casos</th><th>Qué busca</th></tr></thead>
     <tbody>
-      <tr><td>Funcional</td><td class="num">28</td><td>Que el resultado sea el correcto en el camino normal.</td></tr>
+      <tr><td>Funcional</td><td class="num">29</td><td>Que el resultado sea el correcto en el camino normal.</td></tr>
       <tr><td>E2E</td><td class="num">4</td><td>Flujos críticos de punta a punta: completar el registro de la jornada, descargar el informe PDF y el Excel, y que lo descargado diga lo mismo que la pantalla.</td></tr>
       <tr><td>Negativa</td><td class="num">6</td><td>Que el sistema rechace bien lo que está mal, con mensaje accionable y sin dejar datos a medias.</td></tr>
       <tr><td>Límite</td><td class="num">5</td><td>El valor exacto del umbral: 10 minutos son 10, no 10 y algo; tocar el límite ya es cruzarlo.</td></tr>
@@ -151,7 +151,7 @@
       <tr><td>Seguridad</td><td class="num">5</td><td>Que ningún endpoint del módulo quede abierto, que editar exija más permiso que mirar y que un programa no vea ni enlace datos de otro.</td></tr>
     </tbody>
   </table>
-  <p style="font-size:13px;color:var(--suave)">Por prioridad: 4 Crítica · 26 Alta · 20 Media · 3 Baja.<br>
+  <p style="font-size:13px;color:var(--suave)">Por prioridad: 4 Crítica · 26 Alta · 21 Media · 3 Baja.<br>
   Los cuatro casos E2E (CP-023, CP-026, CP-027 y CP-028) están ejecutados y aprobados en navegador. CP-027 se
   ejecutó con una jornada sembrada de dos episodios, porque la real tiene uno.</p>
 
@@ -239,13 +239,13 @@
 
   <h2>9 · Estado actual de la ejecución</h2>
   <div class="cifras">
-    <div class="cifra"><b>53</b><span>casos funcionales</span></div>
-    <div class="cifra"><b>53</b><span>aprobados</span></div>
+    <div class="cifra"><b>54</b><span>casos funcionales</span></div>
+    <div class="cifra"><b>54</b><span>aprobados</span></div>
     <div class="cifra"><b>0</b><span>fallidos o pendientes</span></div>
     <div class="cifra"><b>9 / 9</b><span>estrés ejecutados</span></div>
     <div class="cifra"><b>8 / 9</b><span>estrés aprobados</span></div>
   </div>
-  <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026 (MIN Sprint 2): 197 pruebas de Jest en
+  <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026 (MIN Sprint 2): 199 pruebas de Jest en
   verde en 12 suites, ninguna en <code>it.failing</code>. Siete defectos corregidos y uno abierto de severidad
   media (DEF-08). Falta el refrendo y la firma de QA.</p>
   <table>
