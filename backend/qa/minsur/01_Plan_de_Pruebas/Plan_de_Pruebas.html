@@ -62,9 +62,9 @@
     <dt>Responsable</dt>
     <dd>Jorge Luis Sacayco Rojas, Analista QA</dd>
     <dt>Versión</dt>
-    <dd>1.1</dd>
+    <dd>1.2</dd>
     <dt>Fecha</dt>
-    <dd>29/09/2026 · rev. 1.1 del 09/10/2026 (defectos corregidos y criterios de salida)</dd>
+    <dd>29/09/2026 · rev. 1.1 del 09/10/2026 (defectos corregidos) · rev. 1.2 del 09/10/2026 (MIN Sprint 2: casos nuevos y ciclo de estrés)</dd>
     <dt>Estado</dt>
     <dd>Borrador (X) &nbsp;&nbsp; En revisión ( ) &nbsp;&nbsp; Aprobado ( )</dd>
     <dt>Aprueban</dt>
@@ -74,10 +74,10 @@
   </dl>
 
   <div class="aviso">
-    <b>Nota sobre este borrador.</b> El plan se redactó a partir de lo ya documentado en el libro
-    de casos y de la ejecución realizada hasta el 29/09/2026. Las metas de las pruebas de estrés
-    están <b>propuestas, no acordadas</b>: en el libro se marcan entre corchetes y las fija el
-    Product Owner antes de ejecutar. Este plan no fija fechas: el cronograma lo lleva el sprint.
+    <b>Nota sobre esta versión.</b> La 1.2 recoge el cierre del MIN Sprint 2: seis casos nuevos para las
+    historias que no tenían prueba (CP-048 a CP-053), el paso de pantalla de CP-035 y el primer ciclo de
+    estrés completo contra <b>metas acordadas</b> con el Product Owner (ya sin corchetes). Este plan no fija
+    fechas: el cronograma lo lleva el sprint.
   </div>
 
   <h2>1 · Objetivo</h2>
@@ -115,7 +115,7 @@
     <tbody>
       <tr><td><b>SSOst0026</b></td><td>Estándar de monitoreo de gases de Cerro Verde. Fuente de los umbrales (§6.1.5.A), del registro de jornada (§6.1.4.C.e y §6.1.4.D) y de los criterios de STEL y TWA.</td></tr>
       <tr><td><b>Reporte de alarmas C1</b></td><td>Entregable del cliente cuya estructura debe reproducir el informe PDF.</td></tr>
-      <tr><td><b>QA_Casos_de_Prueba_y_RTM.xlsx</b></td><td>Los 47 casos funcionales, los 9 escenarios de estrés y la matriz de trazabilidad.</td></tr>
+      <tr><td><b>QA_Casos_de_Prueba_y_RTM.xlsx</b></td><td>Los 53 casos funcionales, los 9 escenarios de estrés y la matriz de trazabilidad (35 requisitos).</td></tr>
       <tr><td><b>Matriz de Responsabilidades de Documentación</b></td><td>Define los cinco entregables del rol QA.</td></tr>
     </tbody>
   </table>
@@ -135,39 +135,42 @@
       <tr><td>Integración</td><td>Importación completa contra base de datos</td><td>Jest, automatizado</td></tr>
       <tr><td>Sistema (extremo a extremo)</td><td>Pantalla, informe PDF y export a Excel</td><td>Manual sobre el ambiente de pruebas</td></tr>
       <tr><td>Regresión</td><td>Que un cambio no rompa lo anterior</td><td>Suite Jest + banco de invariantes de gráficos</td></tr>
-      <tr><td>Rendimiento / estrés</td><td>PE-01 a PE-09</td><td><code>npm run test:estres</code>, parcialmente automatizado</td></tr>
+      <tr><td>Rendimiento / estrés</td><td>PE-01 a PE-09</td><td><code>npm run test:estres</code> y <code>npm run test:estres:pe08</code>, automatizados</td></tr>
     </tbody>
   </table>
 
-  <h3>4.2 Tipos de prueba y reparto de los 47 casos</h3>
+  <h3>4.2 Tipos de prueba y reparto de los 53 casos</h3>
   <table>
     <thead><tr><th>Tipo</th><th class="num">Casos</th><th>Qué busca</th></tr></thead>
     <tbody>
-      <tr><td>Funcional</td><td class="num">27</td><td>Que el resultado sea el correcto en el camino normal.</td></tr>
+      <tr><td>Funcional</td><td class="num">28</td><td>Que el resultado sea el correcto en el camino normal.</td></tr>
       <tr><td>E2E</td><td class="num">4</td><td>Flujos críticos de punta a punta: completar el registro de la jornada, descargar el informe PDF y el Excel, y que lo descargado diga lo mismo que la pantalla.</td></tr>
       <tr><td>Negativa</td><td class="num">6</td><td>Que el sistema rechace bien lo que está mal, con mensaje accionable y sin dejar datos a medias.</td></tr>
       <tr><td>Límite</td><td class="num">5</td><td>El valor exacto del umbral: 10 minutos son 10, no 10 y algo; tocar el límite ya es cruzarlo.</td></tr>
-      <tr><td>Regresión</td><td class="num">3</td><td>Que los cambios de gráficos no rompan los 11 gases ya soportados.</td></tr>
-      <tr><td>Seguridad</td><td class="num">2</td><td>Que ningún endpoint del módulo quede abierto y que editar exija más permiso que mirar.</td></tr>
+      <tr><td>Regresión</td><td class="num">5</td><td>Que los cambios de gráficos no rompan los 11 gases ya soportados, que el arranque no reescriba datos y que la librería de Excel nueva no rompa la exportación.</td></tr>
+      <tr><td>Seguridad</td><td class="num">5</td><td>Que ningún endpoint del módulo quede abierto, que editar exija más permiso que mirar y que un programa no vea ni enlace datos de otro.</td></tr>
     </tbody>
   </table>
-  <p style="font-size:13px;color:var(--suave)">Por prioridad: 3 Crítica · 23 Alta · 18 Media · 3 Baja.<br>
-  De los cuatro casos E2E, <b>tres se ejecutaron el 30/09</b> con la aplicación en marcha y manejada en navegador, contra la jornada real del 24/08: CP-023 y CP-026 aprobados y CP-028 fallido. El cuarto, <b>CP-027, sigue pendiente</b>, y no por falta de herramienta (ver §9).</p>
+  <p style="font-size:13px;color:var(--suave)">Por prioridad: 4 Crítica · 26 Alta · 20 Media · 3 Baja.<br>
+  Los cuatro casos E2E (CP-023, CP-026, CP-027 y CP-028) están ejecutados y aprobados en navegador. CP-027 se
+  ejecutó con una jornada sembrada de dos episodios, porque la real tiene uno.</p>
 
   <h3>4.3 Pruebas no funcionales</h3>
   <p>Los nueve escenarios PE-01 a PE-09 cubren importación de jornada completa y por lote,
   consulta de series extensas, generación concurrente de informes, usuarios concurrentes en
   pantalla, jornada de máxima densidad, asistente de IA bajo demanda, recuperación ante caída y
   archivos fuera de norma.</p>
-  <p>Cinco de ellos están automatizados en <code>scripts/qa-estres.mjs</code>. PE-01, PE-02, PE-06 y
-  PE-08 se dejan manuales a propósito: escriben lecturas reales en la base o exigen detener el
-  servicio, y un script de medición no debe hacerle eso al ambiente de quien lo corre.</p>
+  <p>Los nueve están automatizados. <code>scripts/qa-estres.mjs</code> mide PE-01 a PE-07 y PE-09; los
+  que importan lecturas (PE-01, PE-02 y PE-06) lo hacen en un <b>demo de usar y tirar</b> que se crea con la
+  plantilla del programa medido y se borra al terminar, para no escribir en los datos de quien lo corre.
+  PE-08 tiene script propio (<code>scripts/qa-pe08-corte.ts</code>) porque hay que matar el proceso que
+  importa.</p>
   <div class="aviso">
-    <b>Las nueve metas están sin acordar.</b> En el libro aparecen entre corchetes
-    (<code>[&lt; 60 s]</code>, <code>[&lt; 5 s API]</code>, <code>[p95 &lt; 3 s]</code>). Mientras
-    sigan así, el script mide y reporta pero marca el resultado como <b>Informativo</b>, nunca como
-    Aprobado: dar por buena una cifra que nadie firmó no es un resultado de prueba. Acordarlas con
-    el Product Owner es un <b>requisito de entrada</b> para ejecutar el ciclo no funcional.
+    <b>Las nueve metas están acordadas</b> con el Product Owner y el libro ya no las lleva entre corchetes
+    (<code>&lt; 60 s</code>, <code>&lt; 5 s API</code>, <code>p95 &lt; 3 s</code>…). El script compara cada
+    medición contra su meta y la marca Aprobado o Fallido. Las metas sin cifra («sin degradación», «sin
+    timeout», «sin datos parciales», «rechazo controlado») se juzgan con el criterio que cada escenario deja
+    escrito en su fila.
   </div>
 
   <h2>5 · Ambiente de pruebas</h2>
@@ -179,7 +182,8 @@
       <tr><td>Base de datos</td><td>Instancia de pruebas, con los umbrales sembrados por la migración 0079</td></tr>
       <tr><td>Producción (referencia)</td><td>EC2 con pm2 · nginx :443 → apache :80</td></tr>
       <tr><td>Navegador</td><td>Chrome en escritorio, resolución de trabajo habitual del usuario</td></tr>
-      <tr><td>Usuarios de prueba</td><td>Uno con <code>campo:fichas_revisar</code> y otro sin permisos de configuración, para los casos de rol</td></tr>
+      <tr><td>Usuarios de prueba</td><td>Owner; un supervisor de Minsur, con <code>campo:fichas_revisar</code> y sin <code>campo:umbrales_editar</code>; y un administrador de Minsur, con los dos, para los casos de rol</td></tr>
+      <tr><td>Réplica del 09/10</td><td>Contenedor Linux de 4 núcleos y 16 GB con PostgreSQL 16, backend y frontend locales y Chromium headless. Ahí corrieron CP-035, CP-048 a CP-052 y el ciclo de estrés, con datos sintéticos de Minsur</td></tr>
     </tbody>
   </table>
   <h3>Datos de prueba</h3>
@@ -207,12 +211,12 @@
     <li>El ambiente está levantado y accesible, con los umbrales sembrados.</li>
     <li>Los exports de referencia están disponibles.</li>
     <li>Los casos del ciclo tienen escritas sus columnas previas (precondición, pasos, datos, resultado esperado).</li>
-    <li>Para el ciclo no funcional: las metas de PE-01 a PE-09 están acordadas y sin corchetes.</li>
+    <li>Para el ciclo no funcional: las metas de PE-01 a PE-09 están acordadas y sin corchetes. <b>Cumplido el 09/10/2026.</b></li>
   </ul>
   <h3>Para dar el módulo por probado</h3>
   <ul>
     <li><b>Cero defectos abiertos de severidad alta o crítica.</b></li>
-    <li>Los <b>tres casos de prioridad Crítica</b> ejecutados y aprobados.</li>
+    <li>Los <b>casos de prioridad Crítica</b> ejecutados y aprobados (cuatro desde la v1.2).</li>
     <li>Ningún requisito de la RTM sin al menos un caso que lo cubra, y ninguno en estado Fallido.</li>
     <li>Los nueve escenarios de estrés ejecutados contra metas acordadas.</li>
     <li>Evidencia archivada de cada ciclo y el registro de defectos al día.</li>
@@ -221,28 +225,29 @@
   no un requisito aprobado. Un caso pendiente no es un caso que pasó.</p>
 
   <h2>8 · Cobertura de requisitos</h2>
-  <p>La RTM cruza los <b>29 requisitos</b> del cliente contra los casos que los verifican.
-  Los 29 tienen al menos un caso asociado; lo que varía es cuántos de esos casos ya se ejecutaron.</p>
+  <p>La RTM cruza los <b>35 requisitos</b> del cliente contra los casos que los verifican: los 29 de la
+  v1.1 y seis nuevos del MIN Sprint 2 (RQ-30 a RQ-35, uno por historia: MIN-39, MIN-52, MIN-53, MIN-55,
+  MIN-56 y MIN-57). Los 35 tienen al menos un caso y los 35 están aprobados.</p>
   <div class="cifras">
-    <div class="cifra"><b>29</b><span>requisitos</span></div>
-    <div class="cifra"><b>29</b><span>con cobertura</span></div>
-    <div class="cifra"><b>28</b><span>aprobados</span></div>
-    <div class="cifra"><b>1</b><span>parciales</span></div>
+    <div class="cifra"><b>35</b><span>requisitos</span></div>
+    <div class="cifra"><b>35</b><span>con cobertura</span></div>
+    <div class="cifra"><b>35</b><span>aprobados</span></div>
+    <div class="cifra"><b>0</b><span>parciales</span></div>
     <div class="cifra"><b>0</b><span>pendientes</span></div>
     <div class="cifra"><b>0</b><span>fallidos</span></div>
   </div>
 
   <h2>9 · Estado actual de la ejecución</h2>
   <div class="cifras">
-    <div class="cifra"><b>47</b><span>casos funcionales</span></div>
-    <div class="cifra"><b>46</b><span>aprobados</span></div>
-    <div class="cifra"><b>0</b><span>fallidos</span></div>
-    <div class="cifra"><b>1</b><span>pendiente (paso de pantalla)</span></div>
-    <div class="cifra"><b>6 / 9</b><span>estrés medidos</span></div>
+    <div class="cifra"><b>53</b><span>casos funcionales</span></div>
+    <div class="cifra"><b>53</b><span>aprobados</span></div>
+    <div class="cifra"><b>0</b><span>fallidos o pendientes</span></div>
+    <div class="cifra"><b>9 / 9</b><span>estrés ejecutados</span></div>
+    <div class="cifra"><b>8 / 9</b><span>estrés aprobados</span></div>
   </div>
-  <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026: los seis defectos están corregidos
-  y reverificados con su prueba automática (174 pruebas en verde). Lo ejecutó desarrollo; falta el
-  refrendo y la firma de QA.</p>
+  <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026 (MIN Sprint 2): 197 pruebas de Jest en
+  verde en 12 suites, ninguna en <code>it.failing</code>. Siete defectos corregidos y uno abierto de severidad
+  media (DEF-08). Falta el refrendo y la firma de QA.</p>
   <table>
     <thead><tr><th>Defecto</th><th>Caso</th><th>Estado</th><th>Qué estaba mal · cómo quedó</th></tr></thead>
     <tbody>
@@ -258,36 +263,39 @@
           <td>Una importación cortada a medias se presentaba como jornada completa. Corregido el 30/09 y reverificado con PE-08.</td></tr>
       <tr><td class="id">DEF-06</td><td class="id">CP-028</td><td><span class="etq ok">Corregido</span></td>
           <td>No existía la exportación a Excel que pide RQ-18. Ahora hay un botón en «Detalle hora a hora» que reproduce la tabla: 224 de 224 celdas iguales con la jornada real de Minsur, y el 09/10 se pulsó en navegador: 14 filas y 112 celdas iguales a la tabla.</td></tr>
+      <tr><td class="id">DEF-07</td><td class="id">PE-01</td><td><span class="etq ok">Corregido</span></td>
+          <td>Importar un detector nuevo tardaba minutos: con las estadísticas aún sin sus filas, la consulta de la cola del bump recorría la jornada entera. Ahora se calcula aparte (<code>MATERIALIZED</code>): de más de 60 s a 20 ms.</td></tr>
+      <tr><td class="id">DEF-08</td><td class="id">PE-05</td><td><span class="etq mal">Abierto · media</span></td>
+          <td>Con 20 usuarios y jornadas de máxima densidad el p95 de la pantalla es 4,95 s (meta 3 s). PostgreSQL ocupa los 4 núcleos con la serie de cada gas. Pide una decisión de diseño (ver el Registro).</td></tr>
     </tbody>
   </table>
 
-  <h3>Criterios de salida al 09/10/2026</h3>
+  <h3>Criterios de salida al 09/10/2026 (MIN Sprint 2)</h3>
   <table>
     <thead><tr><th>Criterio (§7)</th><th>Estado</th><th>Qué falta</th></tr></thead>
     <tbody>
       <tr><td>Cero defectos abiertos de severidad alta o crítica</td><td><span class="etq ok">Cumple</span></td>
-          <td>Firma de QA sobre DEF-01, DEF-02, DEF-04 y DEF-05.</td></tr>
-      <tr><td>Los tres casos de prioridad Crítica ejecutados y aprobados</td><td><span class="etq ok">Cumple</span></td>
-          <td>CP-015, CP-020 y CP-027 aprobados. CP-027 se ejecutó con una jornada sembrada de dos episodios, porque la real tiene uno.</td></tr>
+          <td>El único abierto, DEF-08, es de severidad media. Falta la firma de QA de DEF-01 a DEF-07.</td></tr>
+      <tr><td>Los casos de prioridad Crítica ejecutados y aprobados</td><td><span class="etq ok">Cumple</span></td>
+          <td>CP-015, CP-020, CP-027 y CP-052 aprobados.</td></tr>
       <tr><td>Ningún requisito sin casos y ninguno en Fallido</td><td><span class="etq ok">Cumple</span></td>
-          <td>Ninguno en Fallido. RQ-18 aprobado: CP-028 pasó en navegador el 09/10. RQ-27 queda Parcial hasta ejecutar en navegador el paso de pantalla de CP-035.</td></tr>
-      <tr><td>Los nueve escenarios de estrés ejecutados contra metas acordadas</td><td><span class="etq mal">No cumple</span></td>
-          <td>Las metas siguen entre corchetes y PE-01, PE-02 y PE-06 sin medir. Lo bloquea una decisión del Product Owner, no el código.</td></tr>
+          <td>35 de 35 cubiertos y aprobados. RQ-27 pasó a Aprobado con el paso de pantalla de CP-035.</td></tr>
+      <tr><td>Los nueve escenarios de estrés ejecutados contra metas acordadas</td><td><span class="etq ok">Cumple</span></td>
+          <td>Los nueve ejecutados el 09/10 contra metas acordadas: ocho aprobados y PE-05 fallido, registrado como DEF-08.</td></tr>
       <tr><td>Evidencia archivada y registro de defectos al día</td><td><span class="etq ok">Cumple</span></td>
-          <td>Evidencia del 09/10 en 03_Evidencias.</td></tr>
+          <td>Evidencia del MIN Sprint 2 en 03_Evidencias, con el sprint en el nombre del archivo.</td></tr>
     </tbody>
   </table>
-  <p>Con esto <b>el módulo cumple cuatro de los cinco criterios de salida</b>. El que falta, el ciclo de
-  estrés, no depende de corregir código sino de <b>acordar las nueve metas con el Product Owner</b>.
-  Mientras sigan entre corchetes, los seis escenarios medidos son cifras reales pero ninguno queda
-  aprobado. Hasta entonces el módulo puede salir solo si el Product Owner acepta por escrito el ciclo
-  no funcional como riesgo, en la sección 11.</p>
+  <p>Con esto <b>el módulo cumple los cinco criterios de salida</b>. Queda abierto DEF-08, de severidad
+  media: no bloquea la salida, pero conviene decidir su corrección antes de que el módulo tenga muchos
+  detectores a 10 s en producción, y repetir PE-05 en el servidor con un volumen real. Falta la firma de QA
+  sobre la ejecución y los defectos corregidos.</p>
 
   <h2>10 · Riesgos</h2>
   <table>
     <thead><tr><th>Riesgo</th><th>Efecto si ocurre</th><th>Qué hacemos</th></tr></thead>
     <tbody>
-      <tr><td>Las metas de estrés no se acuerdan a tiempo</td><td>El ciclo no funcional se ejecuta sin criterio y no se puede declarar aprobado</td><td>Es criterio de entrada; se escala al Product Owner antes de abrir el ciclo</td></tr>
+      <tr><td>El ciclo de estrés se midió en una réplica de 4 núcleos con datos sintéticos de densidad máxima</td><td>Las cifras no predicen producción: PE-05 puede estar peor o mejor que en el servidor</td><td>Repetir PE-05 en el servidor con un volumen real antes de corregir DEF-08</td></tr>
       <tr><td>Los límites Low/High del export Blackline están mal etiquetados en origen</td><td>Se aplicarían como setpoints límites que no lo son</td><td>RQ-12 los muestra solo para comparar, nunca para calcular. Pendiente de confirmación con el Product Owner</td></tr>
       <tr><td>El ciclo de sistema depende de datos reales del cliente</td><td>Casos como CP-020 y CP-027 quedan bloqueados</td><td>Se marcan Bloqueado, no Pendiente, para que el motivo quede visible</td></tr>
       <tr><td>Los casos los ejecutó en parte desarrollo</td><td>Sesgo: quien escribió el código verifica su propio trabajo</td><td>QA repite y refrenda los casos automatizados antes del cierre</td></tr>
@@ -297,8 +305,8 @@
   </table>
 
   <h2>11 · Aprobaciones</h2>
-  <p style="font-size:13.5px"><b>Aceptación del riesgo del ciclo no funcional</b> (ver §9): el Product Owner
-  acepta que el módulo salga con las metas de estrés sin acordar &nbsp; Sí ( ) &nbsp; No ( )</p>
+  <p style="font-size:13.5px"><b>Aceptación de DEF-08</b> (ver §9): el Product Owner acepta que el módulo salga
+  con PE-05 fallido en datos de máxima densidad, a la espera de medirlo en el servidor &nbsp; Sí ( ) &nbsp; No ( )</p>
   <div class="firmas">
     <div class="firma"><b>Jorge Luis Sacayco Rojas</b><span>Analista QA · elabora</span></div>
     <div class="firma"><b>Jareth</b><span>Scrum Master · aprueba</span></div>
@@ -306,8 +314,8 @@
   </div>
 
   <footer>
-    Plan de Pruebas v1.1 · 09/10/2026 · Módulo Análisis de Datos de Gases.
-    Redactado a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1 y de la ejecución al 29/09/2026.
+    Plan de Pruebas v1.2 · 09/10/2026 · Módulo Análisis de Datos de Gases.
+    Redactado a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.3 y de la ejecución al 09/10/2026 (MIN Sprint 2).
   </footer>
 </main>
 </body>

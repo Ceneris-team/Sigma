@@ -1,15 +1,54 @@
 ===============================================================================
 POR DONDE SEGUIR - QA de Analisis de Datos de Gases
-Estado al 30/09/2026
+Estado al 09/10/2026 (corte del MIN Sprint 2)
 ===============================================================================
 
-Este documento es el relevo entre sesiones: que se hizo, como esta el marcador
-y que toca. El detalle de cada entregable esta en CONTEXTO_ENTREGABLES.md, en
-esta misma carpeta. Leer ese primero si se va a tocar cualquier cosa de QA.
+-------------------------------------------------------------------------------
+0. MARCADOR AL 09/10/2026
+-------------------------------------------------------------------------------
+
+  Casos del libro ....... 53 Aprobado | 0 Fallido | 0 Pendiente   (de 53)
+  Jest .................. 197 / 197 en 12 suites, ninguna it.failing
+  RTM ................... 35 Aprobado de 35
+  Estres ................ 9 ejecutados contra metas ACORDADAS | 8 Aprobado | PE-05 Fallido
+  Defectos .............. DEF-01 a DEF-07 corregidos sin firmar | DEF-08 abierto (media)
+  Tasa de defectos ...... 9,4 %  (5 sobre 53 casos ejecutados)
+  Criterios de salida ... 5 de 5
+
+Lo que se hizo el 09/10:
+  - CP-048 a CP-053 para las historias del sprint sin prueba (MIN-39, MIN-55,
+    MIN-56, MIN-52, MIN-53, MIN-57). Jest en qa-cp-sprint2.spec.ts; API en
+    scripts/qa-aislamiento-minsur.mjs. RQ-30 a RQ-35 en la RTM.
+  - CP-035 en navegador: supervisor sin "Configurar limites", administrador con
+    el. RQ-27 pasa a Aprobado.
+  - Metas de estres sin corchetes. qa-estres.mjs juzga tambien "< 10 min" y las
+    metas sin cifra, tiene --programa= y --pid=, y mide PE-01, PE-02 y PE-06
+    en un demo de usar y tirar que borra al terminar.
+  - PE-01 saco DEF-07 (importar un detector nuevo tardaba minutos): corregido
+    con WITH ... AS MATERIALIZED en marcarColaDeBump().
+  - PE-05 saco DEF-08 (p95 4,95 s con 20 usuarios y datos a 10 s): ABIERTO.
+
+Lo que queda:
+  1) Firma de QA de la ejecucion del 09/10 y de DEF-01 a DEF-07.
+  2) DEF-08: repetir PE-05 en el servidor con volumen real y decidir la
+     correccion (cache de la serie o una sola consulta). Ver su ficha.
+  3) Claves Jira MIN-? de la RTM: copiarlas del tablero, no inventarlas.
+
+Comando del ciclo de estres completo (backend levantado, sesion de owner):
+
+    cd backend
+    npm run test:estres:pe08
+    npm run test:estres -- --programa=MINSUR --pid=<pid del backend> --incluir=PE-01,PE-02,PE-06,PE-07,PE-08,PE-09
+
+TRAMPA NUEVA: PE-01, PE-02 y PE-06 necesitan sesion de OWNER (crean y borran
+un demo). Si el script se corta a mitad, revisar /programas por demos QA-PE..
+que hayan quedado y borrarlos con DELETE /programas/<codigo>.
+
+Lo que sigue debajo es el relevo del 30/09, que se conserva como historia.
 
 
 -------------------------------------------------------------------------------
-1. COMO ESTA EL MARCADOR
+1. COMO ESTABA EL MARCADOR (30/09, historia)
 -------------------------------------------------------------------------------
 
   Casos del libro ....... 37 Aprobado | 4 Fallido | 6 Pendiente   (de 47)

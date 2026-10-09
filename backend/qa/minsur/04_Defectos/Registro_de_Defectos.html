@@ -67,11 +67,11 @@
     <dt>Entregable</dt>
     <dd>Matriz de Responsabilidades de Documentación — rol Aseguramiento de Calidad (QA), carpeta 04_Defectos</dd>
     <dt>Origen</dt>
-    <dd>Columna <i>Defecto</i> de QA_Casos_de_Prueba_y_RTM.xlsx v1.1, hoja Casos de Prueba</dd>
+    <dd>Columna <i>Defecto</i> de QA_Casos_de_Prueba_y_RTM.xlsx v1.3, hoja Casos de Prueba, y hoja Pruebas de Estrés</dd>
     <dt>Responsable</dt>
     <dd>Jorge Luis Sacayco Rojas, Analista QA</dd>
     <dt>Fecha de corte</dt>
-    <dd>30/09/2026</dd>
+    <dd>30/09/2026 · actualizado el 09/10/2026 (MIN Sprint 2)</dd>
     <dt>Estado del documento</dt>
     <dd>Borrador (X) &nbsp;&nbsp; En revisión ( ) &nbsp;&nbsp; Aprobado ( )</dd>
   </dl>
@@ -104,6 +104,14 @@
           <td><span class="etq abierto">Media</span></td><td><span class="etq ok">Corregido</span></td>
           <td class="id">09/10/2026</td>
           <td>No existe la exportación a Excel de la tabla hora a hora</td></tr>
+      <tr><td class="id">DEF-07</td><td class="id">PE-01</td><td class="id">RQ-01</td>
+          <td><span class="etq abierto">Media</span></td><td><span class="etq ok">Corregido</span></td>
+          <td class="id">09/10/2026</td>
+          <td>Importar la jornada de un detector nuevo tarda minutos</td></tr>
+      <tr><td class="id">DEF-08</td><td class="id">PE-05</td><td class="id">—</td>
+          <td><span class="etq abierto">Media</span></td><td><span class="etq abierto">Abierto</span></td>
+          <td class="id">—</td>
+          <td>Con 20 usuarios y jornadas de máxima densidad, el p95 de la pantalla pasa de 3 s</td></tr>
       <tr><td class="id">OBS-01</td><td class="id">CP-004</td><td class="id">RQ-03</td>
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
           <td class="id">—</td>
@@ -132,45 +140,42 @@
   </table>
   <p style="font-size:13px;color:var(--suave)">
     La columna <i>Corregido en</i> se llena con la versión en que el defecto se resuelve y se
-    reverifica. <b>Los seis están corregidos.</b> DEF-05 el 30/09, reverificado volviendo a correr
+    reverifica. <b>Siete de los ocho están corregidos.</b> DEF-05 el 30/09, reverificado volviendo a correr
     PE-08; DEF-02 el 09/10/2026 (commit <code>b2faa92</code>); DEF-01, DEF-03, DEF-04 y DEF-06 el
-    09/10/2026, cada uno con su prueba automática en verde (ver su ficha). A los seis
-    <b>les falta la firma de QA</b> para darlos por cerrados, y CP-035 todavía tiene
-    pendiente su paso de pantalla (CP-028 lo pasó en navegador el 09/10). Las observaciones no bloquean:
-    el caso pasó, pero deja algo anotado para corregir más adelante.
+    09/10/2026, cada uno con su prueba automática en verde; DEF-07 el mismo día, al salir de la primera
+    medición de PE-01. <b>DEF-08 sigue abierto</b>: severidad media, pide una decisión de diseño (ver su
+    ficha) y no bloquea los criterios de salida. A los siete corregidos <b>les falta la firma de QA</b>.
+    CP-035 y CP-028 ya pasaron su paso de pantalla. Las observaciones no bloquean: el caso pasó, pero deja
+    algo anotado para corregir más adelante.
   </p>
 
   <h2>Tasa de defectos</h2>
   <div class="cifras">
-    <div class="cifra"><b>46</b><span>casos ejecutados</span></div>
+    <div class="cifra"><b>53</b><span>casos ejecutados</span></div>
     <div class="cifra"><b>5</b><span>con defecto</span></div>
-    <div class="cifra"><b>10,9 %</b><span>tasa de defectos</span></div>
+    <div class="cifra"><b>9,4 %</b><span>tasa de defectos</span></div>
     <div class="cifra"><b>0</b><span>abiertos de severidad alta</span></div>
-    <div class="cifra"><b>6</b><span>corregidos, sin firmar</span></div>
+    <div class="cifra"><b>1</b><span>abierto de severidad media (DEF-08)</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">
     La tasa mide los defectos <b>encontrados</b>, no los que siguen abiertos: corregirlos no la
-    baja. Denominador: los <b>46 casos ejecutados</b> al 30/09/2026 (41 aprobados + 5 fallidos), no los
-    47 del libro. El único pendiente, CP-027, todavía no puede aportar ni negar defectos, y
-    contarlo como limpio bajaría la tasa sin haber probado nada. Las observaciones OBS-01 a OBS-06
-    no entran en la tasa: su caso pasó, salvo OBS-05, cuyo caso sigue pendiente y por eso tampoco
-    cuenta. <b>DEF-05 tampoco</b>: sale de un escenario de estrés
-    (PE-08), no de un caso del libro, y meterlo en el numerador sin meterlo en el
-    denominador inflaría la cifra. Va contado aparte, en el resumen de arriba.
+    baja. Denominador: los <b>53 casos ejecutados</b> al 09/10/2026, que hoy son todos los del libro. Numerador:
+    los cinco casos que destaparon un defecto (CP-013, CP-024, CP-025, CP-028 y CP-035). Las observaciones
+    OBS-01 a OBS-06 no entran. <b>DEF-05, DEF-07 y DEF-08 tampoco</b>: salen de escenarios de estrés
+    (PE-08, PE-01 y PE-05), no de casos del libro, y meterlos en el numerador sin meterlos en el
+    denominador inflaría la cifra. Van contados aparte, en el resumen de arriba.
   </p>
   <p style="font-size:13px;color:var(--suave)">
-    <b>La tasa ha ido del 6,7 % al 9,8 % y de ahí al 10,9 %, y ninguna subida es un empeoramiento
-    del producto:</b> nada se rompió entre medias. Subió porque se fue ejecutando lo que estaba
-    sin ejecutar y aparecieron defectos que ya estaban ahí: primero CP-024 y CP-025 (DEF-03 y
-    DEF-04), después CP-028 (DEF-06). Al 29/09 el denominador eran 30 casos y el numerador 2; a
-    media mañana del 30, 41 y 4; al cerrar el día, 46 y 5. Cuanto más se prueba, más se encuentra:
-    las cifras anteriores eran optimistas, no mejores.
+    <b>La tasa ha ido del 6,7 % al 9,8 %, al 10,9 % y ahora al 9,4 %, y ninguno de esos movimientos habla del
+    producto.</b> Subió mientras se ejecutaba lo que faltaba y aparecían defectos que ya estaban ahí (CP-024,
+    CP-025 y CP-028). Baja ahora porque el denominador creció en siete casos que salieron limpios: CP-035, que
+    ya contaba su defecto y hoy terminó de ejecutarse, y los seis nuevos del MIN Sprint 2 (CP-048 a CP-053).
+    El numerador no cambió.
   </p>
   <p style="font-size:13px;color:var(--suave)">
-    <b>DEF-06 no es un fallo de comportamiento sino una función que no está construida</b>, y eso
-    lo hace distinto de los otros cuatro abiertos. Se cuenta en la tasa porque salió de ejecutar un
-    caso del libro (CP-028) y porque el requisito que lo pide, RQ-18, tiene historia en el backlog:
-    no es un requisito descartado, es uno sin implementar.
+    <b>DEF-06 no es un fallo de comportamiento sino una función que no estaba construida.</b> Se cuenta en la
+    tasa porque salió de ejecutar un caso del libro (CP-028) y porque el requisito que lo pide, RQ-18, tiene
+    historia en el backlog.
   </p>
 
   <h2>DEF-01 · Permiso de edición de umbrales</h2>
@@ -180,7 +185,7 @@
       <span class="etq abierto">Severidad alta</span>
       <span class="etq ok">Corregido · sin firmar</span>
     </header>
-    <div class="aviso" style="margin:0 0 12px"><b>Corregido el 09/10/2026.</b> <code>PUT umbrales/:gas</code> exige el permiso propio <code>campo:umbrales_editar</code> (migración 0106), que tienen administrador y líder de proyecto. Con el <code>PermisosGuard</code> de producción, un usuario con solo <code>campo:fichas_revisar</code> recibe 403 al editar y sigue pudiendo consultar. La pantalla oculta «Configurar límites» a quien no tenga el permiso; falta comprobarlo en navegador (CP-035, paso 1).</div>
+    <div class="aviso" style="margin:0 0 12px"><b>Corregido el 09/10/2026.</b> <code>PUT umbrales/:gas</code> exige el permiso propio <code>campo:umbrales_editar</code> (migración 0106), que tienen administrador y líder de proyecto. Con el <code>PermisosGuard</code> de producción, un usuario con solo <code>campo:fichas_revisar</code> recibe 403 al editar y sigue pudiendo consultar. La pantalla oculta «Configurar límites» a quien no tenga el permiso: comprobado en navegador el 09/10 (CP-035, paso 1) con un supervisor de Minsur, que no lo ve, y un administrador, que sí.</div>
     <h3>Editar un umbral no exige un permiso distinto al de consultarlo</h3>
     <dl class="campo">
       <dt>Caso que lo detecta</dt><dd>CP-035 — tipo Seguridad, prioridad Alta</dd>
@@ -577,6 +582,127 @@
     </div>
   </div>
 
+  <h2>DEF-07 · Importación lenta de un detector nuevo</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-07</span>
+      <span class="etq abierto">Severidad media</span>
+      <span class="etq ok">Corregido · sin firmar</span>
+    </header>
+    <div class="aviso" style="margin:0 0 12px"><b>Corregido el 09/10/2026.</b> La búsqueda de la cola del bump se calcula primero y aparte (<code>WITH … AS MATERIALIZED</code>). La misma consulta, con las estadísticas que tiene la base justo después de importar, pasó de <b>más de 60 s</b> (cancelada) a <b>20 ms</b>. Reverificado volviendo a medir PE-01, PE-02 y PE-06 (ver <code>Evidencia_estres_MIN-Sprint2_2026-10-09.html</code>) y fijado con una prueba de regresión.</div>
+    <h3>Importar la jornada de un detector que la base todavía no conocía tarda minutos</h3>
+    <dl class="campo">
+      <dt>Escenario que lo detecta</dt><dd>PE-01 — Importación de una jornada completa (hoja Pruebas de Estrés)</dd>
+      <dt>Requisito</dt><dd>RQ-01 — importar el export del detector y convertirlo en serie temporal</dd>
+      <dt>Componente</dt><dd>Backend · módulo Monitoreo / Análisis de Datos · <code>marcarColaDeBump()</code>, que corre después de guardar cada archivo</dd>
+      <dt>Detectado por</dt><dd>Jorge Luis Sacayco Rojas — 09/10/2026</dd>
+      <dt>Entorno</dt><dd>PostgreSQL 16 · backend en local · <code>npm run test:estres -- --incluir=PE-01</code> sobre un demo de usar y tirar</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Importar los cinco exports de un turno de 12 h de un detector que no tenga lecturas en la base.</li>
+        <li>Medir cuánto tarda la pantalla en mostrar la serie.</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">La jornada queda utilizable en menos de 60 s (meta de PE-01).</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">PE-01 salió <b>Fallido</b>. Después de guardar cada archivo, la consulta
+      que marca la cola de los bumps tardaba <b>más de un minuto y medio</b>, aunque la jornada no
+      tuviera ningún bump. La misma consulta sobre un detector ya conocido tarda <b>32 ms</b>.</p>
+      <p style="margin:.5rem 0 0">La causa: PostgreSQL fundía los dos CTE dentro del
+      <code>UPDATE</code>. Justo después de la importación las estadísticas de la tabla aún no
+      conocen las filas del detector nuevo, así que el planificador estima <b>1 fila</b> y elige
+      recorrer la jornada entera lectura por lectura, buscando bumps para cada una. Es el caso
+      normal en campo: cada detector se importa por primera vez alguna vez, y cada programa nuevo
+      empieza así.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> no cambia ningún dato, pero el import de un turno deja de ser
+      utilizable en el tiempo acordado y, con varias jornadas a la vez (PE-02), las consultas se
+      acumulan en la base. Es severidad media según el marco §3: se cumple con un rodeo (esperar o
+      lanzar un <code>ANALYZE</code> a mano).
+    </div>
+
+    <div class="bloque"><b>Corrección aplicada — 09/10/2026</b>
+      <p style="margin:0"><code>WITH bump AS MATERIALIZED (…), limite AS MATERIALIZED (…)</code>
+      en <code>analisis-datos.service.ts</code>. Primero se buscan los bumps del lote (casi siempre
+      ninguno) y solo después se toca la tabla. No cambia qué lecturas se marcan: las 159 pruebas
+      del módulo, entre ellas las del bump de <code>qa-cp-jornada.spec.ts</code> y CP-050, siguen
+      en verde.</p>
+    </div>
+
+    <div class="bloque"><b>Reverificación</b>
+      <p style="margin:0">Prueba de regresión en <code>qa-cp-sprint2.spec.ts</code> («DEF-07 · la cola
+      del bump tras importar un detector nuevo»): 51 840 lecturas recién escritas de un detector
+      nuevo, sin bumps, dentro de una transacción que se deshace. Con la corrección tarda
+      <b>1,1 s</b>; sin ella no terminó en los 5 minutos que se le dieron. PE-01 se volvió a medir y
+      pasó a Aprobado.</p>
+    </div>
+  </div>
+
+  <h2>DEF-08 · Pantalla lenta con veinte usuarios y datos densos</h2>
+  <div class="ficha grave">
+    <header>
+      <span class="cod">DEF-08</span>
+      <span class="etq abierto">Severidad media</span>
+      <span class="etq abierto">Abierto</span>
+    </header>
+    <h3>Con 20 usuarios a la vez y jornadas de máxima densidad, el p95 de la pantalla pasa de 3 s</h3>
+    <dl class="campo">
+      <dt>Escenario que lo detecta</dt><dd>PE-05 — Usuarios concurrentes en pantalla (hoja Pruebas de Estrés)</dd>
+      <dt>Requisito</dt><dd>No funcional: la meta acordada de PE-05 es p95 &lt; 3 s</dd>
+      <dt>Componente</dt><dd>Backend · <code>serie()</code> de Análisis de Datos: la tabla hora a hora (<code>sqlHoras</code>) y el STEL/TWA (<code>sqlExposicion</code>) sobre la misma media móvil</dd>
+      <dt>Detectado por</dt><dd>Jorge Luis Sacayco Rojas — 09/10/2026</dd>
+      <dt>Entorno</dt><dd>Contenedor de 4 núcleos · PostgreSQL 16 · 3 jornadas sintéticas de 5 gases a 10 s (51 840 lecturas) · 15 min</dd>
+    </dl>
+
+    <div class="bloque"><b>Pasos para reproducirlo</b>
+      <ol>
+        <li>Importar varias jornadas de un detector a una lectura cada 10 s.</li>
+        <li><code>npm run test:estres -- --programa=MINSUR</code> (PE-05: 20 usuarios durante 15 min).</li>
+      </ol>
+    </div>
+
+    <div class="bloque"><b>Resultado esperado</b>
+      <p style="margin:0">Percentil 95 por debajo de 3 s.</p>
+    </div>
+
+    <div class="bloque"><b>Resultado obtenido</b>
+      <p style="margin:0">11 120 peticiones, promedio 1,62 s, <b>p95 4,95 s</b>, peor 10,06 s, ningún error.
+      Por separado, la serie de un gas tarda 0,66 s (8 640 lecturas, 481 KB). Con veinte usuarios los
+      cuatro núcleos los ocupa PostgreSQL, no Node: cada serie lanza dos consultas de unos 200 ms sobre la
+      misma media móvil, y veinte a la vez se encolan.</p>
+    </div>
+
+    <div class="impacto">
+      <b>Por qué importa:</b> no cambia ningún cálculo; es espera. Pero en el cambio de guardia, que es lo
+      que representa PE-05, la pantalla tardaría varios segundos en responder si las jornadas son densas.
+      Severidad media según el marco §3: se cumple con un rodeo (acotar el rango de fechas).
+    </div>
+
+    <div class="bloque"><b>Corrección propuesta</b>
+      <p style="margin:0">Dos caminos, a elegir por diseño. <b>(a)</b> Guardar el resultado de la serie por
+      programa, equipo, gas y rango, e invalidarlo cuando cambie algo de lo que depende (importación, umbral,
+      justificación, registro de la jornada). Veinte usuarios mirando la misma jornada harían una sola
+      consulta. <b>(b)</b> Calcular la tabla hora a hora y el STEL/TWA en una sola consulta sobre la media
+      móvil, para no recorrerla dos veces. La (a) es la que más rinde; la (b) es menos invasiva. Las dos
+      tocan el cálculo normativo, así que piden repetir CP-010 a CP-017.</p>
+    </div>
+
+    <div class="bloque"><b>Alcance de la verificación</b>
+      <p style="margin:0">Datos sintéticos de densidad máxima y una máquina de 4 núcleos. La corrida corta del
+      30/09, con la jornada real del 24/08 en el portátil de QA, dio p95 0,23 s. Antes de corregir conviene
+      repetir PE-05 en el servidor con un volumen real, para saber si el caso se da en la operación del
+      cliente.</p>
+    </div>
+  </div>
+
   <h2>Observaciones</h2>
   <p style="font-size:13.5px;color:var(--suave);margin-top:0">
     Se anotan para no perderlas, no para bloquear la entrega. Cinco salen de casos que pasaron;
@@ -684,16 +810,20 @@
   <h2>Qué falta para cerrar este registro</h2>
   <div class="aviso">
     <ul style="margin:0">
-      <li><b>Ningún defecto sigue abierto.</b> Los seis están corregidos y reverificados con su prueba automática; falta la <b>firma de QA</b> de cada uno.</li>
-      <li><b>CP-027, el crítico, quedó aprobado</b> el 09/10/2026 con una jornada sembrada de dos episodios. <b>Queda 1 caso pendiente</b>, solo por su paso de pantalla: CP-035 (entrar con un usuario sin el permiso y ver que no aparece «Configurar límites»). CP-028 se aprobó en navegador el mismo día.</li>
-      <li><b>Los otros cinco pendientes se cerraron el 30/09</b> ejecutándolos en navegador contra la jornada real del 24/08: CP-023, CP-026, CP-033 y CP-047 aprobados, y CP-028 fallido, de donde sale DEF-06. Las firmas de QA están sin poner en las cinco filas.</li>
-      <li>De las <b>nueve pruebas de estrés</b> se midieron seis el 30/09/2026. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin ningún fallo y sin ninguna aprobada, porque las metas siguen sin acordar; se midieron en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados. La sexta, <b>PE-08, salió en rojo</b> y de ahí salió DEF-05: ese no era un problema de rendimiento sino de integridad, y no depende de la máquina donde se mida. Corregido el mismo día, PE-08 vuelve a pasar y queda en Informativo como los demás, porque su meta también está entre corchetes. Quedan manuales PE-01, PE-02 y PE-06.</li>
+      <li><b>DEF-08 sigue abierto</b> (severidad media): hay que elegir entre guardar la serie ya calculada o
+          juntar las dos consultas, y antes repetir PE-05 en el servidor con un volumen real. No bloquea los
+          criterios de salida, que piden cero abiertos de severidad alta o crítica.</li>
+      <li><b>La firma de QA</b> de los siete corregidos (DEF-01 a DEF-07) y de los casos ejecutados el 09/10.</li>
+      <li><b>Los 53 casos del libro están ejecutados y aprobados</b>, incluidos los cuatro críticos (CP-015,
+          CP-020, CP-027 y CP-052). CP-035 pasó su paso de pantalla el 09/10.</li>
+      <li><b>Los nueve escenarios de estrés se ejecutaron contra metas acordadas</b> el 09/10: ocho aprobados y
+          PE-05 fallido (DEF-08). Ver <code>Evidencia_estres_MIN-Sprint2_2026-10-09.html</code>.</li>
       <li>Ningún defecto tiene todavía número en el gestor de incidencias del equipo. Los códigos DEF/OBS son los del libro de QA.</li>
     </ul>
   </div>
 
   <footer>
-    Documento generado el 30/09/2026 y actualizado el 09/10/2026 a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1.
+    Documento generado el 30/09/2026 y actualizado el 09/10/2026 (MIN Sprint 2) a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.3.
     Acompaña al Plan de Pruebas y a la Matriz de Trazabilidad del módulo.
   </footer>
 </main>

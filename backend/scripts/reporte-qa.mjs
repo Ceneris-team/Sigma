@@ -202,7 +202,7 @@ const html = `<!DOCTYPE html>
 <main>
   <h1>Reporte de ejecucion de pruebas automaticas</h1>
   <p class="meta">
-    Plataforma San Martin - Modulo Analisis de datos - Cerro Verde<br>
+    SIGMA - Modulo Analisis de datos de gases - Minsur<br>
     Ejecutado por Jorge Luis Sacayco Rojas (QA) - ${fecha(r.startTime)} -
     Jest, ${resumen.suites} suites en ${(resumen.duracion / 1000).toFixed(1)} s
   </p>

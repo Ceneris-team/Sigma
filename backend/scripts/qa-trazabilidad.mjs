@@ -383,7 +383,7 @@ const L = [];
 const say = (...s) => L.push(s.join(''));
 
 say('TRAZABILIDAD QA -> JEST');
-say('Plataforma San Martin | Modulo Analisis de datos de gases | Cerro Verde');
+say('SIGMA | Modulo Analisis de datos de gases | Minsur');
 say(linea);
 say(`Ejecutado:  ${sello.cuando}   por ${sello.quien}`);
 say(`Entorno:    ${sello.entorno}`);

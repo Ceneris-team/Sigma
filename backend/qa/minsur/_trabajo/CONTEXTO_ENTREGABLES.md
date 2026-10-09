@@ -1,7 +1,15 @@
 # Contexto · Los 5 entregables de QA
 
 Módulo **Análisis de Datos de Gases** · Plataforma San Martín (Cerro Verde)
-Corte: **30/09/2026** · Rama `main`
+Corte: **30/09/2026** · Rama `main` · **actualizado al 09/10/2026 (MIN Sprint 2)**
+
+> **Estado al 09/10/2026.** 53 de 53 casos aprobados, 35 de 35 requisitos aprobados,
+> 197 de 197 pruebas de Jest en verde, y los nueve escenarios de estrés ejecutados contra
+> metas **acordadas** (8 aprobados; PE-05 fallido → DEF-08, severidad media, abierto).
+> DEF-07 salió de PE-01 y se corrigió el mismo día. Se cumplen los cinco criterios de
+> salida; falta la firma de QA. Lo de abajo (§3 a §6) describe el corte del 30/09 y se
+> conserva como historia: el estado vigente está en `../README.md`, en el Plan v1.2 y en
+> las evidencias `*_MIN-Sprint2_2026-10-09.html` de `03_Evidencias`.
 
 Documento de traspaso. Explica qué es cada entregable, dónde está, en qué estado
 y qué queda abierto.

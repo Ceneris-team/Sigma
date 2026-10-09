@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidencia · pruebas de estrés PE-01 a PE-09</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --mal:#a3261d; --malf:#fdeceb; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:920px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.id { font-family:ui-monospace,Consolas,monospace; white-space:nowrap; }
+  .estado { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .estado.ok { background:var(--okf); color:var(--ok); }
+  .estado.pend { background:var(--pendf); color:var(--pend); }
+  pre { background:#11161c; color:#dde3ea; padding:16px 18px; border-radius:8px; overflow-x:auto;
+        font:12.5px/1.5 ui-monospace,Consolas,monospace; }
+  ul { margin:8px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 150px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+  .estado.mal { background:var(--malf); color:var(--mal); }
+  figure { margin:14px 0; } figure img { width:100%; border:1px solid var(--linea); border-radius:8px; display:block; }
+  figcaption { font-size:12.5px; color:var(--suave); margin-top:6px; }
+  @media print { figure { break-inside:avoid; } }
+</style>
+
+</head>
+<body>
+<main>
+  <h1>Evidencia · pruebas de estrés PE-01 a PE-09</h1>
+  <p class="sub">Módulo Análisis de Datos de Gases · SIGMA · Proyecto Minsur · MIN Sprint 2</p>
+
+  <dl class="meta">
+    <dt>Qué se probó</dt>
+    <dd>Los nueve escenarios de la hoja «Pruebas de Estrés» contra las <b>metas acordadas</b> (sin
+        corchetes), incluidos PE-01, PE-02 y PE-06, que hasta ahora eran manuales, y PE-05 con la duración
+        completa de 15 minutos.</dd>
+    <dt>Fecha</dt>
+    <dd>09/10/2026 · corrida de 20:02 a 20:21</dd>
+    <dt>Entorno</dt>
+    <dd>Réplica local · contenedor Linux de 4 núcleos y 16 GB · Node 22.22 · PostgreSQL 16 · backend
+        compilado (<code>node dist/src/main</code>) en :3001</dd>
+    <dt>Datos</dt>
+    <dd>Espacio <b>MINSUR</b>, detector <code>MIN-BL-0471</code>: tres jornadas de 8 h (28 al 30/09), cinco
+        gases, una lectura cada 10 s (51 840 lecturas <b>sintéticas</b>, densidad máxima del detector). PE-01,
+        PE-02 y PE-06 importan en un demo de usar y tirar que se borra al terminar.</dd>
+    <dt>Comando</dt>
+    <dd><code>npm run test:estres -- --programa=MINSUR --pid=&lt;pid&gt; --incluir=PE-01,PE-02,PE-06,PE-07,PE-08,PE-09</code>
+        y antes <code>npm run test:estres:pe08</code></dd>
+    <dt>Ejecutado por</dt>
+    <dd>Ejecución automatizada · <b>pendiente de refrendo y firma de QA</b></dd>
+    <dt>Acompaña a</dt>
+    <dd>Casos_de_Prueba.xlsx, hoja «Pruebas de Estrés» (carpeta 02) · Registro de Defectos (DEF-07, DEF-08)</dd>
+  </dl>
+
+  <h2>1 · Resultado</h2>
+  <div class="cifras">
+    <div class="cifra"><b>9 / 9</b><span>escenarios ejecutados</span></div>
+    <div class="cifra"><b>8</b><span>aprobados contra la meta acordada</span></div>
+    <div class="cifra"><b>1</b><span>fallido: PE-05 → DEF-08</span></div>
+    <div class="cifra"><b>0</b><span>informativos o manuales</span></div>
+    <div class="cifra"><b>2</b><span>defectos nuevos (DEF-07 corregido)</span></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Escenario</th><th>Meta</th><th>Medido</th><th>Estado</th></tr></thead>
+    <tbody>
+      <tr><td class="id">PE-01</td><td>&lt; 60 s</td>
+          <td>Turno de 12 h, 5 exports (1,2 MB): serie visible a los <b>19,70 s</b>; 25 920 lecturas.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">PE-02</td><td>&lt; 10 min / sin reinicio</td>
+          <td>10 jornadas de 10 detectores a la vez: <b>93,18 s</b>; 172 800 lecturas. Memoria del backend
+          582 MB → pico 1 184 MB; sigue contestando con la misma sesión.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">PE-03</td><td>&lt; 5 s API</td>
+          <td>Serie de 30 días, 5 gases: peor <b>1,22 s</b>, mediana 0,78 s.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">PE-04</td><td>0 errores</td>
+          <td>10 PDF a la vez: <b>10 de 10</b> correctos, el último a 1,23 s.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">PE-05</td><td>p95 &lt; 3 s</td>
+          <td>20 usuarios × <b>15 min</b>: 11 120 peticiones, promedio 1,62 s, <b>p95 4,95 s</b>, peor 10,06 s.</td>
+          <td><span class="estado mal">Fallido</span></td></tr>
+      <tr><td class="id">PE-06</td><td>sin degradación</td>
+          <td>24 h a 10 s (51 840 lecturas, 2,4 MB): visible a los <b>31,75 s</b>, a 1 633 lect/s (PE-01: 1 316);
+          serie del día en 0,67 s.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">PE-07</td><td>sin timeout</td>
+          <td>5 análisis simultáneos: el más lento <b>1,51 s</b>, ningún error.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">PE-08</td><td>sin datos parciales</td>
+          <td>Muerte a media escritura: 0 importaciones y 0 lecturas. Muerte entre archivos: falta el Device
+          Report y el módulo lo dice por su nombre.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">PE-09</td><td>rechazo controlado</td>
+          <td>50 MB → <b>413</b>; CSV sin filas → <b>400</b>; nada escrito.</td>
+          <td><span class="estado ok">Aprobado</span></td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px;color:var(--suave)">Cómo se juzgan las metas sin cifra: «sin degradación» exige
+  que la jornada de 24 h se importe al menos a la mitad del ritmo de PE-01 y que su serie se consulte en
+  menos de 5 s (la meta de PE-03); «sin timeout», que ninguna respuesta falle; «sin datos parciales», que
+  ningún corte deje datos sin avisar; «rechazo controlado», que los dos archivos se rechacen con 4xx. El
+  criterio va escrito en el detalle de cada fila de la hoja.</p>
+
+  <h2>2 · PE-01 y DEF-07 · la importación de un detector nuevo</h2>
+  <p>La <b>primera medición de PE-01 salió Fallida</b>: la importación del turno no terminaba en un minuto.
+  Después de guardar cada archivo, la consulta que marca la cola de los bumps quedaba más de un minuto
+  y medio en la base aunque la jornada no tuviera ningún bump.</p>
+  <pre>misma consulta, mismas 51 840 lecturas
+con estadísticas al día                         →     32 ms
+recién importadas (estimación de 1 fila)        → > 60 000 ms (cancelada)
+con WITH … AS MATERIALIZED (corrección)        →     20 ms</pre>
+  <p>Sin estadísticas de las filas recién escritas, PostgreSQL fundía los CTE en el <code>UPDATE</code> y
+  recorría la jornada lectura por lectura. Se corrigió el mismo día y se fijó con una prueba de regresión
+  (1,1 s con la corrección; sin ella no termina en 5 min). La tabla de arriba es la medición posterior.
+  Detalle en el Registro de Defectos, DEF-07.</p>
+
+  <h2>3 · PE-05 y DEF-08 · veinte usuarios a la vez</h2>
+  <p>Cada «usuario» repite el recorrido de la pantalla: resumen, estado de los gases, la serie de un gas
+  y la cobertura. Por separado, cada llamada es rápida:</p>
+  <pre>resumen        0,07 s
+estado-gases   0,17 s
+serie (H₂S)    0,66 s   ← 8 640 lecturas, 481 KB de respuesta
+cobertura      0,14 s</pre>
+  <p>Con veinte a la vez los <b>cuatro núcleos quedan ocupados por PostgreSQL</b>, no por Node. La serie
+  lanza dos consultas sobre la misma media móvil (la tabla hora a hora y el STEL/TWA), de unos 200 ms de
+  base cada una; veinte usuarios las encolan y el p95 sube a 4,95 s. No falló ninguna petición: es
+  tiempo de espera, no error.</p>
+  <p>Queda abierto como <b>DEF-08, severidad media</b>: se cumple con un rodeo (acotar el rango de fechas)
+  y no cambia ningún dato. Dos avisos para leerlo bien: los datos son de densidad máxima (una lectura cada
+  10 s, tres días, cinco gases), y la máquina tiene 4 núcleos. Con la jornada real del 24/08 y en el portátil
+  de QA, la corrida corta del 30/09 dio p95 0,23 s. Hay que repetirlo en el servidor con un volumen real
+  antes de decidir la corrección.</p>
+
+  <h2>4 · PE-02 · memoria y reinicio</h2>
+  <p>Con <code>--pid</code> el script muestrea la memoria residente del backend cada medio segundo. Pasó de
+  582 MB a un pico de 1 184 MB con las diez jornadas a la vez y el proceso no se reinició: la misma sesión
+  siguió contestando al terminar. Si en producción pm2 tiene un <code>max_memory_restart</code> por debajo
+  de ~1,2 GB, este escenario lo dispararía.</p>
+
+  <h2>5 · Defectos del propio script, corregidos</h2>
+  <ul>
+    <li><b>El máximo de PE-05 se caía al final de los 15 minutos.</b> <code>Math.max(...ms)</code> pasa cada
+        muestra como argumento y con unas 200 000 revienta la pila. Se cambió por un recorrido; en las seis
+        líneas que lo usaban.</li>
+    <li><b>Faltaba elegir el programa.</b> La sesión de owner caía en San Martín, que no tiene el módulo.
+        Ahora <code>--programa=MINSUR</code>.</li>
+    <li><b>Las metas sin corchetes no se juzgaban del todo.</b> «&lt; 10 min» y las metas sin cifra salían
+        Informativo; ahora se comparan.</li>
+    <li><b>Un error mío en la primera corrida del 09/10</b>: la cabecera de <code>--programa</code> pisaba la
+        del demo de usar y tirar y PE-01/PE-02 importaron en MINSUR. Se paró, se corrigió el orden, se
+        limpió MINSUR y se repitió todo. Ninguna cifra de esa corrida se usa aquí.</li>
+  </ul>
+
+  <h2>6 · Lo que esta evidencia no cubre</h2>
+  <div class="aviso">
+    <ul style="margin:0">
+      <li><b>No es el servidor de producción ni datos reales.</b> Contenedor de 4 núcleos y datos sintéticos
+          de densidad máxima. Las cifras sirven para comparar contra la meta, no para predecir producción.</li>
+      <li><b>PE-07 sin proveedor de IA:</b> sin <code>ANTHROPIC_API_KEY</code> responde el motor de reglas
+          local, así que 1,51 s no incluye la latencia del proveedor.</li>
+      <li><b>DEF-08 sigue abierto.</b> La corrección (caché de la serie por versión de los datos, o una sola
+          consulta para la tabla y el STEL/TWA) es una decisión de diseño.</li>
+      <li><b>Las firmas de QA</b> de la corrida y de DEF-07.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Evidencia generada el 09/10/2026 a partir de <code>reportes/estres-qa.txt</code> y
+    <code>reportes/QA_Pruebas_de_Estres_ejecutado.xlsx</code>. Acompaña al Plan de Pruebas v1.2, al libro de
+    Casos de Prueba, al Registro de Defectos y a la Matriz de Trazabilidad del módulo Análisis de Datos de Gases.
+  </footer>
+</main>
+</body>
+</html>
