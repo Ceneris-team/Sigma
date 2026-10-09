@@ -8,7 +8,8 @@ Estado al 09/10/2026 (corte del MIN Sprint 2)
 -------------------------------------------------------------------------------
 
   Casos del libro ....... 54 Aprobado | 0 Fallido | 0 Pendiente   (de 54)
-  Jest .................. 199 / 199 en 12 suites, ninguna it.failing
+  Jest .................. 211 / 211 en 19 suites, ninguna it.failing
+  Por historia .......... npm run test:por-hu (una corrida de Jest por historia)
   RTM ................... 35 Aprobado de 35
   Estres ................ 9 ejecutados contra metas ACORDADAS | 8 Aprobado | PE-05 Fallido
   Defectos .............. DEF-01 a DEF-07 corregidos sin firmar | DEF-08 abierto (media)

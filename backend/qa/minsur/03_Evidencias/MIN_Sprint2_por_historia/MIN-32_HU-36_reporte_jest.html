@@ -1,0 +1,277 @@
+<html><head><meta charset="utf-8"/><title>Reporte de ejecución de pruebas - MIN-32 · HU-36 · Filtrar el rango con fecha y hora</title><style type="text/css">:root {
+  --text-primary: #111;
+  --text-secondary: #4f4f4f;
+  --success: #006633;
+  --success-bright: #80ffbf;
+  --danger: #cc071e;
+  --danger-bright: #fbdfe0;
+  --warning: #995c00;
+  --warning-bright: #ffeea8;
+  --panel: #eee;
+  --border: #949494;
+  --disabled: #6b6b6b;
+}
+
+html,
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+}
+body {
+  padding: 2rem 1rem;
+}
+.jesthtml-content {
+  margin: 0 auto;
+  max-width: 70rem;
+}
+header {
+  display: flex;
+  align-items: center;
+}
+#title {
+  margin: 0;
+  flex-grow: 1;
+}
+#logo {
+  height: 4rem;
+}
+#timestamp {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+#metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.additional-information-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+/** SUMMARY */
+#summary {
+  color: var(--text-primary);
+  display: flex;
+  font-family: monospace;
+  font-size: 1rem;
+}
+#summary > div {
+  margin-right: 0.5rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 15rem;
+}
+#summary > div:last-child {
+  margin-right: 0;
+}
+@media only screen and (max-width: 720px) {
+  #summary {
+    flex-direction: column;
+  }
+  #summary > div {
+    margin-right: 0;
+    margin-top: 1rem;
+  }
+  #summary > div:first-child {
+    margin-top: 0;
+  }
+}
+
+.summary-total {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.summary-passed {
+  color: var(--success);
+  border-left: 0.4rem solid var(--success);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-failed,
+.summary-obsolete-snapshots {
+  color: var(--danger);
+  border-left: 0.4rem solid var(--danger);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-pending {
+  color: var(--warning);
+  border-left: 0.4rem solid var(--warning);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-empty {
+  color: var(--disabled);
+  border-left: 0.4rem solid var(--disabled);
+  margin-bottom: 0.15rem;
+}
+
+.test-result {
+  padding: 1rem;
+  margin-bottom: 0.25rem;
+}
+.test-result:last-child {
+  border: 0;
+}
+.test-result.passed {
+  background-color: var(--success-bright);
+  color: var(--success);
+}
+.test-result.failed {
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.test-result.pending {
+  background-color: var(--warning-bright);
+  color: var(--warning);
+}
+
+.test-info {
+  display: flex;
+  justify-content: space-between;
+}
+.test-suitename {
+  width: 20%;
+  text-align: left;
+  font-weight: bold;
+  word-break: break-word;
+}
+.test-title {
+  width: 40%;
+  text-align: left;
+  font-style: italic;
+}
+.test-status {
+  width: 20%;
+  text-align: right;
+}
+.test-duration {
+  width: 10%;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.failureMessages {
+  padding: 0 1rem;
+  margin-top: 1rem;
+  border-top: 1px dashed var(--danger);
+}
+.failureMessages.suiteFailure {
+  border-top: none;
+}
+.failureMsg {
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+
+.suite-container {
+  margin-bottom: 1rem;
+}
+.suite-info {
+  padding: 1rem;
+  background-color: var(--panel);
+  color: var(--text-secondary);
+  border: 0.15rem solid;
+  border-color: var(--panel);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.suite-info:hover {
+  border-color: var(--border);
+  cursor: pointer;
+}
+.suite-info .suite-path {
+  word-break: break-all;
+  flex-grow: 1;
+  font-family: monospace;
+  font-size: 1rem;
+}
+.suite-info .suite-time {
+  margin-left: 1rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+}
+.suite-info .suite-time.warn {
+  background-color: var(--danger);
+  color: #fff;
+}
+.suite-info:before {
+  content: "\2303";
+  display: inline-block;
+  margin-right: 1rem;
+  transform: rotate(180deg) translateY(0.15rem);
+}
+.suite-container[open] .suite-info:before {
+  transform: rotate(0deg) translateY(0.15rem);
+}
+
+/* CONSOLE LOGS */
+.suite-consolelog {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--panel);
+}
+.suite-consolelog-header {
+  font-weight: bold;
+}
+.suite-consolelog-item {
+  padding: 0.5rem;
+}
+.suite-consolelog-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-consolelog-item-origin {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+.suite-consolelog-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+/* OBSOLETE SNAPSHOTS */
+.suite-obsolete-snapshots {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.suite-obsolete-snapshots-header {
+  font-weight: bold;
+}
+.suite-obsolete-snapshots-item {
+  padding: 0.5rem;
+}
+.suite-obsolete-snapshots-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-obsolete-snapshots-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+</style></head><body><main class="jesthtml-content"><header><h1 id="title">Reporte de ejecución de pruebas - MIN-32 · HU-36 · Filtrar el rango con fecha y hora</h1></header><section id="metadata-container"><div id="timestamp">Started: 09/10/2026 21:32</div><div id="summary"><div id="suite-summary"><div class="summary-total">Suites (3)</div><div class="summary-passed ">3 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div><div id="test-summary"><div class="summary-total">Tests (37)</div><div class="summary-passed ">37 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div></div></section><details id="suite-1" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/modules/monitoreo/qa-cp-exposicion.spec.ts</div><div class="suite-time">1.337s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-007 · la malla de 5 min es fija, no relativa a los datos</div><div class="test-title">una hora medida entera da 12 intervalos, en las marcas de 5 en 5</div><div class="test-status">passed</div><div class="test-duration">0.029s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-007 · la malla de 5 min es fija, no relativa a los datos</div><div class="test-title">empezar a medir a las 06:02:30 no corre la malla</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-007 · la malla de 5 min es fija, no relativa a los datos</div><div class="test-title">varias lecturas del mismo bloque son un intervalo, no varios</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-008 · el tramo apagado es un corte, nunca un cero</div><div class="test-title">la malla salta el tramo: no hay bloques, y menos aún en cero</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-008 · el tramo apagado es un corte, nunca un cero</div><div class="test-title">la hora se tabula con su cobertura real, sin promediar contra ceros</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-008 · el tramo apagado es un corte, nunca un cero</div><div class="test-title">el apagado no cuenta como tiempo expuesto</div><div class="test-status">passed</div><div class="test-duration">0.012s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-010 · el promedio por hora coincide con el cálculo manual</div><div class="test-title">el promedio de la hora es el de sus 12 puntos, con mínimo y máximo</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-010 · el promedio por hora coincide con el cálculo manual</div><div class="test-title">la hora informa su cobertura: 12 intervalos de 5 min es una hora completa</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-010 · el promedio por hora coincide con el cálculo manual</div><div class="test-title">la hora sin ninguna lectura sale en la tabla, vacía, no desaparece</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-010 · el promedio por hora coincide con el cálculo manual</div><div class="test-title">el cambio respecto de la hora anterior es la resta de los promedios</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-011 · el STEL es la media de 15 min ponderada por tiempo</div><div class="test-title">el STEL coincide con la media ponderada por tiempo calculada a mano</div><div class="test-status">passed</div><div class="test-duration">0.005s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-011 · el STEL es la media de 15 min ponderada por tiempo</div><div class="test-title">no es la media por número de lecturas: la ráfaga no pesa 9 veces más</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-011 · el STEL es la media de 15 min ponderada por tiempo</div><div class="test-title">el STEL se calcula sobre lecturas crudas, no sobre la malla de 5 min</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-012 · el STEL sin cobertura se marca, no se oculta</div><div class="test-title">con 9 de los 15 min, el valor sale pero no es confiable</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-012 · el STEL sin cobertura se marca, no se oculta</div><div class="test-title">el límite son 10 minutos exactos, no 10 y algo</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-012 · el STEL sin cobertura se marca, no se oculta</div><div class="test-title">entre un cuarto flojo y uno cubierto, gana el cubierto aunque mida menos</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-013 · el TWA sale del día de mayor dosis</div><div class="test-title">entre dos jornadas completas, el TWA es el de la de mayor dosis</div><div class="test-status">passed</div><div class="test-duration">0.008s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-013 · el TWA sale del día de mayor dosis</div><div class="test-title">la dosis es lectura × tiempo vigente, y el TWA la reparte sobre la jornada</div><div class="test-status">passed</div><div class="test-duration">0.006s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-013 · el TWA sale del día de mayor dosis</div><div class="test-title">un día con más dosis pero sin 6 h de cobertura no se elige</div><div class="test-status">passed</div><div class="test-duration">0.006s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-013 · el TWA sale del día de mayor dosis</div><div class="test-title">el TWA de un día no cambia porque la consulta abarque más días</div><div class="test-status">passed</div><div class="test-duration">0.014s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-014 · el TWA de una jornada corta se marca, no se oculta</div><div class="test-title">con 5 h medidas, el TWA sale pero no es confiable</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-014 · el TWA de una jornada corta se marca, no se oculta</div><div class="test-title">el límite son 6 horas exactas</div><div class="test-status">passed</div><div class="test-duration">0.012s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-014 · el TWA de una jornada corta se marca, no se oculta</div><div class="test-title">la jornada corta se reparte sobre 8 h, no sobre las 5 medidas</div><div class="test-status">passed</div><div class="test-duration">0.005s</div></div></div></div></details><details id="suite-2" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/modules/monitoreo/qa-cp-hu36-filtro.spec.ts</div><div class="suite-time">0.575s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-32 · filtro de fecha y hora &gt; CP-033 · el rango con fecha y hora acota la serie</div><div class="test-title">sin rango la serie trae los tres días, con las horas sin medición entre jornadas</div><div class="test-status">passed</div><div class="test-duration">0.122s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-32 · filtro de fecha y hora &gt; CP-033 · el rango con fecha y hora acota la serie</div><div class="test-title">una fecha sola cubre el día entero y solo ese día</div><div class="test-status">passed</div><div class="test-duration">0.07s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-32 · filtro de fecha y hora &gt; CP-033 · el rango con fecha y hora acota la serie</div><div class="test-title">con hora corta en esa hora: 10:00 a 11:00 son la hora 10 y la lectura de las 11:00 en punto</div><div class="test-status">passed</div><div class="test-duration">0.048s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-32 · filtro de fecha y hora &gt; CP-033 · el rango con fecha y hora acota la serie</div><div class="test-title">«hasta» incluye su segundo y nada más: 10:59:59 deja fuera la lectura de las 11:00</div><div class="test-status">passed</div><div class="test-duration">0.054s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-32 · filtro de fecha y hora &gt; CP-033 · el rango con fecha y hora acota la serie</div><div class="test-title">un rango sin lecturas devuelve la serie vacía, no horas en cero</div><div class="test-status">passed</div><div class="test-duration">0.044s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-32 · filtro de fecha y hora &gt; CP-033 · el rango con fecha y hora acota la serie</div><div class="test-title">el registro de la jornada respeta el mismo rango</div><div class="test-status">passed</div><div class="test-duration">0.042s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-32 · filtro de fecha y hora &gt; CP-033 · el rango con fecha y hora acota la serie</div><div class="test-title">no queda nada fuera de la transacción</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div></div></details><details id="suite-3" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/modules/monitoreo/analisis-datos.obligatorios.spec.ts</div><div class="suite-time">0.152s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">faltantesBlackline</div><div class="test-title">acepta el juego completo de un equipo, con o sin los opcionales</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">faltantesBlackline</div><div class="test-title">rechaza el Device Log solo: fue el que dibujó huecos que el STEL cubría</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">faltantesBlackline</div><div class="test-title">exige el juego por equipo cuando el lote trae varios</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">faltantesBlackline</div><div class="test-title">rechaza un lote de solo pivots: traen límites, no serie</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">faltantesBlackline</div><div class="test-title">no le pide nada a Crowcon</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">rangoFechas</div><div class="test-title">un hasta sin hora incluye todo el día</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">rangoFechas</div><div class="test-title">con hora corta al segundo, inclusive</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div></div></details></main></body></html>

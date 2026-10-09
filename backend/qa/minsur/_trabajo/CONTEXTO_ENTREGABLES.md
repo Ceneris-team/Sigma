@@ -4,7 +4,7 @@ Módulo **Análisis de Datos de Gases** · Plataforma San Martín (Cerro Verde)
 Corte: **30/09/2026** · Rama `main` · **actualizado al 09/10/2026 (MIN Sprint 2)**
 
 > **Estado al 09/10/2026.** 54 de 54 casos aprobados, 35 de 35 requisitos aprobados,
-> 199 de 199 pruebas de Jest en verde, y los nueve escenarios de estrés ejecutados contra
+> 211 de 211 pruebas de Jest en verde, y los nueve escenarios de estrés ejecutados contra
 > metas **acordadas** (8 aprobados; PE-05 fallido → DEF-08, severidad media, abierto).
 > DEF-07 salió de PE-01 y se corrigió el mismo día. Se cumplen los cinco criterios de
 > salida; falta la firma de QA. Lo de abajo (§3 a §6) describe el corte del 30/09 y se

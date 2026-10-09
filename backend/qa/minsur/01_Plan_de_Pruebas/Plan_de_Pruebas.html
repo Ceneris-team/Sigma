@@ -198,6 +198,7 @@
     <thead><tr><th>Herramienta</th><th>Para qué</th></tr></thead>
     <tbody>
       <tr><td><code>jest</code></td><td>Suite automatizada de parseo y cálculo. Genera el reporte HTML de ejecución que se archiva como evidencia.</td></tr>
+      <tr><td><code>npm run test:por-hu</code></td><td>Corre las pruebas de cada historia del sprint en un proceso de Jest aparte, con sus suites y las que tocan el mismo código, y deja un reporte por historia para adjuntarlo en Jira.</td></tr>
       <tr><td><code>npm run test:trazabilidad</code></td><td>Vuelca el resultado de la corrida sobre el libro de casos y la RTM, sin tocar el original.</td></tr>
       <tr><td><code>npm run test:estres</code></td><td>Ejecuta los escenarios de carga automatizables contra un backend levantado.</td></tr>
       <tr><td>Banco de invariantes de gráficos</td><td>Genera las opciones de gráfico reales sin navegador y las verifica contra 10 invariantes.</td></tr>
@@ -245,8 +246,8 @@
     <div class="cifra"><b>9 / 9</b><span>estrés ejecutados</span></div>
     <div class="cifra"><b>8 / 9</b><span>estrés aprobados</span></div>
   </div>
-  <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026 (MIN Sprint 2): 199 pruebas de Jest en
-  verde en 12 suites, ninguna en <code>it.failing</code>. Siete defectos corregidos y uno abierto de severidad
+  <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026 (MIN Sprint 2): 211 pruebas de Jest en
+  verde en 19 suites, ninguna en <code>it.failing</code>, y cada historia se corrió además por separado (<code>npm run test:por-hu</code>). Siete defectos corregidos y uno abierto de severidad
   media (DEF-08). Falta el refrendo y la firma de QA.</p>
   <table>
     <thead><tr><th>Defecto</th><th>Caso</th><th>Estado</th><th>Qué estaba mal · cómo quedó</th></tr></thead>

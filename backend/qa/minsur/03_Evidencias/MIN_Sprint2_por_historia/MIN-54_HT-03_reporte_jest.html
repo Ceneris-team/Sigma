@@ -1,0 +1,277 @@
+<html><head><meta charset="utf-8"/><title>Reporte de ejecución de pruebas - MIN-54 · HT-03 · Permisos propios del módulo</title><style type="text/css">:root {
+  --text-primary: #111;
+  --text-secondary: #4f4f4f;
+  --success: #006633;
+  --success-bright: #80ffbf;
+  --danger: #cc071e;
+  --danger-bright: #fbdfe0;
+  --warning: #995c00;
+  --warning-bright: #ffeea8;
+  --panel: #eee;
+  --border: #949494;
+  --disabled: #6b6b6b;
+}
+
+html,
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+}
+body {
+  padding: 2rem 1rem;
+}
+.jesthtml-content {
+  margin: 0 auto;
+  max-width: 70rem;
+}
+header {
+  display: flex;
+  align-items: center;
+}
+#title {
+  margin: 0;
+  flex-grow: 1;
+}
+#logo {
+  height: 4rem;
+}
+#timestamp {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+#metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.additional-information-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+/** SUMMARY */
+#summary {
+  color: var(--text-primary);
+  display: flex;
+  font-family: monospace;
+  font-size: 1rem;
+}
+#summary > div {
+  margin-right: 0.5rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 15rem;
+}
+#summary > div:last-child {
+  margin-right: 0;
+}
+@media only screen and (max-width: 720px) {
+  #summary {
+    flex-direction: column;
+  }
+  #summary > div {
+    margin-right: 0;
+    margin-top: 1rem;
+  }
+  #summary > div:first-child {
+    margin-top: 0;
+  }
+}
+
+.summary-total {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.summary-passed {
+  color: var(--success);
+  border-left: 0.4rem solid var(--success);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-failed,
+.summary-obsolete-snapshots {
+  color: var(--danger);
+  border-left: 0.4rem solid var(--danger);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-pending {
+  color: var(--warning);
+  border-left: 0.4rem solid var(--warning);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-empty {
+  color: var(--disabled);
+  border-left: 0.4rem solid var(--disabled);
+  margin-bottom: 0.15rem;
+}
+
+.test-result {
+  padding: 1rem;
+  margin-bottom: 0.25rem;
+}
+.test-result:last-child {
+  border: 0;
+}
+.test-result.passed {
+  background-color: var(--success-bright);
+  color: var(--success);
+}
+.test-result.failed {
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.test-result.pending {
+  background-color: var(--warning-bright);
+  color: var(--warning);
+}
+
+.test-info {
+  display: flex;
+  justify-content: space-between;
+}
+.test-suitename {
+  width: 20%;
+  text-align: left;
+  font-weight: bold;
+  word-break: break-word;
+}
+.test-title {
+  width: 40%;
+  text-align: left;
+  font-style: italic;
+}
+.test-status {
+  width: 20%;
+  text-align: right;
+}
+.test-duration {
+  width: 10%;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.failureMessages {
+  padding: 0 1rem;
+  margin-top: 1rem;
+  border-top: 1px dashed var(--danger);
+}
+.failureMessages.suiteFailure {
+  border-top: none;
+}
+.failureMsg {
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+
+.suite-container {
+  margin-bottom: 1rem;
+}
+.suite-info {
+  padding: 1rem;
+  background-color: var(--panel);
+  color: var(--text-secondary);
+  border: 0.15rem solid;
+  border-color: var(--panel);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.suite-info:hover {
+  border-color: var(--border);
+  cursor: pointer;
+}
+.suite-info .suite-path {
+  word-break: break-all;
+  flex-grow: 1;
+  font-family: monospace;
+  font-size: 1rem;
+}
+.suite-info .suite-time {
+  margin-left: 1rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+}
+.suite-info .suite-time.warn {
+  background-color: var(--danger);
+  color: #fff;
+}
+.suite-info:before {
+  content: "\2303";
+  display: inline-block;
+  margin-right: 1rem;
+  transform: rotate(180deg) translateY(0.15rem);
+}
+.suite-container[open] .suite-info:before {
+  transform: rotate(0deg) translateY(0.15rem);
+}
+
+/* CONSOLE LOGS */
+.suite-consolelog {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--panel);
+}
+.suite-consolelog-header {
+  font-weight: bold;
+}
+.suite-consolelog-item {
+  padding: 0.5rem;
+}
+.suite-consolelog-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-consolelog-item-origin {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+.suite-consolelog-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+/* OBSOLETE SNAPSHOTS */
+.suite-obsolete-snapshots {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.suite-obsolete-snapshots-header {
+  font-weight: bold;
+}
+.suite-obsolete-snapshots-item {
+  padding: 0.5rem;
+}
+.suite-obsolete-snapshots-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-obsolete-snapshots-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+</style></head><body><main class="jesthtml-content"><header><h1 id="title">Reporte de ejecución de pruebas - MIN-54 · HT-03 · Permisos propios del módulo</h1></header><section id="metadata-container"><div id="timestamp">Started: 09/10/2026 21:32</div><div id="summary"><div id="suite-summary"><div class="summary-total">Suites (4)</div><div class="summary-passed ">4 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div><div id="test-summary"><div class="summary-total">Tests (59)</div><div class="summary-passed ">59 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div></div></section><details id="suite-1" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/modules/monitoreo/qa-cp-ejecucion.spec.ts</div><div class="suite-time">2.163s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-001 · el tipo de export se detecta por las columnas, no por el nombre</div><div class="test-title">un export largo renombrado a "reporte_final.xlsx" se sigue leyendo como largo</div><div class="test-status">passed</div><div class="test-duration">0.067s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-001 · el tipo de export se detecta por las columnas, no por el nombre</div><div class="test-title">el mismo libro da el mismo tipo con tres nombres distintos</div><div class="test-status">passed</div><div class="test-duration">0.025s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-002 · subir solo el export largo avisa de los dos que faltan</div><div class="test-title">la importación no se completa y el mensaje nombra DeviceLog y Device Report</div><div class="test-status">passed</div><div class="test-duration">0.013s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-002 · subir solo el export largo avisa de los dos que faltan</div><div class="test-title">faltantesBlackline lo dice igual sin pasar por el archivo</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-004 · un export con la columna de lectura renombrada se rechaza</div><div class="test-title">la importación lo rechaza con un mensaje accionable</div><div class="test-status">passed</div><div class="test-duration">0.013s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-004 · un export con la columna de lectura renombrada se rechaza</div><div class="test-title">el parseo por sí solo no lanza: devuelve 0 filas y tipo "desconocido"</div><div class="test-status">passed</div><div class="test-duration">0.011s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">H2S: alarma baja 10, alarma alta 15</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">CL2: alarma baja 0.5, alarma alta 1</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">SO2: alarma baja 2, alarma alta 5</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">CO2: alarma baja 5000, alarma alta 30000</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">NH3: alarma baja 25, alarma alta 35</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">NOX: alarma baja 3, alarma alta 5</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">CS2: alarma baja 10, alarma alta 30</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">CO: alarma baja 25, alarma alta 50</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">O2 es el único gas con mínimo y máximo (19.5 a 23.5)</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A</div><div class="test-title">el LEL no se presenta como norma: no está en el estándar</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-029 · al asistente solo le llegan hechos ya calculados</div><div class="test-title">los hechos no llevan ni una lectura cruda</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-029 · al asistente solo le llegan hechos ya calculados</div><div class="test-title">sí llevan los agregados que el informe necesita</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-030 · sin ANTHROPIC_API_KEY responde el motor de reglas</div><div class="test-title">devuelve motor "reglas", con la misma estructura y sin error para el usuario</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-030 · sin ANTHROPIC_API_KEY responde el motor de reglas</div><div class="test-title">no sale a la red: sin clave no se llama a la API</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-036 · sin sesión ningún endpoint del módulo queda abierto</div><div class="test-title">los 16 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39) se descubren por sus decoradores</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-036 · sin sesión ningún endpoint del módulo queda abierto</div><div class="test-title">JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-036 · sin sesión ningún endpoint del módulo queda abierto</div><div class="test-title">el guard de permisos también está, y el de clase se aplica a todos</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-035 · editar un umbral sin permiso de configuración debe dar 403</div><div class="test-title">editar un umbral exige un permiso distinto al de solo mirar</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-035 · editar un umbral sin permiso de configuración debe dar 403</div><div class="test-title">quien solo puede mirar recibe 403 al editar, y sigue pudiendo consultar</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-035 · editar un umbral sin permiso de configuración debe dar 403</div><div class="test-title">con campo:umbrales_editar la edición pasa el guard</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">CP-035 · editar un umbral sin permiso de configuración debe dar 403</div><div class="test-title">el historial de cambios sigue siendo de consulta</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div></div></details><details id="suite-2" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/common/guards/modulo-activo.guard.spec.ts</div><div class="suite-time">0.129s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — un módulo apagado no responde</div><div class="test-title">deja pasar si el módulo del controlador está encendido</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — un módulo apagado no responde</div><div class="test-title">403 si el módulo del controlador está apagado</div><div class="test-status">passed</div><div class="test-duration">0.007s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — un módulo apagado no responde</div><div class="test-title">el decorador del método manda sobre el del controlador</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — un módulo apagado no responde</div><div class="test-title">con varias claves basta una encendida</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — un módulo apagado no responde</div><div class="test-title">sin @RequiereModulo no consulta nada</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — un módulo apagado no responde</div><div class="test-title">sin programa en la petición no hay qué comprobar</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</div><div class="test-title">403 si el módulo está encendido pero oculto para el rol</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</div><div class="test-title">deja pasar si el módulo es visible para el rol</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</div><div class="test-title">con varias claves basta una visible: catálogos oculto, campo visible</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</div><div class="test-title">una clave visible pero apagada no cuenta</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</div><div class="test-title">el owner no se restringe por rol</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</div><div class="test-title">un híbrido vigente se juzga con el rol al que está prestado</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-3" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/modules/usuarios/usuarios.service.acceso.spec.ts</div><div class="suite-time">0.208s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">UsuariosService — un administrador solo toca su programa</div><div class="test-title">la administradora de CV borra un usuario de CV</div><div class="test-status">passed</div><div class="test-duration">0.009s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">UsuariosService — un administrador solo toca su programa</div><div class="test-title">la administradora de CV NO borra un usuario de SM</div><div class="test-status">passed</div><div class="test-duration">0.014s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">UsuariosService — un administrador solo toca su programa</div><div class="test-title">un administrador NO toca al owner, aunque esté adscrito a su programa</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">UsuariosService — un administrador solo toca su programa</div><div class="test-title">el owner borra usuarios de cualquier programa</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">UsuariosService — un administrador solo toca su programa</div><div class="test-title">una llamada interna (MonitoristasService) no se acota aquí</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">UsuariosService — un administrador solo toca su programa</div><div class="test-title">la administradora de CV no lista usuarios de SM</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">UsuariosService — un administrador solo toca su programa</div><div class="test-title">la administradora de CV no crea usuarios en SM, y lo rechaza antes de mirar el email</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div></div></details><details id="suite-4" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/common/acceso-programa.spec.ts</div><div class="suite-time">0.062s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el owner administra cualquiera, aunque no tenga programa</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">una administradora de CV administra CV</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">una administradora de CV no administra SM: 403 que nombra el programa</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol lider_proyecto no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol supervisor no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol gabinete no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol monitorista no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol administrador_contrato no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">un administrador sin programa en la sesión no administra nada</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">sin sesión, nada</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién es miembro de un programa</div><div class="test-title">cualquier rol es miembro de su programa de sesión, no de otro</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién es miembro de un programa</div><div class="test-title">el owner es miembro de todos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién es miembro de un programa</div><div class="test-title">sin programa de sesión o sin sesión, de ninguno</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div></div></details></main></body></html>

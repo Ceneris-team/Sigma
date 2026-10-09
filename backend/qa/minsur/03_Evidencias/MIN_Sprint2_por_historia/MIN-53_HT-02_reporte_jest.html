@@ -1,0 +1,277 @@
+<html><head><meta charset="utf-8"/><title>Reporte de ejecución de pruebas - MIN-53 · HT-02 · Aislamiento por programa activo (multi-tenant)</title><style type="text/css">:root {
+  --text-primary: #111;
+  --text-secondary: #4f4f4f;
+  --success: #006633;
+  --success-bright: #80ffbf;
+  --danger: #cc071e;
+  --danger-bright: #fbdfe0;
+  --warning: #995c00;
+  --warning-bright: #ffeea8;
+  --panel: #eee;
+  --border: #949494;
+  --disabled: #6b6b6b;
+}
+
+html,
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+}
+body {
+  padding: 2rem 1rem;
+}
+.jesthtml-content {
+  margin: 0 auto;
+  max-width: 70rem;
+}
+header {
+  display: flex;
+  align-items: center;
+}
+#title {
+  margin: 0;
+  flex-grow: 1;
+}
+#logo {
+  height: 4rem;
+}
+#timestamp {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+#metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.additional-information-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+/** SUMMARY */
+#summary {
+  color: var(--text-primary);
+  display: flex;
+  font-family: monospace;
+  font-size: 1rem;
+}
+#summary > div {
+  margin-right: 0.5rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 15rem;
+}
+#summary > div:last-child {
+  margin-right: 0;
+}
+@media only screen and (max-width: 720px) {
+  #summary {
+    flex-direction: column;
+  }
+  #summary > div {
+    margin-right: 0;
+    margin-top: 1rem;
+  }
+  #summary > div:first-child {
+    margin-top: 0;
+  }
+}
+
+.summary-total {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.summary-passed {
+  color: var(--success);
+  border-left: 0.4rem solid var(--success);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-failed,
+.summary-obsolete-snapshots {
+  color: var(--danger);
+  border-left: 0.4rem solid var(--danger);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-pending {
+  color: var(--warning);
+  border-left: 0.4rem solid var(--warning);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-empty {
+  color: var(--disabled);
+  border-left: 0.4rem solid var(--disabled);
+  margin-bottom: 0.15rem;
+}
+
+.test-result {
+  padding: 1rem;
+  margin-bottom: 0.25rem;
+}
+.test-result:last-child {
+  border: 0;
+}
+.test-result.passed {
+  background-color: var(--success-bright);
+  color: var(--success);
+}
+.test-result.failed {
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.test-result.pending {
+  background-color: var(--warning-bright);
+  color: var(--warning);
+}
+
+.test-info {
+  display: flex;
+  justify-content: space-between;
+}
+.test-suitename {
+  width: 20%;
+  text-align: left;
+  font-weight: bold;
+  word-break: break-word;
+}
+.test-title {
+  width: 40%;
+  text-align: left;
+  font-style: italic;
+}
+.test-status {
+  width: 20%;
+  text-align: right;
+}
+.test-duration {
+  width: 10%;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.failureMessages {
+  padding: 0 1rem;
+  margin-top: 1rem;
+  border-top: 1px dashed var(--danger);
+}
+.failureMessages.suiteFailure {
+  border-top: none;
+}
+.failureMsg {
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+
+.suite-container {
+  margin-bottom: 1rem;
+}
+.suite-info {
+  padding: 1rem;
+  background-color: var(--panel);
+  color: var(--text-secondary);
+  border: 0.15rem solid;
+  border-color: var(--panel);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.suite-info:hover {
+  border-color: var(--border);
+  cursor: pointer;
+}
+.suite-info .suite-path {
+  word-break: break-all;
+  flex-grow: 1;
+  font-family: monospace;
+  font-size: 1rem;
+}
+.suite-info .suite-time {
+  margin-left: 1rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+}
+.suite-info .suite-time.warn {
+  background-color: var(--danger);
+  color: #fff;
+}
+.suite-info:before {
+  content: "\2303";
+  display: inline-block;
+  margin-right: 1rem;
+  transform: rotate(180deg) translateY(0.15rem);
+}
+.suite-container[open] .suite-info:before {
+  transform: rotate(0deg) translateY(0.15rem);
+}
+
+/* CONSOLE LOGS */
+.suite-consolelog {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--panel);
+}
+.suite-consolelog-header {
+  font-weight: bold;
+}
+.suite-consolelog-item {
+  padding: 0.5rem;
+}
+.suite-consolelog-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-consolelog-item-origin {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+.suite-consolelog-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+/* OBSOLETE SNAPSHOTS */
+.suite-obsolete-snapshots {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.suite-obsolete-snapshots-header {
+  font-weight: bold;
+}
+.suite-obsolete-snapshots-item {
+  padding: 0.5rem;
+}
+.suite-obsolete-snapshots-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-obsolete-snapshots-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+</style></head><body><main class="jesthtml-content"><header><h1 id="title">Reporte de ejecución de pruebas - MIN-53 · HT-02 · Aislamiento por programa activo (multi-tenant)</h1></header><section id="metadata-container"><div id="timestamp">Started: 09/10/2026 21:32</div><div id="summary"><div id="suite-summary"><div class="summary-total">Suites (5)</div><div class="summary-passed ">5 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div><div id="test-summary"><div class="summary-total">Tests (48)</div><div class="summary-passed ">48 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div></div></section><details id="suite-1" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/common/guards/proyecto-del-programa.guard.spec.ts</div><div class="suite-time">0.866s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">toma :proyectoId de cualquier controlador</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">toma :id como proyecto bajo proyectos y api/proyectos, no en programa/:codigo</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">el :id de una ficha es una ficha, también en base-datos/:id</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">versiones de informe, equipos, clientes, sedes y cadenas</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">personal por id, DNI y código SAP</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">proyecto en el cuerpo y en la query</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">?programa= en la query es un código de programa (monitoreo/proyectos?programa=SM)</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">el :id de un controlador sin regla no es nada</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">recursosDeLaPeticion</div><div class="test-title">no repite y descarta lo que no tiene forma de UUID</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProyectoDelProgramaGuard</div><div class="test-title">deja pasar un proyecto del programa de la petición</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProyectoDelProgramaGuard</div><div class="test-title">responde 404 si el proyecto es de otro programa</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProyectoDelProgramaGuard</div><div class="test-title">no consulta nada si la ruta no trae recurso</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProyectoDelProgramaGuard</div><div class="test-title">no consulta nada en una ruta pública</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div></div></details><details id="suite-2" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/modules/programas/programa-contexto.middleware.spec.ts</div><div class="suite-time">0.652s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">sin token, X-Programa se ignora por completo</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">con token inválido o caducado, X-Programa tampoco se mira</div><div class="test-status">passed</div><div class="test-duration">0.005s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">un usuario de SM no se sale de su programa poniendo X-Programa: CV</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">el owner sí cambia de espacio con el header: su token lo acredita</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">el owner sin header cae a su propio programa</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">un usuario con sesión pero sin programa propio no elige espacio con X-Programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">si su programa ya no existe, tampoco cae al header</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">un Bearer válido vale igual que la cookie</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">ProgramaContextoMiddleware — X-Programa sin sesión</div><div class="test-title">si la resolución falla, degrada a null en vez de romper la petición</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-3" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/common/programa-contexto.spec.ts</div><div class="suite-time">0.067s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera apagada (comportamiento histórico)</div><div class="test-title">no está estricta</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera apagada (comportamiento histórico)</div><div class="test-title">SM y CV reciben la MISMA condición: es el problema que la Fase 1 cierra</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera apagada (comportamiento histórico)</div><div class="test-title">un demo sí queda aislado en su isla</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera apagada (comportamiento histórico)</div><div class="test-title">una fila nueva de SM nace compartida (programa_id NULL)</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</div><div class="test-title">está estricta</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</div><div class="test-title">SM y CV dejan de compartir condición, y cada uno filtra por su id</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</div><div class="test-title">un demo se filtra igual que cualquier otro programa, sin trato especial</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</div><div class="test-title">sin contexto no devuelve NADA: falla cerrado</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</div><div class="test-title">proyectoDelPrograma acota a los proyectos del programa del contexto</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</div><div class="test-title">una fila nueva nace con el programa del contexto, no compartida</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">programa-contexto · tenancy &gt; bandera encendida (TENANCY_ESTRICTA=true)</div><div class="test-title">sin contexto, escribir revienta en vez de dejar una fila sin dueño</div><div class="test-status">passed</div><div class="test-duration">0.008s</div></div></div></div></details><details id="suite-4" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/modules/monitoreo/qa-cp-ht02-aislamiento.spec.ts</div><div class="suite-time">0.602s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-53 · aislamiento por programa &gt; CP-052 · Minsur no lee la jornada de Cerro Verde aunque el detector se llame igual</div><div class="test-title">resumen, serie y umbrales salen solo del programa activo</div><div class="test-status">passed</div><div class="test-duration">0.107s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">QA · MIN-53 · aislamiento por programa &gt; CP-052 · Minsur no lee la jornada de Cerro Verde aunque el detector se llame igual</div><div class="test-title">no queda nada fuera de la transacción</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div></div></details><details id="suite-5" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">/home/user/Plataforma_San_Martin/backend/src/common/acceso-programa.spec.ts</div><div class="suite-time">0.115s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el owner administra cualquiera, aunque no tenga programa</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">una administradora de CV administra CV</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">una administradora de CV no administra SM: 403 que nombra el programa</div><div class="test-status">passed</div><div class="test-duration">0.006s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol lider_proyecto no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol supervisor no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol gabinete no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol monitorista no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">el rol administrador_contrato no administra ni su propio programa</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">un administrador sin programa en la sesión no administra nada</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién administra un programa</div><div class="test-title">sin sesión, nada</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién es miembro de un programa</div><div class="test-title">cualquier rol es miembro de su programa de sesión, no de otro</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién es miembro de un programa</div><div class="test-title">el owner es miembro de todos</div><div class="test-status">passed</div><div class="test-duration">0.008s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">acceso-programa — quién es miembro de un programa</div><div class="test-title">sin programa de sesión o sin sesión, de ninguno</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div></div></details></main></body></html>
