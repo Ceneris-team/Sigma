@@ -137,7 +137,7 @@ export class UsuariosService {
       throw new BadRequestException(MENSAJE_SIN_PERSONAL);
     }
     const personalId = dni
-      ? await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos)
+      ? await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos, programa.id)
       : null;
 
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
@@ -173,7 +173,12 @@ export class UsuariosService {
     if (cambiaPersonal) {
       const dni = dto.dni?.trim();
       if (dni) {
-        personalId = await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos, id);
+        const [cuenta] = await this.db
+          .select({ programaId: usuarios.programaId })
+          .from(usuarios)
+          .where(eq(usuarios.id, id))
+          .limit(1);
+        personalId = await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos, cuenta?.programaId ?? null, id);
       } else if (await this._tieneRol(id, ROL_REQUIERE_PERSONAL)) {
         throw new BadRequestException(MENSAJE_SIN_PERSONAL);
       }
@@ -288,6 +293,16 @@ export class UsuariosService {
     };
   }
 
+  /** Programa dueño de la planilla histórica: el personal con `programa_origen_id` NULL es suyo (0102). */
+  private async _programaDelPersonalHistorico(): Promise<string | null> {
+    const [programa] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.personalSinPrograma, true))
+      .limit(1);
+    return programa?.id ?? null;
+  }
+
   private async _obtenerPorId(id: string): Promise<UsuarioResponse> {
     const [fila] = await this.db
       .select(this._columnasUsuario())
@@ -320,11 +335,19 @@ export class UsuariosService {
    * Si el DNI ya está en `personal` se reutiliza esa ficha (el DNI es único) en
    * vez de duplicarla, salvo que pertenezca a otra cuenta: dos usuarios sobre el
    * mismo trabajador harían ambiguo quién firma.
+   *
+   * HT-08: la ficha es del programa de la cuenta. La que nace aquí lleva su
+   * `programa_origen_id` (sin él contaba como del programa de la planilla
+   * histórica, y un invitado de un demo aparecía en el personal de SM), y una
+   * que ya existe solo se enlaza si es de ese mismo programa: el DNI es único
+   * en toda la plataforma, así que una cuenta de un demo (o de otro programa)
+   * no puede quedar enlazada al trabajador real de otro y firmar como él.
    */
   private async _resolverFichaPorDni(
     dni: string,
     nombres: string,
     apellidos: string,
+    programaId: string | null,
     excluirUsuarioId?: string,
   ): Promise<string> {
     const dniNorm = dni.trim();
@@ -336,7 +359,12 @@ export class UsuariosService {
     const apellidosNorm = apellidos.trim().slice(0, 100);
 
     const [ficha] = await this.db
-      .select({ id: personal.id, activo: personal.activo, cargo: personal.cargo })
+      .select({
+        id: personal.id,
+        activo: personal.activo,
+        cargo: personal.cargo,
+        programaOrigenId: personal.programaOrigenId,
+      })
       .from(personal)
       .where(eq(personal.dni, dniNorm))
       .limit(1);
@@ -352,9 +380,17 @@ export class UsuariosService {
           cargo: CARGO_MONITORISTA,
           activo: true,
           disponibilidad: 'disponible',
+          programaOrigenId: programaId,
         })
         .returning({ id: personal.id });
       return creada.id;
+    }
+
+    const duenio = ficha.programaOrigenId ?? (await this._programaDelPersonalHistorico());
+    if (duenio && duenio !== programaId) {
+      throw new ConflictException(
+        `El DNI ${dniNorm} es de un trabajador de otro programa: no se puede enlazar a una cuenta de este.`,
+      );
     }
 
     const condicion = excluirUsuarioId

@@ -11,7 +11,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
 import { agentesMonitoreo, presetsFicha, programas, proyectos } from '../../db/schema/proyectos';
-import { usuarios } from '../../db/schema/auth';
+import { personal, usuarios } from '../../db/schema/auth';
 import { fichaFotos } from '../../db/schema/monitoreo';
 import { tiposEquipo } from '../../db/schema/equipos';
 import { catalogoOpciones } from '../../db/schema/catalogos';
@@ -362,6 +362,10 @@ export class ProgramasService {
       await tx.delete(fichaFotos).where(inArray(fichaFotos.proyectoId, proyectosDemo));
       await tx.delete(proyectos).where(eq(proyectos.programaId, programa.id));
       await tx.delete(usuarios).where(eq(usuarios.programaId, programa.id));
+      // Su personal también (HT-08): la FK es `set null`, y una ficha con
+      // `programa_origen_id` NULL cuenta como del programa de la planilla
+      // histórica, así que el invitado del demo pasaría a ser personal de SM.
+      await tx.delete(personal).where(eq(personal.programaOrigenId, programa.id));
       await tx.delete(programas).where(eq(programas.id, programa.id));
     });
 
