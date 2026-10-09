@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { codigoProgramaEfectivo } from '../../common/programa-contexto';
+import { codigoProgramaEfectivo, filtroPrograma } from '../../common/programa-contexto';
 import { and, eq, inArray, lte } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -85,7 +85,9 @@ export class EquipoTrabajoService {
       .select(EquipoTrabajoService.COLUMNAS)
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(programaId ? eq(usuarios.programaId, programaId) : undefined)
+      // Sin código, el programa de la petición: antes era `undefined` y devolvía
+      // los usuarios de TODOS los programas a cualquiera que llamara sin `?programa=`.
+      .where(programaId ? eq(usuarios.programaId, programaId) : filtroPrograma(usuarios.programaId))
       .orderBy(usuarios.apellidos, usuarios.nombres);
 
     const asignadores = await this.nombresDeAsignadores(filas);

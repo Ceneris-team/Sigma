@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { programaParam } from '@/lib/programa-activo';
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
@@ -522,7 +523,7 @@ function ArsenicoCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<ProyectoCV[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
           cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
           cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);

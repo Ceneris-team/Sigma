@@ -12,6 +12,7 @@ import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.modul
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { MonitoristaScopeGuard } from './modules/auth/guards/monitorista-scope.guard';
 import { ModuloActivoGuard } from './common/guards/modulo-activo.guard';
+import { ProyectoDelProgramaGuard } from './common/guards/proyecto-del-programa.guard';
 import { ProgramaContextoMiddleware } from './modules/programas/programa-contexto.middleware';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { ProgramasModule } from './modules/programas/programas.module';
@@ -82,6 +83,12 @@ import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/conf
     {
       provide: APP_GUARD,
       useClass: ModuloActivoGuard,
+    },
+    // 404 cuando la ruta o el cuerpo traen un proyecto de otro programa.
+    // Ver common/guards/proyecto-del-programa.guard.
+    {
+      provide: APP_GUARD,
+      useClass: ProyectoDelProgramaGuard,
     },
   ],
 })

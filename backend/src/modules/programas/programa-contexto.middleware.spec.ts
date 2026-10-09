@@ -123,6 +123,31 @@ describe('ProgramaContextoMiddleware — X-Programa sin sesión', () => {
     expect(ctx).toEqual(SM);
   });
 
+  it('un usuario con sesión pero sin programa propio no elige espacio con X-Programa', async () => {
+    const { middleware, porCodigoPrograma } = montar(() => ({
+      sub: 'u2',
+      rolNombre: 'monitorista',
+      programaId: null,
+    }));
+
+    const ctx = await contextoDe(middleware, peticion({ cookie: 'valido', programa: 'CV' }));
+
+    expect(ctx).toBeNull();
+    expect(porCodigoPrograma).not.toHaveBeenCalled();
+  });
+
+  it('si su programa ya no existe, tampoco cae al header', async () => {
+    const { middleware } = montar(() => ({
+      sub: 'u3',
+      rolNombre: 'administrador',
+      programaId: 'id-borrado',
+    }));
+
+    const ctx = await contextoDe(middleware, peticion({ cookie: 'valido', programa: 'CV' }));
+
+    expect(ctx).toBeNull();
+  });
+
   it('un Bearer válido vale igual que la cookie', async () => {
     const { middleware } = montar(() => ({
       sub: 'u1',

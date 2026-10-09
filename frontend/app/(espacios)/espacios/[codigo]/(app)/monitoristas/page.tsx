@@ -139,7 +139,7 @@ export default function AdminMonitoristasPage() {
             Administrar monitoristas
           </h1>
           <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
-            Monitoristas de campo de San Martín: da de alta y de baja al equipo, corrige sus datos y
+            Monitoristas de campo de este espacio: da de alta y de baja al equipo, corrige sus datos y
             la imagen de firma con la que cierran las fichas de campo.
           </p>
         </div>

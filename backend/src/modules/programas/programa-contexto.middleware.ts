@@ -28,10 +28,15 @@ function extraerToken(req: Request): string | null {
  * que los servicios lo lean con `programaActual()`. Corre antes que los guards,
  * también en las dos rutas que siguen siendo públicas (login y el sync de RRHH).
  *
- * Prioridad: programa del JWT > header `X-Programa` > null (compartido).
- * Excepción: el rol `owner` cambia de espacio desde el selector, así que para
- * él manda el header aunque su usuario tenga `programa_id` (el owner real
- * está adscrito a otro programa); sin header, cae a su programa propio.
+ * Prioridad: programa del JWT > null. El header `X-Programa` solo lo mira el
+ * rol `owner`, que cambia de espacio desde el selector: para él manda el
+ * header aunque su usuario tenga `programa_id` (el owner real está adscrito a
+ * otro programa); sin header, cae a su programa propio.
+ *
+ * Un usuario con sesión que no es owner y no tiene programa propio (o cuyo
+ * programa ya no existe) resuelve `null`: el header no le sirve para apuntar a
+ * otro programa. Con TENANCY_ESTRICTA eso es no ver nada, que es lo correcto;
+ * sin la bandera es el contexto compartido de siempre.
  *
  * SIN JWT VÁLIDO EL HEADER SE IGNORA POR COMPLETO. Antes no: una petición sin
  * sesión podía elegir de qué cliente leer mandando `X-Programa` a mano, y
@@ -91,9 +96,9 @@ export class ProgramaContextoMiddleware implements NestMiddleware {
       if (propio) return propio;
     }
 
-    // Sesión válida sin programa propio y sin ser owner: se respeta el header.
-    // TODO(Fase 1): con tenencia estricta esto pasa a ser un 403 — un usuario
-    // autenticado de un programa tampoco debería poder apuntar a otro.
-    return porHeader();
+    // Sesión válida sin programa propio y sin ser owner: el header no elige
+    // espacio. Antes se respetaba y era la última puerta para leer otro
+    // programa (un demo, por ejemplo) con solo tener sesión.
+    return null;
   }
 }

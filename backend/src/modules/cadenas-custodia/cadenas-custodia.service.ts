@@ -21,6 +21,7 @@ import { clientes, proyectos, agentesMonitoreo, sedesMineras, programas } from '
 import { equipos } from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
+import { proyectoDelPrograma } from '../../common/programa-contexto';
 import {
   CadenasCustodiaPdfService,
   type AgentesQuimicosFichaPdfData,
@@ -271,7 +272,8 @@ export class CadenasCustodiaService {
       .leftJoin(proyectos, eq(cadenasCustodia.proyectoId, proyectos.id))
       .leftJoin(sedesMineras, eq(cadenasCustodia.sedeId, sedesMineras.id))
       .leftJoin(agentesMonitoreo, eq(cadenasCustodia.agenteId, agentesMonitoreo.id))
-      .where(eq(cadenasCustodia.id, id))
+      // Una cadena de un proyecto de otro programa no existe (HT-02).
+      .where(and(eq(cadenasCustodia.id, id), proyectoDelPrograma(cadenasCustodia.proyectoId)))
       .limit(1);
     if (!cadena) throw new NotFoundException('Cadena de custodia no encontrada');
 
@@ -427,7 +429,7 @@ export class CadenasCustodiaService {
     const [cadena] = await this.db
       .select({ id: cadenasCustodia.id, estado: cadenasCustodia.estado })
       .from(cadenasCustodia)
-      .where(eq(cadenasCustodia.id, id))
+      .where(and(eq(cadenasCustodia.id, id), proyectoDelPrograma(cadenasCustodia.proyectoId)))
       .limit(1);
     if (!cadena) throw new NotFoundException('Cadena de custodia no encontrada');
     if (cadena.estado === 'firmada') {
@@ -4066,7 +4068,7 @@ export class CadenasCustodiaService {
         archivoPdfNombre: cadenasCustodia.archivoPdfNombre,
       })
       .from(cadenasCustodia)
-      .where(eq(cadenasCustodia.id, id))
+      .where(and(eq(cadenasCustodia.id, id), proyectoDelPrograma(cadenasCustodia.proyectoId)))
       .limit(1);
     if (!cadena || !cadena.archivoPdfUrl) {
       throw new NotFoundException('PDF no encontrado. Genere primero la cadena de custodia.');

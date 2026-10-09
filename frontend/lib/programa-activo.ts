@@ -77,9 +77,21 @@ export function codigoPlantillaActivo(): string | null {
  * de programa del API. Las pantallas acotan por el espacio en el que se está,
  * nunca por un código fijo. Los códigos solo llevan letras, números y guiones
  * (lo valida el backend al crearlos), así que van tal cual en una URL.
+ *
+ * Manda la URL (/espacios/[codigo]/…), no el localStorage: para quien no es
+ * owner el espacio activo guardado no se actualiza al entrar a su espacio, y
+ * un valor viejo hacía que una pantalla de Cerro Verde pidiera
+ * `?programa=SM`. El backend ya no lo sirve (404), pero la pantalla se rompía.
  */
 export function programaParam(): string {
-  return getProgramaActivo()?.codigo ?? '';
+  return codigoDeLaUrl() ?? getProgramaActivo()?.codigo ?? '';
+}
+
+/** Código del espacio de la URL actual, si la página está dentro de uno. */
+function codigoDeLaUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const m = window.location.pathname.match(/^\/espacios\/([^/]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
 /** Cabeceras a añadir a una petición al API según el espacio activo. */

@@ -816,7 +816,7 @@ function CampoPageContent() {
               ) : null}
             </h2>
             <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-              Proyecto y sede San Martín (macro Excel: headcount, traslado, inducción).
+              Proyecto y sede del espacio (macro Excel: headcount, traslado, inducción).
             </p>
           </div>
         </div>

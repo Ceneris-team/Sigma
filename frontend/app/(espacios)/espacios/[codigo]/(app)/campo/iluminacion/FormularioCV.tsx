@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { programaParam } from '@/lib/programa-activo';
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
@@ -327,7 +328,7 @@ function IluminacionCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData] = await Promise.all([
-          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<ProyectoCV[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
           cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
         ]);
         if (!activo) return;
