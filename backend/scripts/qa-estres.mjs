@@ -56,7 +56,7 @@ const arg = (n, def) => {
 const base = arg('base', 'http://localhost:3001').replace(/\/$/, '');
 const libroEntrada = resolve(
   raiz,
-  arg('libro', 'qa/QA_Casos_de_Prueba_y_RTM.xlsx'),
+  arg('libro', 'qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx'),
 );
 const libroSalida = join(carpeta, 'QA_Pruebas_de_Estres_ejecutado.xlsx');
 const minutosPE05 = Number(arg('minutos', '15'));

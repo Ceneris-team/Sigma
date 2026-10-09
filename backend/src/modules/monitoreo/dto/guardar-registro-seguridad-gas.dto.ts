@@ -2,9 +2,10 @@ import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from '
 
 /**
  * Registro de una jornada de monitoreo (equipo + día) en "Análisis de datos"
- * (CV): lo que pide SSOst0026 y el export del detector no trae. Los campos
- * llegan vacíos mientras no se completen; se guarda igual, porque lo normal es
- * llenarlo por partes.
+ * (CV): lo que pide SSOst0026 y el export del detector no trae. Se puede
+ * llenar por partes, salvo dos datos que el servicio exige al guardar: el
+ * trabajador que llevó el detector y, si hubo evacuación, a quién se comunicó
+ * (CP-024 y CP-025).
  */
 export class GuardarRegistroSeguridadGasDto {
   @IsString()

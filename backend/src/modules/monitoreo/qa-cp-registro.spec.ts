@@ -23,8 +23,8 @@
  * cada caso no queda ni el programa, ni una lectura, ni una nota, ni el
  * análisis cacheado. Nada sobrevive al test, ni siquiera cuando falla.
  *
- * CP-024 y CP-025 van como `it.failing`: el producto no hace lo que el libro
- * dice y el defecto queda firmado, no escondido. Ver sus comentarios.
+ * CP-024 y CP-025 iban como `it.failing` mientras DEF-03 y DEF-04 estaban
+ * abiertos. Se corrigieron el 2026-10-09 y ahora son pruebas normales.
  *
  * Sin DATABASE_URL los cinco casos quedan omitidos, no aprobados.
  */
@@ -773,104 +773,161 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
   });
 
   /**
-   * DEFECTO ABIERTO (DEF-03). CP-024 pide que no se pueda guardar el registro
-   * de la jornada sin el trabajador que llevó el detector, y que se señale el
-   * campo. Hoy se guarda: `guardarRegistroSeguridad` acepta `monitorista`
-   * nulo a propósito —«se guarda igual, porque lo normal es llenarlo por
-   * partes»— y el DTO lo declara `@IsOptional()`.
-   *
-   * Lo que sí existe es otra cosa, y conviene decidir cuál de las dos se
-   * quiere: el formulario marca la jornada como incompleta mientras falte el
-   * portador (`pendientes()` en `SeguridadJornadas.tsx` empuja «trabajador»),
-   * pero eso avisa, no impide. El caso dice «se impide guardar».
-   *
-   * Va como `it.failing` para que el día que el guardado se rechace, salte.
+   * CP-024 (DEF-03, corregido el 2026-10-09). El registro de la jornada se
+   * puede llenar por partes, pero no sin el trabajador que llevó el detector:
+   * el detector graba su número de serie, no el nombre de quien lo lleva.
+   * El formulario además no ofrece «Guardar» mientras falte el dato.
    */
-  it.failing(
-    'CP-024 · guardar la jornada sin el portador del detector tendría que rechazarse',
-    async () => {
-      const resultado = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) =>
-        svc
-          .guardarRegistroSeguridad(
-            {
-              equipo: EQUIPO,
-              fecha: DIA,
-              horaInicio: '06:00',
-              horaFin: '07:15',
-              monitorista: null,
-              acompanante: null,
-              evacuacion: false,
-              evacuacionHora: null,
-              comunicadoA: null,
-              comunicacionHora: null,
-              observaciones: null,
-            },
-            null,
-          )
-          .then(
-            () => 'guardado' as const,
-            () => 'rechazado' as const,
-          ),
-      );
+  describe('CP-024 · la jornada no se guarda sin el portador del detector', () => {
+    /** El registro mínimo de un día tranquilo, con el portador que se pida. */
+    const registro = (monitorista: string | null) => ({
+      equipo: EQUIPO,
+      fecha: DIA,
+      horaInicio: '06:00',
+      horaFin: '07:15',
+      monitorista,
+      acompanante: null,
+      evacuacion: false,
+      evacuacionHora: null,
+      comunicadoA: null,
+      comunicacionHora: null,
+      observaciones: null,
+    });
 
-      // El detector graba su número de serie, no el nombre de quien lo lleva:
-      // sin este dato la jornada no identifica a nadie.
-      expect(resultado).toBe('rechazado');
-    },
-  );
+    it('sin el trabajador se rechaza con un mensaje que nombra el campo, y no queda nada guardado', async () => {
+      const { error, guardado } = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        const error = await svc.guardarRegistroSeguridad(registro(null), null).then(
+          () => null,
+          (e: Error) => e.message,
+        );
+        const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        return { error, guardado: jornada.registro };
+      });
+
+      expect(error).toMatch(/trabajador/);
+      expect(guardado).toBeNull();
+    });
+
+    it('un nombre en blanco cuenta como vacío', async () => {
+      const error = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) =>
+        svc.guardarRegistroSeguridad(registro('   '), null).then(
+          () => null,
+          (e: Error) => e.message,
+        ),
+      );
+      expect(error).toMatch(/trabajador/);
+    });
+
+    it('con el trabajador se guarda, aunque falte todo lo opcional', async () => {
+      const guardado = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) =>
+        svc.guardarRegistroSeguridad(registro('Trabajador de prueba'), null),
+      );
+      expect(guardado.monitorista).toBe('Trabajador de prueba');
+      expect(guardado.acompanante).toBeNull();
+    });
+  });
 
   /**
-   * DEFECTO ABIERTO (DEF-04). CP-025 pide que un día con cruce de la alarma
-   * alta —H₂S ≥ 15 ppm— no se pueda cerrar sin declarar si hubo evacuación y a
-   * quién se comunicó. Hoy se guarda con los dos campos vacíos.
-   *
-   * De los dos datos, el primero al menos se avisa: `pendientes()` en
-   * `SeguridadJornadas.tsx` marca la jornada incompleta si hay alarma alta y
-   * no se declaró evacuación. El segundo no lo exige nadie, ni el formulario
-   * ni la API: se puede declarar una evacuación sin decir a quién se comunicó,
-   * y la jornada se presenta como «Completa». Eso es lo que hay que corregir,
-   * y es lo que esta prueba fija.
-   *
-   * Va como `it.failing` para que el día que se exija, salte.
+   * CP-025 (DEF-04, corregido el 2026-10-09). Un día que cruzó la alarma alta
+   * —H₂S ≥ 15 ppm— exige declarar la evacuación y a quién se comunicó. La API
+   * rechaza la evacuación sin destinatario, y el formulario la cuenta como
+   * pendiente: la jornada ya no puede presentarse «Completa» sin ese dato.
    */
-  it.failing(
-    'CP-025 · declarar una evacuación sin decir a quién se comunicó tendría que rechazarse',
-    async () => {
-      const { resultado, tuvoAlarmaAlta } = await enJornada(
-        H2S_NORMA,
-        ALTA_H2S,
-        async ({ svc }) => {
-          const episodio = await episodioDe(svc, 'H2S');
-          const resultado = await svc
-            .guardarRegistroSeguridad(
-              {
-                equipo: EQUIPO,
-                fecha: DIA,
-                horaInicio: '06:00',
-                horaFin: '07:05',
-                monitorista: 'Trabajador de prueba',
-                acompanante: null,
-                evacuacion: true,
-                evacuacionHora: '06:35',
-                // El dato que el caso exige y que nadie pide.
-                comunicadoA: null,
-                comunicacionHora: null,
-                observaciones: null,
-              },
-              null,
-            )
-            .then(
-              () => 'guardado' as const,
-              () => 'rechazado' as const,
-            );
-          return { resultado, tuvoAlarmaAlta: episodio.nivel };
-        },
-      );
+  describe('CP-025 · la evacuación declarada exige a quién se comunicó', () => {
+    const conEvacuacion = (comunicadoA: string | null) => ({
+      equipo: EQUIPO,
+      fecha: DIA,
+      horaInicio: '06:00',
+      horaFin: '07:05',
+      monitorista: 'Trabajador de prueba',
+      acompanante: null,
+      evacuacion: true,
+      evacuacionHora: '06:35',
+      comunicadoA,
+      comunicacionHora: comunicadoA ? '06:36' : null,
+      observaciones: null,
+    });
+
+    it('el día cruzó el nivel de evacuación, y sin destinatario no se guarda', async () => {
+      const { error, tuvoAlarmaAlta } = await enJornada(H2S_NORMA, ALTA_H2S, async ({ svc }) => {
+        const episodio = await episodioDe(svc, 'H2S');
+        const error = await svc.guardarRegistroSeguridad(conEvacuacion(null), null).then(
+          () => null,
+          (e: Error) => e.message,
+        );
+        return { error, tuvoAlarmaAlta: episodio.nivel };
+      });
 
       // La precondición del caso se cumple: el día cruzó el nivel de
       // evacuación del H₂S.
       expect(tuvoAlarmaAlta).toBe('alta');
-      expect(resultado).toBe('rechazado');
-    },
-  );
+      expect(error).toMatch(/comunic/);
+    });
+
+    it('con el destinatario se guarda y vuelve con la jornada', async () => {
+      const registro = await enJornada(H2S_NORMA, ALTA_H2S, async ({ svc }) => {
+        await svc.guardarRegistroSeguridad(conEvacuacion('Supervisor de turno'), null);
+        const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        return jornada.registro;
+      });
+
+      expect(registro?.evacuacion).toBe(true);
+      expect(registro?.comunicadoA).toBe('Supervisor de turno');
+    });
+  });
+
+  /**
+   * CP-027 · crítico. Pide una jornada con AL MENOS DOS episodios y comparar,
+   * uno por uno, lo que dice la pantalla contra el informe PDF: cantidad, hora
+   * de inicio, duración y pico. La jornada real del 24/08 trae uno solo, así
+   * que aquí se siembran dos tramos de H₂S separados por 20 minutos —más que
+   * los 10 que fusionan dos cruces en un episodio (CP-016/CP-017)—.
+   *
+   * La pantalla los lee de `seguridad()`, que es lo que pinta la tarjeta
+   * «Registro de la jornada» con su duración (OBS-05 se anotó mirando los KPI,
+   * no esa tarjeta). El PDF los lee de `reunirDatos()`. Lo que se compara es
+   * lo que sale de las dos, no la consulta que comparten.
+   */
+  describe('CP-027 · las alarmas de la pantalla y las del PDF son las mismas', () => {
+    const DOS_EPISODIOS: Lectura[] = [
+      ...serieCada(`${DIA}T06:00:00`, 6, 300, 2),
+      [`${DIA} 06:30:10`, 18],
+      [`${DIA} 06:30:40`, 21],
+      [`${DIA} 06:31:05`, 3],
+      ...serieCada(`${DIA}T06:35:00`, 4, 300, 2),
+      [`${DIA} 06:51:00`, 16],
+      [`${DIA} 06:51:30`, 17],
+      [`${DIA} 06:52:20`, 4],
+      ...serieCada(`${DIA}T06:55:00`, 6, 300, 2),
+    ];
+
+    it('coinciden en cantidad, hora de inicio, duración y pico', async () => {
+      const { pantalla, pdf } = await enJornada(H2S_NORMA, DOS_EPISODIOS, async ({ svc, tx }) => {
+        const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        const reporte = Object.assign(
+          Object.create(AnalisisDatosReporteService.prototype) as AnalisisDatosReporteService,
+          { db: tx, analisis: svc },
+        ) as unknown as {
+          reunirDatos(p: { equipo: string; desde: string; hasta: string }): Promise<
+            Array<{ episodios: Array<{ inicio: string; duracionSeg: number; pico: number; nivel: string }> }>
+          >;
+        };
+        const [bloque] = await reporte.reunirDatos({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        // El PDF escribe la hora con espacio y la pantalla con «T»: es formato,
+        // no otra hora.
+        return {
+          pantalla: jornada.alarmas.map((a) => ({ inicio: a.inicio, duracionSeg: a.duracionSeg, pico: a.pico, nivel: a.nivel })),
+          pdf: bloque.episodios.map((e) => ({ inicio: e.inicio.replace(' ', 'T'), duracionSeg: e.duracionSeg, pico: e.pico, nivel: e.nivel })),
+        };
+      });
+
+      console.log('    CP-027 · pantalla:', JSON.stringify(pantalla));
+      console.log('    CP-027 · PDF     :', JSON.stringify(pdf));
+      // La precondición: dos episodios, no uno partido en dos eventos.
+      expect(pantalla).toHaveLength(2);
+      expect(pdf).toEqual(pantalla);
+      // Y cada uno con su duración real, no cero: es el dato que faltaba comparar.
+      expect(pantalla.every((a) => a.duracionSeg > 0)).toBe(true);
+    });
+  });
 });

@@ -123,6 +123,7 @@ const MIGRATION_FILES = [
   '0103_quitar_modulos_emergencias_horas_extra_ausencias.sql', // se retiran del catálogo emergencias, horas_extra y ausencias; los datos quedan intactos
   '0104_quitar_modulo_comercial.sql', // se retira comercial del catálogo; las tablas de oportunidades quedan intactas
   '0105_unificar_admin_monitoristas_en_personal.sql', // Administrar monitoristas deja de ser un módulo aparte: es una pantalla de Personal
+  '0106_permiso_umbrales_editar.sql', // editar un límite de gas deja de heredar el permiso de consulta: campo.umbrales_editar, para administrador y líder (DEF-01)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

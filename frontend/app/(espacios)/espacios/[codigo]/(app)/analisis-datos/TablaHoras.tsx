@@ -5,6 +5,7 @@ import {
   IconArrowDownRight,
   IconArrowUpRight,
   IconCircleCheck,
+  IconFileSpreadsheet,
   IconMessage2,
   IconMessagePlus,
 } from "@tabler/icons-react";
@@ -13,6 +14,7 @@ import type {
   Serie,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvVacio } from "@/components/cerro-verde/CvPanelUi";
+import { descargarHorasExcel } from "./exportar-horas";
 import { fmtCambio, fmtHora, fmtValor } from "./formato";
 import { Ayuda, terminosTabla } from "./Glosario";
 import {
@@ -94,9 +96,21 @@ export function TablaHoras({
     <Tarjeta
       titulo="Detalle hora a hora"
       extra={
-        <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-          Mín / prom / máx de los {serie.puntosPorHora} intervalos de{" "}
-          {serie.cadenciaMin} min de cada hora
+        <span className="flex flex-wrap items-center gap-3">
+          <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
+            Mín / prom / máx de los {serie.puntosPorHora} intervalos de{" "}
+            {serie.cadenciaMin} min de cada hora
+          </span>
+          {filas.length > 0 && (
+            <button
+              type="button"
+              onClick={() => descargarHorasExcel(serie)}
+              className={btnSecundario}
+            >
+              <IconFileSpreadsheet size={15} />
+              Exportar a Excel
+            </button>
+          )}
         </span>
       }
     >

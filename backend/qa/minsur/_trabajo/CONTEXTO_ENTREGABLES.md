@@ -40,26 +40,22 @@ como roles del equipo, aunque el estándar normativo venga del cliente.
 
 ## 2. Dónde están los archivos
 
-Los cinco, listos para subir, en:
+Ordenados igual que la carpeta `Minsur/QA` de OneDrive, una sola copia de cada uno:
 
 ```
-backend\qa\entrega\
-├─ 01_Plan_de_Pruebas\           Plan_de_Pruebas.html
-├─ 02_Casos_de_Prueba\           Casos_de_Prueba.xlsx
-├─ 03_Evidencias\                Reporte_de_ejecucion_Jest.html
+backendqaminsur├─ 01_Plan_de_Pruebas           Plan_de_Pruebas.html
+├─ 02_Casos_de_Prueba           Casos_de_Prueba.xlsx
+├─ 03_Evidencias                Reporte_de_ejecucion_Jest.html
 │                                Evidencia_CP-039_a_CP-047.html
-├─ 04_Defectos\                  Registro_de_Defectos.html
-└─ 05_Matriz_Trazabilidad_RTM\   Matriz_de_Trazabilidad_RTM.xlsx
+│                                Evidencia_E2E_navegador_CP-023-047.html
+├─ 04_Defectos                  Registro_de_Defectos.html
+├─ 05_Matriz_Trazabilidad_RTM   Matriz_de_Trazabilidad_RTM.xlsx
+└─ _trabajo                     no se sube: este relevo y el catálogo
 ```
 
-`entrega\` son **copias**. Los originales viven en:
-
-| Original | Ruta |
+| Archivo de trabajo | Ruta |
 |---|---|
-| Plan de Pruebas | `backend/qa/Plan_de_Pruebas.html` |
-| Registro de Defectos | `backend/qa/defectos/Registro_de_Defectos.html` |
-| Evidencia CP-039..047 | `backend/qa/evidencias/CP-039-047_evidencia.html` |
-| Libro de trabajo de QA | `backend/qa/QA_Casos_de_Prueba_y_RTM.xlsx` |
+| Libro de trabajo de QA (catálogo) | `backend/qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx` |
 | Libro con la corrida volcada | `backend/reportes/QA_Casos_de_Prueba_y_RTM_ejecutado.xlsx` |
 | Reporte de Jest | `backend/reportes/reporte-jest.html` |
 
@@ -377,8 +373,8 @@ PE-09 se verificó aparte: no dejó ninguna importación en base.
    PE-02 y PE-06. Los tres escriben lecturas reales en la base de quien corra
    el script. Y los cinco medidos siguen sin poder aprobarse mientras las metas
    no se acuerden; PE-08 ya se midió y salió en rojo (§5).
-8. **El libro fuente `qa/QA_Casos_de_Prueba_y_RTM.xlsx` va por detrás** (15
-   aprobados). El estado real vive en la copia de `entrega/` y en
+8. **El libro fuente `qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx` va por detrás** (15
+   aprobados). El estado real vive en las carpetas `01_`…`05_` y en
    `reportes/..._ejecutado.xlsx`; el script de trazabilidad no toca el fuente
    a propósito, así que la firma de los casos ya aprobados sigue pendiente
    de volcarse al catálogo.
@@ -402,7 +398,7 @@ CP-045), RQ-24 **Parcial (1/2)** —CP-033 sigue pendiente— y RQ-29
 aprobadas sería el error contrario, y igual de falso.
 
 **Hay que pasarle el libro correcto.** Por defecto lee
-`qa/QA_Casos_de_Prueba_y_RTM.xlsx`, que va por detrás (15 aprobados), y escribe
+`qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx`, que va por detrás (15 aprobados), y escribe
 solo sobre celdas vacías o en «Pendiente»: lanzado así, los casos aprobados a
 mano se perderían. Se corre con
 `--libro=reportes/QA_Casos_de_Prueba_y_RTM_ejecutado.xlsx`, que es donde vive el
@@ -417,7 +413,7 @@ convivían en el mismo libro. Se partió en dos porque las carpetas 02 y 05 son
 entregables distintos. Cada portada nombra al otro archivo para que separarlos
 no rompa la trazabilidad.
 
-**Excel bloquea los archivos abiertos.** Si un `.xlsx` de `entrega\` está abierto,
+**Excel bloquea los archivos abiertos.** Si un `.xlsx` de `backend\qa\minsur\` está abierto,
 cualquier script que lo reescriba falla con `EBUSY`. Los `~$archivo.xlsx` son
 bloqueos de Excel y no deben subirse a SharePoint.
 

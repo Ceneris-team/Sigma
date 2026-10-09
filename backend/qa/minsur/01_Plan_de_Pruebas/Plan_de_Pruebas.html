@@ -54,7 +54,7 @@
 <body>
 <main>
   <h1>Plan de Pruebas</h1>
-  <p class="sub">Módulo Análisis de Datos de Gases · Plataforma San Martín (Cerro Verde)</p>
+  <p class="sub">Módulo Análisis de Datos de Gases · SIGMA · Proyecto Minsur</p>
 
   <dl class="meta">
     <dt>Entregable</dt>
@@ -62,9 +62,9 @@
     <dt>Responsable</dt>
     <dd>Jorge Luis Sacayco Rojas, Analista QA</dd>
     <dt>Versión</dt>
-    <dd>1.0</dd>
+    <dd>1.1</dd>
     <dt>Fecha</dt>
-    <dd>29/09/2026</dd>
+    <dd>29/09/2026 · rev. 1.1 del 09/10/2026 (defectos corregidos y criterios de salida)</dd>
     <dt>Estado</dt>
     <dd>Borrador (X) &nbsp;&nbsp; En revisión ( ) &nbsp;&nbsp; Aprobado ( )</dd>
     <dt>Aprueban</dt>
@@ -226,46 +226,62 @@
   <div class="cifras">
     <div class="cifra"><b>29</b><span>requisitos</span></div>
     <div class="cifra"><b>29</b><span>con cobertura</span></div>
-    <div class="cifra"><b>23</b><span>aprobados</span></div>
-    <div class="cifra"><b>1</b><span>parcial</span></div>
+    <div class="cifra"><b>28</b><span>aprobados</span></div>
+    <div class="cifra"><b>1</b><span>parciales</span></div>
     <div class="cifra"><b>0</b><span>pendientes</span></div>
-    <div class="cifra"><b>5</b><span>fallidos</span></div>
+    <div class="cifra"><b>0</b><span>fallidos</span></div>
   </div>
 
   <h2>9 · Estado actual de la ejecución</h2>
   <div class="cifras">
     <div class="cifra"><b>47</b><span>casos funcionales</span></div>
-    <div class="cifra"><b>41</b><span>aprobados</span></div>
-    <div class="cifra"><b>5</b><span>fallidos</span></div>
-    <div class="cifra"><b>1</b><span>pendiente</span></div>
+    <div class="cifra"><b>46</b><span>aprobados</span></div>
+    <div class="cifra"><b>0</b><span>fallidos</span></div>
+    <div class="cifra"><b>1</b><span>pendiente (paso de pantalla)</span></div>
     <div class="cifra"><b>6 / 9</b><span>estrés medidos</span></div>
   </div>
+  <p style="font-size:13px;color:var(--suave)">Actualizado el 09/10/2026: los seis defectos están corregidos
+  y reverificados con su prueba automática (174 pruebas en verde). Lo ejecutó desarrollo; falta el
+  refrendo y la firma de QA.</p>
   <table>
-    <thead><tr><th>Defecto</th><th>Caso</th><th>Severidad</th><th>Qué está mal</th></tr></thead>
+    <thead><tr><th>Defecto</th><th>Caso</th><th>Estado</th><th>Qué estaba mal · cómo quedó</th></tr></thead>
     <tbody>
-      <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td><span class="etq mal">Alta</span></td>
-          <td>Editar un umbral hereda el permiso de consulta: quien puede ver el módulo puede mover un setpoint del estándar.</td></tr>
-      <tr><td class="id">DEF-02</td><td class="id">CP-013</td><td><span class="etq mal">Alta</span></td>
-          <td>El TWA se reparte sobre la jornada del rango consultado. El error va hacia abajo: una jornada sobreexpuesta puede verse conforme.</td></tr>
-      <tr><td class="id">DEF-03</td><td class="id">CP-024</td><td><span class="etq mal">Media</span></td>
-          <td>La jornada se guarda sin el trabajador que llevó el detector: solo se avisa de que está incompleta, y el aviso se ve únicamente con la jornada abierta.</td></tr>
-      <tr><td class="id">DEF-04</td><td class="id">CP-025</td><td><span class="etq mal">Alta</span></td>
-          <td>Una evacuación se puede declarar sin decir a quién se comunicó, y la jornada figura como «Completa». Es el dato que sostiene el aviso.</td></tr>
+      <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td><span class="etq ok">Corregido</span></td>
+          <td>Editar un umbral heredaba el permiso de consulta. Ahora exige <code>campo:umbrales_editar</code> (administrador y líder); sin él la API da 403 y la pantalla no ofrece la acción.</td></tr>
+      <tr><td class="id">DEF-02</td><td class="id">CP-013</td><td><span class="etq ok">Corregido</span></td>
+          <td>El TWA se repartía sobre la jornada del rango consultado, y el error iba hacia abajo. Ahora cada día se reparte sobre su propia jornada (<code>b2faa92</code>).</td></tr>
+      <tr><td class="id">DEF-03</td><td class="id">CP-024</td><td><span class="etq ok">Corregido</span></td>
+          <td>La jornada se guardaba sin el trabajador que llevó el detector. Ahora la API lo exige y el formulario no deja guardar sin él.</td></tr>
+      <tr><td class="id">DEF-04</td><td class="id">CP-025</td><td><span class="etq ok">Corregido</span></td>
+          <td>Se podía declarar una evacuación sin decir a quién se comunicó. Ahora la API y el formulario lo exigen.</td></tr>
       <tr><td class="id">DEF-05</td><td class="id">PE-08</td><td><span class="etq ok">Corregido</span></td>
-          <td>Si el proceso moría entre dos archivos del lote, la jornada quedaba sin un export obligatorio y el checklist de cobertura decía que estaba todo cubierto. Corregido el 30/09 y reverificado con PE-08; falta la firma de QA.</td></tr>
-      <tr><td class="id">DEF-06</td><td class="id">CP-028</td><td><span class="etq mal">Media</span></td>
-          <td>No existe la exportación a Excel de la tabla hora a hora que pide RQ-18. No es un fallo de comportamiento: es un requisito con historia en el backlog (HU-10, HT-12) que no está implementado, ni en el backend ni en la pantalla.</td></tr>
+          <td>Una importación cortada a medias se presentaba como jornada completa. Corregido el 30/09 y reverificado con PE-08.</td></tr>
+      <tr><td class="id">DEF-06</td><td class="id">CP-028</td><td><span class="etq ok">Corregido</span></td>
+          <td>No existía la exportación a Excel que pide RQ-18. Ahora hay un botón en «Detalle hora a hora» que reproduce la tabla: 224 de 224 celdas iguales con la jornada real de Minsur, y el 09/10 se pulsó en navegador: 14 filas y 112 celdas iguales a la tabla.</td></tr>
     </tbody>
   </table>
-  <p>Con tres defectos de severidad alta abiertos, dos de severidad media y un caso crítico
-  sin cerrar (CP-027), <b>el módulo no cumple hoy los criterios de salida</b> de este plan.
-  CP-027 no está pendiente por falta de medios —el resto de los E2E se cerraron en navegador el
-  mismo día— sino porque la pantalla no publica la duración del episodio de alarma que el caso
-  manda comparar contra el informe (OBS-05), y porque la única jornada real disponible tiene un
-  solo episodio, cuando el caso pide dos.
-  Los seis escenarios de estrés medidos no cuentan para la salida: sus metas siguen entre
-  corchetes, así que son cifras reales pero ninguna aprobada. PE-08 salió en rojo el 30/09 por
-  integridad de datos —no por rendimiento—, se corrigió el mismo día y vuelve a pasar.</p>
+
+  <h3>Criterios de salida al 09/10/2026</h3>
+  <table>
+    <thead><tr><th>Criterio (§7)</th><th>Estado</th><th>Qué falta</th></tr></thead>
+    <tbody>
+      <tr><td>Cero defectos abiertos de severidad alta o crítica</td><td><span class="etq ok">Cumple</span></td>
+          <td>Firma de QA sobre DEF-01, DEF-02, DEF-04 y DEF-05.</td></tr>
+      <tr><td>Los tres casos de prioridad Crítica ejecutados y aprobados</td><td><span class="etq ok">Cumple</span></td>
+          <td>CP-015, CP-020 y CP-027 aprobados. CP-027 se ejecutó con una jornada sembrada de dos episodios, porque la real tiene uno.</td></tr>
+      <tr><td>Ningún requisito sin casos y ninguno en Fallido</td><td><span class="etq ok">Cumple</span></td>
+          <td>Ninguno en Fallido. RQ-18 aprobado: CP-028 pasó en navegador el 09/10. RQ-27 queda Parcial hasta ejecutar en navegador el paso de pantalla de CP-035.</td></tr>
+      <tr><td>Los nueve escenarios de estrés ejecutados contra metas acordadas</td><td><span class="etq mal">No cumple</span></td>
+          <td>Las metas siguen entre corchetes y PE-01, PE-02 y PE-06 sin medir. Lo bloquea una decisión del Product Owner, no el código.</td></tr>
+      <tr><td>Evidencia archivada y registro de defectos al día</td><td><span class="etq ok">Cumple</span></td>
+          <td>Evidencia del 09/10 en 03_Evidencias.</td></tr>
+    </tbody>
+  </table>
+  <p>Con esto <b>el módulo cumple cuatro de los cinco criterios de salida</b>. El que falta, el ciclo de
+  estrés, no depende de corregir código sino de <b>acordar las nueve metas con el Product Owner</b>.
+  Mientras sigan entre corchetes, los seis escenarios medidos son cifras reales pero ninguno queda
+  aprobado. Hasta entonces el módulo puede salir solo si el Product Owner acepta por escrito el ciclo
+  no funcional como riesgo, en la sección 11.</p>
 
   <h2>10 · Riesgos</h2>
   <table>
@@ -276,10 +292,13 @@
       <tr><td>El ciclo de sistema depende de datos reales del cliente</td><td>Casos como CP-020 y CP-027 quedan bloqueados</td><td>Se marcan Bloqueado, no Pendiente, para que el motivo quede visible</td></tr>
       <tr><td>Los casos los ejecutó en parte desarrollo</td><td>Sesgo: quien escribió el código verifica su propio trabajo</td><td>QA repite y refrenda los casos automatizados antes del cierre</td></tr>
       <tr><td>La cita normativa de un valor puede ser incorrecta (OBS-02)</td><td>El informe al cliente citaría una sección que no lo respalda</td><td>Confirmación con el Product Owner antes de la entrega</td></tr>
+      <tr><td>Los umbrales y su cita salen del SSOst0026 de Cerro Verde: el módulo se desarrolló en la demo de Cerro Verde antes de crear el proyecto Minsur</td><td>Si Minsur tiene su propio estándar de gases, CP-018 y OBS-02 verifican contra la norma equivocada y la RTM traza requisitos de otro cliente</td><td>Confirmar con el Product Owner qué estándar rige en Minsur antes de firmar; si es otro, se re-siembran los umbrales y se revisan CP-018, RQ-06 a RQ-16 y las citas del informe</td></tr>
     </tbody>
   </table>
 
   <h2>11 · Aprobaciones</h2>
+  <p style="font-size:13.5px"><b>Aceptación del riesgo del ciclo no funcional</b> (ver §9): el Product Owner
+  acepta que el módulo salga con las metas de estrés sin acordar &nbsp; Sí ( ) &nbsp; No ( )</p>
   <div class="firmas">
     <div class="firma"><b>Jorge Luis Sacayco Rojas</b><span>Analista QA · elabora</span></div>
     <div class="firma"><b>Jareth</b><span>Scrum Master · aprueba</span></div>
@@ -287,7 +306,7 @@
   </div>
 
   <footer>
-    Plan de Pruebas v1.0 · 29/09/2026 · Módulo Análisis de Datos de Gases.
+    Plan de Pruebas v1.1 · 09/10/2026 · Módulo Análisis de Datos de Gases.
     Redactado a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1 y de la ejecución al 29/09/2026.
   </footer>
 </main>

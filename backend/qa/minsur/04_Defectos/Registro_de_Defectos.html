@@ -61,7 +61,7 @@
 <body>
 <main>
   <h1>Registro de defectos</h1>
-  <p class="sub">Módulo Análisis de Datos de Gases · Plataforma San Martín (Cerro Verde)</p>
+  <p class="sub">Módulo Análisis de Datos de Gases · SIGMA · Proyecto Minsur</p>
 
   <dl class="meta">
     <dt>Entregable</dt>
@@ -81,28 +81,28 @@
     <thead><tr><th>Código</th><th>Caso</th><th>Requisito</th><th>Severidad</th><th>Estado</th><th>Corregido en</th><th>Título</th></tr></thead>
     <tbody>
       <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td class="id">RQ-27</td>
-          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
-          <td class="id">—</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq ok">Corregido</span></td>
+          <td class="id">09/10/2026</td>
           <td>Editar un umbral no exige un permiso distinto al de consultarlo</td></tr>
       <tr><td class="id">DEF-02</td><td class="id">CP-013</td><td class="id">RQ-08</td>
-          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
-          <td class="id">—</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq ok">Corregido</span></td>
+          <td class="id">09/10/2026</td>
           <td>El TWA se reparte sobre la jornada del rango consultado, no sobre la del día elegido</td></tr>
       <tr><td class="id">DEF-03</td><td class="id">CP-024</td><td class="id">RQ-15</td>
-          <td><span class="etq abierto">Media</span></td><td><span class="etq abierto">Abierto</span></td>
-          <td class="id">—</td>
+          <td><span class="etq abierto">Media</span></td><td><span class="etq ok">Corregido</span></td>
+          <td class="id">09/10/2026</td>
           <td>La jornada se guarda sin el trabajador que llevó el detector</td></tr>
       <tr><td class="id">DEF-04</td><td class="id">CP-025</td><td class="id">RQ-16</td>
-          <td><span class="etq abierto">Alta</span></td><td><span class="etq abierto">Abierto</span></td>
-          <td class="id">—</td>
+          <td><span class="etq abierto">Alta</span></td><td><span class="etq ok">Corregido</span></td>
+          <td class="id">09/10/2026</td>
           <td>Una evacuación se puede declarar sin decir a quién se comunicó</td></tr>
       <tr><td class="id">DEF-05</td><td class="id">PE-08</td><td class="id">RQ-01</td>
           <td><span class="etq abierto">Alta</span></td><td><span class="etq ok">Corregido</span></td>
           <td class="id">30/09/2026</td>
           <td>Una importación cortada a medias se presenta como jornada completa</td></tr>
       <tr><td class="id">DEF-06</td><td class="id">CP-028</td><td class="id">RQ-18</td>
-          <td><span class="etq abierto">Media</span></td><td><span class="etq abierto">Abierto</span></td>
-          <td class="id">—</td>
+          <td><span class="etq abierto">Media</span></td><td><span class="etq ok">Corregido</span></td>
+          <td class="id">09/10/2026</td>
           <td>No existe la exportación a Excel de la tabla hora a hora</td></tr>
       <tr><td class="id">OBS-01</td><td class="id">CP-004</td><td class="id">RQ-03</td>
           <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
@@ -121,7 +121,7 @@
           <td class="id">—</td>
           <td>La justificación de una hora se escribe pero no llega al informe</td></tr>
       <tr><td class="id">OBS-05</td><td class="id">CP-027</td><td class="id">RQ-17</td>
-          <td><span class="etq obs">Baja</span></td><td><span class="etq obs">Observación</span></td>
+          <td><span class="etq obs">Baja</span></td><td><span class="etq ok">Retirada</span></td>
           <td class="id">—</td>
           <td>La pantalla no publica la duración del episodio de alarma; el informe sí</td></tr>
       <tr><td class="id">OBS-06</td><td class="id">CP-033</td><td class="id">RQ-24</td>
@@ -132,9 +132,11 @@
   </table>
   <p style="font-size:13px;color:var(--suave)">
     La columna <i>Corregido en</i> se llena con la versión en que el defecto se resuelve y se
-    reverifica. De los seis, cinco siguen abiertos y por eso van en blanco. DEF-05 ya está
-    corregido y reverificado volviendo a correr PE-08, que era lo que lo destapó;
-    <b>falta la firma de QA</b> para darlo por cerrado. Las observaciones no bloquean:
+    reverifica. <b>Los seis están corregidos.</b> DEF-05 el 30/09, reverificado volviendo a correr
+    PE-08; DEF-02 el 09/10/2026 (commit <code>b2faa92</code>); DEF-01, DEF-03, DEF-04 y DEF-06 el
+    09/10/2026, cada uno con su prueba automática en verde (ver su ficha). A los seis
+    <b>les falta la firma de QA</b> para darlos por cerrados, y CP-035 todavía tiene
+    pendiente su paso de pantalla (CP-028 lo pasó en navegador el 09/10). Las observaciones no bloquean:
     el caso pasó, pero deja algo anotado para corregir más adelante.
   </p>
 
@@ -143,11 +145,12 @@
     <div class="cifra"><b>46</b><span>casos ejecutados</span></div>
     <div class="cifra"><b>5</b><span>con defecto</span></div>
     <div class="cifra"><b>10,9 %</b><span>tasa de defectos</span></div>
-    <div class="cifra"><b>3</b><span>abiertos de severidad alta</span></div>
-    <div class="cifra"><b>1</b><span>corregido, sin firmar</span></div>
+    <div class="cifra"><b>0</b><span>abiertos de severidad alta</span></div>
+    <div class="cifra"><b>6</b><span>corregidos, sin firmar</span></div>
   </div>
   <p style="font-size:13px;color:var(--suave)">
-    Denominador: los <b>46 casos ejecutados</b> al 30/09/2026 (41 aprobados + 5 fallidos), no los
+    La tasa mide los defectos <b>encontrados</b>, no los que siguen abiertos: corregirlos no la
+    baja. Denominador: los <b>46 casos ejecutados</b> al 30/09/2026 (41 aprobados + 5 fallidos), no los
     47 del libro. El único pendiente, CP-027, todavía no puede aportar ni negar defectos, y
     contarlo como limpio bajaría la tasa sin haber probado nada. Las observaciones OBS-01 a OBS-06
     no entran en la tasa: su caso pasó, salvo OBS-05, cuyo caso sigue pendiente y por eso tampoco
@@ -175,8 +178,9 @@
     <header>
       <span class="cod">DEF-01</span>
       <span class="etq abierto">Severidad alta</span>
-      <span class="etq abierto">Abierto</span>
+      <span class="etq ok">Corregido · sin firmar</span>
     </header>
+    <div class="aviso" style="margin:0 0 12px"><b>Corregido el 09/10/2026.</b> <code>PUT umbrales/:gas</code> exige el permiso propio <code>campo:umbrales_editar</code> (migración 0106), que tienen administrador y líder de proyecto. Con el <code>PermisosGuard</code> de producción, un usuario con solo <code>campo:fichas_revisar</code> recibe 403 al editar y sigue pudiendo consultar. La pantalla oculta «Configurar límites» a quien no tenga el permiso; falta comprobarlo en navegador (CP-035, paso 1).</div>
     <h3>Editar un umbral no exige un permiso distinto al de consultarlo</h3>
     <dl class="campo">
       <dt>Caso que lo detecta</dt><dd>CP-035 — tipo Seguridad, prioridad Alta</dd>
@@ -208,8 +212,9 @@
       <b>Por qué importa:</b> cualquier usuario que pueda abrir Análisis de Datos puede mover
       un setpoint del SSOst0026. Los umbrales son el criterio con el que se declara si una
       jornada estuvo dentro de límite; moverlos cambia el resultado de las alarmas, del informe
-      y de lo que se le reporta al cliente. No hay pista de quién lo cambió ni aviso
-      de que se salió de la norma.
+      y de lo que se le reporta al cliente. Desde el 09/10/2026 cada cambio queda auditado con
+      quién, cuándo y de cuánto a cuánto (HU-17, MIN-39), pero eso deja rastro, no lo impide:
+      el permiso para editar sigue siendo el mismo que el de consultar.
     </div>
 
     <div class="bloque"><b>Corrección propuesta</b>
@@ -228,7 +233,7 @@
     <header>
       <span class="cod">DEF-02</span>
       <span class="etq abierto">Severidad alta</span>
-      <span class="etq abierto">Abierto</span>
+      <span class="etq ok">Corregido · sin firmar</span>
     </header>
     <h3>El TWA se reparte sobre la jornada del rango consultado, no sobre la del día elegido</h3>
     <dl class="campo">
@@ -276,6 +281,13 @@
       <p style="margin:0">CP-013 ya incluye el caso «el TWA de un día no cambia porque la consulta
       abarque más días». Debe pasar en verde antes de dar el defecto por cerrado.</p>
     </div>
+
+    <div class="bloque"><b>Corrección aplicada · 09/10/2026</b>
+      <p style="margin:0">Commit <code>b2faa92</code>: el TWA de cada día se reparte sobre su propia
+      jornada medida y no sobre el rango consultado. La regresión de CP-013 pasa en verde: el 24/08
+      da el mismo valor consultado solo que dentro de un rango de dos días. Falta que QA repita
+      CP-013, lo pase a Aprobado en el libro y firme el cierre.</p>
+    </div>
   </div>
 
   <h2>DEF-03 · Portador del detector no obligatorio</h2>
@@ -283,8 +295,9 @@
     <header>
       <span class="cod">DEF-03</span>
       <span class="etq abierto">Severidad media</span>
-      <span class="etq abierto">Abierto</span>
+      <span class="etq ok">Corregido · sin firmar</span>
     </header>
+    <div class="aviso" style="margin:0 0 12px"><b>Corregido el 09/10/2026.</b> Se eligió el diseño que pide el caso: la API rechaza el registro sin el trabajador portador y no guarda nada. El resto del registro se sigue pudiendo llenar por partes. En el formulario el campo es «obligatorio» y «Guardar jornada» queda deshabilitado mientras falte. CP-024 en verde.</div>
     <h3>La jornada se guarda sin el trabajador que llevó el detector</h3>
     <dl class="campo">
       <dt>Caso que lo detecta</dt><dd>CP-024 — tipo Negativa, prioridad Media</dd>
@@ -343,8 +356,9 @@
     <header>
       <span class="cod">DEF-04</span>
       <span class="etq abierto">Severidad alta</span>
-      <span class="etq abierto">Abierto</span>
+      <span class="etq ok">Corregido · sin firmar</span>
     </header>
+    <div class="aviso" style="margin:0 0 12px"><b>Corregido el 09/10/2026.</b> La API rechaza una evacuación declarada sin destinatario, y el formulario marca «Comunicado a · obligatorio» y no deja guardar sin él. Además, <code>pendientes()</code> deja de dar por «Completa» una jornada antigua que tenga la evacuación sin destinatario. CP-025 en verde con H₂S sobre 15 ppm.</div>
     <h3>Una evacuación se puede declarar sin decir a quién se comunicó</h3>
     <dl class="campo">
       <dt>Caso que lo detecta</dt><dd>CP-025 — tipo Funcional, prioridad Alta</dd>
@@ -400,7 +414,7 @@
     <header>
       <span class="cod">DEF-05</span>
       <span class="etq abierto">Severidad alta</span>
-      <span class="etq abierto">Abierto</span>
+      <span class="etq ok">Corregido · sin firmar</span>
     </header>
     <h3>Una importación cortada a medias se presenta como jornada completa</h3>
     <dl class="campo">
@@ -501,8 +515,9 @@
     <header>
       <span class="cod">DEF-06</span>
       <span class="etq abierto">Severidad media</span>
-      <span class="etq abierto">Abierto</span>
+      <span class="etq ok">Corregido · sin firmar</span>
     </header>
+    <div class="aviso" style="margin:0 0 12px"><b>Corregido el 09/10/2026.</b> Se construyó: botón «Exportar a Excel» en «Detalle hora a hora». Sale de la misma serie que pinta la tabla, con el mismo redondeo y la unidad en cada cabecera. Con la jornada real de Minsur del 24/08 (O₂ y H₂S): 14 horas, 224 celdas comparadas contra la pantalla, 0 diferencias. El mismo día se pulsó en navegador (CP-028, paso 1): bajó <code>hora-a-hora-3571044063-H2S-2026-08-24.xlsx</code>, con 14 filas como la tabla y 112 celdas iguales.</div>
     <h3>No existe la exportación a Excel de la tabla hora a hora</h3>
     <dl class="campo">
       <dt>Caso que lo detecta</dt><dd>CP-028 — tipo E2E, prioridad Media</dd>
@@ -565,7 +580,7 @@
   <h2>Observaciones</h2>
   <p style="font-size:13.5px;color:var(--suave);margin-top:0">
     Se anotan para no perderlas, no para bloquear la entrega. Cinco salen de casos que pasaron;
-    OBS-05 sale de CP-027, que sigue pendiente.
+    OBS-05 se retiró el 09/10/2026 (ver su ficha).
   </p>
 
   <div class="ficha leve">
@@ -632,7 +647,8 @@
   </div>
 
   <div class="ficha leve">
-    <header><span class="cod">OBS-05</span><span class="etq obs">Baja</span><span class="etq obs">Caso pendiente</span></header>
+    <header><span class="cod">OBS-05</span><span class="etq obs">Baja</span><span class="etq ok">Retirada · caso aprobado</span></header>
+    <div class="aviso" style="margin:0 0 12px"><b>Retirada el 09/10/2026.</b> La pantalla sí publica la duración: está en la tarjeta «Registro de la jornada», junto a cada alarma, desde el 27/09. La observación se anotó mirando los KPI de arriba. CP-027 se ejecutó con una jornada de dos episodios y pantalla y PDF coinciden también en la duración.</div>
     <h3>La pantalla no publica la duración del episodio de alarma; el informe sí</h3>
     <dl class="campo">
       <dt>Caso</dt><dd>CP-027 · requisito RQ-17</dd>
@@ -668,8 +684,8 @@
   <h2>Qué falta para cerrar este registro</h2>
   <div class="aviso">
     <ul style="margin:0">
-      <li><b>Cinco defectos siguen abiertos</b>: identificados y con corrección propuesta, sin corregir ni reverificar. DEF-03 y DEF-06 no se pueden corregir sin decidir antes qué se quiere: el primero, qué diseño; el segundo, si RQ-18 se construye o se retira del alcance (ver sus fichas). DEF-05 ya está corregido y reverificado, a falta de la firma de QA.</li>
-      <li><b>Queda 1 caso pendiente</b> de ejecución, y es el de prioridad Crítica: <b>CP-027</b>. No está pendiente por falta de tiempo sino porque la pantalla no publica la duración del episodio (OBS-05) y porque la única jornada real disponible tiene un solo episodio de alarma, cuando el caso pide dos.</li>
+      <li><b>Ningún defecto sigue abierto.</b> Los seis están corregidos y reverificados con su prueba automática; falta la <b>firma de QA</b> de cada uno.</li>
+      <li><b>CP-027, el crítico, quedó aprobado</b> el 09/10/2026 con una jornada sembrada de dos episodios. <b>Queda 1 caso pendiente</b>, solo por su paso de pantalla: CP-035 (entrar con un usuario sin el permiso y ver que no aparece «Configurar límites»). CP-028 se aprobó en navegador el mismo día.</li>
       <li><b>Los otros cinco pendientes se cerraron el 30/09</b> ejecutándolos en navegador contra la jornada real del 24/08: CP-023, CP-026, CP-033 y CP-047 aprobados, y CP-028 fallido, de donde sale DEF-06. Las firmas de QA están sin poner en las cinco filas.</li>
       <li>De las <b>nueve pruebas de estrés</b> se midieron seis el 30/09/2026. Cinco (PE-03, PE-04, PE-05, PE-07, PE-09) sin ningún fallo y sin ninguna aprobada, porque las metas siguen sin acordar; se midieron en el portátil contra localhost, así que no hay defectos de rendimiento confirmados ni descartados. La sexta, <b>PE-08, salió en rojo</b> y de ahí salió DEF-05: ese no era un problema de rendimiento sino de integridad, y no depende de la máquina donde se mida. Corregido el mismo día, PE-08 vuelve a pasar y queda en Informativo como los demás, porque su meta también está entre corchetes. Quedan manuales PE-01, PE-02 y PE-06.</li>
       <li>Ningún defecto tiene todavía número en el gestor de incidencias del equipo. Los códigos DEF/OBS son los del libro de QA.</li>
@@ -677,7 +693,7 @@
   </div>
 
   <footer>
-    Documento generado el 30/09/2026 a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1.
+    Documento generado el 30/09/2026 y actualizado el 09/10/2026 a partir de QA_Casos_de_Prueba_y_RTM.xlsx v1.1.
     Acompaña al Plan de Pruebas y a la Matriz de Trazabilidad del módulo.
   </footer>
 </main>

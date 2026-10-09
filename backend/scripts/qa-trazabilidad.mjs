@@ -6,7 +6,7 @@
  *   npm run test:trazabilidad -- --json=reportes/jest.json      (reusa una corrida)
  *   npm run test:trazabilidad -- --libro=../../ia/entre/QA_Casos_de_Prueba_y_RTM.xlsx
  *
- * El libro `qa/QA_Casos_de_Prueba_y_RTM.xlsx` es el catalogo: dice que casos
+ * El libro `qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx` es el catalogo: dice que casos
  * existen, que requisito cubre cada uno y en que estado los dejo QA a mano.
  * Jest es el ejecutor: cada `describe` que empieza con CP-nnn es la ejecucion
  * automatica de ese caso. Este script compara las dos listas y responde tres
@@ -35,7 +35,7 @@ const arg = (n, def) => {
 };
 const libroEntrada = resolve(
   raiz,
-  arg('libro', 'qa/QA_Casos_de_Prueba_y_RTM.xlsx'),
+  arg('libro', 'qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx'),
 );
 const jsonReusado = arg('json', null);
 const patron = arg('patron', null);

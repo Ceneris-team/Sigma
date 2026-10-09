@@ -53,7 +53,7 @@ ec41494  PE-08 medido por primera vez, matando de verdad el proceso a media
          qa-cp-importacion.spec.ts
 
 Tambien se pusieron al dia el Plan de Pruebas, el Registro de Defectos, el
-libro ejecutado, la RTM y las cinco copias de qa/entrega/.
+libro ejecutado, la RTM y los cinco entregables de qa/minsur/01_..05_.
 
 
 -------------------------------------------------------------------------------
@@ -124,8 +124,8 @@ libro ejecutado, la RTM y las cinco copias de qa/entrega/.
 3.4 PENDIENTES DE PAPELEO
 .........................
 
- - El catalogo qa/QA_Casos_de_Prueba_y_RTM.xlsx VA POR DETRAS (15 aprobados).
-   El estado real vive en reportes/..._ejecutado.xlsx y en qa/entrega/. Falta
+ - El catalogo qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx VA POR DETRAS (15 aprobados).
+   El estado real vive en reportes/..._ejecutado.xlsx y en qa/minsur/01_..05_. Falta
    volcar las firmas al catalogo.
 
  - RQ-29 NO TIENE HU. Nacio durante la ejecucion. No inventarle numero: un HU
@@ -191,7 +191,7 @@ libro ejecutado, la RTM y las cinco copias de qa/entrega/.
 Con esto basta:
 
     Sigo el QA del modulo Analisis de Datos de Gases. Lee
-    backend/qa/SIGUIENTE_SESION.txt y backend/qa/CONTEXTO_ENTREGABLES.md antes
+    backend/qa/minsur/_trabajo/SIGUIENTE_SESION.txt y backend/qa/minsur/_trabajo/CONTEXTO_ENTREGABLES.md antes
     de tocar nada. Quiero seguir con [LO QUE TOQUE].
 
 Comandos que se usan a diario:

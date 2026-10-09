@@ -7,6 +7,8 @@
  * puras y los guards declarados en el controller.
  */
 import { readFileSync } from 'fs';
+import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import * as ExcelJS from 'exceljs';
 import {
   AnalisisDatosService,
@@ -409,9 +411,9 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 15 endpoints del módulo se descubren por sus decoradores', () => {
+  it('los 16 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39) se descubren por sus decoradores', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(15);
+    expect(rutas.length).toBe(16);
   });
 
   it('JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto', () => {
@@ -435,27 +437,52 @@ describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () 
 // ─────────────────────────────────────────────────────────────────────────────
 describe('CP-035 · editar un umbral sin permiso de configuración debe dar 403', () => {
   /**
-   * DEFECTO ABIERTO (DEF-01). El caso pide que un usuario autenticado sin
-   * permiso de configuración reciba 403 al editar un umbral. Hoy
-   * `PUT umbrales/:gas` hereda el mismo `campo:fichas_revisar` que `GET serie`:
-   * cualquiera que pueda mirar la pantalla puede mover un setpoint del SSOst0026.
-   * Va como `it.failing` para que el día que se separe el permiso, salte.
+   * DEF-01, corregido el 2026-10-09. `PUT umbrales/:gas` declara su propio
+   * permiso, `campo:umbrales_editar` (migración 0106), y deja de heredar el
+   * `campo:fichas_revisar` de la clase, que es el de consultar la serie.
    */
-  it.failing(
-    'editar un umbral exige un permiso distinto al de solo mirar',
-    () => {
-      const deClase = permisoDe(AnalisisDatosController);
-      const lectura = permisoDe(proto.serie) ?? deClase;
-      const escritura = permisoDe(proto.guardarUmbral) ?? deClase;
-      console.log(
-        '    CP-035 · permiso para LEER la serie   :',
-        JSON.stringify(lectura),
-      );
-      console.log(
-        '    CP-035 · permiso para EDITAR el umbral:',
-        JSON.stringify(escritura),
-      );
-      expect(escritura).not.toEqual(lectura);
-    },
-  );
+  it('editar un umbral exige un permiso distinto al de solo mirar', () => {
+    const deClase = permisoDe(AnalisisDatosController);
+    const lectura = permisoDe(proto.serie) ?? deClase;
+    const escritura = permisoDe(proto.guardarUmbral) ?? deClase;
+    console.log('    CP-035 · permiso para LEER la serie   :', JSON.stringify(lectura));
+    console.log('    CP-035 · permiso para EDITAR el umbral:', JSON.stringify(escritura));
+    expect(escritura).toEqual({ modulo: 'campo', accion: 'umbrales_editar' });
+    expect(escritura).not.toEqual(lectura);
+  });
+
+  /**
+   * El mismo `PermisosGuard` de producción, con el handler y la clase reales:
+   * lo que se comprueba es lo que haría la API, no la metadata leída a mano.
+   * Gabinete es un rol que puede ver el módulo y no configurarlo.
+   */
+  const usuarioCon = (permisos: string[]) => ({
+    sub: 'qa-cp-035',
+    rolNombre: 'gabinete_qa',
+    permisos,
+  });
+  const contexto = (handler: object, user: object) =>
+    ({
+      getHandler: () => handler,
+      getClass: () => AnalisisDatosController,
+      switchToHttp: () => ({ getRequest: () => ({ user }) }),
+    }) as unknown as ExecutionContext;
+  const guard = new PermisosGuard(new Reflector());
+
+  it('quien solo puede mirar recibe 403 al editar, y sigue pudiendo consultar', async () => {
+    const soloMirar = usuarioCon(['campo:fichas_revisar']);
+    await expect(guard.canActivate(contexto(proto.guardarUmbral, soloMirar))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(guard.canActivate(contexto(proto.serie, soloMirar))).resolves.toBe(true);
+  });
+
+  it('con campo:umbrales_editar la edición pasa el guard', async () => {
+    const configura = usuarioCon(['campo:fichas_revisar', 'campo:umbrales_editar']);
+    await expect(guard.canActivate(contexto(proto.guardarUmbral, configura))).resolves.toBe(true);
+  });
+
+  it('el historial de cambios sigue siendo de consulta', () => {
+    expect(permisoDe(proto.historialUmbral)).toBeUndefined();
+  });
 });

@@ -3010,6 +3010,16 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       comunicacionHora: hora(input.comunicacionHora),
       observaciones: textoLimpio(input.observaciones, 2000),
     };
+    // El detector graba su número de serie, no el nombre de quien lo lleva:
+    // sin el portador la jornada no identifica a nadie (CP-024, DEF-03).
+    if (!valores.monitorista) {
+      throw new BadRequestException('Indica el trabajador que llevó el detector: sin él la jornada no identifica a nadie.');
+    }
+    // Una evacuación declarada sin decir a quién se avisó no sostiene el aviso
+    // que exige el estándar (CP-025, DEF-04).
+    if (valores.evacuacion && !valores.comunicadoA) {
+      throw new BadRequestException('Indica a quién se comunicó la evacuación.');
+    }
     const [fila] = await this.db
       .insert(gasRegistroSeguridad)
       .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })

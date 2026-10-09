@@ -108,6 +108,18 @@ function aBorrador(j: JornadaSeguridad): Borrador {
 
 const oNull = (t: string) => (t.trim() ? t.trim() : null);
 
+/**
+ * Lo que impide guardar el borrador: los dos datos que la API exige (CP-024 y
+ * CP-025). El resto se puede dejar para después.
+ */
+function faltaParaGuardar(b: Borrador): string | null {
+  if (!b.monitorista.trim())
+    return "Indica el trabajador que llevó el detector.";
+  if (b.evacuacion && !b.comunicadoA.trim())
+    return "Indica a quién se comunicó la evacuación.";
+  return null;
+}
+
 /** Alarma que se está explicando ahora mismo; null = ninguna. */
 type EdicionAlarma = { clave: string; texto: string } | null;
 
@@ -122,6 +134,9 @@ function pendientes(j: JornadaSeguridad): string[] {
   if (!r?.monitorista) falta.push("trabajador");
   if (j.alarmas.some((a) => a.nivel === "alta") && !r?.evacuacion)
     falta.push("evacuación");
+  // Una evacuación sin destinatario no sostiene el aviso (CP-025). La API ya
+  // no la acepta; esto cubre los registros guardados antes de exigirlo.
+  if (r?.evacuacion && !r.comunicadoA) falta.push("a quién se comunicó");
   // Sin la explicación de la alarma el informe solo dice que el gas llegó a
   // ese nivel, no por qué: es justo lo que hay que sustentar.
   const sinJustificar = j.alarmas.filter((a) => !a.justificacion).length;
@@ -945,7 +960,7 @@ export function SeguridadJornadas({
                         <label className={labelCls} htmlFor={`moni-${j.fecha}`}>
                           Trabajador{" "}
                           <span className="font-normal normal-case tracking-normal opacity-70">
-                            · portador del detector
+                            · portador del detector · obligatorio
                           </span>
                         </label>
                         <input
@@ -1049,7 +1064,10 @@ export function SeguridadJornadas({
                               className={labelCls}
                               htmlFor={`com-${j.fecha}`}
                             >
-                              Comunicado a
+                              Comunicado a{" "}
+                              <span className="font-normal normal-case tracking-normal opacity-70">
+                                · obligatorio
+                              </span>
                             </label>
                             <input
                               id={`com-${j.fecha}`}
@@ -1109,13 +1127,22 @@ export function SeguridadJornadas({
                       <button
                         type="button"
                         onClick={() => guardar(j)}
-                        disabled={guardando !== null}
+                        disabled={
+                          guardando !== null ||
+                          faltaParaGuardar(borrador) !== null
+                        }
+                        title={faltaParaGuardar(borrador) ?? undefined}
                         className={btnPrimario}
                       >
                         {guardando === j.fecha
                           ? "Guardando…"
                           : "Guardar jornada"}
                       </button>
+                      {faltaParaGuardar(borrador) && (
+                        <span className="text-[12px] text-amber-700 dark:text-amber-300">
+                          {faltaParaGuardar(borrador)}
+                        </span>
+                      )}
                       {j.registro && (
                         <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
                           Última edición: {fmtDia(j.registro.actualizadoEn)}

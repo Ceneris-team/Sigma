@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { IconPencil } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
@@ -15,6 +15,7 @@ import {
   type UmbralEquipo,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
+import { authService } from "@/modules/auth/services/auth.service";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosKpi } from "./Glosario";
 import type { OrigenLimites } from "./limites";
@@ -29,6 +30,9 @@ import {
 } from "./ui";
 
 /** Métricas de la serie + límites del gas en una sola rejilla plana. */
+/** Los permisos no cambian sin volver a iniciar sesión: no hay a qué suscribirse. */
+const sinSuscripcion = () => () => {};
+
 export function KpiGrid({
   serie,
   expo,
@@ -55,6 +59,14 @@ export function KpiGrid({
 }) {
   const u = serie.umbral;
   const [editando, setEditando] = useState(false);
+  // Configurar un límite pide su propio permiso, no el de ver la pantalla
+  // (CP-035). Los permisos viven en localStorage: el render del servidor no
+  // los tiene y responde «no», y el cliente lee el de verdad al hidratar.
+  const puedeConfigurar = useSyncExternalStore(
+    sinSuscripcion,
+    () => authService.tienePermiso("campo", "umbrales_editar"),
+    () => false,
+  );
   // O₂ y LEL se evalúan por instantáneo: una media de 15 min u 8 h taparía el
   // minuto en que la atmósfera dejó de ser segura.
   const sinDosis = `No aplica: ${gasLabel(serie.gas)} se mide por instantáneo`;
@@ -187,15 +199,17 @@ export function KpiGrid({
               Evacuación a {fmtValor(u.evacuacion)} {u.unidad}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => setEditando((e) => !e)}
-            aria-expanded={editando}
-            className={`${btnEnlace} -ml-1.5 mt-0.5`}
-          >
-            <IconPencil size={13} />
-            {editando ? "Cerrar" : "Configurar límites"}
-          </button>
+          {puedeConfigurar && (
+            <button
+              type="button"
+              onClick={() => setEditando((e) => !e)}
+              aria-expanded={editando}
+              className={`${btnEnlace} -ml-1.5 mt-0.5`}
+            >
+              <IconPencil size={13} />
+              {editando ? "Cerrar" : "Configurar límites"}
+            </button>
+          )}
           {!editando && u.equipo && (
             <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
               El export trae otros
@@ -207,7 +221,8 @@ export function KpiGrid({
         umbral={u}
         origen={origenLimites}
         onOrigen={onOrigenLimites}
-        editando={editando}
+        puedeConfigurar={puedeConfigurar}
+        editando={puedeConfigurar && editando}
         onEditar={(e) => {
           // Lo que se configura es el estándar: ver sus valores mientras se editan.
           if (e) onOrigenLimites("norma");
@@ -270,6 +285,7 @@ function PanelLimites({
   umbral,
   origen,
   onOrigen,
+  puedeConfigurar,
   editando,
   onEditar,
   onGuardado,
@@ -277,6 +293,8 @@ function PanelLimites({
   umbral: Umbral;
   origen: OrigenLimites;
   onOrigen: (o: OrigenLimites) => void;
+  /** Sin `campo:umbrales_editar` el panel se lee, no se configura. */
+  puedeConfigurar: boolean;
   editando: boolean;
   onEditar: (editando: boolean) => void;
   onGuardado: (u: Umbral) => void;
@@ -316,15 +334,17 @@ function PanelLimites({
             ))}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onEditar(!editando)}
-          aria-expanded={editando}
-          className={btnSecundario}
-        >
-          <IconPencil size={15} />
-          {editando ? "Cerrar configuración" : "Configurar límites"}
-        </button>
+        {puedeConfigurar && (
+          <button
+            type="button"
+            onClick={() => onEditar(!editando)}
+            aria-expanded={editando}
+            className={btnSecundario}
+          >
+            <IconPencil size={15} />
+            {editando ? "Cerrar configuración" : "Configurar límites"}
+          </button>
+        )}
       </div>
 
       {origen === "norma" ? (

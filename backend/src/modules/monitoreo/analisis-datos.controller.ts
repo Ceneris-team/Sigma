@@ -218,7 +218,11 @@ export class AnalisisDatosController {
    * Límites vigentes de un gas: los únicos editables. Cada cambio queda
    * auditado (HU-17). El DTO no admite los del equipo, que solo escribe la
    * importación: con `forbidNonWhitelisted`, mandarlos da 400.
+   *
+   * Editar exige su propio permiso, no el de consulta de la clase: mirar la
+   * pantalla no autoriza a mover un setpoint del estándar (DEF-01, CP-035).
    */
+  @RequierePermiso('campo', 'umbrales_editar')
   @Put('umbrales/:gas')
   guardarUmbral(
     @Param('gas') gas: string,
