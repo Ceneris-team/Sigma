@@ -30,7 +30,8 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
-import { construirSnapshotVersionCv } from './snapshot-version-cv.util';
+import { construirSnapshotVersion } from './snapshot-version.util';
+import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -45,7 +46,7 @@ export class MonitoreoDosimetriaService {
   async generarCodigoCadena(
     proyectoId: string,
     agenteId?: string,
-    datosCerroVerde?: {
+    datosCadena?: {
       superintendencia?: string | null;
       seg?: string | null;
       puestoTrabajo?: string | null;
@@ -65,19 +66,14 @@ export class MonitoreoDosimetriaService {
       id = agente.id;
     }
 
-    const [proyecto] = await this.db
-      .select({ programaCodigo: programas.codigo })
-      .from(proyectos)
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, proyectoId);
 
-    if (proyecto?.programaCodigo === 'CV') {
-      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaCerroVerde(
+    if (usaPlantillaExcel) {
+      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaPorDia(
         proyectoId,
         id,
         'DOS',
-        datosCerroVerde,
+        datosCadena,
       );
       return { codigoCadena };
     }
@@ -435,15 +431,9 @@ export class MonitoreoDosimetriaService {
 
     // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
     // salta cuando la ficha ya trae código propio): hace falta saber si el
-    // proyecto es de Cerro Verde para decidir más abajo si corresponde generar
+    // proyecto usa plantilla Excel para decidir más abajo si corresponde generar
     // la cadena de custodia de San Martín.
-    const [proyectoPrograma] = await this.db
-      .select({ programaCodigo: programas.codigo })
-      .from(proyectos)
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(proyectos.id, dto.proyectoId))
-      .limit(1);
-    const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, dto.proyectoId);
 
     const datosAgente = {
       ...dto.datosAgente,
@@ -484,7 +474,7 @@ export class MonitoreoDosimetriaService {
     // obligatoria, así que `recalcularEstadoFicha` encontraba la ficha
     // incompleta y la devolvía a Borrador. Al volverse opcional la firma, la
     // ficha se quedaba en `completa` y desaparecía de Borradores.
-    const promuevePorGenerar = estricto && esCerroVerde;
+    const promuevePorGenerar = estricto && usaPlantillaExcel;
     const estado: 'completa' | 'pendiente_oficina' | 'borrador' = promuevePorGenerar
       ? 'completa'
       : pasandoARevision
@@ -529,7 +519,7 @@ export class MonitoreoDosimetriaService {
     // que el formulario también rehidrata (fecha, horas, colaborador,
     // Min/Máx/Pico/TWA, notas). Sin ellas, "Versión de campo" mostraba en vivo
     // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
-    const snapshotVersion = construirSnapshotVersionCv(datosAgente, valoresFila);
+    const snapshotVersion = construirSnapshotVersion(datosAgente, valoresFila);
     const valores = {
       ...valoresFila,
       // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
@@ -619,7 +609,7 @@ export class MonitoreoDosimetriaService {
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;
-    if (!esCerroVerde) {
+    if (!usaPlantillaExcel) {
       if (fichaId && cadenaCustodiaIdExistente) {
         await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
         cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);

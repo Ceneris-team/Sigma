@@ -1,13 +1,22 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
-import { gasImportaciones, gasJustificaciones, gasLecturaFuentes, gasLecturas, gasRegistroSeguridad, gasUmbrales } from '../../db/schema/monitoreo';
+import {
+  gasAlarmaJustificaciones,
+  gasImportaciones,
+  gasJustificaciones,
+  gasLecturaFuentes,
+  gasLecturas,
+  gasRegistroSeguridad,
+  gasUmbrales,
+} from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
+import { auditoriaAcciones, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-import { codigoProgramaEfectivo } from '../../common/programa-contexto';
+import { programaActual } from '../../common/programa-contexto';
 import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util';
 
 /**
@@ -23,12 +32,13 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
  * hora): cada intervalo vale el promedio de las lecturas crudas que caen en
  * él (una en Blackline, hasta cinco en Crowcon) y un intervalo sin lectura es
  * un corte. Sobre esos intervalos se calculan la hora (promedio de
- * sus 12 puntos, mín/máx, cobertura = intervalos con dato × 5 min), el STEL
- * (3 intervalos) y el TWA (día). Todo se resuelve en PostgreSQL con funciones
+ * sus 12 puntos, mín/máx, cobertura = intervalos con dato × 5 min) y el TWA
+ * (día). El STEL es la media móvil de 15 min ponderada por tiempo sobre las
+ * lecturas crudas (`movil`). Todo se resuelve en PostgreSQL con funciones
  * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
  *
  * Aislamiento: cada fila lleva el `programa_id` real del espacio activo
- * (`codigoProgramaEfectivo('CV')` → CV o el demo que lo replica).
+ * (el programa de la petición, o el demo que se tenga abierto).
  */
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
@@ -60,6 +70,22 @@ export interface Umbral {
   fuenteNorma: string | null;
   /** Lo que trae el export del detector, para comparar. Nunca se aplica solo. */
   equipo: UmbralEquipo | null;
+  /**
+   * La tabla del estándar para este gas tal como la trae la norma, aunque el
+   * ingeniero haya cambiado los vigentes: para enseñarla al lado y poder
+   * volver a ella. `null` si el gas no está en el estándar.
+   */
+  norma: UmbralNorma | null;
+}
+
+/** Los valores normativos de un gas según `UMBRALES_REFERENCIA`. */
+export interface UmbralNorma {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  evacuacion: number | null;
+  stel: number | null;
+  twa: number | null;
+  fuente: string;
 }
 
 /**
@@ -84,10 +110,87 @@ export interface UmbralEquipo {
 /** De qué detector viene el export. */
 export type OrigenLecturas = 'blackline' | 'crowcon';
 
+/**
+ * Cuál de los exports de la consola es el archivo. No es una etiqueta
+ * decorativa: decide si sus filas entran como serie y qué aporta al conjunto.
+ * Se reconoce por las columnas, nunca por el nombre — "PROMEDIO", "STEL" y
+ * "TWA" no son nombres de Blackline sino los que alguien escribió al armar el
+ * pivot en la consola, y cambian entre operadores.
+ */
+export type TipoExport = 'device-log' | 'device-report' | 'largo' | 'pivot-promedio' | 'pivot-twa' | 'crowcon' | 'desconocido';
+
+/** Qué cubre cada tipo de export. Es lo que el checklist compara. */
+export type AporteExport = 'lecturas' | 'eventos' | 'exposicion' | 'limites';
+
+/**
+ * Qué aporta cada export, medido sobre la jornada del 2026-08-24 (ver
+ * drizzle/0083). Ninguno es prescindible del todo y ninguno basta solo:
+ * DeviceLog trae el stream más completo pero le faltan 62 lecturas que solo
+ * están en el Device Report, y el STEL/TWA por lectura solo lo trae el largo.
+ */
+const APORTES: Record<TipoExport, AporteExport[]> = {
+  'device-log': ['lecturas', 'eventos'],
+  'device-report': ['lecturas', 'eventos'],
+  largo: ['lecturas', 'exposicion'],
+  'pivot-promedio': ['limites'],
+  'pivot-twa': ['limites'],
+  crowcon: ['lecturas'],
+  desconocido: [],
+};
+
+/**
+ * Los tres exports de Blackline que arman el gráfico. Ninguno basta solo: el
+ * Device Log deja tramos de 10 a 30 min sin filas que el largo (STEL.xlsx)
+ * cubre cada 5 min, el largo no trae las alarmas con su hora exacta y solo el
+ * Device Report trae el Gas bump. Importar uno sin los otros dibujó huecos que
+ * no existieron en la jornada del 2026-08-24; por eso se exigen juntos, por
+ * equipo, y el lote se rechaza entero si falta alguno.
+ */
+export const EXPORTS_OBLIGATORIOS_BLACKLINE: readonly TipoExport[] = ['largo', 'device-log', 'device-report'];
+
+const NOMBRE_OBLIGATORIO: Partial<Record<TipoExport, string>> = {
+  largo: 'STEL (STEL.xlsx)',
+  'device-log': 'Device Log (DeviceLog.xlsx)',
+  'device-report': 'Device Report (DATA <n.º de serie>.xlsx)',
+};
+
+/**
+ * Qué obligatorio le falta a cada equipo de Blackline del lote. Un Crowcon no
+ * cuenta (es un solo CSV) y los pivots tampoco dan equipo: solo traen límites.
+ * Si el lote es solo pivots, falta todo sin equipo al que atribuirlo.
+ */
+export function faltantesBlackline(
+  archivos: Array<{ tipo: TipoExport; equipos: string[] }>,
+): Array<{ equipo: string | null; faltan: TipoExport[] }> {
+  const blackline = archivos.filter((a) => a.tipo !== 'crowcon' && a.tipo !== 'desconocido');
+  if (blackline.length === 0) return [];
+  const conSerie = blackline.filter((a) => EXPORTS_OBLIGATORIOS_BLACKLINE.includes(a.tipo));
+  const equipos = [...new Set(conSerie.flatMap((a) => a.equipos))].sort();
+  if (equipos.length === 0) return [{ equipo: null, faltan: [...EXPORTS_OBLIGATORIOS_BLACKLINE] }];
+  return equipos
+    .map((equipo) => ({
+      equipo,
+      faltan: EXPORTS_OBLIGATORIOS_BLACKLINE.filter((t) => !conSerie.some((a) => a.tipo === t && a.equipos.includes(equipo))),
+    }))
+    .filter((e) => e.faltan.length > 0);
+}
+
+function mensajeFaltantes(faltantes: Array<{ equipo: string | null; faltan: TipoExport[] }>): string {
+  const partes = faltantes.map(({ equipo, faltan }) => {
+    const nombres = faltan.map((t) => NOMBRE_OBLIGATORIO[t] ?? t).join(', ');
+    return equipo ? `al equipo ${equipo} le falta ${nombres}` : `faltan ${nombres}`;
+  });
+  return (
+    `No se importó nada: ${partes.join('; ')}. De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; ` +
+    'por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales.'
+  );
+}
+
 export interface Importacion {
   id: string;
   nombreArchivo: string;
   origen: OrigenLecturas;
+  tipoExport: TipoExport;
   filasTotal: number;
   filasImportadas: number;
   filasDuplicadas: number;
@@ -157,10 +260,43 @@ export interface Justificacion {
   texto: string | null;
 }
 
+export interface EstadoGas {
+  gas: string;
+  unidad: string;
+  horasConDatos: number;
+  horasFuera: number;
+  pico: { valor: number; hora: string } | null;
+  minimo: { valor: number; hora: string } | null;
+}
+
+/**
+ * Justificación de una alarma concreta. La alarma se identifica por dónde
+ * empezó —gas, nivel, sentido e instante de la primera lectura que cruzó—,
+ * que es lo único estable: el tramo se recalcula en cada consulta.
+ */
+export interface GuardarJustificacionAlarmaInput {
+  equipo: string;
+  gas: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  /** `YYYY-MM-DDTHH:mm:ss`. */
+  inicio: string;
+  texto: string;
+}
+
+export interface JustificacionAlarma {
+  equipo: string;
+  gas: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  inicio: string;
+  texto: string | null;
+}
+
 export interface Exposicion {
   pico: { valor: number; hora: string } | null;
   minimo: { valor: number; hora: string } | null;
-  /** Cuarto de hora (3 intervalos) con mayor promedio. */
+  /** Los 15 min con mayor media móvil ponderada por tiempo; `inicio` es su comienzo. */
   stel: { valor: number; inicio: string; coberturaMin: number; confiable: boolean } | null;
   /** Día de mayor exposición: promedio de sus intervalos con dato. */
   twa: { valor: number; fecha: string; coberturaMin: number; confiable: boolean } | null;
@@ -179,17 +315,25 @@ export interface Serie {
   gas: string;
   unidad: string;
   umbral: Umbral;
-  /** Intervalo de reporte del detector (min). */
+  /**
+   * Intervalo de la malla de análisis (min), no el del detector: Blackline
+   * reporta cada 5 min y Crowcon cada minuto, pero los dos se llevan a la
+   * misma malla para que las horas sean comparables entre orígenes.
+   */
   cadenciaMin: number;
   puntosPorHora: number;
   horas: HoraAgregada[];
   exposicion: Exposicion;
   /**
-   * Serie remuestreada a la malla de `cadenciaMin`: un punto por intervalo
-   * entre el primero y el último con dato, `null` donde no hubo lectura.
+   * Serie remuestreada a la malla de `cadenciaMin`: un bloque por intervalo
+   * entre el primero y el último con dato, con `v` a `null` donde no hubo
+   * lectura.
    */
-  intervalos: Array<[string, number | null]>;
-  /** Lecturas crudas `[fechaLocal, valor]` (muestreadas si superan `MAX_PUNTOS`). */
+  intervalos: BloqueMalla[];
+  /**
+   * Lecturas crudas `[fechaLocal, valor]`. Pasado `MAX_PUNTOS` se recortan,
+   * pero siempre quedan los extremos de cada tramo y las que cruzan un límite.
+   */
   puntos: Array<[string, number]>;
   puntosTotales: number;
   /**
@@ -200,20 +344,41 @@ export interface Serie {
   media15: Array<[string, number]>;
   /**
    * Tercer trazo: cómo se acumula la jornada. `twa` = dosis acumulada
-   * normalizada a `jornadaHoras`; `minimo`/`maximo` = el peor valor visto
+   * repartida sobre `jornadaHoras`; `minimo`/`maximo` = el peor valor visto
    * hasta ese instante, que es lo que importa en O₂ y LEL.
    */
   acumulado: Array<[string, number]>;
   tipoAcumulado: 'twa' | 'minimo' | 'maximo';
+  /** Lo que de verdad duró el periodo medido, en minutos y sin redondear. */
+  jornadaMin: number;
+  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
   jornadaHoras: number;
+  /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
+  factorJornada: number;
+  /** El TWA de la norma, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
+  twaNorma: number | null;
   /** Eventos del export (alarma, calibración, encendido) para marcar el gráfico. */
   eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
   /**
-   * Tramos donde el detector bajó a cadencia alta (≤ 15 s entre lecturas): por
-   * alarma o por rastreo GPS en movimiento. Es donde el gráfico tiene detalle
-   * real y fuera de ellos solo hay un punto cada ~5 min.
+   * Tramos donde el detector bajó a cadencia alta (≤ 15 s entre lecturas):
+   * mientras un gas está cerca de su límite —en la jornada de referencia, el O₂
+   * en 19.9 o menos—, no por moverse. Es donde el gráfico tiene detalle real y
+   * fuera de ellos solo hay un punto cada ~5 min.
    */
   rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
+  /**
+   * Tramos de más de `HUECO_MIN` sin ninguna lectura, entre la última antes
+   * del silencio y la primera después. `apagado` = el tramo empieza con el
+   * "Logged off" del equipo; si no, estuvo encendido y no grabó.
+   */
+  huecos: Array<{ inicio: string; fin: string; minutos: number; apagado: boolean }>;
+  /**
+   * Huecos de un archivo que otro archivo sí cubre, así que en la serie
+   * combinada no hay hueco. Caso típico: el Device Log solo graba cada 20-30
+   * min en tramos que el STEL.xlsx cubre cada 5 min. La pantalla lo aclara
+   * para que nadie abra un archivo suelto y crea que faltan datos.
+   */
+  huecosCubiertos: Array<{ archivo: string; inicio: string; fin: string; minutos: number; cubiertoPor: string[] }>;
   /** Qué aportó cada archivo importado a esta serie. */
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo. `null` si no se pidió comparar. */
@@ -254,8 +419,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  /** Jornada legal sobre la que se normaliza el TWA (8 o 12 h). */
-  jornadaHoras?: number;
   /** Añade una curva por archivo de origen para contrastarlos entre sí. */
   comparar?: boolean;
 }
@@ -263,21 +426,76 @@ export interface ParamsSerie {
 // ── Seguridad: lo que registra la persona, no el detector ────────────────────
 
 /**
- * Cruce de un nivel de alarma dentro de una jornada, ya agrupado por gas.
- * `nivel` es el de SSOst0026 §6.1.5.A: `alta` es el de evacuación y `baja` el
- * punto de ajuste donde hay que actuar. `sentido` hace falta por el O₂, que se
- * sale por deficiencia: ahí el valor que importa es el mínimo, no el máximo.
+ * Una alarma: el tramo continuo en que un gas estuvo cruzando un nivel de
+ * SSOst0026 §6.1.5.A. `nivel` es el del estándar —`alta` es el de evacuación y
+ * `baja` el punto de ajuste donde hay que actuar—; `sentido` hace falta por el
+ * O₂, que se sale por deficiencia: ahí el valor que importa es el mínimo.
+ *
+ * Es el hecho que el informe tiene que sustentar, y por eso viaja con sus dos
+ * horas exactas y no con una sola. Antes esta pantalla agrupaba por día: si el
+ * detector alarmaba a las 06:39 y otra vez a las 14:10, se veía una sola línea
+ * con la hora de la primera, y la segunda no existía para quien leía el
+ * informe. Dos tramos del mismo gas separados por más de
+ * `CORTE_ALARMA_MIN` son dos alarmas distintas, no una que duró todo el turno.
  */
-export interface CruceAlarma {
+export interface EpisodioAlarma {
   gas: string;
   unidad: string;
   nivel: 'alta' | 'baja';
   sentido: 'sobre' | 'bajo';
   umbral: number;
-  /** Primer instante del día en que se cruzó (`HH:MM`). */
-  hora: string;
-  /** El peor valor del día en ese cruce. */
-  valor: number;
+  /**
+   * Primera lectura que cruzó y primera que ya volvió, `YYYY-MM-DDTHH:mm:ss`.
+   * Con segundos porque el detector baja a una lectura cada 10 s mientras
+   * suena: la alarma del 2026-08-24 va de 06:39:14 a 06:39:28, el instante en
+   * que el propio detector anotó "High threshold ended".
+   */
+  inicio: string;
+  fin: string;
+  /** Qué tan seguro es `fin` (ver `CierreAlarma`). */
+  cierre: CierreAlarma;
+  /** Segundos de `inicio` a `fin`: con cierre `aproximado` es un máximo y con `sin-lectura` un mínimo. */
+  duracionSeg: number;
+  lecturas: number;
+  /** El peor valor del tramo y el instante exacto en que se midió. */
+  pico: number;
+  picoEn: string;
+  /**
+   * Lo que el propio detector grabó de principio a fin del tramo, en orden y
+   * sin repetir —"High threshold detected", "Peak reading", "High threshold
+   * ended"—. Sirve para contrastar: si el tramo está aquí
+   * porque cruzó un umbral configurado en la plataforma pero el detector no
+   * anotó nada, es que el equipo lleva otro punto de ajuste que el declarado.
+   */
+  eventos: string[];
+  /** Lo escrito para esta alarma; `null` = sin justificar. */
+  justificacion: string | null;
+}
+
+/**
+ * Un bloque de la malla de análisis de `cadenciaMin`.
+ *
+ * No basta con el promedio. El detector no muestrea cada 5 min: ese es el
+ * ritmo del envío en reposo, y durante una alarma baja a una lectura cada
+ * 10 s. Un cruce de límite puede durar menos que el bloque que lo contiene —el
+ * 2026-08-24, catorce segundos de O₂ a 19.5 %vol dentro del bloque de las
+ * 06:35, cuyo promedio es 19.74— y promediando desaparece. Por eso viajan
+ * también la lectura más baja y la más alta del bloque con su instante exacto:
+ * son las que deciden si el bloque se marca fuera de límite y las que el
+ * tooltip enseña al lado del promedio.
+ */
+export interface BloqueMalla {
+  /** Inicio del bloque, `YYYY-MM-DDTHH:mm:ss`. */
+  t: string;
+  /** Promedio del bloque; `null` = bloque sin ninguna lectura. */
+  v: number | null;
+  /** Lectura más baja y más alta que cayeron dentro del bloque. */
+  min: number | null;
+  max: number | null;
+  /** Instante exacto de esas dos lecturas. */
+  tMin: string | null;
+  tMax: string | null;
+  /** Cuántas lecturas crudas se promediaron. */
   lecturas: number;
 }
 
@@ -286,6 +504,13 @@ export interface RegistroSeguridad {
   /** `HH:MM`; el archivo da la primera lectura, esto es la jornada declarada. */
   horaInicio: string | null;
   horaFin: string | null;
+  /**
+   * Quién llevó puesto el detector. Es el dato que cierra la jornada: en Cerro
+   * Verde el equipo lo lleva el propio trabajador y nadie lo acompaña, así que
+   * `acompanante` no sirve para identificar a la persona monitoreada.
+   */
+  monitorista: string | null;
+  /** Quién acompañó el monitoreo (§6.1.4.D), si acompañó alguien. */
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
@@ -306,8 +531,13 @@ export interface JornadaSeguridad {
   ultimaLectura: string;
   /** `null` mientras nadie haya registrado nada de ese día. */
   registro: RegistroSeguridad | null;
-  /** Cruces de alarma del día: los de nivel `alta` obligan a registrar la evacuación. */
-  cruces: CruceAlarma[];
+  /**
+   * Alarmas del día, en orden de hora: las de nivel `alta` obligan a registrar
+   * la evacuación, y todas hay que justificarlas para el informe. Una alarma
+   * que empieza antes de medianoche y termina después cuenta en el día en que
+   * empezó.
+   */
+  alarmas: EpisodioAlarma[];
 }
 
 export interface ParamsSeguridad {
@@ -322,12 +552,28 @@ export interface GuardarRegistroSeguridadInput {
   fecha: string;
   horaInicio: string | null;
   horaFin: string | null;
+  monitorista: string | null;
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
   comunicadoA: string | null;
   comunicacionHora: string | null;
   observaciones: string | null;
+}
+
+/** Acción con la que se audita un cambio de los límites vigentes (HU-17). */
+const ACCION_UMBRAL = 'gas_umbral.actualizar';
+
+/** Los límites que se pueden editar. Los del equipo (`*_equipo`) salen del archivo y no se tocan. */
+const CAMPOS_UMBRAL_EDITABLES = ['limiteInferior', 'limiteSuperior', 'evacuacion', 'holgura', 'stel', 'twa', 'umbralCambio'] as const;
+type CampoUmbralEditable = (typeof CAMPOS_UMBRAL_EDITABLES)[number];
+type ValoresUmbral = Record<CampoUmbralEditable, number | null>;
+
+/** Un cambio de los límites vigentes de un gas: quién, cuándo y qué campo pasó de cuánto a cuánto. */
+export interface CambioUmbral {
+  fecha: string;
+  usuario: string | null;
+  cambios: Array<{ campo: CampoUmbralEditable; antes: number | null; despues: number | null }>;
 }
 
 export interface GuardarUmbralInput {
@@ -368,6 +614,62 @@ export interface ResultadoImportacion {
   alertas: AlertaImportacion[];
   /** Límites que el archivo declaraba, guardados como "lo que dice el equipo". */
   limitesEquipo: LimiteEquipoImportado[];
+  /** Por qué un archivo válido no dejó lecturas (los pivots de la consola). */
+  nota: string | null;
+}
+
+/**
+ * Resultado de subir varios archivos de una vez. Los cinco exports de una
+ * jornada describen el mismo turno: se procesan juntos para dar un solo aviso
+ * de excedencias en vez de cinco ventanas seguidas con el mismo hallazgo.
+ */
+export interface ResultadoLoteImportacion {
+  archivos: ArchivoLote[];
+  /** Excedencias de todo el lote, ya fusionadas por equipo + gas. */
+  alertas: AlertaImportacion[];
+  series: SerieDisponible[];
+  limitesEquipo: LimiteEquipoImportado[];
+  cobertura: Cobertura;
+}
+
+export interface ArchivoLote {
+  nombreArchivo: string;
+  /** null si el archivo se rechazó; entonces `error` dice por qué. */
+  importacion: Importacion | null;
+  tipoExport: TipoExport;
+  nota: string | null;
+  error: string | null;
+}
+
+/**
+ * Qué cubre lo importado hasta ahora y qué falta. Es informativo, nunca
+ * bloquea: quien solo tiene dos de los cinco exports tiene que poder trabajar
+ * con ellos, pero sabiendo qué se está perdiendo.
+ */
+/**
+ * Un equipo al que, mirando todo lo importado, le falta alguno de los tres
+ * exports obligatorios de Blackline. No es lo mismo que un aporte sin cubrir:
+ * el Device Log y el Device Report aportan los dos `lecturas` y `eventos`, así
+ * que con uno solo el checklist de aportes queda entero y aun así se han
+ * perdido las lecturas que solo traía el otro. Ver DEF-05.
+ */
+export interface JornadaIncompleta {
+  /** `null` solo si no hay ninguna lectura a la que atribuir el hueco. */
+  equipo: string | null;
+  faltan: TipoExport[];
+  /** Los que faltan, con el nombre que les da la consola de Blackline. */
+  nombres: string[];
+}
+
+export interface Cobertura {
+  origen: OrigenLecturas;
+  cubierto: AporteExport[];
+  falta: AporteExport[];
+  /**
+   * Equipos con la jornada a medias. Vacío es lo normal; con algo dentro, lo
+   * importado no se puede presentar como completo aunque `falta` esté vacío.
+   */
+  jornadasIncompletas: JornadaIncompleta[];
 }
 
 export interface LimiteEquipoImportado {
@@ -386,20 +688,262 @@ const MAX_PUNTOS = 5000;
 const MAX_PUNTOS_FUENTE = 2000;
 const LOTE_INSERT = 500;
 /** Intervalo de reporte de los detectores Blackline. */
-const CADENCIA_MIN = 5;
+export const CADENCIA_MIN = 5;
 const PUNTOS_POR_HORA = 60 / CADENCIA_MIN;
 /** Tope de intervalos que devuelve `serie` (≈ 90 días a 5 min). */
 const MAX_INTERVALOS = 26_000;
 
+/**
+ * Silencio a partir del cual un tramo sin lecturas se declara hueco. El doble
+ * de la cadencia nominal: el Blackline se retrasa uno o dos minutos a menudo.
+ * El caso típico es el equipo apagado a media jornada (06:08→06:34 el
+ * 24-08-2026), que el gráfico unía con una recta. Con un export incompleto
+ * salen más: el Device Log solo tiene tramos de hasta 30 min vacíos que el
+ * STEL.xlsx cubre con su lectura de cada 5 min.
+ */
+const HUECO_MIN = 10;
+
 /** Ventana del STEL: 15 min móviles, como la define la norma. */
-const STEL_MIN = 15;
-/** Jornadas legales admitidas para normalizar el TWA. */
-const JORNADAS_HORAS = [8, 12];
+export const STEL_MIN = 15;
+
+/**
+ * Cobertura mínima para dar una métrica por confiable y no solo por
+ * indicativa. El STEL pide 10 de sus 15 min: con menos tiempo medido, un
+ * pico corto domina la media móvil y el número deja de representar al cuarto
+ * de hora. El TWA pide 6 h del día, porque la dosis de media jornada
+ * repartida sobre la jornada completa siempre sale baja, y baja es la
+ * dirección peligrosa en un dato de seguridad.
+ *
+ * Viven aquí, y no como números sueltos, porque la misma regla se aplica en
+ * dos sitios: el ORDER BY de `sqlExposicion`, que prefiere los tramos bien
+ * cubiertos, y la marca `confiable` que llega a la pantalla. Si se separaran,
+ * el sistema podría elegir un tramo y luego rotularlo con otro criterio.
+ */
+export const STEL_COBERTURA_MIN = 10;
+export const TWA_COBERTURA_MIN = 360;
+
+/** ¿Alcanza la cobertura medida para dar el número por confiable? */
+export const stelConfiable = (coberturaMin: number | null): boolean =>
+  (coberturaMin ?? 0) >= STEL_COBERTURA_MIN;
+export const twaConfiable = (coberturaMin: number | null): boolean =>
+  (coberturaMin ?? 0) >= TWA_COBERTURA_MIN;
+/**
+ * La jornada no se elige: sale de lo que midió el detector, que va puesto en
+ * el trabajador de la entrada a la salida. Se acota por los dos lados.
+ *
+ * Por abajo a 8 h porque el límite de TWA está escrito sobre una jornada de
+ * 8 h: repartir la dosis sobre menos horas la haría salir peor de lo que la
+ * norma castiga. Por arriba a 16 h porque más que eso ya no es un turno sino
+ * un rango de varios días, y ahí el TWA de jornada no significa nada.
+ */
+export const JORNADA_MIN_H = 8;
+export const JORNADA_MAX_H = 16;
+
+/** Horas de jornada con las que se reparte la dosis, a partir de lo medido. */
+export function horasJornada(periodoMin: number): number {
+  const h = periodoMin / 60;
+  if (!Number.isFinite(h) || h <= 0) return JORNADA_MIN_H;
+  return Math.min(Math.max(h, JORNADA_MIN_H), JORNADA_MAX_H);
+}
+
+/**
+ * TWA de un día: su dosis repartida sobre su propia jornada, que son los
+ * minutos que ese día tuvo dato (`twa_cobertura` de `sqlExposicion`). Antes se
+ * repartía sobre el lapso de toda la consulta, y en cuanto el rango abarcaba
+ * dos días el divisor saltaba a las 16 h del tope: el mismo día pasaba de
+ * 4.375 a 2.1875 ppm y una jornada sobreexpuesta podía salir conforme (DEF-02).
+ */
+export function twaDia(dosis: number, coberturaMin: number): number {
+  return dosis / (horasJornada(coberturaMin) * 3600);
+}
+
+/**
+ * Cuánto baja el límite de exposición cuando el turno pasa de 8 h, por el
+ * modelo de Brief & Scala: FR = (8/h) × (24−h)/16. Con 8 h vale 1 y el
+ * límite queda tal cual; con 12 h lo parte por la mitad.
+ *
+ * Sin este ajuste, alargar el turno haría salir la jornada *más* segura: la
+ * misma dosis repartida sobre más horas, comparada contra el mismo número.
+ * Es al revés: más horas expuesto es más daño y menos tiempo para
+ * eliminarlo, que es justo lo que el factor recoge.
+ */
+export function factorJornada(horas: number): number {
+  if (horas <= 8) return 1;
+  return Math.max(0.1, (8 / horas) * ((24 - horas) / 16));
+}
 
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
 
-type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo'>;
+/**
+ * Minutos de silencio que separan dos alarmas del mismo gas y nivel. Por
+ * debajo de eso es la misma alarma con el gas oscilando alrededor del punto de
+ * ajuste; por encima son dos hechos distintos, cada uno con su hora y su
+ * justificación. Lo usan igual la pantalla y el reporte en PDF: si no
+ * coincidieran, el informe contaría otras alarmas que la pantalla.
+ */
+export const CORTE_ALARMA_MIN = 10;
+
+/**
+ * Tope de alarmas que devuelve una consulta de jornadas. Con diez minutos de
+ * corte una jornada real trae una o dos; el tope es para que una señal que
+ * rebote no deje la pantalla sin responder.
+ */
+const MAX_ALARMAS_RANGO = 500;
+
+/**
+ * Segundos que puede haber entre la última lectura fuera y la primera que ya
+ * volvió para dar el fin de la alarma por medido. Mientras alarma el detector
+ * graba cada 10 s y anota "High threshold ended" en el instante en que el gas
+ * vuelve: el 2026-08-24, a las 06:39:28, 4 s después de la última lectura en
+ * 19.5 %vol. Un salto mayor es que no estaba grabando seguido y el fin cae en
+ * algún punto de ese hueco.
+ */
+export const MAX_SALTO_CIERRE_SEG = 60;
+
+/**
+ * Cómo se sabe cuándo terminó una alarma:
+ * - `medido`: hay una lectura ya dentro del límite a `MAX_SALTO_CIERRE_SEG` o
+ *   menos de la última fuera; el fin es esa lectura.
+ * - `aproximado`: la siguiente lectura ya está dentro pero llegó más tarde
+ *   (hasta `CORTE_ALARMA_MIN`); el fin es esa lectura y la duración es un
+ *   máximo, no una medida.
+ * - `sin-lectura`: después de la última lectura fuera no hay ninguna dentro en
+ *   `CORTE_ALARMA_MIN` (se apagó el detector, se acabó el archivo o el gas
+ *   siguió subiendo al nivel de evacuación); el fin es la última lectura fuera
+ *   y la duración es un mínimo.
+ */
+export type CierreAlarma = 'medido' | 'aproximado' | 'sin-lectura';
+
+/** Una fila de `sqlAlarmas`. Horas en `YYYY-MM-DDTHH:mm:ss`. */
+export type FilaAlarma = {
+  fecha: string;
+  gas: string;
+  unidad: string;
+  nivel: 'alta' | 'baja';
+  sentido: 'sobre' | 'bajo';
+  umbral: number;
+  inicio: string;
+  fin: string;
+  cierre: CierreAlarma;
+  duracion_seg: number;
+  lecturas: number;
+  pico: number;
+  pico_en: string;
+  eventos: string[] | null;
+};
+
+/**
+ * Las alarmas de las lecturas que cumplen `filtro` (alias `l`, un solo
+ * equipo). La pantalla y el PDF salen de aquí: dos copias de esta consulta ya
+ * contaron alarmas distintas una vez, y el informe no puede decir otra cosa
+ * que la pantalla.
+ *
+ * - Empieza en la primera lectura que toca o cruza un nivel de SSOst0026
+ *   §6.1.5.A. Tocar el límite ya es cruzarlo (>= / <=): el detector alarma en
+ *   ese mismo valor, y con > / < estrictos el O₂ en 19.5 %vol contra un límite
+ *   de 19.5 no salía.
+ * - Termina cuando el gas vuelve, no en la última lectura fuera (ver
+ *   `CierreAlarma`). Cortarla en la última lectura fuera dejaba la del
+ *   2026-08-24 en 10 s (06:39:14 → 06:39:24), cuando el propio detector anotó
+ *   el fin a las 06:39:28: son 14 s.
+ * - Dos cruces del mismo gas y nivel separados por más de `CORTE_ALARMA_MIN`
+ *   son dos alarmas; por debajo, el gas oscilando alrededor del límite.
+ * - Cuenta en el día en que empezó, aunque termine pasada la medianoche.
+ */
+export function sqlAlarmas(filtro: SQL): SQL {
+  return sql`
+    WITH cruces AS (
+      SELECT l.programa_id, l.equipo, l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v, l.eventos,
+             CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
+             CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+             CASE
+               WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
+               WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
+               ELSE u.limite_superior
+             END::float8 AS umbral
+      FROM gas_lecturas l
+      JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
+      WHERE ${filtro}
+        AND (
+          (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
+          OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
+          OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
+        )
+    ),
+    -- Islas y huecos: empieza una alarma nueva cada vez que el salto contra el
+    -- cruce anterior del mismo gas y nivel pasa de CORTE_ALARMA_MIN.
+    marcada AS (
+      SELECT c.*,
+             CASE
+               WHEN t - LAG(t) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t)
+                    <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
+             END AS corte
+      FROM cruces c
+    ),
+    islas AS (
+      SELECT m.*, SUM(corte) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
+    ),
+    tramos AS (
+      SELECT programa_id, equipo, gas, nivel, sentido, ep,
+             MIN(unidad) AS unidad, MIN(umbral) AS umbral,
+             MIN(t) AS inicio, MAX(t) AS ultima, COUNT(*)::int AS lecturas,
+             -- El O₂ se sale por deficiencia: ahí el peor valor es el mínimo.
+             (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS pico,
+             (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1] AS pico_en
+      FROM islas
+      GROUP BY programa_id, equipo, gas, nivel, sentido, ep
+    ),
+    -- La lectura que sigue a la última fuera, sea del archivo que sea y aunque
+    -- caiga fuera del rango pedido. Si en ese instante hay dos lecturas y una
+    -- sigue fuera, manda esa: el gas todavía no volvió.
+    cerrados AS (
+      SELECT tr.*, sig.t AS vuelta, sig.eventos AS eventos_vuelta,
+             CASE
+               WHEN sig.dentro AND sig.t - tr.ultima <= make_interval(secs => ${MAX_SALTO_CIERRE_SEG}) THEN 'medido'
+               WHEN sig.dentro AND sig.t - tr.ultima <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 'aproximado'
+               ELSE 'sin-lectura'
+             END AS cierre
+      FROM tramos tr
+      LEFT JOIN LATERAL (
+        SELECT l2.fecha_local AS t, l2.eventos,
+               CASE WHEN tr.sentido = 'bajo' THEN l2.valor::float8 > tr.umbral ELSE l2.valor::float8 < tr.umbral END AS dentro
+        FROM gas_lecturas l2
+        WHERE l2.programa_id = tr.programa_id AND l2.equipo = tr.equipo AND l2.gas = tr.gas
+          AND NOT l2.es_prueba AND l2.fecha_local > tr.ultima
+        ORDER BY l2.fecha_local, 3
+        LIMIT 1
+      ) sig ON true
+    )
+    SELECT to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
+           to_char(c.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+           to_char(f.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+           c.cierre,
+           EXTRACT(EPOCH FROM (f.fin - c.inicio))::int AS duracion_seg,
+           c.lecturas, c.pico,
+           to_char(c.pico_en, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_en,
+           -- Lo que anotó el propio detector de principio a fin, en el orden en
+           -- que lo anotó: el "…threshold ended" viene en la lectura de vuelta.
+           -- "Location" es el latido del GPS y "All sensor threshold events
+           -- ended" repite el fin: se guardan, pero aquí solo harían ruido.
+           ARRAY(
+             SELECT x.e FROM (
+               SELECT e, i.t FROM islas i CROSS JOIN LATERAL unnest(i.eventos) AS e
+               WHERE i.equipo = c.equipo AND i.gas = c.gas AND i.nivel = c.nivel AND i.sentido = c.sentido AND i.ep = c.ep
+               UNION ALL
+               SELECT e, c.vuelta FROM unnest(CASE WHEN c.cierre = 'sin-lectura' THEN '{}'::text[] ELSE c.eventos_vuelta END) AS e
+             ) x
+             WHERE lower(x.e) NOT IN ('location', 'all sensor threshold events ended')
+             GROUP BY x.e
+             ORDER BY MIN(x.t), x.e
+           ) AS eventos
+    FROM cerrados c
+    CROSS JOIN LATERAL (SELECT CASE WHEN c.cierre = 'sin-lectura' THEN c.ultima ELSE c.vuelta END AS fin) f
+    ORDER BY c.inicio
+  `;
+}
+
+type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
 
 /** Etiqueta de procedencia de los valores que trae el estándar de la mina. */
 const NORMA_CV = 'SSOst0026 6.1.5.A';
@@ -447,7 +991,17 @@ const SIN_REFERENCIA: UmbralSembrado = {
  * la tabla dinámica de la consola, "Promedio de Sensor Reading (Err Adj)" —
  * mismo dato agrupado por minuto, así que las ráfagas de 10 s se aplastan.
  */
-const NOMBRES_LECTURA = ['sensor reading', 'reading', 'promedio de sensor reading (err adj)', 'promedio de sensor reading', 'sensor reading (err adj)'];
+/** Lectura instantánea tal como la transmitió el detector. */
+const NOMBRES_LECTURA_CRUDA = ['sensor reading', 'reading', 'sensor reading (err adj)'];
+/**
+ * Lectura ya agregada por la tabla dinámica de la consola. No es la misma
+ * medida: el pivot agrupa por minuto, así que aplasta las ráfagas de 10 s. El
+ * mínimo real de O₂ del 2026-08-24 —19.5 %vol, el que hizo sonar la alarma—
+ * sale de ahí como 19.55, un valor que el detector nunca midió y que además
+ * cae del lado bueno del setpoint.
+ */
+const NOMBRES_LECTURA_PROMEDIADA = ['promedio de sensor reading (err adj)', 'promedio de sensor reading'];
+const NOMBRES_LECTURA = [...NOMBRES_LECTURA_CRUDA, ...NOMBRES_LECTURA_PROMEDIADA];
 
 /** Sensores por fila que se leen en el export ancho (DeviceLog llega a 11). */
 const MAX_SENSORES_ANCHO = 12;
@@ -461,9 +1015,20 @@ const MAX_SENSORES_ANCHO = 12;
 const EVENTOS_PRUEBA = new Set(['gas bump', 'bump test', 'bump', 'calibration', 'calibracion', 'cal check', 'gas calibration']);
 
 /**
+ * El gas patrón no sale del sensor en el mismo segundo del bump: el
+ * 2026-08-24 el Gas bump de las 05:59:06 marcó H2S 5.2 y a las 05:59:20 el
+ * Device Log todavía registró 1.4 (SO2 0.7, O₂ 19.6) sin evento de prueba.
+ * Contado como exposición, ese residuo fue el máximo de H2S del día y subió
+ * el STEL y el TWA. Por eso también es prueba lo que sigue al bump hasta que
+ * el gas vuelve a su nivel de antes, con este tope por si nunca vuelve.
+ */
+const COLA_BUMP_MIN = 5;
+
+/**
  * El export repite el mismo instante con varios eventos: las 06:39:28 llegan
  * como "Peak reading", "High threshold ended" y "All sensor threshold events
- * ended" con la misma lectura. Al deduplicar se conserva el más informativo.
+ * ended" con la misma lectura. Se guardan todos en `eventos`; esto decide cuál
+ * queda en `evento`, el que se usa cuando hace falta uno solo.
  */
 const PRIORIDAD_EVENTO: Record<string, number> = {
   'gas bump': 100,
@@ -499,6 +1064,22 @@ function prioridadEvento(evento: string | null): number {
   return PRIORIDAD_EVENTO[normalizarTexto(evento)] ?? 15;
 }
 
+/** El más informativo de varios eventos; null si no hay ninguno. */
+function eventoPrincipal(eventos: string[]): string | null {
+  return eventos.reduce<string | null>((mejor, e) => (prioridadEvento(e) > prioridadEvento(mejor) ? e : mejor), null);
+}
+
+/**
+ * `prioridadEvento` en SQL, para elegir el evento principal al fusionar una
+ * lectura que ya estaba guardada con la del archivo nuevo. Tiene que dar lo
+ * mismo que la de TS: si no, el resultado dependería del orden en que se suben
+ * los archivos, que es justo lo que se quiere evitar.
+ */
+function prioridadEventoSql(columna: SQL): SQL {
+  const casos = Object.entries(PRIORIDAD_EVENTO).map(([e, p]) => sql`WHEN ${e} THEN ${p}::int`);
+  return sql`(CASE WHEN ${columna} IS NULL THEN 0 ELSE CASE lower(trim(${columna})) ${sql.join(casos, sql` `)} ELSE 15 END END)`;
+}
+
 /**
  * El mismo sensor de O₂ llega como "%vol" en el Device Log y como "vol" en el
  * Device Report. Sin unificar, la pantalla los trata como dos series.
@@ -514,15 +1095,29 @@ function normalizarUnidad(unidad: string): string {
  * con más contexto (evento más informativo, STEL/TWA del equipo). Va antes del
  * hash a propósito: el evento no entra en el hash, así que sin esto el mismo
  * pico entraría tres veces y el gráfico dibujaría tres puntos encima.
+ *
+ * Los eventos de las filas descartadas no se pierden: se juntan en `eventos`.
+ * Quedarse solo con el más informativo borró el "High threshold ended" de las
+ * 06:39:28, y con él el único dato del detector que dice cuándo terminó la
+ * alarma del 2026-08-24.
  */
 function deduplicarFilas(filas: FilaLectura[]): FilaLectura[] {
   const mejor = new Map<string, FilaLectura>();
+  const eventos = new Map<string, Set<string>>();
+  const prueba = new Set<string>();
   const peso = (f: FilaLectura) => prioridadEvento(f.evento) + (f.stelEquipo === null ? 0 : 1) + (f.twaEquipo === null ? 0 : 1);
   for (const f of filas) {
     const previa = mejor.get(f.hash);
     if (!previa || peso(f) > peso(previa)) mejor.set(f.hash, f);
+    const vistos = eventos.get(f.hash) ?? new Set<string>();
+    for (const e of f.eventos) vistos.add(e);
+    eventos.set(f.hash, vistos);
+    if (f.esPrueba) prueba.add(f.hash);
   }
-  return [...mejor.values()];
+  return [...mejor.values()].map((f) => {
+    const todos = [...(eventos.get(f.hash) ?? [])].sort();
+    return { ...f, eventos: todos, evento: eventoPrincipal(todos), esPrueba: prueba.has(f.hash) };
+  });
 }
 
 // ── Parseo del Excel ──────────────────────────────────────────────────────────
@@ -543,8 +1138,10 @@ interface FilaLectura {
   unidad: string;
   longitud: number | null;
   latitud: number | null;
-  /** Event Type del export ancho ('Location', 'High threshold detected'…). */
+  /** Event Type del export ancho ('Location', 'High threshold detected'…); el más informativo de `eventos`. */
   evento: string | null;
+  /** Todos los Event Type con que llegó esta misma lectura, sin repetir. */
+  eventos: string[];
   /** Fila de calibración (Gas bump): no es exposición del trabajador. */
   esPrueba: boolean;
   /** STEL y TWA que calculó el propio detector, cuando el export los trae. */
@@ -570,6 +1167,21 @@ interface ResultadoParseo {
   omitidas: number;
   /** Solo las tablas dinámicas de la consola traen columnas de límite. */
   limites?: LimitesLeidos[];
+  tipo: TipoExport;
+  /**
+   * Por qué el archivo no dejó lecturas aunque se importara bien. Sin esto, un
+   * pivot se anuncia como "405 filas sin lectura válida", que suena a error.
+   */
+  nota?: string;
+}
+
+/** Equipos que trae un archivo leído, para exigir el juego completo por equipo. */
+function equiposDe(r: ResultadoParseo): string[] {
+  return equipos(r.filas);
+}
+
+function equipos(filas: Array<{ equipo: string }>): string[] {
+  return [...new Set(filas.map((f) => f.equipo))];
 }
 
 function pad2(n: number): string {
@@ -582,6 +1194,27 @@ function pad2(n: number): string {
  * serial de Excel, así que los componentes UTC son la hora local del detector.
  * También acepta el texto "2026-09-09 06:26 AM" y un serial numérico.
  */
+/**
+ * Rango del filtro de fechas de la pantalla. Cada extremo llega como día
+ * (`2026-08-24`) o con hora (`2026-08-24T05:35:23`, los segundos opcionales).
+ * Un `hasta` sin hora incluye todo ese día; con hora, incluye ese segundo.
+ * `hastaExcl` es el corte para `fecha_local < hastaExcl`.
+ */
+export function rangoFechas(desde?: string | null, hasta?: string | null): { desde: string | null; hastaExcl: string | null } {
+  const normal = (v?: string | null) => {
+    const t = v?.trim();
+    if (!t) return null;
+    return parseFechaLocal(t.length === 10 ? `${t} 00:00` : t);
+  };
+  const d = normal(desde);
+  const h = normal(hasta);
+  const soloDia = (hasta?.trim().length ?? 0) === 10;
+  return {
+    desde: d,
+    hastaExcl: h ? parseFechaLocal(new Date(Date.parse(`${h}Z`) + (soloDia ? 86_400_000 : 1000))) : null,
+  };
+}
+
 function parseFechaLocal(v: unknown): string | null {
   if (v instanceof Date) {
     if (Number.isNaN(v.getTime())) return null;
@@ -787,6 +1420,26 @@ function sigueSiendoNorma(gas: string, input: GuardarUmbralInput): boolean {
   return campos.every((c) => ref[c] === input[c]);
 }
 
+function normaDe(gas: string): UmbralNorma | null {
+  const ref = UMBRALES_REFERENCIA[gas];
+  if (!ref?.fuenteNorma) return null;
+  const { limiteInferior, limiteSuperior, evacuacion, stel, twa } = ref;
+  return { limiteInferior, limiteSuperior, evacuacion, stel, twa, fuente: ref.fuenteNorma };
+}
+
+/** Los límites editables de una fila, como números: lo que se guarda en la auditoría. */
+function valoresUmbral(u: typeof gasUmbrales.$inferSelect): ValoresUmbral {
+  return {
+    limiteInferior: num(u.limiteInferior),
+    limiteSuperior: num(u.limiteSuperior),
+    evacuacion: num(u.evacuacion),
+    holgura: num(u.holgura),
+    stel: num(u.stel),
+    twa: num(u.twa),
+    umbralCambio: num(u.umbralCambio),
+  };
+}
+
 function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
   const equipo: UmbralEquipo = {
     limiteInferior: num(u.limiteInferiorEquipo),
@@ -815,6 +1468,7 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     umbralCambio: num(u.umbralCambio) ?? 1,
     fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
+    norma: normaDe(u.gas),
   };
 }
 
@@ -833,6 +1487,7 @@ function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): Regi
   return {
     horaInicio: hora(r.horaInicio),
     horaFin: hora(r.horaFin),
+    monitorista: r.monitorista,
     acompanante: r.acompanante,
     evacuacion: r.evacuacion,
     evacuacionHora: hora(r.evacuacionHora),
@@ -843,11 +1498,70 @@ function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): Regi
   };
 }
 
+/**
+ * Identidad de una alarma, para casar el tramo recalculado con su
+ * justificación guardada. El instante llega de dos sitios y con dos formatos:
+ * la consulta lo arma con `to_char(... "T" ...)` y la tabla lo devuelve como
+ * timestamp, con espacio y a veces con fracción de segundo. Se normalizan los
+ * dos a `YYYY-MM-DDTHH:mm:ss`.
+ */
+function claveAlarma(gas: string, nivel: string, sentido: string, inicio: string): string {
+  return [gas, nivel, sentido, inicio.replace(' ', 'T').slice(0, 19)].join('|');
+}
+
+function esTipoExport(v: string | null): v is TipoExport {
+  return v !== null && v in APORTES;
+}
+
+/**
+ * Une las excedencias que los distintos exports de la misma jornada cuentan
+ * por separado. La alarma de O₂ del 2026-08-24 aparece en cuatro archivos: sin
+ * fusionar, el aviso del lote la enseñaría cuatro veces.
+ *
+ * Los contadores no se suman —serían la misma lectura contada varias veces—:
+ * se toma el mayor, que es el del export que más lecturas trajo de esa serie.
+ */
+function fusionarAlertas(alertas: AlertaImportacion[]): AlertaImportacion[] {
+  const porSerie = new Map<string, AlertaImportacion>();
+  for (const a of alertas) {
+    const previa = porSerie.get(`${a.equipo}|${a.gas}`);
+    if (!previa) {
+      porSerie.set(`${a.equipo}|${a.gas}`, { ...a });
+      continue;
+    }
+    previa.bajoLimite = Math.max(previa.bajoLimite, a.bajoLimite);
+    previa.sobreLimite = Math.max(previa.sobreLimite, a.sobreLimite);
+    if (a.minimo.valor < previa.minimo.valor) previa.minimo = a.minimo;
+    if (a.maximo.valor > previa.maximo.valor) previa.maximo = a.maximo;
+    if (a.desde < previa.desde) previa.desde = a.desde;
+    if (a.hasta > previa.hasta) previa.hasta = a.hasta;
+  }
+  return [...porSerie.values()].sort((x, y) => x.equipo.localeCompare(y.equipo) || x.gas.localeCompare(y.gas));
+}
+
+/** Un gas por fila: los pivots de límite del lote hablan del mismo equipo. */
+function fusionarLimitesEquipo(limites: LimiteEquipoImportado[]): LimiteEquipoImportado[] {
+  const porGas = new Map<string, LimiteEquipoImportado>();
+  for (const l of limites) {
+    const previa = porGas.get(l.gas);
+    if (!previa) {
+      porGas.set(l.gas, { ...l });
+      continue;
+    }
+    // El primer valor no nulo manda, igual que al leerlos del archivo.
+    for (const k of ['limiteInferior', 'limiteSuperior', 'stel', 'twa', 'sobreLimite'] as const) {
+      if (previa[k] === null) previa[k] = l[k];
+    }
+  }
+  return [...porGas.values()].sort((x, y) => x.gas.localeCompare(y.gas));
+}
+
 function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
   return {
     id: i.id,
     nombreArchivo: i.nombreArchivo,
     origen: i.origen === 'crowcon' ? 'crowcon' : 'blackline',
+    tipoExport: esTipoExport(i.tipoExport) ? i.tipoExport : 'desconocido',
     filasTotal: i.filasTotal,
     filasImportadas: i.filasImportadas,
     filasDuplicadas: i.filasDuplicadas,
@@ -864,16 +1578,182 @@ function iso(v: unknown): string {
   return String(v ?? '').replace(' ', 'T').slice(0, 19);
 }
 
+/**
+ * La cadena de CTEs sobre la que se calcula toda la serie: el promedio por
+ * hora, el STEL y el TWA salen de aquí, así que las tres métricas hablan
+ * siempre de las mismas lecturas.
+ *
+ *   lect   la lectura cruda, con `v` tal cual y `vc` con los negativos en 0
+ *   bins   la malla fija de CADENCIA_MIN, con promedio, mín y máx del bloque
+ *   dur    cuánto estuvo vigente cada lectura, topado en la cadencia
+ *   movil  la media de 15 min ponderada por tiempo, y su cobertura
+ *
+ * `filas` es de dónde salen las lecturas y tiene que devolver las columnas
+ * `t` (timestamp) y `valor` (numérico). En producción es `gas_lecturas`
+ * filtrada; en las pruebas de QA, una lista de valores literal. El resto del
+ * cálculo es el mismo en los dos casos, que es justamente lo que permite
+ * verificarlo sin montar una jornada en la base.
+ */
+export function cteIntervalos(filas: SQL): SQL {
+  const cadencia = sql`make_interval(mins => ${CADENCIA_MIN})`;
+  return sql`
+      lect AS (
+        -- \`v\` es la lectura tal cual: la que se dibuja y la que da el mínimo.
+        -- \`vc\` es la que entra en promedios, STEL y TWA, con los negativos en
+        -- 0: un ppm negativo es deriva del cero del sensor, no gas, y restaba
+        -- exposición (el SO₂ del 2026-08-24 marcó -2.1 a las 16:11:26 y dejaba
+        -- el promedio del día en -0.01).
+        SELECT t, valor::float8 AS v, GREATEST(valor::float8, 0) AS vc
+        FROM (${filas}) AS fuente
+      ),
+      bins AS (
+        SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
+               AVG(vc) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
+               MIN(t) AS tmin, MAX(t) AS tmax,
+               -- Instante de la lectura más baja y de la más alta del bloque,
+               -- no de la primera y la última: es lo que permite decir "el
+               -- mínimo real fue 19.5 a las 06:39:14" dentro de un bloque cuyo
+               -- promedio no cruza nada.
+               (ARRAY_AGG(t ORDER BY v ASC, t))[1] AS t_vmin,
+               (ARRAY_AGG(t ORDER BY v DESC, t))[1] AS t_vmax
+        FROM lect
+        GROUP BY 1
+      ),
+      dur AS (
+        -- Cuánto estuvo vigente cada lectura: hasta la siguiente, topado en la
+        -- cadencia nominal (los 26 min apagado no son exposición sostenida).
+        -- LEAST ignora los NULL, así que sin el CASE la última lectura se
+        -- llevaría una cadencia entera de exposición que nunca ocurrió.
+        -- La siguiente se busca dentro del mismo día: la última lectura de
+        -- una jornada no puede valer más porque la consulta incluya el día
+        -- siguiente, o el TWA de ese día cambiaría con el rango (DEF-02).
+        SELECT t, v, vc,
+               CASE WHEN LEAD(t) OVER dia IS NULL THEN 0
+                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER dia - t)), ${CADENCIA_MIN} * 60.0) END AS dt
+        FROM lect
+        WINDOW dia AS (PARTITION BY date_trunc('day', t) ORDER BY t)
+      ),
+      movil AS (
+        -- Media de los últimos 15 min ponderada por tiempo, no por número de
+        -- lecturas: en una ráfaga el detector graba cada 10 s y, contadas una
+        -- a una, esas lecturas pesaban 30 veces más que una de 5 min. Así el
+        -- gráfico STEL marcaba 0.47 ppm donde el cuarto de hora daba 0.23. De
+        -- aquí salen la curva STEL y el STEL del resumen, así que coinciden.
+        SELECT t, v, vc, dt,
+               (SUM(vc * dt) OVER w / NULLIF(SUM(dt) OVER w, 0))::float8 AS media15,
+               LEAST(SUM(dt) OVER w / 60.0, ${STEL_MIN})::float8 AS cob15
+        FROM dur
+        WINDOW w AS (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)
+      )
+    `;
+}
+
+/**
+ * Agregación hora a hora sobre la malla de `bins`: promedio, mínimo, máximo y
+ * cuántos intervalos tuvieron dato. La `grilla` rellena las horas sin ninguna
+ * lectura para que un corte se vea como corte y no como una hora que no existe.
+ */
+export function sqlHoras(intervalos: SQL): SQL {
+  return sql`
+      WITH ${intervalos},
+      horas AS (
+        SELECT date_trunc('hour', b) AS hora,
+               SUM(n)::int AS n,
+               COUNT(*)::int AS intervalos,
+               to_char(MIN(tmin), 'HH24:MI') AS primera,
+               to_char(MAX(tmax), 'HH24:MI') AS ultima,
+               MIN(vmin) AS minimo,
+               MAX(vmax) AS maximo,
+               AVG(v)::float8 AS promedio
+        FROM bins
+        GROUP BY 1
+      ),
+      con_cambio AS (
+        SELECT hora, n, intervalos, primera, ultima, minimo, maximo, promedio,
+               promedio - LAG(promedio) OVER (ORDER BY hora) AS cambio,
+               EXTRACT(EPOCH FROM (hora - LAG(hora) OVER (ORDER BY hora))) / 3600.0 AS horas_desde_anterior
+        FROM horas
+      ),
+      grilla AS (
+        SELECT generate_series(MIN(hora), MAX(hora), interval '1 hour') AS hora FROM horas
+      )
+      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.intervalos, c.primera, c.ultima, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
+      FROM grilla g
+      LEFT JOIN con_cambio c USING (hora)
+      ORDER BY g.hora
+    `;
+}
+
+/**
+ * Métricas de exposición de la serie. El STEL es el cuarto de hora de mayor
+ * media móvil, prefiriendo los que llegan a 10 min de cobertura; el TWA es la
+ * dosis del día que más acumuló, prefiriendo los días con al menos 6 h. En los
+ * dos casos se devuelve la cobertura para que quien lo lea sepa si el número
+ * es confiable o solo indicativo.
+ */
+export function sqlExposicion(intervalos: SQL): SQL {
+  return sql`
+      WITH ${intervalos},
+      stel AS (
+        SELECT t - make_interval(mins => ${STEL_MIN}) AS cuarto, media15 AS prom, cob15 AS cob FROM movil
+        WHERE media15 IS NOT NULL
+        ORDER BY (cob15 >= ${STEL_COBERTURA_MIN}) DESC, media15 DESC, t LIMIT 1
+      ),
+      dias AS (
+        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob
+        FROM dur GROUP BY 1
+      ),
+      twa AS (
+        SELECT dia, dosis, cob FROM dias
+        ORDER BY (cob >= ${TWA_COBERTURA_MIN}) DESC, dosis DESC LIMIT 1
+      ),
+      pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
+      minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
+      totales AS (
+        SELECT COUNT(*)::int AS lecturas,
+               COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
+               (SELECT COUNT(*)::int FROM bins) AS intervalos,
+               (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
+        FROM lect
+      )
+      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min,
+             pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
+             minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
+             stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
+             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
+      FROM totales
+      LEFT JOIN pico ON TRUE
+      LEFT JOIN minimo ON TRUE
+      LEFT JOIN stel ON TRUE
+      LEFT JOIN twa ON TRUE
+    `;
+}
+
 @Injectable()
-export class AnalisisDatosService {
+export class AnalisisDatosService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(AnalisisDatosService.name);
+
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  /** id del programa real del espacio activo (CV o su demo). Lo usa también el reporte. */
+  /**
+   * Las lecturas importadas antes de existir `COLA_BUMP_MIN` siguen contando
+   * el residuo del bump como exposición: al arrancar se marcan en todos los
+   * programas. Es idempotente y, pasada la primera vez, no cambia nada.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    try {
+      const n = (await this.marcarColaDeBump(null, null)).size;
+      if (n > 0) this.logger.log(`Cola del bump: ${n} lecturas marcadas como prueba.`);
+    } catch (e) {
+      this.logger.warn(`No se pudo marcar la cola del bump: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** id del programa del espacio activo (el de la petición). Lo usa también el reporte. */
   async programaId(): Promise<string> {
-    const codigo = codigoProgramaEfectivo('CV');
-    const [p] = await this.db.select({ id: programas.id }).from(programas).where(eq(programas.codigo, codigo)).limit(1);
-    if (!p) throw new NotFoundException(`No existe el programa "${codigo}".`);
-    return p.id;
+    const ctx = programaActual();
+    if (!ctx) throw new NotFoundException('No se pudo resolver el espacio de la petición: entra desde un espacio.');
+    return ctx.id;
   }
 
   // ── Resumen ────────────────────────────────────────────────────────────────
@@ -936,11 +1816,23 @@ export class AnalisisDatosService {
 
   // ── Importación ────────────────────────────────────────────────────────────
 
+  /**
+   * Un archivo suelto. Solo sirve para Crowcon: un export de Blackline por sí
+   * solo nunca completa el juego obligatorio, así que se rechaza con el mismo
+   * mensaje que el lote incompleto.
+   */
   async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null): Promise<ResultadoImportacion> {
-    const programaId = await this.programaId();
+    const leido = await this.leerArchivo(buffer, nombreArchivo);
+    const faltantes = faltantesBlackline([{ tipo: leido.tipo, equipos: equiposDe(leido) }]);
+    if (faltantes.length > 0) throw new BadRequestException(mensajeFaltantes(faltantes));
+    return this.guardarArchivo(leido, nombreArchivo, usuarioId);
+  }
+
+  /** Parsea sin tocar la base: el lote valida el juego completo antes de guardar. */
+  private async leerArchivo(buffer: Buffer, nombreArchivo: string): Promise<ResultadoParseo & { esCsv: boolean }> {
     const esCsv = /\.csv$/i.test(nombreArchivo);
-    const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const { filas, total, omitidas, limites = [] } = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    const r = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    const { filas, limites = [] } = r;
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
     // es un error: se registra igual y aporta los límites que declara el equipo.
     if (filas.length === 0 && limites.length === 0) {
@@ -950,7 +1842,17 @@ export class AnalisisDatosService {
           : 'El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").',
       );
     }
+    return { ...r, esCsv };
+  }
 
+  private async guardarArchivo(
+    leido: ResultadoParseo & { esCsv: boolean },
+    nombreArchivo: string,
+    usuarioId: string | null,
+  ): Promise<ResultadoImportacion> {
+    const programaId = await this.programaId();
+    const { filas, total, omitidas, limites = [], tipo, nota, esCsv } = leido;
+    const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
     const fechas = filas.map((f) => f.fechaLocal).sort();
 
     const importacion = await this.db.transaction(async (tx) => {
@@ -960,6 +1862,7 @@ export class AnalisisDatosService {
           programaId,
           nombreArchivo: nombreArchivo.slice(0, 300),
           origen,
+          tipoExport: tipo,
           filasTotal: total,
           filasOmitidas: omitidas,
           desde: fechas[0] ?? null,
@@ -989,6 +1892,7 @@ export class AnalisisDatosService {
           longitud: f.longitud === null ? null : String(f.longitud),
           latitud: f.latitud === null ? null : String(f.latitud),
           evento: f.evento,
+          eventos: f.eventos,
           esPrueba: f.esPrueba,
           stelEquipo: f.stelEquipo === null ? null : String(f.stelEquipo),
           twaEquipo: f.twaEquipo === null ? null : String(f.twaEquipo),
@@ -999,13 +1903,27 @@ export class AnalisisDatosService {
         // Device Report las coordenadas finas. En vez de descartar la fila
         // repetida se completa lo que a la guardada le falta, y `xmax = 0`
         // distingue las realmente nuevas de las que solo se enriquecieron.
+        //
+        // Los eventos se suman, no se eligen: con COALESCE ganaba el archivo
+        // que se subía primero, y con los mismos cinco exports un espacio
+        // guardó "Peak reading" a las 06:39:24 y otro "Location". El principal
+        // se recalcula por prioridad (en orden "C", el mismo que el sort de
+        // JS), así que el resultado es igual se suban en el orden que sea.
+        const nuevoPrincipal = prioridadEventoSql(sql`EXCLUDED.evento`);
+        const viejoPrincipal = prioridadEventoSql(sql`gas_lecturas.evento`);
         const escritas = await tx
           .insert(gasLecturas)
           .values(lote)
           .onConflictDoUpdate({
             target: [gasLecturas.programaId, gasLecturas.hash],
             set: {
-              evento: sql`COALESCE(gas_lecturas.evento, EXCLUDED.evento)`,
+              evento: sql`CASE
+                WHEN ${nuevoPrincipal} > ${viejoPrincipal}
+                  OR (${nuevoPrincipal} = ${viejoPrincipal} AND EXCLUDED.evento COLLATE "C" < gas_lecturas.evento COLLATE "C")
+                THEN EXCLUDED.evento ELSE gas_lecturas.evento END`,
+              eventos: sql`ARRAY(
+                SELECT DISTINCT e COLLATE "C" FROM unnest(gas_lecturas.eventos || EXCLUDED.eventos) AS e ORDER BY 1
+              )`,
               esPrueba: sql`gas_lecturas.es_prueba OR EXCLUDED.es_prueba`,
               stelEquipo: sql`COALESCE(gas_lecturas.stel_equipo, EXCLUDED.stel_equipo)`,
               twaEquipo: sql`COALESCE(gas_lecturas.twa_equipo, EXCLUDED.twa_equipo)`,
@@ -1088,13 +2006,295 @@ export class AnalisisDatosService {
       return final;
     });
 
+    // La cola del bump puede venir en otro archivo que el bump (el Device Log
+    // no trae la fila "Gas bump"), así que se marca sobre la base, no aquí.
+    const cola = await this.marcarColaDeBump(programaId, equipos(filas));
+    for (const f of filas) if (cola.has(f.hash)) f.esPrueba = true;
+
     const [series, alertas] = await Promise.all([this.seriesDisponibles(programaId), this.alertasDeImportacion(programaId, filas)]);
     return {
       importacion: mapImportacion(importacion),
       series,
       alertas,
       limitesEquipo: limites.map(({ unidad: _unidad, ...l }) => l),
+      nota: nota ?? null,
     };
+  }
+
+  /**
+   * Marca como prueba las lecturas que siguen a cada bump del equipo mientras
+   * el gas no vuelve al nivel que tenía antes (`COLA_BUMP_MIN`). Devuelve el
+   * hash de todas las de la cola, también las ya marcadas por otro archivo.
+   */
+  private async marcarColaDeBump(programaId: string | null, equiposLote: string[] | null): Promise<Set<string>> {
+    if (equiposLote?.length === 0) return new Set();
+    const bumps = sql.join(
+      [...EVENTOS_PRUEBA].map((e) => sql`${e}`),
+      sql`, `,
+    );
+    // Sin programa ni equipos (al arrancar) se recorre toda la tabla, y solo se
+    // tocan las lecturas que aún no están marcadas (HT-11): sin eso cada
+    // arranque reescribía en todos los programas las ya marcadas. Una
+    // importación, en cambio, necesita también las ya marcadas (ver arriba).
+    const alArrancar = programaId === null && equiposLote === null;
+    const deBump = sql.join(
+      [
+        sql`b.es_prueba AND lower(b.evento) IN (${bumps})`,
+        ...(programaId ? [sql`b.programa_id = ${programaId}`] : []),
+        ...(equiposLote
+          ? [
+              sql`b.equipo IN (${sql.join(
+                equiposLote.map((e) => sql`${e}`),
+                sql`, `,
+              )})`,
+            ]
+          : []),
+      ],
+      sql` AND `,
+    );
+    const filas = await this.db.execute<{ hash: string }>(sql`
+      WITH bump AS (
+        SELECT b.programa_id, b.equipo, b.gas, b.fecha_local AS t0,
+               COALESCE(
+                 (SELECT p.valor FROM gas_lecturas p
+                   WHERE p.programa_id = b.programa_id AND p.equipo = b.equipo AND p.gas = b.gas
+                     AND NOT p.es_prueba
+                     AND p.fecha_local < b.fecha_local AND p.fecha_local >= b.fecha_local - interval '30 minutes'
+                   ORDER BY p.fecha_local DESC LIMIT 1),
+                 CASE WHEN b.gas = 'O2' THEN 20.9 ELSE 0 END
+               ) AS base
+        FROM gas_lecturas b
+        WHERE ${deBump}
+      ),
+      limite AS (
+        SELECT bump.*,
+               LEAST(
+                 bump.t0 + make_interval(mins => ${COLA_BUMP_MIN}),
+                 COALESCE(
+                   (SELECT MIN(r.fecha_local) FROM gas_lecturas r
+                     WHERE r.programa_id = bump.programa_id AND r.equipo = bump.equipo AND r.gas = bump.gas
+                       AND r.fecha_local > bump.t0
+                       AND abs(r.valor - bump.base) <= GREATEST(0.1, abs(bump.base) * 0.02)),
+                   'infinity'::timestamp
+                 )
+               ) AS t1
+        FROM bump
+      )
+      UPDATE gas_lecturas l SET es_prueba = true
+      FROM limite
+      WHERE l.programa_id = limite.programa_id AND l.equipo = limite.equipo AND l.gas = limite.gas
+        AND l.fecha_local > limite.t0 AND l.fecha_local < limite.t1
+        ${alArrancar ? sql`AND NOT l.es_prueba` : sql``}
+      RETURNING l.hash
+    `);
+    return new Set(filas.map((f) => f.hash));
+  }
+
+  /**
+   * Sube varios archivos como un lote. Los cinco exports de Blackline son la
+   * misma jornada vista de cinco maneras, así que se importan seguidos y se da
+   * un único resultado: una sola lista de excedencias —fusionada por equipo y
+   * gas, porque si no la misma alarma de O₂ sale repetida hasta cuatro veces— y
+   * el checklist de lo que cubre el conjunto.
+   *
+   * Primero se leen todos sin guardar nada. Si a algún equipo de Blackline le
+   * falta uno de los tres obligatorios (`faltantesBlackline`), el lote se
+   * rechaza entero: guardar la mitad dejaría huecos falsos en la base.
+   * Completo el juego, un archivo que falle —p. ej. un opcional ilegible— no
+   * tumba el resto: se anota su error y se sigue.
+   */
+  async importarLote(
+    archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
+    usuarioId: string | null,
+  ): Promise<ResultadoLoteImportacion> {
+    if (archivos.length === 0) throw new BadRequestException('No llegó ningún archivo.');
+
+    const leidos: Array<{ nombreArchivo: string; leido: (ResultadoParseo & { esCsv: boolean }) | null; error: string | null }> = [];
+    for (const a of archivos) {
+      try {
+        leidos.push({ nombreArchivo: a.nombreArchivo, leido: await this.leerArchivo(a.buffer, a.nombreArchivo), error: null });
+      } catch (e) {
+        leidos.push({
+          nombreArchivo: a.nombreArchivo,
+          leido: null,
+          error: e instanceof BadRequestException ? e.message : 'No se pudo leer el archivo.',
+        });
+      }
+    }
+    const faltantes = faltantesBlackline(leidos.flatMap((l) => (l.leido ? [{ tipo: l.leido.tipo, equipos: equiposDe(l.leido) }] : [])));
+    if (faltantes.length > 0) {
+      const ilegibles = leidos.filter((l) => l.error);
+      throw new BadRequestException(
+        mensajeFaltantes(faltantes) +
+          (ilegibles.length > 0 ? ` Además no se pudo leer: ${ilegibles.map((l) => `${l.nombreArchivo} (${l.error})`).join('; ')}.` : ''),
+      );
+    }
+
+    const resultados: ArchivoLote[] = [];
+    const alertas: AlertaImportacion[] = [];
+    const limitesEquipo: LimiteEquipoImportado[] = [];
+    // Primero el que trae el Gas bump: así la cola del bump ya está marcada
+    // cuando se calculan las excedencias del Device Log, que no lo trae.
+    const conBump = (l: (typeof leidos)[number]) => (l.leido?.filas.some((f) => f.esPrueba) ? 0 : 1);
+    for (const a of [...leidos].sort((x, y) => conBump(x) - conBump(y))) {
+      try {
+        if (!a.leido) throw new BadRequestException(a.error ?? 'No se pudo leer el archivo.');
+        const r = await this.guardarArchivo(a.leido, a.nombreArchivo, usuarioId);
+        resultados.push({
+          nombreArchivo: a.nombreArchivo,
+          importacion: r.importacion,
+          tipoExport: r.importacion.tipoExport,
+          nota: r.nota,
+          error: null,
+        });
+        alertas.push(...r.alertas);
+        limitesEquipo.push(...r.limitesEquipo);
+      } catch (e) {
+        resultados.push({
+          nombreArchivo: a.nombreArchivo,
+          importacion: null,
+          tipoExport: 'desconocido',
+          nota: null,
+          error: e instanceof BadRequestException ? e.message : 'No se pudo importar el archivo.',
+        });
+      }
+    }
+    if (resultados.every((r) => r.importacion === null)) {
+      throw new BadRequestException(resultados[0].error ?? 'No se pudo importar ninguno de los archivos.');
+    }
+
+    return {
+      archivos: resultados,
+      alertas: fusionarAlertas(alertas),
+      series: await this.seriesDisponibles(await this.programaId()),
+      limitesEquipo: fusionarLimitesEquipo(limitesEquipo),
+      cobertura: await this.cobertura(),
+    };
+  }
+
+  /**
+   * Qué aporte tiene cubierto el programa con todo lo importado y qué le
+   * falta. Se mira sobre el histórico, no sobre el último lote: subir hoy el
+   * Device Log y mañana el largo deja el conjunto completo igual.
+   */
+  async cobertura(): Promise<Cobertura> {
+    const programaId = await this.programaId();
+    // Qué equipos trajo cada archivo. Sale de la tabla puente y no de
+    // `gas_lecturas.importacion_id`, que se queda con el archivo que llegó
+    // primero: por ahí el segundo export en adelante parecería no traer equipo
+    // ninguno y toda jornada saldría incompleta.
+    const filas = await this.db.execute<{ origen: OrigenLecturas; tipo: TipoExport; equipos: string[] | null }>(sql`
+      SELECT i.origen, i.tipo_export AS tipo,
+             ARRAY_REMOVE(ARRAY_AGG(DISTINCT l.equipo), NULL) AS equipos
+      FROM gas_importaciones i
+      LEFT JOIN gas_lectura_fuentes f ON f.importacion_id = i.id
+      LEFT JOIN gas_lecturas l ON l.id = f.lectura_id
+      WHERE i.programa_id = ${programaId}
+      GROUP BY i.id, i.origen, i.tipo_export
+    `);
+
+    const origen: OrigenLecturas = filas.length > 0 && filas.every((f) => f.origen === 'crowcon') ? 'crowcon' : 'blackline';
+    const archivos = filas.filter((f) => esTipoExport(f.tipo)).map((f) => ({ tipo: f.tipo, equipos: f.equipos ?? [] }));
+    const cubierto = new Set<AporteExport>();
+    for (const a of archivos) for (const aporte of APORTES[a.tipo]) cubierto.add(aporte);
+
+    // Crowcon es un solo CSV y no declara ni eventos ni límites: pedírselos
+    // sería marcarle para siempre un hueco que su consola no puede llenar.
+    const esperados: AporteExport[] = origen === 'crowcon' ? ['lecturas'] : ['lecturas', 'eventos', 'exposicion', 'limites'];
+
+    // El mismo juicio que rechaza un lote incompleto, ahora sobre lo guardado.
+    // Sin esto, perder un archivo a mitad de la subida —porque el proceso se
+    // cayó entre dos— dejaba la jornada sin un obligatorio y la pantalla decía
+    // que estaba todo cubierto: DEF-05. `faltantesBlackline` ya se aplica al
+    // importar, pero solo contra los archivos de ese lote, y un lote que nunca
+    // llegó a terminar no vuelve a pasar por ahí.
+    const jornadasIncompletas = faltantesBlackline(archivos).map((j) => ({
+      ...j,
+      nombres: j.faltan.map((t) => NOMBRE_OBLIGATORIO[t] ?? t),
+    }));
+
+    return {
+      origen,
+      cubierto: esperados.filter((a) => cubierto.has(a)),
+      falta: esperados.filter((a) => !cubierto.has(a)),
+      jornadasIncompletas,
+    };
+  }
+
+  async estadoGases(params: { equipo: string; desde?: string; hasta?: string }): Promise<EstadoGas[]> {
+    const programaId = await this.programaId();
+    const equipo = params.equipo.trim();
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
+
+    const filas = await this.db.execute<{
+      gas: string;
+      unidad: string;
+      horas_con_datos: number;
+      horas_fuera: number;
+      pico_valor: string | number | null;
+      pico_hora: unknown;
+      min_valor: string | number | null;
+      min_hora: unknown;
+    }>(sql`
+      WITH horas AS (
+        SELECT gas, unidad,
+               date_trunc('hour', fecha_local) AS hora,
+               MIN(valor) AS minimo,
+               MAX(valor) AS maximo
+        FROM gas_lecturas
+        WHERE programa_id = ${programaId}
+          AND equipo = ${equipo}
+          AND NOT es_prueba
+          AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
+          AND (${hastaExcl}::timestamp IS NULL OR fecha_local < ${hastaExcl}::timestamp)
+        GROUP BY gas, unidad, date_trunc('hour', fecha_local)
+      ),
+      umbrales AS (
+        SELECT gas, limite_inferior, limite_superior
+        FROM gas_umbrales
+        WHERE programa_id = ${programaId}
+      ),
+      con_estado AS (
+        SELECT h.gas, h.unidad, h.hora, h.minimo, h.maximo,
+               CASE WHEN (u.limite_inferior IS NOT NULL AND h.minimo <= u.limite_inferior)
+                      OR (u.limite_superior IS NOT NULL AND h.maximo >= u.limite_superior)
+                    THEN true ELSE false END AS fuera
+        FROM horas h
+        LEFT JOIN umbrales u USING (gas)
+      ),
+      picos AS (
+        SELECT gas,
+               MIN(valor) AS min_valor,
+               (ARRAY_AGG(fecha_local ORDER BY valor ASC, fecha_local))[1] AS min_hora,
+               MAX(valor) AS max_valor,
+               (ARRAY_AGG(fecha_local ORDER BY valor DESC, fecha_local))[1] AS max_hora
+        FROM gas_lecturas
+        WHERE programa_id = ${programaId}
+          AND equipo = ${equipo}
+          AND NOT es_prueba
+          AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
+          AND (${hastaExcl}::timestamp IS NULL OR fecha_local < ${hastaExcl}::timestamp)
+        GROUP BY gas
+      )
+      SELECT ce.gas, ce.unidad,
+             COUNT(*)::int AS horas_con_datos,
+             COUNT(*) FILTER (WHERE ce.fuera)::int AS horas_fuera,
+             p.max_valor AS pico_valor, p.max_hora AS pico_hora,
+             p.min_valor AS min_valor, p.min_hora AS min_hora
+      FROM con_estado ce
+      LEFT JOIN picos p USING (gas)
+      GROUP BY ce.gas, ce.unidad, p.max_valor, p.max_hora, p.min_valor, p.min_hora
+      ORDER BY ce.gas
+    `);
+
+    return filas.map((f) => ({
+      gas: f.gas,
+      unidad: f.unidad,
+      horasConDatos: f.horas_con_datos,
+      horasFuera: f.horas_fuera,
+      pico: f.pico_valor !== null ? { valor: Number(f.pico_valor), hora: iso(f.pico_hora) } : null,
+      minimo: f.min_valor !== null ? { valor: Number(f.min_valor), hora: iso(f.min_hora) } : null,
+    }));
   }
 
   /** Series del archivo con lecturas fuera de los límites vigentes del gas. */
@@ -1104,6 +2304,10 @@ export class AnalisisDatosService {
     );
     const porSerie = new Map<string, AlertaImportacion>();
     for (const f of filas) {
+      // El Gas bump queda fuera igual que en la serie y en las jornadas: es gas patrón soplado
+      // al sensor en la prueba de respuesta, no atmósfera del área. Sin esto el único archivo
+      // que trae esa fila (el Device Report) avisa de una excedencia que nadie respiró.
+      if (f.esPrueba) continue;
       const u = umbrales.get(f.gas);
       if (!u || (u.limiteInferior === null && u.limiteSuperior === null)) continue;
       // Tocar el punto de ajuste ya es excedencia, no pasarlo por un decimal: el propio detector
@@ -1150,7 +2354,7 @@ export class AnalisisDatosService {
     ws.eachRow({ includeEmpty: false }, (row) => {
       filasExcel.push(row);
     });
-    if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0 };
+    if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'desconocido' };
 
     // El encabezado puede no estar en la primera fila.
     let idxEncabezado = -1;
@@ -1172,13 +2376,47 @@ export class AnalisisDatosService {
         if (columna(candidato, 'sensor type') >= 0 && columna(candidato, 'twa reading', 'promedio de twa reading') >= 0) {
           const datos = filasExcel.slice(i + 1);
           const limites = leerLimitesEquipo(datos, candidato);
-          if (limites.length > 0) return { filas: [], total: datos.length, omitidas: datos.length, limites };
+          if (limites.length > 0)
+            return {
+              filas: [],
+              total: datos.length,
+              omitidas: datos.length,
+              limites,
+              tipo: 'pivot-twa',
+              nota: 'Este export trae el TWA acumulado, no la lectura instantánea: no se importa como serie. Sí aporta el "TWA Limit" que declara el equipo.',
+            };
           throw new BadRequestException(
             'Este export solo trae el TWA acumulado, no la lectura instantánea, así que no se puede dibujar como serie. El TWA ya viene dentro del export con "STEL Reading"/"TWA Reading": importa ese archivo.',
           );
         }
       }
       return this.parsearFilasAncho(filasExcel);
+    }
+
+    // El pivot de "Promedio de Sensor Reading" mide otra cosa que el detector:
+    // agrupa por minuto y aplasta las ráfagas de 10 s. Importarlo como serie
+    // mete una lectura que nunca existió al lado de la buena —el 06:39:14 del
+    // 2026-08-24 llega como O₂ 19.55 mientras los otros tres exports traen el
+    // 19.5 que disparó la alarma— y como el valor entra en el hash de
+    // identidad, las dos conviven en el mismo segundo. Se importa solo por sus
+    // columnas de límite, igual que el de TWA.
+    const datosPivot = filasExcel.slice(idxEncabezado + 1);
+    if (columna(idx, ...NOMBRES_LECTURA_CRUDA) < 0 && columna(idx, ...NOMBRES_LECTURA_PROMEDIADA) >= 0) {
+      const limites = leerLimitesEquipo(datosPivot, idx);
+      if (limites.length > 0)
+        return {
+          filas: [],
+          total: datosPivot.length,
+          omitidas: datosPivot.length,
+          limites,
+          tipo: 'pivot-promedio',
+          nota:
+            'Este export promedia las lecturas por minuto, así que no es la serie del detector: no se importa como tal. ' +
+            'Sí aporta los límites que declara el equipo. La serie real está en el export con "Sensor Reading".',
+        };
+      throw new BadRequestException(
+        'Este export trae la lectura promediada por minuto, no la que transmitió el detector, así que no se puede dibujar como serie. Importa el export con "Sensor Reading" (el que además trae "STEL Reading"/"TWA Reading").',
+      );
     }
 
     const cGas = columna(idx, 'sensor type');
@@ -1241,13 +2479,14 @@ export class AnalisisDatosService {
         longitud,
         latitud,
         evento,
+        eventos: evento ? [evento] : [],
         esPrueba: EVENTOS_PRUEBA.has(normalizarTexto(evento ?? '')),
         stelEquipo: parseNumero(celda(row, cStel)),
         twaEquipo: parseNumero(celda(row, cTwa)),
         hash,
       });
     }
-    return { filas: deduplicarFilas(filas), total: datos.length, omitidas, limites: leerLimitesEquipo(datos, idx) };
+    return { filas: deduplicarFilas(filas), total: datos.length, omitidas, limites: leerLimitesEquipo(datos, idx), tipo: 'largo' };
   }
 
 
@@ -1278,7 +2517,13 @@ export class AnalisisDatosService {
         break;
       }
     }
-    if (idxEncabezado < 0) return { filas: [], total: filasExcel.length, omitidas: filasExcel.length };
+    if (idxEncabezado < 0) return { filas: [], total: filasExcel.length, omitidas: filasExcel.length, tipo: 'desconocido' };
+
+    // Los dos exports anchos se distinguen por cómo nombran el sensor: el
+    // Device Report escribe "Sensor_1_Gas" y el Device Log "Sensor 1 Type".
+    // Importa saberlo porque solo el Report trae la fila de "Gas bump", y
+    // porque cada uno tiene lecturas que al otro le faltan.
+    const tipo: TipoExport = columna(idx, 'sensor 1 gas') >= 0 ? 'device-report' : 'device-log';
 
     const cFecha = columna(idx, ...nombresFecha);
     const cEquipo = columna(idx, 'device id', 'unit_id', 'unit id', 'device');
@@ -1292,7 +2537,7 @@ export class AnalisisDatosService {
     const cBomba = columna(idx, 'pump');
     const cLon = columna(idx, 'longitude');
     const cLat = columna(idx, 'latitude');
-    if (cEquipo < 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+    if (cEquipo < 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1, tipo };
 
     // Columnas de cada sensor, resueltas una sola vez.
     const sensores: { cTipo: number; cValor: number; cUnidad: number }[] = [];
@@ -1302,7 +2547,7 @@ export class AnalisisDatosService {
       const cUnidad = columna(idx, `sensor ${n} unit`, `sensor ${n} units`);
       if (cTipo >= 0 && cValor >= 0) sensores.push({ cTipo, cValor, cUnidad });
     }
-    if (sensores.length === 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1 };
+    if (sensores.length === 0) return { filas: [], total: filasExcel.length - 1, omitidas: filasExcel.length - 1, tipo };
 
     const celda = (row: ExcelJS.Row, c: number): unknown => (c < 0 ? null : row.getCell(c + 1).value);
 
@@ -1354,6 +2599,7 @@ export class AnalisisDatosService {
           longitud,
           latitud,
           evento,
+          eventos: evento ? [evento] : [],
           esPrueba,
           stelEquipo: null,
           twaEquipo: null,
@@ -1363,7 +2609,7 @@ export class AnalisisDatosService {
       }
       if (leidas === 0) omitidas += 1;
     }
-    return { filas: deduplicarFilas(filas), total: datos.length, omitidas };
+    return { filas: deduplicarFilas(filas), total: datos.length, omitidas, tipo };
   }
 
   /**
@@ -1374,7 +2620,7 @@ export class AnalisisDatosService {
   private parsearCsvCrowcon(buffer: Buffer, nombreArchivo: string): ResultadoParseo {
     const texto = buffer.toString('utf8').replace(/^\uFEFF/, '');
     const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== '');
-    if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0 };
+    if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'crowcon' };
 
     // Encabezado: "Time" y columnas "GAS (unidad)".
     let idxEncabezado = -1;
@@ -1394,7 +2640,7 @@ export class AnalisisDatosService {
       gases = candidatos;
       break;
     }
-    if (idxEncabezado < 0) return { filas: [], total: lineas.length, omitidas: lineas.length };
+    if (idxEncabezado < 0) return { filas: [], total: lineas.length, omitidas: lineas.length, tipo: 'crowcon' };
 
     const equipo = `Crowcon · ${nombreArchivo.replace(/\.csv$/i, '').trim()}`.slice(0, 60);
     const filas: FilaLectura[] = [];
@@ -1430,6 +2676,7 @@ export class AnalisisDatosService {
           longitud: null,
           latitud: null,
           evento: null,
+          eventos: [],
           esPrueba: false,
           stelEquipo: null,
           twaEquipo: null,
@@ -1438,7 +2685,7 @@ export class AnalisisDatosService {
       }
       if (!alguna) omitidas += 1;
     }
-    return { filas, total: datos.length, omitidas };
+    return { filas, total: datos.length, omitidas, tipo: 'crowcon' };
   }
 
   /**
@@ -1481,9 +2728,33 @@ export class AnalisisDatosService {
     });
   }
 
+  /**
+   * Deja el módulo como antes de la primera subida: se van los archivos y sus
+   * lecturas, y nada más. Lo que escribió una persona —umbrales, notas de hora,
+   * registro de jornada— no sale de aquí: si mañana se vuelve a subir el mismo
+   * día, las notas siguen puestas donde estaban.
+   *
+   * No hace falta recorrer las lecturas: `gas_lecturas` y `gas_lectura_fuentes`
+   * cuelgan de la importación con `on delete cascade`.
+   */
+  async limpiarImportaciones(): Promise<{ eliminadas: number }> {
+    const programaId = await this.programaId();
+    const borradas = await this.db
+      .delete(gasImportaciones)
+      .where(eq(gasImportaciones.programaId, programaId))
+      .returning({ id: gasImportaciones.id });
+    return { eliminadas: borradas.length };
+  }
+
   // ── Umbrales ───────────────────────────────────────────────────────────────
 
-  async guardarUmbral(gas: string, input: GuardarUmbralInput): Promise<Umbral> {
+  /**
+   * Guarda los límites VIGENTES de un gas y deja constancia en
+   * `auditoria_acciones` de quién, cuándo y qué valores cambió (HU-17). Los
+   * que trae el equipo no pasan por aquí: solo los escribe la importación.
+   * Guardar sin cambiar nada no deja registro.
+   */
+  async guardarUmbral(gas: string, input: GuardarUmbralInput, usuarioId: string | null = null, ip: string | null = null): Promise<Umbral> {
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
     const [existente] = await this.db
@@ -1492,25 +2763,77 @@ export class AnalisisDatosService {
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
       .limit(1);
     if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
-    const [actualizado] = await this.db
-      .update(gasUmbrales)
-      .set({
-        limiteInferior: texto(input.limiteInferior),
-        limiteSuperior: texto(input.limiteSuperior),
-        evacuacion: texto(input.evacuacion),
-        holgura: texto(input.holgura),
-        stel: texto(input.stel),
-        twa: texto(input.twa),
-        umbralCambio: String(input.umbralCambio),
-        // La procedencia solo se sostiene mientras los valores sigan siendo
-        // los del estándar: en cuanto el ingeniero cambia uno, deja de ser
-        // citable y la pantalla no debe seguir diciendo "SSOst0026".
-        fuenteNorma: sigueSiendoNorma(gasLimpio, input) ? (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma ?? null) : null,
-        updatedAt: sql`now()`,
+    const antes = valoresUmbral(existente);
+    return this.db.transaction(async (tx) => {
+      const [actualizado] = await tx
+        .update(gasUmbrales)
+        .set({
+          limiteInferior: texto(input.limiteInferior),
+          limiteSuperior: texto(input.limiteSuperior),
+          evacuacion: texto(input.evacuacion),
+          holgura: texto(input.holgura),
+          stel: texto(input.stel),
+          twa: texto(input.twa),
+          umbralCambio: String(input.umbralCambio),
+          // La procedencia solo se sostiene mientras los valores sigan siendo
+          // los del estándar: en cuanto el ingeniero cambia uno, deja de ser
+          // citable y la pantalla no debe seguir diciendo "SSOst0026".
+          fuenteNorma: sigueSiendoNorma(gasLimpio, input) ? (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma ?? null) : null,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(gasUmbrales.id, existente.id))
+        .returning();
+      const despues = valoresUmbral(actualizado);
+      if (CAMPOS_UMBRAL_EDITABLES.some((c) => antes[c] !== despues[c])) {
+        await tx.insert(auditoriaAcciones).values({
+          usuarioId,
+          accion: ACCION_UMBRAL,
+          tablaAfectada: 'gas_umbrales',
+          registroId: existente.id,
+          datosAntes: { programaId, gas: gasLimpio, ...antes },
+          datosDespues: { programaId, gas: gasLimpio, ...despues },
+          ipOrigen: ip?.slice(0, 45) ?? null,
+        });
+      }
+      return mapUmbral(actualizado);
+    });
+  }
+
+  /** Cambios de los límites vigentes de un gas en el espacio, del más reciente al más antiguo (HU-17). */
+  async historialUmbral(gas: string): Promise<CambioUmbral[]> {
+    const programaId = await this.programaId();
+    const gasLimpio = gas.trim().toUpperCase();
+    const [umbral] = await this.db
+      .select({ id: gasUmbrales.id })
+      .from(gasUmbrales)
+      .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
+      .limit(1);
+    if (!umbral) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
+    const filas = await this.db
+      .select({
+        fecha: auditoriaAcciones.createdAt,
+        antes: auditoriaAcciones.datosAntes,
+        despues: auditoriaAcciones.datosDespues,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
       })
-      .where(eq(gasUmbrales.id, existente.id))
-      .returning();
-    return mapUmbral(actualizado);
+      .from(auditoriaAcciones)
+      .leftJoin(usuarios, eq(usuarios.id, auditoriaAcciones.usuarioId))
+      .where(and(eq(auditoriaAcciones.accion, ACCION_UMBRAL), eq(auditoriaAcciones.registroId, umbral.id)))
+      .orderBy(desc(auditoriaAcciones.createdAt));
+    return filas.map((f) => {
+      const antes = (f.antes ?? {}) as Partial<ValoresUmbral>;
+      const despues = (f.despues ?? {}) as Partial<ValoresUmbral>;
+      return {
+        fecha: new Date(f.fecha).toISOString(),
+        usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
+        cambios: CAMPOS_UMBRAL_EDITABLES.filter((c) => (antes[c] ?? null) !== (despues[c] ?? null)).map((c) => ({
+          campo: c,
+          antes: antes[c] ?? null,
+          despues: despues[c] ?? null,
+        })),
+      };
+    });
   }
 
   // ── Justificaciones por hora ───────────────────────────────────────────────
@@ -1550,18 +2873,17 @@ export class AnalisisDatosService {
     const programaId = await this.programaId();
     const equipo = params.equipo.trim();
     if (!equipo) throw new BadRequestException('Indica el equipo.');
-    const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
-    const hasta = params.hasta ? parseFechaLocal(params.hasta.length === 10 ? `${params.hasta} 00:00` : params.hasta) : null;
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
 
     // El Gas bump queda fuera igual que en la serie: es gas patrón soplado al
     // sensor, no atmósfera del área, y dispararía cruces de alarma falsos.
     const filtro = sql`
       l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba
       AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
-      AND (${hasta}::timestamp IS NULL OR l.fecha_local < (${hasta}::timestamp + interval '1 day'))
+      AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
     `;
 
-    const [dias, cruces, registros] = await Promise.all([
+    const [dias, episodios, registros, justificaciones] = await Promise.all([
       this.db.execute<{ fecha: string; lecturas: number; primera: string; ultima: string; gases: string[] }>(sql`
         SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha,
                COUNT(*)::int AS lecturas,
@@ -1573,66 +2895,47 @@ export class AnalisisDatosService {
         GROUP BY 1
         ORDER BY 1 DESC
       `),
-      this.db.execute<{
-        fecha: string;
-        gas: string;
-        unidad: string;
-        nivel: 'alta' | 'baja';
-        sentido: 'sobre' | 'bajo';
-        umbral: number;
-        hora: string;
-        valor: number;
-        lecturas: number;
-      }>(sql`
-        WITH cruces AS (
-          SELECT l.fecha_local::date AS fecha, l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v,
-                 CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
-                 CASE
-                   WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-                   WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN u.limite_inferior
-                   ELSE u.limite_superior
-                 END::float8 AS umbral
-          FROM gas_lecturas l
-          JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
-          WHERE ${filtro}
-            AND (
-              (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-              OR (u.limite_superior IS NOT NULL AND l.valor > u.limite_superior)
-              OR (u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior)
-            )
-        )
-        SELECT to_char(fecha, 'YYYY-MM-DD') AS fecha, gas, MIN(unidad) AS unidad, nivel, sentido,
-               MIN(umbral) AS umbral,
-               to_char(MIN(t), 'HH24:MI') AS hora,
-               -- El O₂ se sale por deficiencia: ahí el peor valor es el mínimo.
-               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS valor,
-               COUNT(*)::int AS lecturas
-        FROM cruces
-        GROUP BY fecha, gas, nivel, sentido
-        ORDER BY fecha DESC, gas
-      `),
+      // Tope de seguridad: una señal que rebota podría generar miles de
+      // tramos y dejar la pantalla sin responder. Con diez minutos de corte
+      // una jornada real trae una o dos alarmas.
+      this.db.execute<FilaAlarma>(sql`${sqlAlarmas(filtro)} LIMIT ${MAX_ALARMAS_RANGO}`),
       this.db
         .select()
         .from(gasRegistroSeguridad)
         .where(and(eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo))),
+      // El instante lo formatea Postgres, igual que en la consulta de alarmas:
+      // leído como `timestamp` el driver lo entrega como Date y el texto que
+      // sale depende de la zona horaria del proceso, así que las dos claves
+      // dejaban de casar y la justificación no se volvía a encontrar nunca.
+      this.db.execute<{ gas: string; nivel: string; sentido: string; inicio: string; texto: string }>(sql`
+        SELECT gas, nivel, sentido, to_char(inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio, texto
+        FROM gas_alarma_justificaciones
+        WHERE programa_id = ${programaId} AND equipo = ${equipo}
+      `),
     ]);
 
     const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
-    const crucesPorFecha = new Map<string, CruceAlarma[]>();
-    for (const c of cruces) {
-      const lista = crucesPorFecha.get(c.fecha) ?? [];
+    const textoPorAlarma = new Map(justificaciones.map((j) => [claveAlarma(j.gas, j.nivel, j.sentido, j.inicio), j.texto]));
+    const alarmasPorFecha = new Map<string, EpisodioAlarma[]>();
+    for (const e of episodios) {
+      const lista = alarmasPorFecha.get(e.fecha) ?? [];
       lista.push({
-        gas: c.gas,
-        unidad: c.unidad,
-        nivel: c.nivel,
-        sentido: c.sentido,
-        umbral: Number(c.umbral),
-        hora: c.hora,
-        valor: Number(c.valor),
-        lecturas: c.lecturas,
+        gas: e.gas,
+        unidad: e.unidad,
+        nivel: e.nivel,
+        sentido: e.sentido,
+        umbral: Number(e.umbral),
+        inicio: e.inicio,
+        fin: e.fin,
+        cierre: e.cierre,
+        duracionSeg: e.duracion_seg ?? 0,
+        lecturas: e.lecturas,
+        pico: Number(e.pico),
+        picoEn: e.pico_en,
+        eventos: e.eventos ?? [],
+        justificacion: textoPorAlarma.get(claveAlarma(e.gas, e.nivel, e.sentido, e.inicio)) ?? null,
       });
-      crucesPorFecha.set(c.fecha, lista);
+      alarmasPorFecha.set(e.fecha, lista);
     }
 
     return dias.map((d) => ({
@@ -1642,8 +2945,52 @@ export class AnalisisDatosService {
       primeraLectura: d.primera,
       ultimaLectura: d.ultima,
       registro: registroPorFecha.get(d.fecha) ?? null,
-      cruces: crucesPorFecha.get(d.fecha) ?? [],
+      alarmas: alarmasPorFecha.get(d.fecha) ?? [],
     }));
+  }
+
+  /**
+   * Crea o reemplaza la justificación de una alarma; texto vacío la borra.
+   * Es lo que sustenta el informe: por qué el gas llegó a ese nivel en ese
+   * tramo. No valida que la alarma exista, a propósito —se recalcula en cada
+   * consulta y el rango pedido puede no incluirla—; una justificación cuya
+   * alarma ya no está simplemente deja de leerse.
+   */
+  async guardarJustificacionAlarma(input: GuardarJustificacionAlarmaInput, usuarioId: string | null): Promise<JustificacionAlarma> {
+    const programaId = await this.programaId();
+    const equipo = input.equipo.trim();
+    const gas = input.gas.trim().toUpperCase();
+    if (!equipo || !gas) throw new BadRequestException('Indica el equipo y el gas.');
+    const inicio = input.inicio.trim().replace('T', ' ');
+    const texto = input.texto.trim();
+    const filtro = and(
+      eq(gasAlarmaJustificaciones.programaId, programaId),
+      eq(gasAlarmaJustificaciones.equipo, equipo),
+      eq(gasAlarmaJustificaciones.gas, gas),
+      eq(gasAlarmaJustificaciones.nivel, input.nivel),
+      eq(gasAlarmaJustificaciones.sentido, input.sentido),
+      eq(gasAlarmaJustificaciones.inicio, inicio),
+    );
+    const salida = { equipo, gas, nivel: input.nivel, sentido: input.sentido, inicio: input.inicio };
+    if (!texto) {
+      await this.db.delete(gasAlarmaJustificaciones).where(filtro);
+      return { ...salida, texto: null };
+    }
+    await this.db
+      .insert(gasAlarmaJustificaciones)
+      .values({ programaId, equipo, gas, nivel: input.nivel, sentido: input.sentido, inicio, texto, creadoPor: usuarioId })
+      .onConflictDoUpdate({
+        target: [
+          gasAlarmaJustificaciones.programaId,
+          gasAlarmaJustificaciones.equipo,
+          gasAlarmaJustificaciones.gas,
+          gasAlarmaJustificaciones.nivel,
+          gasAlarmaJustificaciones.sentido,
+          gasAlarmaJustificaciones.inicio,
+        ],
+        set: { texto, creadoPor: usuarioId, updatedAt: new Date().toISOString() },
+      });
+    return { ...salida, texto };
   }
 
   /** Crea o reemplaza el registro de una jornada (equipo + día). */
@@ -1655,6 +3002,7 @@ export class AnalisisDatosService {
     const valores = {
       horaInicio: hora(input.horaInicio),
       horaFin: hora(input.horaFin),
+      monitorista: textoLimpio(input.monitorista, 200),
       acompanante: textoLimpio(input.acompanante, 200),
       evacuacion: input.evacuacion === true,
       evacuacionHora: hora(input.evacuacionHora),
@@ -1662,6 +3010,16 @@ export class AnalisisDatosService {
       comunicacionHora: hora(input.comunicacionHora),
       observaciones: textoLimpio(input.observaciones, 2000),
     };
+    // El detector graba su número de serie, no el nombre de quien lo lleva:
+    // sin el portador la jornada no identifica a nadie (CP-024, DEF-03).
+    if (!valores.monitorista) {
+      throw new BadRequestException('Indica el trabajador que llevó el detector: sin él la jornada no identifica a nadie.');
+    }
+    // Una evacuación declarada sin decir a quién se avisó no sostiene el aviso
+    // que exige el estándar (CP-025, DEF-04).
+    if (valores.evacuacion && !valores.comunicadoA) {
+      throw new BadRequestException('Indica a quién se comunicó la evacuación.');
+    }
     const [fila] = await this.db
       .insert(gasRegistroSeguridad)
       .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })
@@ -1680,55 +3038,41 @@ export class AnalisisDatosService {
     const equipo = params.equipo.trim();
     const gas = params.gas.trim().toUpperCase();
     if (!equipo || !gas) throw new BadRequestException('Indica equipo y gas.');
-    const jornadaHoras = JORNADAS_HORAS.includes(Number(params.jornadaHoras)) ? Number(params.jornadaHoras) : JORNADAS_HORAS[0];
-    const desde = params.desde ? parseFechaLocal(params.desde.length === 10 ? `${params.desde} 00:00` : params.desde) : null;
-    // `hasta` es inclusivo por día: se corta al inicio del día siguiente.
-    const hasta = params.hasta
-      ? parseFechaLocal(params.hasta.length === 10 ? `${params.hasta} 00:00` : params.hasta)
-      : null;
+    // `hasta` sin hora incluye todo ese día; con hora, hasta ese segundo.
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
 
     const [umbralFila] = await this.db
       .select()
       .from(gasUmbrales)
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)))
       .limit(1);
-    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null };
+    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: normaDe(gas) };
 
-    // Filtro común: lecturas de la serie en el rango. `hasta` (fecha) incluye
-    // todo ese día.
+    // Filtro común: lecturas de la serie en el rango.
     const filtro = sql`
       programa_id = ${programaId} AND equipo = ${equipo} AND gas = ${gas}
       AND (${desde}::timestamp IS NULL OR fecha_local >= ${desde}::timestamp)
-      AND (${hasta}::timestamp IS NULL OR fecha_local < (${hasta}::timestamp + interval '1 day'))
+      AND (${hastaExcl}::timestamp IS NULL OR fecha_local < ${hastaExcl}::timestamp)
     `;
     // El mismo filtro calificado, para las consultas que unen `gas_lecturas`
     // con la tabla puente de procedencia.
     const filtroL = sql`
       l.programa_id = ${programaId} AND l.equipo = ${equipo} AND l.gas = ${gas}
       AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
-      AND (${hasta}::timestamp IS NULL OR l.fecha_local < (${hasta}::timestamp + interval '1 day'))
+      AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
     `;
 
     // Malla Blackline: cada lectura cae en el intervalo de `CADENCIA_MIN` que
     // la contiene (alineado al reloj: :00, :05, :10…). Un intervalo con varias
     // lecturas se promedia; mín/máx se conservan para marcar límites.
     const cadencia = sql`make_interval(mins => ${CADENCIA_MIN})`;
-    const intervalos = sql`
-      lect AS (
-        SELECT fecha_local AS t, valor::float8 AS v
-        FROM gas_lecturas
-        -- El Gas bump es gas patrón soplado al sensor: si entra aquí se
-        -- convierte en el pico del día y arrastra el TWA.
-        WHERE ${filtro} AND NOT es_prueba
-      ),
-      bins AS (
-        SELECT date_bin(${cadencia}, t, TIMESTAMP '2000-01-01') AS b,
-               AVG(v) AS v, MIN(v) AS vmin, MAX(v) AS vmax, COUNT(*)::int AS n,
-               MIN(t) AS tmin, MAX(t) AS tmax
-        FROM lect
-        GROUP BY 1
-      )
-    `;
+    const intervalos = cteIntervalos(sql`
+      SELECT fecha_local AS t, valor
+      FROM gas_lecturas
+      -- El Gas bump es gas patrón soplado al sensor: si entra aquí se
+      -- convierte en el pico del día y arrastra el TWA.
+      WHERE ${filtro} AND NOT es_prueba
+    `);
 
     const horasFilas = await this.db.execute<{
       hora: unknown;
@@ -1741,34 +3085,7 @@ export class AnalisisDatosService {
       maximo: number | null;
       cambio: number | null;
       horas_desde_anterior: number | null;
-    }>(sql`
-      WITH ${intervalos},
-      horas AS (
-        SELECT date_trunc('hour', b) AS hora,
-               SUM(n)::int AS n,
-               COUNT(*)::int AS intervalos,
-               to_char(MIN(tmin), 'HH24:MI') AS primera,
-               to_char(MAX(tmax), 'HH24:MI') AS ultima,
-               MIN(vmin) AS minimo,
-               MAX(vmax) AS maximo,
-               AVG(v)::float8 AS promedio
-        FROM bins
-        GROUP BY 1
-      ),
-      con_cambio AS (
-        SELECT hora, n, intervalos, primera, ultima, minimo, maximo, promedio,
-               promedio - LAG(promedio) OVER (ORDER BY hora) AS cambio,
-               EXTRACT(EPOCH FROM (hora - LAG(hora) OVER (ORDER BY hora))) / 3600.0 AS horas_desde_anterior
-        FROM horas
-      ),
-      grilla AS (
-        SELECT generate_series(MIN(hora), MAX(hora), interval '1 hour') AS hora FROM horas
-      )
-      SELECT to_char(g.hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS hora, c.n, c.intervalos, c.primera, c.ultima, c.minimo, c.maximo, c.promedio, c.cambio, c.horas_desde_anterior
-      FROM grilla g
-      LEFT JOIN con_cambio c USING (hora)
-      ORDER BY g.hora
-    `);
+    }>(sqlHoras(intervalos));
 
     const aplicaExposicion = !GASES_SIN_EXPOSICION.has(gas);
     const inf = umbral.limiteInferior;
@@ -1803,10 +3120,14 @@ export class AnalisisDatosService {
       };
     });
 
-    // Exposición sobre la malla: pico y mínimo de las lecturas crudas; STEL =
-    // cuarto de hora (3 intervalos) de mayor promedio; TWA = día de mayor
-    // promedio. Cada métrica reporta cuántos minutos de malla tuvo dato y solo
-    // es "confiable" con ≥ 2 de 3 intervalos (STEL) o ≥ 6 h del día (TWA).
+    // Exposición: pico y mínimo de las lecturas crudas; STEL = el máximo de
+    // la media móvil de 15 min ponderada por tiempo (`movil`); TWA = día de mayor
+    // dosis (lectura × tiempo vigente, de `dur`), repartida después sobre la
+    // jornada igual que la curva acumulada: antes era el promedio de los
+    // bloques de 5 min, que contaba la ráfaga por lecturas y dividía solo por
+    // lo medido, y el rótulo daba 0.0047 donde la curva terminaba en 0.0036.
+    // Cada métrica reporta cuántos minutos tuvo dato, y el umbral a partir del
+    // cual se da por "confiable" lo deciden `stelConfiable` y `twaConfiable`.
     const [expo] = await this.db.execute<{
       lecturas: number;
       negativas: number;
@@ -1819,50 +3140,18 @@ export class AnalisisDatosService {
       stel_valor: number | null;
       stel_inicio: unknown;
       stel_cobertura: number | null;
-      twa_valor: number | null;
+      twa_dosis: number | null;
       twa_fecha: unknown;
       twa_cobertura: number | null;
-    }>(sql`
-      WITH ${intervalos},
-      cuartos AS (
-        SELECT date_bin('15 minutes', b, TIMESTAMP '2000-01-01') AS cuarto,
-               AVG(v) AS prom, COUNT(*) * ${CADENCIA_MIN} AS cob
-        FROM bins GROUP BY 1
-      ),
-      stel AS (
-        SELECT cuarto, prom, cob FROM cuartos
-        ORDER BY (cob >= 10) DESC, prom DESC LIMIT 1
-      ),
-      dias AS (
-        SELECT date_trunc('day', b) AS dia, AVG(v) AS prom, COUNT(*) * ${CADENCIA_MIN} AS cob
-        FROM bins GROUP BY 1
-      ),
-      twa AS (
-        SELECT dia, prom, cob FROM dias
-        ORDER BY (cob >= 360) DESC, prom DESC LIMIT 1
-      ),
-      pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
-      minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
-      totales AS (
-        SELECT COUNT(*)::int AS lecturas,
-               COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
-               (SELECT COUNT(*)::int FROM bins) AS intervalos,
-               (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
-        FROM lect
-      )
-      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min,
-             pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
-             minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
-             stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
-             twa.prom::float8 AS twa_valor, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
-      FROM totales
-      LEFT JOIN pico ON TRUE
-      LEFT JOIN minimo ON TRUE
-      LEFT JOIN stel ON TRUE
-      LEFT JOIN twa ON TRUE
-    `);
+    }>(sqlExposicion(intervalos));
 
     const redondear = (v: number | null, d = 1) => (v === null ? 0 : Math.round(v * 10 ** d) / 10 ** d);
+    // La jornada sale de aquí y no de un selector: es el tiempo que el
+    // detector estuvo midiendo el día del TWA, con sus minutos. Sin TWA (O₂,
+    // LEL, o nada medido) se cae al periodo de la consulta. Nunca es el rango
+    // entero: el TWA de un día no puede depender de cuántos días se pidieron.
+    const twaCobertura = num(expo?.twa_cobertura);
+    const jornadaHoras = horasJornada(redondear(twaCobertura ?? num(expo?.periodo_min)));
     const exposicion: Exposicion = {
       pico: num(expo?.pico_valor) === null ? null : { valor: num(expo.pico_valor)!, hora: iso(expo.pico_hora) },
       minimo: num(expo?.min_valor) === null ? null : { valor: num(expo.min_valor)!, hora: iso(expo.min_hora) },
@@ -1873,16 +3162,16 @@ export class AnalisisDatosService {
               valor: num(expo.stel_valor)!,
               inicio: iso(expo.stel_inicio),
               coberturaMin: redondear(num(expo.stel_cobertura)),
-              confiable: (num(expo.stel_cobertura) ?? 0) >= 10,
+              confiable: stelConfiable(num(expo.stel_cobertura)),
             },
       twa:
-        num(expo?.twa_valor) === null
+        num(expo?.twa_dosis) === null
           ? null
           : {
-              valor: num(expo.twa_valor)!,
+              valor: twaDia(num(expo.twa_dosis)!, redondear(twaCobertura)),
               fecha: iso(expo.twa_fecha).slice(0, 10),
               coberturaMin: redondear(num(expo.twa_cobertura)),
-              confiable: (num(expo.twa_cobertura) ?? 0) >= 360,
+              confiable: twaConfiable(num(expo.twa_cobertura)),
             },
       aplicaExposicion,
       lecturas: expo?.lecturas ?? 0,
@@ -1890,6 +3179,14 @@ export class AnalisisDatosService {
       coberturaMin: (expo?.intervalos ?? 0) * CADENCIA_MIN,
       periodoMin: redondear(num(expo?.periodo_min)),
     };
+
+    // El límite de TWA viaja ya ajustado al turno, así que la pantalla compara dos cosas que hablan
+    // de la misma jornada; `twaNorma` conserva el número sin ajustar para
+    // poder decir de dónde sale.
+    const jornadaMin = exposicion.periodoMin;
+    const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
+    const twaNorma = umbral.twa;
+    if (factor !== 1 && umbral.twa !== null) umbral.twa = Math.round(umbral.twa * factor * 1000) / 1000;
 
     // Malla completa entre el primer y el último intervalo con dato (los
     // huecos van como null → corte en la línea). Si el rango es enorme se
@@ -1901,19 +3198,39 @@ export class AnalisisDatosService {
     const totalIntervalos = num(tam?.total) ?? 0;
     const mallaFilas =
       totalIntervalos > 0 && totalIntervalos <= MAX_INTERVALOS
-        ? await this.db.execute<{ t: unknown; v: number | null }>(sql`
+        ? await this.db.execute<{
+            t: unknown;
+            v: number | null;
+            vmin: number | null;
+            vmax: number | null;
+            n: number | null;
+            t_vmin: string | null;
+            t_vmax: string | null;
+          }>(sql`
             WITH ${intervalos},
             malla AS (SELECT generate_series(MIN(b), MAX(b), ${cadencia}) AS b FROM bins)
-            SELECT to_char(malla.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, bins.v::float8 AS v
+            SELECT to_char(malla.b, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, bins.v::float8 AS v,
+                   bins.vmin::float8 AS vmin, bins.vmax::float8 AS vmax, bins.n,
+                   to_char(bins.t_vmin, 'YYYY-MM-DD"T"HH24:MI:SS') AS t_vmin,
+                   to_char(bins.t_vmax, 'YYYY-MM-DD"T"HH24:MI:SS') AS t_vmax
             FROM malla LEFT JOIN bins USING (b)
             ORDER BY malla.b
           `)
         : [];
 
-    // Lecturas crudas para el detalle; si son demasiadas se muestrea una de
-    // cada N conservando siempre la primera y la última.
+    // Lecturas crudas para el detalle. Si pasan de MAX_PUNTOS se recortan sin
+    // perder picos: se parten en tramos de `paso` lecturas seguidas y de cada
+    // uno quedan la lectura más alta y la más baja, y lo mismo de la media de
+    // 15 min. Una de cada N a secas podía saltarse justo el 19.5 de una ráfaga
+    // de 10 s. Las que cruzan un límite quedan todas, porque de ellas salen los
+    // puntos rojos, cuántos son y entre qué horas.
     const puntosTotales = exposicion.lecturas;
-    const paso = Math.max(1, Math.ceil(puntosTotales / MAX_PUNTOS));
+    // Hasta cuatro lecturas por tramo, así el recorte cabe en MAX_PUNTOS.
+    const paso = puntosTotales <= MAX_PUNTOS ? 1 : Math.ceil((puntosTotales * 4) / MAX_PUNTOS);
+    // Lo mismo que el gráfico pinta de rojo; tocar el límite ya cuenta.
+    const { limiteInferior: li, limiteSuperior: ls } = umbral;
+    const cruzaMedia =
+      aplicaExposicion && umbral.stel !== null ? sql`media15 >= ${umbral.stel}` : sql`(media15 >= ${ls} OR media15 <= ${li})`;
     // Los tres trazos del gráfico salen de una sola pasada sobre las lecturas
     // crudas, así quedan alineados al mismo instante:
     //   v        lectura instantánea,
@@ -1924,31 +3241,45 @@ export class AnalisisDatosService {
     //
     // La dosis pondera cada lectura por el tiempo que estuvo vigente (hasta la
     // siguiente), topado en la cadencia nominal: los 26 min que el equipo pasó
-    // apagado son tiempo no medido, no exposición sostenida.
+    // apagado son tiempo no medido, no exposición sostenida. Vuelve a cero
+    // cada día, igual que `dias` en `sqlExposicion`: en un rango de varios
+    // días cada jornada acaba en su propio TWA, y la del día elegido en el
+    // mismo número del rótulo.
     const acumSql = aplicaExposicion
-      ? sql`SUM(v * dt) OVER (ORDER BY t) / (${jornadaHoras} * 3600.0)`
+      ? sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t) / (${jornadaHoras} * 3600.0)`
       : gas === 'LEL'
         ? sql`MAX(v) OVER (ORDER BY t)`
         : sql`MIN(v) OVER (ORDER BY t)`;
     const puntosFilas = await this.db.execute<{ t: unknown; v: number; media15: number | null; acum: number | null }>(sql`
       WITH ${intervalos},
-      dur AS (
-        -- LEAST ignora los NULL, así que sin el CASE la última lectura se
-        -- llevaría una cadencia entera de exposición que nunca ocurrió.
-        SELECT t, v,
-               CASE WHEN LEAD(t) OVER (ORDER BY t) IS NULL THEN 0
-                    ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER (ORDER BY t) - t)), ${CADENCIA_MIN} * 60.0) END AS dt
-        FROM lect
-      ),
       trazos AS (
-        SELECT t, v,
-               AVG(v) OVER (ORDER BY t RANGE BETWEEN make_interval(mins => ${STEL_MIN}) PRECEDING AND CURRENT ROW)::float8 AS media15,
-               (${acumSql})::float8 AS acum
-        FROM dur
+        SELECT t, v, media15, (${acumSql})::float8 AS acum,
+               ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total
+        FROM movil
       ),
-      numeradas AS (SELECT t, v, media15, acum, ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total FROM trazos)
-      SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v, media15, acum FROM numeradas
-      WHERE ${paso} = 1 OR rn % ${paso} = 1 OR rn = total
+      marcadas AS (
+        SELECT t, v, media15, acum, rn, total,
+               (rn - 1) / ${paso}::bigint AS tramo,
+               COALESCE(v >= ${ls} OR v <= ${li} OR ${cruzaMedia}, false) AS cruza,
+               -- El instante en que el TWA llega a su límite: de ahí en
+               -- adelante todas cruzan y no se guardan una a una.
+               COALESCE(acum >= ${umbral.twa} AND COALESCE(LAG(acum) OVER (ORDER BY t) < ${umbral.twa}, true), false) AS llega_twa
+        FROM trazos
+      ),
+      extremos AS (
+        SELECT *,
+               COUNT(*) FILTER (WHERE cruza) OVER () AS cruces,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY v, t) AS r_vmin,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY v DESC, t) AS r_vmax,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY media15 NULLS LAST, t) AS r_mmin,
+               ROW_NUMBER() OVER (PARTITION BY tramo ORDER BY media15 DESC NULLS LAST, t) AS r_mmax
+        FROM marcadas
+      )
+      SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v, media15, acum FROM extremos
+      WHERE rn = 1 OR rn = total OR r_vmin = 1 OR r_vmax = 1 OR r_mmin = 1 OR r_mmax = 1 OR llega_twa
+         -- Un sensor pegado fuera de rango semanas enteras no puede llenar el
+         -- gráfico: ahí solo quedan los extremos de cada tramo.
+         OR (cruza AND cruces <= ${MAX_PUNTOS})
       ORDER BY t
     `);
 
@@ -1978,6 +3309,70 @@ export class AnalisisDatosService {
       ORDER BY MIN(t)
       LIMIT 200
     `);
+
+    // Huecos: tramos sin ninguna lectura del gas. Se calculan aquí y no en el
+    // cliente porque `puntos` llega muestreado cuando pasa de MAX_PUNTOS y
+    // ahí cualquier salto parecería un hueco.
+    const huecosFilas = await this.db.execute<{ inicio: unknown; fin: unknown; minutos: number; apagado: boolean }>(sql`
+      WITH l AS (
+        SELECT fecha_local AS t, BOOL_OR(evento ILIKE 'logged off') AS off
+        FROM gas_lecturas WHERE ${filtro} AND NOT es_prueba
+        GROUP BY 1
+      ),
+      s AS (
+        SELECT LAG(t) OVER w AS inicio, LAG(off) OVER w AS apagado, t AS fin
+        FROM l WINDOW w AS (ORDER BY t)
+      )
+      SELECT to_char(inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+             to_char(fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+             (EXTRACT(EPOCH FROM (fin - inicio)) / 60)::float8 AS minutos,
+             COALESCE(apagado, false) AS apagado
+      FROM s
+      WHERE fin - inicio > make_interval(mins => ${HUECO_MIN})
+      ORDER BY inicio
+      LIMIT 200
+    `);
+
+    // Huecos por archivo que otro archivo rellena. Los que se solapan con un
+    // hueco real de la serie se descartan: ese ya sale como franja gris.
+    const cubiertosFilas = await this.db.execute<{
+      archivo: string;
+      inicio: unknown;
+      fin: unknown;
+      minutos: number;
+      cubren: string[];
+    }>(sql`
+      WITH lf AS (
+        SELECT f.importacion_id, l.fecha_local AS t
+        FROM gas_lecturas l JOIN gas_lectura_fuentes f ON f.lectura_id = l.id
+        WHERE ${filtroL} AND NOT l.es_prueba
+        GROUP BY 1, 2
+      ),
+      s AS (
+        SELECT importacion_id, LAG(t) OVER (PARTITION BY importacion_id ORDER BY t) AS inicio, t AS fin
+        FROM lf
+      ),
+      g AS (SELECT * FROM s WHERE fin - inicio > make_interval(mins => ${HUECO_MIN}))
+      SELECT i.nombre_archivo AS archivo,
+             to_char(g.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+             to_char(g.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+             (EXTRACT(EPOCH FROM (g.fin - g.inicio)) / 60)::float8 AS minutos,
+             c.cubren
+      FROM g
+      JOIN gas_importaciones i ON i.id = g.importacion_id
+      CROSS JOIN LATERAL (
+        SELECT ARRAY_AGG(DISTINCT i2.nombre_archivo ORDER BY i2.nombre_archivo) AS cubren
+        FROM lf JOIN gas_importaciones i2 ON i2.id = lf.importacion_id
+        WHERE lf.importacion_id <> g.importacion_id AND lf.t > g.inicio AND lf.t < g.fin
+      ) c
+      WHERE c.cubren IS NOT NULL
+      ORDER BY i.nombre_archivo, g.inicio
+      LIMIT 200
+    `);
+    const huecos = huecosFilas.map((h) => ({ inicio: iso(h.inicio), fin: iso(h.fin), minutos: Number(h.minutos), apagado: Boolean(h.apagado) }));
+    const huecosCubiertos = cubiertosFilas
+      .map((h) => ({ archivo: h.archivo, inicio: iso(h.inicio), fin: iso(h.fin), minutos: Number(h.minutos), cubiertoPor: h.cubren }))
+      .filter((c) => !huecos.some((h) => h.inicio < c.fin && c.inicio < h.fin));
 
     // Procedencia: qué archivo trajo qué. Como los exports se solapan, lo que
     // distingue a uno no es su número de lecturas sino cuántas trae en
@@ -2040,14 +3435,22 @@ export class AnalisisDatosService {
                    ROW_NUMBER() OVER (PARTITION BY f.importacion_id ORDER BY lect.t) AS rn,
                    COUNT(*) OVER (PARTITION BY f.importacion_id) AS total
             FROM gas_lectura_fuentes f JOIN lect ON lect.id = f.lectura_id
+          ),
+          -- Recorte sin perder picos, como en la serie: de cada tramo de
+          -- lecturas seguidas quedan la más alta y la más baja. El cast deja
+          -- la división entera; CEIL devuelve numeric.
+          q AS (
+            SELECT *, (rn - 1) / CEIL(total * 2.0 / ${MAX_PUNTOS_FUENTE})::bigint AS tramo FROM p
+          ),
+          r AS (
+            SELECT *,
+                   ROW_NUMBER() OVER (PARTITION BY importacion_id, tramo ORDER BY v, t) AS r_min,
+                   ROW_NUMBER() OVER (PARTITION BY importacion_id, tramo ORDER BY v DESC, t) AS r_max
+            FROM q
           )
           SELECT importacion_id, to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v
-          FROM p
-          WHERE total <= ${MAX_PUNTOS_FUENTE}
-             -- El módulo exige enteros del mismo tipo: sin el cast, Postgres
-             -- rechaza "bigint % double precision".
-             OR rn % CEIL(total::float8 / ${MAX_PUNTOS_FUENTE})::bigint = 1
-             OR rn = total
+          FROM r
+          WHERE total <= ${MAX_PUNTOS_FUENTE} OR rn = 1 OR rn = total OR r_min = 1 OR r_max = 1
           ORDER BY importacion_id, t
         `)
       : [];
@@ -2072,15 +3475,30 @@ export class AnalisisDatosService {
       puntosPorHora: PUNTOS_POR_HORA,
       horas,
       exposicion,
-      intervalos: mallaFilas.map((p): [string, number | null] => [iso(p.t), num(p.v)]),
+      intervalos: mallaFilas.map(
+        (p): BloqueMalla => ({
+          t: iso(p.t),
+          v: num(p.v),
+          min: num(p.vmin),
+          max: num(p.vmax),
+          tMin: p.t_vmin ? iso(p.t_vmin) : null,
+          tMax: p.t_vmax ? iso(p.t_vmax) : null,
+          lecturas: p.n ?? 0,
+        }),
+      ),
       puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
       puntosTotales,
       media15: puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
       acumulado: puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
       tipoAcumulado: aplicaExposicion ? 'twa' : gas === 'LEL' ? 'maximo' : 'minimo',
+      jornadaMin,
       jornadaHoras,
+      factorJornada: factor,
+      twaNorma,
       eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),
       rafagas: rafagasFilas.map((r) => ({ inicio: iso(r.inicio), fin: iso(r.fin), lecturas: Number(r.n) })),
+      huecos,
+      huecosCubiertos,
       fuentes: fuentesFilas.map((f) => ({
         importacionId: f.importacion_id,
         nombreArchivo: f.nombre_archivo,

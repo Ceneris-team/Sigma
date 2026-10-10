@@ -1,6 +1,6 @@
 import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, uniqueIndex, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
-import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
+import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma, motorExport, estadoEspacio } from "./enums"
 import { personal, usuarios } from "./auth"
 
 export const clientes = pgTable("clientes", {
@@ -11,7 +11,7 @@ export const clientes = pgTable("clientes", {
 	email: varchar({ length: 150 }),
 	telefono: varchar({ length: 30 }),
 	activo: boolean().default(true).notNull(),
-	// null = catálogo compartido (SM/CV); con valor = isla de un programa demo.
+	// null = catálogo compartido entre programas reales; con valor = isla de un programa demo.
 	// Ver 0073_programas_demo_tenancy.sql y common/programa-contexto.ts.
 	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -31,7 +31,7 @@ export const sedesMineras = pgTable("sedes_mineras", {
 	diasTraslado: smallint("dias_traslado").default(0).notNull(),
 	diasInduccion: smallint("dias_induccion").default(0).notNull(),
 	activa: boolean().default(true).notNull(),
-	// null = compartida (SM/CV); con valor = isla de un programa demo (0073).
+	// null = compartida entre programas reales; con valor = isla de un programa demo (0073).
 	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -75,23 +75,41 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	tipoReferencia: tipoReferenciaAgente("tipo_referencia").default('puesto').notNull(),
 	activo: boolean().default(true).notNull(),
 	/**
-	 * Pertenece al catálogo de San Martín. La tabla es única para toda la
-	 * plataforma y `nombre` es UNIQUE, así que los agentes compartidos con Cerro
-	 * Verde (Dosimetría, Sonometría, Iluminación, ...) son la misma fila: la
-	 * separación se marca por catálogo, no por cliente. Cerro Verde no usa esta
-	 * columna — resuelve sus agentes por nombre contra `GET /monitoreo/agentes`.
+	 * Identificador ESTABLE del agente dentro de su programa (migración 0088).
+	 * Es el slug de la ruta que ya existía: en San Martín el segmento de
+	 * `/campo/<slug>`, en Cerro Verde el `id` de `AGENTES_CERRO_VERDE`. El
+	 * `nombre` pasó a ser una etiqueta editable; esta es la llave con la que la
+	 * Fase 4 versiona los esquemas de ficha y la Fase 5 nombra los descriptores
+	 * de plantilla.
+	 *
+	 * Es única POR PROGRAMA, no global: el mismo concepto puede llevar clave
+	 * distinta en cada uno. El caso real es `COV`, que en SM no tiene ruta y
+	 * queda como `cov`, y en CV se consume desde `/inicioCV/gases-voc`. No se
+	 * pueden cruzar agentes entre programas por clave, y no es un objetivo.
+	 */
+	clave: varchar({ length: 60 }).notNull(),
+	/**
+	 * @deprecated Desde la Fase 1 (0088). Discriminaba el catálogo de San Martín
+	 * cuando la tabla era única para toda la plataforma y `nombre` era UNIQUE
+	 * global, de modo que los agentes compartidos con Cerro Verde eran la misma
+	 * fila. Ese papel lo hace ahora `programaId`. Se conserva porque 0087 la usó
+	 * para repartir las filas y porque todavía la leen `agentes-catalogo.ts` y
+	 * `monitoreo.controller.ts`. No usar en código nuevo.
 	 */
 	catalogoSanMartin: boolean("catalogo_san_martin").default(false).notNull(),
 	/**
-	 * null = catálogo compartido (SM/CV, el histórico); con valor = copia
-	 * privada de un programa demo (0073). Un demo nace con su propia copia del
-	 * catálogo de la plantilla y lo que cree después no se ve fuera de él.
+	 * Programa dueño de la fila. Tras el backfill de 0087 ya no hay NULL: cada
+	 * agente pertenece a SM, a CV o a un demo. Antes, null significaba "catálogo
+	 * compartido SM/CV", que es justo lo que la Fase 1 vino a eliminar.
 	 */
 	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("agentes_monitoreo_nombre_compartido_key").on(table.nombre).where(sql`programa_id IS NULL`),
-	uniqueIndex("agentes_monitoreo_nombre_programa_key").on(table.programaId, table.nombre).where(sql`programa_id IS NOT NULL`),
+	// 0088 dejó atrás los dos índices parciales de 0073: existían porque
+	// `programa_id` podía ser NULL y Postgres trata los NULL como distintos en
+	// un UNIQUE compuesto. Sin NULL, el compuesto normal basta.
+	uniqueIndex("agentes_monitoreo_programa_nombre_key").on(table.programaId, table.nombre),
+	uniqueIndex("agentes_monitoreo_programa_clave_key").on(table.programaId, table.clave),
 	index("idx_agentes_monitoreo_programa").on(table.programaId),
 ]);
 
@@ -104,8 +122,30 @@ export const programas = pgTable("programas", {
 	activo: boolean().default(true).notNull(),
 	/** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo` (0073). */
 	esDemo: boolean("es_demo").default(false).notNull(),
-	/** Código del programa del que el demo copió módulos y catálogos ('SM' | 'CV'). */
+	/** Código del programa del que el demo copió módulos y catálogos. */
 	plantillaCodigo: varchar("plantilla_codigo", { length: 20 }),
+	/**
+	 * @deprecated 0098: era un enum con nombres de cliente; hoy es texto que el
+	 * código ya no lee. Se borra en la fase de limpieza. Usar `presetFichaId`.
+	 */
+	presetFicha: varchar("preset_ficha", { length: 20 }),
+	/**
+	 * Preset de ficha (0098; la FK a `presets_ficha` existe en la BD). Decide
+	 * el motor de exportación y la familia de pantallas. NULL = no exporta.
+	 */
+	presetFichaId: uuid("preset_ficha_id"),
+	/**
+	 * Plantilla del código de sus subproyectos (0099): `{CODIGO}` es el código
+	 * del programa y `{####}` el correlativo, con tantos dígitos como `#`.
+	 */
+	formatoCodigoProyecto: varchar("formato_codigo_proyecto", { length: 40 }).default('{CODIGO}-{####}').notNull(),
+	/** Dueño del personal con `programa_origen_id` NULL, la planilla histórica (0102). A lo sumo uno. */
+	personalSinPrograma: boolean("personal_sin_programa").default(false).notNull(),
+	/** Datos visuales del espacio (0093). Antes vivían en el localStorage. */
+	icono: varchar({ length: 40 }).default('corporate_fare').notNull(),
+	colorRgb: varchar("color_rgb", { length: 20 }).default('0, 220, 229').notNull(),
+	imagenUrl: varchar("imagen_url", { length: 500 }),
+	estado: estadoEspacio().default('activo').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -116,6 +156,34 @@ export const programas = pgTable("programas", {
 	}).onDelete("set null"),
 	unique("programas_codigo_key").on(table.codigo),
 ]);
+
+/**
+ * Presets de ficha (0098). Insertar una fila activa basta para que el panel la
+ * ofrezca: ningún código compara su `clave`. Lo que el código consulta es
+ * `motorExport` y `firmaFinal`.
+ */
+export const presetsFicha = pgTable("presets_ficha", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clave: varchar({ length: 40 }).notNull(),
+	etiqueta: varchar({ length: 120 }).notNull(),
+	motorExport: motorExport("motor_export").notNull(),
+	/** Firma final del aprobador sobre las cadenas aprobadas (tarea 5). */
+	firmaFinal: boolean("firma_final").default(false).notNull(),
+	/** Programa del que se copian los catálogos al crear uno con este preset. */
+	programaBaseId: uuid("programa_base_id").references(() => programas.id, { onDelete: 'set null' }),
+	activo: boolean().default(true).notNull(),
+	orden: smallint().default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("presets_ficha_clave_key").on(table.clave),
+]);
+
+/** Último correlativo de código de subproyecto usado por cada programa (0099). */
+export const contadoresCodigoProyecto = pgTable("contadores_codigo_proyecto", {
+	programaId: uuid("programa_id").primaryKey().notNull().references(() => programas.id, { onDelete: 'cascade' }),
+	ultimo: integer().default(0).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
 
 export const proyectos = pgTable("proyectos", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -180,7 +248,6 @@ export const proyectos = pgTable("proyectos", {
 	unique("proyectos_codigo_key").on(table.codigo),
 	check("proyectos_check", sql`fecha_fin >= fecha_inicio`),
 	check("proyectos_puntaje_lider_check", sql`puntaje_lider IS NULL OR puntaje_lider BETWEEN 0 AND 5`),
-	check("proyectos_codigo_sm_format_check", sql`codigo IS NULL OR codigo ~ '^SM-[0-9]{4}$'`),
 	check("proyectos_headcount_check", sql`headcount IS NULL OR headcount >= 0`),
 ]);
 

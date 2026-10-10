@@ -3,26 +3,32 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Espacio } from '@/modules/espacios/types';
+import { rutaEspacio, rutaPanelEspacio } from '@/lib/rutas-espacio';
+import { SECCIONES_PANEL_DE_MODULO } from '@/lib/modulos-rutas';
 
-function tabs(espacioId: string) {
+/** Secciones del panel; las de un módulo apagado no salen (ver SECCIONES_PANEL_DE_MODULO). */
+function tabs(codigo: string, modulosActivos: string[]) {
   return [
-    { href: `/espacios/${espacioId}/detalles`, label: 'Detalles', icon: 'analytics' },
-    { href: `/espacios/${espacioId}/subproyectos`, label: 'Subproyectos', icon: 'account_tree' },
-    { href: `/espacios/${espacioId}/usuarios`, label: 'Usuarios permitidos', icon: 'group' },
-    { href: `/espacios/${espacioId}/notificaciones`, label: 'Notificaciones', icon: 'notifications_active' },
-    { href: `/espacios/${espacioId}/configuracion`, label: 'Configuración', icon: 'settings' },
-  ];
+    { seccion: 'detalles', label: 'Detalles', icon: 'analytics' },
+    { seccion: 'subproyectos', label: 'Subproyectos', icon: 'account_tree' },
+    { seccion: 'usuarios', label: 'Usuarios permitidos', icon: 'group' },
+    { seccion: 'notificaciones', label: 'Notificaciones', icon: 'notifications_active' },
+    { seccion: 'configuracion', label: 'Configuración', icon: 'settings' },
+  ]
+    .filter((t) => {
+      const modulo = SECCIONES_PANEL_DE_MODULO[t.seccion];
+      return !modulo || modulosActivos.includes(modulo);
+    })
+    .map(({ seccion, ...t }) => ({ ...t, href: rutaPanelEspacio(codigo, seccion) }));
 }
 
 interface EspacioSidebarProps {
   espacio: Espacio;
 }
 
-/** Dashboard del espacio: un demo abre el de su plantilla (CV → /inicioCV). */
+/** La app del espacio; qué pantalla de inicio pinta lo decide el motor de su preset. */
 function rutaSitioOperativo(espacio: Espacio): string {
-  const plantilla = espacio.plantillaCodigo ?? espacio.programaCodigo ?? null;
-  if (plantilla === 'CV' || espacio.id === 'cerro-verde') return '/inicioCV';
-  return '/inicio';
+  return rutaEspacio(espacio.programaCodigo ?? espacio.id);
 }
 
 export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
@@ -55,18 +61,12 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
               <p className="text-xs font-semibold tracking-wider text-[var(--lg-on-surface-variant)] truncate">
                 {espacio.codigo}
               </p>
-              {espacio.esDemo && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-yellow-400/50 bg-yellow-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-yellow-400">
-                  <span className="material-symbols-outlined text-[12px]">science</span>
-                  Demo de {espacio.plantillaCodigo ?? '—'}
-                </span>
-              )}
             </div>
           </div>
         </div>
 
         <nav className="flex-1 px-4 space-y-1">
-          {tabs(espacio.id).map((tab) => {
+          {tabs(espacio.id, espacio.modulos).map((tab) => {
             const active = pathname?.startsWith(tab.href);
             return (
               <Link

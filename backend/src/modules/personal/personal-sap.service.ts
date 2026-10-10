@@ -5,7 +5,7 @@ import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
-import { programas } from '../../db/schema/proyectos';
+import { programaActual } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
 import { ENCABEZADOS_PLANTILLA_SAP, parsearExcelPersonalSap } from './personal-sap-excel.parser';
 import { parseNombresCompletos } from '../../common/excel/excel-parsing.util';
@@ -75,10 +75,11 @@ const COLUMNAS_SAP = {
 export class PersonalSapService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  private async obtenerProgramaCV() {
-    const [programa] = await this.db.select({ id: programas.id }).from(programas).where(eq(programas.codigo, 'CV')).limit(1);
-    if (!programa) throw new NotFoundException('El programa Cerro Verde no está registrado.');
-    return programa;
+  /** Programa de la petición: el listado SAP alimenta el personal de ESE espacio. */
+  private programaDeLaPeticion(): { id: string } {
+    const ctx = programaActual();
+    if (!ctx) throw new NotFoundException('No se pudo resolver el espacio de la petición: entra desde un espacio.');
+    return { id: ctx.id };
   }
 
   /**
@@ -88,16 +89,16 @@ export class PersonalSapService {
    * 1. Actualiza `personal_sap`, la tabla de referencia usada para VALIDAR (nunca
    *    autocompletar) la superintendencia que el monitorista escribe a mano en la
    *    cadena — ver 0057_personal_sap.sql.
-   * 2. Crea/actualiza el registro real en `personal` (Cerro Verde) para cada fila,
+   * 2. Crea/actualiza el registro real en `personal` (del programa de la petición) para cada fila,
    *    para que el colaborador quede disponible de inmediato en el buscador de
    *    cualquier cadena con solo su código SAP. Decisión del cliente (confirmada
    *    por la ingeniera Jenny tras ver el avance): **sin paso de asignación a un
-   *    proyecto puntual** — a diferencia de San Martín, en Cerro Verde cualquier
+   *    proyecto puntual** — en los programas con motor excel_plantilla cualquier
    *    colaborador importado sirve para cualquier proyecto/cadena.
    *
    * Como esta fuente no trae DNI, se usa el propio código SAP como identificador
    * en `personal.dni` (columna que ya acepta cualquier numérico de hasta 15
-   * dígitos — ver `CrearPersonalCerroVerdeDto`). Si el colaborador ya estaba
+   * dígitos — ver `CrearPersonalSimpleDto`). Si el colaborador ya estaba
    * registrado a mano con su DNI real y también tiene el código SAP cargado, el
    * emparejamiento es por `codSap` (no por DNI), así que se actualiza ESE registro
    * sin tocar su DNI real. Solo se crea un registro nuevo (con el código SAP como
@@ -155,7 +156,7 @@ export class PersonalSapService {
   private async sincronizarPersonal(
     filas: { codSap: string; nombreCompletoSap: string; puesto: string; gerencia: string; gerenciaGeneral: string }[],
   ): Promise<{ creados: number; actualizados: number }> {
-    const programaCV = await this.obtenerProgramaCV();
+    const programaDestino = this.programaDeLaPeticion();
 
     const existentes = await this.db
       .select({ id: personal.id, codSap: personal.codSap })
@@ -203,7 +204,7 @@ export class PersonalSapService {
               cargo: f.puesto || null,
               areaNombre,
               codSap: f.codSap,
-              programaOrigenId: programaCV.id,
+              programaOrigenId: programaDestino.id,
               activo: true,
             })
             .onConflictDoNothing({ target: personal.dni });
@@ -254,7 +255,7 @@ export class PersonalSapService {
     };
   }
 
-  /** Listado paginado y buscable, para la tabla de administración en /inicioCV/personal. */
+  /** Listado paginado y buscable, para la tabla de administración en Personal. */
   async listar(params: ListarPersonalSapParams): Promise<ListarPersonalSapResultado> {
     const pageSize = Math.min(Math.max(params.pageSize ?? 20, 1), 100);
     const page = Math.max(params.page ?? 1, 1);

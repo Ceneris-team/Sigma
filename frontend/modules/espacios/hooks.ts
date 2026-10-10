@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import * as api from './api';
+import { invalidarEspacioActivo } from './useEspacioActivo';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
   EditarUsuarioEspacioInput,
   Espacio,
+  ModuloCatalogo,
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
@@ -59,13 +61,47 @@ export function useEspacio(id: string) {
   const actualizar = useCallback(
     async (cambios: Parameters<typeof api.actualizarEspacio>[1]) => {
       const actualizado = await api.actualizarEspacio(id, cambios);
-      setEspacio(actualizado);
+      // Puede traer módulos, nombre, icono o color: menú, marca y proxy se refrescan.
+      await invalidarEspacioActivo(actualizado.programaCodigo ?? undefined);
+      // El PATCH no trae las notificaciones del panel: se conservan las cargadas.
+      setEspacio((prev) => ({ ...actualizado, notificaciones: prev?.notificaciones ?? actualizado.notificaciones }));
       return actualizado;
     },
     [id],
   );
 
-  return { espacio, loading, actualizar, recargar };
+  const cambiarModulo = useCallback(
+    async (clave: string, activo: boolean) => {
+      const actualizado = await api.cambiarModuloEspacio(id, clave, activo);
+      // El menú del espacio (AppShell) se vuelve a pedir con los módulos nuevos.
+      await invalidarEspacioActivo(actualizado.programaCodigo ?? undefined);
+      // El PATCH no trae las notificaciones del panel: se conservan las cargadas.
+      setEspacio((prev) => ({ ...actualizado, notificaciones: prev?.notificaciones ?? actualizado.notificaciones }));
+      return actualizado;
+    },
+    [id],
+  );
+
+  return { espacio, loading, actualizar, cambiarModulo, recargar };
+}
+
+/** Catálogo de módulos de la BD. `error` si no se pudo cargar: sin catálogo no se pinta ningún módulo. */
+export function useCatalogoModulos() {
+  const [catalogo, setCatalogo] = useState<ModuloCatalogo[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+    api
+      .fetchCatalogoModulos()
+      .then((c) => activo && setCatalogo([...c].sort((a, b) => a.orden - b.orden)))
+      .catch(() => activo && setError('No se pudo cargar el catálogo de módulos.'));
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  return { catalogo, error };
 }
 
 export function useUsuariosEspacio(espacioId: string) {
@@ -127,16 +163,17 @@ export function useUsuariosEspacio(espacioId: string) {
   return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar };
 }
 
-export function useSubproyectosEspacio(espacioId: string, nombreEspacio: string) {
+/** Subproyectos del programa del espacio (su id es el código de programa). */
+export function useSubproyectosEspacio(codigoPrograma: string) {
   const [subproyectos, setSubproyectos] = useState<api.SubproyectoEspacio[]>([]);
   const [loading, setLoading] = useState(true);
 
   const recargar = useCallback(async () => {
     setLoading(true);
-    const data = await api.fetchSubproyectosEspacio(espacioId, nombreEspacio);
+    const data = await api.fetchSubproyectosEspacio(codigoPrograma);
     setSubproyectos(data);
     setLoading(false);
-  }, [espacioId, nombreEspacio]);
+  }, [codigoPrograma]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void recargar(); }, [recargar]);

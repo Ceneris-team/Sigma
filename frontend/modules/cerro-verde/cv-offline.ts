@@ -95,7 +95,7 @@ export interface FichaPendienteCv {
   idLocal: string;
   creadoEn: string;
   actualizadoEn: string;
-  /** Slug de la ruta (`/inicioCV/<rutaAgente>`) para poder reabrirla. */
+  /** Slug del formulario (`/espacios/[codigo]/campo/<rutaAgente>`) para poder reabrirla. */
   rutaAgente: string;
   agenteNombre: string;
   proyectoId: string;

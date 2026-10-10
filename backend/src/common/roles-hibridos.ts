@@ -1,5 +1,5 @@
 /**
- * Modo híbrido (Cerro Verde).
+ * Modo híbrido.
  *
  * Reasignación temporal EN UN SOLO SENTIDO: un monitorista marcado como
  * híbrido (`usuarios.hibrido`, ver 0066) deja de trabajar en su rol de

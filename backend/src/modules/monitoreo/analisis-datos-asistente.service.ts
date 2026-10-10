@@ -9,7 +9,7 @@ import { DB } from '../../db/tokens';
 import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
 
 /**
- * Asistente de decisiones de "Análisis de datos" (Cerro Verde): a partir de la
+ * Asistente de decisiones de "Análisis de datos": a partir de la
  * serie ya calculada en SQL (`AnalisisDatosService.serie`) y del registro de
  * las jornadas arma un paquete de hechos compacto (nunca las lecturas crudas)
  * y pide a Claude un resumen, hallazgos, recomendaciones y una decisión, en
@@ -72,7 +72,10 @@ interface HoraFuera {
  */
 interface JornadaComunicacion {
   fecha: string;
-  /** Primer cruce del gas analizado ese día, por nivel. `HH:MM`. */
+  /** Alarmas del gas ese día y cuántas siguen sin explicación escrita. */
+  alarmas: number;
+  alarmasSinJustificar: number;
+  /** Primera alarma del gas analizado ese día, por nivel. `HH:MM:SS`. */
   alarmaAlta: { hora: string; valor: number } | null;
   alarmaBaja: { hora: string; valor: number } | null;
   evacuacion: boolean;
@@ -81,6 +84,8 @@ interface JornadaComunicacion {
   comunicacionHora: string | null;
   /** Minutos entre el cruce de alarma alta y el aviso. Null si falta alguno de los dos. */
   demoraComunicacionMin: number | null;
+  /** Quién llevó el detector; el acompañante solo si además lo hubo. */
+  monitorista: string | null;
   acompanante: string | null;
 }
 
@@ -143,6 +148,11 @@ interface Hechos {
     sinEvacuar: number;
     /** Jornadas con cruce de alarma alta y sin destinatario registrado. */
     sinComunicar: number;
+    /**
+     * Alarmas del gas sin explicación escrita, contadas sobre todo el periodo
+     * y no solo sobre las jornadas que caben en `jornadas`.
+     */
+    alarmasSinJustificar: number;
     jornadas: JornadaComunicacion[];
   };
 }
@@ -275,19 +285,25 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
 
   // ── Comunicación: lo que registró la persona, no el sensor ─────────────────
   const jornadasGas = jornadas.map((j): JornadaComunicacion => {
-    const delGas = j.cruces.filter((c) => c.gas === serie.gas);
-    const alta = delGas.find((c) => c.nivel === 'alta') ?? null;
-    const baja = delGas.find((c) => c.nivel === 'baja') ?? null;
+    // Las alarmas vienen ordenadas por hora, así que el primer `find` de cada
+    // nivel es la más temprana del día: la que marca la demora del aviso.
+    const delGas = j.alarmas.filter((a) => a.gas === serie.gas);
+    const alta = delGas.find((a) => a.nivel === 'alta') ?? null;
+    const baja = delGas.find((a) => a.nivel === 'baja') ?? null;
+    const horaDe = (a: { inicio: string }) => a.inicio.slice(11, 19);
     const r = j.registro;
     return {
       fecha: j.fecha,
-      alarmaAlta: alta ? { hora: alta.hora, valor: redondear(alta.valor) } : null,
-      alarmaBaja: baja ? { hora: baja.hora, valor: redondear(baja.valor) } : null,
+      alarmas: delGas.length,
+      alarmasSinJustificar: delGas.filter((a) => !a.justificacion).length,
+      alarmaAlta: alta ? { hora: horaDe(alta), valor: redondear(alta.pico) } : null,
+      alarmaBaja: baja ? { hora: horaDe(baja), valor: redondear(baja.pico) } : null,
       evacuacion: r?.evacuacion ?? false,
       evacuacionHora: r?.evacuacionHora ?? null,
       comunicadoA: r?.comunicadoA ?? null,
       comunicacionHora: r?.comunicacionHora ?? null,
-      demoraComunicacionMin: alta && r?.comunicacionHora ? minutosEntre(alta.hora, r.comunicacionHora) : null,
+      demoraComunicacionMin: alta && r?.comunicacionHora ? minutosEntre(horaDe(alta), r.comunicacionHora) : null,
+      monitorista: r?.monitorista ?? null,
       acompanante: r?.acompanante ?? null,
     };
   });
@@ -298,6 +314,7 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
     ].slice(0, MAX_DESTINATARIOS),
     sinEvacuar: conAlta.filter((j) => !j.evacuacion).length,
     sinComunicar: conAlta.filter((j) => !j.comunicadoA).length,
+    alarmasSinJustificar: jornadasGas.reduce((n, j) => n + j.alarmasSinJustificar, 0),
     // Las jornadas con alarma alta primero: son las que obligan a comunicar.
     jornadas: [...conAlta, ...jornadasGas.filter((j) => j.alarmaAlta === null)].slice(0, MAX_JORNADAS),
   };
@@ -495,16 +512,38 @@ function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: stri
     });
   }
 
+  // La deriva de cero va aparte y con cifras: una lectura negativa no es una
+  // condición de la atmósfera —no existe el SO2 negativo— sino un sensor
+  // corrido, y lo que hay que comunicar es cuánto podría estar restando. Si se
+  // calibra o no lo decide quien administra el equipo; aquí solo se avisa.
+  if (h.lecturas.negativas > 0) {
+    const negativo = h.minimo && h.minimo.valor < 0 ? h.minimo : null;
+    const deriva = negativo ? Math.abs(negativo.valor) : null;
+    const referencia = h.limites.superior ?? h.limites.inferior;
+    const pct = deriva !== null ? porcentajeDe(deriva, referencia) : null;
+    const cuanto =
+      deriva !== null && referencia !== null
+        ? ` El sensor puede estar restando hasta ${fmt(deriva, h.unidad)}${pct !== null ? `, un ${pct} % del punto de ajuste de ${fmt(referencia, h.unidad)}` : ''}, así que una exposición real pudo quedar registrada más baja.`
+        : ' Los valores bajos del periodo no son confiables.';
+    const cuando = negativo
+      ? ` (mínimo ${fmt(negativo.valor, h.unidad)} el ${fmtHora(negativo.hora)})`
+      : '';
+    const plural = h.lecturas.negativas === 1 ? '' : 's';
+    rec.push({
+      // Si la deriva es una fracción apreciable del punto de ajuste deja de ser
+      // un detalle del informe: todo el dato del turno se apoya en ese cero.
+      prioridad: pct !== null && pct >= 25 ? 'alta' : 'media',
+      titulo: 'Avisar de la deriva de cero del sensor',
+      detalle: `Comunicar ${destino}, y a quien administra el equipo ${h.equipo}, que su sensor de ${h.gas} dio ${h.lecturas.negativas} lectura${plural} negativa${plural}${cuando}: es deriva del cero, no gas.${cuanto} Dejarlo escrito en el informe del periodo y trasladarlo antes del siguiente turno.`,
+    });
+  }
+
   // Quien reciba el dato tiene que saber si es orientativo.
-  const dudoso = h.lecturas.negativas > 0 || (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50);
-  if (dudoso)
+  if (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50)
     rec.push({
       prioridad: 'media',
       titulo: 'Advertir de que el dato es orientativo',
-      detalle:
-        h.lecturas.negativas > 0
-          ? `Al comunicar el resultado, dejar dicho que el sensor de ${h.gas} dio ${h.lecturas.negativas} lecturas negativas y que los valores bajos no son confiables.`
-          : `Al comunicar el resultado, dejar dicho que solo el ${h.cobertura.porcentaje} % del periodo tiene lectura y que los promedios son orientativos.`,
+      detalle: `Al comunicar el resultado, dejar dicho que solo el ${h.cobertura.porcentaje} % del periodo tiene lectura y que los promedios son orientativos.`,
     });
 
   // Si quedaron horas sin explicar, esa explicación es parte de lo que se informa.
@@ -513,6 +552,16 @@ function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: stri
       prioridad: 'media',
       titulo: 'Adjuntar la explicación de cada hora',
       detalle: `${h.horas.sinJustificar} hora${h.horas.sinJustificar === 1 ? '' : 's'} fuera de límite no tiene${h.horas.sinJustificar === 1 ? '' : 'n'} justificación escrita. Sin ella, quien reciba el informe no sabe qué pasó en esa franja.`,
+    });
+
+  // La alarma pesa más que la hora: es el tramo exacto que el informe tiene
+  // que sustentar, y puede durar segundos dentro de una hora que sale normal.
+  const alarmasSinJustificar = h.comunicacion.alarmasSinJustificar;
+  if (alarmasSinJustificar > 0)
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Justificar cada alarma con su hora',
+      detalle: `${alarmasSinJustificar} alarma${alarmasSinJustificar === 1 ? '' : 's'} de ${gas} sigue${alarmasSinJustificar === 1 ? '' : 'n'} sin explicación escrita. El informe tiene que decir por qué el gas llegó a ese nivel en ese tramo, no solo que llegó.`,
     });
 
   return rec.slice(0, MAX_RECOMENDACIONES);
@@ -646,14 +695,14 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
 
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
-const SYSTEM_ANALISIS = `Eres un higienista industrial senior que asesora a supervisores de una unidad minera (Cerro Verde, Perú) sobre monitoreo de gases con detectores portátiles. Recibes un JSON con hechos ya calculados de una serie (un equipo, un gas): límites configurados, pico/mínimo, STEL/TWA, horas fuera de límite, cortes de medición, cobertura, lecturas negativas, tendencia, justificaciones escritas por el ingeniero, las alarmas que registró el propio detector y, en "comunicacion", lo que la persona anotó de cada jornada: si evacuó y a quién avisó.
+const SYSTEM_ANALISIS = `Eres un higienista industrial senior que asesora a supervisores de una unidad minera en Perú sobre monitoreo de gases con detectores portátiles. Recibes un JSON con hechos ya calculados de una serie (un equipo, un gas): límites configurados, pico/mínimo, STEL/TWA, horas fuera de límite, cortes de medición, cobertura, lecturas negativas, tendencia, justificaciones escritas por el ingeniero, las alarmas que registró el propio detector y, en "comunicacion", lo que la persona anotó de cada jornada: si evacuó y a quién avisó.
 
 Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Responde en español de Perú, tono profesional y directo, sin relleno.
 
 Reglas:
 - Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo.
 - Para O2 y LEL la evaluación es instantánea (mín/máx); para el resto, por exposición (TWA/STEL). No cites TWA/STEL cuando no aplican.
-- Las lecturas negativas indican deriva de cero del sensor: pon en duda los valores bajos y dilo al comunicar el resultado.
+- Las lecturas negativas indican deriva de cero del sensor, no una condición de la atmósfera. Cuando las haya, una de las recomendaciones tiene que ser avisar de ello con la cifra: cuánto puede estar restando el sensor frente al punto de ajuste, y que por eso una exposición real pudo quedar registrada más baja. Se avisa a quien recibe el dato y a quien administra el equipo; qué se haga con el equipo no lo decides tú.
 - Cobertura < 50 % o cortes largos vuelven orientativos los promedios y el TWA: quien reciba el dato tiene que saberlo.
 - Distingue riesgo para las personas (excedencias) de problemas del dato (sensor, cobertura).
 - LAS RECOMENDACIONES SON SOLO DE COMUNICACIÓN: a quién avisar, en qué momento, con qué dato concreto y qué dejar registrado. NO recomiendes medidas de control: nada de ventilación, EPP o protección respiratoria, controles de ingeniería, restringir el ingreso, detener la actividad, calibrar ni repetir el monitoreo. Esas decisiones no son de este asistente.
@@ -673,8 +722,14 @@ Devuelve SOLO un objeto JSON válido (sin markdown, sin texto fuera del JSON) co
 
 // ── Caché del análisis en BD ─────────────────────────────────────────────────
 
-/** Jornadas legales admitidas para normalizar el TWA (igual que en la serie). */
-const JORNADAS_HORAS_CACHE = [8, 12];
+/**
+ * La jornada ya no la elige nadie: sale de lo que midió el detector, así que
+ * no distingue dos análisis del mismo equipo, gas y rango y no entra en la
+ * clave. La columna se queda con 0 —ningún turno dura cero horas— para que
+ * las filas viejas, guardadas con 8 o 12 y con la cuenta anterior, no se
+ * devuelvan como si siguieran siendo válidas.
+ */
+const JORNADA_CACHE_DERIVADA = 0;
 
 export interface OpcionesAnalisis {
   /** Ignora lo guardado y vuelve a pedírselo a la IA (y a pagarlo). */
@@ -697,13 +752,12 @@ interface ClaveCache {
 }
 
 function claveCache(params: ParamsSerie): ClaveCache {
-  const jornada = Number(params.jornadaHoras);
   return {
     equipo: params.equipo.trim(),
     gas: params.gas.trim().toUpperCase(),
     desde: params.desde?.trim() ?? '',
     hasta: params.hasta?.trim() ?? '',
-    jornadaHoras: JORNADAS_HORAS_CACHE.includes(jornada) ? jornada : JORNADAS_HORAS_CACHE[0],
+    jornadaHoras: JORNADA_CACHE_DERIVADA,
   };
 }
 

@@ -1,0 +1,507 @@
+"use client";
+
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { createPortal } from "react-dom";
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconFileSpreadsheet,
+  IconLoader2,
+  IconPaperclip,
+  IconSend,
+  IconX,
+} from "@tabler/icons-react";
+import type {
+  OrigenLecturas,
+  TipoExport,
+} from "@/modules/monitoreo/analisis-datos.api";
+import { EXPORTS_CONSOLA, ORIGEN, type CasillaExport } from "./formato";
+import { detectarExport } from "./detectar-export";
+import { SelectorMarca } from "./SelectorMarca";
+import { btnEnlace, btnPrimario, btnSecundario } from "./ui";
+
+/**
+ * Ventana de subida: primero de qué consola vienen los archivos, después una
+ * casilla por export con lo que trae y si es obligatorio.
+ *
+ * Antes era una sola zona donde se soltaba lo que hubiera, y cualquier
+ * combinación se importaba. Con el Device Log solo, el gráfico mostraba
+ * huecos de 10 a 30 min que el STEL.xlsx sí cubría, y se leyeron como tramos
+ * sin medir. Ahora no se envía nada hasta que están los tres que arman el
+ * gráfico.
+ *
+ * Cada archivo se reconoce por sus columnas (`detectarExport`), no por el
+ * nombre ni por la casilla donde se soltó: si alguien pone el Device Log en
+ * la casilla del STEL, pasa solo a la suya y se le dice.
+ */
+
+type Casillas = Partial<Record<TipoExport, File[]>>;
+
+/** Consola a la que pertenece un export, para decir "esto es de Crowcon". */
+function consolaDe(tipo: TipoExport): OrigenLecturas | null {
+  for (const o of Object.keys(EXPORTS_CONSOLA) as OrigenLecturas[])
+    if (EXPORTS_CONSOLA[o].some((c) => c.tipo === tipo)) return o;
+  return null;
+}
+
+export function ModalSubirArchivos({
+  importando,
+  origenInicial,
+  iniciales,
+  error,
+  onImportar,
+  onCerrar,
+}: {
+  importando: boolean;
+  /** Marca elegida en la página: la ventana abre directo en sus casillas. */
+  origenInicial?: OrigenLecturas;
+  /** Archivos soltados en la página antes de abrir la ventana. */
+  iniciales?: File[];
+  /** Rechazo del servidor (p. ej. lote incompleto): se ve aquí, no detrás. */
+  error?: React.ReactNode;
+  onImportar: (archivos: File[]) => void;
+  onCerrar: () => void;
+}) {
+  const [origen, setOrigen] = useState<OrigenLecturas | null>(
+    origenInicial ?? null,
+  );
+  const [casillas, setCasillas] = useState<Casillas>({});
+  const [notas, setNotas] = useState<string[]>([]);
+  const [revisando, setRevisando] = useState(0);
+  const [sobre, setSobre] = useState<TipoExport | "todo" | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const destino = useRef<TipoExport | undefined>(undefined);
+  const inicialesUsados = useRef(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !importando) onCerrar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCerrar, importando]);
+
+  const lista = origen ? EXPORTS_CONSOLA[origen] : [];
+  const todos = Object.values(casillas).flat();
+  const faltan = lista.filter(
+    (c) => c.obligatorio && !casillas[c.tipo]?.length,
+  );
+  const opcionales = lista.filter((c) => !c.obligatorio);
+  const obligatorias = lista.filter((c) => c.obligatorio);
+  // Un STEL de dos equipos con un solo Device Log deja a uno de ellos cojo.
+  const conteos = new Set(
+    obligatorias.map((c) => casillas[c.tipo]?.length ?? 0),
+  );
+  const desparejo = faltan.length === 0 && conteos.size > 1;
+
+  const agregar = async (
+    nuevos: File[],
+    consola: OrigenLecturas,
+    preferida?: TipoExport,
+  ) => {
+    if (nuevos.length === 0) return;
+    const casillasConsola = EXPORTS_CONSOLA[consola];
+    setRevisando((n) => n + nuevos.length);
+    const avisos: string[] = [];
+    const ubicados: Array<[TipoExport, File]> = [];
+    for (const f of nuevos) {
+      const tipo = await detectarExport(f);
+      const casilla = casillasConsola.find((c) => c.tipo === tipo);
+      if (!casilla) {
+        const otra = consolaDe(tipo);
+        avisos.push(
+          otra && otra !== consola
+            ? `${f.name} es un export de ${ORIGEN[otra].nombre}, no de ${ORIGEN[consola].nombre}: no se agregó.`
+            : `${f.name} no se reconoce como ningún export de ${ORIGEN[consola].nombre}: no tiene las columnas que se esperan. Revisa que sea el archivo tal como se descargó de la consola.`,
+        );
+        continue;
+      }
+      if (preferida && preferida !== tipo) {
+        const pedida = casillasConsola.find((c) => c.tipo === preferida);
+        avisos.push(
+          `${f.name} es el ${casilla.nombre}, no el ${pedida?.nombre ?? "que se pedía"}: se puso en su casilla.`,
+        );
+      }
+      ubicados.push([tipo, f]);
+    }
+    setCasillas((prev) => {
+      const sig: Casillas = { ...prev };
+      const nombres = new Set(
+        Object.values(prev)
+          .flat()
+          .map((f) => f.name),
+      );
+      for (const [tipo, f] of ubicados) {
+        // El mismo archivo dos veces no aporta nada y confunde el recuento.
+        if (nombres.has(f.name)) continue;
+        nombres.add(f.name);
+        sig[tipo] = [...(sig[tipo] ?? []), f];
+      }
+      return sig;
+    });
+    setNotas((prev) => [...prev, ...avisos]);
+    setRevisando((n) => n - nuevos.length);
+  };
+
+  // Lo soltado en la página vacía entra ya repartido en sus casillas.
+  useEffect(() => {
+    if (inicialesUsados.current || !iniciales?.length) return;
+    inicialesUsados.current = true;
+    const consola: OrigenLecturas =
+      origenInicial ??
+      (iniciales.every((f) => f.name.toLowerCase().endsWith(".csv"))
+        ? "crowcon"
+        : "blackline");
+    setOrigen(consola);
+    void agregar(iniciales, consola);
+    // Solo al abrir: el ref evita repartirlos dos veces.
+  }, [iniciales, origenInicial]);
+
+  const quitar = (tipo: TipoExport, nombre: string) =>
+    setCasillas((prev) => ({
+      ...prev,
+      [tipo]: (prev[tipo] ?? []).filter((f) => f.name !== nombre),
+    }));
+
+  const elegir = (tipo?: TipoExport) => {
+    destino.current = tipo;
+    input.current?.click();
+  };
+
+  const soltar = (e: DragEvent<HTMLElement>, tipo?: TipoExport) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSobre(null);
+    if (!importando && origen)
+      void agregar([...(e.dataTransfer.files ?? [])], origen, tipo);
+  };
+
+  const cambiarConsola = () => {
+    setOrigen(null);
+    setCasillas({});
+    setNotas([]);
+  };
+
+  const puedeEnviar =
+    origen !== null && faltan.length === 0 && revisando === 0 && !importando;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[500] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      onClick={() => !importando && onCerrar()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="subir-archivos-titulo"
+        onClick={(e) => e.stopPropagation()}
+        className="glass-panel relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--lg-overlay-border-strong)] bg-[var(--lg-surface-container)]/95 p-6 shadow-2xl"
+      >
+        <button
+          type="button"
+          onClick={onCerrar}
+          disabled={importando}
+          aria-label="Cerrar"
+          className="absolute right-3 top-3 rounded-md p-1 text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)] disabled:opacity-40"
+        >
+          <IconX size={16} />
+        </button>
+
+        <h2
+          id="subir-archivos-titulo"
+          className="pr-8 text-[15px] font-semibold text-[var(--lg-on-surface)]"
+        >
+          Importar lecturas de detector
+        </h2>
+
+        {origen === null ? (
+          <>
+            <p className="mt-1 text-[13px] text-[var(--lg-on-surface-variant)]">
+              ¿De qué marca es el detector?
+            </p>
+            <div className="mt-4">
+              <SelectorMarca valor={origen} onElegir={setOrigen} />
+            </div>
+          </>
+        ) : (
+          <div
+            className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1"
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (sobre === null) setSobre("todo");
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node))
+                setSobre(null);
+            }}
+            onDrop={(e) => soltar(e)}
+          >
+            <div className="flex items-center gap-2 text-[13px] text-[var(--lg-on-surface-variant)]">
+              <span>
+                Detector:{" "}
+                <b className="text-[var(--lg-on-surface)]">
+                  {ORIGEN[origen].nombre}
+                </b>
+              </span>
+              <button
+                type="button"
+                onClick={cambiarConsola}
+                disabled={importando}
+                className="text-[12px] underline underline-offset-2 hover:text-[var(--lg-on-surface)] disabled:opacity-40"
+              >
+                cambiar
+              </button>
+            </div>
+
+            {lista.length > 1 && (
+              <p className="mt-2 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
+                Descarga estos archivos de la consola de {ORIGEN[origen].nombre}{" "}
+                y adjunta cada uno en su casilla, o arrastra todos juntos: cada
+                archivo se reconoce por sus columnas y va solo a su lugar. Los{" "}
+                <b className="text-[var(--lg-on-surface)]">
+                  {obligatorias.length} obligatorios
+                </b>{" "}
+                arman el gráfico: cada uno cubre lo que a los otros les falta, y
+                sin alguno aparecen huecos que no existieron o se pierden las
+                alarmas.
+              </p>
+            )}
+
+            <ul
+              className={`mt-3 grid gap-2 rounded-xl transition-colors ${
+                sobre === "todo" ? "bg-[var(--lg-overlay-soft)]" : ""
+              }`}
+            >
+              {[...obligatorias, ...opcionales].map((c) => (
+                <Casilla
+                  key={c.tipo}
+                  casilla={c}
+                  archivos={casillas[c.tipo] ?? []}
+                  resaltada={sobre === c.tipo}
+                  deshabilitada={importando}
+                  onAdjuntar={() => elegir(c.tipo)}
+                  onQuitar={(n) => quitar(c.tipo, n)}
+                  onSobre={(v) => setSobre(v ? c.tipo : "todo")}
+                  onSoltar={(e) => soltar(e, c.tipo)}
+                />
+              ))}
+            </ul>
+
+            <input
+              ref={input}
+              type="file"
+              multiple
+              accept={ORIGEN[origen].extension}
+              className="hidden"
+              onChange={(e) => {
+                void agregar(
+                  [...(e.target.files ?? [])],
+                  origen,
+                  destino.current,
+                );
+                e.target.value = "";
+              }}
+            />
+
+            {revisando > 0 && (
+              <p className="mt-3 flex items-center gap-1.5 text-[12px] text-[var(--lg-on-surface-variant)]">
+                <IconLoader2 size={14} className="animate-spin" />
+                Revisando{" "}
+                {revisando === 1 ? "el archivo" : `${revisando} archivos`}…
+              </p>
+            )}
+
+            {notas.length > 0 && (
+              <ul className="mt-3 grid gap-1 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[12px] leading-relaxed text-[var(--lg-on-surface)]">
+                {notas.map((n, i) => (
+                  <li key={i} className="flex gap-1.5">
+                    <IconAlertTriangle
+                      size={14}
+                      className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
+                    />
+                    {n}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {error && !importando && (
+              <p className="mt-3 flex gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-[12px] leading-relaxed text-[var(--lg-on-surface)]">
+                <IconAlertTriangle
+                  size={14}
+                  className="mt-0.5 shrink-0 text-red-600 dark:text-red-400"
+                />
+                <span>{error}</span>
+              </p>
+            )}
+
+            {desparejo && (
+              <p className="mt-3 flex gap-1.5 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
+                <IconAlertTriangle
+                  size={14}
+                  className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
+                />
+                No hay la misma cantidad de archivos en las casillas
+                obligatorias. Si son varios equipos, cada uno necesita sus{" "}
+                {obligatorias.length}; al equipo que le falte alguno se le verán
+                huecos.
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="mt-5 flex shrink-0 items-center gap-3">
+          <p className="min-w-0 flex-1 text-[12px] leading-snug text-[var(--lg-on-surface-variant)]">
+            {origen === null
+              ? ""
+              : faltan.length > 0
+                ? `Falta${faltan.length === 1 ? "" : "n"}: ${faltan.map((c) => c.nombre).join(", ")}.`
+                : `Listo para enviar ${todos.length} ${todos.length === 1 ? "archivo" : "archivos"}.`}
+          </p>
+          <button
+            type="button"
+            onClick={onCerrar}
+            disabled={importando}
+            className={btnSecundario}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => onImportar(todos)}
+            disabled={!puedeEnviar}
+            title={
+              faltan.length > 0
+                ? `Adjunta primero: ${faltan.map((c) => c.nombre).join(", ")}`
+                : undefined
+            }
+            className={btnPrimario}
+          >
+            {importando ? (
+              <IconLoader2 size={16} className="animate-spin" />
+            ) : (
+              <IconSend size={16} />
+            )}
+            {importando ? "Enviando…" : "Enviar"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function Casilla({
+  casilla: c,
+  archivos,
+  resaltada,
+  deshabilitada,
+  onAdjuntar,
+  onQuitar,
+  onSobre,
+  onSoltar,
+}: {
+  casilla: CasillaExport;
+  archivos: File[];
+  resaltada: boolean;
+  deshabilitada: boolean;
+  onAdjuntar: () => void;
+  onQuitar: (nombre: string) => void;
+  onSobre: (sobre: boolean) => void;
+  onSoltar: (e: DragEvent<HTMLElement>) => void;
+}) {
+  const lleno = archivos.length > 0;
+  return (
+    <li
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onSobre(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) onSobre(false);
+      }}
+      onDrop={onSoltar}
+      className={`rounded-xl border p-3 transition-colors ${
+        resaltada
+          ? "border-[var(--lg-on-surface)] bg-[var(--lg-overlay-soft)]"
+          : lleno
+            ? "border-emerald-500/40"
+            : c.obligatorio
+              ? "border-dashed border-[var(--lg-overlay-border-strong)]"
+              : "border-dashed border-[var(--lg-overlay-border)]"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+            lleno
+              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              : "bg-[var(--lg-overlay-medium)] text-[var(--lg-on-surface-variant)]"
+          }`}
+        >
+          {lleno ? <IconCheck size={13} /> : <IconPaperclip size={12} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[13px] font-semibold text-[var(--lg-on-surface)]">
+              {c.nombre}
+            </span>
+            <code className="rounded bg-[var(--lg-overlay-medium)] px-1.5 py-0.5 text-[10px] text-[var(--lg-on-surface-variant)]">
+              {c.archivo}
+            </code>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                c.obligatorio
+                  ? "bg-red-500/15 text-red-600 dark:text-red-400"
+                  : "bg-[var(--lg-overlay-medium)] text-[var(--lg-on-surface-variant)]"
+              }`}
+            >
+              {c.obligatorio ? "Obligatorio" : "Opcional"}
+            </span>
+          </div>
+          <p className="mt-1 text-[12px] leading-snug text-[var(--lg-on-surface-variant)]">
+            {c.trae}
+          </p>
+          {lleno && (
+            <ul className="mt-2 grid gap-1">
+              {archivos.map((f) => (
+                <li
+                  key={f.name}
+                  className="flex items-center gap-2 rounded-lg bg-[var(--lg-overlay-soft)] px-2 py-1 text-[12px]"
+                >
+                  <IconFileSpreadsheet
+                    size={14}
+                    className="shrink-0 text-[var(--lg-on-surface-variant)]"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[var(--lg-on-surface)]">
+                    {f.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onQuitar(f.name)}
+                    disabled={deshabilitada}
+                    aria-label={`Quitar ${f.name}`}
+                    className="rounded p-0.5 text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)] disabled:opacity-40"
+                  >
+                    <IconX size={13} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onAdjuntar}
+          disabled={deshabilitada}
+          className={`${btnEnlace} shrink-0 border border-[var(--lg-overlay-border)] !px-2 !py-1`}
+          title={lleno ? "Adjuntar el de otro equipo" : `Adjuntar ${c.archivo}`}
+        >
+          <IconPaperclip size={13} />
+          {lleno ? "Otro" : "Adjuntar"}
+        </button>
+      </div>
+    </li>
+  );
+}

@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { codigoProgramaEfectivo } from '../../common/programa-contexto';
+import { codigoProgramaEfectivo, filtroPrograma } from '../../common/programa-contexto';
 import { and, eq, inArray, lte } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -53,7 +53,7 @@ const MS_POR_UNIDAD: Record<UnidadDuracionHibrido, number> = {
 };
 
 /**
- * Composición del equipo de un programa (Cerro Verde): quién monitorea, quién
+ * Composición del equipo de un programa: quién monitorea, quién
  * gabinetea y a qué monitoristas se les prestó temporalmente a gabinete (modo
  * híbrido: switch, no suma — mientras dura, trabajan como gabinete y no como
  * monitoristas). Un solo sentido: un gabinetista no se reasigna a monitorista
@@ -85,7 +85,9 @@ export class EquipoTrabajoService {
       .select(EquipoTrabajoService.COLUMNAS)
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(programaId ? eq(usuarios.programaId, programaId) : undefined)
+      // Sin código, el programa de la petición: antes era `undefined` y devolvía
+      // los usuarios de TODOS los programas a cualquiera que llamara sin `?programa=`.
+      .where(programaId ? eq(usuarios.programaId, programaId) : filtroPrograma(usuarios.programaId))
       .orderBy(usuarios.apellidos, usuarios.nombres);
 
     const asignadores = await this.nombresDeAsignadores(filas);

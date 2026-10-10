@@ -1,0 +1,21 @@
+-- "Análisis de datos" (Cerro Verde): qué export de Blackline era cada archivo.
+--
+-- La consola suelta cinco archivos por jornada y no son cinco mediciones: son
+-- dos familias del mismo stream de sensores, y cada una aporta algo que las
+-- otras no tienen. Medido sobre la jornada del 2026-08-24 (715 lecturas
+-- únicas):
+--
+--   DeviceLog.xlsx   625 lecturas, 0 exclusivas   → el stream completo + eventos
+--   DATA <id>.xlsx   477 lecturas, 62 exclusivas  → eventos + el Gas bump
+--   STEL.xlsx        406 lecturas, 0 exclusivas   → el único con STEL/TWA por lectura
+--   PROMEDIO.xlsx    solo columnas de límite      → su serie está promediada por minuto
+--   TWA.xlsx         solo el TWA Limit            → no trae lectura instantánea
+--
+-- Sin saber qué era cada archivo no se puede decirle al usuario qué le falta
+-- por subir, que es justo lo que nadie sabe al sacarlos de la consola. Se
+-- guarda el tipo para poder calcular esa cobertura sobre todo lo importado, no
+-- solo sobre el último lote.
+--
+-- Nulo = importación anterior a esta columna: cuenta como desconocida y no
+-- aporta a la cobertura.
+ALTER TABLE gas_importaciones ADD COLUMN IF NOT EXISTS tipo_export varchar(30);

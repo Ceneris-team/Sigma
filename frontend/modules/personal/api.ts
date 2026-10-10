@@ -51,7 +51,7 @@ export async function fetchResumen(): Promise<PersonalResumen> {
  * `usuarios`: una cuenta sin ficha enlazada no existe en `personal` y aun así
  * debe aparecer. El filtro por rol lo aplica el backend.
  *
- * `programa` (SM, CV…) acota al espacio, igual que el panel de Usuarios
+ * `programa` (código) acota al espacio, igual que el panel de Usuarios
  * permitidos: sin él se colaban aquí cuentas de otros programas.
  */
 export async function fetchUsuariosPanel(programa?: string): Promise<UsuarioPanelItem[]> {

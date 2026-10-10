@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ConflictException,
   Inject,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { eq, and, desc, inArray, isNull, lte, gte, ne, max, sql, ilike } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -34,6 +35,7 @@ import {
   cronogramaBloques,
   cronogramaDias,
   programas,
+  contadoresCodigoProyecto,
 } from '../../db/schema/proyectos';
 import { RegistrarMetasDto } from './dto/registrar-metas.dto';
 import { personal, usuarios } from '../../db/schema/auth';
@@ -42,7 +44,7 @@ import { emos } from '../../db/schema/emos';
 import { ausencias, jornadasCampo } from '../../db/schema/personal';
 import { proyectoEquipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
-import { agenteDeSanMartin } from '../../common/agentes-catalogo';
+import { agenteDelPrograma } from '../../common/agentes-catalogo';
 import {
   codigoProgramaEfectivo,
   filtroPrograma,
@@ -50,6 +52,7 @@ import {
   programaIdParaNuevo,
 } from '../../common/programa-contexto';
 import { CronogramaService } from '../cronograma/cronograma.service';
+import { esCodigoProyectoValido, renderizarCodigoProyecto } from '../../common/codigo-proyecto';
 
 // ── Tipos de respuesta HU-14 ──────────────────────────────────────────────────
 
@@ -179,8 +182,14 @@ export class ProyectosService {
       sede = encontrada;
     }
 
-    // 4. Generar código automático: PROJ-YYYY-NNNN
-    const codigo = await this._generarCodigo();
+    // 4. Código con la plantilla del programa de la petición (0099).
+    const ctx = programaActual();
+    if (!ctx) {
+      throw new UnprocessableEntityException(
+        'No se pudo resolver el programa de la petición: el subproyecto no tendría código. Entra desde un espacio.',
+      );
+    }
+    const codigo = await this._generarCodigo(ctx.id);
 
     // 5. Calcular alerta de facturación (si fecha_fin > 7 dic del mismo año)
     const fechaFin = new Date(dto.fechaFin);
@@ -346,9 +355,12 @@ export class ProyectosService {
     const anioMes = dto.fechaInicio.substring(0, 7);
     const configSede = await this._resolverConfigSedeMes(sede.id, anioMes);
 
+    const codigo = await this._generarCodigo(programa.id);
+
     const [nuevoProyecto] = await this.db
       .insert(proyectos)
       .values({
+        codigo,
         nombre: dto.nombre,
         clienteId: cliente.id,
         sedeMineraId: sede.id,
@@ -1091,7 +1103,7 @@ export class ProyectosService {
         tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
-      .where(agenteDeSanMartin())
+      .where(agenteDelPrograma())
       .orderBy(agentesMonitoreo.nombre);
 
     return filas.map((a) => ({
@@ -1311,22 +1323,54 @@ export class ProyectosService {
     return fallback?.id ?? null;
   }
 
-  private async _generarCodigo(): Promise<string> {
-    // Requerimiento #12: Formato SM-XXXX (4 dígitos correlativo) — SM = San Martín
-    const prefijo = 'SM-';
+  /**
+   * Siguiente código de subproyecto del programa, con su plantilla
+   * (`programas.formato_codigo_proyecto`) y su contador
+   * (`contadores_codigo_proyecto`), ambos de 0099. El contador se incrementa
+   * con un UPSERT atómico: dos altas a la vez no reciben el mismo número.
+   *
+   * `proyectos.codigo` es UNIQUE global. Si el número ya está ocupado (un
+   * código escrito a mano o heredado), se salta al siguiente.
+   */
+  private async _generarCodigo(programaId: string): Promise<string> {
+    const [programa] = await this.db
+      .select({ codigo: programas.codigo, formato: programas.formatoCodigoProyecto })
+      .from(programas)
+      .where(eq(programas.id, programaId))
+      .limit(1);
+    if (!programa) throw new NotFoundException('Programa del subproyecto no encontrado.');
 
-    const existentes = await this.db
-      .select({ codigo: proyectos.codigo })
-      .from(proyectos);
+    for (let intento = 0; intento < 20; intento++) {
+      const [{ ultimo }] = await this.db
+        .insert(contadoresCodigoProyecto)
+        .values({ programaId, ultimo: 1 })
+        .onConflictDoUpdate({
+          target: contadoresCodigoProyecto.programaId,
+          set: { ultimo: sql`${contadoresCodigoProyecto.ultimo} + 1`, updatedAt: sql`now()` },
+        })
+        .returning({ ultimo: contadoresCodigoProyecto.ultimo });
 
-    const nums = existentes
-      .map((p) => p.codigo)
-      .filter((c): c is string => c !== null && c.startsWith(prefijo))
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
-      .filter((n) => !isNaN(n));
+      let codigo: string;
+      try {
+        codigo = renderizarCodigoProyecto(programa.formato, programa.codigo, ultimo);
+      } catch (e) {
+        throw new UnprocessableEntityException((e as Error).message);
+      }
+      // Validación en el backend, no en la BD (la BD ya no tiene CHECK de formato).
+      if (!esCodigoProyectoValido(codigo, programa.formato, programa.codigo)) {
+        throw new UnprocessableEntityException(
+          `El código generado (${codigo}) no encaja con la plantilla ${programa.formato}.`,
+        );
+      }
 
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return `${prefijo}${String(siguiente).padStart(4, '0')}`;
+      const [ocupado] = await this.db
+        .select({ id: proyectos.id })
+        .from(proyectos)
+        .where(eq(proyectos.codigo, codigo))
+        .limit(1);
+      if (!ocupado) return codigo;
+    }
+    throw new ConflictException('No se encontró un código de subproyecto libre. Revisa el contador del programa.');
   }
 
   // ─── HU-14: Obtener personal elegible para un proyecto ───────────────────────
@@ -2354,37 +2398,25 @@ export class ProyectosService {
   // ─── Resumen por cliente (selector de espacios) ────────────────────────────
 
   /**
-   * Vincula un "espacio" (workspace del selector) con su cliente real por
-   * coincidencia de razón social, hasta que exista un campo explícito que
-   * los relacione. `agentesHigiene` es el catálogo activo de agentes de
-   * monitoreo (global, no depende del cliente).
+   * Resumen de la tarjeta de un espacio en el selector: sus subproyectos en
+   * curso y su catálogo activo de agentes. El selector manda `X-Programa` con
+   * el código de la tarjeta, así que el programa es el de la petición: ningún
+   * nombre de cliente decide nada.
    *
-   * "San Martín" no es un cliente real en `clientes`: es la plataforma
-   * misma, así que su resumen cuenta todos los proyectos activos del
-   * sistema (mismo criterio que usa /cronograma para "en curso"), en vez
-   * de filtrar por un cliente que no existe.
+   * Sin programa en la petición se conserva el camino antiguo: buscar el
+   * cliente por razón social.
    */
   async obtenerResumenPorCliente(
     nombreCliente: string,
   ): Promise<{ subproyectos: number; agentesHigiene: number }> {
-    const nombre = nombreCliente.trim();
-    if (!nombre) return { subproyectos: 0, agentesHigiene: 0 };
-
-    const nombreNormalizado = nombre
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase();
-
-    // Dentro de un entorno demo el resumen es el de su isla: sus subproyectos
-    // y su copia del catálogo de agentes, sin importar el nombre consultado.
-    const demo = programaActual();
-    if (demo?.esDemo) {
+    const ctx = programaActual();
+    if (ctx) {
       const [subRow] = await this.db
         .select({ count: sql<number>`count(*)::int` })
         .from(proyectos)
         .where(
           and(
-            eq(proyectos.programaId, demo.id),
+            eq(proyectos.programaId, ctx.id),
             eq(proyectos.activo, true),
             inArray(proyectos.estado, ['activo', 'reprogramado', 'en_planificacion']),
           ),
@@ -2392,51 +2424,18 @@ export class ProyectosService {
       const [agRow] = await this.db
         .select({ count: sql<number>`count(*)::int` })
         .from(agentesMonitoreo)
-        .where(and(eq(agentesMonitoreo.programaId, demo.id), eq(agentesMonitoreo.activo, true)));
+        .where(and(eq(agentesMonitoreo.programaId, ctx.id), eq(agentesMonitoreo.activo, true)));
       return { subproyectos: subRow?.count ?? 0, agentesHigiene: agRow?.count ?? 0 };
     }
 
-    // Cerro Verde aún no tiene agentes de monitoreo propios registrados en
-    // la BD: se usa un valor fijo hasta que exista el catálogo real. Sus
-    // subproyectos sí son reales: los proyectos creados bajo el programa CV.
-    if (nombreNormalizado === 'cerro verde') {
-      const [programaCv] = await this.db
-        .select({ id: programas.id })
-        .from(programas)
-        .where(eq(programas.codigo, 'CV'))
-        .limit(1);
+    const nombre = nombreCliente.trim();
+    if (!nombre) return { subproyectos: 0, agentesHigiene: 0 };
 
-      if (!programaCv) return { subproyectos: 0, agentesHigiene: 12 };
-
-      const [cvRow] = await this.db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(proyectos)
-        .where(eq(proyectos.programaId, programaCv.id));
-      return { subproyectos: cvRow?.count ?? 0, agentesHigiene: 12 };
-    }
-
-    // Solo el catálogo de San Martín: los agentes propios de Cerro Verde viven
-    // en la misma tabla y antes inflaban este contador (ver `agenteDeSanMartin`).
     const [agentesRow] = await this.db
       .select({ count: sql<number>`count(*)::int` })
       .from(agentesMonitoreo)
-      .where(agenteDeSanMartin());
+      .where(agenteDelPrograma());
     const agentesHigiene = agentesRow?.count ?? 0;
-
-    const esPlataformaSanMartin = nombreNormalizado === 'san martin';
-
-    if (esPlataformaSanMartin) {
-      const [todosRow] = await this.db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(proyectos)
-        .where(
-          and(
-            inArray(proyectos.estado, ['activo', 'reprogramado']),
-            filtroPrograma(proyectos.programaId),
-          ),
-        );
-      return { subproyectos: todosRow?.count ?? 0, agentesHigiene };
-    }
 
     const [cliente] = await this.db
       .select({ id: clientes.id })

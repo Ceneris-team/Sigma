@@ -25,6 +25,18 @@ export interface Umbral {
   fuenteNorma: string | null;
   /** Lo que declara el export del detector. Se muestra, no se aplica. */
   equipo: UmbralEquipo | null;
+  /** La tabla del estándar para el gas, aunque se hayan editado los vigentes. */
+  norma: UmbralNorma | null;
+}
+
+/** Valores de SSOst0026 §6.1.5.A (o de la config. de detectores, para LEL). */
+export interface UmbralNorma {
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  evacuacion: number | null;
+  stel: number | null;
+  twa: number | null;
+  fuente: string;
 }
 
 /**
@@ -47,10 +59,24 @@ export interface UmbralEquipo {
 /** De qué detector viene el export. */
 export type OrigenLecturas = "blackline" | "crowcon";
 
+/** Cuál de los exports de la consola era el archivo. Se reconoce por columnas. */
+export type TipoExport =
+  | "device-log"
+  | "device-report"
+  | "largo"
+  | "pivot-promedio"
+  | "pivot-twa"
+  | "crowcon"
+  | "desconocido";
+
+/** Qué cubre cada export. Es lo que compara el checklist de cobertura. */
+export type AporteExport = "lecturas" | "eventos" | "exposicion" | "limites";
+
 export interface Importacion {
   id: string;
   nombreArchivo: string;
   origen: OrigenLecturas;
+  tipoExport: TipoExport;
   filasTotal: number;
   filasImportadas: number;
   filasDuplicadas: number;
@@ -138,6 +164,31 @@ export interface Exposicion {
   periodoMin: number;
 }
 
+/**
+ * Un bloque de la malla de análisis de `cadenciaMin`.
+ *
+ * Lleva los extremos además del promedio porque el detector no muestrea cada
+ * 5 min: ese es su ritmo en reposo, y durante una alarma baja a una lectura
+ * cada 10 s. Un cruce de límite puede caber entero dentro de un bloque y
+ * desaparecer al promediarlo —el 2026-08-24, catorce segundos de O₂ a
+ * 19.5 %vol en un bloque cuyo promedio es 19.74—, así que lo que decide si el
+ * bloque sale marcado es `min`/`max`, no `v`.
+ */
+export interface BloqueMalla {
+  /** Inicio del bloque, `YYYY-MM-DDTHH:mm:ss`. */
+  t: string;
+  /** Promedio del bloque; `null` = bloque sin ninguna lectura. */
+  v: number | null;
+  /** Lectura más baja y más alta que cayeron dentro del bloque. */
+  min: number | null;
+  max: number | null;
+  /** Instante exacto de esas dos lecturas. */
+  tMin: string | null;
+  tMax: string | null;
+  /** Cuántas lecturas crudas se promediaron. */
+  lecturas: number;
+}
+
 export interface Serie {
   equipo: string;
   origen: OrigenLecturas;
@@ -149,8 +200,8 @@ export interface Serie {
   puntosPorHora: number;
   horas: HoraAgregada[];
   exposicion: Exposicion;
-  /** Serie en la malla de `cadenciaMin`; `null` = intervalo sin lectura. */
-  intervalos: Array<[string, number | null]>;
+  /** Serie en la malla de `cadenciaMin`, un bloque por intervalo. */
+  intervalos: BloqueMalla[];
   puntos: Array<[string, number]>;
   puntosTotales: number;
   /**
@@ -159,12 +210,19 @@ export interface Serie {
    */
   media15: Array<[string, number]>;
   /**
-   * Cómo se acumula la jornada: dosis normalizada a `jornadaHoras` (`twa`), o
-   * el peor valor visto hasta ese instante (`minimo` en O₂, `maximo` en LEL).
+   * Cómo se acumula la jornada: dosis repartida sobre `jornadaHoras` (`twa`),
+   * o el peor valor visto hasta ese instante (`minimo` en O₂, `maximo` en LEL).
    */
   acumulado: Array<[string, number]>;
   tipoAcumulado: "twa" | "minimo" | "maximo";
+  /** Lo que de verdad duró el periodo medido, en minutos. */
+  jornadaMin: number;
+  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
   jornadaHoras: number;
+  /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
+  factorJornada: number;
+  /** El TWA de la norma, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
+  twaNorma: number | null;
   /** Lo que registró el propio detector: alarmas, calibración, encendido. */
   eventos: Array<{
     t: string;
@@ -177,10 +235,39 @@ export interface Serie {
    * GPS en movimiento: es donde el gráfico tiene detalle de segundos.
    */
   rafagas: Array<{ inicio: string; fin: string; lecturas: number }>;
+  /**
+   * Tramos de más de 10 min sin ninguna lectura. `apagado` = empieza con el
+   * "Logged off" del equipo; si no, estuvo encendido y no grabó (sin señal).
+   */
+  huecos: Hueco[];
+  /**
+   * Huecos de un archivo suelto que otro archivo cubre: en la serie combinada
+   * no son hueco. P. ej. el Device Log deja tramos de 10-30 min que el
+   * STEL.xlsx rellena cada 5 min.
+   */
+  huecosCubiertos: HuecoCubierto[];
   /** Qué aportó cada archivo importado a esta serie. */
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo; `null` si no se pidió comparar. */
   comparacion: CurvaFuente[] | null;
+}
+
+export interface Hueco {
+  /** Última lectura antes del silencio. */
+  inicio: string;
+  /** Primera lectura después. */
+  fin: string;
+  minutos: number;
+  apagado: boolean;
+}
+
+export interface HuecoCubierto {
+  archivo: string;
+  inicio: string;
+  fin: string;
+  minutos: number;
+  /** Los archivos que sí traen lecturas en ese tramo. */
+  cubiertoPor: string[];
 }
 
 /**
@@ -211,8 +298,6 @@ export interface ParamsSerie {
   gas: string;
   desde?: string;
   hasta?: string;
-  /** Jornada legal sobre la que se normaliza el TWA: 8 o 12 h. */
-  jornadaHoras?: number;
   /** Trae además una curva por archivo de origen. */
   comparar?: boolean;
 }
@@ -220,7 +305,7 @@ export interface ParamsSerie {
 /** `fuenteNorma` no se envía: el backend la deduce de si los valores siguen siendo los del estándar. */
 export type GuardarUmbralInput = Omit<
   Umbral,
-  "gas" | "unidad" | "equipo" | "fuenteNorma"
+  "gas" | "unidad" | "equipo" | "fuenteNorma" | "norma"
 >;
 
 const BASE = "/monitoreo/analisis-datos";
@@ -233,9 +318,28 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   const q = new URLSearchParams({ equipo: params.equipo, gas: params.gas });
   if (params.desde) q.set("desde", params.desde);
   if (params.hasta) q.set("hasta", params.hasta);
-  if (params.jornadaHoras) q.set("jornadaHoras", String(params.jornadaHoras));
   if (params.comparar) q.set("comparar", "1");
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
+}
+
+export interface EstadoGas {
+  gas: string;
+  unidad: string;
+  horasConDatos: number;
+  horasFuera: number;
+  pico: { valor: number; hora: string } | null;
+  minimo: { valor: number; hora: string } | null;
+}
+
+export function obtenerEstadoGases(params: {
+  equipo: string;
+  desde?: string;
+  hasta?: string;
+}): Promise<EstadoGas[]> {
+  const q = new URLSearchParams({ equipo: params.equipo });
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
+  return apiFetch<EstadoGas[]>(`${BASE}/estado-gases?${q.toString()}`);
 }
 
 /** Serie del archivo recién importado con lecturas fuera de los límites del gas. */
@@ -259,6 +363,50 @@ export interface ResultadoImportacion {
   alertas: AlertaImportacion[];
   /** Límites que el archivo declaraba, guardados como "lo que dice el equipo". */
   limitesEquipo: LimiteEquipoImportado[];
+  /** Por qué un archivo válido no dejó lecturas (los pivots de la consola). */
+  nota: string | null;
+}
+
+/** Subida de varios archivos de una jornada en una sola operación. */
+export interface ResultadoLoteImportacion {
+  archivos: ArchivoLote[];
+  /** Excedencias de todo el lote, ya fusionadas por equipo + gas. */
+  alertas: AlertaImportacion[];
+  series: SerieDisponible[];
+  limitesEquipo: LimiteEquipoImportado[];
+  cobertura: Cobertura;
+}
+
+export interface ArchivoLote {
+  nombreArchivo: string;
+  importacion: Importacion | null;
+  tipoExport: TipoExport;
+  nota: string | null;
+  error: string | null;
+}
+
+/** Qué cubre lo importado y qué falta. Informativo: nunca bloquea la subida. */
+/**
+ * Un equipo al que le falta alguno de los tres exports obligatorios de
+ * Blackline, mirando todo lo importado. No es lo mismo que un aporte sin
+ * cubrir: el Device Log y el Device Report aportan los dos lo mismo, así que
+ * con uno solo el checklist de aportes sale entero y aun así se han perdido
+ * las lecturas que solo traía el otro.
+ */
+export interface JornadaIncompleta {
+  /** `null` solo si no hay ninguna lectura a la que atribuir el hueco. */
+  equipo: string | null;
+  faltan: TipoExport[];
+  /** Los que faltan, con el nombre que les da la consola de Blackline. */
+  nombres: string[];
+}
+
+export interface Cobertura {
+  origen: OrigenLecturas;
+  cubierto: AporteExport[];
+  falta: AporteExport[];
+  /** Vacío es lo normal. Con algo dentro, lo importado no está completo. */
+  jornadasIncompletas: JornadaIncompleta[];
 }
 
 export interface LimiteEquipoImportado {
@@ -280,14 +428,76 @@ export function importarExcel(archivo: File): Promise<ResultadoImportacion> {
   });
 }
 
+/**
+ * Sube varios archivos de una jornada de una vez. Es la vía normal en
+ * Blackline, que exporta cinco archivos del mismo turno: de uno en uno se
+ * abrían cinco avisos seguidos contando la misma excedencia.
+ */
+export function importarLote(
+  archivos: File[],
+): Promise<ResultadoLoteImportacion> {
+  const fd = new FormData();
+  for (const a of archivos) fd.append("archivos", a);
+  return apiFetch(`${BASE}/importar-lote`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
+}
+
+export function obtenerCobertura(): Promise<Cobertura> {
+  return apiFetch<Cobertura>(`${BASE}/cobertura`);
+}
+
 export function eliminarImportacion(id: string): Promise<void> {
   return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: "DELETE" });
+}
+
+/**
+ * Vacía el módulo entero. Devuelve cuántos archivos se fueron; los umbrales y
+ * las notas de hora no se tocan, así que volver a subir el mismo día las
+ * recupera donde estaban.
+ */
+export function limpiarImportaciones(): Promise<{ eliminadas: number }> {
+  return apiFetch<{ eliminadas: number }>(`${BASE}/importaciones`, {
+    method: "DELETE",
+  });
 }
 
 export function guardarJustificacion(
   input: GuardarJustificacionInput,
 ): Promise<Justificacion> {
   return apiFetch<Justificacion>(`${BASE}/justificaciones`, {
+    method: "PUT",
+    body: input,
+  });
+}
+
+/**
+ * La alarma no está guardada en ninguna tabla —se recalcula sobre las
+ * lecturas—, así que se identifica por dónde empezó. Texto vacío la borra.
+ */
+export interface GuardarJustificacionAlarmaInput {
+  equipo: string;
+  gas: string;
+  nivel: "alta" | "baja";
+  sentido: "sobre" | "bajo";
+  /** `YYYY-MM-DDTHH:mm:ss`. */
+  inicio: string;
+  texto: string;
+}
+
+export interface JustificacionAlarma extends Omit<
+  GuardarJustificacionAlarmaInput,
+  "texto"
+> {
+  texto: string | null;
+}
+
+export function guardarJustificacionAlarma(
+  input: GuardarJustificacionAlarmaInput,
+): Promise<JustificacionAlarma> {
+  return apiFetch<JustificacionAlarma>(`${BASE}/alarmas/justificaciones`, {
     method: "PUT",
     body: input,
   });
@@ -303,31 +513,79 @@ export function guardarUmbral(
   });
 }
 
+/** Campo editable de los límites vigentes (los del equipo no se editan). */
+export type CampoUmbral = keyof GuardarUmbralInput;
+
+/** Un cambio de los límites vigentes de un gas (HU-17). */
+export interface CambioUmbral {
+  fecha: string;
+  usuario: string | null;
+  cambios: Array<{ campo: CampoUmbral; antes: number | null; despues: number | null }>;
+}
+
+/** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto; el más reciente primero. */
+export function historialUmbral(gas: string): Promise<CambioUmbral[]> {
+  return apiFetch<CambioUmbral[]>(`${BASE}/umbrales/${encodeURIComponent(gas)}/historial`);
+}
+
 // ── Seguridad de la jornada ──────────────────────────────────────────────────
 // Lo que pide registrar SSOst0026 y el export del detector no puede traer,
 // porque no es dato del sensor sino de quien monitoreó.
 
 /**
- * Cruce de un nivel de alarma dentro de un día. `nivel` es el de SSOst0026
- * §6.1.5.A: `alta` es el de evacuación y `baja` el punto de ajuste donde hay
- * que actuar. `sentido` hace falta por el O₂, que se sale por deficiencia.
+ * Una alarma: el tramo continuo en que un gas estuvo cruzando un nivel de
+ * SSOst0026 §6.1.5.A. `nivel` es el del estándar —`alta` es el de evacuación y
+ * `baja` el punto de ajuste donde hay que actuar— y `sentido` hace falta por
+ * el O₂, que se sale por deficiencia.
+ *
+ * Es el hecho que el informe tiene que sustentar, y por eso viaja con sus dos
+ * horas exactas: antes el backend agrupaba por día y una segunda alarma a las
+ * 14:10 se perdía detrás de la de las 06:39.
  */
-export interface CruceAlarma {
+export interface EpisodioAlarma {
   gas: string;
   unidad: string;
   nivel: "alta" | "baja";
   sentido: "sobre" | "bajo";
   umbral: number;
-  /** Primer instante del día en que se cruzó (`HH:MM`). */
-  hora: string;
-  valor: number;
+  /**
+   * Primera lectura que cruzó y primera que ya volvió, `YYYY-MM-DDTHH:mm:ss`.
+   * Con segundos porque el detector baja a una lectura cada 10 s mientras
+   * suena: la alarma del 2026-08-24 va de 06:39:14 a 06:39:28, cuando el
+   * propio detector anotó "High threshold ended".
+   */
+  inicio: string;
+  fin: string;
+  /**
+   * Qué tan seguro es `fin`:
+   * - `medido`: la lectura de vuelta llegó a un minuto o menos de la última fuera.
+   * - `aproximado`: llegó más tarde; la duración es un máximo.
+   * - `sin-lectura`: no hubo lectura dentro en 10 min (detector apagado, fin
+   *   del archivo); `fin` es la última fuera y la duración es un mínimo.
+   */
+  cierre: "medido" | "aproximado" | "sin-lectura";
+  /** Segundos de `inicio` a `fin`. */
+  duracionSeg: number;
   lecturas: number;
+  /** El peor valor del tramo y el instante exacto en que se midió. */
+  pico: number;
+  picoEn: string;
+  /** Lo que anotó el propio detector de principio a fin, en orden ("High threshold detected", "High threshold ended"). */
+  eventos: string[];
+  /** Lo escrito para esta alarma; `null` = sin justificar. */
+  justificacion: string | null;
 }
 
 export interface RegistroSeguridad {
   /** `HH:MM`. La jornada declarada, no la primera lectura del archivo. */
   horaInicio: string | null;
   horaFin: string | null;
+  /**
+   * Quién llevó puesto el detector. Es el que cierra la jornada: en Cerro
+   * Verde el equipo lo lleva el propio trabajador y no lo acompaña nadie.
+   */
+  monitorista: string | null;
+  /** Quién acompañó (§6.1.4.D), si acompañó alguien. Opcional. */
   acompanante: string | null;
   evacuacion: boolean;
   evacuacionHora: string | null;
@@ -347,7 +605,11 @@ export interface JornadaSeguridad {
   ultimaLectura: string;
   /** `null` mientras nadie haya registrado nada de ese día. */
   registro: RegistroSeguridad | null;
-  cruces: CruceAlarma[];
+  /**
+   * Alarmas del día, en orden de hora. Las de nivel `alta` obligan a registrar
+   * la evacuación y todas hay que justificarlas para el informe.
+   */
+  alarmas: EpisodioAlarma[];
 }
 
 export interface GuardarRegistroSeguridadInput extends Omit<

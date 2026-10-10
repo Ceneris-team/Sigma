@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  UnprocessableEntityException,
   forwardRef,
 } from '@nestjs/common';
 import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, ne, sql } from 'drizzle-orm';
@@ -23,11 +24,13 @@ import {
   informes,
   informeVersiones,
 } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
-import { agenteDeSanMartin } from '../../common/agentes-catalogo';
+import { agentesMonitoreo, presetsFicha, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
+import { MOTOR_EXCEL_PLANTILLA, presetDeProyecto } from '../../common/preset-programa';
 import {
   codigoProgramaEfectivo,
+  esProgramaDeLaPeticion,
   filtroPrograma,
+  programaActual,
   proyectoDelPrograma,
 } from '../../common/programa-contexto';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
@@ -86,7 +89,7 @@ import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helpe
 import { PushNotificationService } from '../push-notifications/push-notifications.service';
 
 /**
- * Muro por programa tomado de la RUTA (`?programa=SM` / `?programa=CV`), no del
+ * Muro por programa tomado de la RUTA (`?programa=<código del espacio>`), no del
  * usuario que consulta. Es a propósito: quien abre las pantallas de seguimiento
  * es líder, administrador u owner, y esos roles no tienen programa propio (o lo
  * omiten), así que un muro basado solo en el programa del actor los deja ver el
@@ -94,7 +97,7 @@ import { PushNotificationService } from '../push-notifications/push-notification
  */
 function condicionProgramaDeRuta(programaCodigo?: string) {
   const codigo = programaCodigo?.trim().toUpperCase();
-  // Dentro de un demo, el código cableado de su plantilla apunta al demo (0073).
+  // Dentro de un demo, el código de su plantilla apunta al demo (0073).
   return codigo ? eq(programas.codigo, codigoProgramaEfectivo(codigo)) : null;
 }
 
@@ -157,28 +160,51 @@ export class MonitoreoService {
   }
 
   /**
-   * Catálogo compartido: sin `catalogo` devuelve todos los agentes activos,
-   * porque las pantallas de Cerro Verde buscan el suyo por nombre exacto acá.
-   * Con `catalogo = 'SM'` se limita al catálogo de San Martín.
+   * Catálogo de agentes del programa de la petición.
+   *
+   * Es el endpoint del que cuelgan los 14 formularios de Cerro Verde, y cada
+   * uno busca el suyo COMPARANDO EL NOMBRE EXACTO contra esta lista
+   * (`agentes.find((a) => a.nombre === 'Dosimetría')`). Por eso el filtro por
+   * programa se aplica aquí SIEMPRE que haya contexto, también con
+   * `TENANCY_ESTRICTA` apagada: desde la migración 0089 hay dos filas llamadas
+   * "Dosimetría" (la de San Martín y la copia de Cerro Verde) y, si las dos
+   * entraran en la lista, ese `find` se quedaría con la que Postgres devolviera
+   * primero. Una ficha nueva podía acabar archivada contra el agente del otro
+   * cliente.
+   *
+   * Sin contexto de programa (owner que todavía no ha elegido espacio) se
+   * conserva el comportamiento anterior: con la bandera apagada no es momento
+   * de dejar pantallas vacías, y con la bandera puesta `filtroPrograma` ya
+   * falla cerrado por su cuenta.
+   *
+   * El orden lleva un desempate estable (`programaId`, `id`) para que, en los
+   * casos en que la lista pueda traer nombres repetidos, al menos no cambie de
+   * una petición a otra.
+   *
+   * Se devuelve también `clave`, el identificador estable de 0088: es con lo
+   * que el frontend debería resolver su agente en vez de con el nombre, que es
+   * una etiqueta editable.
    */
-  async listarAgentes(catalogo?: string) {
-    const soloSanMartin = catalogo?.trim().toUpperCase() === 'SM';
+  async listarAgentes() {
+    const ctx = programaActual();
 
     return this.db
       .select({
         id: agentesMonitoreo.id,
         nombre: agentesMonitoreo.nombre,
+        clave: agentesMonitoreo.clave,
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
         tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
       .where(
-        soloSanMartin
-          ? agenteDeSanMartin()
-          : and(eq(agentesMonitoreo.activo, true), filtroPrograma(agentesMonitoreo.programaId)),
+        and(
+          eq(agentesMonitoreo.activo, true),
+          ctx ? eq(agentesMonitoreo.programaId, ctx.id) : filtroPrograma(agentesMonitoreo.programaId),
+        ),
       )
-      .orderBy(agentesMonitoreo.nombre);
+      .orderBy(agentesMonitoreo.nombre, agentesMonitoreo.programaId, agentesMonitoreo.id);
   }
 
   private async obtenerTipoReferenciaAgente(agenteId: string): Promise<TipoReferenciaAgente> {
@@ -449,7 +475,7 @@ export class MonitoreoService {
   }
 
   /**
-   * Lista proyectos. Con `programaCodigo` (p. ej. 'CV', 'SM') restringe a los
+   * Lista proyectos. Con `programaCodigo` (el código del espacio) restringe a los
    * proyectos de ese programa; sin él, devuelve todos (comportamiento previo).
    * Permite que cada espacio/programa vea solo sus propios proyectos.
    */
@@ -522,9 +548,10 @@ export class MonitoreoService {
     };
 
     const [proyecto] = await this.db
-      .select({ programaId: proyectos.programaId, programaCodigo: programas.codigo })
+      .select({ programaId: proyectos.programaId, motorExport: presetsFicha.motorExport })
       .from(proyectos)
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(proyectos.id, proyectoId))
       .limit(1);
 
@@ -541,7 +568,7 @@ export class MonitoreoService {
       : undefined;
 
     const rows =
-      proyecto?.programaCodigo === 'CV' && proyecto.programaId
+      proyecto?.motorExport === MOTOR_EXCEL_PLANTILLA && proyecto.programaId
         ? await this.db
             .select(columnas)
             .from(personal)
@@ -1302,14 +1329,15 @@ export class MonitoreoService {
   /**
    * Cola compartida de "Por completar": cadenas que un monitorista de campo
    * ya entregó con "Pasar a revisión" (estado `pendiente_oficina`). Cualquier
-   * monitorista de Cerro Verde puede verlas y tomarlas — no hay un rol fijo
-   * "de oficina" en el sistema, es organizativo (ver HANDOFF 2026-08-10).
-   * Solo aplica a Cerro Verde: San Martín no usa este flujo campo→oficina.
+   * monitorista del programa puede verlas y tomarlas — no hay un rol fijo "de
+   * oficina" en el sistema, es organizativo (ver HANDOFF 2026-08-10). Solo el
+   * motor excel_plantilla usa este flujo campo→oficina; en los demás programas
+   * la lista sale vacía.
    */
   async listarPendientesOficina(proyectoId?: string, agenteId?: string) {
     const condiciones = [
       eq(fichasMonitoreo.estado, 'pendiente_oficina'),
-      eq(programas.codigo, codigoProgramaEfectivo('CV')),
+      esProgramaDeLaPeticion(programas.id),
     ];
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
@@ -1501,7 +1529,7 @@ export class MonitoreoService {
     });
   }
 
-  /** Id del programa por código (SM, CV…). `null` si no llega código o no existe,
+  /** Id del programa por código. `null` si no llega código o no existe,
    *  y en ese caso el muro por programa simplemente no se aplica. */
   private async _idProgramaPorCodigo(codigo?: string): Promise<string | null> {
     const buscado = codigo?.trim() ? codigoProgramaEfectivo(codigo) : null;
@@ -2650,12 +2678,14 @@ export class MonitoreoService {
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         programaCodigo: programas.codigo,
+        motorExport: presetsFicha.motorExport,
         numeroSerie: equipos.numeroSerie,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
@@ -2728,6 +2758,7 @@ export class MonitoreoService {
       proyectoNombre: ficha.proyectoNombre,
       proyectoCodigo: ficha.proyectoCodigo,
       programaCodigo: ficha.programaCodigo,
+      motorExport: ficha.motorExport,
       plantillaFichaCampo: plantilla,
       campos,
       firmas,
@@ -2770,20 +2801,20 @@ export class MonitoreoService {
       return null;
     }
 
-    // Cerro Verde queda fuera de este recálculo: tiene su propia máquina de
-    // estados (borrador privado → pendiente_oficina → completa → aprobada/
-    // observado/anulado; ver MonitoreoDosimetriaService.guardar). Su firma NO
-    // vive en `ficha_firmas`, sino en el flujo del sidebar ("Mi firma" /
-    // "Cadenas por firmar" / Administrador de Contrato), así que
-    // `evaluarCompletitudFicha` — pensada para San Martín — daba siempre
-    // `listaParaPendiente: false` para CV y, al pulsar "Generar reporte"
+    // El motor excel_plantilla queda fuera de este recálculo: tiene su propia
+    // máquina de estados (borrador privado → pendiente_oficina → completa →
+    // aprobada/observado/anulado; ver MonitoreoDosimetriaService.guardar). Su
+    // firma NO vive en `ficha_firmas`, sino en el flujo del menú ("Mi firma" /
+    // "Cadenas por firmar" / aprobador firmante), así que
+    // `evaluarCompletitudFicha` — pensada para pdf_descriptor — daba siempre
+    // `listaParaPendiente: false` para esas fichas y, al pulsar "Generar reporte"
     // (estado `completa`, que sí es recalculable), caía por la rama de "quedó
     // incompleta" y degradaba la cadena a `borrador` un instante después de
     // guardarse: volvía a Borradores de quien la creó y desaparecía para el
     // resto del equipo. Bug real, encontrado 2026-08-10 con una cadena de
     // Dosimetría que un monitorista de oficina generó y nunca le llegó a
     // gabinete.
-    if (resumen.programaCodigo === 'CV') return resumen.estado;
+    if (resumen.motorExport === MOTOR_EXCEL_PLANTILLA) return resumen.estado;
 
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
@@ -3613,7 +3644,7 @@ export class MonitoreoService {
     const condiciones = [
       inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado']),
     ];
-    // Barrera por programa de la RUTA (`?programa=CV`): la bandeja de gabinete de
+    // Barrera por programa de la RUTA (`?programa=<código>`): la bandeja de gabinete de
     // Cerro Verde nunca debe mostrar cadenas de San Martín. El scope por programa
     // del usuario no basta —un `administrador` (o cuenta sin programa) lo omite y
     // termina viendo el otro programa en esta pantalla.
@@ -3718,14 +3749,14 @@ export class MonitoreoService {
   }
 
   /**
-   * Bandeja del "Administrador de Contrato" (Cerro Verde): todas las cadenas
-   * ya aprobadas por gabinete (de cualquier gabinetista, no solo "por mí"
+   * Bandeja del aprobador firmante: todas las cadenas del programa de la
+   * petición ya aprobadas por gabinete (de cualquier gabinetista, no solo "por mí"
    * como la bandeja de gabinete), con quién la aprobó y si él mismo ya la
    * firmó (última acción `firmada` en `historial_ficha`). Firmar no cambia el
    * estado de la ficha — solo decide si el PDF exportado lleva también su
    * firma bajo "Responsable de la revisión".
    */
-  async listarFichasAprobadasParaAdminContrato() {
+  async listarFichasAprobadasDelPrograma(soloConFirmaFinal = false) {
     const fichas = await this.db
       .select({
         fichaId: fichasMonitoreo.id,
@@ -3743,8 +3774,14 @@ export class MonitoreoService {
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(programas, eq(proyectos.programaId, programas.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(
-        and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, codigoProgramaEfectivo('CV'))),
+        and(
+          eq(fichasMonitoreo.estado, 'aprobada'),
+          esProgramaDeLaPeticion(programas.id),
+          // La firma final es capacidad del preset, no del nombre del rol (0098).
+          soloConFirmaFinal ? eq(presetsFicha.firmaFinal, true) : undefined,
+        ),
       )
       .orderBy(desc(fichasMonitoreo.updatedAt))
       .limit(200);
@@ -3794,10 +3831,11 @@ export class MonitoreoService {
     });
   }
 
-  /** El administrador de contrato marca una cadena ya aprobada como firmada
-   *  por él: el próximo PDF exportado la lleva también bajo "Responsable de
-   *  la revisión". No cambia `estado` — sigue 'aprobada'. */
-  async firmarComoAdminContrato(fichaId: string, usuarioId: string) {
+  /** El aprobador firmante marca una cadena ya aprobada como firmada por él:
+   *  el próximo PDF exportado la lleva también bajo "Responsable de la
+   *  revisión". No cambia `estado` — sigue 'aprobada'. */
+  async firmarFinal(fichaId: string, usuarioId: string) {
+    await this.exigirFirmaFinal(fichaId);
     const [ficha] = await this.db
       .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
       .from(fichasMonitoreo)
@@ -3811,14 +3849,31 @@ export class MonitoreoService {
     return { firmada: true };
   }
 
-  /** Deshace la firma del administrador de contrato sobre una cadena (antes de
-   *  exportarla) — borra el registro de `firmada`, no afecta `estado` ni la
-   *  aprobación de gabinete. */
-  async quitarFirmaAdminContrato(fichaId: string) {
+  /** Deshace la firma final sobre una cadena (antes de exportarla) — borra
+   *  el registro de `firmada`, no afecta `estado` ni la aprobación de gabinete. */
+  async quitarFirmaFinal(fichaId: string) {
+    await this.exigirFirmaFinal(fichaId);
     await this.db
       .delete(historialFicha)
       .where(and(eq(historialFicha.fichaId, fichaId), eq(historialFicha.accion, 'firmada')));
     return { firmada: false };
+  }
+
+  /**
+   * 422 si el programa de la ficha no tiene firma final en su preset. Una
+   * ficha inexistente pasa: el método que llama responde su propio 404.
+   */
+  private async exigirFirmaFinal(fichaId: string) {
+    const [fila] = await this.db
+      .select({ fichaId: fichasMonitoreo.id, proyectoId: fichasMonitoreo.proyectoId })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!fila) return;
+    const preset = await presetDeProyecto(this.db, fila.proyectoId);
+    if (!preset?.firmaFinal) {
+      throw new UnprocessableEntityException('El preset de este programa no tiene firma final de cadenas.');
+    }
   }
 
   /**

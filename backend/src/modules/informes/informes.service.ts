@@ -9,7 +9,7 @@ import { ChartJSNodeCanvas } from 'chartjs-node-canvas';
 import { Chart as ChartJsInstance, registerables as chartJsRegisterables } from 'chart.js';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
-import { agenteDeSanMartin } from '../../common/agentes-catalogo';
+import { agenteDelPrograma } from '../../common/agentes-catalogo';
 import { filtroPrograma, proyectoDelPrograma } from '../../common/programa-contexto';
 import { PdfGeneratorService, type InformePayload } from './services/pdf-generator.service';
 import { MonitoreoService } from '../monitoreo/monitoreo.service';
@@ -419,7 +419,7 @@ export class InformesService {
     const agentes = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre, descripcion: agentesMonitoreo.descripcion })
       .from(agentesMonitoreo)
-      .where(agenteDeSanMartin())
+      .where(agenteDelPrograma())
       .orderBy(agentesMonitoreo.nombre);
 
     return {
@@ -448,11 +448,11 @@ export class InformesService {
     if (!proy) throw new NotFoundException('Proyecto no encontrado');
 
     // Traer los agentes activos del catálogo de San Martín (los de Cerro Verde
-    // viven en la misma tabla; ver `agenteDeSanMartin`).
+    // viven en la misma tabla; ver `agenteDelPrograma`).
     const agentes = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre, descripcion: agentesMonitoreo.descripcion })
       .from(agentesMonitoreo)
-      .where(agenteDeSanMartin())
+      .where(agenteDelPrograma())
       .orderBy(agentesMonitoreo.nombre);
 
     // Conteo de fichas por (agente, estado) en una sola consulta agrupada. Sirve
@@ -1326,7 +1326,7 @@ table.resultados th {
     const agentes = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .where(agenteDeSanMartin())
+      .where(agenteDelPrograma())
       .orderBy(agentesMonitoreo.nombre);
 
     const programados = await this.db
@@ -1390,7 +1390,7 @@ table.resultados th {
     const [{ total: totalAgentes }] = await this.db
       .select({ total: sql<number>`count(*)::int` })
       .from(agentesMonitoreo)
-      .where(agenteDeSanMartin());
+      .where(agenteDelPrograma());
 
     // Isla por programa: un demo solo ve sus proyectos y sus fichas.
     const proyectosList = await this.db
@@ -1445,7 +1445,7 @@ table.resultados th {
     const agentes = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .where(agenteDeSanMartin())
+      .where(agenteDelPrograma())
       .orderBy(agentesMonitoreo.nombre);
 
     const programados = await this.db

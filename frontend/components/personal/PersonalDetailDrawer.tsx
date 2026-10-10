@@ -8,13 +8,13 @@ import {
   IconX, IconMapPin, IconCalendar, IconBriefcase, IconShieldCheck,
   IconAlertTriangle, IconCircleX, IconMoon, IconBeach, IconHelmet,
   IconDesk, IconCircleCheckFilled, IconUserOff, IconLoader2,
-  IconClipboardList, IconUser, IconBuilding, IconExternalLink, IconPlus, IconClock,
+  IconClipboardList, IconUser, IconBuilding, IconExternalLink, IconClock,
 } from '@tabler/icons-react';
 import { ausenciasService } from '../../modules/ausencias/ausencias.service';
-import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';
 import { CalendarioDisponibilidad, type EventoCalendario } from './CalendarioDisponibilidad';
 import type { AusenciaItem, SaldoVacacionesResponse } from '@/modules/ausencias/ausencias.types';
 import { lineasNovedadesPersonal, mergeEventosCalendario } from '@/modules/personal/calendario-ausencias';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -95,7 +95,6 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
   const [data, setData]     = useState<PersonalDetalle | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError]   = useState('');
-  const [mostrarModal, setMostrarModal] = useState(false);
   const [ausencias, setAusencias] = useState<AusenciaItem[]>([]);
   const [eventosCalendario, setEventosCalendario] = useState<EventoCalendario[]>([]);
   const [novedadesLineas, setNovedadesLineas] = useState<string[]>([]);
@@ -188,7 +187,7 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
           <div className="flex items-center gap-2">
             {personalId && (
               <Link
-                href={`/personal/${personalId}`}
+                href={enEspacio(`/personal/${personalId}`)}
                 onClick={onClose}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:bg-[#185FA5]/10 dark:hover:bg-[#5ba3d9]/10 transition-colors"
                 title="Ver perfil completo con jornadas y descanso"
@@ -228,37 +227,10 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
               novedadesLineas={novedadesLineas}
               saldoVacaciones={saldoVacaciones}
               loadingExtras={loadingExtras}
-              onRegistrar={() => setMostrarModal(true)}
             />
           )}
         </div>
       </div>
-
-      {mostrarModal && data && (
-        <RegistrarAusenciaModal
-          personalId={data.id}
-          nombreCompleto={`${data.nombres} ${data.apellidos}`}
-          onClose={() => setMostrarModal(false)}
-          onSuccess={() => {
-            setMostrarModal(false);
-            // Recargar ausencias y saldo
-            setLoadingExtras(true);
-            Promise.all([
-              ausenciasService.getAusenciasPorPersonal(data.id),
-              ausenciasService.getSaldoVacaciones(data.id),
-              ausenciasService.getAsignacionesPorPersonal(data.id),
-            ])
-              .then(([ausData, saldoData, asigData]) => {
-                setAusencias(ausData);
-                setSaldoVacaciones(saldoData);
-                setEventosCalendario(mergeEventosCalendario(ausData, asigData));
-                setNovedadesLineas(lineasNovedadesPersonal(ausData, asigData));
-              })
-              .catch(console.error)
-              .finally(() => setLoadingExtras(false));
-          }}
-        />
-      )}
     </>
   );
 }
@@ -303,7 +275,6 @@ function DrawerBody({
   novedadesLineas,
   saldoVacaciones,
   loadingExtras,
-  onRegistrar,
 }: {
   data: PersonalDetalle;
   ausencias: AusenciaItem[];
@@ -311,7 +282,6 @@ function DrawerBody({
   novedadesLineas: string[];
   saldoVacaciones: SaldoVacacionesResponse | null;
   loadingExtras: boolean;
-  onRegistrar: () => void;
 }) {
   const disp   = data.activo ? data.disponibilidad : 'inactivo';
   const cfg    = ESTADO_CFG[disp] ?? ESTADO_CFG.inactivo;
@@ -343,17 +313,6 @@ function DrawerBody({
       </div>
 
       <div className="px-5 py-4 space-y-5">
-
-        {/* Botón registrar ausencia */}
-        {activo && (
-          <button
-            onClick={onRegistrar}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#145089] transition-colors"
-          >
-            <IconPlus size={14} />
-            Registrar permiso o vacaciones
-          </button>
-        )}
 
         {/* Información personal */}
         <Section title="Información personal" icon={IconUser}>

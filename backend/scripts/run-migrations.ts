@@ -100,6 +100,30 @@ const MIGRATION_FILES = [
   '0080_gas_lectura_fuentes.sql', // tabla puente lectura ↔ archivo: conserva de qué export salió cada lectura cuando varios traen la misma
   '0081_gas_registro_seguridad.sql', // lo que pide SSOst0026 y no está en el export: hora de inicio/fin, acompañante y evacuación
   '0082_gas_analisis_ia.sql', // caché del análisis redactado por la IA: una llamada de pago por serie, no por clic
+  '0083_gas_importaciones_tipo.sql', // qué export de Blackline era cada archivo: sin eso no se puede decir qué falta por subir
+  '0084_gas_registro_seguridad_monitorista.sql', // quién llevó el detector, aparte de quién acompañó: en Cerro Verde va el trabajador solo y sin este campo la jornada no se podía cerrar
+  '0085_gas_alarma_justificaciones.sql', // justificar la alarma concreta (su tramo exacto) y no la hora que la contiene, que es lo que pide el informe
+  '0086_gas_lecturas_eventos.sql', // todos los Event Type de cada lectura: con uno solo se perdía el "High threshold ended" que marca el fin de la alarma
+  '0087_tenancy_backfill_catalogos.sql', // cada fila de los catálogos pasa a tener dueño: sin esto, SM y CV siguen viendo lo mismo y un MINSUR nuevo nacería viendo los datos de SM
+  '0088_agentes_clave.sql', // el identificador del agente deja de ser su nombre: así se le puede cambiar la etiqueta sin romper los esquemas de ficha ni los descriptores de plantilla
+  '0089_agentes_copia_cerro_verde.sql', // Cerro Verde deja de compartir fila con San Martín en los 6 agentes que ambos usaban, COV incluido, que el plan no había detectado
+  '0090_usuario_programa_rol.sql', // el rol deja de ser global: la misma persona puede ser gabinetista en Cerro Verde y líder en San Martín
+  '0091_usuarios_permisos_version.sql', // un cambio de rol dejaba de notarse hasta 8 horas, lo que dura el JWT; el contador invalida el token viejo en la siguiente petición
+  '0092_modulos_catalogo.sql', // catálogo único de módulos (SM y CV) y sus dependencias reales: hasta aquí eran 6 ids en el localStorage que no filtraban nada
+  '0093_programas_configuracion.sql', // preset de ficha (SM ⇒ PDF, CV ⇒ Excel) e icono/color/portada/estado del espacio, que vivían en el navegador
+  '0094_programa_modulos.sql', // qué módulos tiene encendidos cada programa y cuáles ve cada rol, sembrado con lo que hoy muestran los dos menús
+  '0095_programa_agentes.sql', // qué agentes de su catálogo usa cada programa y en qué orden
+  '0096_notificaciones_espacio.sql', // «nueva ficha registrada» vivía en el localStorage del monitorista y el owner nunca la veía: pasa a la BD y la crea un trigger al insertar la ficha
+  '0097_modulos_segmentos_reservados.sql', // la app pasa a /espacios/[codigo]/[ruta_base]: ningún módulo puede usar 'admin' (se comería el panel) ni las secciones del panel; admin_monitoristas pasa a 'monitoristas'
+  '0098_presets_ficha.sql', // el preset de ficha deja de ser un enum con nombres de cliente: tabla presets_ficha con su motor de exportación, y programas.preset_ficha_id
+  '0099_formato_codigo_proyecto.sql', // fuera el CHECK '^SM-…' de proyectos.codigo: cada programa tiene su plantilla de código y su correlativo
+  '0100_modulo_subproyectos.sql', // subproyectos pasa a ser un módulo que se puede apagar, con las dependencias de cronograma, metas y comercial
+  '0101_rol_aprobador_firmante.sql', // administrador_contrato se renombra a aprobador_firmante; el nombre viejo queda como alias para los JWT en circulación
+  '0102_programas_personal_sin_programa.sql', // el dueño del personal sin programa de origen (planilla histórica) pasa a ser una columna de programas en vez de un código cableado
+  '0103_quitar_modulos_emergencias_horas_extra_ausencias.sql', // se retiran del catálogo emergencias, horas_extra y ausencias; los datos quedan intactos
+  '0104_quitar_modulo_comercial.sql', // se retira comercial del catálogo; las tablas de oportunidades quedan intactas
+  '0105_unificar_admin_monitoristas_en_personal.sql', // Administrar monitoristas deja de ser un módulo aparte: es una pantalla de Personal
+  '0106_permiso_umbrales_editar.sql', // editar un límite de gas deja de heredar el permiso de consulta: campo.umbrales_editar, para administrador y líder (DEF-01)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -3,6 +3,7 @@
 // supervisor (ver `EquipoTrabajoController`), así que un monitorista que llegue
 // por URL directa recibe 403 aunque el sidebar ya le oculte la entrada.
 import { apiFetch } from '@/lib/api';
+import { programaParam } from '@/lib/programa-activo';
 
 export interface MiembroEquipo {
   id: string;
@@ -68,14 +69,11 @@ export function formatearAsignacionHibrido(iso: string | null): string | null {
   });
 }
 
-export const PROGRAMA_CV = 'CV';
 
-/** Roles que ven el módulo. Debe coincidir con `ROLES_EQUIPO_TRABAJO` del
- *  backend (`equipo-trabajo.controller.ts`) — lo consultan el sidebar y la
- *  propia pantalla para ocultar/expulsar antes de que el backend responda 403. */
-export const ROLES_EQUIPO_TRABAJO = ['owner', 'lider_proyecto', 'supervisor'];
+/** Roles que ven el módulo: fuente única en backend/src/db/rbac-catalogo.ts. */
+export { ROLES_EQUIPO_TRABAJO } from '@/modules/auth/roles.generated';
 
-export function fetchEquipoTrabajo(programa = PROGRAMA_CV): Promise<MiembroEquipo[]> {
+export function fetchEquipoTrabajo(programa = programaParam()): Promise<MiembroEquipo[]> {
   return apiFetch<MiembroEquipo[]>(`/equipo-trabajo?programa=${encodeURIComponent(programa)}`);
 }
 

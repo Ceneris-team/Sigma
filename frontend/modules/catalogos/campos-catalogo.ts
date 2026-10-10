@@ -1,9 +1,9 @@
 /**
- * Manifiesto de los catálogos de Cerro Verde: qué campo de selección tiene
+ * Manifiesto de los catálogos de la familia excel_plantilla: qué campo de selección tiene
  * cada cadena y cuáles comparte con las demás.
  *
  * Es la **fuente única de verdad** de dos cosas a la vez:
- *  - la pantalla `/inicioCV/catalogos`, que arma su navegación (General + una
+ *  - la pantalla `/espacios/[codigo]/catalogos`, que arma su navegación (General + una
  *    entrada por cadena) recorriendo este archivo;
  *  - los 14 `page.tsx` de agente, que importan de aquí la clave del catálogo
  *    que alimenta cada `<select>` en vez de repetir el string a mano.
@@ -86,7 +86,7 @@ export interface CampoCatalogo {
 }
 
 export interface GrupoCadena {
-  /** Slug de la carpeta en `app/(cerro-verde)/inicioCV/<id>`. */
+  /** Slug del formulario: `/espacios/[codigo]/campo/<id>`. */
   id: string;
   nombre: string;
   /** Campos exclusivos de esta cadena. */

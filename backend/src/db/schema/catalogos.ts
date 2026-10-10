@@ -8,7 +8,7 @@ export const catalogoOpciones = pgTable("catalogo_opciones", {
 	orden: integer().default(0).notNull(),
 	activo: boolean().default(true).notNull(),
 	creadoPor: uuid("creado_por"),
-	// null = catálogo compartido (SM/CV); con valor = isla de un programa demo (0073).
+	// null = catálogo compartido entre programas reales; con valor = isla de un programa demo (0073).
 	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),

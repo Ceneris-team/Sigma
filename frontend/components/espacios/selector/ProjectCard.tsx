@@ -8,7 +8,7 @@ interface ProjectCardProps {
   offset: number;
   isActive: boolean;
   onClick: () => void;
-  /** Solo se invoca desde tarjetas eliminables: SM y CV no tienen botón de eliminar. */
+  /** Solo se invoca desde tarjetas eliminables: los programas reales no tienen botón de eliminar. */
   onDelete?: (espacio: Espacio) => void;
 }
 
@@ -93,23 +93,6 @@ export function ProjectCard({ espacio, offset, isActive, onClick, onDelete }: Pr
         style={{ background: `linear-gradient(to bottom right, rgba(${color},0.1), transparent)` }}
       />
 
-      {espacio.esDemo && (
-        <div className="absolute top-4 left-4 z-20">
-          <span
-            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-bold border shadow-sm backdrop-blur-md"
-            style={{
-              background: 'rgba(250, 204, 21, 0.22)',
-              borderColor: 'rgba(250, 204, 21, 0.6)',
-              color: 'rgb(250, 204, 21)',
-            }}
-            title={`Entorno de prueba: réplica de ${espacio.plantillaCodigo ?? 'la plantilla'} sin sus datos`}
-          >
-            <span className="material-symbols-outlined text-[12px]">science</span>
-            Demo
-          </span>
-        </div>
-      )}
-
       <div className="absolute top-4 right-4 z-20">
         <span
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-bold border shadow-sm backdrop-blur-md"
@@ -137,7 +120,7 @@ export function ProjectCard({ espacio, offset, isActive, onClick, onDelete }: Pr
         </div>
       </div>
 
-      {/* Eliminar: solo espacios de prueba. San Martín y Cerro Verde son permanentes
+      {/* Eliminar: solo espacios de prueba. Los programas reales son permanentes
           y nunca reciben este botón. Se muestra en la tarjeta activa para no
           borrar por accidente una de las laterales. */}
       {onDelete && isActive && esEspacioEliminable(espacio) && (

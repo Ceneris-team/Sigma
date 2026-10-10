@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { setProgramaActivo } from '@/lib/programa-activo';
+import { rutaPanelEspacio } from '@/lib/rutas-espacio';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
 import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
@@ -12,7 +13,7 @@ import { GlassButton } from '@/components/espacios/ui/GlassButton';
 import { esEspacioEliminable } from '@/modules/espacios/api';
 import { useEspacios } from '@/modules/espacios/hooks';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import type { Espacio } from '@/modules/espacios/types';
+import type { CrearEspacioInput, Espacio } from '@/modules/espacios/types';
 
 const TRANSITION_MS = 600;
 
@@ -23,7 +24,7 @@ export default function SeleccionarEspacioPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
-  // Demo pendiente de confirmar su eliminación (SM/CV nunca llegan aquí).
+  // Demo pendiente de confirmar su eliminación (los programas reales nunca llegan aquí).
   const [demoAEliminar, setDemoAEliminar] = useState<Espacio | null>(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -37,8 +38,17 @@ export default function SeleccionarEspacioPage() {
   function handleSelect(espacio: Espacio) {
     setNavegando(true);
     setTimeout(() => {
-      router.push(`/espacios/${espacio.id}`);
+      router.push(rutaPanelEspacio(espacio.id));
     }, TRANSITION_MS);
+  }
+
+  // Al crear un proyecto se entra directo a su configuración, sin volver a
+  // mostrar el selector detrás del modal.
+  async function handleCrear(input: CrearEspacioInput) {
+    const nuevo = await crear(input);
+    setNavegando(true);
+    router.push(rutaPanelEspacio(nuevo.id, 'configuracion'));
+    return nuevo;
   }
 
   function pedirEliminar(espacio: Espacio) {
@@ -77,11 +87,13 @@ export default function SeleccionarEspacioPage() {
         <div className="blob-enter absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--lg-primary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
         <div className="blob-enter absolute bottom-1/4 right-1/4 w-96 h-96 bg-[var(--lg-secondary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
 
-        <div className="text-3xl font-semibold absolute top-24 text-center w-full z-10 text-[var(--lg-on-surface)]">
-          Seleccionar Proyecto
-        </div>
+        {!modalOpen && !navegando && (
+          <div className="text-3xl font-semibold absolute top-24 text-center w-full z-10 text-[var(--lg-on-surface)]">
+            Seleccionar Proyecto
+          </div>
+        )}
 
-        {!loading && (
+        {!loading && !modalOpen && !navegando && (
           <ProjectCarousel espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
         )}
       </main>
@@ -94,14 +106,14 @@ export default function SeleccionarEspacioPage() {
           add
         </span>
         <span className="absolute right-20 bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] px-4 py-2 rounded-lg text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 border border-white/10">
-          Crear entorno demo
+          Crear proyecto
         </span>
       </button>
 
       <CreateEspacioModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onCreate={crear}
+        onCreate={handleCrear}
         espacios={espacios}
       />
 
@@ -138,7 +150,7 @@ export default function SeleccionarEspacioPage() {
         </p>
         <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
           Se borrarán sus subproyectos, fichas, equipos, catálogos y usuarios. Esta acción no se
-          puede deshacer. San Martín y Cerro Verde no se ven afectados.
+          puede deshacer. Los programas reales no se ven afectados.
         </p>
         {errorEliminar && (
           <p className="text-sm text-[var(--lg-error)] mb-6" role="alert">

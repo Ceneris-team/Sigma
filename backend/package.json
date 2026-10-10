@@ -16,10 +16,19 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
+    "test:cov:analisis": "jest --coverage --collectCoverageFrom=\"modules/monitoreo/analisis-datos*.ts\" --collectCoverageFrom=\"!**/*.spec.ts\" --coverageDirectory=../coverage-analisis-datos \"(analisis-datos|qa-cp).*\\.spec\\.ts$\"",
+    "test:reporte": "node scripts/reporte-qa.mjs",
+    "test:trazabilidad": "node scripts/qa-trazabilidad.mjs",
+    "test:estres": "node scripts/qa-estres.mjs",
+    "test:estres:pe08": "ts-node scripts/qa-pe08-corte.ts",
+    "test:estres:importacion": "ts-node scripts/qa-estres-importacion.ts",
+    "test:evidencia": "node scripts/reporte-qa.mjs \"(analisis-datos|qa-cp).*\\.spec\\.ts$\" && node scripts/qa-trazabilidad.mjs --json=reportes/jest.json",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "db:migrate": "ts-node scripts/run-migrations.ts",
+    "gen:roles": "ts-node --transpile-only scripts/gen-roles.ts",
     "db:seed:roles": "ts-node scripts/seed-roles-base.ts",
+    "db:usuario:demo": "ts-node scripts/crear-usuario-demo.ts",
     "db:seed:hu08": "ts-node scripts/seed-hu08-prueba.ts",
     "db:seed:hu08:completo": "ts-node scripts/seed-hu08-completo.ts",
     "db:seed:hu45": "ts-node scripts/seed-hu45-prueba.ts",
@@ -92,6 +101,8 @@
     "eslint-plugin-prettier": "^5.2.2",
     "globals": "^17.0.0",
     "jest": "^30.0.0",
+    "jest-html-reporter": "^4.4.2",
+    "jest-junit": "^17.0.0",
     "prettier": "^3.4.2",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
@@ -117,6 +128,30 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "reporters": [
+      "default",
+      [
+        "jest-html-reporter",
+        {
+          "pageTitle": "Reporte de ejecución de pruebas - Plataforma San Martín",
+          "outputPath": "reportes/reporte-jest.html",
+          "dateFormat": "dd/mm/yyyy HH:MM",
+          "includeFailureMsg": true,
+          "includeSuiteFailure": true,
+          "sort": "status"
+        }
+      ],
+      [
+        "jest-junit",
+        {
+          "outputDirectory": "reportes",
+          "outputName": "junit.xml",
+          "classNameTemplate": "{classname}",
+          "titleTemplate": "{title}",
+          "ancestorSeparator": " › "
+        }
+      ]
+    ]
   }
 }

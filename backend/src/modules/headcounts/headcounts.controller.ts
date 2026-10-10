@@ -15,6 +15,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { memoryStorage } from 'multer';
@@ -35,6 +36,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
  *   POST   /proyectos/:proyectoId/headcounts/sincronizar-personal       → crea/asigna en Personal (Recursos)
  */
 @UseGuards(JwtAuthGuard)
+@RequiereModulo('cronograma')
 @Controller('proyectos/:proyectoId/headcounts')
 export class HeadcountsController {
   constructor(private readonly headcountsService: HeadcountsService) {}

@@ -12,14 +12,16 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
   // El parser no toca la base de datos.
   const svc = new AnalisisDatosService(null as never);
   const parsear = (wb: ExcelJS.Workbook) =>
-    wb.xlsx.writeBuffer().then((b) => (svc as never as { parsearExcel(x: Buffer): Promise<{ filas: FilaParseada[]; total: number; omitidas: number; limites?: unknown[] }> }).parsearExcel(Buffer.from(b)));
+    wb.xlsx.writeBuffer().then((b) => (svc as never as { parsearExcel(x: Buffer): Promise<{ filas: FilaParseada[]; total: number; omitidas: number; limites?: unknown[]; tipo: string; nota?: string }> }).parsearExcel(Buffer.from(b)));
 
   interface FilaParseada {
     gas: string;
+    equipo: string;
     valor: number;
     unidad: string;
     fechaLocal: string;
     evento: string | null;
+    eventos: string[];
     esPrueba: boolean;
     stelEquipo: number | null;
     twaEquipo: number | null;
@@ -67,8 +69,10 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     expect(r.omitidas).toBe(1);
   });
 
-  it('deduplica el mismo instante repetido con varios eventos y conserva el más informativo', async () => {
-    // Las 06:39:28 llegan tres veces con la misma lectura de O₂.
+  it('deduplica el mismo instante repetido con varios eventos sin perder ninguno', async () => {
+    // Las 06:39:28 llegan tres veces con la misma lectura de O₂. El "High
+    // threshold ended" es lo único del detector que dice cuándo terminó la
+    // alarma: quedarse solo con "Peak reading" la acortaba de 14 s a 10 s.
     const r = await parsear(
       libro(ANCHO, [
         ['2026-08-24 06:39:28', 'All sensor threshold events ended', '3571044063', 'O2', 19.6, '%vol', '', '', ''],
@@ -78,6 +82,19 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     );
     expect(r.filas).toHaveLength(1);
     expect(r.filas[0].evento).toBe('Peak reading');
+    expect(r.filas[0].eventos).toEqual(['All sensor threshold events ended', 'High threshold ended', 'Peak reading']);
+  });
+
+  it('da el mismo resultado lean las filas repetidas en el orden que sea', async () => {
+    const filas: Array<Array<string | number>> = [
+      ['2026-08-24 06:39:24', 'Location', '3571044063', 'O2', 19.5, '%vol', '', '', ''],
+      ['2026-08-24 06:39:24', 'Peak reading', '3571044063', 'O2', 19.5, '%vol', '', '', ''],
+    ];
+    const a = await parsear(libro(ANCHO, filas));
+    const b = await parsear(libro(ANCHO, [...filas].reverse()));
+    expect(a.filas[0].evento).toBe('Peak reading');
+    expect(b.filas[0].evento).toBe('Peak reading');
+    expect(a.filas[0].eventos).toEqual(b.filas[0].eventos);
   });
 
   it('no deduplica dos lecturas distintas del mismo instante: el mínimo real se conserva', async () => {
@@ -96,6 +113,21 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     const r = await parsear(libro(ANCHO, [['2026-08-24 05:59:06', 'Gas bump', '3571044063', 'H2S', 5.2, 'ppm', 'SO2', 6.6, 'ppm']]));
     expect(r.filas).toHaveLength(2);
     expect(r.filas.every((f) => f.esPrueba)).toBe(true);
+  });
+
+  it('distingue los dos exports anchos por cómo nombran el sensor', async () => {
+    // Solo el Device Report trae la fila de "Gas bump", así que saber cuál es
+    // cada uno decide qué se le puede pedir al conjunto.
+    const log = await parsear(libro(ANCHO, [['2026-08-24 06:38:24', 'Location', '3571044063', 'O2', 19.8, '%vol', '', '', '']]));
+    expect(log.tipo).toBe('device-log');
+
+    const report = await parsear(
+      libro(
+        ['User_DateTime', 'Event_Type', 'Unit_ID', 'Sensor_1_Gas', 'Sensor_1_Reading', 'Sensor_1_Unit'],
+        [['2026-08-24 06:38:24', 'Location', '3571044063', 'O2', 20.8, 'vol']],
+      ),
+    );
+    expect(report.tipo).toBe('device-report');
   });
 
   it('unifica la unidad de O₂: el Device Report escribe "vol" y el Device Log "%vol"', async () => {
@@ -145,28 +177,45 @@ describe('AnalisisDatosService · parseo de exports Blackline', () => {
     expect(r.limites).toEqual([{ gas: 'H2S', unidad: 'ppm', limiteInferior: null, limiteSuperior: null, stel: null, twa: 10, sobreLimite: 12 }]);
   });
 
-  it('guarda los Low/High Limit del export sin aplicarlos como umbral', async () => {
+  it('guarda los Low/High Limit del pivot de promedios sin importar su serie', async () => {
     const r = await parsear(
       libro(
         ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units', 'Promedio de Low Limit', 'Promedio de High Limit', 'Over Limit'],
         [['3571044063', '2026-08-24 05:39 AM', 'O2', 20.8, '%vol', 25, 22.5, 27]],
       ),
     );
-    expect(r.filas).toHaveLength(1);
+    // La lectura del pivot está promediada por minuto: no es la que transmitió
+    // el detector y compite con la buena, así que el archivo entra solo por sus
+    // columnas de límite.
+    expect(r.filas).toHaveLength(0);
+    expect(r.tipo).toBe('pivot-promedio');
     // Tal cual vienen, aunque el "low" (25 %vol) sea imposible como setpoint.
     expect(r.limites).toEqual([
       { gas: 'O2', unidad: '%vol', limiteInferior: 25, limiteSuperior: 22.5, stel: null, twa: null, sobreLimite: 27 },
     ]);
   });
 
-  it('acepta la tabla dinámica de la consola, que no trae Device ID', async () => {
+  it('rechaza con un mensaje accionable el pivot de promedios que no trae ni límites', async () => {
+    // Sin columnas de límite no aporta nada: su única serie es la promediada.
+    await expect(
+      parsear(
+        libro(
+          ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units'],
+          [['3571044063', '2026-08-24 05:39 AM', 'O2', 20.8, '%vol']],
+        ),
+      ),
+    ).rejects.toThrow(/promediada por minuto/);
+  });
+
+  it('acepta el export largo que no trae Device ID: el equipo va en "User"', async () => {
     const r = await parsear(
       libro(
-        ['User', 'Incident Date', 'Sensor Type', 'Promedio de Sensor Reading (Err Adj)', 'Units'],
+        ['User', 'Incident Date', 'Sensor Type', 'Sensor Reading', 'Units'],
         [['3571044063', '2026-08-24 05:39 AM', 'O2', 20.8, '%vol']],
       ),
     );
     expect(r.filas).toHaveLength(1);
     expect(r.filas[0].gas).toBe('O2');
+    expect(r.filas[0].equipo).toBe('3571044063');
   });
 });

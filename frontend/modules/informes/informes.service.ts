@@ -1,6 +1,6 @@
 import { apiFetch, ApiError } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
-import { esAgenteSanMartin } from '@/app/(dashboard)/campo/ficha-campo.config';
+import { tieneFichaPdfDescriptor } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/ficha-campo.config';
 import type {
   AgentesResponse,
   GenerarInformeResponse,
@@ -14,15 +14,12 @@ import type {
 } from './informes.types';
 
 /**
- * `agentes_monitoreo` es una tabla COMPARTIDA por San Martín y Cerro Verde.
- * Desde la migración 0071 el backend ya filtra estos endpoints por
- * `catalogo_san_martin`, así que este filtro es la segunda barrera: cubre el
- * rato en que el frontend va desplegado y el backend todavía no, y mantiene la
- * misma regla que el selector de /campo, que sí depende de ella porque
- * `GET /monitoreo/agentes` se deja sin filtrar para Cerro Verde.
+ * El backend ya devuelve solo el catálogo del programa del espacio (Fase 1);
+ * este filtro es la segunda barrera y mantiene la misma regla que el selector
+ * de /campo: solo los agentes que tienen ficha en esta familia de pantallas.
  */
-function soloAgentesSanMartin<T>(lista: T[], nombreDe: (item: T) => string): T[] {
-  return lista.filter((item) => esAgenteSanMartin(nombreDe(item)));
+function soloAgentesConFicha<T>(lista: T[], nombreDe: (item: T) => string): T[] {
+  return lista.filter((item) => tieneFichaPdfDescriptor(nombreDe(item)));
 }
 
 function toError(err: unknown): Error {
@@ -56,7 +53,7 @@ export const informesService = {
   listarAgentesCatalogo: async (): Promise<Pick<AgentesResponse, 'agentes' | 'totalesEstados'>> => {
     try {
       const res: AgentesResponse = await apiFetch('/informes/agentes');
-      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agente.nombre) };
+      return { ...res, agentes: soloAgentesConFicha(res.agentes, (a) => a.agente.nombre) };
     } catch (e) {
       throw toError(e);
     }
@@ -66,7 +63,7 @@ export const informesService = {
   listarAgentesConFichas: async (proyectoId: string): Promise<AgentesResponse> => {
     try {
       const res: AgentesResponse = await apiFetch(`/informes/proyecto/${proyectoId}/agentes`);
-      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agente.nombre) };
+      return { ...res, agentes: soloAgentesConFicha(res.agentes, (a) => a.agente.nombre) };
     } catch (e) {
       throw toError(e);
     }
@@ -200,7 +197,7 @@ export const informesService = {
   listarProgramados: async (proyectoId: string): Promise<ProgramadosResponse> => {
     try {
       const res: ProgramadosResponse = await apiFetch(`/informes/proyecto/${proyectoId}/programados`);
-      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agenteNombre) };
+      return { ...res, agentes: soloAgentesConFicha(res.agentes, (a) => a.agenteNombre) };
     } catch (e) {
       throw toError(e);
     }
@@ -215,7 +212,7 @@ export const informesService = {
         method: 'PATCH',
         body: { items },
       });
-      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agenteNombre) };
+      return { ...res, agentes: soloAgentesConFicha(res.agentes, (a) => a.agenteNombre) };
     } catch (e) {
       throw toError(e);
     }
@@ -234,7 +231,7 @@ export const informesService = {
   obtenerAvance: async (proyectoId: string): Promise<AvanceResponse> => {
     try {
       const res: AvanceResponse = await apiFetch(`/informes/proyecto/${proyectoId}/avance`);
-      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agenteNombre) };
+      return { ...res, agentes: soloAgentesConFicha(res.agentes, (a) => a.agenteNombre) };
     } catch (e) {
       throw toError(e);
     }

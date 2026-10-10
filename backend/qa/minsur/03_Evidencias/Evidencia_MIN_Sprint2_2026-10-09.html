@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidencia · MIN Sprint 2</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --mal:#a3261d; --malf:#fdeceb; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:920px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.id { font-family:ui-monospace,Consolas,monospace; white-space:nowrap; }
+  .estado { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .estado.ok { background:var(--okf); color:var(--ok); }
+  .estado.pend { background:var(--pendf); color:var(--pend); }
+  pre { background:#11161c; color:#dde3ea; padding:16px 18px; border-radius:8px; overflow-x:auto;
+        font:12.5px/1.5 ui-monospace,Consolas,monospace; }
+  ul { margin:8px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 150px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Evidencia · historias del MIN Sprint 2</h1>
+  <p class="sub">Módulo Análisis de Datos de Gases · SIGMA · Proyecto Minsur · MIN Sprint 2 (2 oct – 9 oct)</p>
+
+  <dl class="meta">
+    <dt>Qué se probó</dt>
+    <dd>Las seis historias del sprint que no tenían caso o lo tenían a medias: MIN-54, MIN-39, MIN-53,
+        MIN-52, MIN-55 y MIN-56.</dd>
+    <dt>Fecha</dt>
+    <dd>09/10/2026</dd>
+    <dt>Entorno</dt>
+    <dd>Desarrollo local · PostgreSQL local · API en :3001 · frontend en :3002 · rama <code>fix/fase-0-seguridad</code></dd>
+    <dt>Usuarios</dt>
+    <dd>Owner (<code>owner@sigma.pe</code>) y un usuario de prueba creado para esto,
+        <code>qa.cp035.supervisor@sigma.test</code>, rol supervisor, solo del programa Minsur.</dd>
+    <dt>Visto bueno de QA</dt>
+    <dd>Jorge Luis Sacayco Rojas · 09/10/2026</dd>
+  </dl>
+
+  <h2>1 · Resultado</h2>
+  <div class="cifras">
+    <div class="cifra"><b>6 / 6</b><span>historias con evidencia</span></div>
+    <div class="cifra"><b>6</b><span>casos nuevos o cerrados</span></div>
+    <div class="cifra"><b>10 / 10</b><span>pruebas nuevas en verde</span></div>
+    <div class="cifra"><b>145 / 145</b><span>suite del módulo en verde</span></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Jira</th><th>Historia</th><th>Caso</th><th>Cómo se ejecutó</th><th>Estado</th></tr></thead>
+    <tbody>
+      <tr><td class="id">MIN-54</td><td>HT-03 · Permisos propios del módulo</td><td class="id">CP-035</td>
+          <td>Navegador + API con el usuario supervisor</td><td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">MIN-39</td><td>HU-17 · Auditar cambios de límites</td><td class="id">CP-048</td>
+          <td>5 pruebas de Jest + navegador como owner</td><td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">MIN-53</td><td>HT-02 · Aislamiento por programa activo</td><td class="id">CP-051</td>
+          <td>Navegador + API con el usuario supervisor</td><td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">MIN-52</td><td>HT-01 · Separar el módulo de Cerro Verde</td><td class="id">CP-052</td>
+          <td>Base de datos + API y navegador como owner</td><td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">MIN-55</td><td>HT-08 · Revisar el alta de invitados en demos</td><td class="id">CP-049</td>
+          <td>3 pruebas de Jest contra la base</td><td><span class="estado ok">Aprobado</span></td></tr>
+      <tr><td class="id">MIN-56</td><td>HT-11 · Procesos de arranque sin tocar otros programas</td><td class="id">CP-050</td>
+          <td>2 pruebas de Jest contra la base y el código</td><td><span class="estado ok">Aprobado</span></td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px;color:var(--suave)">Las pruebas de Jest están en
+  <code>backend/src/modules/monitoreo/qa-cp-sprint2.spec.ts</code> y corren dentro de una transacción que
+  siempre se deshace: no dejan ni programas, ni cuentas, ni lecturas en la base.</p>
+
+  <h2>2 · MIN-54 · CP-035 · sin el permiso no se configuran límites</h2>
+  <p>El usuario supervisor tiene <code>campo:fichas_revisar</code> (ver el módulo) y no
+  <code>campo:umbrales_editar</code> (editar límites). Se entró con él en Análisis de datos de Minsur:</p>
+  <pre>pantalla : ve el resultado por gas y «Exportar a Excel»; botones «Configurar límites»: 0  (con owner: 2)
+PUT  umbrales/H2S          → 403 «No tienes permiso para realizar esta acción (campo:umbrales_editar)»
+GET  umbrales/H2S/historial → 200</pre>
+
+  <h2>3 · MIN-39 · CP-048 · cada cambio de un límite queda auditado</h2>
+  <p>Como owner en Minsur se cambió el TWA de H₂S de 10 a 9 ppm y se devolvió a 10. «Configurar
+  límites» › «Ver historial de cambios» muestra:</p>
+  <pre>9 oct. 2026, 1:42 p. m. · Owner Sigma   TWA: 9 ppm → 10 ppm
+9 oct. 2026, 1:42 p. m. · Owner Sigma   TWA: 10 ppm → 9 ppm
+9 oct. 2026, 11:24 a. m. · Owner Sigma  TWA: 11.5 ppm → 10 ppm
+9 oct. 2026, 11:24 a. m. · Owner Sigma  TWA: 10 ppm → 11.5 ppm</pre>
+  <p>El límite quedó en 10 ppm, el del estándar. Las pruebas automáticas cubren lo que la pantalla no
+  enseña:</p>
+  <ul>
+    <li>Guarda quién, cuándo y cada campo «antes → después».</li>
+    <li>Guardar sin cambiar nada no deja registro.</li>
+    <li>Cada guardado con cambios es un registro aparte.</li>
+    <li>Los límites que trae el equipo no cambian, y otro programa no ve el historial.</li>
+    <li>El registro no se puede corregir ni borrar: la base responde «La tabla auditoria_acciones es inmutable».</li>
+  </ul>
+
+  <h2>4 · MIN-53 · CP-051 · un usuario de Minsur no ve los datos de Cerro Verde</h2>
+  <p>Cada programa tiene 5 importaciones de gases en la base. Con la sesión del supervisor de Minsur:</p>
+  <pre>GET resumen                       → 200 · 5 importaciones de Minsur, 0 de CV
+GET resumen?programa=CV           → 404
+GET resumen con X-Programa: CV    → 200 · 5 de Minsur, 0 de CV (la cabecera no cambia de programa a quien no es owner)
+GET seguridad con X-Programa: CV  → 200 · sin datos de CV
+/espacios/CV/analisis-datos       → redirige a /espacios/MINSUR/inicio</pre>
+
+  <h2>5 · MIN-52 · CP-052 · Análisis de datos vive en Minsur, no en Cerro Verde</h2>
+  <pre>módulos de MINSUR : inicio, campo, analisis_datos
+módulos de CV     : sin analisis_datos
+API como CV       → 403 «El módulo analisis_datos no está activo en CV»
+API como MINSUR   → 200 · sus 5 importaciones
+/espacios/CV/analisis-datos     → 404
+/espacios/MINSUR/analisis-datos → 200
+lecturas: Minsur 714 · CV 715 (histórico de la copia) · cruzadas entre programas 0</pre>
+  <div class="aviso">MIN-52 no tiene criterios de aceptación escritos, ni en Jira ni en el repositorio. Se
+  probó lo que dice su título: que el módulo deje de vivir en Cerro Verde y pase a su propio espacio. QA
+  lo valida así (Jorge Luis Sacayco Rojas, 09/10/2026).</div>
+
+  <h2>6 · MIN-55 · CP-049 · el personal de una cuenta queda en su programa</h2>
+  <p>Con el <code>UsuariosService.crear</code> de producción:</p>
+  <pre>alta en el programa B con DNI nuevo         → la ficha nace con programa_origen_id = B
+alta en B con el DNI de un trabajador de A  → rechazo «El DNI … es de un trabajador de otro programa»
+alta en A con ese mismo DNI                 → se enlaza a la ficha existente</pre>
+
+  <h2>7 · MIN-56 · CP-050 · los procesos de arranque no tocan otros programas</h2>
+  <pre>arranque 1 → marca la cola del bump que faltaba; no reescribe la ya marcada
+arranque 2 → no toca ninguna (idempotente)
+procesos programados en el backend: solo equipo-trabajo-expiracion.cron.ts (vence el modo híbrido de cada cuenta)
+retirados: emos-sync.job.ts, calibracion-alert.job.ts, ausencias-tempranas.cron.ts</pre>
+
+  <h2>8 · MIN-57 · HT-12 · la librería xlsx</h2>
+  <p>No tiene caso propio. La exportación de CP-028, aprobada en navegador el 09/10, se genera con
+  xlsx 0.20.3, la versión que instaló MIN-57: el archivo bajó, se abrió y sus 112 celdas coinciden con la
+  tabla. Sirve de regresión de la librería.</p>
+
+  <h2>9 · Lo que esta evidencia no cubre</h2>
+  <div class="aviso">
+    <ul style="margin:0">
+      <li><b>El ciclo de estrés</b> sigue sin metas acordadas. Es el único criterio de salida que falta y
+          lo decide el Product Owner (Plan §9 y §11).</li>
+      <li><b>La parte de visibilidad de HT-03</b> (ocultar un módulo a un rol devuelve 403 y 404) se
+          verifica solo con <code>modulo-activo.guard.spec.ts</code>, sin paso en navegador.</li>
+      <li><b>Seis suites de otros módulos</b> (equipos, personal, EMOs, proyectos, cronograma) fallan
+          en la corrida completa del backend. Fallan porque sus módulos de prueba no declaran
+          dependencias, no por estas historias, y no forman parte del módulo.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Evidencia generada el 09/10/2026. Acompaña al Plan de Pruebas v1.2, al libro de Casos de Prueba
+    (CP-035, CP-048 a CP-052), al Registro de Defectos y a la Matriz de Trazabilidad (RQ-27, RQ-30 a RQ-34).
+  </footer>
+</main>
+</body>
+</html>

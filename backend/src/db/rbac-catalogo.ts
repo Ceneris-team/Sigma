@@ -1,14 +1,67 @@
 /**
- * rbac-catalogo.ts — Roles base, permisos y su asignación.
+ * rbac-catalogo.ts — Roles base, permisos, su asignación y las listas de
+ * roles que usan los controladores.
  *
- * Fuente única para los dos caminos que siembran RBAC:
+ * Fuente única para:
  *   - `src/db/seed.ts`             → seed inicial, destructivo (base vacía).
  *   - `scripts/seed-roles-base.ts` → reposición idempotente sobre una base en uso.
+ *   - `scripts/gen-roles.ts`       → genera frontend/modules/auth/roles.generated.ts
+ *     con la sección "Listas de roles" de abajo. El guard de escalabilidad
+ *     falla si ese archivo no coincide: no se edita a mano.
  *
  * No incluye `owner` (lo crea scripts/seed-owner-prueba-local.ts) ni
- * `administrador_contrato` (lo crea la migración 0060), porque ninguno de los
- * dos forma parte del RBAC base de San Martín.
+ * `aprobador_firmante` (lo crean 0060 y 0101) en ROLES_BASE: ninguno de los
+ * dos se siembra con el RBAC base.
  */
+
+// ── Listas de roles (se generan al frontend) ───────────────────────────────
+// Solo valores serializables: el generador las copia tal cual.
+
+export const ROL_OWNER = 'owner';
+export const ROL_ADMINISTRADOR = 'administrador';
+export const ROL_MONITORISTA = 'monitorista';
+export const ROL_GABINETE = 'gabinete';
+export const ROL_SUPERVISOR = 'supervisor';
+export const ROL_LIDER_PROYECTO = 'lider_proyecto';
+/** Firma final de cadenas aprobadas en los programas cuyo preset la tiene (0101). */
+export const ROL_APROBADOR_FIRMANTE = 'aprobador_firmante';
+
+/**
+ * Nombre anterior de un rol → nombre actual. Es la columna `roles.alias` de
+ * la BD (0101): el backend la lee de ahí para traducir JWT viejos; esta copia
+ * es para las sesiones guardadas en el navegador.
+ */
+export const ALIAS_ROLES: Readonly<Record<string, string>> = {
+  administrador_contrato: ROL_APROBADOR_FIRMANTE,
+};
+
+/** Administran monitoristas y líderes (usuarios/monitoristas). */
+export const ROLES_ADMIN_MONITORISTAS = [ROL_OWNER, ROL_ADMINISTRADOR, ROL_LIDER_PROYECTO];
+
+/** Componen la cuadrilla en "Equipo de trabajo" (usuarios/equipo-trabajo). */
+export const ROLES_EQUIPO_TRABAJO = [ROL_OWNER, ROL_LIDER_PROYECTO, ROL_SUPERVISOR];
+
+/** Escriben los catálogos de desplegables (catalogos). Pedido del cliente 2026-08-21: solo el supervisor. */
+export const ROLES_GESTION_CATALOGOS = [ROL_OWNER, ROL_SUPERVISOR];
+
+/** Pueden registrar una firma propia (auth/me/firma). */
+export const ROLES_CON_FIRMA_PROPIA = [ROL_APROBADOR_FIRMANTE, ROL_MONITORISTA];
+
+/** Leen y editan la Base de datos de fichas aprobadas (monitoreo/base-datos). */
+export const ROLES_BASE_DATOS = [ROL_GABINETE, ROL_APROBADOR_FIRMANTE];
+
+/** Firman las cadenas aprobadas (monitoreo/fichas/*firma-final*). */
+export const ROLES_FIRMA_FINAL = [ROL_APROBADOR_FIRMANTE];
+
+/** Nombre vigente de un rol: traduce un nombre anterior por su alias. */
+export function rolCanonico(nombre: string): string;
+export function rolCanonico(nombre: string | null | undefined): string | null;
+export function rolCanonico(nombre: string | null | undefined): string | null {
+  if (!nombre) return null;
+  return ALIAS_ROLES[nombre] ?? nombre;
+}
+
+// ── RBAC base (seed) ──────────────────────────────────────────────────────
 
 export type RolBase = { nombre: string; etiqueta: string; descripcion: string };
 export type PermisoBase = { modulo: string; accion: string; descripcion: string };
@@ -124,10 +177,12 @@ export const PERMISOS_DE_MIGRACIONES: { modulo: string; accion: string; roles: s
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['gabinete', 'lider_proyecto', 'administrador'] },
   // 0066_rol_supervisor_y_usuarios_hibrido.sql
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['supervisor'] },
+  // 0106_permiso_umbrales_editar.sql
+  { modulo: 'campo',          accion: 'umbrales_editar', roles: ['administrador', 'lider_proyecto'] },
 ];
 
 /** Permisos que corresponden a un rol base. Devuelve [] para roles ajenos al
- *  catálogo (owner, administrador_contrato), que no se gestionan aquí. */
+ *  catálogo (owner, aprobador_firmante), que no se gestionan aquí. */
 export function permisosDeRol(rolNombre: string): PermisoRef[] {
   if (rolNombre === 'administrador') {
     return PERMISOS_BASE.map(({ modulo, accion }) => p(modulo, accion));

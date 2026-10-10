@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
   ForbiddenException,
 } from '@nestjs/common';
@@ -10,15 +12,18 @@ import { createHash } from 'crypto';
 import { db } from '../../db/client';
 import {
   usuarios,
+  usuarioProgramaRol,
   roles,
   sesiones,
   rolesPermisos,
   permisos,
   programas,
+  presetsFicha,
 } from '../../db/schema';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './jwt-payload.interface';
 import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firma.util';
+import { ROLES_CON_FIRMA_PROPIA } from '../../db/rbac-catalogo';
 
 @Injectable()
 export class AuthService {
@@ -28,7 +33,7 @@ export class AuthService {
    * Permisos efectivos de un rol como pares `{modulo, accion}`.
    *
    * `owner` es el dueño de la plataforma: superusuario que debe ver todos los
-   * módulos de todos los programas (San Martín, Cerro Verde…). Está fuera del
+   * módulos de todos los programas. Está fuera del
    * catálogo RBAC —no tiene filas en `roles_permisos`—, así que se le concede
    * el catálogo COMPLETO de `permisos` (incluye los añadidos por migración,
    * como `campo:fichas_revisar`). El resto de roles se resuelve por su tabla.
@@ -42,6 +47,56 @@ export class AuthService {
       .from(rolesPermisos)
       .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
       .where(eq(rolesPermisos.rolId, rolId));
+  }
+
+  /**
+   * Rol efectivo de un usuario DENTRO de un programa (Fase 1, tareas 4 y 5).
+   *
+   * Manda la membresía de `usuario_programa_rol`: así la misma persona puede
+   * ser gabinetista en un programa y líder de proyecto en otro. Si no hay
+   * membresía se cae a `usuarios.rol_id`, el rol global, por dos motivos:
+   *
+   *   · el owner no tiene membresía ninguna — no pertenece a un programa,
+   *     entra en todos;
+   *   · un usuario al que todavía no se le haya creado la fila no debe
+   *     quedarse fuera. Mientras las dos fuentes se mantengan sincronizadas,
+   *     el resultado es el mismo por los dos caminos.
+   */
+  private async resolverRolEnPrograma(
+    usuarioId: string,
+    programaId: string | null,
+  ): Promise<{ rolId: string; rolNombre: string; rolEtiqueta: string } | null> {
+    if (programaId) {
+      const [membresia] = await db
+        .select({
+          rolId: roles.id,
+          rolNombre: roles.nombre,
+          rolEtiqueta: roles.etiqueta,
+        })
+        .from(usuarioProgramaRol)
+        .innerJoin(roles, eq(usuarioProgramaRol.rolId, roles.id))
+        .where(
+          and(
+            eq(usuarioProgramaRol.usuarioId, usuarioId),
+            eq(usuarioProgramaRol.programaId, programaId),
+            eq(usuarioProgramaRol.activo, true),
+          ),
+        )
+        .limit(1);
+      if (membresia) return membresia;
+    }
+
+    const [global] = await db
+      .select({
+        rolId: roles.id,
+        rolNombre: roles.nombre,
+        rolEtiqueta: roles.etiqueta,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    return global ?? null;
   }
 
   // ── Login ──────────────────────────────────────────────────────────────────
@@ -65,11 +120,14 @@ export class AuthService {
         programaNombre:   programas.nombre,
         programaEsDemo:   programas.esDemo,
         programaPlantilla: programas.plantillaCodigo,
+        programaMotor:    presetsFicha.motorExport,
         hibrido:          usuarios.hibrido,
+        permisosVersion:  usuarios.permisosVersion,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .leftJoin(programas, eq(usuarios.programaId, programas.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(sql`lower(${usuarios.email}) = ${dto.email.trim().toLowerCase()}`)
       .limit(1);
 
@@ -111,8 +169,20 @@ export class AuthService {
       .set({ intentosFallidos: 0, ultimoAcceso: new Date().toISOString() })
       .where(eq(usuarios.id, usuario.id));
 
-    // 7. Generar JWT
-    const permisosDelRol = await this.cargarPermisosDeRol(usuario.rolId, usuario.rolNombre);
+    // 7. Rol del programa activo (Fase 1): si el usuario tiene membresía en su
+    // programa manda esa, no el `rol_id` global. Para el owner, que no tiene
+    // programa, el resultado es su rol global.
+    const rolEfectivo =
+      (await this.resolverRolEnPrograma(usuario.id, usuario.programaId ?? null)) ?? {
+        rolId: usuario.rolId,
+        rolNombre: usuario.rolNombre,
+        rolEtiqueta: usuario.rolEtiqueta,
+      };
+
+    const permisosDelRol = await this.cargarPermisosDeRol(
+      rolEfectivo.rolId,
+      rolEfectivo.rolNombre,
+    );
 
     const listaPermisos = permisosDelRol.map(p => `${p.modulo}:${p.accion}`);
 
@@ -120,11 +190,12 @@ export class AuthService {
     const payload: JwtPayload = {
       sub:            usuario.id,
       email:          usuario.email,
-      rolNombre:      usuario.rolNombre,
-      rolId:          usuario.rolId,
+      rolNombre:      rolEfectivo.rolNombre,
+      rolId:          rolEfectivo.rolId,
       permisos:       listaPermisos,   // ← esto es lo que faltaba
       programaId:     usuario.programaId ?? null,
       programaCodigo: usuario.programaCodigo ?? null,
+      permisosVersion: usuario.permisosVersion,
     };
     const accessToken = this.jwtService.sign(payload);
 
@@ -138,8 +209,8 @@ export class AuthService {
         apellidos: usuario.apellidos,
         email:     usuario.email,
         rol: {
-          nombre:   usuario.rolNombre,
-          etiqueta: usuario.rolEtiqueta,
+          nombre:   rolEfectivo.rolNombre,
+          etiqueta: rolEfectivo.rolEtiqueta,
         },
         programa: usuario.programaCodigo
           ? {
@@ -147,9 +218,112 @@ export class AuthService {
               nombre: usuario.programaNombre ?? '',
               esDemo: usuario.programaEsDemo ?? false,
               plantillaCodigo: usuario.programaPlantilla ?? null,
+              motorExport: usuario.programaMotor ?? null,
             }
           : null,
         hibrido: usuario.hibrido,
+      },
+    };
+  }
+
+  // ── Cambio de espacio ──────────────────────────────────────────────────────
+  /**
+   * Reemite el token con el rol y los permisos del programa al que se entra
+   * (Fase 1, tarea 5).
+   *
+   * Hasta ahora el espacio activo viajaba solo en la cabecera `X-Programa`, que
+   * cambia QUÉ datos se ven pero no CON QUÉ permisos: el token seguía llevando
+   * el rol global. Eso basta mientras cada usuario tenga el mismo rol en todos
+   * los programas; deja de bastar en cuanto no.
+   *
+   * Quién puede entrar a qué:
+   *   · el owner, a cualquier programa — es el dueño de la plataforma;
+   *   · los demás, solo a un programa donde tengan membresía activa.
+   *
+   * La cabecera sigue funcionando igual para no romper el frontend; esto es el
+   * camino nuevo, y el que hay que usar cuando los roles por programa difieran.
+   */
+  async cambiarPrograma(usuarioId: string, codigoPrograma: string) {
+    const codigo = codigoPrograma.trim().toUpperCase();
+    if (!codigo) throw new BadRequestException('Falta el código del programa.');
+
+    const [programa] = await db
+      .select({
+        id: programas.id,
+        codigo: programas.codigo,
+        nombre: programas.nombre,
+        esDemo: programas.esDemo,
+        plantillaCodigo: programas.plantillaCodigo,
+        motorExport: presetsFicha.motorExport,
+      })
+      .from(programas)
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
+      .where(sql`upper(${programas.codigo}) = ${codigo}`)
+      .limit(1);
+    if (!programa) throw new NotFoundException(`No existe el programa ${codigo}.`);
+
+    const [usuario] = await db
+      .select({
+        id: usuarios.id,
+        email: usuarios.email,
+        activo: usuarios.activo,
+        rolGlobalNombre: roles.nombre,
+        permisosVersion: usuarios.permisosVersion,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    if (!usuario) throw new UnauthorizedException('Usuario no encontrado');
+    if (!usuario.activo) throw new ForbiddenException('Cuenta desactivada.');
+
+    const esOwner = usuario.rolGlobalNombre === 'owner';
+    if (!esOwner) {
+      const [membresia] = await db
+        .select({ id: usuarioProgramaRol.id })
+        .from(usuarioProgramaRol)
+        .where(
+          and(
+            eq(usuarioProgramaRol.usuarioId, usuarioId),
+            eq(usuarioProgramaRol.programaId, programa.id),
+            eq(usuarioProgramaRol.activo, true),
+          ),
+        )
+        .limit(1);
+      if (!membresia) {
+        throw new ForbiddenException(`No tienes acceso al espacio ${programa.codigo}.`);
+      }
+    }
+
+    const rolEfectivo = await this.resolverRolEnPrograma(usuarioId, programa.id);
+    if (!rolEfectivo) throw new ForbiddenException('No se pudo resolver tu rol en ese espacio.');
+
+    const permisosDelRol = await this.cargarPermisosDeRol(
+      rolEfectivo.rolId,
+      rolEfectivo.rolNombre,
+    );
+
+    const payload: JwtPayload = {
+      sub: usuario.id,
+      email: usuario.email,
+      rolNombre: rolEfectivo.rolNombre,
+      rolId: rolEfectivo.rolId,
+      permisos: permisosDelRol.map((p) => `${p.modulo}:${p.accion}`),
+      programaId: programa.id,
+      programaCodigo: programa.codigo,
+      permisosVersion: usuario.permisosVersion,
+    };
+
+    return {
+      accessToken: this.jwtService.sign(payload),
+      tokenType: 'Bearer',
+      rol: { nombre: rolEfectivo.rolNombre, etiqueta: rolEfectivo.rolEtiqueta },
+      programa: {
+        codigo: programa.codigo,
+        nombre: programa.nombre,
+        esDemo: programa.esDemo ?? false,
+        plantillaCodigo: programa.plantillaCodigo ?? null,
+        motorExport: programa.motorExport ?? null,
       },
     };
   }
@@ -178,12 +352,14 @@ export class AuthService {
         programaNombre: programas.nombre,
         programaEsDemo: programas.esDemo,
         programaPlantilla: programas.plantillaCodigo,
+        programaMotor: presetsFicha.motorExport,
         firmaImagenUrl: usuarios.firmaImagenUrl,
         hibrido: usuarios.hibrido,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .leftJoin(programas, eq(usuarios.programaId, programas.id))
+      .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(usuarios.id, usuarioId))
       .limit(1);
 
@@ -206,6 +382,7 @@ export class AuthService {
             nombre: row.programaNombre ?? '',
             esDemo: row.programaEsDemo ?? false,
             plantillaCodigo: row.programaPlantilla ?? null,
+            motorExport: row.programaMotor ?? null,
           }
         : null,
       firmaImagenUrl: row.firmaImagenUrl,
@@ -217,14 +394,15 @@ export class AuthService {
   }
 
   // ── Firma propia ────────────────────────────────────────────────────────────
-  /** Roles habilitados para registrar una firma propia:
-   *  - `administrador_contrato`: se estampa en el PDF de Cerro Verde exportado.
-   *    Los gabinetistas ya no firman (un único usuario, Christofer Begazo).
+  /** Roles habilitados para registrar una firma propia (ROLES_CON_FIRMA_PROPIA
+   *  de rbac-catalogo):
+   *  - `aprobador_firmante`: se estampa en el PDF exportado de los programas
+   *    cuyo preset tiene firma final. Los gabinetistas ya no firman.
    *  - `monitorista`: su firma se precarga sola al cerrar una ficha de campo.
    *    Los monitoristas con firma predefinida en `uploads/firmas_monitoristas`
    *    ya la tenían; este registro cubre a los demás, que suben una foto o
    *    escaneo (.png/.jpg/.jpeg) desde el propio panel de firmas. */
-  static readonly ROLES_CON_FIRMA_PROPIA = ['administrador_contrato', 'monitorista'];
+  static readonly ROLES_CON_FIRMA_PROPIA: readonly string[] = ROLES_CON_FIRMA_PROPIA;
 
   async guardarFirmaPropia(usuarioId: string, imagenBase64: string) {
     const url = guardarFirmaUsuario(imagenBase64, usuarioId);

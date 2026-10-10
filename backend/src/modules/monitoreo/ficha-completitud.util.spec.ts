@@ -4,6 +4,7 @@ import {
   evaluarCamposFicha,
   type FichaParaCompletitud,
 } from './ficha-completitud.util';
+import { camposEsperadosDatosAgente } from './ficha-campos-agente.schema';
 
 const FICHA_BASE: FichaParaCompletitud = {
   fechaCampo: '2026-07-20',
@@ -141,8 +142,28 @@ describe('evaluarCamposFicha', () => {
     expect(campos.find((c) => c.clave === 'evaluacion')?.completo).toBe(true);
   });
 
-  it('todos los campos listados son obligatorios', () => {
+  // La regla es "todo campo de la ficha es obligatorio" con una excepción: los
+  // que el catálogo marca `opcional` (ficha-campos-agente.schema). En
+  // sonometría lo son las fuentes y las descripciones de la fuente 2 a la 4.
+  it('todos los campos listados son obligatorios salvo los que el catálogo marca opcionales', () => {
     const campos = evaluarSonometria({ monitorista: 'Juan Pérez' });
-    expect(campos.every((c) => c.obligatorio)).toBe(true);
+    const opcionales = new Set(
+      camposEsperadosDatosAgente('sonometria', {})
+        .filter((d) => d.opcional)
+        .map((d) => d.clave),
+    );
+
+    expect([...opcionales].sort()).toEqual([
+      'descripcionFuente2',
+      'descripcionFuente3',
+      'descripcionFuente4',
+      'filasFuente',
+    ]);
+    for (const c of campos) {
+      expect({ clave: c.clave, obligatorio: c.obligatorio }).toEqual({
+        clave: c.clave,
+        obligatorio: !opcionales.has(c.clave),
+      });
+    }
   });
 });

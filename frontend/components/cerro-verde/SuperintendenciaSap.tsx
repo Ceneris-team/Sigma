@@ -94,7 +94,7 @@ export function SuperintendenciaSap({
   if (noEncontrado || !datos) {
     return (
       <p className="text-[11px] text-gray-500 mt-1.5">
-        Código SAP {codSap} no está en el listado importado (/inicioCV/personal).
+        Código SAP {codSap} no está en el listado importado en Personal.
       </p>
     );
   }

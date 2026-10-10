@@ -1,5 +1,5 @@
 // frontend/modules/espacios/constants.ts
-import type { EstadoEspacio, IconoEspacio, ModuloEspacio, ModuloEspacioId } from './types';
+import type { EstadoEspacio, IconoEspacio } from './types';
 
 export const ICONOS_DISPONIBLES: IconoEspacio[] = [
   'corporate_fare',
@@ -10,18 +10,10 @@ export const ICONOS_DISPONIBLES: IconoEspacio[] = [
   'park',
 ];
 
-export const MODULOS_DISPONIBLES: ModuloEspacio[] = [
-  { id: 'cronograma', etiqueta: 'Cronograma', icono: 'calendar_month' },
-  { id: 'personal', etiqueta: 'Personal', icono: 'groups' },
-  { id: 'equipos', etiqueta: 'Equipos', icono: 'construction' },
-  { id: 'comercial', etiqueta: 'Comercial', icono: 'storefront' },
-  { id: 'emergencias', etiqueta: 'Emergencias', icono: 'emergency' },
-  { id: 'metas_monitoreo', etiqueta: 'Metas de monitoreo', icono: 'track_changes' },
-];
-
-export const MODULO_LABEL: Record<ModuloEspacioId, string> = Object.fromEntries(
-  MODULOS_DISPONIBLES.map((m) => [m.id, m.etiqueta]),
-) as Record<ModuloEspacioId, string>;
+// El catálogo de módulos NO vive aquí: es la tabla `modulos` del backend,
+// servida por GET /configuracion-espacio/modulos (`fetchCatalogoModulos`).
+// Una copia a mano se desincronizaba y el panel apagaba en silencio los
+// módulos que no conocía.
 
 // Paleta neon rotada para espacios sin color explícito.
 export const COLORES_NEON: string[] = [
@@ -59,5 +51,5 @@ export const ROL_LABEL: Record<string, string> = {
   lider: 'Líder de Proyecto',
   supervisor: 'Supervisor',
   owner: 'Owner',
-  administrador_contrato: 'Administrador de Contrato',
+  aprobador_firmante: 'Aprobador / Firmante',
 };

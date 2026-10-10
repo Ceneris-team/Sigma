@@ -16,7 +16,7 @@ export interface ProgramaActivo {
   codigo: string;
   nombre: string;
   esDemo: boolean;
-  /** Código del programa real que el demo replica ('SM' | 'CV'); null si no es demo. */
+  /** Código del programa real que el demo replica; null si no es demo. */
   plantillaCodigo: string | null;
 }
 
@@ -30,6 +30,24 @@ export function getProgramaActivo(): ProgramaActivo | null {
   }
 }
 
+/**
+ * Copia del código activo en una cookie para el proxy (proxy.ts), que corre
+ * en el servidor y no ve el localStorage: con ella sabe en qué espacio está
+ * el owner y da 404 en la ruta de un módulo apagado. No es una credencial —
+ * el backend sigue decidiendo por el JWT— solo dice qué espacio está abierto.
+ */
+export const COOKIE_PROGRAMA = 'sigma_programa';
+
+function escribirCookiePrograma(codigo: string | null): void {
+  try {
+    document.cookie = codigo
+      ? `${COOKIE_PROGRAMA}=${encodeURIComponent(codigo)}; path=/; SameSite=Lax`
+      : `${COOKIE_PROGRAMA}=; path=/; SameSite=Lax; max-age=0`;
+  } catch {
+    /* sin document (SSR) */
+  }
+}
+
 export function setProgramaActivo(programa: ProgramaActivo | null): void {
   if (typeof window === 'undefined') return;
   try {
@@ -38,6 +56,13 @@ export function setProgramaActivo(programa: ProgramaActivo | null): void {
   } catch {
     /* storage no disponible */
   }
+  escribirCookiePrograma(programa?.codigo ?? null);
+}
+
+/** Al cargar: alinea la cookie con lo que ya había en localStorage (sesiones abiertas antes de existir la cookie). */
+export function sincronizarCookiePrograma(): void {
+  if (typeof window === 'undefined') return;
+  escribirCookiePrograma(getProgramaActivo()?.codigo ?? null);
 }
 
 /** Código con el que se comporta el espacio activo: un demo actúa como su plantilla. */
@@ -45,6 +70,28 @@ export function codigoPlantillaActivo(): string | null {
   const p = getProgramaActivo();
   if (!p) return null;
   return p.esDemo ? (p.plantillaCodigo ?? p.codigo) : p.codigo;
+}
+
+/**
+ * Código del espacio activo, para los `?programa=` de la URL y los parámetros
+ * de programa del API. Las pantallas acotan por el espacio en el que se está,
+ * nunca por un código fijo. Los códigos solo llevan letras, números y guiones
+ * (lo valida el backend al crearlos), así que van tal cual en una URL.
+ *
+ * Manda la URL (/espacios/[codigo]/…), no el localStorage: para quien no es
+ * owner el espacio activo guardado no se actualiza al entrar a su espacio, y
+ * un valor viejo hacía que una pantalla de Cerro Verde pidiera
+ * `?programa=SM`. El backend ya no lo sirve (404), pero la pantalla se rompía.
+ */
+export function programaParam(): string {
+  return codigoDeLaUrl() ?? getProgramaActivo()?.codigo ?? '';
+}
+
+/** Código del espacio de la URL actual, si la página está dentro de uno. */
+function codigoDeLaUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const m = window.location.pathname.match(/^\/espacios\/([^/]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
 /** Cabeceras a añadir a una petición al API según el espacio activo. */

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { IconClipboardCheck } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { programaParam } from '@/lib/programa-activo';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -71,7 +73,7 @@ function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaI
                             ? 'iluminacion'
                             : null;
   if (!slug) return null;
-  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  return enEspacio(`/campo/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`);
 }
 
 export function RevisionTabContent() {
@@ -83,7 +85,7 @@ export function RevisionTabContent() {
   // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
   // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
   const cargar = () => {
-    apiFetch<FichaPendienteRevision[]>('/monitoreo/fichas/pendientes-revision?programa=CV')
+    apiFetch<FichaPendienteRevision[]>(`/monitoreo/fichas/pendientes-revision?programa=${programaParam()}`)
       .then((data) => {
         setItems(data);
         setError(null);
@@ -121,7 +123,7 @@ export function RevisionTabContent() {
             Revisión
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Fichas de Cerro Verde enviadas a revisión: apruébalas u obsérvalas con un motivo.
+            Fichas del espacio enviadas a revisión: apruébalas u obsérvalas con un motivo.
           </p>
         </div>
       </div>

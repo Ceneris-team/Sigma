@@ -31,7 +31,7 @@ async function mensajeError(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
-/** `programa` (SM, CV…) limita el listado a los usuarios de ese programa/espacio. */
+/** `programa` (código) limita el listado a los usuarios de ese programa/espacio. */
 export async function fetchUsuariosReales(programa?: string): Promise<UsuarioEspacio[]> {
   const query = programa ? `?programa=${encodeURIComponent(programa)}` : '';
   const res = await fetch(`${API}/usuarios${query}`, { credentials: 'include' });

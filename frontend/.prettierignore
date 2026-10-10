@@ -1,0 +1,3 @@
+# Generado desde backend/src/db/rbac-catalogo.ts (npm --prefix backend run gen:roles).
+# El guard de escalabilidad lo compara byte a byte: prettier no debe tocarlo.
+modules/auth/roles.generated.ts

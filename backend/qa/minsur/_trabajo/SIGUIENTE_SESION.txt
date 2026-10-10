@@ -1,0 +1,205 @@
+===============================================================================
+POR DONDE SEGUIR - QA de Analisis de Datos de Gases
+Estado al 30/09/2026
+===============================================================================
+
+Este documento es el relevo entre sesiones: que se hizo, como esta el marcador
+y que toca. El detalle de cada entregable esta en CONTEXTO_ENTREGABLES.md, en
+esta misma carpeta. Leer ese primero si se va a tocar cualquier cosa de QA.
+
+
+-------------------------------------------------------------------------------
+1. COMO ESTA EL MARCADOR
+-------------------------------------------------------------------------------
+
+  Casos del libro ....... 37 Aprobado | 4 Fallido | 6 Pendiente   (de 47)
+  Jest .................. 128 / 128 en 7 suites
+  RTM ................... 21 Aprobado | 2 Parcial | 2 Pendiente | 4 Fallido (de 29)
+  Estres ................ 6 Informativo | 3 Pendiente (de 9) | 0 APROBADOS
+  Defectos .............. DEF-01 a DEF-04 abiertos | DEF-05 corregido sin firmar
+  Observaciones ......... OBS-01 a OBS-04
+  Tasa de defectos ...... 9,8 %  (4 sobre 41 casos ejecutados)
+
+OJO CON LA TASA ANTES DE PRESENTARLA. Ha ido 6,7 % -> 5,7 % -> 9,8 % y ninguna
+variacion es del producto: bajo al ejecutar casos limpios (crecio el
+denominador) y subio al ejecutar dos que destaparon defectos que ya estaban ahi
+sin ejecutar. La cifra del 29/09 era optimista porque se habia probado poco.
+
+NINGUN ESCENARIO DE ESTRES ESTA APROBADO, y eso no es un problema tecnico: las
+nueve metas siguen entre corchetes, o sea propuestas y sin acordar. Es criterio
+de entrada del ciclo no funcional.
+
+
+-------------------------------------------------------------------------------
+2. QUE SE APLICO (commits del 30/09)
+-------------------------------------------------------------------------------
+
+7af3439  Se automatizaron seis casos. CP-021 (nota de una hora), CP-022 (nota
+         de un episodio de alarma), CP-031 (la cache del asistente que caduca)
+         y CP-034 (borrar una importacion) quedaron aprobados. CP-024 y CP-025
+         salieron EN ROJO y son defectos reales: DEF-03 y DEF-04.
+         Archivos: src/modules/monitoreo/qa-cp-registro.spec.ts (nuevo) y
+         CP-034 dentro de qa-cp-importacion.spec.ts
+
+ec41494  PE-08 medido por primera vez, matando de verdad el proceso a media
+         importacion. Salio FALLIDO -> DEF-05.
+         Archivo: scripts/qa-pe08-corte.ts (nuevo), npm run test:estres:pe08
+
+59ff1e2  DEF-05 corregido y reverificado. cobertura() vuelve a aplicar
+         faltantesBlackline SOBRE LO GUARDADO, no solo sobre el lote que entra,
+         y devuelve jornadasIncompletas. PE-08 pasa a Informativo.
+         Archivos: analisis-datos.service.ts, CoberturaExports.tsx,
+         analisis-datos.api.ts, y 6 pruebas de regresion en
+         qa-cp-importacion.spec.ts
+
+Tambien se pusieron al dia el Plan de Pruebas, el Registro de Defectos, el
+libro ejecutado, la RTM y los cinco entregables de qa/minsur/01_..05_.
+
+
+-------------------------------------------------------------------------------
+3. LO QUE QUEDA, POR ORDEN DE LO QUE MAS DESBLOQUEA
+-------------------------------------------------------------------------------
+
+3.1 DECISIONES QUE NO SON DE QA (bloquean el cierre)
+....................................................
+
+ 1) ACORDAR LAS NUEVE METAS DE ESTRES con el lider tecnico. Mientras sigan
+    entre corchetes, ningun PE puede pasar de Informativo a Aprobado, por bien
+    que salga. Es lo unico que separa el ciclo no funcional de estar hecho.
+
+ 2) DEF-03 (CP-024) no se corrige escribiendo codigo: hay que ELEGIR UN DISENO.
+    O se prohibe guardar la jornada sin el trabajador portador -y se renuncia a
+    llenarla por partes-, o se mantiene el guardado parcial y se reescribe
+    CP-024 para exigir que la jornada no pueda CERRARSE sin ese dato. La
+    segunda encaja mejor con como se trabaja en campo, pero exige que "cerrada"
+    sea un estado de verdad y no una etiqueta de pantalla.
+
+ 3) EL PROYECTO REAL ES MINSUR, pero todo esto vive dentro de una copia del
+    proyecto de Cerro Verde. Los umbrales sembrados y su cita salen del
+    SSOst0026 de Cerro Verde; si Minsur tiene su propio estandar, CP-018 y
+    OBS-02 estan verificando contra la norma equivocada y la RTM cruza
+    requisitos del cliente que no es. Conviene dejarlo escrito como riesgo en
+    el Plan antes de firmar nada.
+
+ 4) FIRMA DE QA SOBRE DEF-05. Esta corregido y reverificado, pero el panel no
+    se abrio en un navegador: verlo exigiria dejar a proposito una jornada rota
+    en la base. Lo tiene que mirar Jorge.
+
+
+3.2 DEFECTOS ABIERTOS, POR PRIORIDAD
+....................................
+
+ DEF-02 (CP-013, alta)  El TWA se reparte sobre la jornada del rango
+                        consultado, no la del dia elegido. El error va HACIA
+                        ABAJO: una jornada sobreexpuesta puede presentarse como
+                        conforme (4.375 vs 2.1875 ppm). La consulta ya devuelve
+                        twa_cobertura, que es el divisor correcto.
+
+ DEF-04 (CP-025, alta)  Se puede declarar una evacuacion sin decir a quien se
+                        comunico, y la jornada figura como "Completa". Arreglo
+                        directo: exigir comunicadoA cuando haya evacuacion, en
+                        el formulario y en la API, y anadirlo a pendientes().
+
+ DEF-01 (CP-035, alta)  Editar un umbral hereda el permiso de consulta. Hace
+                        falta un permiso de configuracion propio.
+
+ DEF-03 (CP-024, media) Ver 3.1.
+
+
+3.3 PRUEBAS QUE FALTAN
+......................
+
+ - PE-01, PE-02 y PE-06 son los tres escenarios de estres que quedan. Los tres
+   ESCRIBEN LECTURAS REALES EN LA BASE de quien los corra, y por eso
+   qa-estres.mjs no los automatiza. Si se automatizan, seguir el patron de
+   qa-pe08-corte.ts: programa propio de usar y tirar, borrado en un finally, y
+   auditoria al final de que no quedo nada.
+
+ - LOS 6 CASOS PENDIENTES YA NO SE PUEDEN CERRAR DESDE EL SERVICIO: CP-023,
+   CP-026, CP-027 y CP-028 son E2E de pantalla y PDF, CP-033 es de pantalla y
+   CP-047 exige la jornada real del 24/08 por la ruta autenticada. Hace falta
+   navegador o el dato real. CP-027 es el unico critico que queda.
+
+
+3.4 PENDIENTES DE PAPELEO
+.........................
+
+ - El catalogo qa/minsur/_trabajo/QA_Casos_de_Prueba_y_RTM.xlsx VA POR DETRAS (15 aprobados).
+   El estado real vive en reportes/..._ejecutado.xlsx y en qa/minsur/01_..05_. Falta
+   volcar las firmas al catalogo.
+
+ - RQ-29 NO TIENE HU. Nacio durante la ejecucion. No inventarle numero: un HU
+   falso en una matriz de trazabilidad es peor que un hueco, porque el hueco se
+   ve.
+
+ - Falta la subcarpeta de sprint en 03_Evidencias.
+
+ - El banco de 1 056 graficos vive solo en un scratchpad, no en el repo: la
+   evidencia de CP-042, CP-043, CP-045 y CP-046 no es reproducible por QA hoy.
+
+
+3.5 HIGIENE
+...........
+
+ - ROTAR LA CONTRASENA DE owner@sigma.pe. Se escribio en el chat.
+
+ - Queda un stash@{0} creado por error en la sesion del 30/09; solo contiene
+   reformateo de prettier y no sirve para nada. Mirarlo y borrarlo con
+   "git stash drop stash@{0}". El stash@{1} es un backup de lint-staged: ese no
+   se toca.
+
+
+-------------------------------------------------------------------------------
+4. TRAMPAS QUE HACEN PERDER UNA TARDE
+-------------------------------------------------------------------------------
+
+ 1) npm run test:trazabilidad NO SE LANZA A CIEGAS. Por defecto lee el
+    catalogo, que va por detras, y escribe solo sobre celdas vacias o
+    "Pendiente": lanzado asi se pierden los casos aprobados a mano. Hay que
+    pasarle --libro=reportes/QA_Casos_de_Prueba_y_RTM_ejecutado.xlsx
+    Y DESPUES DE CADA CORRIDA hay que corregir cuatro filas de la RTM a mano,
+    con el estado que declaran los propios casos. Al 30/09: RQ-12 Aprobado,
+    RQ-23 Aprobado, RQ-24 Parcial (1/2) y RQ-29 Parcial (5/6). Las dos ultimas
+    NO son Aprobado.
+
+ 2) UN it.failing VERDE SIGNIFICA QUE EL DEFECTO SIGUE AHI. Asi estan DEF-01 a
+    DEF-04. Al presentar el 128/128 hay que saber decir que cuatro de esas
+    pruebas estan en verde PORQUE el producto no hace lo correcto.
+
+ 3) EL TITULO DE UN describe PADRE NO PUEDE NOMBRAR DOS CASOS. qa-trazabilidad
+    se queda con el primer CP-nnn que encuentra, asi que listarlos le
+    atribuiria a uno solo las pruebas de todos. Por eso los describes raiz no
+    llevan ningun CP.
+
+ 4) NO CORRER eslint --fix SOBRE analisis-datos.service.ts. El archivo tiene
+    206 avisos de lint desde antes, 190 de formato, porque el repo lo mantiene
+    con otro estilo. Un --fix reescribe ~900 lineas y deja el commit
+    irrevisable.
+
+ 5) EXCEL ABIERTO BLOQUEA LA REESCRITURA (EBUSY). Los ~$archivo.xlsx son
+    bloqueos de Excel y no se suben a SharePoint. NO HAY PYTHON: los arreglos
+    de Excel se hacen con Node + ExcelJS.
+
+ 6) En Git Bash, /tmp y el /tmp que resuelve Node NO SON EL MISMO SITIO. Usar
+    rutas absolutas o $TMPDIR.
+
+
+-------------------------------------------------------------------------------
+5. PARA ARRANCAR EL CHAT SIGUIENTE
+-------------------------------------------------------------------------------
+
+Con esto basta:
+
+    Sigo el QA del modulo Analisis de Datos de Gases. Lee
+    backend/qa/minsur/_trabajo/SIGUIENTE_SESION.txt y backend/qa/minsur/_trabajo/CONTEXTO_ENTREGABLES.md antes
+    de tocar nada. Quiero seguir con [LO QUE TOQUE].
+
+Comandos que se usan a diario:
+
+    cd backend && npx jest "src/modules/monitoreo/(qa-cp|analisis-datos)"
+
+    cd backend && node scripts/qa-trazabilidad.mjs --libro=reportes/QA_Casos_de_Prueba_y_RTM_ejecutado.xlsx
+
+    cd backend && npm run test:estres:pe08
+
+===============================================================================

@@ -27,17 +27,19 @@ import {
   PermisosGuard,
   RequierePermiso,
 } from '../../common/guards/permisos.guard';
-import { Public } from '../auth/decorators/public.decorator';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
-@Public()
 @Controller('proyectos')
 export class ProyectosController {
   constructor(private readonly proyectosService: ProyectosService) {}
 
   /**
    * HU-12: Crear nuevo proyecto en el cronograma
-   * POST /proyectos
+   * POST /proyectos — alta de un subproyecto, con el código de la plantilla
+   * del programa (0099). Módulo `subproyectos` (0100): cronograma, metas y
+   * comercial, que también crean desde aquí, dependen de él.
    */
+  @RequiereModulo('subproyectos')
   @Post()
   // @UseGuards(JwtAuthGuard, PermisosGuard)
   // @RequierePermiso('proyectos', 'crear')
@@ -59,6 +61,7 @@ export class ProyectosController {
   /**
    * GET /proyectos/completados — proyectos cerrados con evaluación de liderazgo
    */
+  @RequiereModulo('cronograma')
   @Get('completados')
   async listarCompletados() {
     return this.proyectosService.listarCompletados();
@@ -75,19 +78,23 @@ export class ProyectosController {
   }
 
   /**
-   * GET /proyectos/programa/:codigo — lista de proyectos de un programa
-   * (p. ej. CV) para el módulo "Crear proyectos para comenzar a modelar".
+   * GET /proyectos/programa/:codigo — subproyectos de un programa (pestaña
+   * Subproyectos del panel).
    */
+  @RequiereModulo('subproyectos')
   @Get('programa/:codigo')
   async listarPorPrograma(@Param('codigo') codigo: string) {
     return this.proyectosService.listarPorPrograma(codigo);
   }
 
   /**
-   * POST /proyectos/programa/:codigo — crea un proyecto asociado a un
-   * programa (nombre, sede, fecha inicio/fin) desde el módulo de creación
-   * rápida del dashboard del programa.
+   * POST /proyectos/programa/:codigo — crea un subproyecto del programa
+   * (nombre, sede, fecha inicio/fin) con su código. Lo usan el panel
+   * (`subproyectos`) y la pantalla de Cadenas, que crea el proyecto interno
+   * donde cuelgan sus fichas aunque el programa no trabaje con subproyectos
+   * (`campo`).
    */
+  @RequiereModulo('subproyectos', 'campo')
   @Post('programa/:codigo')
   @HttpCode(HttpStatus.CREATED)
   async crearParaPrograma(
@@ -113,6 +120,7 @@ export class ProyectosController {
    * HU-14 / SM120: Listado de personal activo con elegibilidad para el proyecto.
    * Incluye motivo de bloqueo para no elegibles.
    */
+  @RequiereModulo('cronograma', 'personal')
   @Get(':id/personal/disponible')
   async obtenerPersonalElegible(@Param('id', ParseUUIDPipe) id: string) {
     const data = await this.proyectosService.obtenerPersonalElegible(id);
@@ -123,6 +131,7 @@ export class ProyectosController {
    * GET /proyectos/:id/personal
    * HU-14: Listar trabajadores actualmente asignados al proyecto.
    */
+  @RequiereModulo('cronograma', 'personal')
   @Get(':id/personal')
   async obtenerPersonalAsignado(@Param('id', ParseUUIDPipe) id: string) {
     return this.proyectosService.obtenerPersonalAsignado(id);
@@ -132,6 +141,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/sede
    * Cambia la sede minera asociada al proyecto (catálogo activo).
    */
+  @RequiereModulo('cronograma')
   @Patch(':id/headcount')
   @HttpCode(HttpStatus.OK)
   async actualizarHeadcount(
@@ -148,6 +158,7 @@ export class ProyectosController {
    * básica sin guardar. Devuelve los campos que cambiarían y las advertencias
    * (recursos con posible conflicto y días registrados fuera del nuevo rango).
    */
+  @RequiereModulo('subproyectos')
   @Post(':id/basico/preview')
   @HttpCode(HttpStatus.OK)
   async previewEdicionBasica(
@@ -161,6 +172,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/basico — edita nombre, cliente, sede, fechas y tipo
    * de servicio de un proyecto (edición básica, HU-12).
    */
+  @RequiereModulo('subproyectos')
   @Patch(':id/basico')
   @HttpCode(HttpStatus.OK)
   async actualizarBasico(
@@ -176,6 +188,7 @@ export class ProyectosController {
    * DELETE /proyectos/:id — elimina (soft-delete) un proyecto: no borra
    * fichas/personal/equipos asociados, solo lo saca de los listados activos.
    */
+  @RequiereModulo('subproyectos')
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   async eliminar(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
@@ -183,6 +196,7 @@ export class ProyectosController {
     return this.proyectosService.eliminarProyecto(id, usuarioId);
   }
 
+  @RequiereModulo('cronograma')
   @Patch(':id/sede')
   @HttpCode(HttpStatus.OK)
   async actualizarSede(
@@ -198,6 +212,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/personal/encargado
    * Designa un encargado/líder entre el personal ya asignado (solo uno).
    */
+  @RequiereModulo('cronograma')
   @Patch(':id/personal/encargado')
   @HttpCode(HttpStatus.OK)
   async designarEncargado(
@@ -214,6 +229,7 @@ export class ProyectosController {
    * HU-14 / SM118: Asignar trabajadores disponibles a un proyecto.
    * SM119: Valida EMO vigente, ausencias y conflictos de asignación.
    */
+  @RequiereModulo('cronograma', 'personal')
   @Post(':id/personal')
   @HttpCode(HttpStatus.CREATED)
   async asignarPersonal(
@@ -229,6 +245,7 @@ export class ProyectosController {
    * POST /proyectos/:id/cerrar — HU-12 + Req #15.
    * Cierra el proyecto (completado) y registra el puntaje de liderazgo (0-5).
    */
+  @RequiereModulo('cronograma')
   @Post(':id/cerrar')
   @HttpCode(HttpStatus.OK)
   async cerrarProyecto(
@@ -249,6 +266,7 @@ export class ProyectosController {
    * POST /proyectos/:id/puntaje-lider — Requerimiento #15.
    * Registra el puntaje (0-5) si el proyecto ya está cerrado sin evaluación previa.
    */
+  @RequiereModulo('cronograma')
   @Post(':id/puntaje-lider')
   @HttpCode(HttpStatus.OK)
   async registrarPuntajeLider(
@@ -271,6 +289,7 @@ export class ProyectosController {
    * PATCH /proyectos/:id/estado
    * Cambia manualmente el estado del proyecto con motivo obligatorio.
    */
+  @RequiereModulo('cronograma')
   @Patch(':id/estado')
   @HttpCode(HttpStatus.OK)
   async cambiarEstado(
@@ -286,6 +305,7 @@ export class ProyectosController {
    * GET /proyectos/:id/historial
    * Lista el historial cronológico de cambios del proyecto (HU-49).
    */
+  @RequiereModulo('cronograma')
   @Get(':id/historial')
   async getHistorial(
     @Param('id', ParseUUIDPipe) id: string,

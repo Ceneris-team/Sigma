@@ -72,10 +72,10 @@ export class CodigosFichaService {
   }
 
   /**
-   * Código de cadena de Cerro Verde: `{DD.MM}_{prefijo}-{correlativo del día}_{superintendencia}_{SEG}_{código SAP del colaborador}`.
+   * Código de cadena por día (motor excel_plantilla): `{DD.MM}_{prefijo}-{correlativo del día}_{superintendencia}_{SEG}_{código SAP del colaborador}`.
    * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para
    * el proyecto/agente (no un contador persistente): reinicia solo cada día.
-   * Compartido por todos los agentes de Cerro Verde (Dosimetría, Vibración,
+   * Compartido por todos los agentes de la familia (Dosimetría, Vibración,
    * familia de Polvo) — el prefijo es lo único que cambia entre ellos.
    *
    * ⚠ El 4º segmento es el **SEG**, no el "PUESTO DE TRABAJO (Posición SAP)".
@@ -117,7 +117,7 @@ export class CodigosFichaService {
    * SAP**: una cadena de estos tres agentes con colaborador elegido sale
    * igual que los demás agentes.
    */
-  async generarCodigoCadenaCerroVerde(
+  async generarCodigoCadenaPorDia(
     proyectoId: string,
     agenteId: string,
     prefijo: string,

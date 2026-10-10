@@ -14,11 +14,13 @@ import {
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { CambiarProgramaDto } from './dto/cambiar-programa.dto';
 import { GuardarFirmaDto } from './dto/guardar-firma.dto';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { JwtPayload } from './jwt-payload.interface';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
 export const TOKEN_COOKIE = 'sigma_token';
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
@@ -81,6 +83,36 @@ export class AuthController {
   }
 
   /**
+   * POST /auth/cambiar-programa
+   *
+   * Entra a un espacio y reemite la cookie con el rol y los permisos DE ESE
+   * espacio (Fase 1, tarea 5). La cabecera `X-Programa` cambia qué datos se
+   * ven; esto cambia además con qué permisos, que es lo que hacía falta para
+   * que alguien pueda ser gabinetista en un programa y líder en otro.
+   *
+   * El owner puede entrar a cualquiera; los demás, solo donde tengan membresía.
+   */
+  @UseGuards(JwtAuthGuard)
+  @Post('cambiar-programa')
+  @HttpCode(HttpStatus.OK)
+  async cambiarPrograma(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: CambiarProgramaDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.cambiarPrograma(user.sub, dto.codigo);
+
+    res.cookie(TOKEN_COOKIE, result.accessToken, cookieOptions());
+
+    // Mismo criterio que en login: el token vive solo en la cookie.
+    return {
+      tokenType: result.tokenType,
+      rol: result.rol,
+      programa: result.programa,
+    };
+  }
+
+  /**
    * POST /auth/logout — invalida sesión en BD y limpia cookie
    */
   @UseGuards(JwtAuthGuard)
@@ -136,6 +168,7 @@ export class AuthController {
    * `AuthService.ROLES_CON_FIRMA_PROPIA`.
    */
   @UseGuards(JwtAuthGuard)
+  @RequiereModulo('mi_firma', 'campo')
   @Post('me/firma')
   @HttpCode(HttpStatus.OK)
   async guardarMiFirma(@CurrentUser() user: JwtPayload, @Body() dto: GuardarFirmaDto) {
@@ -149,6 +182,7 @@ export class AuthController {
    * DELETE /auth/me/firma
    */
   @UseGuards(JwtAuthGuard)
+  @RequiereModulo('mi_firma', 'campo')
   @Delete('me/firma')
   @HttpCode(HttpStatus.OK)
   async eliminarMiFirma(@CurrentUser() user: JwtPayload) {

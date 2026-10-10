@@ -3,12 +3,12 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
-import type { FichaGuardada } from '@/app/(dashboard)/campo/useCargarBorrador';
+import type { FichaGuardada } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/useCargarBorrador';
 import { aplicarSnapshotVersionCv } from '@/modules/monitoreo/snapshot-version-cv';
 import { esIdLocal, obtenerPendienteCv } from './cv-offline';
 
 export type { FichaGuardada };
-export { hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+export { hhmm } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/useCargarBorrador';
 
 /**
  * Igual que `useCargarBorrador` (San Martín) pero además sabe rehidratar los

@@ -4,11 +4,12 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import PDFDocument = require('pdfkit');
 import * as schema from '../../db/schema';
 import { gasUmbrales } from '../../db/schema/monitoreo';
+import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
-import { AnalisisDatosService, JornadaSeguridad } from './analisis-datos.service';
+import { AnalisisDatosService, CierreAlarma, FilaAlarma, JornadaSeguridad, rangoFechas, sqlAlarmas } from './analisis-datos.service';
 
 /**
- * "Reporte técnico ejecutivo" de Análisis de datos (Cerro Verde): el PDF que
+ * "Reporte técnico ejecutivo" de Análisis de datos: el PDF que
  * hoy se arma a mano y que la plataforma debe entregar.
  *
  * El formato lo fija el entregable que trajo la ing. Jenny Zarate —"REPORTE DE
@@ -19,13 +20,10 @@ import { AnalisisDatosService, JornadaSeguridad } from './analisis-datos.service
  * columnas: aquí los gases son los que traiga el export y no hay temperatura,
  * porque el detector no la reporta.
  *
- * Qué es una alarma aquí: un tramo continuo de lecturas que cruzan un nivel de
- * SSOst0026 §6.1.5.A. Dos lecturas separadas por más de `CORTE_EPISODIO_MIN`
- * son dos alarmas distintas, no una que duró todo el turno.
+ * Qué es una alarma aquí: lo mismo que en la pantalla, porque sale de la misma
+ * consulta (`sqlAlarmas`).
  */
 
-/** Minutos de silencio que separan dos alarmas del mismo gas y nivel. */
-const CORTE_EPISODIO_MIN = 10;
 /** Minutos a cada lado del episodio que entran en la tabla minuto a minuto. */
 const VENTANA_MIN = 10;
 /** Topes para que un rango largo no produzca un PDF inmanejable. */
@@ -59,11 +57,14 @@ type ResumenGasDia = {
   unidad: string;
   lecturas: number;
   minimo: number;
+  /** Con las lecturas negativas en 0, igual que la pantalla (ver `negativas`). */
   promedio: number;
   maximo: number;
+  /** Lecturas bajo cero: deriva del cero del sensor, no gas. */
+  negativas: number;
 };
 
-/** Tramo continuo de lecturas cruzando un nivel de alarma. */
+/** Una alarma, con las horas en `YYYY-MM-DD HH:mm:ss`. */
 type Episodio = {
   gas: string;
   unidad: string;
@@ -72,10 +73,16 @@ type Episodio = {
   umbral: number;
   inicio: string;
   fin: string;
+  cierre: CierreAlarma;
+  duracionSeg: number;
   lecturas: number;
   /** El peor valor del tramo y cuándo se dio. */
   pico: number;
   picoEn: string;
+  /** Lo que anotó el propio detector de principio a fin del tramo. */
+  eventos: string[] | null;
+  /** Por qué se dio, escrito desde la pantalla. `null` = sin justificar. */
+  justificacion: string | null;
 };
 
 interface FilaMinuto {
@@ -127,7 +134,7 @@ export class AnalisisDatosReporteService {
 
   async generarPdf(params: ParamsReporte): Promise<{ buffer: Buffer; nombreArchivo: string }> {
     const bloques = await this.reunirDatos(params);
-    const buffer = await this.dibujar(bloques, params);
+    const buffer = await this.dibujar(bloques, params, await this.nombrePrograma());
     const sufijo = params.equipo ? `-${params.equipo}` : '';
     return { buffer, nombreArchivo: `reporte-tecnico-monitoreo-gases${sufijo}-${hoy()}.pdf` };
   }
@@ -136,12 +143,11 @@ export class AnalisisDatosReporteService {
 
   private async reunirDatos(params: ParamsReporte): Promise<BloqueEquipo[]> {
     const programaId = await this.analisis.programaId();
-    const desde = params.desde?.trim() || null;
-    const hasta = params.hasta?.trim() || null;
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
     const rango = (alias: string) => sql`
       ${sql.raw(alias)}.programa_id = ${programaId} AND NOT ${sql.raw(alias)}.es_prueba
-      AND (${desde}::date IS NULL OR ${sql.raw(alias)}.fecha_local >= ${desde}::date)
-      AND (${hasta}::date IS NULL OR ${sql.raw(alias)}.fecha_local < (${hasta}::date + interval '1 day'))
+      AND (${desde}::timestamp IS NULL OR ${sql.raw(alias)}.fecha_local >= ${desde}::timestamp)
+      AND (${hastaExcl}::timestamp IS NULL OR ${sql.raw(alias)}.fecha_local < ${hastaExcl}::timestamp)
     `;
 
     const equipos = params.equipo?.trim()
@@ -178,62 +184,55 @@ export class AnalisisDatosReporteService {
       const resumen = await this.db.execute<ResumenGasDia>(sql`
         SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha, l.gas, MIN(l.unidad) AS unidad,
                COUNT(*)::int AS lecturas,
-               MIN(l.valor)::float8 AS minimo, AVG(l.valor)::float8 AS promedio, MAX(l.valor)::float8 AS maximo
+               -- El mínimo va tal cual lo grabó el sensor; el promedio cuenta
+               -- los negativos como 0, igual que el STEL y el TWA de la pantalla.
+               MIN(l.valor)::float8 AS minimo, AVG(GREATEST(l.valor, 0))::float8 AS promedio, MAX(l.valor)::float8 AS maximo,
+               COUNT(*) FILTER (WHERE l.valor < 0)::int AS negativas
         FROM gas_lecturas l WHERE ${filtro}
         GROUP BY 1, 2 ORDER BY 1, 2
       `);
 
-      // Islas y huecos: se numera un episodio nuevo cada vez que el salto entre
-      // dos cruces del mismo gas y nivel pasa de `CORTE_EPISODIO_MIN`.
-      const episodios = await this.db.execute<Episodio>(sql`
-        WITH cruces AS (
-          SELECT l.fecha_local AS t, l.gas, l.unidad, l.valor::float8 AS v,
-                 CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-                 CASE WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
-                 CASE
-                   WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-                   WHEN u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior THEN u.limite_inferior
-                   ELSE u.limite_superior
-                 END::float8 AS umbral
-          FROM gas_lecturas l
-          JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
-          WHERE ${filtro}
-            AND (
-              (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-              OR (u.limite_superior IS NOT NULL AND l.valor > u.limite_superior)
-              OR (u.limite_inferior IS NOT NULL AND l.valor < u.limite_inferior)
-            )
-        ),
-        marcada AS (
-          SELECT c.*,
-                 CASE
-                   WHEN t - LAG(t) OVER (PARTITION BY gas, nivel, sentido ORDER BY t)
-                        <= make_interval(mins => ${CORTE_EPISODIO_MIN}) THEN 0 ELSE 1
-                 END AS corte
-          FROM cruces c
-        ),
-        episodios AS (
-          SELECT m.*, SUM(corte) OVER (PARTITION BY gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
-        )
-        SELECT gas, MIN(unidad) AS unidad, nivel, sentido, MIN(umbral) AS umbral,
-               to_char(MIN(t), 'YYYY-MM-DD HH24:MI:SS') AS inicio,
-               to_char(MAX(t), 'YYYY-MM-DD HH24:MI:SS') AS fin,
-               COUNT(*)::int AS lecturas,
-               (CASE WHEN sentido = 'bajo' THEN MIN(v) ELSE MAX(v) END) AS pico,
-               to_char(
-                 (ARRAY_AGG(t ORDER BY (CASE WHEN sentido = 'bajo' THEN v ELSE -v END), t))[1],
-                 'YYYY-MM-DD HH24:MI:SS'
-               ) AS "picoEn"
-        FROM episodios
-        GROUP BY gas, nivel, sentido, ep
-        ORDER BY MIN(t)
+      // La misma consulta que la pantalla (ver sqlAlarmas): el informe no puede
+      // contar otras alarmas, ni otras horas, que las que se justificaron ahí.
+      const alarmas = await this.db.execute<FilaAlarma & { justificacion: string | null }>(sql`
+        SELECT a.*,
+               -- Lo escrito desde la pantalla para esta misma alarma: se casa
+               -- por el instante de la primera lectura que cruzó, que es lo
+               -- único estable de un tramo que se recalcula en cada consulta.
+               (
+                 SELECT jx.texto FROM gas_alarma_justificaciones jx
+                 WHERE jx.programa_id = ${programaId} AND jx.equipo = ${equipo}
+                   AND jx.gas = a.gas AND jx.nivel = a.nivel
+                   AND jx.sentido = a.sentido AND jx.inicio = a.inicio::timestamp
+               ) AS justificacion
+        FROM (${sqlAlarmas(filtro)}) a
+        ORDER BY a.inicio
         LIMIT ${MAX_EPISODIOS}
       `);
+      // El PDF escribe las horas con espacio, igual que las filas minuto a
+      // minuto con las que se comparan para resaltar el tramo.
+      const conEspacio = (t: string) => t.replace('T', ' ');
+      const episodios: Episodio[] = alarmas.map((a) => ({
+        gas: a.gas,
+        unidad: a.unidad,
+        nivel: a.nivel,
+        sentido: a.sentido,
+        umbral: Number(a.umbral),
+        inicio: conEspacio(a.inicio),
+        fin: conEspacio(a.fin),
+        cierre: a.cierre,
+        duracionSeg: a.duracion_seg,
+        lecturas: a.lecturas,
+        pico: Number(a.pico),
+        picoEn: conEspacio(a.pico_en),
+        eventos: a.eventos,
+        justificacion: a.justificacion,
+      }));
 
       const minutos = episodios.length > 0 ? await this.minutosDeEpisodios(filtro, episodios) : [];
       bloques.push({
         cabecera: { ...cabecera, equipo },
-        jornadas: await this.analisis.seguridad({ equipo, desde: desde ?? undefined, hasta: hasta ?? undefined }),
+        jornadas: await this.analisis.seguridad({ equipo, desde: params.desde, hasta: params.hasta }),
         resumen,
         episodios,
         minutos,
@@ -260,7 +259,7 @@ export class AnalisisDatosReporteService {
     }>(sql`
       WITH ventanas(ep, ini, fin) AS (VALUES ${sql.join(ventanas, sql`, `)})
       SELECT v.ep, to_char(date_trunc('minute', l.fecha_local), 'YYYY-MM-DD HH24:MI') AS minuto, l.gas,
-             MIN(l.valor)::float8 AS minimo, AVG(l.valor)::float8 AS promedio, MAX(l.valor)::float8 AS maximo
+             MIN(l.valor)::float8 AS minimo, AVG(GREATEST(l.valor, 0))::float8 AS promedio, MAX(l.valor)::float8 AS maximo
       FROM ventanas v
       JOIN gas_lecturas l ON l.fecha_local >= v.ini AND l.fecha_local <= v.fin
       WHERE ${filtro}
@@ -285,7 +284,17 @@ export class AnalisisDatosReporteService {
 
   // ── Dibujo ─────────────────────────────────────────────────────────────────
 
-  private async dibujar(bloques: BloqueEquipo[], params: ParamsReporte): Promise<Buffer> {
+  /** Nombre del programa del espacio, para el pie de página. */
+  private async nombrePrograma(): Promise<string> {
+    const [fila] = await this.db
+      .select({ nombre: programas.nombre })
+      .from(programas)
+      .where(eq(programas.id, await this.analisis.programaId()))
+      .limit(1);
+    return fila?.nombre ?? '';
+  }
+
+  private async dibujar(bloques: BloqueEquipo[], params: ParamsReporte, nombrePrograma: string): Promise<Buffer> {
     const umbrales = await this.db
       .select()
       .from(gasUmbrales)
@@ -304,7 +313,7 @@ export class AnalisisDatosReporteService {
 
     this.portada(doc, bloques, params);
     bloques.forEach((bloque, i) => this.bloqueEquipo(doc, bloque, umbrales, i === 0));
-    this.numerarPaginas(doc);
+    this.numerarPaginas(doc, nombrePrograma);
 
     doc.end();
     await cerrado;
@@ -426,8 +435,13 @@ export class AnalisisDatosReporteService {
         celdas: [
           u.gas,
           u.unidad,
-          // El O2 se sale por deficiencia: su punto de ajuste es el inferior.
-          u.gas === 'O2' ? `${valor(u.limiteInferior)} (min.)` : valor(u.limiteSuperior),
+          // Con mínimo y máximo (el O2) van los dos, como en la pantalla: con
+          // solo "19.5 (min.)" el 23.5 no aparecía en ningún lado del informe.
+          u.limiteInferior !== null
+            ? u.limiteSuperior !== null
+              ? `${valor(u.limiteInferior)} a ${valor(u.limiteSuperior)}`
+              : `${valor(u.limiteInferior)} (min.)`
+            : valor(u.limiteSuperior),
           valor(u.evacuacion),
           valor(u.stel),
           valor(u.twa),
@@ -445,34 +459,61 @@ export class AnalisisDatosReporteService {
         { titulo: 'Fecha', ancho: anchoJor[0] },
         { titulo: 'Jornada', ancho: anchoJor[1] },
         { titulo: 'Medido', ancho: anchoJor[2] },
-        { titulo: 'Acompanante', ancho: anchoJor[3] },
+        { titulo: 'Trabajador', ancho: anchoJor[3] },
         { titulo: 'Evacuacion', ancho: anchoJor[4] },
       ],
       jornadas.map((j) => {
         const r = j.registro;
-        const hayAlta = j.cruces.some((c) => c.nivel === 'alta');
+        const hayAlta = j.alarmas.some((a) => a.nivel === 'alta');
         const evacuacion = r?.evacuacion
           ? `Si${r.evacuacionHora ? ` ${r.evacuacionHora}` : ''}${r.comunicadoA ? ` · ${r.comunicadoA}` : ''}`
           : hayAlta
             ? 'PENDIENTE de registrar'
             : 'no aplica';
+        // Quien llevo el detector; el acompanante, cuando lo hubo, va detras
+        // entre parentesis. Antes esta columna solo tenia al acompanante, que
+        // en Cerro Verde no existe: el reporte salia sin nombre de persona.
+        const personas = r?.monitorista
+          ? r.acompanante
+            ? `${r.monitorista} (con ${r.acompanante})`
+            : r.monitorista
+          : 'sin declarar';
         return {
           celdas: [
             fechaCorta(j.fecha),
             r?.horaInicio && r?.horaFin ? `${r.horaInicio}-${r.horaFin}` : 'sin declarar',
             `${j.primeraLectura}-${j.ultimaLectura}`,
-            r?.acompanante ?? 'sin declarar',
+            personas,
             evacuacion,
           ],
           color: r?.evacuacion ? undefined : hayAlta ? ROJO : undefined,
         };
       }),
     );
+    // Las observaciones son texto libre y no caben en una celda de alto fijo:
+    // van debajo, una línea por día, solo de los días que las tienen.
+    const conObservaciones = jornadas.filter((j) => j.registro?.observaciones?.trim());
+    if (conObservaciones.length > 0) {
+      doc.moveDown(0.4);
+      this.saltoSiNoCabe(doc, 28);
+      doc.font('Helvetica-Bold').fontSize(8).fillColor('#000000').text('Observaciones', PAGINA.margen, doc.y, { width: UTIL });
+      for (const j of conObservaciones) {
+        this.saltoSiNoCabe(doc, 14);
+        doc
+          .font('Helvetica-Bold')
+          .fontSize(8)
+          .fillColor('#000000')
+          .text(`${fechaCorta(j.fecha)}: `, PAGINA.margen, doc.y, { width: UTIL, continued: true })
+          .font('Helvetica')
+          .text(j.registro!.observaciones!.trim().replace(/\s*\n\s*/g, ' '));
+      }
+    }
     doc.moveDown(0.3);
     this.nota(
       doc,
       '"Jornada" es lo declarado por quien monitoreo (SSOst0026 6.1.4.C.e y 6.1.4.D); "Medido" es la primera y la ' +
-        'ultima lectura del detector, que no son lo mismo: se enciende antes de empezar y se apaga despues de terminar.',
+        'ultima lectura del detector, que no son lo mismo: se enciende antes de empezar y se apaga despues de terminar. ' +
+        '"Monitorista" es quien llevo puesto el detector; si ademas hubo acompanante, va entre parentesis.',
     );
 
     doc.moveDown(0.6);
@@ -501,6 +542,17 @@ export class AnalisisDatosReporteService {
         ],
       })),
     );
+    // Un minimo negativo sin explicar se lee como un error del reporte.
+    const conNegativas = resumen.filter((r) => r.negativas > 0);
+    if (conNegativas.length > 0) {
+      doc.moveDown(0.2);
+      this.nota(
+        doc,
+        conNegativas
+          .map((r) => `${r.gas} del ${fechaCorta(r.fecha)}: ${entero(r.negativas)} lectura${r.negativas === 1 ? '' : 's'} bajo cero (minimo ${numero(r.minimo)} ${r.unidad})`)
+          .join('; ') + '. Es deriva del cero del sensor, no gas: en el promedio, el STEL y el TWA cuentan como 0.',
+      );
+    }
 
     doc.moveDown(0.6);
     this.franja(doc, 'ALARMAS');
@@ -532,11 +584,30 @@ export class AnalisisDatosReporteService {
       .fontSize(8)
       .fillColor(TEXTO_TENUE)
       .text(
-        `Desde ${hora(e.inicio)} hasta ${hora(e.fin)} (${duracion(e.inicio, e.fin)}, ${entero(e.lecturas)} lecturas fuera de nivel) · ` +
-          `pico ${numero(e.pico)} ${e.unidad} a las ${soloHora(e.picoEn)}`,
+        // Con segundos: una alarma puede durar menos de un minuto.
+        `Desde ${horaSeg(e.inicio)} hasta ${e.fin.slice(0, 10) === e.inicio.slice(0, 10) ? soloHora(e.fin) : horaSeg(e.fin)} ` +
+          `(${duracion(e.duracionSeg, e.cierre)}, ${entero(e.lecturas)} lecturas fuera de nivel) · ` +
+          `pico ${numero(e.pico)} ${e.unidad} a las ${soloHora(e.picoEn)}` +
+          (e.eventos && e.eventos.length > 0 ? ` · el detector anoto: ${e.eventos.join(', ')}` : ''),
         { width: UTIL },
       );
-    doc.fillColor('#000000').moveDown(0.3);
+
+    // La justificacion es lo que sustenta la alarma ante quien recibe el
+    // informe: va pegada al tramo, no al final del reporte. Cuando falta se
+    // dice, porque un hueco en blanco se lee como que no hizo falta explicarla.
+    doc.moveDown(0.2);
+    if (e.justificacion) {
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(8)
+        .fillColor('#000000')
+        .text('Justificacion: ', { width: UTIL, continued: true })
+        .font('Helvetica')
+        .text(e.justificacion, { width: UTIL });
+    } else {
+      doc.font('Helvetica-Oblique').fontSize(8).fillColor(ROJO).text('Justificacion: PENDIENTE de registrar.', { width: UTIL });
+    }
+    doc.font('Helvetica').fillColor('#000000').moveDown(0.3);
 
     // Una columna por estadistico y gas, como en el reporte en papel. El O2 lleva
     // ademas el minimo, que es por donde se sale.
@@ -673,7 +744,7 @@ export class AnalisisDatosReporteService {
     if (doc.y + alto > PAGINA.alto - PAGINA.margen - PIE) doc.addPage();
   }
 
-  private numerarPaginas(doc: PDFKit.PDFDocument) {
+  private numerarPaginas(doc: PDFKit.PDFDocument, nombrePrograma: string) {
     const rango = doc.bufferedPageRange();
     for (let i = 0; i < rango.count; i++) {
       doc.switchToPage(rango.start + i);
@@ -686,7 +757,7 @@ export class AnalisisDatosReporteService {
         .fontSize(7.5)
         .fillColor(TEXTO_TENUE)
         .text(
-          `Analisis de datos · Cerro Verde · pagina ${i + 1} de ${rango.count}`,
+          `Analisis de datos · ${nombrePrograma} · pagina ${i + 1} de ${rango.count}`,
           PAGINA.margen,
           PAGINA.alto - PAGINA.margen - 8,
           { width: UTIL, align: 'center', lineBreak: false },
@@ -723,7 +794,10 @@ function fechaLarga(d: Date): string {
 /** `YYYY-MM-DD` → `DD/MM/YYYY`, sin pasar por Date (son wall-clock del detector). */
 function fechaCorta(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split('-');
-  return d ? `${d}/${m}/${a}` : iso;
+  if (!d) return iso;
+  // Con hora (filtro al segundo) se muestra también: "24/08/2026 05:35:23".
+  const h = iso.length > 10 ? ` ${iso.slice(11, 19)}` : '';
+  return `${d}/${m}/${a}${h}`;
 }
 
 /** `YYYY-MM-DD HH:MM:SS` → `DD/MM HH:MM`. */
@@ -735,10 +809,22 @@ function soloHora(t: string): string {
   return t.slice(11, 19);
 }
 
-function duracion(inicio: string, fin: string): string {
-  const min = Math.max(0, Math.round((Date.parse(fin.replace(' ', 'T')) - Date.parse(inicio.replace(' ', 'T'))) / 60000));
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+/** `dd/mm HH:mm:ss`. */
+function horaSeg(t: string): string {
+  return `${hora(t)}${t.slice(16, 19)}`;
+}
+
+/**
+ * Lo que duró una alarma, con segundos: redondeada a minutos, la del
+ * 2026-08-24 (14 s) salía como "0 min". Con cierre aproximado es un máximo y
+ * sin lectura de vuelta, un mínimo (ver `CierreAlarma`).
+ */
+function duracion(seg: number, cierre: CierreAlarma): string {
+  if (cierre === 'sin-lectura' && seg <= 0) return 'sin lectura de vuelta';
+  const min = Math.floor(seg / 60);
+  const texto =
+    seg < 60 ? `${seg} s` : min < 60 ? (seg % 60 ? `${min} min ${seg % 60} s` : `${min} min`) : `${Math.floor(min / 60)} h ${min % 60} min`;
+  if (cierre === 'aproximado') return `hasta ${texto}`;
+  if (cierre === 'sin-lectura') return `${texto} o mas`;
+  return texto;
 }

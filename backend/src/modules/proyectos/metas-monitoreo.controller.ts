@@ -8,18 +8,19 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { ProyectosService } from './proyectos.service';
 import { RegistrarMetasDto } from './dto/registrar-metas.dto';
-import { Public } from '../auth/decorators/public.decorator';
 
 /**
  * HU-48 — Metas de monitoreo bajo prefijo /api/proyectos
  */
-@Public()
+@RequiereModulo('metas_monitoreo')
 @Controller('api/proyectos')
 export class MetasMonitoreoController {
   constructor(private readonly proyectosService: ProyectosService) {}
 
+  @RequiereModulo('metas_monitoreo')
   @Get('agentes/monitoreo')
   listarAgentesMonitoreo() {
     return this.proyectosService.listarAgentesMonitoreo();

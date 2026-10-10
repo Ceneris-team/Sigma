@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidencia E2E en navegador · CP-023, CP-026, CP-027, CP-028, CP-033 y CP-047</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --mal:#a3261d; --malf:#fdeceb; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:920px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  h3 { font-size:14.5px; margin:22px 0 6px; }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.id { font-family:ui-monospace,Consolas,monospace; white-space:nowrap; }
+  .estado { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .estado.ok { background:var(--okf); color:var(--ok); }
+  .estado.pend { background:var(--pendf); color:var(--pend); }
+  .estado.mal { background:var(--malf); color:var(--mal); }
+  pre { background:#11161c; color:#dde3ea; padding:16px 18px; border-radius:8px; overflow-x:auto;
+        font:12.5px/1.5 ui-monospace,Consolas,monospace; }
+  ul { margin:8px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 150px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Evidencia E2E en navegador · CP-023, CP-026, CP-027, CP-028, CP-033 y CP-047</h1>
+  <p class="sub">Módulo Análisis de Datos de Gases · SIGMA · Proyecto Minsur</p>
+
+  <dl class="meta">
+    <dt>Qué se probó</dt>
+    <dd>Los seis casos que el libro tenía en <i>Pendiente</i>, ejecutados con la aplicación
+        levantada y manejada en un navegador. Son los que no se podían cerrar desde el servicio
+        porque exigen pantalla, PDF o el dato real.</dd>
+    <dt>Fecha</dt>
+    <dd>30/09/2026</dd>
+    <dt>Entorno</dt>
+    <dd>Desarrollo local · frontend en <code>localhost:3000</code>, backend en
+        <code>localhost:3001</code>, PostgreSQL local</dd>
+    <dt>Espacio</dt>
+    <dd>Demo de Cerro Verde (<code>CV</code>), donde se desarrolló el módulo antes de crear el proyecto Minsur</dd>
+    <dt>Dato</dt>
+    <dd>Jornada <b>real</b> del 24/08/2026, equipo <code>3571044063</code>, gases H₂S, O₂ y SO₂,
+        de 05:35 a 18:23 (12 h 48 min). No son datos sintéticos.</dd>
+    <dt>Ejecutado por</dt>
+    <dd>Ejecución E2E en navegador — <b>pendiente de refrendo de QA</b>. Las columnas
+        «Ejecutado por» y «Fecha» del libro se han dejado en blanco a propósito.</dd>
+  </dl>
+
+  <h2>1 · Resultado</h2>
+  <div class="cifras">
+    <div class="cifra"><b>6</b><span>casos ejecutados</span></div>
+    <div class="cifra"><b>4</b><span>aprobados</span></div>
+    <div class="cifra"><b>1</b><span>fallido</span></div>
+    <div class="cifra"><b>1</b><span>sigue pendiente</span></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Caso</th><th>Req.</th><th>Prio.</th><th>Estado</th><th>En una línea</th></tr></thead>
+    <tbody>
+      <tr><td class="id">CP-023</td><td class="id">RQ-15</td><td>Alta</td>
+          <td><span class="estado ok">Aprobado</span></td>
+          <td>La jornada se registra, persiste y aparece en el informe.</td></tr>
+      <tr><td class="id">CP-026</td><td class="id">RQ-17</td><td>Alta</td>
+          <td><span class="estado ok">Aprobado</span></td>
+          <td>El PDF se genera sin errores y sigue la estructura del modelo C1.</td></tr>
+      <tr><td class="id">CP-027</td><td class="id">RQ-17</td><td><b>Crítica</b></td>
+          <td><span class="estado pend">Pendiente</span></td>
+          <td>Coinciden cantidad, hora de inicio y pico; la duración no es comparable.</td></tr>
+      <tr><td class="id">CP-028</td><td class="id">RQ-18</td><td>Media</td>
+          <td><span class="estado mal">Fallido</span></td>
+          <td>La exportación a Excel no existe. Ficha DEF-06.</td></tr>
+      <tr><td class="id">CP-033</td><td class="id">RQ-24</td><td>Baja</td>
+          <td><span class="estado ok">Aprobado</span></td>
+          <td>Un rango sin datos muestra el estado vacío, no un gráfico en cero.</td></tr>
+      <tr><td class="id">CP-047</td><td class="id">RQ-29</td><td>Alta</td>
+          <td><span class="estado ok">Aprobado</span></td>
+          <td>Las tres posiciones del encuadre en los cuatro gráficos, contra los límites vigentes.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2 · CP-047 · El encuadre contra los límites vigentes</h2>
+  <p>Con H₂S seleccionado se recorrieron las <b>tres posiciones del interruptor de encuadre en
+  los cuatro gráficos</b>: lectura instantánea, STEL de 15 min, TWA acumulado y los tres juntos.
+  Doce combinaciones, todas responden.</p>
+
+  <p>La banda muestra los mismos números que la tabla de límites vigente que la propia pantalla
+  cita (<i>SSOst0026 «Gases Peligrosos» v.02, §6.1.5.A</i>):</p>
+  <table>
+    <thead><tr><th>Gráfico</th><th>Límite citado en la banda</th><th>Tabla vigente</th><th>Factor sobre lo medido</th></tr></thead>
+    <tbody>
+      <tr><td>Lectura instantánea</td><td>Acción 10 ppm · Evacuación 15 ppm</td><td>Alarma baja 10 · alta 15 ppm</td><td class="id">15×</td></tr>
+      <tr><td>STEL · 15 min</td><td>STEL 15 ppm</td><td>STEL 15 ppm</td><td class="id">74×</td></tr>
+      <tr><td>TWA acumulado</td><td>TWA 12 h 48 min 4.38 ppm</td><td>TWA 10 ppm sobre 8 h</td><td class="id">1208×</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px;color:var(--suave)">Los 4.38 ppm del TWA no son un límite distinto:
+  son los 10 ppm escritos para una jornada de 8 h, escalados a las 12 h 48 min que midió el
+  detector por el factor de Brief &amp; Scala (×0.44). La pantalla lo explica en el propio
+  gráfico.</p>
+
+  <p>Cada posición hace algo distinto y lo declara:</p>
+  <ul>
+    <li><b>Con límites</b> — parte el eje y avisa: «Eje partido: las rayas de Acción 10 ·
+        Evacuación 15 ppm quedan muy por encima de lo que midió la jornada».</li>
+    <li><b>Proporción real</b> — declara cuánto queda el límite por encima de lo medido: «El
+        límite queda hasta 15× por encima de lo medido».</li>
+    <li><b>Curva ampliada</b> — avisa de que las rayas quedan fuera de la escala y remite a la
+        primera posición: «sus rayas quedan fuera de esta escala; pulsa "Con límites" para verlas».</li>
+  </ul>
+
+  <p>La curva coincide con el informe de la jornada:</p>
+  <table>
+    <thead><tr><th>Gas</th><th>Pantalla</th><th>Informe PDF</th></tr></thead>
+    <tbody>
+      <tr><td class="id">H₂S</td><td>235 lecturas · pico 1 ppm · mínimo 0</td><td>235 · máx 1 · mín 0 · prom 0.01 ppm</td></tr>
+      <tr><td class="id">O₂</td><td>236 lecturas · pico 20.8 · mínimo 19.5 %vol</td><td>236 · máx 20.8 · mín 19.5 · prom 20.42 %vol</td></tr>
+    </tbody>
+  </table>
+
+  <div class="aviso" style="margin-top:14px">
+    <b>Observado.</b> Con O₂ seleccionado, el interruptor de encuadre <b>no aparece</b> en ninguna
+    de las cuatro tarjetas. Es coherente con el motivo por el que existe: ese gas llegó cerca de su
+    límite (mínimo 19.5 %vol contra un límite de 19.5), así que el encuadre automático no queda
+    desproporcionado y no hay nada que elegir.
+  </div>
+
+  <h2>3 · CP-023 · El registro de la jornada llega al informe</h2>
+  <p>Se rellenó el registro de la jornada del 24/08 desde la pantalla —hora de inicio 05:35, hora
+  de fin 18:23, trabajador portador y acompañante— y se guardó. Persiste en
+  <code>gas_registro_seguridad</code>, con <code>hora_inicio 05:35:00</code>,
+  <code>hora_fin 18:23:00</code>, <code>monitorista</code> y <code>acompanante</code>.</p>
+
+  <p>El paso que de verdad cierra el caso es el tercero, y se verificó comparando el informe antes
+  y después del guardado:</p>
+  <pre>ANTES   24/08/2026   sin declarar   05:35-18:23   sin declarar             no aplica
+DESPUES 24/08/2026   05:35-18:23    05:35-18:23   QA CP-023 Portador       no aplica
+                                                  (con QA CP-023 Acompanante)</pre>
+  <p>La columna «Jornada» es lo declarado por quien monitoreó y la columna «Medido» es la primera
+  y la última lectura del detector. Antes del guardado la primera decía «sin declarar»; después
+  muestra el turno, y el trabajador aparece con su acompañante entre paréntesis. Queda cubierto lo
+  que exigen <b>SSOst0026 §6.1.4.C.e</b> (horas de inicio y fin) y <b>§6.1.4.D</b> (portador y
+  acompañante), que es el resultado esperado del caso.</p>
+  <p style="font-size:13px;color:var(--suave)">Los datos usados van marcados como de prueba
+  («QA CP-023 Portador», «QA CP-023 Acompanante») para poder distinguirlos y retirarlos.</p>
+
+  <h2>4 · CP-026 · La estructura del PDF contra el modelo C1</h2>
+  <p>PDF solicitado por la ruta autenticada
+  <code>GET /monitoreo/analisis-datos/reporte</code>: <b>HTTP 200, 6 217 bytes, 2 páginas</b>,
+  sin errores.</p>
+  <table>
+    <thead><tr><th>Modelo C1 (según lo documenta el servicio)</th><th>PDF generado</th></tr></thead>
+    <tbody>
+      <tr><td>Portada</td><td>Reporte técnico ejecutivo · periodo, equipos, origen del dato</td></tr>
+      <tr><td>Bloque por equipo con la información del monitoreo</td><td>Información del monitoreo · equipo 3571044063 · detector, personal, empresa, grupo, zona, periodo medido, lecturas y gases</td></tr>
+      <tr><td>Configuración de alarma</td><td>Los tres gases con alarma baja, alta, STEL, TWA y procedencia (SSOst0026 6.1.5.A)</td></tr>
+      <tr><td>Tabla minuto a minuto alrededor de cada alarma</td><td>06:34 → 06:48, con «10 min de contexto a cada lado»</td></tr>
+    </tbody>
+  </table>
+  <p>El PDF declara además la desviación que el propio servicio anticipa respecto del modelo:
+  «El export no trae temperatura, así que no hay columna de grados». El modelo C1 sale de
+  detectores MSA ALTAIR 4X, otra familia distinta de Blackline, así que se imita la estructura y
+  no las columnas.</p>
+
+  <div class="aviso">
+    <b>Dos salvedades sobre este caso.</b>
+    <ul style="margin:6px 0 0">
+      <li>El modelo C1 original —el entregable que trajo la ing. Jenny Zarate— <b>no está en el
+          repositorio</b>, así que la estructura se contrasta contra la que el servicio declara
+          imitar, no contra el documento. Para un refrendo completo hace falta el original.</li>
+      <li>La precondición pide «jornada completa con justificaciones y registro». El registro ya
+          está (CP-023), pero <b>la alarma de O₂ sigue sin justificar</b> y el PDF lo dice:
+          «Justificación: PENDIENTE de registrar».</li>
+    </ul>
+  </div>
+
+  <h2>5 · CP-027 · Por qué el crítico sigue pendiente</h2>
+  <p>La jornada del 24/08 tiene una sola alarma: O₂, alarma baja, por debajo de 19.5 %vol.
+  Comparadas las dos salidas sobre ella:</p>
+  <table>
+    <thead><tr><th>Dato que el caso manda comparar</th><th>Pantalla</th><th>Informe PDF</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Cantidad</td><td>«El detector registró 2 eventos de alarma»</td><td>«2 lecturas fuera de nivel»</td><td><span class="estado ok">Coincide</span></td></tr>
+      <tr><td>Hora de inicio</td><td>6:39:14</td><td>06:39:14</td><td><span class="estado ok">Coincide</span></td></tr>
+      <tr><td>Valor pico</td><td>19.5 %vol</td><td>19.5 %vol</td><td><span class="estado ok">Coincide</span></td></tr>
+      <tr><td>Duración</td><td>no la publica</td><td>14 s (06:39:14 → 06:39:28)</td><td><span class="estado pend">No comparable</span></td></tr>
+    </tbody>
+  </table>
+  <p>Las dos salidas nombran además los mismos eventos del detector: <i>High threshold
+  detected</i> y <i>Peak reading</i>. No discrepan en nada de lo que ambas publican.</p>
+  <p><b>El caso no se cierra por dos razones, y ninguna es que el producto falle:</b></p>
+  <ul>
+    <li>Uno de los cuatro datos que el caso manda comparar —la duración— <b>no está en una de las
+        dos salidas</b>. La pantalla solo dice «1 hora marcada» y la hora del primer evento.
+        Queda anotado como <b>OBS-05</b>.</li>
+    <li>La precondición pide una jornada con <b>al menos dos episodios</b> de alarma, y la única
+        jornada real disponible tiene uno solo, formado por dos eventos consecutivos.</li>
+  </ul>
+  <p>Para cerrarlo hace falta un dato con dos episodios separados, o que la pantalla publique la
+  duración del episodio —el número ya está calculado, porque el informe lo imprime—.</p>
+
+  <h2>6 · CP-028 · La exportación a Excel no existe</h2>
+  <p>RQ-18 pide «exportar la tabla hora a hora a Excel» y tiene historia en el backlog
+  (HU-10, HT-12). <b>La función no está construida.</b> Comprobado por los dos lados:</p>
+  <ul>
+    <li><b>Por código.</b> <code>analisis-datos.controller.ts</code> no declara ninguna ruta de
+        exportación. Sus rutas son <code>resumen</code>, <code>serie</code>, <code>reporte</code>,
+        <code>seguridad</code> (GET y PUT), <code>asistente</code>, <code>importar</code>,
+        <code>importar-lote</code>, <code>estado-gases</code>, <code>cobertura</code>,
+        <code>importaciones</code> (DELETE), <code>umbrales</code> y
+        <code>justificaciones</code>. En el frontend, la carpeta del módulo no genera ninguna
+        descarga fuera del reporte en PDF: todas sus menciones a <code>.xlsx</code> son de
+        <i>importación</i> de exports de Blackline.</li>
+    <li><b>Por pantalla.</b> Inventariados los controles de la página ya cargada con la jornada
+        real, los únicos botones son: Actualizar, Reporte técnico, Limpiar todo, Subir archivos,
+        Justificar, Guardar jornada y Analizar con IA. La palabra «Excel» no aparece en ninguna
+        parte de la página.</li>
+  </ul>
+  <p>Fichado como <b>DEF-06</b>, severidad media. No es un fallo de comportamiento sino un
+  requisito sin implementar, así que no hay nada que corregir: hay que decidir si se construye el
+  export o si RQ-18 sale del alcance.</p>
+  <p style="font-size:13px;color:var(--suave)">No se revisó si existe una exportación genérica en
+  otro módulo de la plataforma.</p>
+
+  <h2>7 · CP-033 · Filtros y rango sin datos</h2>
+  <ul>
+    <li><b>Gas.</b> El cambio de H₂S a O₂ actualiza de forma coherente indicadores, tabla de
+        límites, gráficos y tabla hora a hora.</li>
+    <li><b>Escala del eje.</b> Las cuatro posiciones responden y cada una declara su criterio:
+        <i>Límites</i> «para reportar: el límite se ve junto a la lectura»; <i>Datos</i> «para
+        comparar: manda la forma de la curva»; <i>Variación</i> «para investigar: subidas y
+        bajadas pequeñas». Los indicadores <b>no se alteran</b> al cambiar la escala (pico
+        20.8 %vol y mínimo 19.5 %vol se mantienen), que es la coherencia que pide el caso.</li>
+    <li><b>Rango sin datos.</b> Con el rango 20 → 21 de agosto la pantalla muestra
+        «Sin lecturas en el rango elegido» en el gráfico y en la tabla hora a hora, y los
+        indicadores salen en «—» con 0 intervalos y 0 h con datos. <b>No dibuja un gráfico en
+        cero</b>, que es exactamente lo que exige el resultado esperado. El botón «Quitar fechas»
+        devuelve la vista al rango completo.</li>
+  </ul>
+  <div class="aviso">
+    <b>No ejecutable: el cambio de equipo.</b> La base solo tiene un equipo importado
+    (<code>3571044063</code>), así que el selector tiene una única opción y la precondición de
+    «varias jornadas y equipos importados» no se cumple. Queda anotado como <b>OBS-06</b>: hace
+    falta importar una segunda jornada de otro equipo para cerrar ese paso.
+  </div>
+
+  <h2>8 · Lo que esta evidencia no cubre</h2>
+  <ul>
+    <li>El <b>modelo C1 original</b> no está en el repositorio (ver §4).</li>
+    <li><b>CP-027</b> sigue pendiente y es el único caso de prioridad Crítica sin cerrar.</li>
+    <li>El <b>cambio de equipo</b> de CP-033 no llegó a ejercitarse por falta de un segundo
+        equipo en base.</li>
+    <li>No se tomaron <b>capturas de pantalla</b>: la comprobación se hizo leyendo el texto y la
+        estructura de la página y del PDF, que es lo que permite comparar cifra contra cifra. Las
+        capturas, si se piden para el expediente, hay que añadirlas aparte.</li>
+    <li>Las <b>firmas de QA</b> están sin poner en las seis filas del libro.</li>
+  </ul>
+
+  <footer>
+    Evidencia generada el 30/09/2026. Acompaña al Plan de Pruebas, al libro de Casos de Prueba,
+    al Registro de Defectos y a la Matriz de Trazabilidad del módulo Análisis de Datos de Gases.
+  </footer>
+</main>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { pgTable, unique, uuid, varchar, text, boolean, timestamp, foreignKey, index, jsonb, smallint, numeric, date } from "drizzle-orm/pg-core"
+import { pgTable, unique, uniqueIndex, uuid, varchar, text, boolean, timestamp, foreignKey, index, integer, jsonb, smallint, numeric, date } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { disponibilidadPersonal } from "./enums"
 import { sedesMineras, programas } from "./proyectos"
@@ -10,8 +10,11 @@ export const roles = pgTable("roles", {
 	descripcion: text(),
 	activo: boolean().default(true).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** Nombre anterior del rol (0101): un JWT con este nombre se traduce al actual. */
+	alias: varchar({ length: 50 }),
 }, (table) => [
 	unique("roles_nombre_key").on(table.nombre),
+	unique("roles_alias_key").on(table.alias),
 ]);
 
 export const permisos = pgTable("permisos", {
@@ -121,13 +124,13 @@ export const usuarios = pgTable("usuarios", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	personalId: uuid("personal_id"),
-	// Programa (espacio) al que pertenece el usuario: SM, CV, etc. Ver 0048_usuarios_programa.sql
+	// Programa (espacio) al que pertenece el usuario. Ver 0048_usuarios_programa.sql
 	programaId: uuid("programa_id"),
 	// Firma propia (gabinetista, luego administrador de contrato) para el PDF de
 	// Cerro Verde exportado. Ver 0059_usuarios_firma.sql
 	firmaImagenUrl: varchar("firma_imagen_url", { length: 300 }),
 	// Trabaja como monitorista Y gabinetista a la vez. Lo activa el líder de
-	// proyecto o el supervisor desde "Equipo de trabajo" (CV).
+	// proyecto o el supervisor desde "Equipo de trabajo".
 	// Ver 0066_rol_supervisor_y_usuarios_hibrido.sql
 	hibrido: boolean().default(false).notNull(),
 	// Quién activó el modo híbrido vigente y cuándo. Ambas se limpian al quitarlo.
@@ -141,6 +144,10 @@ export const usuarios = pgTable("usuarios", {
 	hibridoExpiraEn: timestamp("hibrido_expira_en", { withTimezone: true, mode: 'string' }),
 	hibridoDuracionCantidad: smallint("hibrido_duracion_cantidad"),
 	hibridoDuracionUnidad: varchar("hibrido_duracion_unidad", { length: 10 }),
+	// Sube cada vez que cambian el rol o las membresías. Viaja dentro del JWT y
+	// se compara en cada petición, así un cambio de rol deja de tardar las 8
+	// horas que dura el token. Ver 0091_usuarios_permisos_version.sql
+	permisosVersion: integer("permisos_version").default(1).notNull(),
 }, (table) => [
 	index("idx_usuarios_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops")),
 	index("idx_usuarios_programa").using("btree", table.programaId.asc().nullsLast().op("uuid_ops")),
@@ -160,6 +167,46 @@ export const usuarios = pgTable("usuarios", {
 	// schemas que degrada la inferencia de drizzle a `any`.
 	unique("usuarios_email_key").on(table.email),
 	unique("usuarios_personal_id_key").on(table.personalId),
+]);
+
+/**
+ * Rol de un usuario DENTRO de un programa. Ver 0090_usuario_programa_rol.sql.
+ *
+ * Mientras el código siga leyendo `usuarios.rol_id`, las dos se mantienen
+ * sincronizadas y esta tabla es un espejo. Existe para que la misma persona
+ * pueda ser gabinetista en un programa y líder de proyecto en otro, que
+ * con un solo `rol_id` global no se puede representar.
+ *
+ * El owner NO tiene fila: su `programa_id` es NULL porque entra en todos. Quien
+ * resuelva el rol efectivo cae a `usuarios.rol_id` si no encuentra membresía.
+ */
+export const usuarioProgramaRol = pgTable("usuario_programa_rol", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	usuarioId: uuid("usuario_id").notNull(),
+	programaId: uuid("programa_id").notNull(),
+	rolId: uuid("rol_id").notNull(),
+	/** Membresía vigente. El estado de la cuenta es `usuarios.activo`, aparte. */
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_usuario_programa_rol_usuario").using("btree", table.usuarioId.asc().nullsLast().op("uuid_ops")).where(sql`(activo = true)`),
+	// Índice único, no constraint: así lo crea 0090 (CREATE UNIQUE INDEX es
+	// idempotente y un ADD CONSTRAINT no lo sería).
+	uniqueIndex("usuario_programa_rol_usuario_programa_key").using("btree", table.usuarioId.asc().nullsLast().op("uuid_ops"), table.programaId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+		columns: [table.usuarioId],
+		foreignColumns: [usuarios.id],
+		name: "usuario_programa_rol_usuario_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.rolId],
+		foreignColumns: [roles.id],
+		name: "usuario_programa_rol_rol_id_fkey"
+	}),
+	// La FK usuario_programa_rol_programa_id_fkey → programas(id) existe en BD
+	// (0090). No se declara aquí por lo mismo que en `usuarios.programa_id`: el
+	// ciclo de tipos entre schemas degrada la inferencia de drizzle a `any`.
 ]);
 
 export const sesiones = pgTable("sesiones", {

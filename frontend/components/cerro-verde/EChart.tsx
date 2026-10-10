@@ -5,6 +5,7 @@ import * as echarts from "echarts/core";
 import { EffectScatterChart, LineChart, ScatterChart } from "echarts/charts";
 import {
   DataZoomComponent,
+  GraphicComponent,
   GridComponent,
   LegendComponent,
   MarkAreaComponent,
@@ -22,6 +23,7 @@ import type {
 } from "echarts/charts";
 import type {
   DataZoomComponentOption,
+  GraphicComponentOption,
   GridComponentOption,
   LegendComponentOption,
   MarkAreaComponentOption,
@@ -38,6 +40,7 @@ echarts.use([
   TooltipComponent,
   LegendComponent,
   DataZoomComponent,
+  GraphicComponent,
   MarkLineComponent,
   MarkPointComponent,
   MarkAreaComponent,
@@ -53,10 +56,27 @@ export type EChartOption = ComposeOption<
   | TooltipComponentOption
   | LegendComponentOption
   | DataZoomComponentOption
+  | GraphicComponentOption
   | MarkLineComponentOption
   | MarkPointComponentOption
   | MarkAreaComponentOption
 >;
+
+/**
+ * Componentes que se recrean en cada `setOption` (ver el efecto de abajo).
+ * Falta a propósito `tooltip`. Solo tipos de componente: ECharts rechaza en
+ * `replaceMerge` claves sueltas como `animation`.
+ */
+const COMPONENTES = new Set([
+  "series",
+  "grid",
+  "xAxis",
+  "yAxis",
+  "dataZoom",
+  "legend",
+  "title",
+  "graphic",
+]);
 
 /** Rango visible del primer dataZoom, en porcentaje del eje. */
 export interface RangoZoom {
@@ -76,19 +96,24 @@ export function EChart({
   alto = 420,
   className,
   onZoom,
+  onClic,
 }: {
   option: EChartOption;
   alto?: number;
   className?: string;
   /** Rango visible tras un zoom del usuario (con un pequeño retardo). */
   onZoom?: (rango: RangoZoom) => void;
+  /** Clic sobre un elemento del gráfico; recibe el `data` del ítem. */
+  onClic?: (data: unknown) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const onZoomRef = useRef(onZoom);
+  const onClicRef = useRef(onClic);
   useEffect(() => {
     onZoomRef.current = onZoom;
-  }, [onZoom]);
+    onClicRef.current = onClic;
+  }, [onZoom, onClic]);
 
   useEffect(() => {
     const el = ref.current;
@@ -97,6 +122,7 @@ export function EChart({
     chart.current = inst;
     const ro = new ResizeObserver(() => inst.resize());
     ro.observe(el);
+    inst.on("click", (p) => onClicRef.current?.(p.data));
     let temporizador: ReturnType<typeof setTimeout> | null = null;
     inst.on("datazoom", () => {
       if (temporizador) clearTimeout(temporizador);
@@ -122,12 +148,25 @@ export function EChart({
     };
   }, []);
 
+  // Componentes de la opción anterior, para que `replaceMerge` también quite
+  // los que la nueva ya no trae.
+  const tiposPrevios = useRef<string[]>([]);
   useEffect(() => {
-    // `notMerge` y no `replaceMerge: ["series"]`: reemplazando solo las series
+    const inst = chart.current;
+    if (!inst) return;
+    // Se reemplaza todo menos el tooltip. Reemplazando solo las series
     // sobrevivían marcadores del render anterior (el pin del mínimo quedaba
-    // dibujado sobre un eje que ya no lo contenía). El estado del zoom no se
-    // pierde porque viaja dentro del propio `option`.
-    chart.current?.setOption(option, { notMerge: true });
+    // dibujado sobre un eje que ya no lo contenía), así que ejes, series,
+    // dataZoom, etc. se crean de nuevo como con `notMerge`. Pero `notMerge`
+    // también destruye el tooltip, y si el cursor estaba encima durante un
+    // zoom el tooltip viejo tenía un refresco en cola que se ejecutaba ya
+    // destruido: "Cannot set properties of null (setting 'innerHTML')". El
+    // tooltip se fusiona y sigue vivo. El estado del zoom no se pierde porque
+    // viaja dentro del propio `option`.
+    const tipos = Object.keys(option).filter((k) => COMPONENTES.has(k));
+    const replaceMerge = [...new Set([...tiposPrevios.current, ...tipos])];
+    tiposPrevios.current = tipos;
+    inst.setOption(option, { replaceMerge });
   }, [option]);
 
   return (

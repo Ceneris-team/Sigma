@@ -1,5 +1,5 @@
 // frontend/modules/espacios/programa-api.ts
-// Datos generales reales (BD) para los "programas" (San Martín, Cerro Verde, etc.).
+// Datos generales reales (BD) de los "programas".
 // Independiente del mock de `Espacio`: solo cubre código, nombre, responsable y ubicación.
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -24,20 +24,14 @@ export interface DemoCreado extends Programa {
 }
 
 /**
- * Códigos de espacio (id de `Espacio`) → código de programa real en la BD.
- * SM y CV van cableados; los demos se añaden al vuelo cuando `fetchEspacios`
- * los trae de `GET /programas` (ver `registrarProgramaDeEspacio`).
+ * Id del espacio: su código de programa, el mismo segmento de
+ * /espacios/[codigo] (Fase 3).
  */
-export const ESPACIO_A_PROGRAMA_CODIGO: Record<string, string> = {
-  'san-martin': 'SM',
-  'cerro-verde': 'CV',
-};
-
-export function registrarProgramaDeEspacio(espacioId: string, codigo: string): void {
-  ESPACIO_A_PROGRAMA_CODIGO[espacioId] = codigo;
+export function espacioIdParaPrograma(codigo: string): string {
+  return codigo;
 }
 
-/** Todos los programas activos: SM, CV y los entornos demo. */
+/** Todos los programas activos: los reales y los entornos demo. */
 export async function fetchProgramas(): Promise<Programa[]> {
   try {
     const res = await fetch(`${API}/programas`, { credentials: 'include' });
@@ -59,7 +53,7 @@ async function mensajeError(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
-/** Crea un entorno demo aislado que replica la estructura de `plantilla` (SM | CV). */
+/** Crea un entorno demo aislado que replica la estructura del programa `plantilla`. */
 export async function crearProgramaDemo(input: {
   nombre: string;
   codigo: string;
@@ -77,7 +71,7 @@ export async function crearProgramaDemo(input: {
 
 /**
  * Elimina un entorno demo con toda su isla de datos. El backend rechaza con
- * 403 cualquier programa permanente (SM, CV).
+ * 403 cualquier programa real.
  */
 export async function eliminarProgramaDemo(codigo: string): Promise<void> {
   const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {
@@ -89,7 +83,12 @@ export async function eliminarProgramaDemo(codigo: string): Promise<void> {
 
 export async function fetchPrograma(codigo: string): Promise<Programa | null> {
   try {
-    const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`);
+    // `credentials` explícito: estos endpoints ya exigen sesión, y el default
+    // ('same-origin') solo manda la cookie mientras API sea la ruta relativa
+    // '/api'. Si algún día se apunta a un origen absoluto, sin esto daría 401.
+    const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {
+      credentials: 'include',
+    });
     if (!res.ok) return null;
     return (await res.json()) as Programa;
   } catch {
@@ -99,11 +98,12 @@ export async function fetchPrograma(codigo: string): Promise<Programa | null> {
 
 export async function actualizarPrograma(
   codigo: string,
-  cambios: Partial<Pick<Programa, 'nombre' | 'codigo'>>,
+  cambios: Partial<Pick<Programa, 'nombre'>>,
 ): Promise<Programa | null> {
   try {
     const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {
       method: 'PATCH',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cambios),
     });

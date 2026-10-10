@@ -1,27 +1,29 @@
 // frontend/modules/espacios/api.ts
-// Implementación mock (localStorage) con la misma firma que tendría un
-// cliente HTTP real, para que conectar el backend después sea un cambio
-// acotado a este archivo.
-import { MODULOS_DISPONIBLES, colorParaIndice } from './constants';
-import { ESPACIOS_SEED } from './mock-data';
-import {
-  ESPACIO_A_PROGRAMA_CODIGO,
-  actualizarPrograma,
-  crearProgramaDemo,
-  eliminarProgramaDemo,
-  fetchPrograma,
-  fetchProgramas,
-  registrarProgramaDeEspacio,
-  type Programa,
-} from './programa-api';
+// Cliente de los espacios contra el API real (Fase 2). Mantiene la firma que
+// tenía el mock de localStorage, así que los componentes no cambian.
+//
+// La configuración (módulos, icono, color, portada, estado, preset) vive en la
+// BD: tabla `programas` y tablas `programa_*`, servidas por
+// GET/PATCH/PUT /configuracion-espacio. Las notificaciones del panel también
+// (tabla `notificaciones_espacio`, 0096). En localStorage no queda nada.
+import { apiFetch, getErrorMessage } from '@/lib/api';
+import { getApiUrl } from '@/lib/api-url';
+import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
+import { espacioIdParaPrograma, type DemoCreado } from './programa-api';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
   EditarUsuarioEspacioInput,
   Espacio,
+  EstadoEspacio,
+  IconoEspacio,
+  ModuloCatalogo,
+  NotificacionEspacio,
+  PresetFicha,
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
+import { MODULO_FICHAS } from './types';
 import {
   cambiarRolUsuarioReal,
   crearUsuarioReal,
@@ -31,15 +33,116 @@ import {
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
 
-// v2: migra el store local para eliminar los usuarios/notificaciones ficticios
-// que Cerro Verde traía en el seed anterior, PERO conservando lo que el usuario
-// personalizó (imágenes de las tarjetas, espacios creados, etc.). Ver readStore.
-const STORAGE_KEY = 'sigma:espacios:v2';
-const LEGACY_STORAGE_KEY = 'sigma:espacios';
-const LATENCY_MS = 200;
-/** Espacios que nunca se eliminan ni se purgan: San Martín y Cerro Verde. */
-const ESPACIOS_PERMANENTES = new Set(['san-martin', 'cerro-verde']);
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+// ── Lo que devuelve el backend ────────────────────────────────────────────
+
+interface EspacioApi {
+  id: string;
+  codigo: string;
+  nombre: string;
+  ubicacion: string | null;
+  esDemo: boolean;
+  plantillaCodigo: string | null;
+  presetFicha: string | null;
+  presetEtiqueta: string | null;
+  motorExport: Espacio['motorExport'];
+  firmaFinal: boolean;
+  formatoCodigoProyecto: string;
+  icono: string;
+  colorRgb: string;
+  imagenUrl: string | null;
+  estado: EstadoEspacio;
+  createdAt: string;
+  responsable: string | null;
+  modulosActivos: string[];
+}
+
+// ── localStorage: limpieza de lo que dejaron versiones anteriores ─────────
+
+/**
+ * Claves que ya no se leen: el mock de espacios y las notificaciones por
+ * navegador. Los datos autoritativos son los de la BD; estas copias no se
+ * importan, se borran una vez y se avisa por consola.
+ */
+const CLAVES_VIEJAS = ['sigma:espacios:v2', 'sigma:espacios', 'sigma:notificaciones-espacio'];
+
+let mockLimpio = false;
+
+function limpiarMockLocal(): void {
+  if (mockLimpio || typeof window === 'undefined') return;
+  mockLimpio = true;
+  try {
+    const presentes = CLAVES_VIEJAS.filter((k) => window.localStorage.getItem(k) !== null);
+    if (!presentes.length) return;
+    for (const clave of presentes) window.localStorage.removeItem(clave);
+    console.warn(
+      `[espacios] Se borraron datos locales de espacios (${presentes.join(', ')}). ` +
+        'Ya no se usan: configuración y notificaciones vienen de la base de datos.',
+    );
+  } catch {
+    /* localStorage no disponible */
+  }
+}
+
+// ── Mapeo programa ⇄ espacio ──────────────────────────────────────────────
+
+/** Las portadas subidas las sirve el backend; las de /espacios/ son del frontend. */
+function urlImagenParaMostrar(url: string | null): string | null {
+  if (!url) return null;
+  return url.startsWith('/uploads/') ? `${getApiUrl()}${url}` : url;
+}
+
+/** Inversa de `urlImagenParaMostrar`: el backend guarda la ruta relativa. */
+function urlImagenParaGuardar(url: string): string {
+  const base = `${getApiUrl()}/uploads/`;
+  return url.startsWith(base) ? url.slice(getApiUrl().length) : url;
+}
+
+function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Espacio {
+  const id = espacioIdParaPrograma(p.codigo);
+  return {
+    id,
+    nombre: p.nombre,
+    codigo: p.codigo,
+    icono: p.icono as IconoEspacio,
+    colorRgb: p.colorRgb,
+    imagenUrl: urlImagenParaMostrar(p.imagenUrl),
+    ubicacion: p.ubicacion,
+    responsable: p.responsable,
+    estado: p.estado,
+    // Todas, sin filtrar por lo que el código conozca: el panel las pinta con
+    // el catálogo de la BD y un módulo nuevo no puede "desaparecer".
+    modulos: p.modulosActivos,
+    usuarios: [],
+    notificaciones,
+    createdAt: p.createdAt,
+    programaCodigo: p.codigo,
+    esDemo: p.esDemo,
+    plantillaCodigo: p.plantillaCodigo,
+    presetFicha: p.presetFicha,
+    presetEtiqueta: p.presetEtiqueta,
+    motorExport: p.motorExport,
+    firmaFinal: p.firmaFinal,
+    formatoCodigoProyecto: p.formatoCodigoProyecto,
+  };
+}
+
+/**
+ * Código de programa de un espacio. Desde la Fase 3 el id del espacio ES su
+ * código (el segmento de /espacios/[codigo]), así que no hay nada que buscar.
+ */
+async function codigoDeEspacio(espacioId: string): Promise<string | null> {
+  return espacioId || null;
+}
+
+async function codigoDeEspacioOError(espacioId: string): Promise<string> {
+  const codigo = await codigoDeEspacio(espacioId);
+  if (!codigo) throw new Error('Espacio no encontrado');
+  return codigo;
+}
+
+// ── Resumen y subproyectos (sin cambios respecto al mock) ─────────────────
 
 export interface ResumenEspacio {
   subproyectos: number;
@@ -79,468 +182,363 @@ export interface SubproyectoEspacio {
   estado: string;
 }
 
-function normalizarNombre(valor: string): string {
-  return valor
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
 /**
- * Lista los subproyectos (`proyectos` en backend) del espacio. "San Martín"
- * no es un cliente real: representa toda la plataforma, así que ve todos los
- * proyectos activos del sistema (mismo criterio que `obtenerResumenPorCliente`).
- * Los espacios con programa propio en BD (p. ej. Cerro Verde) listan por
- * `programa_id`; el resto se filtra por razón social del cliente.
+ * Subproyectos (`proyectos` en el backend) del espacio: los del programa, por
+ * su código. Ningún nombre de cliente cambia el criterio.
  */
-export async function fetchSubproyectosEspacio(
-  espacioId: string,
-  nombreEspacio: string,
-): Promise<SubproyectoEspacio[]> {
-  const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
-  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[espacioId];
-  const esPlataformaSanMartin = normalizarNombre(nombreCliente) === 'san martin';
-
+export async function fetchSubproyectosEspacio(codigoPrograma: string): Promise<SubproyectoEspacio[]> {
   try {
-    if (codigoPrograma && !esPlataformaSanMartin) {
-      const res = await fetch(`${API}/proyectos/programa/${encodeURIComponent(codigoPrograma)}`);
-      if (!res.ok) return [];
-      const propios = (await res.json()) as Array<
+    const propios = await apiFetch<
+      Array<
         Omit<SubproyectoEspacio, 'codigo' | 'clienteRazonSocial'> & {
           codigo: string | null;
           clienteRazonSocial: string | null;
         }
-      >;
-      return propios.map((p) => ({
-        ...p,
-        codigo: p.codigo ?? '—',
-        clienteRazonSocial: p.clienteRazonSocial ?? nombreCliente,
-      }));
-    }
-
-    const res = await fetch(`${API}/proyectos`);
-    if (!res.ok) return [];
-    const todos = (await res.json()) as SubproyectoEspacio[];
-
-    if (esPlataformaSanMartin) return todos;
-    return todos.filter((p) => normalizarNombre(p.clienteRazonSocial) === normalizarNombre(nombreCliente));
+      >
+    >(`/proyectos/programa/${encodeURIComponent(codigoPrograma)}`);
+    return propios.map((p) => ({
+      ...p,
+      codigo: p.codigo ?? '—',
+      clienteRazonSocial: p.clienteRazonSocial ?? '',
+    }));
   } catch {
     return [];
   }
 }
 
-function delay<T>(value: T): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));
+export interface NuevoSubproyectoInput {
+  nombre: string;
+  /** Nombre de sede libre: el backend la busca o la crea. */
+  sedeNombre: string;
+  fechaInicio: string;
+  fechaFin: string;
 }
 
-/**
- * Espacios cuyos usuarios provienen de la tabla real `usuarios` del backend,
- * con alcance por programa (usuarios.programa_id): San Martín (SM) y Cerro
- * Verde (CV). Devuelve el código de programa a usar con la API de usuarios,
- * o null para espacios creados solo en el navegador (siguen en localStorage).
- */
-function programaUsuariosDe(espacioId: string): string | null {
-  return ESPACIO_A_PROGRAMA_CODIGO[espacioId] ?? null;
-}
-
-/**
- * Rellena la portada desde el seed cuando el store guardado no trae ninguna.
- * Los stores creados antes de que las imágenes vivieran en `public/espacios/`
- * tienen `imagenUrl: null`, y como `readStore` da prioridad al localStorage
- * nunca llegarían a ver la portada nueva. No pisa una imagen que el usuario
- * haya subido a mano desde Configuración.
- */
-function conPortadaDelSeed(espacios: Espacio[]): Espacio[] {
-  return espacios.map((e) => {
-    // Módulos retirados del catálogo (p. ej. 'asistencia', 'admin_cliente_sedes')
-    // pueden seguir en stores viejos: se descartan al leer.
-    const modulos = e.modulos.filter((m) => MODULOS_DISPONIBLES.some((d) => d.id === m));
-    const base = modulos.length === e.modulos.length ? e : { ...e, modulos };
-    if (base.imagenUrl) return base;
-    const seed = ESPACIOS_SEED.find((s) => s.id === base.id);
-    return seed?.imagenUrl ? { ...base, imagenUrl: seed.imagenUrl } : base;
+/** Crea un subproyecto del programa; el backend le pone el código de su plantilla. */
+export async function crearSubproyectoEspacio(
+  codigoPrograma: string,
+  input: NuevoSubproyectoInput,
+): Promise<SubproyectoEspacio> {
+  return apiFetch<SubproyectoEspacio>(`/proyectos/programa/${encodeURIComponent(codigoPrograma)}`, {
+    method: 'POST',
+    body: input,
   });
 }
 
-function readStore(): Espacio[] {
-  if (typeof window === 'undefined') return ESPACIOS_SEED;
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (raw) {
-    try {
-      return conPortadaDelSeed(JSON.parse(raw) as Espacio[]);
-    } catch {
-      return ESPACIOS_SEED;
-    }
-  }
-  // Migración desde la versión anterior: conserva las personalizaciones del
-  // usuario (imágenes de las tarjetas, espacios creados, estados de lectura…) y
-  // solo descarta los usuarios/notificaciones ficticios que Cerro Verde traía en
-  // el seed viejo.
-  const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-  if (legacyRaw) {
-    try {
-      const legacy = JSON.parse(legacyRaw) as Espacio[];
-      const migrado = conPortadaDelSeed(
-        legacy.map((e) =>
-          e.id === 'cerro-verde' ? { ...e, usuarios: [], notificaciones: [] } : e,
-        ),
-      );
-      writeStore(migrado);
-      return migrado;
-    } catch {
-      /* si el store viejo está corrupto, cae al seed limpio */
-    }
-  }
-  writeStore(ESPACIOS_SEED);
-  return ESPACIOS_SEED;
-}
-
-function writeStore(espacios: Espacio[]): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(espacios));
-}
-
-/** Id local (clave del store y de la URL /espacios/:id) para un programa de la BD. */
-function espacioIdParaPrograma(programa: Programa): string {
-  const cableado = Object.entries(ESPACIO_A_PROGRAMA_CODIGO).find(([, c]) => c === programa.codigo);
-  if (cableado) return cableado[0];
-  const slug = programa.codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  return slug.startsWith('demo-') ? slug : `demo-${slug}`;
-}
-
-/** Tarjeta local nueva para un programa que aún no estaba en el navegador (p. ej. un demo creado en otro equipo). */
-function espacioDesdePrograma(programa: Programa, existentes: Espacio[]): Espacio {
-  const plantilla =
-    existentes.find((e) => e.programaCodigo === programa.plantillaCodigo) ??
-    ESPACIOS_SEED.find((e) => ESPACIO_A_PROGRAMA_CODIGO[e.id] === programa.plantillaCodigo);
-  return {
-    id: espacioIdParaPrograma(programa),
-    nombre: programa.nombre,
-    codigo: programa.codigo,
-    icono: plantilla?.icono ?? 'corporate_fare',
-    colorRgb: colorParaIndice(existentes.length),
-    imagenUrl: null,
-    ubicacion: programa.ubicacion,
-    responsable: programa.responsable?.email ?? null,
-    estado: programa.esDemo ? 'en_construccion' : 'activo',
-    modulos: plantilla?.modulos ?? ['cronograma', 'personal'],
-    usuarios: [],
-    notificaciones: [],
-    createdAt: new Date().toISOString(),
-    programaCodigo: programa.codigo,
-    esDemo: programa.esDemo,
-    plantillaCodigo: programa.plantillaCodigo,
-  };
-}
+// ── Espacios ──────────────────────────────────────────────────────────────
 
 /**
- * Sincroniza el store local con `GET /programas`: SM/CV se enlazan por su id
- * cableado y cada demo de la BD obtiene (o conserva) su tarjeta. Los datos
- * generales (nombre/código/ubicación) mandan desde la BD; lo visual (icono,
- * portada, módulos, color) se conserva del navegador.
+ * Todos los programas activos como espacios. Si el API falla devuelve lista
+ * vacía, como hacía el mock cuando no había programas: el selector muestra su
+ * estado vacío en vez de romperse.
  */
-async function sincronizarConProgramas(espacios: Espacio[]): Promise<Espacio[]> {
-  const programas = await fetchProgramas();
-  if (programas.length === 0) return espacios;
-
-  const resultado = [...espacios];
-  let cambio = false;
-
-  for (const programa of programas) {
-    const id = espacioIdParaPrograma(programa);
-    registrarProgramaDeEspacio(id, programa.codigo);
-
-    const idx = resultado.findIndex((e) => e.id === id || e.programaCodigo === programa.codigo);
-    if (idx === -1) {
-      resultado.push(espacioDesdePrograma(programa, resultado));
-      cambio = true;
-      continue;
-    }
-    const actual = resultado[idx];
-    if (
-      actual.programaCodigo !== programa.codigo ||
-      actual.esDemo !== programa.esDemo ||
-      actual.plantillaCodigo !== programa.plantillaCodigo
-    ) {
-      resultado[idx] = {
-        ...actual,
-        programaCodigo: programa.codigo,
-        esDemo: programa.esDemo,
-        plantillaCodigo: programa.plantillaCodigo,
-      };
-      cambio = true;
-    }
-  }
-
-  // Solo sobreviven los permanentes (SM/CV) y los demos que siguen en la BD:
-  // un demo borrado desaparece del navegador, y las tarjetas "reales" que
-  // versiones anteriores creaban solo en localStorage (sin programa detrás y,
-  // por tanto, sin aislamiento: al entrar mostraban los datos de San Martín)
-  // se purgan.
-  const codigosVivos = new Set(programas.map((p) => p.codigo));
-  const filtrado = resultado.filter(
-    (e) =>
-      ESPACIOS_PERMANENTES.has(e.id) ||
-      (e.esDemo && !!e.programaCodigo && codigosVivos.has(e.programaCodigo)),
-  );
-  if (filtrado.length !== resultado.length) cambio = true;
-
-  if (cambio) writeStore(filtrado);
-  return filtrado;
-}
-
 export async function fetchEspacios(): Promise<Espacio[]> {
-  const sincronizados = await sincronizarConProgramas(readStore());
-  return delay(sincronizados);
-}
-
-async function conDatosReales(espacio: Espacio): Promise<Espacio> {
-  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[espacio.id];
-  if (!codigoPrograma) return espacio;
-
-  const programa = await fetchPrograma(codigoPrograma);
-  if (!programa) return espacio;
-
-  return {
-    ...espacio,
-    codigo: programa.codigo,
-    nombre: programa.nombre,
-    ubicacion: programa.ubicacion,
-    responsable: programa.responsable?.email ?? null,
-    programaCodigo: programa.codigo,
-    esDemo: programa.esDemo,
-    plantillaCodigo: programa.plantillaCodigo,
-  };
+  limpiarMockLocal();
+  try {
+    const programas = await apiFetch<EspacioApi[]>('/configuracion-espacio');
+    // El selector no muestra notificaciones: se cargan al abrir el panel.
+    return programas.map((p) => aEspacio(p));
+  } catch (err) {
+    console.error('[espacios] No se pudieron cargar los espacios:', getErrorMessage(err, 'error desconocido'));
+    return [];
+  }
 }
 
 export async function fetchEspacio(id: string): Promise<Espacio | null> {
-  // Recarga directa de /espacios/demo-…: el mapa espacio→programa se puebla
-  // al listar, así que se sincroniza antes de buscar.
-  const espacios = ESPACIO_A_PROGRAMA_CODIGO[id]
-    ? readStore()
-    : await sincronizarConProgramas(readStore());
-  const espacio = espacios.find((e) => e.id === id) ?? null;
-  if (!espacio) return delay(null);
-  return delay(await conDatosReales(espacio));
+  limpiarMockLocal();
+  const codigo = await codigoDeEspacio(id);
+  if (!codigo) return null;
+  try {
+    const [p, notificaciones] = await Promise.all([
+      apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`),
+      // Sin notificaciones el panel sigue funcionando: no tumban la carga.
+      fetchNotificacionesDe(codigo).catch(() => []),
+    ]);
+    return aEspacio(p, notificaciones);
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Todo espacio nuevo es un DEMO con programa propio en la BD. Ya no se crean
- * tarjetas solo en el navegador: sin programa detrás no hay aislamiento y al
- * entrar se veía la plataforma compartida (datos de San Martín).
+ * Da de alta un espacio. Un programa real (POST /programas) lleva sus módulos,
+ * agentes y, si enciende Fichas de campo, su preset de ficha en la misma
+ * petición; un demo (POST /programas/demo) replica otro programa, preset
+ * incluido. Si la elección de módulos rompe una dependencia, el backend
+ * responde 422 y no se crea nada.
  */
 export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
-  const espacios = readStore();
-  if (!input.plantilla) throw new Error('Elige el proyecto que el demo va a replicar.');
+  if (input.tipo === 'programa' && input.modulos.includes(MODULO_FICHAS) && !input.presetFicha) {
+    throw new Error('Fichas de campo necesita un formato de ficha: elige PDF o Excel.');
+  }
+  if (input.tipo === 'demo' && !input.plantilla) throw new Error('Elige el programa que el demo va a replicar.');
 
-  // El programa nace en la BD (con su copia de catálogos) y aquí solo se
-  // guarda la tarjeta. Si el backend falla, no queda tarjeta huérfana.
-  const programa = await crearProgramaDemo({
-    nombre: input.nombre,
-    codigo: input.codigo,
-    plantilla: input.plantilla,
-  });
-  const plantilla =
-    espacios.find((e) => e.programaCodigo === input.plantilla) ??
-    espacios.find((e) => ESPACIO_A_PROGRAMA_CODIGO[e.id] === input.plantilla);
-  const nuevo: Espacio = {
-    ...espacioDesdePrograma(programa, espacios),
-    icono: input.icono,
-    modulos: input.modulos.length ? input.modulos : (plantilla?.modulos ?? []),
-  };
-  registrarProgramaDeEspacio(nuevo.id, programa.codigo);
-  writeStore([...espacios, nuevo]);
-  return nuevo;
-}
-
-/** San Martín y Cerro Verde son permanentes: solo los demos se eliminan. */
-export function esEspacioEliminable(espacio: Espacio): boolean {
-  return !ESPACIOS_PERMANENTES.has(espacio.id) && espacio.esDemo === true && !!espacio.programaCodigo;
+  // Los módulos base (`inicio`) no se pueden apagar: se añaden siempre, el
+  // formulario no tiene por qué marcarlos.
+  const core = (await fetchCatalogoModulos()).filter((m) => m.esCore).map((m) => m.clave);
+  const modulos = input.modulos.length ? [...new Set([...core, ...input.modulos])] : undefined;
+  const programa =
+    input.tipo === 'programa'
+      ? await apiFetch<DemoCreado>('/programas', {
+          method: 'POST',
+          body: {
+            nombre: input.nombre,
+            codigo: input.codigo,
+            presetFicha: input.modulos.includes(MODULO_FICHAS) ? input.presetFicha : undefined,
+            icono: input.icono,
+            colorRgb: input.colorRgb,
+            modulos,
+            agentes: input.agentes,
+          },
+        })
+      : await apiFetch<DemoCreado>('/programas/demo', {
+          method: 'POST',
+          body: { nombre: input.nombre, codigo: input.codigo, plantilla: input.plantilla, icono: input.icono, modulos },
+        });
+  if (input.tipo === 'demo' && input.colorRgb) {
+    await apiFetch(`/configuracion-espacio/${encodeURIComponent(programa.codigo)}`, {
+      method: 'PATCH',
+      body: { colorRgb: input.colorRgb },
+    });
+  }
+  const espacio = await fetchEspacio(espacioIdParaPrograma(programa.codigo));
+  if (!espacio) throw new Error('El espacio se creó pero no se pudo leer su configuración. Recarga la página.');
+  return espacio;
 }
 
 /**
- * Elimina un demo: primero en la BD (con toda su isla de datos) y, solo si el
- * backend acepta, la tarjeta local. SM y CV se rechazan aquí mismo.
+ * Presets de ficha activos (tabla `presets_ficha`). Es la única lista: una
+ * fila nueva en la BD aparece aquí sin desplegar.
  */
+export function fetchPresetsFicha(): Promise<PresetFicha[]> {
+  return apiFetch<PresetFicha[]>('/configuracion-espacio/presets');
+}
+
+// ── Agentes de higiene del programa (programa_agentes, 0095) ────────────
+
+export interface AgenteEspacio {
+  agenteId: string;
+  clave: string;
+  nombre: string;
+  /** Activo en el catálogo del programa (agentes_monitoreo.activo). */
+  activoEnCatalogo: boolean;
+  /** Elegido para el programa (programa_agentes.activo). */
+  activo: boolean;
+  orden: number;
+}
+
+export async function fetchAgentesEspacio(id: string): Promise<AgenteEspacio[]> {
+  const codigo = await codigoDeEspacioOError(id);
+  return apiFetch<AgenteEspacio[]>(`/configuracion-espacio/${encodeURIComponent(codigo)}/agentes`);
+}
+
+/** Fija qué agentes del catálogo del programa usa (por clave) y su orden. */
+export async function fijarAgentesEspacio(
+  id: string,
+  agentes: Array<{ clave: string; activo: boolean; orden: number }>,
+): Promise<AgenteEspacio[]> {
+  const codigo = await codigoDeEspacioOError(id);
+  return apiFetch<AgenteEspacio[]>(`/configuracion-espacio/${encodeURIComponent(codigo)}/agentes`, {
+    method: 'PUT',
+    body: { agentes },
+  });
+}
+
+// ── Catálogo de módulos ───────────────────────────────────────────────────
+
+let catalogoEnCurso: Promise<ModuloCatalogo[]> | null = null;
+
+/**
+ * Catálogo de módulos de la BD (tabla `modulos`), en su orden, con lo que
+ * requiere cada uno. Es la única lista de módulos del frontend. Se pide una
+ * vez por carga de página: solo cambia con una migración.
+ */
+export function fetchCatalogoModulos(): Promise<ModuloCatalogo[]> {
+  catalogoEnCurso ??= apiFetch<ModuloCatalogo[]>('/configuracion-espacio/modulos').catch((err) => {
+    catalogoEnCurso = null; // que el siguiente intento vuelva a pedirlo
+    throw err;
+  });
+  return catalogoEnCurso;
+}
+
+/**
+ * Enciende o apaga UN módulo. Solo viaja el que cambia: mandar la lista
+ * entera apagaba cualquier módulo que faltara en ella. El backend responde
+ * 422 con el motivo si rompe una dependencia («No se puede apagar Fichas de
+ * campo: lo necesitan…») y no cambia nada.
+ */
+export async function cambiarModuloEspacio(id: string, clave: string, activo: boolean): Promise<Espacio> {
+  const codigo = await codigoDeEspacioOError(id);
+  const p = await apiFetch<EspacioApi>(
+    `/configuracion-espacio/${encodeURIComponent(codigo)}/modulos/${encodeURIComponent(clave)}`,
+    { method: 'PATCH', body: { activo } },
+  );
+  return { ...aEspacio(p), id };
+}
+
+/** Los programas reales son permanentes: solo los demos se eliminan (el backend lo exige igual). */
+export function esEspacioEliminable(espacio: Espacio): boolean {
+  return espacio.esDemo === true && !!espacio.programaCodigo;
+}
+
+/** Elimina un demo en la BD, con toda su isla de datos. Un programa real se rechaza aquí mismo. */
 export async function eliminarEspacio(id: string): Promise<void> {
-  const espacios = readStore();
-  const espacio = espacios.find((e) => e.id === id);
+  const espacio = await fetchEspacio(id);
   if (!espacio) throw new Error('Espacio no encontrado');
   if (!esEspacioEliminable(espacio) || !espacio.programaCodigo) {
     throw new Error(`${espacio.nombre} es un proyecto permanente y no puede eliminarse.`);
   }
 
-  await eliminarProgramaDemo(espacio.programaCodigo);
-  delete ESPACIO_A_PROGRAMA_CODIGO[id];
-  writeStore(espacios.filter((e) => e.id !== id));
+  await apiFetch(`/programas/${encodeURIComponent(espacio.programaCodigo)}`, { method: 'DELETE' });
 }
 
+/** Una portada recién elegida llega como data URI: se comprime y se sube como archivo. */
+async function subirPortada(dataUri: string): Promise<string> {
+  const blob = await (await fetch(dataUri)).blob();
+  const original = new File([blob], 'portada', { type: blob.type || 'image/jpeg' });
+  // Mismo compresor que las fotos de las fichas: el proxy de producción corta en 1 MB.
+  const archivo = await comprimirFotoCv(original);
+  const form = new FormData();
+  form.append('file', archivo, archivo.name || 'portada.jpg');
+  const { url } = await apiFetch<{ url: string }>('/uploads/portada-espacio', {
+    method: 'POST',
+    body: form,
+    isFormData: true,
+  });
+  return url;
+}
+
+/**
+ * Guarda cambios del espacio en la BD. `ubicacion`, `responsable` y `codigo`
+ * se aceptan por compatibilidad de firma pero no se editan desde aquí; si
+ * llegan con otro valor, se rechazan para no perderlos en silencio.
+ */
 export async function actualizarEspacio(
   id: string,
   cambios: Partial<
-    Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'codigo' | 'modulos' | 'estado'>
+    Pick<
+      Espacio,
+      | 'imagenUrl'
+      | 'ubicacion'
+      | 'responsable'
+      | 'nombre'
+      | 'codigo'
+      | 'modulos'
+      | 'estado'
+      | 'presetFicha'
+      | 'formatoCodigoProyecto'
+    >
   >,
 ): Promise<Espacio> {
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === id);
-  if (idx === -1) throw new Error('Espacio no encontrado');
-
-  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[id];
-  if (codigoPrograma && (cambios.nombre !== undefined || cambios.codigo !== undefined)) {
-    const programa = await actualizarPrograma(codigoPrograma, {
-      nombre: cambios.nombre,
-      codigo: cambios.codigo,
-    });
-    if (programa) {
-      ESPACIO_A_PROGRAMA_CODIGO[id] = programa.codigo;
-    }
+  if (cambios.ubicacion !== undefined || cambios.responsable !== undefined) {
+    throw new Error('La ubicación y el responsable no se editan desde el panel del espacio.');
+  }
+  const codigo = await codigoDeEspacioOError(id);
+  // El código es el identificador estable del programa: el backend responde
+  // 422 si se intenta cambiar. Se corta aquí para no dejar a medias los
+  // demás cambios de la misma llamada.
+  if (cambios.codigo !== undefined && cambios.codigo.toUpperCase() !== codigo) {
+    throw new Error('El código de un proyecto no se puede cambiar.');
   }
 
-  const actualizado = { ...espacios[idx], ...cambios };
-  const nuevos = [...espacios];
-  nuevos[idx] = actualizado;
-  writeStore(nuevos);
-  return delay(await conDatosReales(actualizado));
+  const visuales: {
+    imagenUrl?: string | null;
+    estado?: EstadoEspacio;
+    presetFicha?: string;
+    formatoCodigoProyecto?: string;
+  } = {};
+  if (cambios.estado !== undefined) visuales.estado = cambios.estado;
+  // Preset y formato de código: solo el owner; el backend responde 403/422 con el motivo.
+  if (cambios.presetFicha) visuales.presetFicha = cambios.presetFicha;
+  if (cambios.formatoCodigoProyecto !== undefined) visuales.formatoCodigoProyecto = cambios.formatoCodigoProyecto;
+  if (cambios.imagenUrl !== undefined) {
+    visuales.imagenUrl =
+      cambios.imagenUrl === null
+        ? null
+        : cambios.imagenUrl.startsWith('data:')
+          ? await subirPortada(cambios.imagenUrl)
+          : urlImagenParaGuardar(cambios.imagenUrl);
+  }
+  if (Object.keys(visuales).length) {
+    await apiFetch(`/configuracion-espacio/${encodeURIComponent(codigo)}`, { method: 'PATCH', body: visuales });
+  }
+
+  if (cambios.modulos !== undefined) {
+    // CONJUNTO COMPLETO: lo que no venga se apaga. Para encender o apagar uno
+    // solo está `cambiarModuloEspacio`, que no puede apagar nada por omisión.
+    // 422 con el motivo (p. ej. qué módulos necesitan el que se quiso apagar).
+    await apiFetch(`/configuracion-espacio/${encodeURIComponent(codigo)}/modulos`, {
+      method: 'PUT',
+      body: { activos: cambios.modulos },
+    });
+  }
+
+  if (cambios.nombre !== undefined) {
+    await apiFetch(`/programas/${encodeURIComponent(codigo)}`, {
+      method: 'PATCH',
+      body: { nombre: cambios.nombre },
+    });
+  }
+
+  const p = await apiFetch<EspacioApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}`);
+  return { ...aEspacio(p), id };
 }
 
+// ── Usuarios: todos los espacios tienen programa, así que todo va al backend ─
+
 export async function fetchUsuariosEspacio(id: string): Promise<UsuarioEspacio[]> {
-  const programa = programaUsuariosDe(id);
-  if (programa) return fetchUsuariosReales(programa);
-  const espacio = await fetchEspacio(id);
-  return espacio?.usuarios ?? [];
+  return fetchUsuariosReales(await codigoDeEspacioOError(id));
 }
 
 export async function crearUsuarioEspacio(
   espacioId: string,
   input: CrearUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
-  const programa = programaUsuariosDe(espacioId);
-  if (programa) return crearUsuarioReal(input, programa);
-
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === espacioId);
-  if (idx === -1) throw new Error('Espacio no encontrado');
-  const nuevoUsuario: UsuarioEspacio = {
-    id: `u-${Date.now().toString(36)}`,
-    nombre: [input.apellidos, input.nombres].filter(Boolean).join(', '),
-    nombres: input.nombres,
-    apellidos: input.apellidos,
-    email: input.email,
-    fotoUrl: input.fotoUrl ?? null,
-    rol: input.rol,
-  };
-  const nuevos = [...espacios];
-  nuevos[idx] = { ...nuevos[idx], usuarios: [...nuevos[idx].usuarios, nuevoUsuario] };
-  writeStore(nuevos);
-  return delay(nuevoUsuario);
+  return crearUsuarioReal(input, await codigoDeEspacioOError(espacioId));
 }
 
 export async function cambiarRolUsuario(
-  espacioId: string,
+  _espacioId: string,
   usuarioId: string,
   rol: RolUsuarioEspacio,
 ): Promise<UsuarioEspacio> {
-  if (programaUsuariosDe(espacioId)) return cambiarRolUsuarioReal(usuarioId, rol);
-
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === espacioId);
-  if (idx === -1) throw new Error('Espacio no encontrado');
-  const usuarios = espacios[idx].usuarios.map((u) => (u.id === usuarioId ? { ...u, rol } : u));
-  const usuarioActualizado = usuarios.find((u) => u.id === usuarioId);
-  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
-  const nuevos = [...espacios];
-  nuevos[idx] = { ...nuevos[idx], usuarios };
-  writeStore(nuevos);
-  return delay(usuarioActualizado);
+  return cambiarRolUsuarioReal(usuarioId, rol);
 }
 
 export async function editarUsuarioEspacio(
-  espacioId: string,
+  _espacioId: string,
   usuarioId: string,
   input: EditarUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
-  if (programaUsuariosDe(espacioId)) return editarUsuarioReal(usuarioId, input);
-
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === espacioId);
-  if (idx === -1) throw new Error('Espacio no encontrado');
-  const usuarios = espacios[idx].usuarios.map((u) =>
-    u.id === usuarioId
-      ? {
-          ...u,
-          nombre: [input.apellidos, input.nombres].filter(Boolean).join(', '),
-          nombres: input.nombres,
-          apellidos: input.apellidos,
-          email: input.email,
-        }
-      : u,
-  );
-  const usuarioActualizado = usuarios.find((u) => u.id === usuarioId);
-  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
-  const nuevos = [...espacios];
-  nuevos[idx] = { ...nuevos[idx], usuarios };
-  writeStore(nuevos);
-  return delay(usuarioActualizado);
+  return editarUsuarioReal(usuarioId, input);
 }
 
 export async function resetearContrasenaUsuario(
-  espacioId: string,
+  _espacioId: string,
   usuarioId: string,
   contrasena: string,
 ): Promise<UsuarioEspacio> {
-  if (programaUsuariosDe(espacioId)) return resetearContrasenaUsuarioReal(usuarioId, contrasena);
-
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === espacioId);
-  if (idx === -1) throw new Error('Espacio no encontrado');
-  const usuarioActualizado = espacios[idx].usuarios.find((u) => u.id === usuarioId);
-  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
-  return delay(usuarioActualizado);
+  return resetearContrasenaUsuarioReal(usuarioId, contrasena);
 }
 
-export async function eliminarUsuarioEspacio(espacioId: string, usuarioId: string): Promise<void> {
-  if (programaUsuariosDe(espacioId)) return eliminarUsuarioReal(usuarioId);
-
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === espacioId);
-  if (idx === -1) throw new Error('Espacio no encontrado');
-  const usuarios = espacios[idx].usuarios.filter((u) => u.id !== usuarioId);
-  const nuevos = [...espacios];
-  nuevos[idx] = { ...nuevos[idx], usuarios };
-  writeStore(nuevos);
-  return delay(undefined);
+export async function eliminarUsuarioEspacio(_espacioId: string, usuarioId: string): Promise<void> {
+  return eliminarUsuarioReal(usuarioId);
 }
 
-export async function agregarNotificacion(
-  espacioId: string,
-  notif: Omit<import('./types').NotificacionEspacio, 'id'>,
-): Promise<void> {
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === espacioId);
-  if (idx === -1) return;
-  const nueva = {
-    ...notif,
-    id: `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-  };
-  const nuevos = [...espacios];
-  nuevos[idx] = { ...nuevos[idx], notificaciones: [nueva, ...nuevos[idx].notificaciones] };
-  writeStore(nuevos);
-  await delay(undefined);
+// ── Notificaciones del panel (tabla notificaciones_espacio, 0096) ───────
+//
+// Las crea el backend, con un trigger al insertar una ficha: el frontend ya
+// no las escribe. Aquí solo se leen y se marcan como leídas.
+
+function fetchNotificacionesDe(codigo: string): Promise<NotificacionEspacio[]> {
+  return apiFetch<NotificacionEspacio[]>(`/configuracion-espacio/${encodeURIComponent(codigo)}/notificaciones`);
 }
 
-export async function marcarNotificacionLeida(
-  espacioId: string,
-  notificacionId: string,
-): Promise<void> {
-  const espacios = readStore();
-  const idx = espacios.findIndex((e) => e.id === espacioId);
-  if (idx === -1) throw new Error('Espacio no encontrado');
-  const notificaciones = espacios[idx].notificaciones.map((n) =>
-    n.id === notificacionId ? { ...n, leida: true } : n,
+/** La marca leída para todo el espacio (no por usuario). */
+export async function marcarNotificacionLeida(espacioId: string, notificacionId: string): Promise<void> {
+  const codigo = await codigoDeEspacioOError(espacioId);
+  await apiFetch(
+    `/configuracion-espacio/${encodeURIComponent(codigo)}/notificaciones/${encodeURIComponent(notificacionId)}/leida`,
+    { method: 'PATCH' },
   );
-  const nuevos = [...espacios];
-  nuevos[idx] = { ...nuevos[idx], notificaciones };
-  writeStore(nuevos);
-  await delay(undefined);
 }

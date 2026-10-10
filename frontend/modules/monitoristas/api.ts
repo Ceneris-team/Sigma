@@ -8,12 +8,12 @@ import type {
 
 const BASE = '/usuarios/monitoristas';
 
-/** Monitoristas del programa (SM por defecto en el backend). */
-export function listarMonitoristas(programa = 'SM'): Promise<MonitoristaAdmin[]> {
+/** Monitoristas del programa (sin código, el de la petición en el backend). */
+export function listarMonitoristas(programa: string): Promise<MonitoristaAdmin[]> {
   return apiFetch<MonitoristaAdmin[]>(`${BASE}?programa=${encodeURIComponent(programa)}`);
 }
 
-/** Alta de un monitorista del programa (SM por defecto en el backend). */
+/** Alta de un monitorista del programa (sin código, el de la petición en el backend). */
 export function crearMonitorista(input: CrearMonitoristaInput): Promise<MonitoristaAdmin> {
   return apiFetch<MonitoristaAdmin>(BASE, { method: 'POST', body: input });
 }
