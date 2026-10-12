@@ -37,6 +37,8 @@ import { BaseDatosService } from './base-datos.service';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
+import { AnalisisDatosEstadisticaService } from './analisis-datos-estadistica.service';
+import { proveedorIaProvider } from './ia/crear-proveedor-ia';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { ArsenicoExportService } from './arsenico-export.service';
@@ -100,6 +102,8 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     AnalisisDatosService,
     AnalisisDatosAsistenteService,
     AnalisisDatosReporteService,
+    AnalisisDatosEstadisticaService,
+    proveedorIaProvider,
     DosimetriaPdfExportService,
     VibracionPdfExtraccionService,
     VibracionCvExportService,

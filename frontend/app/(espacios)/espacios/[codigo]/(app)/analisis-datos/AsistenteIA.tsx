@@ -17,6 +17,7 @@ import {
   type ParamsSerie,
   type PrioridadRecomendacion,
 } from "@/modules/monitoreo/analisis-datos.api";
+import { ChatAsistente } from "./ChatAsistente";
 import { fmtHora, gasLabel } from "./formato";
 import {
   Aviso,
@@ -30,10 +31,11 @@ import {
 /**
  * Asistente de decisiones: resume la serie cargada, lista hallazgos y
  * recomendaciones priorizadas y propone una decisión; después admite
- * preguntas de seguimiento sobre la misma serie (chat). Todo sale del
- * endpoint `asistente` del backend, que manda a la IA solo los hechos ya
- * calculados. Se pide bajo demanda (no en cada cambio de serie) y se
- * descarta al cambiar de equipo, gas o rango.
+ * preguntas de seguimiento sobre el equipo (chat, `ChatAsistente`). El
+ * análisis sale del endpoint `asistente` y el chat de `asistente/chat`; a
+ * la IA solo le llegan cifras ya calculadas, con seudónimos. Se pide bajo
+ * demanda (no en cada cambio de serie) y se descarta al cambiar de equipo,
+ * gas o rango.
  */
 
 const RIESGO: Record<
@@ -170,8 +172,13 @@ export function AsistenteIA({
 
       {analisis && riesgo && (
         <div className="flex flex-col gap-5">
-          {analisis.aviso && analisis.motor === "ia" && (
-            <Aviso tono="info">{analisis.aviso}</Aviso>
+          {analisis.aviso && (
+            <Aviso tono={analisis.motor === "ia" ? "info" : "amber"}>
+              {analisis.aviso}
+            </Aviso>
+          )}
+          {analisis.privacidad && (
+            <Aviso tono="info">{analisis.privacidad}</Aviso>
           )}
 
           {/* Resumen */}
@@ -271,6 +278,11 @@ export function AsistenteIA({
           </p>
         </div>
       )}
+
+      <div className="mt-5">
+        {/* `key`: otra serie empieza un hilo nuevo. */}
+        <ChatAsistente key={claveSerie} params={params} />
+      </div>
     </Tarjeta>
   );
 }

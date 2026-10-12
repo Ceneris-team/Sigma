@@ -24,7 +24,9 @@ import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
+import { AnalisisDatosEstadisticaService } from './analisis-datos-estadistica.service';
 import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
+import { ConversarAsistenteGasDto } from './dto/conversar-asistente-gas.dto';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
 import { GuardarJustificacionAlarmaGasDto } from './dto/guardar-justificacion-alarma-gas.dto';
 import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
@@ -52,6 +54,7 @@ export class AnalisisDatosController {
     private readonly analisisDatosService: AnalisisDatosService,
     private readonly asistente: AnalisisDatosAsistenteService,
     private readonly reporteService: AnalisisDatosReporteService,
+    private readonly estadisticaService: AnalisisDatosEstadisticaService,
   ) {}
 
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
@@ -148,6 +151,37 @@ export class AnalisisDatosController {
     const params = { equipo: dto.equipo, gas: dto.gas, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined };
     // El análisis se cachea por serie; `refrescar` es el botón "Volver a analizar".
     return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null });
+  }
+
+  /**
+   * Chat sobre el equipo: el modelo pide las cifras al motor estadístico con
+   * herramientas de solo lectura, acotadas al equipo y rango del cuerpo y al
+   * programa de la sesión. La última pregunta tiene que ser de la persona.
+   */
+  @Post('asistente/chat')
+  @HttpCode(HttpStatus.OK)
+  conversar(@Body() dto: ConversarAsistenteGasDto) {
+    if (dto.mensajes[dto.mensajes.length - 1]?.rol !== 'usuario')
+      throw new BadRequestException('El último mensaje tiene que ser la pregunta.');
+    return this.asistente.conversar(
+      { equipo: dto.equipo, gas: dto.gas?.trim() || undefined, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined },
+      dto.mensajes.map((m) => ({ rol: m.rol, texto: m.texto })),
+    );
+  }
+
+  /**
+   * Motor estadístico del equipo: perfil por hora, anomalías, correlación
+   * entre gases, calidad del sensor, puntos calientes GPS y comparativos que
+   * se activan solo con datos suficientes. Sin calibraciones.
+   */
+  @Get('estadistica')
+  estadisticaEquipo(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+  ) {
+    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
+    return this.estadisticaService.estadistica({ equipo, desde: desde?.trim() || undefined, hasta: hasta?.trim() || undefined });
   }
 
   @Post('importar')

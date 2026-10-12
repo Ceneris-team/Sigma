@@ -301,7 +301,7 @@ describe('CP-029 · al asistente solo le llegan hechos ya calculados', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-describe('CP-030 · sin ANTHROPIC_API_KEY responde el motor de reglas', () => {
+describe('CP-030 · sin clave de IA (ni GEMINI_API_KEY ni ANTHROPIC_API_KEY) responde el motor de reglas', () => {
   const serie = {
     equipo: '3571044063',
     origen: 'blackline',
@@ -352,7 +352,9 @@ describe('CP-030 · sin ANTHROPIC_API_KEY responde el motor de reglas', () => {
         seguridad: () => Promise.resolve([]),
       } as never,
       null as never,
-      { get: () => undefined } as never,
+      // Sin proveedor de IA: es lo que deja `crearProveedorIA` sin claves.
+      null,
+      null as never,
     );
 
   it('devuelve motor "reglas", con la misma estructura y sin error para el usuario', async () => {
@@ -411,9 +413,9 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 16 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39) se descubren por sus decoradores', () => {
+  it('los 18 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º y el 18.º, asistente/chat y estadistica) se descubren por sus decoradores', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(16);
+    expect(rutas.length).toBe(18);
   });
 
   it('JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto', () => {

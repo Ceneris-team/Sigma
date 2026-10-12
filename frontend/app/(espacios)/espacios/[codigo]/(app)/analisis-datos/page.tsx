@@ -72,6 +72,7 @@ import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
 import { ResumenGases, useEstadoGases } from "./ResumenGases";
 import { AsistenteIA } from "./AsistenteIA";
+import { PanelEstadistico } from "./PanelEstadistico";
 import {
   construirOpcion,
   elementosGrafico,
@@ -912,6 +913,18 @@ export default function AnalisisDatosPage() {
                 onGas={setGas}
                 onAlarmas={setAlarmasSeg}
               />
+
+              {/* Lo que calcula el motor estadístico: perfil horario,
+                  anomalías, calidad del sensor, correlación y puntos GPS. */}
+              {horasConDatos.length > 0 && (
+                <PanelEstadistico
+                  equipo={serie.equipo}
+                  gas={serie.gas}
+                  desde={desde || undefined}
+                  hasta={hasta || undefined}
+                  tema={theme}
+                />
+              )}
 
               {horasConDatos.length > 0 && (
                 <AsistenteIA
