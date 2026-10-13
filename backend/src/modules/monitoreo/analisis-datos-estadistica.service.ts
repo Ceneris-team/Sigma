@@ -188,17 +188,9 @@ export function calcularEstadistica(
     };
   });
 
-  const advertencias: string[] = [
-    'Estadística descriptiva sobre lo medido: no es un modelo predictivo ni machine learning.',
-  ];
-  if (fechas.size === 1)
-    advertencias.push(
-      'Un solo día de datos: el perfil horario describe esa jornada, no un patrón que se repita.',
-    );
-  if (equipos.size <= 1)
-    advertencias.push(
-      'Un solo equipo con lecturas en el rango: no hay con qué compararlo.',
-    );
+  // Lo que falta para tendencia y comparativos ya lo dice cada bloque en su
+  // `motivo`; aquí solo queda lo que no se resuelve importando más datos.
+  const advertencias: string[] = [];
   if (minutos.length > 0 && minutos.every((m) => !m.zona))
     advertencias.push(
       'Las lecturas no traen zona: no se puede hablar de áreas, solo de puntos GPS.',

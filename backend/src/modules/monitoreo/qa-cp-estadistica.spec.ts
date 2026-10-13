@@ -386,11 +386,8 @@ describe('QA · motor estadístico de Análisis de Datos', () => {
       expect(g.entreEquipos.disponible).toBe(false);
       expect(g.entreTurnos.disponible).toBe(false);
       expect(g.entreZonas.disponible).toBe(false);
-      expect(e.advertencias.join(' ')).toMatch(
-        /no es un modelo predictivo ni machine learning/,
-      );
-      expect(e.advertencias.join(' ')).toMatch(/Un solo día/);
-      expect(e.advertencias.join(' ')).toMatch(/Un solo equipo/);
+      expect(g.tendencia.motivo).toMatch(/jornadas/);
+      expect(g.entreEquipos.motivo).toMatch(/equipo/);
     });
 
     it('con 5 jornadas de dos equipos la comparación entre equipos se activa sola', () => {
