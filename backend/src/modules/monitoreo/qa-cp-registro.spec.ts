@@ -622,7 +622,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
      * un texto que describe otros datos.
      *
      * Aquí se sustituye la única cosa que no puede correr en QA —la llamada de
-     * red a la Messages API— por una respuesta numerada, y se deja intacto
+     * red al proveedor de IA— por una respuesta numerada, y se deja intacto
      * todo lo demás: `construirHechos`, la huella SHA-256, el UPSERT y la
      * comparación al leer. Sin clave el servicio ni siquiera toca la caché
      * (cae a reglas), así que se le pone una de mentira.
@@ -644,7 +644,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
 
     /**
      * El asistente de producción, con la llamada de red sustituida. Se asigna
-     * sobre el prototipo en lugar de construirlo porque `completar` es privado:
+     * sobre el prototipo en lugar de construirlo porque `proveedor` es privado:
      * `Object.assign` tipado sobre la clase no admite sobrescribirlo.
      */
     function asistenteDe(svc: AnalisisDatosService, tx: Tx) {
@@ -655,11 +655,15 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
       Object.assign(asistente as unknown as Record<string, unknown>, {
         analisisDatos: svc,
         db: tx,
-        // Basta con que no sea null: es lo que decide si se usa la caché.
-        apiKey: 'qa-sin-red',
-        modelo: 'qa-modelo',
+        // Un proveedor falso: basta con que no sea null para que se use la caché.
+        proveedor: {
+          nombre: 'gemini',
+          modelo: 'qa-modelo',
+          usaDatosParaMejorar: false,
+          generar: () =>
+            Promise.resolve({ texto: respuesta(++llamadas), llamadas: [], crudo: null }),
+        },
         logger: new Logger('QA asistente'),
-        completar: () => Promise.resolve(respuesta(++llamadas)),
       });
       return { asistente, redacciones: () => llamadas };
     }

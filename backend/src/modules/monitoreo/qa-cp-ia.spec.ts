@@ -1,0 +1,742 @@
+/**
+ * Ejecución QA del proveedor de IA (Gemini) y del chat de Análisis de Datos
+ * (2026-10-12).
+ *
+ * Nada de esto sale a la red ni necesita clave: la API se sustituye por un
+ * `fetch` falso que guarda lo que se le pidió y responde lo que el caso
+ * necesita, y el chat se prueba con un proveedor guionizado. Lo que se
+ * verifica es lo que hace el código de la plataforma con esas respuestas.
+ *
+ * El formato de Gemini se fijó contra el documento de descubrimiento oficial
+ * de la API v1beta (ver `ia/proveedor-gemini.ts`). Si Google lo cambia, estas
+ * pruebas no lo detectan: para eso está la prueba en local con la clave.
+ */
+import { Logger } from '@nestjs/common';
+import {
+  AnalisisDatosAsistenteService,
+  seudonimizarHechos,
+  construirHechos,
+} from './analisis-datos-asistente.service';
+import { MinutoGas } from './analisis-datos-estadistica';
+import { calcularEstadistica } from './analisis-datos-estadistica.service';
+import type { JornadaSeguridad, Serie } from './analisis-datos.service';
+import { crearProveedorIA } from './ia/crear-proveedor-ia';
+import { ejecutarHerramienta } from './ia/herramientas-analisis';
+import { ProveedorAnthropic } from './ia/proveedor-anthropic';
+import { ProveedorGemini } from './ia/proveedor-gemini';
+import {
+  ErrorProveedorIA,
+  FetchIA,
+  PeticionIA,
+  ProveedorIA,
+  RespuestaIA,
+} from './ia/proveedor-ia';
+import { Seudonimos } from './ia/seudonimos';
+
+// Los avisos de "la IA falló, se usa reglas" son el comportamiento esperado: no ensucian la salida.
+beforeAll(() => {
+  Logger.overrideLogger(['error']);
+});
+
+// ── Dobles ───────────────────────────────────────────────────────────────────
+
+/** Lo que se lee del cuerpo enviado a Gemini en estas pruebas. */
+interface CuerpoPedido {
+  systemInstruction?: unknown;
+  contents: unknown[];
+  generationConfig: { responseMimeType?: string };
+  tools?: unknown;
+}
+
+interface Pedido {
+  url: string;
+  headers: Record<string, string>;
+  cuerpo: CuerpoPedido;
+}
+
+/** `fetch` falso: guarda cada petición y responde en orden. Un `Error` simula la red caída. */
+function fetchFalso(
+  respuestas: Array<
+    { status?: number; body: unknown; headers?: Record<string, string> } | Error
+  >,
+) {
+  const pedidos: Pedido[] = [];
+  const fn: FetchIA = (url, init) => {
+    pedidos.push({
+      url,
+      headers: init.headers as Record<string, string>,
+      cuerpo: JSON.parse(init.body as string) as CuerpoPedido,
+    });
+    const r = respuestas.shift();
+    if (!r) return Promise.reject(new Error('el caso no previó esta petición'));
+    if (r instanceof Error) return Promise.reject(r);
+    return Promise.resolve(
+      new Response(JSON.stringify(r.body), {
+        status: r.status ?? 200,
+        headers: { 'content-type': 'application/json', ...(r.headers ?? {}) },
+      }),
+    );
+  };
+  return { fn, pedidos };
+}
+
+/** Proveedor guionizado para el asistente. Copia cada petición: el servicio sigue mutando el historial. */
+function proveedorGuion(
+  guion: Array<RespuestaIA | Error>,
+  usaDatosParaMejorar = true,
+) {
+  const peticiones: PeticionIA[] = [];
+  const proveedor: ProveedorIA = {
+    nombre: 'gemini',
+    modelo: 'qa-gemini',
+    usaDatosParaMejorar,
+    generar: (p) => {
+      peticiones.push(JSON.parse(JSON.stringify(p)) as PeticionIA);
+      const r = guion.length > 1 ? guion.shift()! : guion[0];
+      return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+    },
+  };
+  return { proveedor, peticiones };
+}
+
+const EQUIPO = '3571044063';
+const DESTINATARIO = 'Juan Pérez';
+const MONITORISTA = 'Ana Quispe';
+
+const serie = {
+  equipo: EQUIPO,
+  origen: 'blackline',
+  gas: 'SO2',
+  unidad: 'ppm',
+  umbral: { limiteInferior: null, limiteSuperior: 2, stel: 5, twa: 2 },
+  horas: [
+    {
+      hora: '2026-08-24T06:00:00',
+      lecturas: 12,
+      intervalos: 12,
+      promedio: 2.5,
+      minimo: 1,
+      maximo: 6.6,
+      fueraLimite: true,
+      horasDesdeAnterior: null,
+      inflexion: false,
+      justificacion: `Fuga en la línea; avisó ${DESTINATARIO}.`,
+    },
+  ],
+  exposicion: {
+    pico: { valor: 6.6, hora: '2026-08-24T06:39:00' },
+    minimo: { valor: 1, hora: '2026-08-24T06:05:00' },
+    stel: null,
+    twa: null,
+    aplicaExposicion: true,
+    lecturas: 12,
+    negativas: 0,
+    coberturaMin: 60,
+    periodoMin: 60,
+  },
+  eventos: [],
+  rafagas: [],
+} as unknown as Serie;
+
+const jornadas = [
+  {
+    fecha: '2026-08-24',
+    gases: ['SO2'],
+    lecturas: 12,
+    primeraLectura: '06:00',
+    ultimaLectura: '07:00',
+    alarmas: [
+      {
+        gas: 'SO2',
+        unidad: 'ppm',
+        nivel: 'alta',
+        sentido: 'sobre',
+        umbral: 5,
+        inicio: '2026-08-24T06:39:14',
+        fin: '2026-08-24T06:39:28',
+        pico: 6.6,
+        justificacion: null,
+      },
+    ],
+    registro: {
+      horaInicio: '06:00',
+      horaFin: '07:00',
+      monitorista: MONITORISTA,
+      acompanante: null,
+      evacuacion: true,
+      evacuacionHora: '06:40',
+      comunicadoA: DESTINATARIO,
+      comunicacionHora: '06:45',
+      observaciones: null,
+      actualizadoEn: '2026-08-24T08:00:00Z',
+    },
+  },
+] as unknown as JornadaSeguridad[];
+
+/** Minutos de la jornada con GPS, para el motor estadístico. */
+const minutos: MinutoGas[] = Array.from({ length: 30 }, (_, i) => ({
+  t: `2026-08-24T10:${String(i).padStart(2, '0')}`,
+  gas: 'SO2',
+  unidad: 'ppm',
+  media: i === 20 ? 4 : 0.1 * (i % 3),
+  minimo: i === 5 ? -2.1 : 0,
+  maximo: i === 20 ? 6.6 : 0.2,
+  n: 1,
+  lat: -14.21234,
+  lon: -70.10987,
+  zona: null,
+}));
+const estadistica = calcularEstadistica(EQUIPO, minutos, [], new Map());
+
+function asistente(proveedor: ProveedorIA | null) {
+  const estadisticaSvc = {
+    estadistica: jest.fn(() => Promise.resolve(estadistica)),
+  };
+  const svc = new AnalisisDatosAsistenteService(
+    {
+      serie: () => Promise.resolve(serie),
+      seguridad: () => Promise.resolve(jornadas),
+      programaId: () => Promise.resolve('programa-qa'),
+    } as never,
+    // Sin base: leer y guardar la caché fallan y el servicio sigue (lo registra y no corta).
+    null as never,
+    proveedor,
+    estadisticaSvc as never,
+  );
+  return { svc, estadisticaSvc };
+}
+
+const respuestaGemini = (parts: unknown[]) => ({
+  candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }],
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
+  describe('CP-053 · la petición a Gemini tiene el formato de generateContent', () => {
+    it('modelo en la ruta, clave en la cabecera (nunca en la URL), instrucciones de sistema y JSON pedido', async () => {
+      const { fn, pedidos } = fetchFalso([
+        { body: respuestaGemini([{ text: '{"ok":true}' }]) },
+      ]);
+      const g = new ProveedorGemini(
+        'clave-qa',
+        'gemini-3.5-flash-lite',
+        true,
+        fn,
+      );
+      const r = await g.generar({
+        sistema: 'Eres QA.',
+        turnos: [{ rol: 'usuario', texto: 'Hola' }],
+        json: true,
+      });
+
+      expect(r.texto).toBe('{"ok":true}');
+      const p = pedidos[0];
+      expect(p.url).toBe(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+      );
+      expect(p.url).not.toMatch(/key=/);
+      expect(p.headers['x-goog-api-key']).toBe('clave-qa');
+      expect(p.cuerpo.systemInstruction).toEqual({
+        parts: [{ text: 'Eres QA.' }],
+      });
+      expect(p.cuerpo.contents).toEqual([
+        { role: 'user', parts: [{ text: 'Hola' }] },
+      ]);
+      expect(p.cuerpo.generationConfig.responseMimeType).toBe(
+        'application/json',
+      );
+    });
+
+    it('herramientas: declara funciones, lee la llamada y devuelve el turno del modelo con su firma intacta', async () => {
+      const turnoModelo = {
+        role: 'model',
+        parts: [
+          { text: 'Razonando…', thought: true },
+          {
+            functionCall: {
+              id: 'c1',
+              name: 'perfil_horario',
+              args: { gas: 'SO2' },
+            },
+            thoughtSignature: 'firma-opaca',
+          },
+        ],
+      };
+      const { fn, pedidos } = fetchFalso([
+        { body: respuestaGemini(turnoModelo.parts) },
+        { body: respuestaGemini([{ text: 'Listo.' }]) },
+      ]);
+      const g = new ProveedorGemini(
+        'clave-qa',
+        'gemini-3.5-flash-lite',
+        true,
+        fn,
+      );
+      const herramientas = [
+        {
+          nombre: 'perfil_horario',
+          descripcion: 'Perfil',
+          parametros: { type: 'object', properties: {} },
+        },
+      ];
+
+      const r1 = await g.generar({
+        sistema: 's',
+        turnos: [{ rol: 'usuario', texto: '¿Y el SO2?' }],
+        herramientas,
+      });
+      // El razonamiento no se muestra como respuesta.
+      expect(r1.texto).toBe('');
+      expect(r1.llamadas).toEqual([
+        { id: 'c1', nombre: 'perfil_horario', argumentos: { gas: 'SO2' } },
+      ]);
+      expect(pedidos[0].cuerpo.tools).toEqual([
+        {
+          functionDeclarations: [
+            {
+              name: 'perfil_horario',
+              description: 'Perfil',
+              parametersJsonSchema: { type: 'object', properties: {} },
+            },
+          ],
+        },
+      ]);
+
+      await g.generar({
+        sistema: 's',
+        herramientas,
+        turnos: [
+          { rol: 'usuario', texto: '¿Y el SO2?' },
+          {
+            rol: 'modelo',
+            texto: r1.texto,
+            llamadas: r1.llamadas,
+            crudo: r1.crudo,
+          },
+          {
+            rol: 'herramientas',
+            resultados: [
+              { id: 'c1', nombre: 'perfil_horario', resultado: { horas: [] } },
+            ],
+          },
+        ],
+      });
+      const contents = pedidos[1].cuerpo.contents;
+      // Gemini 3 rechaza el historial si se pierde la firma del razonamiento.
+      expect(contents[1]).toEqual(turnoModelo);
+      expect(contents[2]).toEqual({
+        role: 'user',
+        parts: [
+          {
+            functionResponse: {
+              id: 'c1',
+              name: 'perfil_horario',
+              response: { horas: [] },
+            },
+          },
+        ],
+      });
+    });
+  });
+
+  describe('CP-054 · límite de peticiones (429) y demás fallos caen al motor de reglas con un aviso claro', () => {
+    const error429 = {
+      status: 429,
+      body: {
+        error: {
+          code: 429,
+          status: 'RESOURCE_EXHAUSTED',
+          message: 'Quota exceeded',
+          details: [
+            {
+              '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+              retryDelay: '17s',
+            },
+          ],
+        },
+      },
+    };
+
+    it('el 429 se reconoce como límite y trae los segundos de espera de RetryInfo', async () => {
+      const { fn } = fetchFalso([error429]);
+      const e = await new ProveedorGemini('k', 'm', true, fn)
+        .generar({ sistema: 's', turnos: [] })
+        .catch((x: unknown) => x);
+      expect(e).toBeInstanceOf(ErrorProveedorIA);
+      expect(e).toMatchObject({ tipo: 'limite', reintentarEnSeg: 17 });
+    });
+
+    it.each([
+      [
+        'clave inválida (400 API_KEY_INVALID)',
+        {
+          status: 400,
+          body: {
+            error: {
+              status: 'INVALID_ARGUMENT',
+              details: [{ reason: 'API_KEY_INVALID' }],
+            },
+          },
+        },
+        'autenticacion',
+      ],
+      [
+        'sin permiso (403)',
+        { status: 403, body: { error: { status: 'PERMISSION_DENIED' } } },
+        'autenticacion',
+      ],
+      [
+        'caída del servicio (503)',
+        { status: 503, body: { error: { status: 'UNAVAILABLE' } } },
+        'servicio',
+      ],
+      [
+        'consulta bloqueada',
+        { body: { promptFeedback: { blockReason: 'SAFETY' } } },
+        'bloqueo',
+      ],
+      [
+        'respuesta vacía',
+        {
+          body: {
+            candidates: [
+              {
+                content: { role: 'model', parts: [] },
+                finishReason: 'MAX_TOKENS',
+              },
+            ],
+          },
+        },
+        'respuesta',
+      ],
+    ])('%s → %s', async (_n, resp, tipo) => {
+      const { fn } = fetchFalso([resp]);
+      await expect(
+        new ProveedorGemini('k', 'm', true, fn).generar({
+          sistema: 's',
+          turnos: [],
+        }),
+      ).rejects.toMatchObject({ tipo });
+    });
+
+    it('red caída → tipo red', async () => {
+      const { fn } = fetchFalso([new TypeError('fetch failed')]);
+      await expect(
+        new ProveedorGemini('k', 'm', true, fn).generar({
+          sistema: 's',
+          turnos: [],
+        }),
+      ).rejects.toMatchObject({ tipo: 'red' });
+    });
+
+    it('Anthropic: el 429 también es límite y lee Retry-After', async () => {
+      const { fn } = fetchFalso([
+        {
+          status: 429,
+          body: { type: 'error' },
+          headers: { 'retry-after': '30' },
+        },
+      ]);
+      await expect(
+        new ProveedorAnthropic('k', 'm', fn).generar({
+          sistema: 's',
+          turnos: [],
+        }),
+      ).rejects.toMatchObject({
+        tipo: 'limite',
+        reintentarEnSeg: 30,
+      });
+    });
+
+    it('el análisis no se rompe: motor de reglas, misma estructura y el aviso dice que es el límite', async () => {
+      const { proveedor } = proveedorGuion([
+        new ErrorProveedorIA('Gemini 429', 'limite', 17),
+      ]);
+      const a = await asistente(proveedor).svc.analizar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        { refrescar: true },
+      );
+      expect(a.motor).toBe('reglas');
+      expect(a.aviso).toMatch(/límite de consultas/);
+      expect(a.aviso).toMatch(/17 s/);
+      expect(a.recomendaciones.length).toBeGreaterThan(0);
+    });
+
+    it('una respuesta que no es el JSON pedido también cae a reglas', async () => {
+      const { proveedor } = proveedorGuion([
+        { texto: 'No sé.', llamadas: [], crudo: null },
+      ]);
+      const a = await asistente(proveedor).svc.analizar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        { refrescar: true },
+      );
+      expect(a.motor).toBe('reglas');
+      expect(a.aviso).toBeTruthy();
+    });
+  });
+
+  describe('CP-055 · el proveedor se elige por el entorno del servidor', () => {
+    const entorno = (v: Record<string, string>) => (k: string) => v[k];
+
+    it('sin claves no hay proveedor (y el asistente responde por reglas)', () => {
+      expect(crearProveedorIA(entorno({}))).toBeNull();
+    });
+
+    it('con GEMINI_API_KEY: Gemini, modelo por defecto con nivel gratuito y marcado como "usa los datos"', () => {
+      const p = crearProveedorIA(entorno({ GEMINI_API_KEY: 'k' }))!;
+      expect(p.nombre).toBe('gemini');
+      expect(p.modelo).toBe('gemini-3.5-flash-lite');
+      expect(p.usaDatosParaMejorar).toBe(true);
+      expect(
+        crearProveedorIA(
+          entorno({ GEMINI_API_KEY: 'k', GEMINI_MODEL: 'gemini-3.8-flash' }),
+        )!.modelo,
+      ).toBe('gemini-3.8-flash');
+      expect(
+        crearProveedorIA(
+          entorno({ GEMINI_API_KEY: 'k', GEMINI_NIVEL_PAGO: 'true' }),
+        )!.usaDatosParaMejorar,
+      ).toBe(false);
+    });
+
+    it('en producción el nivel gratuito queda apagado salvo aceptación expresa', () => {
+      expect(
+        crearProveedorIA(
+          entorno({ GEMINI_API_KEY: 'k', NODE_ENV: 'production' }),
+        ),
+      ).toBeNull();
+      expect(
+        crearProveedorIA(
+          entorno({
+            GEMINI_API_KEY: 'k',
+            NODE_ENV: 'production',
+            GEMINI_NIVEL_PAGO: 'true',
+          }),
+        ),
+      ).not.toBeNull();
+      expect(
+        crearProveedorIA(
+          entorno({
+            GEMINI_API_KEY: 'k',
+            NODE_ENV: 'production',
+            GEMINI_PERMITIR_GRATUITO_EN_PRODUCCION: 'true',
+          }),
+        ),
+      ).not.toBeNull();
+    });
+
+    it('IA_PROVEEDOR manda sobre el orden por defecto, y sin su clave no hay proveedor', () => {
+      expect(
+        crearProveedorIA(
+          entorno({
+            GEMINI_API_KEY: 'g',
+            ANTHROPIC_API_KEY: 'a',
+            IA_PROVEEDOR: 'anthropic',
+          }),
+        )!.nombre,
+      ).toBe('anthropic');
+      expect(
+        crearProveedorIA(
+          entorno({ ANTHROPIC_API_KEY: 'a', IA_PROVEEDOR: 'gemini' }),
+        ),
+      ).toBeNull();
+      expect(
+        crearProveedorIA(
+          entorno({ GEMINI_API_KEY: 'g', IA_PROVEEDOR: 'ninguno' }),
+        ),
+      ).toBeNull();
+    });
+  });
+
+  describe('CP-056 · a la IA no salen nombres, número de equipo ni coordenadas', () => {
+    it('el análisis viaja con seudónimos y vuelve con los nombres reales', async () => {
+      const { proveedor, peticiones } = proveedorGuion([
+        {
+          texto: JSON.stringify({
+            riesgo: 'alto',
+            resumen: 'EQUIPO-1 cruzó la alarma alta y se avisó a PERSONA-1.',
+            hallazgos: ['Pico de 6,6 ppm.'],
+            recomendaciones: [
+              {
+                prioridad: 'alta',
+                titulo: 'Avisar',
+                detalle: 'Confirmar con PERSONA-1.',
+              },
+            ],
+            decision: 'Comunicar a PERSONA-1.',
+          }),
+          llamadas: [],
+          crudo: null,
+        },
+      ]);
+      const a = await asistente(proveedor).svc.analizar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        { refrescar: true },
+      );
+
+      const enviado = JSON.stringify(peticiones[0]);
+      expect(enviado).not.toContain(EQUIPO);
+      expect(enviado).not.toContain(DESTINATARIO);
+      expect(enviado).not.toContain(MONITORISTA);
+      expect(enviado).toContain('PERSONA-1');
+      expect(a.motor).toBe('ia');
+      expect(a.resumen).toBe(
+        `${EQUIPO} cruzó la alarma alta y se avisó a ${DESTINATARIO}.`,
+      );
+      expect(a.decision).toBe(`Comunicar a ${DESTINATARIO}.`);
+      // Nivel gratuito: la pantalla lo advierte.
+      expect(a.privacidad).toMatch(/solo con datos de prueba/);
+    });
+
+    it('la justificación escrita a mano también pierde los nombres conocidos', () => {
+      const s = new Seudonimos();
+      const h = seudonimizarHechos(construirHechos(serie, jornadas), s);
+      expect(JSON.stringify(h)).not.toContain(DESTINATARIO);
+      expect(h.justificaciones[0].texto).toBe(
+        'Fuga en la línea; avisó PERSONA-1.',
+      );
+    });
+
+    it('los puntos calientes van en metros relativos, sin latitud ni longitud', async () => {
+      const r = (await ejecutarHerramienta(
+        'puntos_calientes',
+        { gas: 'SO2' },
+        {
+          estadistica,
+          seudonimos: new Seudonimos(),
+          resumenExposicion: () => Promise.resolve(null),
+        },
+      )) as { celdas: Array<Record<string, unknown>> };
+      expect(r.celdas.length).toBeGreaterThan(0);
+      expect(r.celdas[0]).not.toHaveProperty('lat');
+      expect(r.celdas[0]).not.toHaveProperty('lon');
+      expect(JSON.stringify(r)).not.toContain('14.21');
+    });
+
+    it('con un proveedor de pago no se muestra la advertencia de privacidad', async () => {
+      const { proveedor } = proveedorGuion(
+        [{ texto: 'Respuesta.', llamadas: [], crudo: null }],
+        false,
+      );
+      const r = await asistente(proveedor).svc.conversar({ equipo: EQUIPO }, [
+        { rol: 'usuario', texto: 'Hola' },
+      ]);
+      expect(r.privacidad).toBeNull();
+    });
+  });
+
+  describe('CP-064 · el chat pide las cifras al motor estadístico y no sale del equipo', () => {
+    it('ejecuta la herramienta, le devuelve el resultado al modelo y responde con los nombres reales', async () => {
+      const { proveedor, peticiones } = proveedorGuion([
+        {
+          texto: '',
+          // Aunque el modelo pida otro equipo, la herramienta no tiene ese parámetro.
+          llamadas: [
+            {
+              id: 'c1',
+              nombre: 'perfil_horario',
+              argumentos: { gas: 'SO2', equipo: 'OTRO' },
+            },
+          ],
+          crudo: { role: 'model', parts: [] },
+        },
+        {
+          texto: 'En EQUIPO-1 la hora 10 tuvo el máximo de 6,6 ppm.',
+          llamadas: [],
+          crudo: null,
+        },
+      ]);
+      const { svc, estadisticaSvc } = asistente(proveedor);
+      const r = await svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [
+        { rol: 'usuario', texto: `¿Cuál fue la peor hora del ${EQUIPO}?` },
+      ]);
+
+      expect(r).toMatchObject({
+        motor: 'ia',
+        modelo: 'qa-gemini',
+        herramientas: ['perfil_horario'],
+      });
+      expect(r.texto).toBe(
+        `En ${EQUIPO} la hora 10 tuvo el máximo de 6,6 ppm.`,
+      );
+      expect(estadisticaSvc.estadistica).toHaveBeenCalledTimes(1);
+      expect(estadisticaSvc.estadistica).toHaveBeenCalledWith({
+        equipo: EQUIPO,
+        gas: 'SO2',
+      });
+
+      // La pregunta salió sin el número de serie que escribió la persona.
+      const pregunta = peticiones[0].turnos[0] as { texto: string };
+      expect(pregunta.texto).not.toContain(EQUIPO);
+      expect(pregunta.texto).toContain('EQUIPO-1');
+      // La segunda vuelta lleva el resultado calculado por el motor.
+      const resultado = peticiones[1].turnos[2] as {
+        rol: string;
+        resultados: Array<{ resultado: { horas: unknown[] } }>;
+      };
+      expect(resultado.rol).toBe('herramientas');
+      expect(resultado.resultados[0].resultado.horas).toHaveLength(1);
+    });
+
+    it('un gas sin lecturas o una herramienta inexistente vuelven como error para que el modelo lo explique', async () => {
+      const ctx = {
+        estadistica,
+        seudonimos: new Seudonimos(),
+        resumenExposicion: () => Promise.resolve(null),
+      };
+      const sinGas = (await ejecutarHerramienta(
+        'perfil_horario',
+        { gas: 'CO' },
+        ctx,
+      )) as { error: string };
+      expect(sinGas.error).toMatch(/SO2/);
+      const inexistente = (await ejecutarHerramienta(
+        'borrar_lecturas',
+        {},
+        ctx,
+      )) as { error: string };
+      expect(inexistente.error).toMatch(/no existe/);
+    });
+
+    it('si el modelo no deja de pedir herramientas, se corta a las 5 vueltas', async () => {
+      const { proveedor, peticiones } = proveedorGuion([
+        {
+          texto: '',
+          llamadas: [{ nombre: 'inventario', argumentos: {} }],
+          crudo: null,
+        },
+      ]);
+      const r = await asistente(proveedor).svc.conversar({ equipo: EQUIPO }, [
+        { rol: 'usuario', texto: '¿Todo?' },
+      ]);
+      expect(peticiones).toHaveLength(5);
+      expect(r.texto).toMatch(/más consultas de las permitidas/);
+    });
+
+    it('un 429 a mitad de la conversación responde el motor de reglas y lo avisa', async () => {
+      const { proveedor } = proveedorGuion([
+        new ErrorProveedorIA('Gemini 429', 'limite', null),
+      ]);
+      const r = await asistente(proveedor).svc.conversar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        [{ rol: 'usuario', texto: '¿Y?' }],
+      );
+      expect(r.motor).toBe('reglas');
+      expect(r.aviso).toMatch(/límite de consultas/);
+      expect(r.texto).toMatch(/^No pude responder a la pregunta concreta/);
+    });
+
+    it('sin proveedor el chat no llama a nadie y dice que falta la clave', async () => {
+      const spy = jest.spyOn(globalThis, 'fetch');
+      const r = await asistente(null).svc.conversar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        [{ rol: 'usuario', texto: '¿Y?' }],
+      );
+      expect(r.motor).toBe('reglas');
+      expect(r.aviso).toMatch(/GEMINI_API_KEY/);
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    });
+  });
+});

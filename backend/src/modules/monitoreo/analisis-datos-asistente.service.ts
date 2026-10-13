@@ -1,5 +1,4 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { and, eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { createHash } from 'crypto';
@@ -7,21 +6,35 @@ import * as schema from '../../db/schema';
 import { gasAnalisisIa } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
 import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
+import { AnalisisDatosEstadisticaService, EstadisticaEquipo } from './analisis-datos-estadistica.service';
+import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
+import { declararHerramientas, ejecutarHerramienta } from './ia/herramientas-analisis';
+import { ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
+import { Seudonimos } from './ia/seudonimos';
 
 /**
  * Asistente de decisiones de "Análisis de datos": a partir de la
  * serie ya calculada en SQL (`AnalisisDatosService.serie`) y del registro de
  * las jornadas arma un paquete de hechos compacto (nunca las lecturas crudas)
- * y pide a Claude un resumen, hallazgos, recomendaciones y una decisión, en
+ * y pide a la IA un resumen, hallazgos, recomendaciones y una decisión, en
  * JSON. Las recomendaciones van solo de comunicación: a quién se avisa y en
  * qué momento; las medidas de control las decide el área.
  *
- * Sin `ANTHROPIC_API_KEY`, o si la API falla, el análisis sale de un motor de
- * reglas local con la misma forma (`motor: 'reglas'`), para que la pantalla
- * siempre tenga algo útil que mostrar.
+ * Además conversa (`conversar`): responde preguntas sobre el equipo pidiendo
+ * al motor estadístico lo que necesita mediante herramientas de solo lectura.
+ * El código calcula; la IA interpreta y redacta.
+ *
+ * El proveedor (Gemini o Anthropic) llega por `PROVEEDOR_IA`. Sin proveedor,
+ * o si la API falla o devuelve 429, el análisis sale de un motor de reglas
+ * local con la misma forma (`motor: 'reglas'`) y un aviso que dice por qué.
+ *
+ * Privacidad: lo que sale hacia la IA va con seudónimos (`PERSONA-1`,
+ * `EQUIPO-1`) y sin coordenadas absolutas; la respuesta se devuelve con los
+ * nombres reales. El nivel gratuito de Gemini puede usar lo enviado para
+ * mejorar sus productos: solo para datos de prueba.
  *
  * Lo que redacta la IA se guarda en `gas_analisis_ia` y se reutiliza mientras
- * los hechos no cambien: cada llamada se paga por tokens.
+ * los hechos y el modelo no cambien: cada llamada gasta cuota o tokens.
  */
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
@@ -37,11 +50,13 @@ export interface Recomendacion {
 export type NivelRiesgo = 'critico' | 'alto' | 'moderado' | 'bajo';
 
 export interface Analisis {
-  /** Quién redactó: modelo de Claude o reglas locales. */
+  /** Quién redactó: el modelo de IA o las reglas locales. */
   motor: 'ia' | 'reglas';
   modelo: string | null;
   /** Aviso cuando se cayó a reglas por un problema con la IA. */
   aviso: string | null;
+  /** Advertencia de privacidad del proveedor (nivel gratuito de Gemini). Null si no aplica. */
+  privacidad: string | null;
   riesgo: NivelRiesgo;
   resumen: string;
   hallazgos: string[];
@@ -166,8 +181,10 @@ const MAX_DESTINATARIOS = 10;
 const MAX_RECOMENDACIONES = 6;
 /** A partir de aquí el aviso llega tarde respecto al cruce de alarma alta. */
 const DEMORA_ACEPTABLE_MIN = 15;
-const MODELO_POR_DEFECTO = 'claude-sonnet-5';
-const TIMEOUT_MS = 60_000;
+/** Vueltas de herramientas por pregunta: cada una es una petición y el nivel gratuito las cuenta. */
+const MAX_VUELTAS_CHAT = 5;
+const AVISO_PRIVACIDAD =
+  'Proveedor de IA en nivel gratuito: puede usar lo enviado para mejorar sus productos. Se envían seudónimos y cifras, sin nombres ni coordenadas, pero úsalo solo con datos de prueba.';
 
 function redondear(v: number, dec = 2): number {
   const f = 10 ** dec;
@@ -683,6 +700,7 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
     motor: 'reglas',
     modelo: null,
     aviso,
+    privacidad: null,
     riesgo,
     resumen,
     hallazgos,
@@ -707,6 +725,7 @@ Reglas:
 - Distingue riesgo para las personas (excedencias) de problemas del dato (sensor, cobertura).
 - LAS RECOMENDACIONES SON SOLO DE COMUNICACIÓN: a quién avisar, en qué momento, con qué dato concreto y qué dejar registrado. NO recomiendes medidas de control: nada de ventilación, EPP o protección respiratoria, controles de ingeniería, restringir el ingreso, detener la actividad, calibrar ni repetir el monitoreo. Esas decisiones no son de este asistente.
 - Para el destinatario usa SOLO los nombres de "comunicacion.destinatariosUsados", que son los que ya se han usado en este equipo. Si la lista está vacía, di que no hay destinatario registrado y recomienda dejarlo registrado; nunca inventes un cargo ni una persona.
+- Las personas y el equipo llegan con seudónimo (PERSONA-1, EQUIPO-1…). Escríbelos exactamente así, sin traducirlos ni cambiarlos: el sistema los sustituye por los nombres reales.
 - El momento se dice con horas del JSON: inmediato al cruce de alarma alta, al cierre de la jornada o en el reporte del periodo. Si "demoraComunicacionMin" muestra desfase entre el cruce y el aviso, señálalo con la cifra.
 - Si hay jornadas en "sinEvacuar" o "sinComunicar", esa es la recomendación de prioridad alta: falta el registro que sustenta que se comunicó.
 - "decision" es UNA sola frase en imperativo sobre comunicar: qué se informa, a quién y cuándo.
@@ -770,63 +789,263 @@ function huellaHechos(hechos: Hechos): string {
   return createHash('sha256').update(JSON.stringify(hechos)).digest('hex');
 }
 
+/**
+ * Copia de los hechos para enviar fuera: personas y equipo con seudónimo y
+ * los textos libres sin los nombres que el sistema conoce. El monitorista y
+ * el acompañante no le sirven al modelo para nada y no salen.
+ */
+export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
+  const equipo = s.de(h.equipo, 'EQUIPO') ?? h.equipo;
+  const persona = (v: string | null) => (v ? s.de(v, 'PERSONA') : null);
+  const destinatariosUsados = h.comunicacion.destinatariosUsados.map((d) => persona(d) ?? d);
+  const jornadas = h.comunicacion.jornadas.map((j) => ({
+    ...j,
+    comunicadoA: persona(j.comunicadoA),
+    monitorista: null,
+    acompanante: null,
+  }));
+  // Con todos los nombres ya registrados, se limpian los textos libres.
+  return {
+    ...h,
+    equipo,
+    detalleFuera: h.detalleFuera.map((d) => ({ ...d, justificacion: d.justificacion ? s.ocultar(d.justificacion) : null })),
+    justificaciones: h.justificaciones.map((j) => ({ ...j, texto: s.ocultar(j.texto) })),
+    comunicacion: { ...h.comunicacion, destinatariosUsados, jornadas },
+  };
+}
+
+const SYSTEM_CHAT = `Eres el asistente de análisis de datos de monitoreo de gases con detectores portátiles en una unidad minera del Perú. Respondes preguntas de supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
+
+Cómo trabajas:
+- Las cifras salen SOLO de las herramientas. No hagas cuentas tú: ni promedios, ni porcentajes, ni diferencias. Si una cifra que necesitas no la da ninguna herramienta, dilo.
+- Pide solo las herramientas que la pregunta necesita. Si no sabes qué gases hay, empieza por "inventario".
+- Cita las cifras con su unidad y su hora tal como vienen. Las horas son del reloj del detector.
+- Distingue riesgo para las personas (límites de la norma, TWA/STEL, alarmas) de anomalías estadísticas (lo inusual dentro de la propia serie) y de problemas del dato (lecturas negativas, deriva, huecos). Una anomalía estadística no es una excedencia.
+- Para O2 la evaluación es instantánea (mín/máx); TWA y STEL no aplican.
+- Las lecturas negativas son deriva del cero del sensor, no gas.
+- Si un análisis no está disponible (por ejemplo, tendencia con una sola jornada), di por qué con el motivo que trae la herramienta. No lo inventes.
+- Esto es estadística descriptiva y pruebas clásicas, no machine learning ni predicción. No prometas pronósticos.
+- Una correlación no prueba causa; con "suficiente": false no sostiene ninguna conclusión.
+- El equipo, las personas y las zonas llegan con seudónimo (EQUIPO-1, PERSONA-1, ZONA-1). Escríbelos exactamente así. La ubicación va en metros relativos al centro del recorrido.
+- No recomiendes medidas de control (ventilación, EPP, detener la actividad, calibrar): eso lo decide el área. Puedes señalar qué conviene comunicar o revisar.
+
+Responde en español del Perú, directo y breve: 2 a 6 frases o una lista corta. Sin markdown de títulos.`;
+
+export interface MensajeChat {
+  rol: 'usuario' | 'asistente';
+  texto: string;
+}
+
+export interface ParamsChat {
+  equipo: string;
+  /** Gas que la persona tiene abierto en la pantalla; orienta, no restringe. */
+  gas?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+export interface RespuestaChat {
+  motor: 'ia' | 'reglas';
+  modelo: string | null;
+  texto: string;
+  aviso: string | null;
+  privacidad: string | null;
+  /** Qué herramientas consultó el modelo, en orden: es la traza de dónde salen las cifras. */
+  herramientas: string[];
+}
+
 @Injectable()
 export class AnalisisDatosAsistenteService {
   private readonly logger = new Logger(AnalisisDatosAsistenteService.name);
-  private readonly apiKey: string | null;
-  private readonly modelo: string;
 
   constructor(
     private readonly analisisDatos: AnalisisDatosService,
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
-    config: ConfigService,
-  ) {
-    this.apiKey = config.get<string>('ANTHROPIC_API_KEY')?.trim() || null;
-    this.modelo = config.get<string>('ANTHROPIC_MODEL')?.trim() || MODELO_POR_DEFECTO;
+    @Inject(PROVEEDOR_IA) private readonly proveedor: ProveedorIA | null,
+    private readonly estadistica: AnalisisDatosEstadisticaService,
+  ) {}
+
+  private get privacidad(): string | null {
+    return this.proveedor?.usaDatosParaMejorar ? AVISO_PRIVACIDAD : null;
   }
 
-  /**
-   * Análisis estructurado de la serie: IA si hay clave, si no reglas.
-   *
-   * Lo que redacta la IA se guarda en BD y se reutiliza mientras los hechos no
-   * cambien: cada llamada se paga por tokens y una serie ya importada no se
-   * mueve, así que abrirla diez veces no puede costar diez análisis. Con
-   * `refrescar` se ignora lo guardado y se vuelve a pagar, que es justo lo que
-   * pide el botón "Volver a analizar".
-   */
-  async analizar(params: ParamsSerie, opciones: OpcionesAnalisis = {}): Promise<Analisis> {
+  /** Hechos de una serie: lo que mide el detector más lo que registró la persona. */
+  private async hechosDe(params: ParamsSerie): Promise<Hechos> {
     const [serie, jornadas] = await Promise.all([
       this.analisisDatos.serie(params),
       // El registro de la jornada es lo único que dice a quién se comunicó y
       // cuándo: sin él, el asistente no puede recomendar nada sobre comunicar.
       this.analisisDatos.seguridad({ equipo: params.equipo, desde: params.desde, hasta: params.hasta }),
     ]);
-    const hechos = construirHechos(serie, jornadas);
-    if (!this.apiKey)
-      return analisisPorReglas(hechos, 'IA no configurada (falta ANTHROPIC_API_KEY): análisis por reglas.');
+    return construirHechos(serie, jornadas);
+  }
+
+  /**
+   * Análisis estructurado de la serie: IA si hay proveedor, si no reglas.
+   *
+   * Lo que redacta la IA se guarda en BD y se reutiliza mientras los hechos y
+   * el modelo no cambien: una serie ya importada no se mueve, así que abrirla
+   * diez veces no puede gastar diez llamadas. Con `refrescar` se ignora lo
+   * guardado, que es justo lo que pide el botón "Volver a analizar".
+   */
+  async analizar(params: ParamsSerie, opciones: OpcionesAnalisis = {}): Promise<Analisis> {
+    const hechos = await this.hechosDe(params);
+    const proveedor = this.proveedor;
+    if (!proveedor)
+      return analisisPorReglas(
+        hechos,
+        'IA no configurada (falta GEMINI_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.',
+      );
 
     const clave = claveCache(params);
     const huella = huellaHechos(hechos);
     if (!opciones.refrescar) {
-      const guardado = await this.leerCache(clave, huella);
-      if (guardado) return guardado;
+      const guardado = await this.leerCache(clave, huella, proveedor.modelo);
+      if (guardado) return { ...guardado, privacidad: this.privacidad };
     }
 
+    const seud = new Seudonimos();
+    const enviados = seudonimizarHechos(hechos, seud);
     try {
-      const texto = await this.completar(SYSTEM_ANALISIS, [
-        { role: 'user', content: `Hechos de la serie:\n${JSON.stringify(hechos)}` },
-      ]);
-      const analisis = this.parsearAnalisis(texto, hechos);
-      await this.guardarCache(clave, huella, analisis, opciones.usuarioId ?? null);
-      return analisis;
+      const r = await proveedor.generar({
+        sistema: SYSTEM_ANALISIS,
+        turnos: [{ rol: 'usuario', texto: `Hechos de la serie:\n${JSON.stringify(enviados)}` }],
+        json: true,
+      });
+      const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, proveedor.modelo);
+      await this.guardarCache(clave, huella, analisis, proveedor.modelo, opciones.usuarioId ?? null);
+      return { ...analisis, privacidad: this.privacidad };
     } catch (e) {
       this.logger.warn(`Análisis IA falló, se usa reglas: ${(e as Error).message}`);
-      return analisisPorReglas(hechos, 'La IA no respondió; se muestra el análisis por reglas.');
+      return analisisPorReglas(hechos, avisoDeError(e, 'se muestra el análisis por reglas.'));
     }
   }
 
-  /** Análisis guardado de esta serie, si todavía describe los mismos hechos. */
-  private async leerCache(clave: ClaveCache, huella: string): Promise<Analisis | null> {
+  /**
+   * Chat sobre el equipo. El modelo pide cifras al motor estadístico con
+   * herramientas de solo lectura, acotadas al equipo y rango de la petición y
+   * al programa del espacio (la estadística lo toma del contexto). Sin
+   * proveedor, o si falla, responde el motor de reglas y lo dice.
+   */
+  async conversar(params: ParamsChat, mensajes: MensajeChat[]): Promise<RespuestaChat> {
+    const est = await this.estadistica.estadistica(params);
+    const gasPantalla = params.gas?.trim().toUpperCase() || est.gases[0]?.gas || null;
+    const proveedor = this.proveedor;
+    if (!proveedor)
+      return this.chatPorReglas(
+        params,
+        gasPantalla,
+        est,
+        'IA no configurada (falta GEMINI_API_KEY o ANTHROPIC_API_KEY en el servidor).',
+      );
+
+    const seud = new Seudonimos();
+    const equipoSeud = seud.de(est.equipo, 'EQUIPO') as string;
+    // Los hechos de cada gas se piden una vez por pregunta, ya con seudónimos.
+    const hechosPorGas = new Map<string, Promise<Hechos>>();
+    const resumenExposicion = (gas: string) => {
+      if (!hechosPorGas.has(gas))
+        hechosPorGas.set(
+          gas,
+          this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }).then((h) =>
+            seudonimizarHechos(h, seud),
+          ),
+        );
+      return hechosPorGas.get(gas) as Promise<Hechos>;
+    };
+    // Registra los nombres conocidos antes de limpiar la pregunta.
+    if (gasPantalla) await resumenExposicion(gasPantalla).catch(() => null);
+
+    const contexto =
+      `Contexto de la pantalla: equipo ${equipoSeud}, ` +
+      `rango ${params.desde || 'sin inicio'} a ${params.hasta || 'sin fin'}, ` +
+      `gases con lectura: ${est.gases.map((g) => g.gas).join(', ') || 'ninguno'}` +
+      (gasPantalla ? `, gas abierto en pantalla: ${gasPantalla}.` : '.');
+    const turnos: TurnoIA[] = mensajes.map((m, i): TurnoIA => {
+      const texto = seud.ocultar(m.texto);
+      if (m.rol === 'asistente') return { rol: 'modelo', texto };
+      // El contexto va pegado a la primera pregunta: así no depende de que el
+      // proveedor admita varios mensajes de sistema.
+      return { rol: 'usuario', texto: i === 0 ? `${contexto}\n\n${texto}` : texto };
+    });
+    const herramientas = declararHerramientas(est.gases.map((g) => g.gas));
+    const usadas: string[] = [];
+
+    try {
+      for (let vuelta = 0; vuelta < MAX_VUELTAS_CHAT; vuelta++) {
+        const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.2 });
+        if (r.llamadas.length === 0)
+          return {
+            motor: 'ia',
+            modelo: proveedor.modelo,
+            texto: seud.restaurar(r.texto.trim()),
+            aviso: null,
+            privacidad: this.privacidad,
+            herramientas: usadas,
+          };
+        turnos.push({ rol: 'modelo', texto: r.texto, llamadas: r.llamadas, crudo: r.crudo });
+        const resultados: ResultadoHerramienta[] = [];
+        for (const l of r.llamadas) {
+          usadas.push(l.nombre);
+          let resultado: unknown;
+          try {
+            resultado = await ejecutarHerramienta(l.nombre, l.argumentos, { estadistica: est, seudonimos: seud, resumenExposicion });
+          } catch (e) {
+            resultado = { error: `No se pudo calcular: ${(e as Error).message}` };
+          }
+          resultados.push({ id: l.id, nombre: l.nombre, resultado });
+        }
+        turnos.push({ rol: 'herramientas', resultados });
+      }
+      return {
+        motor: 'ia',
+        modelo: proveedor.modelo,
+        texto: 'La pregunta necesitó más consultas de las permitidas por respuesta. Prueba a dividirla en preguntas más concretas.',
+        aviso: null,
+        privacidad: this.privacidad,
+        herramientas: usadas,
+      };
+    } catch (e) {
+      this.logger.warn(`Chat IA falló, responde el motor de reglas: ${(e as Error).message}`);
+      return this.chatPorReglas(params, gasPantalla, est, avisoDeError(e, 'responde el motor de reglas.'));
+    }
+  }
+
+  /**
+   * Respuesta sin IA: no entiende la pregunta, pero da lo que el motor de
+   * reglas y el estadístico ya saben del gas abierto. Mejor eso que nada.
+   */
+  private async chatPorReglas(
+    params: ParamsChat,
+    gas: string | null,
+    est: EstadisticaEquipo,
+    aviso: string,
+  ): Promise<RespuestaChat> {
+    const base = { motor: 'reglas' as const, modelo: null, aviso, privacidad: null, herramientas: [] };
+    if (!gas) return { ...base, texto: 'No hay lecturas de este equipo en el rango elegido.' };
+    const a = analisisPorReglas(await this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }));
+    const g = est.gases.find((x) => x.gas === gas);
+    const extra: string[] = [];
+    if (g) {
+      const z = g.anomalias.zRobusto;
+      extra.push(
+        `Anomalías estadísticas de ${gas} (${z.descripcion || 'z robusto'}): ${z.total} minuto${z.total === 1 ? '' : 's'} en ${z.episodios.length} episodio${z.episodios.length === 1 ? '' : 's'}.`,
+      );
+      if (g.calidad.alertas.length) extra.push(`Calidad del sensor: ${g.calidad.alertas.join(', ').replace(/_/g, ' ')}.`);
+    }
+    return {
+      ...base,
+      texto: [
+        'No pude responder a la pregunta concreta. Esto es lo que dice el motor de reglas:',
+        a.resumen,
+        ...a.hallazgos.map((h) => `• ${h}`),
+        ...extra.map((x) => `• ${x}`),
+      ].join('\n'),
+    };
+  }
+
+  /** Análisis guardado de esta serie, si todavía describe los mismos hechos con el mismo modelo. */
+  private async leerCache(clave: ClaveCache, huella: string, modelo: string): Promise<Analisis | null> {
     try {
       const programaId = await this.analisisDatos.programaId();
       const [fila] = await this.db
@@ -844,9 +1063,11 @@ export class AnalisisDatosAsistenteService {
         )
         .limit(1);
       // Huella distinta: se reimportó el periodo y el texto guardado ya no
-      // describe estos datos. Se descarta y se vuelve a redactar.
-      if (!fila || fila.hechosHash !== huella) return null;
-      return { ...(fila.analisis as Analisis), cacheado: true, generadoEn: fila.createdAt };
+      // describe estos datos. Modelo distinto: se cambió de proveedor y lo
+      // guardado no es lo que redactaría el de ahora. En los dos, se rehace.
+      if (!fila || fila.hechosHash !== huella || fila.modelo !== modelo) return null;
+      // Las filas guardadas antes de existir `privacidad` no la traen.
+      return { ...(fila.analisis as Omit<Analisis, 'privacidad'>), privacidad: null, cacheado: true, generadoEn: fila.createdAt };
     } catch (e) {
       this.logger.warn(`No se pudo leer la caché del análisis: ${(e as Error).message}`);
       return null;
@@ -854,12 +1075,12 @@ export class AnalisisDatosAsistenteService {
   }
 
   /** Guarda lo recién redactado. Si falla, la pantalla recibe el análisis igual. */
-  private async guardarCache(clave: ClaveCache, huella: string, analisis: Analisis, usuarioId: string | null) {
+  private async guardarCache(clave: ClaveCache, huella: string, analisis: Analisis, modelo: string, usuarioId: string | null) {
     try {
       const programaId = await this.analisisDatos.programaId();
       await this.db
         .insert(gasAnalisisIa)
-        .values({ programaId, ...clave, hechosHash: huella, modelo: this.modelo, analisis, creadoPor: usuarioId })
+        .values({ programaId, ...clave, hechosHash: huella, modelo, analisis, creadoPor: usuarioId })
         .onConflictDoUpdate({
           target: [
             gasAnalisisIa.programaId,
@@ -869,13 +1090,14 @@ export class AnalisisDatosAsistenteService {
             gasAnalisisIa.hasta,
             gasAnalisisIa.jornadaHoras,
           ],
-          set: { hechosHash: huella, modelo: this.modelo, analisis, creadoPor: usuarioId, createdAt: sql`now()` },
+          set: { hechosHash: huella, modelo, analisis, creadoPor: usuarioId, createdAt: sql`now()` },
         });
     } catch (e) {
       this.logger.warn(`No se pudo guardar la caché del análisis: ${(e as Error).message}`);
     }
   }
-  private parsearAnalisis(texto: string, hechos: Hechos): Analisis {
+
+  private parsearAnalisis(texto: string, hechos: Hechos, modelo: string): Analisis {
     // El modelo debe devolver JSON puro; por si envuelve en ``` se recorta al primer { … último }.
     const ini = texto.indexOf('{');
     const fin = texto.lastIndexOf('}');
@@ -906,8 +1128,9 @@ export class AnalisisDatosAsistenteService {
     const riesgo = riesgos.indexOf(riesgoIa) < riesgos.indexOf(piso) ? riesgoIa : piso;
     return {
       motor: 'ia',
-      modelo: this.modelo,
+      modelo,
       aviso: null,
+      privacidad: null,
       riesgo,
       resumen: j.resumen.trim(),
       hallazgos: textos(j.hallazgos, 8),
@@ -918,34 +1141,4 @@ export class AnalisisDatosAsistenteService {
       generadoEn: null,
     };
   }
-
-  /** Llamada mínima a la Messages API (fetch nativo; sin SDK). */
-  private async completar(system: string, messages: MensajeApi[]): Promise<string> {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': this.apiKey as string,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({ model: this.modelo, max_tokens: 1500, temperature: 0.2, system, messages }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      const cuerpo = await res.text().catch(() => '');
-      throw new Error(`Anthropic ${res.status}: ${cuerpo.slice(0, 300)}`);
-    }
-    const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
-    const texto = (data.content ?? [])
-      .filter((b) => b.type === 'text' && typeof b.text === 'string')
-      .map((b) => b.text)
-      .join('\n');
-    if (!texto.trim()) throw new Error('respuesta vacía');
-    return texto;
-  }
-}
-
-interface MensajeApi {
-  role: 'user' | 'assistant';
-  content: string;
 }

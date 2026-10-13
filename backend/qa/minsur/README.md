@@ -51,6 +51,14 @@ tienen y están aprobadas. Evidencias:
 es un defecto: las aserciones de seguridad del mismo caso confirman que el
 endpoint nuevo también queda cerrado sin sesión.
 
+## Motor estadístico y asistente con Gemini (12/10/2026, sin historia en Jira)
+
+Doce casos nuevos, **CP-053 a CP-064**, automatizados en `qa-cp-ia.spec.ts` y
+`qa-cp-estadistica.spec.ts` y en verde. CP-030, CP-031 y CP-036 se ajustaron (el
+módulo pasa de 16 a 18 endpoints). Detalle y requisitos propuestos (RQ-35 a RQ-39) en
+[`_trabajo/CASOS_ANALISIS_ESTADISTICO_IA.md`](_trabajo/CASOS_ANALISIS_ESTADISTICO_IA.md).
+Falta registrarlos en el libro y la RTM con su clave Jira.
+
 ## Lo que falta
 
 1. Acordar con el Product Owner las nueve metas de estrés, o dejar firmada la aceptación del riesgo (Plan §11).

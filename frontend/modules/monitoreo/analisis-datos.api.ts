@@ -675,11 +675,13 @@ export interface Recomendacion {
 }
 
 export interface AnalisisAsistente {
-  /** "ia" si lo redactó Claude; "reglas" si salió del motor local. */
+  /** "ia" si lo redactó el modelo (Gemini o Claude); "reglas" si salió del motor local. */
   motor: "ia" | "reglas";
   modelo: string | null;
   /** Por qué se cayó a reglas (o null). */
   aviso: string | null;
+  /** Advertencia del proveedor en nivel gratuito: solo datos de prueba. */
+  privacidad: string | null;
   riesgo: NivelRiesgo;
   resumen: string;
   hallazgos: string[];
@@ -702,4 +704,207 @@ export function analizarConAsistente(
     method: "POST",
     body: { ...params, refrescar },
   });
+}
+
+/** Una pregunta o respuesta del chat. El servidor no guarda el hilo: viaja entero. */
+export interface MensajeChat {
+  rol: "usuario" | "asistente";
+  texto: string;
+}
+
+export interface RespuestaChat {
+  motor: "ia" | "reglas";
+  modelo: string | null;
+  texto: string;
+  aviso: string | null;
+  privacidad: string | null;
+  /** Herramientas del motor estadístico que consultó el modelo: de ahí salen las cifras. */
+  herramientas: string[];
+}
+
+/** Pregunta al asistente sobre el equipo y rango de la pantalla. */
+export function conversarConAsistente(
+  params: { equipo: string; gas?: string; desde?: string; hasta?: string },
+  mensajes: MensajeChat[],
+): Promise<RespuestaChat> {
+  return apiFetch<RespuestaChat>(`${BASE}/asistente/chat`, {
+    method: "POST",
+    body: { ...params, mensajes },
+  });
+}
+
+// ── Motor estadístico ────────────────────────────────────────────────────────
+// Espejo de `backend/src/modules/monitoreo/analisis-datos-estadistica.ts`.
+// La unidad de análisis es el minuto: `t` = "YYYY-MM-DDTHH:MM".
+
+export interface ResumenEstadistico {
+  n: number;
+  media: number;
+  mediana: number;
+  desviacion: number;
+  p5: number;
+  p25: number;
+  p75: number;
+  p95: number;
+  minimo: number;
+  maximo: number;
+}
+
+export interface HoraPerfil extends ResumenEstadistico {
+  hora: number;
+  maximoAbsoluto: number;
+}
+
+export interface PuntoAnomalo {
+  t: string;
+  valor: number;
+  maximo: number;
+  puntuacion: number;
+  sentido: "alto" | "bajo";
+}
+
+export interface EpisodioAnomalo {
+  inicio: string;
+  fin: string;
+  minutos: number;
+  extremo: number;
+  sentido: "alto" | "bajo";
+}
+
+export interface Anomalias {
+  metodo: "z_robusto" | "iqr";
+  descripcion: string;
+  centro: number | null;
+  escala: number | null;
+  limites: { inferior: number; superior: number } | null;
+  separacionMinima: number;
+  evaluados: number;
+  total: number;
+  puntos: PuntoAnomalo[];
+  episodios: EpisodioAnomalo[];
+}
+
+export type AlertaSensor =
+  | "lecturas_negativas"
+  | "linea_base_corrida"
+  | "deriva"
+  | "valor_congelado";
+
+export interface CalidadSensor {
+  nominal: number;
+  resolucion: number | null;
+  minutosNegativos: number;
+  porcentajeNegativos: number;
+  minimoNegativo: { valor: number; t: string } | null;
+  lineaBase: number | null;
+  desvioLineaBase: number | null;
+  derivaPorHora: number | null;
+  rachaConstante: { minutos: number; valor: number; desde: string } | null;
+  mayorHuecoMin: number;
+  alertas: AlertaSensor[];
+}
+
+export interface CeldaCalor {
+  lat: number;
+  lon: number;
+  esteM: number;
+  norteM: number;
+  minutos: number;
+  media: number;
+  /** El peor valor de la celda: el máximo, o el mínimo para O₂. */
+  maximo: number;
+  desde: string;
+  hasta: string;
+}
+
+export interface MapaCalor {
+  celdaM: number;
+  conGps: number;
+  sinGps: number;
+  centro: { lat: number; lon: number } | null;
+  celdas: CeldaCalor[];
+}
+
+export interface NoDisponible {
+  disponible: false;
+  motivo: string;
+}
+
+export interface Tendencia {
+  disponible: true;
+  prueba: "Mann-Kendall";
+  jornadas: number;
+  pendientePorDia: number;
+  s: number;
+  z: number;
+  p: number;
+  sentido: "sube" | "baja" | "sin tendencia";
+}
+
+export interface Comparacion {
+  disponible: true;
+  prueba: "Kruskal-Wallis";
+  h: number;
+  gl: number;
+  p: number;
+  significativo: boolean;
+  grupos: Array<{ grupo: string; n: number; mediana: number }>;
+}
+
+export interface LineaBaseZona {
+  zona: string;
+  minutos: number;
+  mediana: number;
+  p95: number;
+}
+
+export interface EstadisticaGas {
+  gas: string;
+  unidad: string;
+  limites: {
+    inferior: number | null;
+    superior: number | null;
+    evacuacion: number | null;
+  } | null;
+  resumen: ResumenEstadistico | null;
+  perfilHorario: HoraPerfil[];
+  anomalias: { zRobusto: Anomalias; iqr: Anomalias };
+  calidad: CalidadSensor;
+  puntosCalientes: MapaCalor;
+  tendencia: Tendencia | NoDisponible;
+  entreEquipos: Comparacion | NoDisponible;
+  entreTurnos: Comparacion | NoDisponible;
+  entreZonas: Comparacion | NoDisponible;
+  lineaBaseZona: LineaBaseZona[] | NoDisponible;
+}
+
+export interface ParCorrelacion {
+  a: string;
+  b: string;
+  r: number | null;
+  n: number;
+  suficiente: boolean;
+}
+
+export interface EstadisticaEquipo {
+  equipo: string;
+  periodo: { desde: string | null; hasta: string | null };
+  minutos: number;
+  jornadas: number;
+  equiposEnPrograma: number;
+  gases: EstadisticaGas[];
+  correlacion: { gases: string[]; pares: ParCorrelacion[] };
+  advertencias: string[];
+}
+
+/** Perfil horario, anomalías, correlación, calidad del sensor y puntos calientes del equipo. */
+export function obtenerEstadistica(params: {
+  equipo: string;
+  desde?: string;
+  hasta?: string;
+}): Promise<EstadisticaEquipo> {
+  const q = new URLSearchParams({ equipo: params.equipo });
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
+  return apiFetch<EstadisticaEquipo>(`${BASE}/estadistica?${q.toString()}`);
 }

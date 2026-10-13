@@ -1,276 +1,328 @@
 "use client";
 
 import { useState } from "react";
-import {
-  IconAlertOctagon,
-  IconBulb,
-  IconListCheck,
-  IconRefresh,
-  IconShieldCheck,
-  IconSparkles,
-} from "@tabler/icons-react";
+import { IconSend, IconSparkles } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   analizarConAsistente,
+  conversarConAsistente,
   type AnalisisAsistente,
-  type NivelRiesgo,
+  type MensajeChat,
   type ParamsSerie,
-  type PrioridadRecomendacion,
+  type RespuestaChat,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { fmtHora, gasLabel } from "./formato";
+import { gasLabel } from "./formato";
+import { MensajeAnalisis, textoDeAnalisis } from "./MensajeAnalisis";
 import {
   Aviso,
   Chip,
   Tarjeta,
-  TituloSeccion,
-  btnPrimario,
   btnEnlace,
+  btnPrimario,
+  btnSecundario,
+  inputCls,
 } from "./ui";
 
 /**
- * Asistente de decisiones: resume la serie cargada, lista hallazgos y
- * recomendaciones priorizadas y propone una decisión; después admite
- * preguntas de seguimiento sobre la misma serie (chat). Todo sale del
- * endpoint `asistente` del backend, que manda a la IA solo los hechos ya
- * calculados. Se pide bajo demanda (no en cada cambio de serie) y se
- * descarta al cambiar de equipo, gas o rango.
+ * Asistente de la serie: una sola conversación. Se le puede pedir el resumen
+ * con recomendaciones de qué comunicar (endpoint `asistente`, guardado en BD)
+ * o hacerle preguntas libres (endpoint `asistente/chat`, con herramientas de
+ * solo lectura sobre el motor estadístico). Los dos caen en el mismo hilo, y
+ * las preguntas que siguen a un resumen lo tienen como contexto.
+ *
+ * El código calcula y la IA interpreta: a la IA solo le llegan cifras ya
+ * calculadas, con seudónimos. El hilo vive solo aquí: viaja entero en cada
+ * pregunta y se descarta al cambiar de equipo, gas o rango.
  */
 
-const RIESGO: Record<
-  NivelRiesgo,
-  { texto: string; tono: "rojo" | "ambar" | "gris" | "verde" }
-> = {
-  critico: { texto: "Riesgo crítico", tono: "rojo" },
-  alto: { texto: "Riesgo alto", tono: "rojo" },
-  moderado: { texto: "Riesgo moderado", tono: "ambar" },
-  bajo: { texto: "Riesgo bajo", tono: "verde" },
+/** Lo que cabe en una petición; el backend rechaza más de 12 mensajes. */
+const MAX_HISTORIAL = 11;
+
+const NOMBRE_HERRAMIENTA: Record<string, string> = {
+  inventario: "inventario",
+  resumen_exposicion: "exposición",
+  perfil_horario: "perfil por hora",
+  anomalias: "anomalías",
+  correlacion_gases: "correlación",
+  calidad_sensor: "calidad del sensor",
+  puntos_calientes: "puntos calientes",
+  comparativos: "comparativos",
 };
 
-const PRIORIDAD: Record<
-  PrioridadRecomendacion,
-  { texto: string; tono: "rojo" | "ambar" | "gris" }
-> = {
-  alta: { texto: "Alta", tono: "rojo" },
-  media: { texto: "Media", tono: "ambar" },
-  baja: { texto: "Baja", tono: "gris" },
-};
+type Entrada =
+  | { tipo: "pregunta"; texto: string }
+  | ({ tipo: "respuesta" } & RespuestaChat)
+  | { tipo: "analisis"; analisis: AnalisisAsistente };
+
+/** El hilo, como lo entiende el chat del backend: preguntas y respuestas en texto. */
+function historial(hilo: Entrada[]): MensajeChat[] {
+  const mensajes = hilo.map(
+    (e): MensajeChat =>
+      e.tipo === "pregunta"
+        ? { rol: "usuario", texto: e.texto }
+        : {
+            rol: "asistente",
+            texto:
+              e.tipo === "analisis" ? textoDeAnalisis(e.analisis) : e.texto,
+          },
+  );
+  const recortado = mensajes.slice(-MAX_HISTORIAL);
+  // El historial recortado tiene que empezar por una pregunta.
+  while (recortado.length > 1 && recortado[0].rol !== "usuario")
+    recortado.shift();
+  return recortado;
+}
 
 export function AsistenteIA({
   params,
   claveSerie,
 }: {
   params: ParamsSerie;
-  /** Identifica la serie cargada; al cambiar se descarta el análisis. */
+  /** Identifica la serie cargada; al cambiar se descarta el hilo. */
   claveSerie: string;
 }) {
-  const [analisis, setAnalisis] = useState<AnalisisAsistente | null>(null);
-  const [analizando, setAnalizando] = useState(false);
-  const [errorAnalisis, setErrorAnalisis] = useState<string | null>(null);
+  const [hilo, setHilo] = useState<Entrada[]>([]);
+  const [pregunta, setPregunta] = useState("");
+  const [ocupado, setOcupado] = useState<"resumen" | "chat" | null>(null);
+  const [rehaciendo, setRehaciendo] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Otra serie: el análisis anterior no habla de ella (ajuste de estado
-  // durante el render, sin efecto).
-  const [claveAnalizada, setClaveAnalizada] = useState(claveSerie);
-  if (claveAnalizada !== claveSerie) {
-    setClaveAnalizada(claveSerie);
-    setAnalisis(null);
-    setErrorAnalisis(null);
+  // Otra serie: el hilo anterior no habla de ella (ajuste de estado durante
+  // el render, sin efecto).
+  const [claveVista, setClaveVista] = useState(claveSerie);
+  if (claveVista !== claveSerie) {
+    setClaveVista(claveSerie);
+    setHilo([]);
+    setPregunta("");
+    setError(null);
   }
 
-  // Sin `refrescar`, el backend devuelve el análisis que ya tenía guardado para
-  // esta serie: abrirla otra vez no cuesta una llamada a la IA. "Volver a
-  // analizar" sí la fuerza, que para eso está.
-  const analizar = (refrescar = false) => {
-    setAnalizando(true);
-    setErrorAnalisis(null);
-    analizarConAsistente(params, refrescar)
-      .then(setAnalisis)
-      .catch((e) =>
-        setErrorAnalisis(getErrorMessage(e, "No se pudo generar el análisis.")),
+  const gas = gasLabel(params.gas);
+  const sugerencias = [
+    `¿A qué hora del día sube más el ${gas}?`,
+    "¿Hubo anomalías fuera de lo habitual de la serie?",
+    "¿El sensor muestra deriva o lecturas negativas?",
+    "¿Se relacionan los gases entre sí?",
+  ];
+  const yaResumido = hilo.some((e) => e.tipo === "analisis");
+  const privacidad =
+    [...hilo]
+      .reverse()
+      .map((e) =>
+        e.tipo === "analisis"
+          ? e.analisis.privacidad
+          : e.tipo === "respuesta"
+            ? e.privacidad
+            : null,
       )
-      .finally(() => setAnalizando(false));
+      .find((p) => p) ?? null;
+
+  /**
+   * Sin `refrescar`, el backend devuelve el resumen que ya tenía guardado para
+   * esta serie: pedirlo otra vez no cuesta una llamada a la IA.
+   */
+  const resumir = () => {
+    if (ocupado) return;
+    setHilo((h) => [
+      ...h,
+      {
+        tipo: "pregunta",
+        texto: `Resume la serie de ${gas} y recomienda qué comunicar.`,
+      },
+    ]);
+    setOcupado("resumen");
+    setError(null);
+    analizarConAsistente(params)
+      .then((analisis) => setHilo((h) => [...h, { tipo: "analisis", analisis }]))
+      .catch((e) =>
+        setError(getErrorMessage(e, "No se pudo generar el resumen.")),
+      )
+      .finally(() => setOcupado(null));
   };
 
-  const riesgo = analisis ? RIESGO[analisis.riesgo] : null;
-  const grave = analisis?.riesgo === "critico" || analisis?.riesgo === "alto";
+  /** "Volver a redactar": descarta lo guardado y reemplaza ese mensaje. */
+  const rehacer = (i: number) => {
+    setRehaciendo(i);
+    setError(null);
+    analizarConAsistente(params, true)
+      .then((analisis) =>
+        setHilo((h) =>
+          h.map((e, j) => (j === i ? { tipo: "analisis", analisis } : e)),
+        ),
+      )
+      .catch((e) =>
+        setError(getErrorMessage(e, "No se pudo volver a redactar.")),
+      )
+      .finally(() => setRehaciendo(null));
+  };
+
+  const preguntar = (texto: string) => {
+    const limpio = texto.trim();
+    if (!limpio || ocupado) return;
+    const conPregunta: Entrada[] = [...hilo, { tipo: "pregunta", texto: limpio }];
+    setHilo(conPregunta);
+    setPregunta("");
+    setOcupado("chat");
+    setError(null);
+    conversarConAsistente(
+      {
+        equipo: params.equipo,
+        gas: params.gas,
+        desde: params.desde,
+        hasta: params.hasta,
+      },
+      historial(conPregunta),
+    )
+      .then((r) => setHilo((h) => [...h, { tipo: "respuesta", ...r }]))
+      .catch((e) =>
+        setError(getErrorMessage(e, "No se pudo consultar al asistente.")),
+      )
+      .finally(() => setOcupado(null));
+  };
 
   return (
     <Tarjeta
       titulo={
         <span className="inline-flex items-center gap-1.5">
           <IconSparkles size={14} />
-          Asistente de decisiones
+          Asistente
         </span>
       }
-      extra={
-        analisis && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Chip
-              tono="gris"
-              title={analisis.modelo ? `Modelo: ${analisis.modelo}` : undefined}
-            >
-              {analisis.motor === "ia" ? "Redactado por IA" : "Reglas locales"}
-            </Chip>
-            {analisis.cacheado && (
-              // Venía guardado: no se llamó a la IA. Se dice para que nadie
-              // crea que está leyendo un análisis recién redactado.
-              <Chip
-                tono="gris"
-                title="Guardado de un análisis anterior de esta misma serie. Se rehace con «Volver a analizar»."
-              >
-                {analisis.generadoEn
-                  ? `Guardado · ${fmtHora(analisis.generadoEn)}`
-                  : "Guardado"}
-              </Chip>
-            )}
-            <button
-              type="button"
-              onClick={() => analizar(true)}
-              disabled={analizando}
-              className={btnEnlace}
-              title="Descarta lo guardado y se lo vuelve a pedir a la IA."
-            >
-              <IconRefresh
-                size={14}
-                className={analizando ? "animate-spin" : ""}
-              />
-              Volver a analizar
-            </button>
-          </div>
-        )
-      }
     >
-      {!analisis && (
-        <div className="flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-4">
+        {hilo.length === 0 && (
           <p className="max-w-2xl text-[13px] text-[var(--lg-on-surface-variant)]">
-            Ya tienes la serie de {gasLabel(params.gas)} del equipo{" "}
-            {params.equipo}. El asistente la resume, señala qué encontró y
-            propone qué comunicar: a quién avisar, en qué momento y qué dejar
-            registrado de cada jornada.
+            Pregunta lo que necesites sobre la serie de {gas} del equipo{" "}
+            {params.equipo}, o pide el resumen: qué encontró y qué conviene
+            comunicar, a quién y en qué momento.
           </p>
-          <button
-            type="button"
-            onClick={() => analizar()}
-            disabled={analizando}
-            className={btnPrimario}
-          >
-            <IconSparkles
-              size={16}
-              className={analizando ? "animate-pulse" : ""}
-            />
-            {analizando ? "Analizando…" : "Analizar con IA"}
-          </button>
-        </div>
-      )}
+        )}
 
-      {errorAnalisis && (
-        <div className="mt-3">
-          <Aviso tono="red">{errorAnalisis}</Aviso>
-        </div>
-      )}
+        {privacidad && <Aviso tono="info">{privacidad}</Aviso>}
 
-      {analisis && riesgo && (
-        <div className="flex flex-col gap-5">
-          {analisis.aviso && analisis.motor === "ia" && (
-            <Aviso tono="info">{analisis.aviso}</Aviso>
-          )}
-
-          {/* Resumen */}
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Chip tono={riesgo.tono}>{riesgo.texto}</Chip>
-              <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
-                {gasLabel(params.gas)} · {params.equipo}
-              </span>
-            </div>
-            <p className="max-w-3xl text-[13px] leading-relaxed text-[var(--lg-on-surface)]">
-              {analisis.resumen}
-            </p>
-          </div>
-
-          {/* Hallazgos y recomendaciones */}
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <TituloSeccion>
-                <span className="inline-flex items-center gap-1.5">
-                  <IconListCheck size={13} />
-                  Qué se encontró
-                </span>
-              </TituloSeccion>
-              <ul className="flex flex-col gap-1.5 text-[13px] text-[var(--lg-on-surface)]">
-                {analisis.hallazgos.map((h) => (
-                  <li key={h} className="flex gap-2">
-                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--lg-on-surface-variant)]" />
-                    <span>{h}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="flex flex-col gap-2">
-              <TituloSeccion>
-                <span className="inline-flex items-center gap-1.5">
-                  <IconBulb size={13} />
-                  Qué hacer
-                </span>
-              </TituloSeccion>
-              <ol className="flex flex-col gap-2.5">
-                {analisis.recomendaciones.map((r, i) => {
-                  const p = PRIORIDAD[r.prioridad];
-                  return (
-                    <li
-                      key={`${i}-${r.titulo}`}
-                      className="flex flex-col gap-0.5 text-[13px]"
+        {hilo.length > 0 && (
+          <ol className="flex flex-col gap-4">
+            {hilo.map((e, i) =>
+              e.tipo === "pregunta" ? (
+                <li
+                  key={i}
+                  className="max-w-[85%] self-end rounded-xl bg-[var(--lg-overlay-medium)] px-3 py-2 text-[13px] text-[var(--lg-on-surface)]"
+                >
+                  {e.texto}
+                </li>
+              ) : e.tipo === "analisis" ? (
+                <li key={i}>
+                  <MensajeAnalisis
+                    analisis={e.analisis}
+                    rehaciendo={rehaciendo === i}
+                    onRehacer={() => rehacer(i)}
+                  />
+                </li>
+              ) : (
+                <li key={i} className="flex max-w-[92%] flex-col gap-1.5">
+                  {e.aviso && <Aviso tono="amber">{e.aviso}</Aviso>}
+                  <p className="whitespace-pre-line text-[13px] leading-relaxed text-[var(--lg-on-surface)]">
+                    {e.texto}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Chip
+                      tono="gris"
+                      title={e.modelo ? `Modelo: ${e.modelo}` : undefined}
                     >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Chip tono={p.tono} title={`Prioridad ${p.texto}`}>
-                          {p.texto}
-                        </Chip>
-                        <span className="font-semibold text-[var(--lg-on-surface)]">
-                          {r.titulo}
-                        </span>
-                      </div>
-                      <p className="text-[var(--lg-on-surface-variant)]">
-                        {r.detalle}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          </div>
-
-          {/* Decisión sugerida */}
-          <div
-            className={`flex items-start gap-3 rounded-xl border-l-2 bg-[var(--lg-overlay-soft)] px-4 py-3 ${
-              grave ? "border-red-500" : "border-emerald-500"
-            }`}
-          >
-            {grave ? (
-              <IconAlertOctagon
-                size={18}
-                className="mt-0.5 shrink-0 text-red-600 dark:text-red-300"
-              />
-            ) : (
-              <IconShieldCheck
-                size={18}
-                className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-300"
-              />
+                      {e.motor === "ia" ? "IA" : "Reglas locales"}
+                    </Chip>
+                    {[...new Set(e.herramientas)].map((h) => (
+                      <Chip
+                        key={h}
+                        tono="gris"
+                        title="Herramienta del motor estadístico que consultó el asistente"
+                      >
+                        {NOMBRE_HERRAMIENTA[h] ?? h}
+                      </Chip>
+                    ))}
+                  </div>
+                </li>
+              ),
             )}
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
-                Decisión sugerida
-              </span>
-              <p className="text-[14px] font-semibold text-[var(--lg-on-surface)]">
-                {analisis.decision}
-              </p>
-            </div>
-          </div>
+            {ocupado && (
+              <li className="text-[12px] text-[var(--lg-on-surface-variant)]">
+                {ocupado === "resumen"
+                  ? "Redactando el resumen…"
+                  : "Consultando el motor estadístico…"}
+              </li>
+            )}
+          </ol>
+        )}
 
-          <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
-            Orientativo: se basa solo en los hechos de esta serie. La decisión
-            final es del responsable del área.
-          </p>
-        </div>
-      )}
+        {error && <Aviso tono="red">{error}</Aviso>}
+
+        {/* Atajos: el resumen hasta que esté en el hilo; las preguntas de
+            ejemplo solo con el hilo vacío. */}
+        {(!yaResumido || hilo.length === 0) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {!yaResumido && (
+              <button
+                type="button"
+                onClick={resumir}
+                disabled={!!ocupado}
+                className={hilo.length === 0 ? btnPrimario : btnSecundario}
+              >
+                <IconSparkles
+                  size={16}
+                  className={ocupado === "resumen" ? "animate-pulse" : ""}
+                />
+                Resumir y recomendar qué comunicar
+              </button>
+            )}
+            {hilo.length === 0 &&
+              sugerencias.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`${btnEnlace} border border-[var(--lg-overlay-border)]`}
+                  onClick={() => preguntar(s)}
+                  disabled={!!ocupado}
+                >
+                  {s}
+                </button>
+              ))}
+          </div>
+        )}
+
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            preguntar(pregunta);
+          }}
+        >
+          <label className="sr-only" htmlFor="pregunta-asistente">
+            Pregunta
+          </label>
+          <input
+            id="pregunta-asistente"
+            className={`${inputCls} mt-0`}
+            placeholder={`Pregunta sobre el equipo ${params.equipo}…`}
+            value={pregunta}
+            maxLength={2000}
+            onChange={(ev) => setPregunta(ev.target.value)}
+            disabled={!!ocupado}
+          />
+          <button
+            type="submit"
+            className={btnPrimario}
+            disabled={!!ocupado || !pregunta.trim()}
+          >
+            <IconSend size={15} />
+            Preguntar
+          </button>
+        </form>
+
+        <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
+          Las cifras salen del motor estadístico de la plataforma; la IA las
+          interpreta. La decisión final es del responsable del área.
+        </p>
+      </div>
     </Tarjeta>
   );
 }
