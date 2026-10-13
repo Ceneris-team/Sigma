@@ -426,7 +426,6 @@ export async function actualizarEspacio(
       | 'modulos'
       | 'estado'
       | 'presetFicha'
-      | 'formatoCodigoProyecto'
     >
   >,
 ): Promise<Espacio> {
@@ -445,12 +444,11 @@ export async function actualizarEspacio(
     imagenUrl?: string | null;
     estado?: EstadoEspacio;
     presetFicha?: string;
-    formatoCodigoProyecto?: string;
   } = {};
   if (cambios.estado !== undefined) visuales.estado = cambios.estado;
-  // Preset y formato de código: solo el owner; el backend responde 403/422 con el motivo.
+  // Preset: solo el owner; el backend responde 403/422 con el motivo. Al
+  // cambiarlo, el backend reemplaza también el catálogo de agentes.
   if (cambios.presetFicha) visuales.presetFicha = cambios.presetFicha;
-  if (cambios.formatoCodigoProyecto !== undefined) visuales.formatoCodigoProyecto = cambios.formatoCodigoProyecto;
   if (cambios.imagenUrl !== undefined) {
     visuales.imagenUrl =
       cambios.imagenUrl === null

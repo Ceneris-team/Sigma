@@ -35,7 +35,6 @@ export function ConfiguracionTab() {
   const [imagenUrl, setImagenUrl] = useState<string | null>(espacio.imagenUrl ?? null);
   const [estado, setEstado] = useState<EstadoEspacio>(espacio.estado);
   const [presetFicha, setPresetFicha] = useState(espacio.presetFicha ?? '');
-  const [formatoCodigo, setFormatoCodigo] = useState(espacio.formatoCodigoProyecto ?? '');
   const [presets, setPresets] = useState<PresetFicha[]>([]);
   const [agentes, setAgentes] = useState<AgenteEspacio[]>([]);
   const [saving, setSaving] = useState(false);
@@ -56,11 +55,12 @@ export function ConfiguracionTab() {
       .catch(() => setPresets([]));
   }, []);
 
+  // Con el preset cambia el catálogo de agentes: se vuelve a pedir.
   useEffect(() => {
     fetchAgentesEspacio(espacio.id)
       .then(setAgentes)
       .catch(() => setAgentes([]));
-  }, [espacio.id]);
+  }, [espacio.id, espacio.presetFicha]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -81,9 +81,6 @@ export function ConfiguracionTab() {
         estado,
         // Solo lo que cambió: el backend rechaza cambiar el preset de un programa con fichas.
         ...(esOwner && conFichas && presetFicha && presetFicha !== espacio.presetFicha ? { presetFicha } : {}),
-        ...(esOwner && formatoCodigo && formatoCodigo !== espacio.formatoCodigoProyecto
-          ? { formatoCodigoProyecto: formatoCodigo }
-          : {}),
       });
       setToast({ type: 'success', message: 'Cambios aplicados correctamente' });
     } catch (err) {
@@ -181,23 +178,18 @@ export function ConfiguracionTab() {
                 ))}
               </select>
               <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-                Decide la exportación y las pantallas de fichas. Solo se puede cambiar mientras el programa no tenga
-                fichas{esOwner ? '' : '; lo cambia el owner'}.
+                Decide la exportación, las pantallas de fichas y el catálogo de agentes de higiene. Solo se puede
+                cambiar mientras el programa no tenga fichas{esOwner ? '' : '; lo cambia el owner'}.
               </p>
             </GlassField>
           )}
 
-          <GlassField label="Formato de código de subproyecto">
-            <GlassInput
-              value={formatoCodigo}
-              onChange={(e) => setFormatoCodigo(e.target.value)}
-              disabled={!esOwner}
-              className="font-mono"
-              placeholder="{CODIGO}-{####}"
-            />
+          {/* Fijo: código del programa y correlativo por orden de creación. */}
+          <GlassField label="Código de subproyecto">
+            <GlassInput value={`${espacio.codigo}-0001, ${espacio.codigo}-0002…`} disabled className="font-mono" />
             <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-              <span className="font-mono">{'{CODIGO}'}</span> es el código del programa ({espacio.codigo}) y{' '}
-              <span className="font-mono">{'{####}'}</span> el correlativo, con tantos dígitos como #.
+              Lo asigna el sistema: el código del programa ({espacio.codigo}) y un correlativo según el orden en que se
+              crea cada subproyecto. No se puede cambiar.
             </p>
           </GlassField>
 
@@ -212,7 +204,7 @@ export function ConfiguracionTab() {
           <div>
             <h3 className="text-base font-semibold text-[var(--lg-on-surface)]">Agentes de higiene</h3>
             <p className="text-xs text-[var(--lg-on-surface-variant)]">
-              Los del catálogo de este programa (copiado del programa base de su preset al crearlo).
+              Los del catálogo del preset de ficha de este programa. Al cambiar el preset, el catálogo cambia con él.
             </p>
           </div>
           {agentes.length === 0 ? (

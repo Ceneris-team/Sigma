@@ -14,7 +14,6 @@ type CambiosEspacio = Partial<
     | 'modulos'
     | 'estado'
     | 'presetFicha'
-    | 'formatoCodigoProyecto'
   >
 >;
 

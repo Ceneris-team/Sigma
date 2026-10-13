@@ -35,7 +35,6 @@ import {
   type FormatoExport,
 } from './reglas-configuracion';
 import type { MotorExport } from '../../common/preset-programa';
-import { errorFormatoCodigoProyecto } from '../../common/codigo-proyecto';
 import { ModulosActivosService } from './modulos-activos.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
@@ -296,20 +295,21 @@ export class ConfiguracionEspacioService {
     if (dto.colorRgb !== undefined) cambios.colorRgb = dto.colorRgb.replace(/\s+/g, '').split(',').join(', ');
     if (dto.imagenUrl !== undefined) cambios.imagenUrl = dto.imagenUrl;
     if (dto.estado !== undefined) cambios.estado = dto.estado;
-    if (dto.formatoCodigoProyecto !== undefined) {
-      const error = errorFormatoCodigoProyecto(dto.formatoCodigoProyecto);
-      if (error) throw new UnprocessableEntityException(error);
-      cambios.formatoCodigoProyecto = dto.formatoCodigoProyecto;
-    }
-    if (dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha) {
-      cambios.presetFichaId = await this._presetCambiable(programa, dto.presetFicha);
-    }
+    const cambiaPreset = dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha;
 
-    if (Object.keys(cambios).length) {
-      await this.db
-        .update(programas)
-        .set({ ...cambios, updatedAt: new Date().toISOString() })
-        .where(eq(programas.id, programa.id));
+    if (Object.keys(cambios).length || cambiaPreset) {
+      // El preset y el catálogo de agentes van juntos: o cambian los dos o ninguno.
+      await this.db.transaction(async (tx) => {
+        if (cambiaPreset) {
+          const preset = await this._presetCambiable(tx, programa, dto.presetFicha!);
+          cambios.presetFichaId = preset.id;
+          await this._reemplazarCatalogoAgentes(tx, programa.id, preset.programaBaseId);
+        }
+        await tx
+          .update(programas)
+          .set({ ...cambios, updatedAt: new Date().toISOString() })
+          .where(eq(programas.id, programa.id));
+      });
     }
     if (cambios.imagenUrl !== undefined && programa.imagenUrl && programa.imagenUrl !== cambios.imagenUrl) {
       await this._borrarPortadaSiHuerfana(programa.imagenUrl);
@@ -322,9 +322,9 @@ export class ConfiguracionEspacioService {
    * fichas dentro dejaría archivos de un motor bajo un programa del otro. Solo
    * se permite mientras el programa no tenga ninguna ficha.
    */
-  private async _presetCambiable(programa: { id: string; nombre: string }, clave: string): Promise<string> {
-    const preset = await this.presetPorClave(clave);
-    const [ficha] = await this.db
+  private async _presetCambiable(ejecutor: Ejecutor, programa: { id: string; nombre: string }, clave: string) {
+    const preset = await this.presetPorClave(clave, ejecutor);
+    const [ficha] = await ejecutor
       .select({ id: fichasMonitoreo.id })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(proyectos.id, fichasMonitoreo.proyectoId))
@@ -333,7 +333,101 @@ export class ConfiguracionEspacioService {
     if (ficha) {
       throw new UnprocessableEntityException(`${programa.nombre} ya tiene fichas: su preset no se puede cambiar.`);
     }
-    return preset.id;
+    return preset;
+  }
+
+  /**
+   * Al cambiar de preset, el catálogo de agentes pasa a ser el del programa
+   * base del preset nuevo, igual que si el programa se hubiera creado con él.
+   * Antes se quedaba el del preset anterior: un programa pasado a plantilla
+   * Excel seguía ofreciendo agentes de San Martín que no tienen formulario
+   * Excel, y no ofrecía los de Cerro Verde (arsénico, neblina ácida…).
+   *
+   * - Un agente con la misma clave en los dos catálogos se conserva (mismo
+   *   id) y toma los datos del nuevo: lo que apunte a él sigue valiendo.
+   * - Uno que el preset nuevo no tiene se borra. Si un subproyecto ya lo usa
+   *   (metas, cadenas, evaluaciones, alcance), el cambio se rechaza entero en
+   *   vez de borrar esa planificación sin avisar.
+   * - Uno que solo tiene el preset nuevo se copia.
+   *
+   * La elección de agentes se rehace: todos los del catálogo nuevo, activos,
+   * en orden alfabético, como en la siembra de un programa nuevo.
+   */
+  private async _reemplazarCatalogoAgentes(ejecutor: Ejecutor, programaId: string, baseId: string | null) {
+    const actuales = await ejecutor
+      .select({ id: agentesMonitoreo.id, clave: agentesMonitoreo.clave, nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.programaId, programaId));
+    const nuevos = !baseId
+      ? []
+      : await ejecutor
+          .select({
+            nombre: agentesMonitoreo.nombre,
+            clave: agentesMonitoreo.clave,
+            descripcion: agentesMonitoreo.descripcion,
+            metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+            tipoReferencia: agentesMonitoreo.tipoReferencia,
+          })
+          .from(agentesMonitoreo)
+          .where(and(eq(agentesMonitoreo.programaId, baseId), eq(agentesMonitoreo.activo, true)));
+
+    const clavesNuevas = new Set(nuevos.map((a) => a.clave));
+    const sobran = actuales.filter((a) => !clavesNuevas.has(a.clave));
+    if (sobran.length) {
+      const enUso = await ejecutor.execute<{ nombre: string; usos: string }>(sql`
+        SELECT a.nombre, string_agg(DISTINCT r.uso, ', ') AS usos
+        FROM agentes_monitoreo a
+        JOIN (
+          SELECT agente_id, 'metas de monitoreo' AS uso FROM proyecto_metas_monitoreo
+          UNION ALL SELECT agente_id, 'cadenas de custodia' FROM cadenas_custodia
+          UNION ALL SELECT agente_id, 'evaluaciones programadas' FROM evaluaciones_programadas
+          UNION ALL SELECT agente_id, 'alcance de subproyectos' FROM proyecto_alcance_agentes
+        ) r ON r.agente_id = a.id
+        WHERE a.id IN (${sql.join(sobran.map((a) => sql`${a.id}::uuid`), sql`, `)})
+        GROUP BY a.nombre ORDER BY a.nombre
+      `);
+      if (enUso.length) {
+        throw new UnprocessableEntityException(
+          'El preset nuevo no tiene estos agentes, y los subproyectos del programa ya los usan: ' +
+            enUso.map((u) => `${u.nombre} (${u.usos})`).join('; ') +
+            '. Quítalos de los subproyectos antes de cambiar el preset.',
+        );
+      }
+      await ejecutor.delete(agentesMonitoreo).where(inArray(agentesMonitoreo.id, sobran.map((a) => a.id)));
+    }
+
+    const idPorClave = new Map(actuales.map((a) => [a.clave, a.id]));
+    const conservados = nuevos.filter((a) => idPorClave.has(a.clave));
+    // Nombre provisional primero: dos conservados que intercambien nombre
+    // chocarían con el UNIQUE (programa_id, nombre) a mitad de camino.
+    for (const a of conservados) {
+      await ejecutor
+        .update(agentesMonitoreo)
+        .set({ nombre: `~${idPorClave.get(a.clave)}` })
+        .where(eq(agentesMonitoreo.id, idPorClave.get(a.clave)!));
+    }
+    for (const a of conservados) {
+      await ejecutor
+        .update(agentesMonitoreo)
+        .set({ ...a, activo: true })
+        .where(eq(agentesMonitoreo.id, idPorClave.get(a.clave)!));
+    }
+    const faltan = nuevos.filter((a) => !idPorClave.has(a.clave));
+    if (faltan.length) {
+      await ejecutor.insert(agentesMonitoreo).values(faltan.map((a) => ({ ...a, activo: true, programaId })));
+    }
+
+    await ejecutor.delete(programaAgentes).where(eq(programaAgentes.programaId, programaId));
+    const catalogo = await ejecutor
+      .select({ id: agentesMonitoreo.id })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.programaId, programaId))
+      .orderBy(asc(agentesMonitoreo.nombre));
+    if (catalogo.length) {
+      await ejecutor
+        .insert(programaAgentes)
+        .values(catalogo.map((a, i) => ({ programaId, agenteId: a.id, activo: true, orden: i + 1 })));
+    }
   }
 
   /**

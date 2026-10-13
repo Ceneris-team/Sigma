@@ -49,9 +49,6 @@ export class ActualizarEspacioDto {
   @Matches(PATRON_CLAVE_PRESET, { message: 'La clave del preset solo admite minúsculas, números, "_" y "-".' })
   presetFicha?: string;
 
-  /** Plantilla del código de subproyecto: '{CODIGO}-{####}'. La valida el servicio. */
-  @IsOptional()
-  @IsString()
-  @Length(1, 40)
-  formatoCodigoProyecto?: string;
+  // El formato del código de subproyecto no se edita: es siempre
+  // '{CODIGO}-{####}' (código del programa y su correlativo). Enviarlo da 400.
 }
