@@ -25,6 +25,7 @@ import * as fs from 'fs';
 import * as ExcelJS from 'exceljs';
 
 import * as schema from '../../db/schema';
+import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
 import {
   equipos,
   tiposEquipo,
@@ -107,7 +108,7 @@ export class EquiposService {
         cantidad: count(equipos.id),
       })
       .from(equipos)
-      .where(eq(equipos.activo, true))
+      .where(and(eq(equipos.activo, true), filtroPrograma(equipos.programaId)))
       .groupBy(equipos.estadoCalibracion);
 
     const resumen: ResumenCalibracion = {
@@ -145,7 +146,9 @@ export class EquiposService {
       limit = 20,
     } = query;
 
-    const condiciones = [eq(equipos.activo, true)];
+    // Isla por programa (0073): un demo solo ve su propio inventario y el
+    // inventario compartido nunca muestra equipos de un demo.
+    const condiciones = [eq(equipos.activo, true), filtroPrograma(equipos.programaId)];
 
     // Aislamiento por programa: un usuario de Cerro Verde no debe ver equipos
     // asignados a proyectos de San Martín (y viceversa). El equipo sin
@@ -286,7 +289,13 @@ export class EquiposService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(eq(equipos.activo, true), eq(equipos.numeroSerie, normalizado)))
+      .where(
+        and(
+          eq(equipos.activo, true),
+          eq(equipos.numeroSerie, normalizado),
+          filtroPrograma(equipos.programaId),
+        ),
+      )
       .limit(1);
 
     if (!row) {
@@ -521,6 +530,7 @@ export class EquiposService {
     return this.db
       .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
       .from(tiposEquipo)
+      .where(filtroPrograma(tiposEquipo.programaId))
       .orderBy(tiposEquipo.nombre);
   }
 
@@ -545,7 +555,7 @@ export class EquiposService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(eq(equipos.numeroSerie, numeroSerie))
+      .where(and(eq(equipos.numeroSerie, numeroSerie), filtroPrograma(equipos.programaId)))
       .limit(1);
 
     if (!equipo) return null;
@@ -580,7 +590,7 @@ export class EquiposService {
     const [existente] = await this.db
       .select({ id: equipos.id })
       .from(equipos)
-      .where(eq(equipos.numeroSerie, dto.numeroSerie))
+      .where(and(eq(equipos.numeroSerie, dto.numeroSerie), filtroPrograma(equipos.programaId)))
       .limit(1);
 
     if (existente) {
@@ -592,6 +602,7 @@ export class EquiposService {
     const [nuevo] = await this.db
       .insert(equipos)
       .values({
+        programaId:         programaIdParaNuevo(),
         tipoEquipoId:       dto.tipoEquipoId,
         numeroSerie:        dto.numeroSerie,
         nombreModelo:       dto.nombreModelo ?? null,
@@ -653,7 +664,7 @@ export class EquiposService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(eq(equipos.activo, true));
+      .where(and(eq(equipos.activo, true), filtroPrograma(equipos.programaId)));
 
     // Asignaciones activas en OTROS proyectos con solapamiento de fechas
     const asignacionesConflicto = await this.db
@@ -1233,7 +1244,7 @@ export class EquiposService {
   async exportarEquipos(filtros: EquipoQueryDto = {}): Promise<Buffer> {
     const { estadoCalibracion, estadoOperatividad, tipoEquipoId, busqueda, ubicacion, certificado } = filtros;
 
-    const condiciones = [eq(equipos.activo, true)];
+    const condiciones = [eq(equipos.activo, true), filtroPrograma(equipos.programaId)];
     if (estadoCalibracion) {
       condiciones.push(eq(equipos.estadoCalibracion, estadoCalibracion));
     }
@@ -1366,15 +1377,19 @@ export class EquiposService {
       );
     }
 
+    const programaIdNuevo = programaIdParaNuevo();
+
     const tiposExistentes = await this.db
       .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
-      .from(tiposEquipo);
+      .from(tiposEquipo)
+      .where(filtroPrograma(tiposEquipo.programaId));
 
     const mapaTipos = new Map(tiposExistentes.map((t) => [t.nombre.toLowerCase(), t.id]));
 
     const todosEquipos = await this.db
       .select({ numeroSerie: equipos.numeroSerie, activo: equipos.activo })
-      .from(equipos);
+      .from(equipos)
+      .where(filtroPrograma(equipos.programaId));
     const seriesExistentes = new Map(todosEquipos.map((e) => [e.numeroSerie.toLowerCase(), e.activo]));
 
     let creados = 0;
@@ -1430,7 +1445,7 @@ export class EquiposService {
       if (!tipoEquipoId) {
         const [nuevoTipo] = await this.db
           .insert(tiposEquipo)
-          .values({ nombre: tipoNombreRaw, activo: true })
+          .values({ nombre: tipoNombreRaw, activo: true, programaId: programaIdNuevo })
           .returning();
         if (!nuevoTipo) {
           const msg = `${filaLabel}: no se pudo crear el tipo de equipo.`;
@@ -1486,6 +1501,7 @@ export class EquiposService {
         const [nuevo] = await this.db
           .insert(equipos)
           .values({
+            programaId: programaIdNuevo,
             tipoEquipoId: tipoEquipoIdFinal,
             numeroSerie: numeroSerieFinal,
             nombreModelo: modelo || null,

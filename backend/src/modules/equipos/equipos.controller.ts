@@ -27,6 +27,7 @@ import {
   Header,
   BadRequestException,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response as ExpressResponse } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -41,7 +42,6 @@ import { ActualizarEstadoDto } from './dto/actualizar-estado.dto';
 import { TIPOS_UBICACION } from './dto/tipo-ubicacion.enum';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
 import { PdfFilePipe } from './pipes/pdf-file.pipe';
-import { Public, RequiereAuth } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SoporteTecnicoGuard } from './guards/soporte-tecnico.guard';
 import { EstadoEquipoGuard } from './guards/estado-equipo.guard';
@@ -55,6 +55,7 @@ const USUARIO_SISTEMA_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
 
 // ─── Rutas /equipos — HU-01 ───────────────────────────────────────────────────
 
+@RequiereModulo('equipos')
 @Controller('equipos')
 export class EquiposController {
   constructor(
@@ -64,21 +65,19 @@ export class EquiposController {
 
   // GET /equipos/calibracion/resumen
   // IMPORTANTE: debe ir ANTES de `:id` para que NestJS no lo interprete como UUID
-  @Public()
   @Get('calibracion/resumen')
   getResumenCalibracion() {
     return this.equiposService.getResumenCalibracion();
   }
 
   // GET /equipos/tipos
-  @Public()
+  @RequiereModulo('equipos', 'campo')
   @Get('tipos')
   getTiposEquipo() {
     return this.equiposService.getTiposEquipo();
   }
 
   // GET /equipos/ubicaciones
-  @Public()
   @Get('ubicaciones')
   getTiposUbicacion() {
     return { data: TIPOS_UBICACION };
@@ -86,14 +85,13 @@ export class EquiposController {
 
 // GET /equipos/buscar-serial/:numeroSerie — para autocompletar en fichas
   // IMPORTANTE: debe ir ANTES de :id para no colisionar
-  @Public()
   @Get('buscar-serial/:numeroSerie')
   buscarPorSerial(@Param('numeroSerie') numeroSerie: string) {
     return this.equiposService.buscarPorSerial(numeroSerie);
   }
 
   /** Búsqueda exacta por serie (ficha Dosimetría / campo). */
-  @Public()
+  @RequiereModulo('equipos', 'campo')
   @Get('serie/:numeroSerie')
   buscarPorNumeroSerie(
     @Param('numeroSerie') numeroSerie: string,
@@ -104,10 +102,10 @@ export class EquiposController {
 
   // GET /equipos
   // GET /equipos?estadoCalibracion=vencida&page=1&limit=20
-  // Requiere sesión real (a diferencia del resto de rutas @Public de este
-  // controller) para poder aislar por programa: un usuario de Cerro Verde
-  // no debe ver equipos asignados a proyectos de San Martín, y viceversa.
-  @RequiereAuth()
+  // Lee `req.user` para aislar por programa: un usuario de Cerro Verde no debe
+  // ver equipos asignados a proyectos de San Martín, y viceversa. Desde el
+  // cierre de los endpoints públicos eso lo garantiza el `JwtAuthGuard` global
+  // en todo el controller, no este guard.
   @UseGuards(JwtAuthGuard)
   @Get()
   listar(@Query() query: EquipoQueryDto, @Request() req: any) {
@@ -155,21 +153,18 @@ export class EquiposController {
   }
 
   // GET /equipos/:id
-  @Public()
   @Get(':id')
   obtenerPorId(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.obtenerPorId(id);
   }
 
   // GET /equipos/:id/certificados
-  @Public()
   @Get(':id/certificados')
   getHistorial(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.getHistorialCertificados(id);
   }
 
   // GET /equipos/:id/certificados/vigente
-  @Public()
   @Get(':id/certificados/vigente')
   getCertificadoVigente(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.getCertificadoVigente(id);
@@ -200,7 +195,6 @@ export class EquiposController {
 
   // ─── HU-04: Último uso del equipo ───────────────────────────────────────────
 
-  @Public()
   @Get(':id/ultimo-uso')
   getUltimoUso(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.getUltimoUso(id);
@@ -208,7 +202,6 @@ export class EquiposController {
 
   // ─── HU-04b: Historial de usos del equipo ───────────────────────────────────
 
-  @Public()
   @Get(':id/historial-usos')
   getHistorialUsos(
     @Param('id', ParseUUIDPipe) id: string,
@@ -218,7 +211,6 @@ export class EquiposController {
   }
 
   // GET /equipos/alertas/calibracion
-  @Public()
   @Get('alertas/calibracion')
   getAlertasCalibracion() {
     return this.calibracionAlertService.listarAlertasActivas();
@@ -248,7 +240,6 @@ export class EquiposController {
   }
 
   // GET /equipos/:id/historial-estado
-  @Public()
   @Get(':id/historial-estado')
   getHistorialEstado(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.getHistorialEstado(id);
@@ -260,13 +251,6 @@ export class EquiposController {
   marcarAlertaLeida(@Param('id', ParseUUIDPipe) id: string) {
     return this.calibracionAlertService.marcarLeida(id);
   }
-
-  // POST /equipos/alertas/calibracion/forzar-verificacion — solo para dev, quitar antes de producción
-  @Post('alertas/calibracion/forzar-verificacion')
-  async forzarVerificacion() {
-    await this.calibracionAlertService.verificarYEnviarAlertas();
-    return { message: 'Verificación ejecutada' };
-  }
 }
 
 // ─── Rutas /proyectos/:proyectoId/equipos — HU-13 ────────────────────────────
@@ -277,6 +261,7 @@ export class EquiposController {
 // Registrar en EquiposModule:
 //   controllers: [EquiposController, ProyectoEquiposController]
 
+@RequiereModulo('equipos', 'cronograma')
 @Controller('proyectos/:proyectoId/equipos')
 export class ProyectoEquiposController {
   constructor(private readonly equiposService: EquiposService) {}

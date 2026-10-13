@@ -11,11 +11,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response } from 'express';
 import { CadenasCustodiaService } from './cadenas-custodia.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @UseGuards(JwtAuthGuard)
+@RequiereModulo('cadenas')
 @Controller('cadenas-custodia')
 export class CadenasCustodiaController {
   constructor(private readonly service: CadenasCustodiaService) {}

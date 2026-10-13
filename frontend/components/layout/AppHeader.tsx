@@ -2,7 +2,7 @@
 
 import { IconMoon, IconSun } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { useLuminaTheme } from '@/modules/espacios/useLuminaTheme';
+import { useTheme } from '@/modules/theme/ThemeContext';
 
 interface AppHeaderProps {
   /** Presente solo cuando el header se renderiza dentro de un proyecto activo. */
@@ -11,7 +11,8 @@ interface AppHeaderProps {
 
 export function AppHeader({ onSalirDelProyecto }: AppHeaderProps) {
   const { usuario } = useAuth();
-  const { modoClaro, toggle: toggleModoClaro } = useLuminaTheme();
+  const { theme, toggleTheme: toggleModoClaro } = useTheme();
+  const modoClaro = theme === 'light';
 
   const rolEtiqueta = usuario?.rol?.etiqueta || 'Usuario';
 

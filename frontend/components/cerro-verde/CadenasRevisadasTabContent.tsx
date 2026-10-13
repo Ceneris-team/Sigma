@@ -24,6 +24,7 @@ import {
   descargarCadenaGasesVocExcel,
   descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -142,13 +143,13 @@ function slugPantalla(agenteNombre: string): string | null {
 function rutaEditar(f: FichaRevisada): string | null {
   const slug = slugPantalla(f.agenteNombre);
   if (!slug) return null;
-  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}`;
+  return enEspacio(`/campo/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}`);
 }
 
 function rutaVer(f: FichaRevisada): string | null {
   const slug = slugPantalla(f.agenteNombre);
   if (!slug) return null;
-  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  return enEspacio(`/campo/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`);
 }
 
 export function CadenasRevisadasTabContent() {

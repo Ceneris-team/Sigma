@@ -14,6 +14,7 @@ import {
   HttpStatus,
   StreamableFile,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { InformesService } from './informes.service';
@@ -21,6 +22,7 @@ import { GenerarInformeDto, PrevisualizarInformeDto } from './dto/generar-inform
 import { AprobarInformeDto } from './dto/aprobar-informe.dto';
 import { GuardarProgramadosDto } from './dto/guardar-programados.dto';
 
+@RequiereModulo('informes')
 @Controller('informes')
 export class InformesController {
   constructor(private readonly informesService: InformesService) {}
@@ -31,6 +33,14 @@ export class InformesController {
   @UseGuards(JwtAuthGuard)
   async listarPorProyecto(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
     return this.informesService.listarPorProyecto(proyectoId);
+  }
+
+  /* ── CATÁLOGO de agentes del espacio (sin proyecto, cero fichas) ────── */
+
+  @Get('agentes')
+  @UseGuards(JwtAuthGuard)
+  async listarAgentesCatalogo() {
+    return this.informesService.listarAgentesCatalogo();
   }
 
   /* ── LISTAR agentes con fichas por proyecto ─────────────────────────── */

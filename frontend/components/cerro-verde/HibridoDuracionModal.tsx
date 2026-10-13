@@ -22,12 +22,16 @@ import { HIBRIDO_VISUAL } from '@/modules/roles/roles-colores';
 export function HibridoDuracionModal({
   abierto,
   nombrePersona,
+  rolDestino,
   guardando,
   onCancelar,
   onConfirmar,
 }: {
   abierto: boolean;
   nombrePersona: string;
+  /** Etiqueta del rol al que va a pasar (p. ej. "gabinetista"), para que la
+   *  pregunta sea concreta y no un genérico "los dos frentes". */
+  rolDestino: string;
   guardando: boolean;
   onCancelar: () => void;
   onConfirmar: (cantidad: number, unidad: UnidadDuracionHibrido) => void;
@@ -62,14 +66,16 @@ export function HibridoDuracionModal({
             <span className="material-symbols-outlined text-[18px]">{HIBRIDO_VISUAL.icono}</span>
           </span>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-[var(--lg-on-surface)]">Activar híbrido</h2>
+            <h2 className="text-[15px] font-semibold text-[var(--lg-on-surface)]">
+              Pasar a {rolDestino.toLowerCase()}
+            </h2>
             <p className="truncate text-[12px] text-[var(--lg-on-surface-variant)]">{nombrePersona}</p>
           </div>
         </div>
 
         <p className="mt-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
-          ¿Por cuánto tiempo va a trabajar en los dos frentes? Al cumplirse el plazo vuelve solo a su
-          rol de siempre.
+          ¿Por cuánto tiempo va a trabajar como {rolDestino.toLowerCase()}? Al cumplirse el plazo — o si
+          lo apagas antes — vuelve solo a su rol de siempre.
         </p>
 
         <div className="mt-4 flex items-end gap-2">
@@ -124,7 +130,7 @@ export function HibridoDuracionModal({
             className="h-10 rounded-xl px-5 text-[13px] font-semibold text-black transition-opacity disabled:opacity-50"
             style={{ background: HIBRIDO_VISUAL.color }}
           >
-            {guardando ? 'Guardando…' : 'Activar híbrido'}
+            {guardando ? 'Guardando…' : `Pasar a ${rolDestino.toLowerCase()}`}
           </button>
         </div>
       </div>

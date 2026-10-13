@@ -1,12 +1,13 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
-import { programas } from '../../db/schema/proyectos';
+import { programaActual } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
-import { parsearExcelPersonalSap } from './personal-sap-excel.parser';
+import { ENCABEZADOS_PLANTILLA_SAP, parsearExcelPersonalSap } from './personal-sap-excel.parser';
 import { parseNombresCompletos } from '../../common/excel/excel-parsing.util';
 
 /** Filas por lote al insertar: 5403 filas en un solo INSERT es más de lo prudente. */
@@ -74,10 +75,11 @@ const COLUMNAS_SAP = {
 export class PersonalSapService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  private async obtenerProgramaCV() {
-    const [programa] = await this.db.select({ id: programas.id }).from(programas).where(eq(programas.codigo, 'CV')).limit(1);
-    if (!programa) throw new NotFoundException('El programa Cerro Verde no está registrado.');
-    return programa;
+  /** Programa de la petición: el listado SAP alimenta el personal de ESE espacio. */
+  private programaDeLaPeticion(): { id: string } {
+    const ctx = programaActual();
+    if (!ctx) throw new NotFoundException('No se pudo resolver el espacio de la petición: entra desde un espacio.');
+    return { id: ctx.id };
   }
 
   /**
@@ -87,16 +89,16 @@ export class PersonalSapService {
    * 1. Actualiza `personal_sap`, la tabla de referencia usada para VALIDAR (nunca
    *    autocompletar) la superintendencia que el monitorista escribe a mano en la
    *    cadena — ver 0057_personal_sap.sql.
-   * 2. Crea/actualiza el registro real en `personal` (Cerro Verde) para cada fila,
+   * 2. Crea/actualiza el registro real en `personal` (del programa de la petición) para cada fila,
    *    para que el colaborador quede disponible de inmediato en el buscador de
    *    cualquier cadena con solo su código SAP. Decisión del cliente (confirmada
    *    por la ingeniera Jenny tras ver el avance): **sin paso de asignación a un
-   *    proyecto puntual** — a diferencia de San Martín, en Cerro Verde cualquier
+   *    proyecto puntual** — en los programas con motor excel_plantilla cualquier
    *    colaborador importado sirve para cualquier proyecto/cadena.
    *
    * Como esta fuente no trae DNI, se usa el propio código SAP como identificador
    * en `personal.dni` (columna que ya acepta cualquier numérico de hasta 15
-   * dígitos — ver `CrearPersonalCerroVerdeDto`). Si el colaborador ya estaba
+   * dígitos — ver `CrearPersonalSimpleDto`). Si el colaborador ya estaba
    * registrado a mano con su DNI real y también tiene el código SAP cargado, el
    * emparejamiento es por `codSap` (no por DNI), así que se actualiza ESE registro
    * sin tocar su DNI real. Solo se crea un registro nuevo (con el código SAP como
@@ -154,7 +156,7 @@ export class PersonalSapService {
   private async sincronizarPersonal(
     filas: { codSap: string; nombreCompletoSap: string; puesto: string; gerencia: string; gerenciaGeneral: string }[],
   ): Promise<{ creados: number; actualizados: number }> {
-    const programaCV = await this.obtenerProgramaCV();
+    const programaDestino = this.programaDeLaPeticion();
 
     const existentes = await this.db
       .select({ id: personal.id, codSap: personal.codSap })
@@ -202,7 +204,7 @@ export class PersonalSapService {
               cargo: f.puesto || null,
               areaNombre,
               codSap: f.codSap,
-              programaOrigenId: programaCV.id,
+              programaOrigenId: programaDestino.id,
               activo: true,
             })
             .onConflictDoNothing({ target: personal.dni });
@@ -253,7 +255,7 @@ export class PersonalSapService {
     };
   }
 
-  /** Listado paginado y buscable, para la tabla de administración en /inicioCV/personal. */
+  /** Listado paginado y buscable, para la tabla de administración en Personal. */
   async listar(params: ListarPersonalSapParams): Promise<ListarPersonalSapResultado> {
     const pageSize = Math.min(Math.max(params.pageSize ?? 20, 1), 100);
     const page = Math.max(params.page ?? 1, 1);
@@ -282,6 +284,77 @@ export class PersonalSapService {
       .offset((page - 1) * pageSize);
 
     return { items, total };
+  }
+
+  /**
+   * Plantilla .xlsx para "Descargar formato": el mismo archivo que el importador
+   * espera de vuelta, con los encabezados que busca el parser.
+   *
+   * Va PRECARGADA con el listado que ya está cargado, no en blanco. La ingeniera
+   * Jenny confirmó que entre una entrega y otra las personas son las mismas y lo
+   * que cambia son sus áreas / cargos / superintendencias: bajar el listado
+   * actual, corregir esas columnas y volver a subirlo es el flujo real. La
+   * importación es un upsert por código SAP (ver `importarExcel`), así que
+   * volver a subir filas sin cambios no duplica nada.
+   *
+   * Si todavía no hay nada importado, sale solo con los encabezados y una fila
+   * de ejemplo, para que se vea qué forma tiene cada columna.
+   */
+  async generarPlantillaExcel(): Promise<Buffer> {
+    const filas = await this.db
+      .select(COLUMNAS_SAP)
+      .from(personalSap)
+      .orderBy(personalSap.nombreCompletoSap);
+
+    const workbook = new ExcelJS.Workbook();
+    const hoja = workbook.addWorksheet('Personal SAP');
+
+    const encabezado = hoja.addRow([...ENCABEZADOS_PLANTILLA_SAP]);
+    encabezado.font = { bold: true };
+    encabezado.eachCell((celda) => {
+      celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+      celda.border = { bottom: { style: 'thin' } };
+    });
+
+    if (filas.length === 0) {
+      hoja.addRow([
+        23981,
+        'RODRIGUEZ ACOSTA, MARIA LOURDES',
+        'Tecnico III Mto Mecanico Procesos',
+        'Gerencia General de Operaciones',
+        'Gerencia de Mantenimiento',
+        'Pta Confiable Chancado Sec/Terc. C2',
+      ]);
+    } else {
+      for (const f of filas) {
+        hoja.addRow([
+          // El código SAP se escribe como NÚMERO: el parser lo lee con
+          // `parseCodSapCelda`, que trunca numéricos y así evita la heurística
+          // de fecha-serial que arruinaría códigos como 34541.
+          Number.isFinite(Number(f.codSap)) ? Number(f.codSap) : f.codSap,
+          f.nombreCompletoSap,
+          f.puesto ?? '',
+          f.gerenciaGeneral ?? '',
+          f.gerencia ?? '',
+          f.superintendencia ?? '',
+        ]);
+      }
+    }
+
+    // Anchos generosos: son textos largos ("Gerencia General de Operaciones")
+    // y si salen cortados el usuario no ve qué está editando.
+    hoja.columns = [
+      { width: 12 },
+      { width: 42 },
+      { width: 38 },
+      { width: 34 },
+      { width: 34 },
+      { width: 38 },
+    ].map((c, i) => ({ ...c, key: String(i) }));
+    hoja.views = [{ state: 'frozen', ySplit: 1 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
   }
 
   /** Corrige una fila ya importada (el código SAP no se edita: es la clave). */

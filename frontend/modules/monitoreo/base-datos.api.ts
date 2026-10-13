@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { programaParam } from '@/lib/programa-activo';
 import { descargar } from './export.api';
 
 export interface ColumnaBaseDatos {
@@ -111,5 +112,5 @@ export function actualizarBaseDatos(fichaId: string, codigo: string, valor: stri
 }
 
 export function descargarBaseDatosExcel(): Promise<void> {
-  return descargar('/monitoreo/base-datos/export', 'base-datos-cerro-verde.xlsx');
+  return descargar('/monitoreo/base-datos/export', `base-datos-${programaParam().toLowerCase() || 'espacio'}.xlsx`);
 }

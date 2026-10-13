@@ -1,4 +1,4 @@
-import type { FichaGuardada } from '@/app/(dashboard)/campo/useCargarBorrador';
+import type { FichaGuardada } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/useCargarBorrador';
 
 /**
  * Reconstruye la ficha "tal como quedó" en una etapa (campo / oficina) a

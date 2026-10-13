@@ -1,7 +1,8 @@
 import { apiFetch } from '@/lib/api';
+import { getApiUrl } from '@/lib/api-url';
 
 /**
- * Listado SAP de referencia (Cerro Verde). Se usa para dos cosas en la cadena:
+ * Listado SAP de referencia del programa. Se usa para dos cosas en la cadena:
  * precargar "Superintendencia" al elegir colaborador (queda editable) y, con
  * `SuperintendenciaSap`, alertar si el monitorista la corrige y diverge de SAP
  * (puede que el colaborador esté apoyando otra área ese día).
@@ -34,6 +35,30 @@ export async function importarPersonalSapExcel(archivo: File): Promise<Resultado
     body: form,
     isFormData: true,
   });
+}
+
+/**
+ * Descarga el formato .xlsx que espera `importarPersonalSapExcel`, ya precargado
+ * con el listado actual: según la ingeniera Jenny, entre entregas las personas
+ * son las mismas y solo cambian área / cargo / superintendencia, así que se baja,
+ * se corrigen esas columnas y se vuelve a subir.
+ *
+ * No pasa por `apiFetch` porque la respuesta es un binario, no JSON.
+ */
+export async function descargarPlantillaPersonalSap(): Promise<void> {
+  const res = await fetch(`${getApiUrl()}/personal/sap/plantilla-excel`, { credentials: 'include' });
+  if (!res.ok) {
+    throw new Error('No se pudo descargar el formato del listado SAP.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `formato-personal-sap-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 /** null si el código no está en el listado importado (o no hay código para consultar). */
@@ -72,7 +97,7 @@ export interface ListaPersonalSap {
   total: number;
 }
 
-/** Listado paginado/buscable, para la tabla de administración en /inicioCV/personal. */
+/** Listado paginado/buscable, para la tabla de administración en Personal. */
 export async function listarPersonalSap(params: {
   buscar?: string;
   page?: number;

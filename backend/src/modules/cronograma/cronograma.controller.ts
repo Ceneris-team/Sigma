@@ -13,8 +13,8 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Request } from 'express';
-import { Public } from '../auth/decorators/public.decorator';
 import { CronogramaService } from './cronograma.service';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
@@ -31,13 +31,13 @@ import { RegistrarDiasDescansoDto } from './dto/registrar-dias-descanso.dto';
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 // import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 
+@RequiereModulo('cronograma')
 @Controller('cronograma')
 export class CronogramaController {
   constructor(private readonly cronogramaService: CronogramaService) {}
 
   // ─── HU-47: Preview bloques ────────────────────────────────────────────────
 
-  @Public()
   @Get('preview-bloques')
   // @RequierePermiso('proyectos', 'ver')
   @HttpCode(HttpStatus.OK)
@@ -255,7 +255,6 @@ export class CronogramaController {
 
   // ─── HU-19: Listar regimenes laborales ────────────────────────────────
 
-  @Public()
   @Get('regimenes-laborales')
   // @RequierePermiso('cronograma', 'ver')
   @HttpCode(HttpStatus.OK)

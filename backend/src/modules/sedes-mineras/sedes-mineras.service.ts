@@ -9,6 +9,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { db } from '../../db/client';
 import { sedesConfigMensual, sedesMineras } from '../../db/schema/proyectos';
+import { filtroPrograma, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
 import { CreateSedeDto } from './dto/create-sede.dto';
 import { UpdateSedeDto } from './dto/update-sede.dto';
 import { GuardarConfigMensualDto } from './dto/config-mensual.dto';
@@ -45,15 +46,33 @@ export class SedesMinérasService {
         and(
           eq(sedesMineras.activa, true),
           inArray(sedesMineras.nombre, [...SEDES_CATALOGO_ORDEN]),
+          filtroPrograma(sedesMineras.programaId),
         ),
       );
 
     return rows.sort((a, b) => ordenCatalogo(a.nombre) - ordenCatalogo(b.nombre));
   }
 
-  /** Lista sedes activas del catálogo (cronograma / selects) */
+  private async fetchIslaDemo(programaId: string) {
+    const rows = await db
+      .select()
+      .from(sedesMineras)
+      .where(and(eq(sedesMineras.activa, true), eq(sedesMineras.programaId, programaId)));
+    return rows.sort((a, b) => {
+      const diff = ordenCatalogo(a.nombre) - ordenCatalogo(b.nombre);
+      return diff !== 0 ? diff : a.nombre.localeCompare(b.nombre, 'es');
+    });
+  }
+
+  /**
+   * Lista sedes activas para los selects (cronograma, crear proyecto).
+   * Plataforma compartida: solo el catálogo San Martín (las sedes de texto
+   * libre de Cerro Verde no deben colarse en SM). Entorno demo: toda su isla,
+   * incluidas las creadas a mano desde "Crear nuevo proyecto".
+   */
   async listarActivas() {
-    const rows = await this.fetchCatalogoRows();
+    const demo = programaActual();
+    const rows = demo?.esDemo ? await this.fetchIslaDemo(demo.id) : await this.fetchCatalogoRows();
     return rows.map((r) => ({
       id: r.id,
       nombre: r.nombre,
@@ -133,7 +152,7 @@ export class SedesMinérasService {
     const [existente] = await db
       .select({ id: sedesMineras.id })
       .from(sedesMineras)
-      .where(sql`upper(${sedesMineras.nombre}) = ${nombre}`)
+      .where(and(sql`upper(${sedesMineras.nombre}) = ${nombre}`, filtroPrograma(sedesMineras.programaId)))
       .limit(1);
 
     if (existente) {
@@ -143,6 +162,7 @@ export class SedesMinérasService {
     const [creada] = await db
       .insert(sedesMineras)
       .values({
+        programaId: programaIdParaNuevo(),
         nombre,
         ubicacion: dto.ubicacion?.trim() || null,
         headcount: dto.headcount ?? SEDES_HEADCOUNT_BASE[nombre as keyof typeof SEDES_HEADCOUNT_BASE] ?? 0,
@@ -371,11 +391,12 @@ export class SedesMinérasService {
       const [existe] = await db
         .select()
         .from(sedesMineras)
-        .where(sql`upper(${sedesMineras.nombre}) = ${nombre}`)
+        .where(and(sql`upper(${sedesMineras.nombre}) = ${nombre}`, filtroPrograma(sedesMineras.programaId)))
         .limit(1);
 
       if (!existe) {
         await db.insert(sedesMineras).values({
+          programaId: programaIdParaNuevo(),
           nombre,
           headcount: SEDES_HEADCOUNT_BASE[nombre],
           diasTraslado: 0,

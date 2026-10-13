@@ -1,19 +1,16 @@
 /**
- * Catálogo de agentes de higiene de San Martín.
+ * Catálogo de agentes de higiene del programa de la petición.
  *
- * `agentes_monitoreo` es una tabla única para toda la plataforma y `nombre` es
- * UNIQUE, así que los agentes que San Martín comparte con Cerro Verde
- * (Dosimetría, Sonometría, Iluminación, Humos Metálicos, ...) son LA MISMA
- * fila — las pantallas de CV la buscan por nombre exacto contra
- * `GET /monitoreo/agentes`. Por eso la separación se marca por catálogo y no
- * por cliente: `catalogo_san_martin` (migración 0071) señala las filas que ve
- * San Martín, y lo que Cerro Verde agregue después entra en FALSE.
+ * Desde la Fase 1 cada fila de `agentes_monitoreo` pertenece a UN programa
+ * (`programa_id`, 0087/0088), así que "el catálogo de un espacio" es
+ * simplemente sus filas activas. Antes se marcaba con `catalogo_san_martin`
+ * (0071) qué filas compartidas veía un cliente concreto; esa columna quedó
+ * deprecada en la Fase 1 y el código ya no la lee: coincidía exactamente con
+ * las filas del programa que la usaba.
  *
- * Usar esta condición en TODA consulta que liste o cuente el catálogo para una
- * pantalla de San Martín (/campo, /informes, /metas-monitoreo, contador de
- * agentes del selector de espacios). La excepción deliberada es
- * `MonitoreoService.listarAgentes` (`GET /monitoreo/agentes`), que alimenta a
- * los dos frentes y por eso se queda sin filtrar.
+ * Usar esta condición en toda consulta que liste o cuente el catálogo para una
+ * pantalla de un espacio (/campo, /informes, /metas-monitoreo, contador de
+ * agentes del selector).
  *
  * Ojo: esto es solo el CATÁLOGO. Las fichas nunca se mezclaron — cada una
  * cuelga de un `proyecto_id` y los conteos de Informes ya filtran por proyecto.
@@ -21,11 +18,16 @@
 import { and, eq, type SQL } from 'drizzle-orm';
 
 import { agentesMonitoreo } from '../db/schema';
+import { filtroPrograma, programaActual } from './programa-contexto';
 
-/** Agente activo y perteneciente al catálogo de San Martín. */
-export function agenteDeSanMartin(): SQL {
+/**
+ * Agente activo del programa de la petición. Sin contexto cae a la regla de
+ * `filtroPrograma` (falla cerrado con la tenancy estricta).
+ */
+export function agenteDelPrograma(): SQL {
+  const ctx = programaActual();
   return and(
     eq(agentesMonitoreo.activo, true),
-    eq(agentesMonitoreo.catalogoSanMartin, true),
+    ctx ? eq(agentesMonitoreo.programaId, ctx.id) : filtroPrograma(agentesMonitoreo.programaId),
   ) as SQL;
 }

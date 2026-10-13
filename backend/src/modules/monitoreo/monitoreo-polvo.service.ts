@@ -14,12 +14,13 @@ import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { CodigosFichaService } from './codigos-ficha.service';
-import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
+import { prefijoCadenaPorAgente } from './prefijo-cadena.util';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
-import { construirSnapshotVersionCv } from './snapshot-version-cv.util';
+import { construirSnapshotVersion } from './snapshot-version.util';
+import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
 
 /**
- * Agentes de Cerro Verde cuya cadena puede emitirse **sin colaborador**, como
+ * Agentes de plantilla Excel cuya cadena puede emitirse **sin colaborador**, como
  * monitoreo de punto/área. Confirmado por el cliente para Metales Pesados y
  * verificado contra su Excel emitido real
  * (`23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01.xlsx`), donde
@@ -44,14 +45,14 @@ const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados', 'Iluminación', 'S
 /**
  * Subconjunto de `AGENTES_CV_CADENA_DE_AREA` cuyo código de cadena repite el
  * correlativo del día como 5º segmento (`..._{área}_{correlativo}`) — ver el
- * comentario de `CodigosFichaService.generarCodigoCadenaCerroVerde` para la
+ * comentario de `CodigosFichaService.generarCodigoCadenaPorDia` para la
  * tabla comparativa contra los 3 Excel reales. Solo Metales Pesados lo hace;
  * Iluminación y Sonometría terminan en el área (4 segmentos), sin repetir.
  */
 const AGENTES_CV_AREA_CON_CORRELATIVO_FINAL = new Set(['Metales Pesados']);
 
-/** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
- * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),
+/** Ficha de Polvo Respirable y Sílice de plantilla Excel: reutiliza la tabla
+ * genérica fichasMonitoreo (igual que Dosimetría y Vibración de plantilla Excel),
  * sin exigir un equipo registrado por FK — la bomba/calibrador se declaran
  * como texto libre dentro de datosAgente. */
 @Injectable()
@@ -75,7 +76,7 @@ export class MonitoreoPolvoService {
   async generarCodigoCadena(
     proyectoId: string,
     agenteId: string,
-    datosCerroVerde?: {
+    datosCadena?: {
       superintendencia?: string | null;
       seg?: string | null;
       puestoTrabajo?: string | null;
@@ -85,20 +86,15 @@ export class MonitoreoPolvoService {
   ): Promise<{ codigoCadena: string }> {
     const nombreAgente = await this.obtenerNombreAgente(agenteId);
 
-    const [proyecto] = await this.db
-      .select({ programaCodigo: programas.codigo })
-      .from(proyectos)
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, proyectoId);
 
-    if (proyecto?.programaCodigo === 'CV') {
-      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaCerroVerde(
+    if (usaPlantillaExcel) {
+      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaPorDia(
         proyectoId,
         agenteId,
-        prefijoCadenaCerroVerde(nombreAgente),
+        prefijoCadenaPorAgente(nombreAgente),
         {
-          ...datosCerroVerde,
+          ...datosCadena,
           admiteCadenaDeArea: AGENTES_CV_CADENA_DE_AREA.has(nombreAgente),
           repetirCorrelativoFinal: AGENTES_CV_AREA_CON_CORRELATIVO_FINAL.has(nombreAgente),
         },
@@ -248,15 +244,9 @@ export class MonitoreoPolvoService {
 
     // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
     // salta cuando la ficha ya trae código propio): hace falta saber si el
-    // proyecto es de Cerro Verde para decidir más abajo si corresponde generar
+    // proyecto usa plantilla Excel para decidir más abajo si corresponde generar
     // la cadena de custodia de San Martín.
-    const [proyectoPrograma] = await this.db
-      .select({ programaCodigo: programas.codigo })
-      .from(proyectos)
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(proyectos.id, dto.proyectoId))
-      .limit(1);
-    const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, dto.proyectoId);
 
     // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
     // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
@@ -328,7 +318,7 @@ export class MonitoreoPolvoService {
     // que el formulario también rehidrata (fecha, horas, colaborador,
     // Min/Máx/Pico/TWA, notas). Sin ellas, "Versión de campo" mostraba en vivo
     // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
-    const snapshotVersion = construirSnapshotVersionCv(datosAgente, valoresFila);
+    const snapshotVersion = construirSnapshotVersion(datosAgente, valoresFila);
     const valores = {
       ...valoresFila,
       // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
@@ -405,7 +395,7 @@ export class MonitoreoPolvoService {
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;
-    if (!esCerroVerde) {
+    if (!usaPlantillaExcel) {
       if (fichaId && cadenaCustodiaIdExistente) {
         await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
         cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);

@@ -4,42 +4,33 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { PersonalService } from './personal.service';
-import { HabilitacionesService } from './habilitaciones.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
 import { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
-import { QueryHabilitacionesDto } from './dto/query-habilitaciones.dto';
-import { GuardarHabilitacionDto } from './dto/guardar-habilitacion.dto';
 import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { Public } from '../auth/decorators/public.decorator';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
 import { CrearPersonalDto } from './dto/crear-personal.dto';
 import { AsignarProyectoMonitoristaDto } from './dto/asignar-proyecto-monitorista.dto';
-import { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
-import { AsignarPersonalCerroVerdeDto } from './dto/asignar-personal-cerro-verde.dto';
+import { CrearPersonalSimpleDto } from './dto/crear-personal-simple.dto';
+import { AsignarPersonalSimpleDto } from './dto/asignar-personal-simple.dto';
 import { PersonalSapService } from './personal-sap.service';
 import { ActualizarPersonalSapDto } from './dto/actualizar-personal-sap.dto';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
 /**
  * Routes:
  *   GET /personal              → listado con filtros de disponibilidad y sede
  *   GET /trabajadores          → alias de /personal
  *   GET /personal/resumen      → conteo por estado
- *   GET /personal/emos         → estado EMO de todo el personal activo
- *   GET /personal/emos/resumen → resumen de EMOs (aptos, por vencer, etc.)
- *   GET /personal/:id/habilitaciones → HU-08 habilitaciones por sede
- *   POST/PUT /personal/:id/habilitaciones → carga y renovación (RRHH / Soporte)
- *   GET /personal/:id/emo      → EMO de un trabajador específico
  */
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class PersonalController {
   constructor(
     private readonly personalService: PersonalService,
-    private readonly habilitacionesService: HabilitacionesService,
     private readonly cenerisDbService: CenerisDbService,
     private readonly personalSapService: PersonalSapService,
   ) { }
@@ -50,6 +41,7 @@ export class PersonalController {
    * SM-81: Retorna listado de personal activo con filtros de disponibilidad y sede.
    * SM-83: Solo retorna personal activo (activo = true).
    */
+  @RequiereModulo('personal', 'campo', 'cronograma')
   @Get(['personal', 'trabajadores'])
   findAll(@Query() query: QueryPersonalDto, @Request() req: any) {
     // Muro por programa: el espacio del usuario acota qué personal ve. El owner
@@ -65,6 +57,7 @@ export class PersonalController {
    * Alta individual de un trabajador de planilla (San Martín), como alternativa
    * a la importación masiva por Excel.
    */
+  @RequiereModulo('personal')
   @Post('personal')
   @HttpCode(HttpStatus.CREATED)
   crearPersonal(@Body() dto: CrearPersonalDto) {
@@ -72,11 +65,12 @@ export class PersonalController {
   }
 
   /**
-   * GET /personal/usuarios-panel?programa=SM
+   * GET /personal/usuarios-panel?programa=<código>
    * Apartado "Monitoristas" de Ver personal: cuentas creadas en el panel del
    * espacio, con su proyecto asignado y su fecha de alta. `programa` acota al
    * espacio que pregunta; sin él devuelve los de todos los programas.
    */
+  @RequiereModulo('personal')
   @Get('personal/usuarios-panel')
   listarUsuariosPanel(@Query('programa') programa?: string) {
     return this.personalService.listarUsuariosPanel(programa);
@@ -86,6 +80,7 @@ export class PersonalController {
    * GET /personal/proyectos-asignables
    * Proyectos abiertos, para el selector de proyecto del apartado Monitoristas.
    */
+  @RequiereModulo('personal')
   @Get('personal/proyectos-asignables')
   listarProyectosAsignables() {
     return this.personalService.listarProyectosAsignables();
@@ -95,6 +90,7 @@ export class PersonalController {
    * PUT /personal/usuarios-panel/:usuarioId/proyecto
    * Asigna el proyecto de un monitorista (o lo deja sin proyecto con null).
    */
+  @RequiereModulo('personal')
   @Put('personal/usuarios-panel/:usuarioId/proyecto')
   @HttpCode(HttpStatus.OK)
   asignarProyectoAMonitorista(
@@ -111,6 +107,7 @@ export class PersonalController {
   }
 
   /** GET /personal/resumen */
+  @RequiereModulo('personal')
   @Get('personal/resumen')
   getResumen() {
     return this.personalService.getResumen();
@@ -120,33 +117,17 @@ export class PersonalController {
    * GET /personal/disponibilidad?desde=&hasta=&sedeId=&soloDisponibles=
    * Planificación: quién está disponible en un periodo (ausencias, descansos, proyectos).
    */
+  @RequiereModulo('personal')
   @Get('personal/disponibilidad')
   consultarDisponibilidadPeriodo(@Query() query: QueryDisponibilidadPeriodoDto) {
     return this.personalService.consultarDisponibilidadPeriodo(query);
-  }
-
-  /** GET /personal/emos */
-  @Get('personal/emos')
-  getEmosPersonal() {
-    return this.personalService.getEmosPersonal();
-  }
-
-  /** GET /personal/emos/resumen */
-  @Get('personal/emos/resumen')
-  getEmosResumen() {
-    return this.personalService.getEmosResumen();
-  }
-
-  /** GET /personal/alertas — historial de alertas de vencimiento EMO (HU-11) */
-  @Get('personal/alertas')
-  getAlertas() {
-    return this.personalService.getAlertas();
   }
 
   /**
    * GET /personal/ceneris
    * Trabajadores desde Ceneris (debe ir antes de :id).
    */
+  @RequiereModulo('personal')
   @Get('personal/ceneris')
   getTrabajadoresCeneris(@Query('todos') todos?: string) {
     const soloActivos = todos !== 'true';
@@ -154,6 +135,7 @@ export class PersonalController {
   }
 
   /** GET /personal/export — Excel de trabajadores activos (hoja «Activos») */
+  @RequiereModulo('personal')
   @Get('personal/export')
   async exportarActivos(@Res() res: Response) {
     const { buffer, filename } = await this.personalService.exportarActivosExcel();
@@ -163,6 +145,7 @@ export class PersonalController {
   }
 
   /** POST /personal/import — Carga trabajadores desde Excel (hoja «Activos») */
+  @RequiereModulo('personal')
   @Post('personal/import')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
@@ -182,54 +165,54 @@ export class PersonalController {
     return this.personalService.importarDesdeExcel(archivo.buffer);
   }
 
-  // ── Personal simplificado — Cerro Verde (DNI, puesto, área) ─────────────────
+  // ── Personal simplificado (DNI, puesto, área) del programa de la petición ───
 
-  /** GET /personal/cerro-verde — listado con su proyecto de Cerro Verde asignado */
-  @Public()
-  @Get('personal/cerro-verde')
-  listarPersonalCerroVerde() {
-    return this.personalService.listarCerroVerde();
+  /** GET /personal/simple — listado con su proyecto del programa asignado */
+  @RequiereModulo('personal')
+  @Get('personal/simple')
+  listarPersonalSimple() {
+    return this.personalService.listarSimple();
   }
 
-  /** POST /personal/cerro-verde — crea (o reutiliza por DNI) y asigna opcionalmente a un proyecto */
-  @Public()
-  @Post('personal/cerro-verde')
+  /** POST /personal/simple — crea (o reutiliza por DNI) y asigna opcionalmente a un proyecto */
+  @RequiereModulo('personal')
+  @Post('personal/simple')
   @HttpCode(HttpStatus.CREATED)
-  crearPersonalCerroVerde(@Body() dto: CrearPersonalCerroVerdeDto) {
-    return this.personalService.crearParaCerroVerde(dto);
+  crearPersonalSimple(@Body() dto: CrearPersonalSimpleDto) {
+    return this.personalService.crearSimple(dto);
   }
 
-  /** POST /personal/cerro-verde/:id/asignar — asigna un trabajador existente a un proyecto */
-  @Public()
-  @Post('personal/cerro-verde/:id/asignar')
+  /** POST /personal/simple/:id/asignar — asigna un trabajador existente a un proyecto */
+  @RequiereModulo('personal')
+  @Post('personal/simple/:id/asignar')
   @HttpCode(HttpStatus.OK)
-  asignarPersonalCerroVerde(
+  asignarPersonalSimple(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AsignarPersonalCerroVerdeDto,
+    @Body() dto: AsignarPersonalSimpleDto,
   ) {
-    return this.personalService.asignarACerroVerde(id, dto.proyectoId);
+    return this.personalService.asignarSimple(id, dto.proyectoId);
   }
 
-  /** DELETE /personal/cerro-verde/:id/asignar/:proyectoId — desasigna del proyecto */
-  @Public()
-  @Delete('personal/cerro-verde/:id/asignar/:proyectoId')
+  /** DELETE /personal/simple/:id/asignar/:proyectoId — desasigna del proyecto */
+  @RequiereModulo('personal')
+  @Delete('personal/simple/:id/asignar/:proyectoId')
   @HttpCode(HttpStatus.OK)
-  desasignarPersonalCerroVerde(
+  desasignarPersonalSimple(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
   ) {
-    return this.personalService.desasignarDeCerroVerde(id, proyectoId);
+    return this.personalService.desasignarSimple(id, proyectoId);
   }
 
-  /** DELETE /personal/cerro-verde/:id — elimina (soft-delete) al trabajador */
-  @Public()
-  @Delete('personal/cerro-verde/:id')
+  /** DELETE /personal/simple/:id — elimina (soft-delete) al trabajador */
+  @RequiereModulo('personal')
+  @Delete('personal/simple/:id')
   @HttpCode(HttpStatus.OK)
-  eliminarPersonalCerroVerde(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.eliminarCerroVerde(id);
+  eliminarPersonalSimple(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.eliminarSimple(id);
   }
 
-  // ── Listado SAP de referencia (Cerro Verde) ─────────────────────────────────
+  // ── Listado SAP de referencia ───────────────────────────────────────────────
   // Alimenta "Datos del Puesto y Personal Evaluado" de la ficha de campo: el
   // monitorista elige el puesto (posición SAP), eso filtra el buscador de
   // colaboradores y, al elegir a la persona, se autocompleta su superintendencia
@@ -237,7 +220,7 @@ export class PersonalController {
   // Ver 0057_personal_sap.sql.
 
   /** POST /personal/sap/importar-excel — carga (upsert por código SAP) el listado de RRHH. */
-  @Public()
+  @RequiereModulo('personal')
   @Post('personal/sap/importar-excel')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
@@ -258,7 +241,7 @@ export class PersonalController {
   }
 
   /** GET /personal/sap?buscar=&page=&pageSize= — listado paginado/buscable para la tabla de administración. */
-  @Public()
+  @RequiereModulo('personal')
   @Get('personal/sap')
   listarPersonalSap(
     @Query('buscar') buscar?: string,
@@ -279,119 +262,68 @@ export class PersonalController {
    * OJO: tiene que declararse ANTES de `personal/sap/:codSap`; si no, Nest
    * resuelve "catalogos" como un código SAP y esta ruta nunca se alcanza.
    */
-  @Public()
+  @RequiereModulo('personal', 'campo')
   @Get('personal/sap/catalogos')
   catalogosPersonalSap() {
     return this.personalSapService.listarCatalogos();
   }
 
+  /**
+   * GET /personal/sap/plantilla-excel — el formato que espera `importar-excel`,
+   * precargado con el listado actual (ver `generarPlantillaExcel`).
+   *
+   * Igual que `catalogos`: tiene que declararse ANTES de `personal/sap/:codSap`,
+   * o Nest resuelve "plantilla-excel" como un código SAP y devuelve null.
+   */
+  @RequiereModulo('personal')
+  @Get('personal/sap/plantilla-excel')
+  async plantillaPersonalSap(@Res() res: Response) {
+    const buffer = await this.personalSapService.generarPlantillaExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="formato-personal-sap.xlsx"');
+    res.send(buffer);
+  }
+
   /** GET /personal/sap/:codSap — datos SAP de referencia para un código (o null si no está importado). */
-  @Public()
+  @RequiereModulo('personal', 'campo')
   @Get('personal/sap/:codSap')
   buscarPersonalSap(@Param('codSap') codSap: string) {
     return this.personalSapService.buscarPorCodSap(codSap);
   }
 
   /** PUT /personal/sap/:codSap — corrige una fila ya importada (el código SAP es la clave, no se edita). */
-  @Public()
+  @RequiereModulo('personal')
   @Put('personal/sap/:codSap')
   actualizarPersonalSap(@Param('codSap') codSap: string, @Body() dto: ActualizarPersonalSapDto) {
     return this.personalSapService.actualizar(codSap, dto);
   }
 
   /** DELETE /personal/sap/:codSap — elimina una fila importada por error. */
-  @Public()
+  @RequiereModulo('personal')
   @Delete('personal/sap/:codSap')
   @HttpCode(HttpStatus.OK)
   eliminarPersonalSap(@Param('codSap') codSap: string) {
     return this.personalSapService.eliminar(codSap);
   }
 
-  // ── HU-08: Habilitaciones por persona ───────────────────────────────────────
-
-  /** GET /personal/:id/habilitaciones */
-  @Get('personal/:id/habilitaciones')
-  getHabilitaciones(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: QueryHabilitacionesDto,
-  ) {
-    return this.habilitacionesService.getHabilitacionesPorPersonal(id, query);
-  }
-
-  /** POST /personal/:id/habilitaciones — carga inicial o nuevo documento */
-  @Post('personal/:id/habilitaciones')
-  @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(
-    FileInterceptor('archivo', {
-      storage: memoryStorage(),
-      limits: { fileSize: 10 * 1024 * 1024 },
-    }),
-  )
-  crearHabilitacion(
-    @Param('id', ParseUUIDPipe) personalId: string,
-    @Body() dto: GuardarHabilitacionDto,
-    @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
-  ) {
-    const usuarioId = USUARIO_PLACEHOLDER_ID;
-    return this.habilitacionesService.crearHabilitacion(
-      personalId,
-      dto,
-      archivo,
-      usuarioId,
-    );
-  }
-
-  /** PUT /personal/:id/habilitaciones/:habilitacionId — renovación */
-  @Put('personal/:id/habilitaciones/:habilitacionId')
-  @UseInterceptors(
-    FileInterceptor('archivo', {
-      storage: memoryStorage(),
-      limits: { fileSize: 10 * 1024 * 1024 },
-    }),
-  )
-  renovarHabilitacion(
-    @Param('id', ParseUUIDPipe) personalId: string,
-    @Param('habilitacionId', ParseUUIDPipe) habilitacionId: string,
-    @Body() dto: GuardarHabilitacionDto,
-    @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
-  ) {
-    const usuarioId = USUARIO_PLACEHOLDER_ID;
-    return this.habilitacionesService.renovarHabilitacion(
-      personalId,
-      habilitacionId,
-      dto,
-      archivo,
-      usuarioId,
-    );
-  }
-
   /** GET /personal/dni/:dni — Perfil por DNI (cargo, área, sede del trabajador) */
+  @RequiereModulo('personal', 'campo')
   @Get('personal/dni/:dni')
   findByDni(@Param('dni') dni: string) {
     return this.personalService.findByDni(dni);
   }
 
   /** GET /personal/:id — Detalle completo de un trabajador */
+  @RequiereModulo('personal')
   @Get('personal/:id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.personalService.findOne(id);
   }
 
-  /** GET /personal/:id/emo */
-  @Get('personal/:id/emo')
-  getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.getEmoPersonal(id);
-  }
-
-  /** GET /personal/:id/emos */
-  @Get('personal/:id/emos')
-  getEmosPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.getEmosPorPersonal(id);
-  }
-
   // ── HU-09 SM-143: Jornadas de campo ───────────────────────────────────────
 
   /** POST /jornadas-campo — Registrar día de campo. */
+  @RequiereModulo('personal')
   @Post('jornadas-campo')
   @HttpCode(HttpStatus.CREATED)
   registrarJornada(@Body() dto: CreateJornadaCampoDto, @Request() req: any) {
@@ -400,6 +332,7 @@ export class PersonalController {
   }
 
   /** POST /ajustes-descanso — Ajuste manual excepcional con motivo obligatorio. */
+  @RequiereModulo('personal')
   @Post('ajustes-descanso')
   @HttpCode(HttpStatus.CREATED)
   registrarAjuste(@Body() dto: CreateAjusteDescansoDto, @Request() req: any) {
@@ -408,6 +341,7 @@ export class PersonalController {
   }
 
   /** DELETE /personal/:id/jornadas/:proyectoId — elimina todas las jornadas de un proyecto para reemplazarlas */
+  @RequiereModulo('personal')
   @Delete('personal/:id/jornadas/:proyectoId')
   limpiarJornadas(
     @Param('id', ParseUUIDPipe) personalId: string,
@@ -417,12 +351,14 @@ export class PersonalController {
   }
 
   /** GET /personal/:id/jornadas — Historial de jornadas de campo del monitorista. */
+  @RequiereModulo('personal')
   @Get('personal/:id/jornadas')
   getJornadas(@Param('id', ParseUUIDPipe) id: string) {
     return this.personalService.getJornadasPorPersonal(id);
   }
 
   /** GET /personal/:id/saldo-descanso — Saldo acumulado y período proyectado de descanso. */
+  @RequiereModulo('personal')
   @Get('personal/:id/saldo-descanso')
   getSaldoDescanso(@Param('id', ParseUUIDPipe) id: string) {
     return this.personalService.getSaldoDescanso(id);

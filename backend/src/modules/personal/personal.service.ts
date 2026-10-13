@@ -5,13 +5,19 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal, roles, usuarios } from '../../db/schema/auth';
-import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
+import { emos } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes, programas } from '../../db/schema/proyectos';
+import {
+  codigoProgramaEfectivo,
+  programaActual,
+  programaIdParaNuevo,
+} from '../../common/programa-contexto';
+import { muroPersonal } from './muro-programa';
 import { jornadasCampo, ajustesDescanso, ausencias } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
@@ -19,7 +25,7 @@ import type { QueryPersonalDto } from './dto/query-personal.dto';
 import type { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import type { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import type { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
-import type { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
+import type { CrearPersonalSimpleDto } from './dto/crear-personal-simple.dto';
 import type { CrearPersonalDto } from './dto/crear-personal.dto';
 import {
   calcularPeriodoDescansoProyectado,
@@ -58,51 +64,6 @@ export interface PersonalDisponibilidadPeriodoItem {
 
 export type EstadoEmo = 'vigente' | 'por_vencer' | 'vencido' | 'sin_emo';
 
-export interface EmoPersonalItem {
-  personalId: string;
-  nombres: string;
-  apellidos: string;
-  dni: string;
-  cargo: string | null;
-  emoId: string | null;
-  fechaEmision: string | null;
-  fechaVencimiento: string | null;
-  estadoAptitud: 'apto' | 'apto_con_restricciones' | 'no_apto' | null;
-  estadoEmo: EstadoEmo;
-  diasParaVencer: number | null;
-  restricciones: string | null;
-  vigente: boolean;
-}
-
-export interface EmosResumen {
-  totalPersonal: number;
-  aptosCampo: number;
-  porVencer: number;
-  vencidos: number;
-  sinEmo: number;
-  ultimaSincronizacion: string | null;
-}
-
-// ── Tipos internos ────────────────────────────────────────────────────────────
-
-type PersonalRow = {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-};
-
-type EmoRow = {
-  id: string;
-  personalId: string;
-  fechaEmision: string | null;
-  fechaVencimiento: string | null;
-  estadoAptitud: 'apto' | 'apto_con_restricciones' | 'no_apto' | null;
-  restricciones: string | null;
-  vigente: boolean;
-};
-
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
 @Injectable()
@@ -134,17 +95,16 @@ export class PersonalService {
       conditions.push(eq(personal.disponibilidad, query.disponibilidad));
     }
 
-    // Muro por programa: cada espacio ve solo su personal. El personal histórico
-    // de San Martín tiene `programa_origen_id` en null, así que ese null cuenta
-    // como San Martín. El owner (programaId null) no entra aquí y los ve todos.
-    if (actor?.programaId) {
-      const smId = await this._obtenerProgramaIdPorCodigo('SM');
-      conditions.push(
-        smId
-          ? sql`coalesce(${personal.programaOrigenId}, ${smId}) = ${actor.programaId}`
-          : eq(personal.programaOrigenId, actor.programaId),
-      );
-    }
+    // Muro por programa: cada espacio ve solo su personal. Ver `muroPersonal`,
+    // que está en su propio archivo para poder probarlo sin base de datos.
+    conditions.push(
+      muroPersonal({
+        columna: personal.programaOrigenId,
+        actorProgramaId: actor?.programaId,
+        ctx: programaActual(),
+        idProgramaPersonalHistorico: await this._programaDelPersonalHistorico(),
+      }),
+    );
 
     if (query.sedeId) {
       conditions.push(
@@ -285,7 +245,7 @@ export class PersonalService {
    * administradores tienen cuenta pero no son personal de campo, así que no
    * pintan en este listado.
    *
-   * `programaCodigo` (SM, CV…) acota al espacio que pregunta, igual que hace el
+   * `programaCodigo` acota al espacio que pregunta, igual que hace el
    * panel de Usuarios permitidos. Sin él salían mezcladas cuentas de otros
    * programas, que aquí se veían pero en su panel de origen no.
    *
@@ -302,7 +262,7 @@ export class PersonalService {
       const [programa] = await this.db
         .select({ id: programas.id })
         .from(programas)
-        .where(eq(programas.codigo, programaCodigo.trim().toUpperCase()))
+        .where(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)))
         .limit(1);
       // Un código inexistente devuelve lista vacía en vez de todos los usuarios:
       // mostrar de más es justo el fallo que este filtro viene a cerrar.
@@ -757,236 +717,6 @@ export class PersonalService {
     const vencimiento = new Date(fechaVencimiento + 'T00:00:00');
     const diffMs = vencimiento.getTime() - hoy.getTime();
     return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  }
-
-  protected async fetchPersonalActivo(): Promise<PersonalRow[]> {
-    return this.db
-      .select({
-        id: personal.id,
-        dni: personal.dni,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        cargo: personal.cargo,
-      })
-      .from(personal)
-      .where(eq(personal.activo, true))
-      .orderBy(personal.apellidos, personal.nombres);
-  }
-
-  protected async fetchUltimosEmos(): Promise<EmoRow[]> {
-    return this.db
-      .select({
-        id: emos.id,
-        personalId: emos.personalId,
-        fechaEmision: emos.fechaEmision,
-        fechaVencimiento: emos.fechaVencimiento,
-        estadoAptitud: emos.estadoAptitud,
-        restricciones: emos.restricciones,
-        vigente: emos.vigente,
-      })
-      .from(emos)
-      .orderBy(emos.personalId, desc(emos.fechaVencimiento));
-  }
-
-  protected async fetchUltimaSincronizacion(): Promise<string | null> {
-    const [ultimo] = await this.db
-      .select({ finalizadoEn: emosSyncLog.finalizadoEn })
-      .from(emosSyncLog)
-      .where(isNotNull(emosSyncLog.finalizadoEn))
-      .orderBy(desc(emosSyncLog.finalizadoEn))
-      .limit(1);
-
-    return ultimo?.finalizadoEn ?? null;
-  }
-
-  private buildLatestEmoMap(emosList: EmoRow[]): Map<string, EmoRow> {
-    const map = new Map<string, EmoRow>();
-    for (const emo of emosList) {
-      if (!map.has(emo.personalId)) {
-        map.set(emo.personalId, emo);
-      }
-    }
-    return map;
-  }
-
-  private buildItem(p: PersonalRow, emo?: EmoRow | null): EmoPersonalItem {
-    const fechaVencimiento = emo?.fechaVencimiento ?? null;
-    const estadoEmo = this.calcularEstadoEmo(fechaVencimiento);
-
-    return {
-      personalId: p.id,
-      nombres: p.nombres,
-      apellidos: p.apellidos,
-      dni: p.dni,
-      cargo: p.cargo,
-      emoId: emo?.id ?? null,
-      fechaEmision: emo?.fechaEmision ?? null,
-      fechaVencimiento,
-      estadoAptitud: emo?.estadoAptitud ?? null,
-      estadoEmo,
-      diasParaVencer: this.calcularDiasParaVencer(fechaVencimiento),
-      restricciones: emo?.restricciones ?? null,
-      vigente: emo?.vigente ?? false,
-    };
-  }
-
-  async getEmosPersonal(): Promise<EmoPersonalItem[]> {
-    console.log('[SIGMA:Personal] Consultando EMOs del personal activo');
-
-    const [personalList, emosList] = await Promise.all([
-      this.fetchPersonalActivo(),
-      this.fetchUltimosEmos(),
-    ]);
-
-    const latestEmoMap = this.buildLatestEmoMap(emosList);
-    return personalList.map((p) => this.buildItem(p, latestEmoMap.get(p.id)));
-  }
-
-  async getEmoPersonal(id: string): Promise<EmoPersonalItem> {
-    console.log(`[SIGMA:Personal] Consultando EMO del trabajador ${id}`);
-
-    const [persona] = await this.db
-      .select({
-        id: personal.id,
-        dni: personal.dni,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        cargo: personal.cargo,
-      })
-      .from(personal)
-      .where(eq(personal.id, id))
-      .limit(1);
-
-    if (!persona) {
-      throw new NotFoundException(`Trabajador con ID ${id} no encontrado.`);
-    }
-
-    const [ultimoEmo] = await this.db
-      .select({
-        id: emos.id,
-        personalId: emos.personalId,
-        fechaEmision: emos.fechaEmision,
-        fechaVencimiento: emos.fechaVencimiento,
-        estadoAptitud: emos.estadoAptitud,
-        restricciones: emos.restricciones,
-        vigente: emos.vigente,
-      })
-      .from(emos)
-      .where(eq(emos.personalId, id))
-      .orderBy(desc(emos.fechaVencimiento))
-      .limit(1);
-
-    return this.buildItem(persona, ultimoEmo ?? null);
-  }
-
-  async getEmosPorPersonal(id: string) {
-    console.log(`[SIGMA:Personal] Consultando historial de EMOs del trabajador ${id}`);
-
-    const [persona] = await this.db
-      .select({
-        id: personal.id,
-        dni: personal.dni,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        cargo: personal.cargo,
-      })
-      .from(personal)
-      .where(eq(personal.id, id))
-      .limit(1);
-
-    if (!persona) {
-      throw new NotFoundException(`Trabajador con ID ${id} no encontrado.`);
-    }
-
-    // Traer historial completo desde Ceneris (incluye proyecto)
-    const emosCeneris = await this.cenerisDbService.getHistorialEmosPorDni(persona.dni);
-
-    // Mapear al formato que espera el frontend
-    const emosList = emosCeneris
-      .filter((c) => c.emoId !== null) // solo EMOs reales (no trabajadores sin EMO)
-      .map((c) => ({
-        id: c.emoId!,
-        personalId: id,
-        fechaEmision: c.fechaRealizacion ? new Date(c.fechaRealizacion).toISOString().split('T')[0] : null,
-        fechaVencimiento: c.fechaVencimiento ? new Date(c.fechaVencimiento).toISOString().split('T')[0] : null,
-        estadoAptitud: c.aptitud ?? null,
-        restricciones: c.restriccion ?? null,
-        vigente: false, // se determina después
-        fuenteOrigen: 'sistema_externo' as const,
-        refExternaId: c.emoId!,
-        datosClinicosJson: {
-          proyectoNombre: c.subproyectoCodigo ?? c.proyectoNombre ?? null,
-          tipoEmo: c.tipoEmo ?? null,
-        },
-        createdAt: new Date().toISOString(),
-      }));
-
-    // Marcar el más reciente (por fecha_vencimiento) como vigente
-    if (emosList.length > 0) {
-      const conVencimiento = emosList.filter((e) => e.fechaVencimiento !== null);
-      if (conVencimiento.length > 0) {
-        conVencimiento.sort((a, b) => (new Date(b.fechaVencimiento!) > new Date(a.fechaVencimiento!) ? 1 : -1));
-        conVencimiento[0].vigente = true;
-      } else {
-        // Si ninguno tiene vencimiento, marcar el primero (más reciente)
-        emosList[0].vigente = true;
-      }
-    }
-
-    return {
-      personal: persona,
-      emos: emosList,
-    };
-  }
-
-  async getEmosResumen(): Promise<EmosResumen> {
-    console.log('[SIGMA:Personal] Generando resumen de EMOs');
-
-    const [items, ultimaSincronizacion] = await Promise.all([
-      this.getEmosPersonal(),
-      this.fetchUltimaSincronizacion(),
-    ]);
-
-    return {
-      totalPersonal: items.length,
-      aptosCampo: items.filter(
-        (i) =>
-          (i.estadoAptitud === 'apto' || i.estadoAptitud === 'apto_con_restricciones') &&
-          i.estadoEmo === 'vigente',
-      ).length,
-      porVencer: items.filter((i) => i.estadoEmo === 'por_vencer').length,
-      vencidos: items.filter((i) => i.estadoEmo === 'vencido').length,
-      sinEmo: items.filter((i) => i.estadoEmo === 'sin_emo').length,
-      ultimaSincronizacion,
-    };
-  }
-
-  // ── Alertas de vencimiento EMO (HU-11) ────────────────────────────────────
-
-  async getAlertas() {
-    console.log('[SIGMA:Personal] Consultando alertas de vencimiento');
-
-    return this.db
-      .select({
-        alertaId: alertasEmo.id,
-        tipoEntidad: alertasEmo.tipoEntidad,
-        entidadId: alertasEmo.entidadId,
-        diasAnticipacion: alertasEmo.diasAnticipacion,
-        enviadaEn: alertasEmo.enviadaEn,
-        leida: alertasEmo.leida,
-        createdAt: alertasEmo.createdAt,
-        personalId: personal.id,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        dni: personal.dni,
-        cargo: personal.cargo,
-        fechaVencimiento: emos.fechaVencimiento,
-        estadoAptitud: emos.estadoAptitud,
-      })
-      .from(alertasEmo)
-      .innerJoin(personal, eq(alertasEmo.personalId, personal.id))
-      .innerJoin(emos, eq(alertasEmo.entidadId, emos.id))
-      .orderBy(desc(alertasEmo.createdAt));
   }
 
   // ── HU-09 SM-143: Jornadas de campo y saldo de descanso ──────────────────
@@ -1480,6 +1210,7 @@ export class PersonalService {
             ...datos,
             activo: true,
             disponibilidad: 'disponible',
+            programaOrigenId: programaIdParaNuevo(),
           })
           .returning({ id: personal.id });
         if (insertado) {
@@ -1557,7 +1288,13 @@ export class PersonalService {
           .returning({ id: personal.id })
       : await this.db
           .insert(personal)
-          .values({ dni, ...datos, activo: true, disponibilidad: 'disponible' })
+          .values({
+            dni,
+            ...datos,
+            activo: true,
+            disponibilidad: 'disponible',
+            programaOrigenId: programaIdParaNuevo(),
+          })
           .returning({ id: personal.id });
 
     return {
@@ -1589,33 +1326,33 @@ export class PersonalService {
     };
   }
 
-  // ── Personal simplificado — Cerro Verde ─────────────────────────────────────
+  // ── Personal simplificado del programa de la petición ───────────────────────
   // Alta rápida (DNI, nombre, puesto, área) sin las validaciones de EMO/ausencias
-  // de San Martín (HU-14): Cerro Verde aún no gestiona esos datos.
+  // de HU-14, para los programas que todavía no gestionan esos datos.
 
-  private async _obtenerProgramaCV() {
-    const [programa] = await this.db
-      .select({ id: programas.id })
-      .from(programas)
-      .where(eq(programas.codigo, 'CV'))
-      .limit(1);
-    if (!programa) {
-      throw new NotFoundException('El programa Cerro Verde no está registrado.');
+  private _programaDeLaPeticion(): { id: string } {
+    const ctx = programaActual();
+    if (!ctx) {
+      throw new NotFoundException('No se pudo resolver el espacio de la petición: entra desde un espacio.');
     }
-    return programa;
+    return { id: ctx.id };
   }
 
-  /** Id de un programa por su código (SM, CV…), o null si no está registrado. */
-  private async _obtenerProgramaIdPorCodigo(codigo: string): Promise<string | null> {
+  /**
+   * Programa dueño de la planilla histórica: el personal con
+   * `programa_origen_id` NULL es suyo (`programas.personal_sin_programa`,
+   * 0102). Es un dato, no un código cableado; null si ninguno lo reclama.
+   */
+  private async _programaDelPersonalHistorico(): Promise<string | null> {
     const [programa] = await this.db
       .select({ id: programas.id })
       .from(programas)
-      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      .where(eq(programas.personalSinPrograma, true))
       .limit(1);
     return programa?.id ?? null;
   }
 
-  private async _asignarPersonalAProyectoCV(personalId: string, proyectoId: string) {
+  private async _asignarPersonalAProyectoDelPrograma(personalId: string, proyectoId: string) {
     const [proyecto] = await this.db
       .select({ id: proyectos.id, programaId: proyectos.programaId })
       .from(proyectos)
@@ -1624,9 +1361,9 @@ export class PersonalService {
     if (!proyecto) {
       throw new NotFoundException('El proyecto indicado no existe.');
     }
-    const programa = await this._obtenerProgramaCV();
+    const programa = this._programaDeLaPeticion();
     if (proyecto.programaId !== programa.id) {
-      throw new BadRequestException('El proyecto indicado no pertenece a Cerro Verde.');
+      throw new BadRequestException('El proyecto indicado no pertenece a este programa.');
     }
 
     const [yaAsignado] = await this.db
@@ -1651,12 +1388,12 @@ export class PersonalService {
   }
 
   /**
-   * Crea (o reutiliza por DNI) un trabajador con los datos mínimos que usa
-   * Cerro Verde y, si se indica proyectoId, lo asigna de inmediato.
+   * Crea (o reutiliza por DNI) un trabajador con los datos mínimos del alta
+   * simplificada y, si se indica proyectoId, lo asigna de inmediato.
    */
-  async crearParaCerroVerde(dto: CrearPersonalCerroVerdeDto) {
+  async crearSimple(dto: CrearPersonalSimpleDto) {
     const dni = dto.dni.trim();
-    const programa = await this._obtenerProgramaCV();
+    const programa = this._programaDeLaPeticion();
 
     const [existente] = await this.db
       .select({ id: personal.id })
@@ -1697,13 +1434,13 @@ export class PersonalService {
     }
 
     if (dto.proyectoId) {
-      await this._asignarPersonalAProyectoCV(personalId, dto.proyectoId);
+      await this._asignarPersonalAProyectoDelPrograma(personalId, dto.proyectoId);
     }
 
-    return this._detallePersonalCV(personalId);
+    return this._detallePersonalSimple(personalId);
   }
 
-  async asignarACerroVerde(personalId: string, proyectoId: string) {
+  async asignarSimple(personalId: string, proyectoId: string) {
     const [trabajador] = await this.db
       .select({ id: personal.id })
       .from(personal)
@@ -1712,11 +1449,11 @@ export class PersonalService {
     if (!trabajador) {
       throw new NotFoundException('Trabajador no encontrado o inactivo.');
     }
-    await this._asignarPersonalAProyectoCV(personalId, proyectoId);
-    return this._detallePersonalCV(personalId);
+    await this._asignarPersonalAProyectoDelPrograma(personalId, proyectoId);
+    return this._detallePersonalSimple(personalId);
   }
 
-  async desasignarDeCerroVerde(personalId: string, proyectoId: string) {
+  async desasignarSimple(personalId: string, proyectoId: string) {
     const hoy = new Date().toISOString().slice(0, 10);
     await this.db
       .update(proyectoPersonal)
@@ -1734,7 +1471,7 @@ export class PersonalService {
   /** Eliminar (soft-delete, mismo patrón que equipos): no borra el registro
    *  para no perder su historial de jornadas/EMOs/habilitaciones, solo lo
    *  saca de los listados activos. */
-  async eliminarCerroVerde(personalId: string) {
+  async eliminarSimple(personalId: string) {
     const [trabajador] = await this.db
       .select({ id: personal.id })
       .from(personal)
@@ -1763,7 +1500,7 @@ export class PersonalService {
     return { ok: true };
   }
 
-  private async _detallePersonalCV(personalId: string) {
+  private async _detallePersonalSimple(personalId: string) {
     const [row] = await this.db
       .select({
         id: personal.id,
@@ -1791,16 +1528,16 @@ export class PersonalService {
   }
 
   /**
-   * Lista el personal de Cerro Verde: los que tienen una asignación vigente a
-   * un proyecto del programa CV, más los registrados desde este flujo que aún
+   * Lista el personal simplificado del programa: los que tienen una asignación
+   * vigente a un proyecto del programa, más los registrados desde este flujo que aún
    * no tienen proyecto (`programa_origen_id`). Estos últimos son los que
    * alimentan el bucket "Personal sin proyecto" del panel de asignación.
    *
    * El origen se distingue por columna, no por ausencia de asignación: filtrar
    * por "sin proyecto" a secas expondría personal de otros programas.
    */
-  async listarCerroVerde() {
-    const programa = await this._obtenerProgramaCV();
+  async listarSimple() {
+    const programa = this._programaDeLaPeticion();
 
     const rows = await this.db
       .select({
@@ -1830,15 +1567,15 @@ export class PersonalService {
 
     // Un trabajador puede tener varias asignaciones vigentes y el join lo
     // duplica. Se colapsa a una fila por trabajador, quedándose con la
-    // asignación de Cerro Verde si existe; las de otros programas se ignoran
+    // asignación de este programa si existe; las de otros programas se ignoran
     // para no exponerlas en esta vista.
     const porTrabajador = new Map<string, (typeof rows)[number]>();
     for (const row of rows) {
       const previo = porTrabajador.get(row.id);
-      const esAsignacionCV = row.proyectoProgramaId === programa.id;
+      const esAsignacionDelPrograma = row.proyectoProgramaId === programa.id;
       if (!previo) {
-        porTrabajador.set(row.id, esAsignacionCV ? row : { ...row, proyectoId: null, proyectoNombre: null });
-      } else if (esAsignacionCV && !previo.proyectoId) {
+        porTrabajador.set(row.id, esAsignacionDelPrograma ? row : { ...row, proyectoId: null, proyectoNombre: null });
+      } else if (esAsignacionDelPrograma && !previo.proyectoId) {
         porTrabajador.set(row.id, row);
       }
     }

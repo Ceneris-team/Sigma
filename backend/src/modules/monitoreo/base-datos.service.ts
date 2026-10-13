@@ -1,13 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { esProgramaDeLaPeticion } from '../../common/programa-contexto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
+import { personal } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
-import { AGENTES_POLVO_RESPIRABLE, COLUMNAS_BASE_DATOS, mapearFichaABaseDatos } from './base-datos.util';
+import {
+  AGENTES_POLVO_RESPIRABLE,
+  AGENTES_POR_PUNTO,
+  COLUMNAS_BASE_DATOS,
+  mapearFichaABaseDatos,
+  puntosDeSonometria,
+} from './base-datos.util';
 
 /**
  * Colores de encabezado (filas 1 y 2) del Excel auditado del cliente, uno por
@@ -112,17 +120,36 @@ export class BaseDatosService {
         baseDatosOverrides: fichasMonitoreo.baseDatosOverrides,
         agenteNombre: agentesMonitoreo.nombre,
         fechaOrden: fichasMonitoreo.fechaCampo,
+        // Código SAP REAL del colaborador. Es la clave correcta contra
+        // `personal_sap`; ver el comentario de `codSaps` más abajo.
+        codSapPersonal: personal.codSap,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .innerJoin(programas, eq(proyectos.programaId, programas.id))
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
-      .where(and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, 'CV')))
+      .leftJoin(personal, eq(fichasMonitoreo.personalId, personal.id))
+      .where(and(eq(fichasMonitoreo.estado, 'aprobada'), esProgramaDeLaPeticion(programas.id)))
       .orderBy(fichasMonitoreo.fechaCampo);
 
     if (fichas.length === 0) return [];
 
-    const codSaps = [...new Set(fichas.map((f) => f.dniEvaluado).filter((v): v is string => !!v))];
+    /**
+     * Código con el que se busca "Gerencia General"/"Gerencia" en el listado SAP.
+     *
+     * Se prefiere `personal.cod_sap` y solo se cae a `dniEvaluado` como respaldo.
+     * Antes se usaba únicamente `dniEvaluado`, lo cual funciona **por
+     * casualidad**: al importar el Excel de RRHH el colaborador se crea con
+     * `personal.dni = código SAP` (no trae DNI real), así que ahí coinciden. Pero
+     * en cuanto alguien registrado a mano —con su DNI real— tiene además su
+     * código SAP cargado, las dos columnas dejan de coincidir y el cruce fallaba
+     * en silencio: la fila salía con Gerencia en blanco aunque el dato estuviera
+     * disponible. Hoy hay 121 personas en esa situación.
+     */
+    const codigoSap = (f: { codSapPersonal: string | null; dniEvaluado: string | null }) =>
+      f.codSapPersonal?.trim() || f.dniEvaluado || null;
+
+    const codSaps = [...new Set(fichas.map(codigoSap).filter((v): v is string => !!v))];
     const sapPorCodigo = new Map<string, { gerenciaGeneral: string | null; gerencia: string | null }>();
     if (codSaps.length > 0) {
       const filas = await this.db
@@ -133,7 +160,8 @@ export class BaseDatosService {
     }
 
     return fichas.flatMap((f) => {
-      const sap = f.dniEvaluado ? sapPorCodigo.get(f.dniEvaluado) : undefined;
+      const cod = codigoSap(f);
+      const sap = cod ? sapPorCodigo.get(cod) : undefined;
       const columnas = mapearFichaABaseDatos({
         fechaCampo: f.fechaCampo,
         horaInicio: f.horaInicio,
@@ -162,6 +190,42 @@ export class BaseDatosService {
           { filaId: `${f.fichaId}:silice`, fichaId: f.fichaId, agenteNombre: f.agenteNombre, columnas: { ...columnas, agente: 'Sílice' } },
         ];
       }
+
+      // Sonometría: una fila por PUNTO de medición, con su propio Lmax/Lmin/
+      // Lpico/Leq. Todo lo demás (fecha, horas, gerencias, supervisor, equipo,
+      // calibrador) se repite igual en cada fila — verificado contra el Excel
+      // auditado real del cliente. Ver `AGENTES_POR_PUNTO`.
+      if (AGENTES_POR_PUNTO.has(f.agenteNombre)) {
+        const puntos = puntosDeSonometria((f.datosAgente ?? {}) as Record<string, unknown>);
+        // Sin puntos capturados se conserva la fila única de siempre, para no
+        // hacer desaparecer del consolidado una cadena ya aprobada.
+        if (puntos.length > 0) {
+          return puntos.map((p, i) => ({
+            filaId: `${f.fichaId}:punto${i}`,
+            fichaId: f.fichaId,
+            agenteNombre: f.agenteNombre,
+            // OJO: estas cinco columnas se escriben DESPUÉS de los overrides,
+            // así que una corrección manual sobre ellas no tiene efecto en este
+            // agente. Es deliberado: el override se guarda por FICHA, no por
+            // fila, y aplicarlo pisaría el mismo valor en todos los puntos de la
+            // cadena — que es justo lo que las distingue. Un Lmax equivocado se
+            // corrige en la ficha de Sonometría, no aquí.
+            columnas: {
+              ...columnas,
+              // El punto evaluado es lo que identifica la fila: en el Excel del
+              // cliente cada una nombra su ubicación exacta ("Frente a
+              // chancadora CR001"), no al colaborador — estas cadenas son de
+              // área y no tienen trabajador.
+              nombreTrabajador: p.zonaEvaluacion,
+              lmax: p.lmax,
+              lmin: p.lmin,
+              lpico: p.lpico,
+              leq: p.leq,
+            },
+          }));
+        }
+      }
+
       return [{ filaId: f.fichaId, fichaId: f.fichaId, agenteNombre: f.agenteNombre, columnas }];
     });
   }

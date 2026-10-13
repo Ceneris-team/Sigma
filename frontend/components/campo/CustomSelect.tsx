@@ -7,6 +7,15 @@ export interface CustomSelectOption {
   label: string;
 }
 
+/** Opción de acción fija al pie del desplegable (p. ej. "Crear nuevo…").
+ *  No es un valor seleccionable: no entra al <select> nativo ni a `onChange`. */
+export interface CustomSelectAction {
+  label: string;
+  onSelect: () => void;
+  /** Texto cuando no hay opciones (reemplaza "Sin opciones disponibles"). */
+  textoVacio?: string;
+}
+
 interface CustomSelectProps {
   value: string;
   onChange: (value: string) => void;
@@ -16,6 +25,7 @@ interface CustomSelectProps {
   form?: string;
   disabled?: boolean;
   className?: string;
+  action?: CustomSelectAction;
 }
 
 /**
@@ -33,6 +43,7 @@ export function CustomSelect({
   form,
   disabled,
   className = '',
+  action,
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -96,7 +107,9 @@ export function CustomSelect({
 
       {open && (
         <ul className="absolute z-20 mt-1.5 w-full bg-white dark:bg-slate-900 rounded-xl shadow-[0_8px_32px_rgba(30,58,95,0.15)] py-1.5 max-h-64 overflow-auto animate-dropdown-open">
-          {options.length === 0 && <li className="px-4 py-2 text-xs text-gray-400">Sin opciones disponibles</li>}
+          {options.length === 0 && (
+            <li className="px-4 py-2 text-xs text-gray-400">{action?.textoVacio ?? 'Sin opciones disponibles'}</li>
+          )}
           {options.map((o) => {
             const isSelected = o.value === value;
             return (
@@ -119,6 +132,21 @@ export function CustomSelect({
               </li>
             );
           })}
+          {action && (
+            <li className={options.length > 0 ? 'mt-1.5 pt-1.5 border-t border-gray-100 dark:border-white/10' : ''}>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  action.onSelect();
+                }}
+                className="w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm font-semibold text-[#185FA5] dark:text-[#5a9fd4] transition-colors duration-100 hover:bg-[#EFF6FF] dark:hover:bg-white/[0.06]"
+              >
+                <span className="w-4 shrink-0 text-center">＋</span>
+                {action.label}
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

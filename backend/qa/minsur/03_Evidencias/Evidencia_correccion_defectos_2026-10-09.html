@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidencia · corrección de defectos DEF-01 a DEF-06</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --mal:#a3261d; --malf:#fdeceb; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:920px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.id { font-family:ui-monospace,Consolas,monospace; white-space:nowrap; }
+  .estado { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .estado.ok { background:var(--okf); color:var(--ok); }
+  .estado.pend { background:var(--pendf); color:var(--pend); }
+  pre { background:#11161c; color:#dde3ea; padding:16px 18px; border-radius:8px; overflow-x:auto;
+        font:12.5px/1.5 ui-monospace,Consolas,monospace; }
+  ul { margin:8px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 150px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Evidencia · corrección de defectos DEF-01 a DEF-06</h1>
+  <p class="sub">Módulo Análisis de Datos de Gases · SIGMA · Proyecto Minsur · MIN Sprint 2</p>
+
+  <dl class="meta">
+    <dt>Qué se probó</dt>
+    <dd>Que los defectos abiertos del Registro están corregidos, y que el caso crítico CP-027, que
+        seguía pendiente, se puede ejecutar.</dd>
+    <dt>Fecha</dt>
+    <dd>09/10/2026</dd>
+    <dt>Entorno</dt>
+    <dd>Desarrollo local · PostgreSQL local · rama <code>fix/fase-0-seguridad</code></dd>
+    <dt>Ejecutado por</dt>
+    <dd>Desarrollo, con pruebas automáticas · refrendado por QA (Jorge Luis Sacayco Rojas) el 09/10/2026</dd>
+    <dt>Acompaña a</dt>
+    <dd>Reporte_de_ejecucion_Jest_2026-10-09.html (la corrida completa)</dd>
+  </dl>
+
+  <h2>1 · Resultado</h2>
+  <div class="cifras">
+    <div class="cifra"><b>174 / 174</b><span>pruebas en verde, 11 suites</span></div>
+    <div class="cifra"><b>6</b><span>defectos corregidos</span></div>
+    <div class="cifra"><b>0</b><span>defectos abiertos</span></div>
+    <div class="cifra"><b>6</b><span>casos que pasan a Aprobado</span></div>
+    <div class="cifra"><b>0</b><span>casos pendientes</span></div>
+  </div>
+  <p style="font-size:13px;color:var(--suave)">Hasta ayer, cuatro de estas pruebas iban como
+  <code>it.failing</code>: estaban en verde <i>porque</i> el defecto seguía ahí. Hoy no queda ninguna
+  así. Las 174 están en verde porque el producto hace lo que pide el caso.</p>
+
+  <table>
+    <thead><tr><th>Defecto</th><th>Caso</th><th>Estado del caso</th><th>Qué se cambió</th></tr></thead>
+    <tbody>
+      <tr><td class="id">DEF-01</td><td class="id">CP-035</td><td><span class="estado ok">Aprobado</span></td>
+          <td><code>PUT umbrales/:gas</code> exige <code>campo:umbrales_editar</code>. Migración
+          <code>0106_permiso_umbrales_editar.sql</code>: el permiso lo tienen administrador y
+          lider_proyecto. La pantalla oculta «Configurar límites» sin él.</td></tr>
+      <tr><td class="id">DEF-02</td><td class="id">CP-013</td><td><span class="estado ok">Aprobado</span></td>
+          <td>El TWA de cada día se reparte sobre su propia jornada (<code>b2faa92</code>).</td></tr>
+      <tr><td class="id">DEF-03</td><td class="id">CP-024</td><td><span class="estado ok">Aprobado</span></td>
+          <td><code>guardarRegistroSeguridad</code> rechaza el registro sin el trabajador portador.
+          En el formulario el campo es obligatorio y no deja guardar sin él.</td></tr>
+      <tr><td class="id">DEF-04</td><td class="id">CP-025</td><td><span class="estado ok">Aprobado</span></td>
+          <td>Evacuación sin «comunicado a» rechazada en la API y en el formulario;
+          <code>pendientes()</code> ya no da por completa una jornada antigua que lo tenga vacío.</td></tr>
+      <tr><td class="id">DEF-05</td><td class="id">PE-08</td><td><span class="estado ok">Informativo</span></td>
+          <td>Corregido el 30/09; sigue en verde.</td></tr>
+      <tr><td class="id">DEF-06</td><td class="id">CP-028</td><td><span class="estado ok">Aprobado</span></td>
+          <td>Botón «Exportar a Excel» en «Detalle hora a hora» (<code>exportar-horas.ts</code>).</td></tr>
+      <tr><td class="id">OBS-05</td><td class="id">CP-027</td><td><span class="estado ok">Aprobado</span></td>
+          <td>Retirada: la pantalla sí publica la duración, en la tarjeta «Registro de la jornada».</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2 · CP-027 · pantalla contra PDF, con dos episodios</h2>
+  <p>La jornada real del 24/08 tiene un solo episodio y el caso pide dos. Se sembró una jornada de H₂S
+  con dos tramos sobre 15 ppm separados 20 minutos, más que los 10 que fusionan dos cruces. Se leyó
+  lo que recibe la pantalla (<code>seguridad()</code>) y lo que recibe el PDF
+  (<code>reunirDatos()</code>):</p>
+  <pre>pantalla: 06:30:10 · 55 s · pico 21 ppm · alta  |  06:51:00 · 80 s · pico 17 ppm · alta
+PDF     : 06:30:10 · 55 s · pico 21 ppm · alta  |  06:51:00 · 80 s · pico 17 ppm · alta</pre>
+  <p>Coinciden en cantidad, hora de inicio, duración y pico, que son los cuatro datos que manda
+  comparar el caso. La jornada se sembró dentro de una transacción que se deshace: no queda nada en
+  la base.</p>
+
+  <h2>3 · CP-028 · el Excel contra la tabla</h2>
+  <p>Con la jornada <b>real</b> de Minsur del 24/08 (equipo 3571044063), el <code>serie()</code> de
+  producción calculó la serie hora a hora. La función que usa el botón generó el archivo, el archivo
+  se volvió a leer y cada celda se comparó con lo que pinta la tabla, aplicando el mismo formato:</p>
+  <pre>O2 : 14 horas en pantalla, 14 filas en el Excel · Mínimo/Promedio/Máximo/Δ en %vol
+H2S: 14 horas en pantalla, 14 filas en el Excel · Mínimo/Promedio/Máximo/Δ en ppm
+224 celdas comparadas, 0 diferencias</pre>
+  <p style="font-size:13px;color:var(--suave)">Insumo reproducible:
+  <code>npx ts-node scripts/qa-cp028-serie.ts MINSUR 3571044063 O2 2026-08-24 serie.json</code>.</p>
+
+  <h3>Paso 1 en navegador</h3>
+  <p>Con la aplicación en marcha (localhost, sesión de owner, proyecto Minsur, equipo 3571044063, H₂S,
+  24/08) se pulsó «Exportar a Excel» en «Detalle hora a hora». Se capturó el archivo que entrega el
+  navegador y se comparó con la tabla visible en ese momento:</p>
+  <pre>archivo  : hora-a-hora-3571044063-H2S-2026-08-24.xlsx (20 420 bytes), hoja «H₂S hora a hora»
+cabecera : Hora · Lecturas · Intervalos (de 12) · Mínimo (ppm) · Promedio (ppm) · Máximo (ppm)
+           · Δ vs. hora previa (ppm) · Estado · Justificación
+filas    : 14 en el Excel, 14 en la tabla (05:00 a 18:00)
+112 celdas comparadas (hora, lecturas, intervalos, mín, prom, máx, Δ, estado), 0 diferencias</pre>
+
+  <h2>4 · CP-035 · el permiso, con el guard de producción</h2>
+  <pre>permiso para LEER la serie   : {"modulo":"campo","accion":"fichas_revisar"}
+permiso para EDITAR el umbral: {"modulo":"campo","accion":"umbrales_editar"}
+solo campo:fichas_revisar          → editar: 403 · consultar: permitido
+con campo:umbrales_editar          → editar: permitido</pre>
+  <p>Migración aplicada en la base local: <code>campo:umbrales_editar</code> quedó asignado a
+  administrador y lider_proyecto. Las sesiones abiertas antes de la migración lo verán al volver a
+  entrar, porque el permiso viaja en el token.</p>
+
+  <h2>5 · Lo que esta evidencia no cubre</h2>
+  <div class="aviso">
+    <ul style="margin:0">
+      <li><b>El paso de pantalla de CP-035</b> se hizo el 09/10 y está en
+          <code>Evidencia_MIN_Sprint2_2026-10-09.html</code>; el de CP-028, en la sección 3.</li>
+      <li><b>Las firmas de QA</b>: QA dio su visto bueno el 09/10/2026.</li>
+      <li><b>El ciclo de estrés</b> sigue sin metas acordadas. No es un defecto: es el único criterio de
+          salida que falta, y lo decide el Product Owner.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Evidencia generada el 09/10/2026. Acompaña al Plan de Pruebas v1.1, al libro de Casos de Prueba,
+    al Registro de Defectos y a la Matriz de Trazabilidad del módulo Análisis de Datos de Gases.
+  </footer>
+</main>
+</body>
+</html>

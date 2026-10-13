@@ -8,7 +8,7 @@ import { CAT_GENERAL } from './campos-catalogo';
  * Catálogo del "Responsable de la revisión" (el Administrador de Contrato que
  * autoriza la cadena). Es la misma persona para todas las cadenas de Cerro
  * Verde, así que vive en el grupo General (ver `campos-catalogo.ts`).
- * Administrable desde `/inicioCV/catalogos`.
+ * Administrable desde `/espacios/[codigo]/catalogos`.
  */
 export const CAMPO_RESPONSABLE_REVISION = CAT_GENERAL.RESPONSABLE_REVISION;
 

@@ -17,6 +17,7 @@ import {
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { EVENTO_PENDIENTES_CV, contarPendientesCv } from '@/modules/cerro-verde/cv-offline';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -91,7 +92,7 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
   const params = new URLSearchParams({ tab: 'seguimiento', vista: 'borradores' });
   if (proyectoId) params.set('proyectoId', proyectoId);
   if (fichaId) params.set(PARAM_BORRADOR_NUEVO, fichaId);
-  return `/inicioCV/nueva-ficha?${params.toString()}`;
+  return enEspacio(`/cadenas?${params.toString()}`);
 }
 
 /**
@@ -112,14 +113,16 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
  */
 export function tabsVisiblesParaRol(
   rolNombre: string | undefined,
-  /** Modo híbrido: la persona trabaja en los dos frentes, así que ve las
-   *  pestañas de los dos roles. Lo activa el líder/supervisor desde
-   *  "Equipo de trabajo" (ver `modules/cerro-verde/equipo-trabajo.api`). */
+  /** Modo híbrido: SOLO afecta a monitorista — deja en pausa sus pestañas de
+   *  campo y ve las de gabinete mientras dure. Un gabinetista no se reasigna
+   *  a monitorista por esta vía, así que su flag `hibrido` no cambia nada acá.
+   *  Lo activa el líder/supervisor desde "Equipo de trabajo"
+   *  (ver `modules/cerro-verde/equipo-trabajo.api`). */
   hibrido = false,
 ): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();
-  if (rol === 'monitorista') return hibrido ? TABS.map((t) => t.id) : ['fichas', 'seguimiento'];
-  if (rol === 'gabinete') return hibrido ? TABS.map((t) => t.id) : ['revision'];
+  if (rol === 'monitorista') return hibrido ? ['revision'] : ['fichas', 'seguimiento'];
+  if (rol === 'gabinete') return ['revision'];
   return TABS.map((t) => t.id);
 }
 
@@ -132,11 +135,11 @@ export function vistasVisiblesParaRol(
   const rol = rolNombre?.toLowerCase();
   if (tab === 'revision') return VISTAS_REVISION;
   if (tab !== 'seguimiento') return [];
-  // Gabinete ya no llega a "Seguimiento" (ver `tabsVisiblesParaRol`); si aterriza
-  // ahí por una URL vieja no se le abre ninguna sub-vista y la página lo devuelve
-  // a una pestaña permitida. Un gabinetista híbrido sí llena fichas en campo,
-  // así que para él "Seguimiento" vuelve a tener sentido.
-  if (rol === 'gabinete' && !hibrido) return [];
+  // Gabinete ya no llega a "Seguimiento" (ver `tabsVisiblesParaRol`) — ni
+  // siquiera en modo híbrido, porque ese flag no aplica a gabinete (un solo
+  // sentido: monitorista → gabinete). Si aterriza ahí por una URL vieja no se
+  // le abre ninguna sub-vista y la página lo devuelve a una pestaña permitida.
+  if (rol === 'gabinete') return [];
   return VISTAS_SEGUIMIENTO;
 }
 
@@ -247,7 +250,7 @@ export function FichasCampoTabsNav({
     if (tab === 'fichas') params.delete('tab');
     else params.set('tab', tab);
     const query = params.toString();
-    router.push(`/inicioCV/nueva-ficha${query ? `?${query}` : ''}`);
+    router.push(enEspacio(`/cadenas${query ? `?${query}` : ''}`));
   };
 
   const badgeDeTab = (tab: FichasCampoTab): number =>

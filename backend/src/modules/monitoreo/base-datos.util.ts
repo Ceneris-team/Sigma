@@ -137,6 +137,49 @@ const AGENTES_VIBRACION = new Set(['Vibración Cuerpo Completo', 'Vibración Man
 export const AGENTES_POLVO_RESPIRABLE = new Set(['Polvo Respirable y Sílice']);
 
 /**
+ * Sonometría: **una fila por PUNTO de medición**, no una por cadena.
+ *
+ * Verificado contra el Excel auditado real del cliente (sesión del 29/07/2026,
+ * filas 79152-79162): once filas comparten fecha, horas, gerencias, supervisor,
+ * equipo y calibrador, y se diferencian solo en el punto evaluado y en sus
+ * `Lmax/Lmin/Lpico/Leq`. Es el mismo patrón "1 ficha → N filas" que ya usa
+ * Polvo Respirable y Sílice, pero con N variable según cuántos puntos traiga la
+ * cadena (hasta 40).
+ *
+ * Antes esta cadena salía como UNA sola fila con todo el bloque de ruido vacío:
+ * los valores por punto viven en `datosAgente.resultadosEvaluacion[]` y nadie
+ * los leía.
+ */
+export const AGENTES_POR_PUNTO = new Set(['Sonometría']);
+
+/** Un punto de medición de Sonometría, tal como lo guarda su formulario. */
+export interface PuntoSonometria {
+  zonaEvaluacion: string;
+  lmax: string;
+  lmin: string;
+  lpico: string;
+  leq: string;
+  observaciones: string;
+}
+
+/** Lee los puntos de una ficha de Sonometría (vacío si no los trae). */
+export function puntosDeSonometria(datosAgente: Record<string, unknown>): PuntoSonometria[] {
+  const arr = datosAgente?.resultadosEvaluacion;
+  if (!Array.isArray(arr)) return [];
+  return arr.map((p) => {
+    const o = (p ?? {}) as Record<string, unknown>;
+    return {
+      zonaEvaluacion: s(o.zonaEvaluacion),
+      lmax: s(o.lmax),
+      lmin: s(o.lmin),
+      lpico: s(o.lpico),
+      leq: s(o.leq),
+      observaciones: s(o.observaciones),
+    };
+  });
+}
+
+/**
  * Agentes químicos muestreados con bomba + cassette, que comparten las mismas
  * columnas comunes de laboratorio (volumen, pre/post y promedio de calibración,
  * EPP con protector respiratorio). **Ninguno tiene bloque "DATOS DE..." propio**
@@ -324,6 +367,10 @@ export function mapearFichaABaseDatos(f: FichaParaBaseDatos): Record<string, str
       'informacionTecnica.numeroSerie',
       'numeroSerieBomba',
       'informacionTecnica.numeroSerieBomba',
+      // Sonometría: el sonómetro vive en el array `informacionTecnica` (ver
+      // nota de `preCalibracion`). En el Excel real del cliente esta columna
+      // trae "SoundTrak LxT1/ 0005888", que es justo este campo.
+      'informacionTecnica.0.sonometro',
     ),
     // Un cassette por muestra (`muestreo[i].codigoFiltro`, ver `muestreoValor`).
     // El Excel real solo trae 3 columnas "CASETTES" — si una ficha trajera más
@@ -332,14 +379,32 @@ export function mapearFichaABaseDatos(f: FichaParaBaseDatos): Record<string, str
     casette1: muestreoValor(da, 0, 'codigoFiltro'),
     casette2: muestreoValor(da, 1, 'codigoFiltro'),
     casette3: muestreoValor(da, 2, 'codigoFiltro'),
-    preCalibracion: primero(da, 'precalibracionDb', 'precalibracion', 'informacionTecnica.precalibracion'),
-    postCalibracion: primero(da, 'postcalibracionDb', 'postcalibracion', 'informacionTecnica.postcalibracion'),
+    // Las rutas `informacionTecnica.0.*` son para Sonometría, donde
+    // `informacionTecnica` es un ARRAY (una fila por sonómetro) y no un objeto
+    // como en el resto de agentes — sin ellas estas columnas salían siempre
+    // vacías. Van al final: `primero` toma la primera ruta con valor, así que
+    // solo pueden llenar lo que antes quedaba en blanco.
+    preCalibracion: primero(
+      da,
+      'precalibracionDb',
+      'precalibracion',
+      'informacionTecnica.precalibracion',
+      'informacionTecnica.0.preCalibracion',
+    ),
+    postCalibracion: primero(
+      da,
+      'postcalibracionDb',
+      'postcalibracion',
+      'informacionTecnica.postcalibracion',
+      'informacionTecnica.0.postCalibracion',
+    ),
     calibrador: primero(
       da,
       'modeloCalibrador',
       'numeroSerieCalibrador',
       'calibrador',
       'informacionTecnica.calibrador',
+      'informacionTecnica.0.calibrador',
     ),
     epp: primero(
       da,

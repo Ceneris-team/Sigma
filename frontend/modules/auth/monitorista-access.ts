@@ -1,9 +1,10 @@
 // Mínimo privilegio para el rol "Monitorista de Campo" (monitorista).
 // Único lugar que define a qué rutas del dashboard puede entrar este rol;
-// Sidebar y AuthGuard consultan esta misma lista para mantenerlas en sync.
+// AuthGuard consulta esta lista. Las rutas son RELATIVAS al espacio
+// ('/campo' = /espacios/[codigo]/campo, ver lib/rutas-espacio).
+import { rutaRelativa } from '@/lib/modulos-rutas';
 
-export const ROL_MONITORISTA = 'monitorista';
-export const ROL_OWNER = 'owner';
+export { ROL_MONITORISTA, ROL_OWNER } from './roles.generated';
 
 type ReglaRuta = { tipo: 'prefijo' | 'exacta'; ruta: string };
 
@@ -12,7 +13,6 @@ const RUTAS_PERMITIDAS_MONITORISTA: ReglaRuta[] = [
   // Su propia firma: la ve y, si no tiene una predefinida en el servidor, sube
   // la suya para que se estampe sola en las fichas que llene.
   { tipo: 'exacta', ruta: '/mi-firma' },
-  { tipo: 'prefijo', ruta: '/reportes-campo' },
   { tipo: 'prefijo', ruta: '/equipos' },
   // Informes técnicos: consulta de agentes/fichas. Programar evaluaciones,
   // aprobar informes y eliminar fichas se ocultan a nivel de componente.
@@ -20,24 +20,23 @@ const RUTAS_PERMITIDAS_MONITORISTA: ReglaRuta[] = [
 ];
 
 // Sub-rutas dentro de un prefijo permitido que igual deben bloquearse.
-const RUTAS_EXCLUIDAS_MONITORISTA: ReglaRuta[] = [
-  { tipo: 'prefijo', ruta: '/emergencias/ausencias/registro' },
-];
+const RUTAS_EXCLUIDAS_MONITORISTA: ReglaRuta[] = [];
 
 export const RUTA_INICIO_MONITORISTA = '/campo';
 export const RUTA_INICIO_OWNER = '/seleccionar-espacio';
 
-// Programas con dashboard propio: los usuarios de ese programa entran ahí
-// tras el login, sea cual sea su rol. San Martín usa el dashboard general.
-export const PROGRAMA_CODIGO_CERRO_VERDE = 'CV';
-export const RUTA_INICIO_POR_PROGRAMA: Record<string, string> = {
-  [PROGRAMA_CODIGO_CERRO_VERDE]: '/inicioCV',
-};
+// Con el motor excel_plantilla el equipo de campo trabaja en todo el espacio
+// (cadenas, oficina, revisión): cualquier rol entra a su inicio tras el login
+// y navega la app de su espacio. Lo decide el preset del programa, no su código.
+export const RUTA_INICIO_PLANTILLA_EXCEL = '/inicio';
 
-/** Un usuario del programa CV puede navegar su propio dashboard aunque su rol sea monitorista. */
-export function esRutaDeProgramaPermitida(programaCodigo: string | undefined, pathname: string): boolean {
-  const inicio = programaCodigo ? RUTA_INICIO_POR_PROGRAMA[programaCodigo] : undefined;
-  return !!inicio && (pathname === inicio || pathname.startsWith(`${inicio}/`));
+export function tieneDashboardPropio(motor: string | null | undefined): boolean {
+  return motor === 'excel_plantilla';
+}
+
+/** Con dashboard propio, un monitorista puede navegar la app de su espacio. */
+export function esRutaDeProgramaPermitida(motor: string | null | undefined, pathname: string): boolean {
+  return tieneDashboardPropio(motor) && !!rutaRelativa(pathname) && pathname.startsWith('/espacios/');
 }
 
 function coincide(regla: ReglaRuta, pathname: string): boolean {
@@ -46,7 +45,9 @@ function coincide(regla: ReglaRuta, pathname: string): boolean {
     : pathname === regla.ruta || pathname.startsWith(`${regla.ruta}/`);
 }
 
-export function esRutaPermitidaParaMonitorista(pathname: string): boolean {
+export function esRutaPermitidaParaMonitorista(pathnameCompleto: string): boolean {
+  const pathname = rutaRelativa(pathnameCompleto);
+  if (!pathname) return false;
   if (RUTAS_EXCLUIDAS_MONITORISTA.some((r) => coincide(r, pathname))) return false;
   return RUTAS_PERMITIDAS_MONITORISTA.some((r) => coincide(r, pathname));
 }

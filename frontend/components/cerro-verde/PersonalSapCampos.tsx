@@ -289,7 +289,7 @@ export function ColaboradorBuscador({
       )}
       {abierto && sugerencias.length === 0 && (
         <div className={avisoCls}>
-          Sin resultados. Revisa el puesto elegido, o que el colaborador tenga su código SAP cargado en /inicioCV/personal.
+          Sin resultados. Revisa el puesto elegido, o que el colaborador tenga su código SAP cargado en Personal.
         </div>
       )}
     </div>

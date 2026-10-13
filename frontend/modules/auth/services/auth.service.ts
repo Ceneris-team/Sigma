@@ -3,6 +3,7 @@
 // localStorage solo cachea metadata UI (usuario + permisos) — no es fuente de verdad.
 
 import { apiFetch, ApiError } from '@/lib/api';
+import { rolCanonico } from '@/modules/auth/roles.generated';
 import type { LoginDto, LoginResponse, PermisosMap, UsuarioAuth } from '@/types/auth.types';
 import { cachearCredencialOffline, verificarCredencialOffline } from '../offline-login';
 
@@ -39,22 +40,49 @@ type MeResponse = {
   permisos: PermisosMap;
 };
 
+/** Respuesta de POST /auth/cambiar-programa. El token va en la cookie. */
+export type CambiarProgramaResponse = {
+  tokenType: string;
+  rol: { nombre: string; etiqueta: string };
+  programa: {
+    codigo: string;
+    nombre: string;
+    esDemo: boolean;
+    plantillaCodigo: string | null;
+    motorExport?: 'pdf_descriptor' | 'excel_plantilla' | null;
+  };
+};
+
 /** Compatible con respuestas antiguas de /auth/me (rolNombre plano). */
 export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
   if (!raw || typeof raw !== 'object') return null;
   const u = raw as Record<string, unknown>;
 
-  // Programa/espacio del usuario (SM, CV…). Ausente en respuestas antiguas.
+  // Programa/espacio del usuario. Ausente en respuestas antiguas.
   let programa: UsuarioAuth['programa'] = null;
   if (u.programa && typeof u.programa === 'object') {
-    const p = u.programa as { codigo?: string; nombre?: string };
-    if (p.codigo) programa = { codigo: String(p.codigo), nombre: String(p.nombre ?? '') };
+    const p = u.programa as {
+      codigo?: string;
+      nombre?: string;
+      esDemo?: boolean;
+      plantillaCodigo?: string | null;
+      motorExport?: 'pdf_descriptor' | 'excel_plantilla' | null;
+    };
+    if (p.codigo) {
+      programa = {
+        codigo: String(p.codigo),
+        nombre: String(p.nombre ?? ''),
+        esDemo: !!p.esDemo,
+        plantillaCodigo: p.plantillaCodigo ?? null,
+        motorExport: p.motorExport ?? null,
+      };
+    }
   }
 
-  // Firma propia (administrador de contrato). Ausente en respuestas antiguas.
+  // Firma propia (aprobador firmante, monitorista). Ausente en respuestas antiguas.
   const firmaImagenUrl = typeof u.firmaImagenUrl === 'string' ? u.firmaImagenUrl : null;
 
-  // Modo híbrido (Cerro Verde): ausente en respuestas antiguas / roles sin
+  // Modo híbrido: ausente en respuestas antiguas / roles sin
   // este campo. Ver backend/src/common/roles-hibridos.ts.
   const hibrido = typeof u.hibrido === 'boolean' ? u.hibrido : undefined;
 
@@ -66,7 +94,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
       apellidos: String(u.apellidos),
       email: String(u.email),
       rol: {
-        nombre: String(rol.nombre ?? ''),
+        nombre: rolCanonico(String(rol.nombre ?? '')) ?? '',
         etiqueta: String(rol.etiqueta ?? ''),
       },
       programa,
@@ -81,7 +109,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
       apellidos: String(u.apellidos),
       email: String(u.email),
       rol: {
-        nombre: String(u.rolNombre),
+        nombre: rolCanonico(String(u.rolNombre)) ?? '',
         etiqueta: String(u.rolEtiqueta ?? u.rolNombre),
       },
       programa,
@@ -169,6 +197,40 @@ export const authService = {
       }
       throw err;
     }
+  },
+
+  /**
+   * Entra a un espacio y reemite la cookie con el rol y los permisos DE ESE
+   * espacio (Fase 1, tarea 5).
+   *
+   * La cabecera `X-Programa` ya decide qué datos se ven, pero no con qué
+   * permisos: el token seguía llevando el rol global. Esto hace falta para que
+   * la misma persona pueda ser gabinetista en un espacio y líder en otro.
+   *
+   * Después refresca el caché de permisos, porque `/auth/permisos` responde
+   * según el rol que lleve el token: sin esto la UI seguiría pintando los
+   * botones del rol anterior.
+   *
+   * Lanza ApiError 403 si el usuario no tiene acceso a ese espacio y 404 si no
+   * existe. Quien llama decide qué hacer.
+   */
+  async cambiarPrograma(codigo: string): Promise<CambiarProgramaResponse> {
+    const data = await apiFetch<CambiarProgramaResponse>('/auth/cambiar-programa', {
+      method: 'POST',
+      body: { codigo },
+    });
+
+    try {
+      const permisos = await apiFetch<PermisosMap>('/auth/permisos');
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
+      }
+    } catch {
+      // El cambio de espacio sí ocurrió (la cookie nueva ya está puesta). Si
+      // el refresco de permisos falla, el siguiente verifySession los corrige.
+    }
+
+    return data;
   },
 
   // ── Logout — backend limpia la cookie ────────────────────────────────────

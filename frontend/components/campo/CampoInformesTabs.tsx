@@ -6,8 +6,10 @@ import { usePathname } from 'next/navigation';
 import {
   EVENTO_FICHAS_SINCRONIZADAS,
   obtenerResumenFichasPendientes,
-} from '@/app/(dashboard)/campo/campo-offline';
+} from '@/app/(espacios)/espacios/[codigo]/(app)/campo/campo-offline';
 import { apiFetch } from '@/lib/api';
+import { rutaRelativa } from '@/lib/modulos-rutas';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 interface TabDef {
   href: string;
@@ -51,7 +53,8 @@ export function CampoInformesTabs({
   /** Si la vista actual ya tiene el conteo local cargado, se reutiliza sin recalcularlo. */
   pendientesSyncCount?: number;
 }) {
-  const pathname = usePathname();
+  // Las pestañas comparan rutas relativas al espacio ('/campo/…'), no la URL completa.
+  const pathname = rutaRelativa(usePathname()) ?? '';
   const [proyectoIdUrl, setProyectoIdUrl] = useState('');
   const [pendientesSyncLocal, setPendientesSyncLocal] = useState<number | null>(null);
   const [observadasCount, setObservadasCount] = useState(0);
@@ -108,7 +111,7 @@ export function CampoInformesTabs({
           return (
             <Link
               key={tab.href}
-              href={`${tab.href}${qs}`}
+              href={enEspacio(`${tab.href}${qs}`)}
               className={`relative z-10 flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-semibold px-2 py-2 rounded-full text-center transition-colors duration-200 whitespace-nowrap ${
                 activo
                   ? 'text-white'

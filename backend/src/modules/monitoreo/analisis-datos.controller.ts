@@ -1,0 +1,257 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Ip,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Res,
+  UploadedFile,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { AnalisisDatosService } from './analisis-datos.service';
+import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
+import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
+import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
+import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
+import { GuardarJustificacionAlarmaGasDto } from './dto/guardar-justificacion-alarma-gas.dto';
+import { GuardarJustificacionGasDto } from './dto/guardar-justificacion-gas.dto';
+import { GuardarRegistroSeguridadGasDto } from './dto/guardar-registro-seguridad-gas.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
+
+const MAX_XLSX_BYTES = 25 * 1024 * 1024;
+/** Blackline suelta cinco exports por jornada; el margen cubre subir dos turnos. */
+const MAX_ARCHIVOS_LOTE = 12;
+
+/**
+ * "Análisis de datos" (Cerro Verde): importación del export de Blackline y
+ * series horarias de concentración por equipo y gas. Todo el análisis se
+ * calcula en `AnalisisDatosService` (SQL); aquí solo se validan entradas.
+ */
+@UseGuards(JwtAuthGuard, PermisosGuard)
+@RequierePermiso('campo', 'fichas_revisar')
+@RequiereModulo('analisis_datos')
+@Controller('monitoreo/analisis-datos')
+export class AnalisisDatosController {
+  constructor(
+    private readonly analisisDatosService: AnalisisDatosService,
+    private readonly asistente: AnalisisDatosAsistenteService,
+    private readonly reporteService: AnalisisDatosReporteService,
+  ) {}
+
+  /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
+  @Get('resumen')
+  resumen() {
+    return this.analisisDatosService.resumen();
+  }
+
+  /**
+   * Serie de un equipo y gas: lecturas crudas, media móvil de 15 min y
+   * acumulado de la jornada, más horas y métricas de exposición.
+   * La jornada no se pide: sale de lo que midió el detector.
+   */
+  @Get('serie')
+  serie(
+    @Query('equipo') equipo: string | undefined,
+    @Query('gas') gas: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+    @Query('comparar') comparar: string | undefined,
+  ) {
+    if (!equipo?.trim() || !gas?.trim()) throw new BadRequestException('Indica equipo y gas.');
+    return this.analisisDatosService.serie({
+      equipo,
+      gas,
+      desde: desde?.trim() || undefined,
+      hasta: hasta?.trim() || undefined,
+      comparar: comparar === '1' || comparar === 'true',
+    });
+  }
+
+  /**
+   * Reporte técnico ejecutivo en PDF, con el formato del reporte de alarmas
+   * que hoy se entrega a mano: portada, un bloque por equipo y la tabla minuto
+   * a minuto alrededor de cada alarma. Sin `equipo` entra un bloque por cada
+   * uno con lecturas en el rango.
+   */
+  @Get('reporte')
+  async reporte(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.reporteService.generarPdf({
+      equipo: equipo?.trim() || undefined,
+      desde: desde?.trim() || undefined,
+      hasta: hasta?.trim() || undefined,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /**
+   * Jornadas de un equipo con lo que pide registrar SSOst0026 (hora de inicio
+   * y fin, acompañante, evacuación) y los cruces de alarma que lo obligan.
+   */
+  @Get('seguridad')
+  seguridad(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+  ) {
+    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
+    return this.analisisDatosService.seguridad({ equipo, desde: desde?.trim() || undefined, hasta: hasta?.trim() || undefined });
+  }
+
+  /** Crea o reemplaza el registro de una jornada (equipo + día). */
+  @Put('seguridad')
+  guardarRegistroSeguridad(@Body() dto: GuardarRegistroSeguridadGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    return this.analisisDatosService.guardarRegistroSeguridad(
+      {
+        equipo: dto.equipo,
+        fecha: dto.fecha,
+        horaInicio: dto.horaInicio ?? null,
+        horaFin: dto.horaFin ?? null,
+        monitorista: dto.monitorista ?? null,
+        acompanante: dto.acompanante ?? null,
+        evacuacion: dto.evacuacion ?? false,
+        evacuacionHora: dto.evacuacionHora ?? null,
+        comunicadoA: dto.comunicadoA ?? null,
+        comunicacionHora: dto.comunicacionHora ?? null,
+        observaciones: dto.observaciones ?? null,
+      },
+      user?.sub ?? null,
+    );
+  }
+
+  /** Asistente IA: resumen, hallazgos, recomendaciones de comunicación y decisión de la serie. */
+  @Post('asistente')
+  @HttpCode(HttpStatus.OK)
+  asistenteIa(@Body() dto: ConsultarAsistenteGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    const params = { equipo: dto.equipo, gas: dto.gas, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined };
+    // El análisis se cachea por serie; `refrescar` es el botón "Volver a analizar".
+    return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null });
+  }
+
+  @Post('importar')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_XLSX_BYTES } }))
+  importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload | undefined) {
+    if (!archivo) throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
+    if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
+      throw new BadRequestException('Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).');
+    }
+    return this.analisisDatosService.importar(archivo.buffer, archivo.originalname, user?.sub ?? null);
+  }
+
+  /**
+   * Varios archivos de una vez. Blackline suelta cinco exports por jornada y
+   * son la misma jornada vista de cinco maneras: subirlos de uno en uno abría
+   * cinco avisos seguidos con el mismo hallazgo.
+   */
+  @Post('importar-lote')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, { limits: { fileSize: MAX_XLSX_BYTES } }))
+  importarLote(@UploadedFiles() archivos: Express.Multer.File[] | undefined, @CurrentUser() user: JwtPayload | undefined) {
+    if (!archivos?.length) throw new BadRequestException('No se recibió ningún archivo. Usa el campo "archivos".');
+    const invalido = archivos.find((a) => !/\.(xlsx|csv)$/i.test(a.originalname));
+    if (invalido) {
+      throw new BadRequestException(`"${invalido.originalname}": solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).`);
+    }
+    return this.analisisDatosService.importarLote(
+      archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: a.originalname })),
+      user?.sub ?? null,
+    );
+  }
+
+  /** Estado rápido de cada gas de un equipo: horas con datos y horas fuera de límite. */
+  @Get('estado-gases')
+  estadoGases(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+  ) {
+    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
+    return this.analisisDatosService.estadoGases({
+      equipo,
+      desde: desde?.trim() || undefined,
+      hasta: hasta?.trim() || undefined,
+    });
+  }
+
+  /** Qué aportes cubre lo ya importado y cuáles faltan. */
+  @Get('cobertura')
+  cobertura() {
+    return this.analisisDatosService.cobertura();
+  }
+
+  /** Vacía el módulo: se van todos los archivos y sus lecturas; los umbrales y las notas se quedan. */
+  @Delete('importaciones')
+  limpiarImportaciones() {
+    return this.analisisDatosService.limpiarImportaciones();
+  }
+
+  @Delete('importaciones/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async eliminarImportacion(@Param('id', ParseUUIDPipe) id: string) {
+    await this.analisisDatosService.eliminarImportacion(id);
+  }
+
+  /**
+   * Límites vigentes de un gas: los únicos editables. Cada cambio queda
+   * auditado (HU-17). El DTO no admite los del equipo, que solo escribe la
+   * importación: con `forbidNonWhitelisted`, mandarlos da 400.
+   *
+   * Editar exige su propio permiso, no el de consulta de la clase: mirar la
+   * pantalla no autoriza a mover un setpoint del estándar (DEF-01, CP-035).
+   */
+  @RequierePermiso('campo', 'umbrales_editar')
+  @Put('umbrales/:gas')
+  guardarUmbral(
+    @Param('gas') gas: string,
+    @Body() dto: GuardarUmbralGasDto,
+    @CurrentUser() user: JwtPayload | undefined,
+    @Ip() ip: string,
+  ) {
+    return this.analisisDatosService.guardarUmbral(gas, dto, user?.sub ?? null, ip ?? null);
+  }
+
+  /** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto (HU-17). */
+  @Get('umbrales/:gas/historial')
+  historialUmbral(@Param('gas') gas: string) {
+    return this.analisisDatosService.historialUmbral(gas);
+  }
+
+  /** Justificación de una hora (texto vacío la borra). */
+  @Put('justificaciones')
+  guardarJustificacion(@Body() dto: GuardarJustificacionGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    return this.analisisDatosService.guardarJustificacion(dto, user?.sub ?? null);
+  }
+
+  /**
+   * Justificación de una alarma concreta (texto vacío la borra). Va aparte de
+   * la de la hora: la hora es una ventana de la pantalla y la alarma es el
+   * hecho que el informe tiene que sustentar.
+   */
+  @Put('alarmas/justificaciones')
+  guardarJustificacionAlarma(@Body() dto: GuardarJustificacionAlarmaGasDto, @CurrentUser() user: JwtPayload | undefined) {
+    return this.analisisDatosService.guardarJustificacionAlarma(dto, user?.sub ?? null);
+  }
+}

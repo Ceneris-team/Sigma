@@ -1,8 +1,8 @@
-import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, unique, check, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, primaryKey, unique, uniqueIndex, check, jsonb, bigint, bigserial, char } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
-import { proyectos, agentesMonitoreo, sedesMineras } from "./proyectos"
+import { proyectos, agentesMonitoreo, sedesMineras, programas } from "./proyectos"
 import { equipos } from "./equipos"
 
 export const fichasMonitoreo = pgTable("fichas_monitoreo", {
@@ -420,4 +420,236 @@ export const equiposFuenteVibracion = pgTable("equipos_fuente_vibracion", {
 }, (table) => [
 	index("idx_equipos_fuente_vibracion_sede").using("btree", table.sede.asc().nullsLast().op("text_ops")),
 	index("idx_equipos_fuente_vibracion_codigo").using("btree", table.codigo.asc().nullsLast().op("text_ops")),
+]);
+
+// ── "Análisis de datos" (Cerro Verde): detectores de gases ────────────────────
+// Ver drizzle/0074_gas_lecturas.sql.
+
+export const gasImportaciones = pgTable("gas_importaciones", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	nombreArchivo: varchar("nombre_archivo", { length: 300 }).notNull(),
+	/** 'blackline' (Excel) | 'crowcon' (CSV). */
+	origen: varchar({ length: 20 }).default('blackline').notNull(),
+	/** Qué export era: 'device-log' | 'device-report' | 'largo' | 'pivot-promedio' | 'pivot-twa' | 'crowcon'. Ver drizzle/0083. */
+	tipoExport: varchar("tipo_export", { length: 30 }),
+	filasTotal: integer("filas_total").default(0).notNull(),
+	filasImportadas: integer("filas_importadas").default(0).notNull(),
+	filasDuplicadas: integer("filas_duplicadas").default(0).notNull(),
+	filasOmitidas: integer("filas_omitidas").default(0).notNull(),
+	desde: timestamp({ mode: 'string' }),
+	hasta: timestamp({ mode: 'string' }),
+	creadoPor: uuid("creado_por"),
+	/** Jornada legal sobre la que se normaliza el TWA: 8 o 12 h según el grupo. */
+	jornadaHoras: smallint("jornada_horas").default(8).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_gas_importaciones_programa").on(table.programaId, table.createdAt),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_importaciones_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_importaciones_creado_por_fkey" }).onDelete("set null"),
+]);
+
+export const gasLecturas = pgTable("gas_lecturas", {
+	id: bigserial({ mode: 'number' }).primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	importacionId: uuid("importacion_id").notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	origen: varchar({ length: 20 }).default('blackline').notNull(),
+	usuario: varchar({ length: 200 }),
+	organizacion: varchar({ length: 200 }),
+	grupo: varchar({ length: 200 }),
+	zona: varchar({ length: 200 }),
+	/** Hora del reloj del detector (`zonaHoraria`), sin convertir a UTC. */
+	fechaLocal: timestamp("fecha_local", { mode: 'string' }).notNull(),
+	zonaHoraria: varchar("zona_horaria", { length: 60 }),
+	modo: varchar({ length: 80 }),
+	bomba: varchar({ length: 20 }),
+	valor: numeric({ precision: 12, scale: 4 }).notNull(),
+	unidad: varchar({ length: 20 }).notNull(),
+	longitud: numeric({ precision: 10, scale: 5 }),
+	latitud: numeric({ precision: 10, scale: 5 }),
+	/** Event Type del export ancho: 'Location', 'High threshold detected', 'Gas bump'… El más informativo de `eventos`. */
+	evento: varchar({ length: 60 }),
+	/** Todos los Event Type que trajo la lectura en cualquiera de los archivos, sin repetir. */
+	eventos: text().array().default(sql`'{}'::text[]`).notNull(),
+	/** Fila de calibración (Gas bump): fuera de KPIs, TWA, STEL y alertas. */
+	esPrueba: boolean("es_prueba").default(false).notNull(),
+	/** STEL que calculó el propio detector para esa lectura. */
+	stelEquipo: numeric("stel_equipo", { precision: 12, scale: 4 }),
+	/** TWA acumulado por el propio detector hasta esa lectura. */
+	twaEquipo: numeric("twa_equipo", { precision: 12, scale: 4 }),
+	hash: char({ length: 40 }).notNull(),
+}, (table) => [
+	uniqueIndex("gas_lecturas_programa_hash_key").on(table.programaId, table.hash),
+	index("idx_gas_lecturas_serie").on(table.programaId, table.equipo, table.gas, table.fechaLocal),
+	index("idx_gas_lecturas_importacion").on(table.importacionId),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_lecturas_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_lecturas_importacion_id_fkey" }).onDelete("cascade"),
+]);
+
+/**
+ * De qué archivo salió cada lectura. Los exports de Blackline se solapan y la
+ * misma lectura llega en varios, así que `gas_lecturas.importacion_id` solo
+ * guarda el que llegó primero: la procedencia completa vive aquí. Permite
+ * comparar orígenes y borrar un archivo sin llevarse lo que otro también trae.
+ */
+export const gasLecturaFuentes = pgTable("gas_lectura_fuentes", {
+	lecturaId: bigint("lectura_id", { mode: 'number' }).notNull(),
+	importacionId: uuid("importacion_id").notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.lecturaId, table.importacionId], name: "gas_lectura_fuentes_pkey" }),
+	index("idx_gas_lectura_fuentes_importacion").on(table.importacionId),
+	foreignKey({ columns: [table.lecturaId], foreignColumns: [gasLecturas.id], name: "gas_lectura_fuentes_lectura_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_lectura_fuentes_importacion_id_fkey" }).onDelete("cascade"),
+]);
+
+/** Justificación escrita para una hora de una serie (equipo + gas): por qué se dio un pico / salida de límite. */
+export const gasJustificaciones = pgTable("gas_justificaciones", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	/** Inicio de la hora, wall-clock del detector. */
+	hora: timestamp({ mode: 'string' }).notNull(),
+	texto: text().notNull(),
+	creadoPor: uuid("creado_por"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_justificaciones_programa_id_equipo_gas_hora_key").on(table.programaId, table.equipo, table.gas, table.hora),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_justificaciones_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_justificaciones_creado_por_fkey" }).onDelete("set null"),
+]);
+
+/**
+ * Justificación escrita para una alarma concreta: el tramo continuo en que el
+ * gas estuvo cruzando un nivel de SSOst0026 §6.1.5.A.
+ *
+ * Distinta de `gasJustificaciones`, que explica una hora entera. La hora es
+ * una ventana de la pantalla; la alarma es un hecho del detector, y puede
+ * durar mucho menos que la hora que la contiene —trece segundos el
+ * 2026-08-24—. Es la que va al informe.
+ *
+ * La alarma se calcula sobre las lecturas, no se guarda: su identidad estable
+ * es el instante de la primera lectura que cruzó, con el gas y el nivel.
+ * Migración 0085.
+ */
+export const gasAlarmaJustificaciones = pgTable("gas_alarma_justificaciones", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	/** `alta` = nivel de evacuación; `baja` = punto de ajuste. */
+	nivel: varchar({ length: 10 }).notNull(),
+	/** `bajo` = salida por deficiencia (el O₂); `sobre` = por acumulación. */
+	sentido: varchar({ length: 10 }).notNull(),
+	/** Primera lectura que cruzó, wall-clock del detector, con segundos. */
+	inicio: timestamp({ mode: 'string' }).notNull(),
+	texto: text().notNull(),
+	creadoPor: uuid("creado_por"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_gas_alarma_justificaciones_equipo").on(table.programaId, table.equipo, table.inicio),
+	unique("gas_alarma_justificaciones_unico").on(table.programaId, table.equipo, table.gas, table.nivel, table.sentido, table.inicio),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_alarma_justificaciones_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_alarma_justificaciones_creado_por_fkey" }).onDelete("set null"),
+]);
+
+/**
+ * Lo que SSOst0026 pide registrar del monitoreo y el export no puede traer,
+ * porque no es dato del sensor sino de quien monitoreó: hora de inicio y fin
+ * (§6.1.4.C.e), quién llevó el detector y quién acompañó (§6.1.4.D) y, si se
+ * cruzó la alarma alta, la evacuación y a quién se comunicó. Una fila por
+ * equipo y día.
+ * Ver drizzle/0081_gas_registro_seguridad.sql y
+ * drizzle/0084_gas_registro_seguridad_monitorista.sql.
+ */
+export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	/** Día de la jornada, en el reloj del detector. */
+	fecha: date().notNull(),
+	horaInicio: time("hora_inicio"),
+	horaFin: time("hora_fin"),
+	/** Quién llevó puesto el detector: en Cerro Verde, el propio trabajador. */
+	monitorista: varchar({ length: 200 }),
+	/** Quién acompañó, si acompañó alguien. Opcional a propósito. */
+	acompanante: varchar({ length: 200 }),
+	/** Falso mientras nadie la declare, aunque haya habido cruce de alarma alta. */
+	evacuacion: boolean().default(false).notNull(),
+	evacuacionHora: time("evacuacion_hora"),
+	comunicadoA: varchar("comunicado_a", { length: 200 }),
+	comunicacionHora: time("comunicacion_hora"),
+	observaciones: text(),
+	creadoPor: uuid("creado_por"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_registro_seguridad_programa_id_equipo_fecha_key").on(table.programaId, table.equipo, table.fecha),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_registro_seguridad_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_registro_seguridad_creado_por_fkey" }).onDelete("set null"),
+]);
+
+export const gasUmbrales = pgTable("gas_umbrales", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	unidad: varchar({ length: 20 }).notNull(),
+	/** Alarma baja / punto de ajuste por abajo (O₂: deficiencia). SSOst0026 §6.1.5.A. */
+	limiteInferior: numeric("limite_inferior", { precision: 12, scale: 4 }),
+	/** Alarma baja / punto de ajuste por arriba: donde hay que actuar. */
+	limiteSuperior: numeric("limite_superior", { precision: 12, scale: 4 }),
+	/** Alarma alta: nivel al que se evacúa a quien no lleva EPP para quedarse. */
+	evacuacion: numeric({ precision: 12, scale: 4 }),
+	/** Margen de alerta previo al punto de ajuste. No lo pide la norma. */
+	holgura: numeric({ precision: 12, scale: 4 }),
+	stel: numeric({ precision: 12, scale: 4 }),
+	twa: numeric({ precision: 12, scale: 4 }),
+	umbralCambio: numeric("umbral_cambio", { precision: 12, scale: 4 }).default('1').notNull(),
+	/** De dónde salen estos valores: 'SSOst0026 6.1.5.A', 'Config. detectores C1'… */
+	fuenteNorma: varchar("fuente_norma", { length: 120 }),
+	/** Lo que trae el export de Blackline, para compararlo con los vigentes. Ojo: sus
+	 *  "Low/High Limit" son límites de exposición mal etiquetados, no setpoints. */
+	limiteInferiorEquipo: numeric("limite_inferior_equipo", { precision: 12, scale: 4 }),
+	limiteSuperiorEquipo: numeric("limite_superior_equipo", { precision: 12, scale: 4 }),
+	stelEquipo: numeric("stel_equipo", { precision: 12, scale: 4 }),
+	twaEquipo: numeric("twa_equipo", { precision: 12, scale: 4 }),
+	sobreLimiteEquipo: numeric("sobre_limite_equipo", { precision: 12, scale: 4 }),
+	fuenteEquipo: varchar("fuente_equipo", { length: 300 }),
+	equipoVistoEn: timestamp("equipo_visto_en", { withTimezone: true, mode: 'string' }),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_umbrales_programa_id_gas_key").on(table.programaId, table.gas),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_umbrales_programa_id_fkey" }).onDelete("cascade"),
+]);
+
+/**
+ * Caché del análisis redactado por la IA para una serie (equipo + gas + rango).
+ * Cada análisis es una llamada de pago a Anthropic; una serie ya importada no
+ * cambia, así que se guarda y se reutiliza en lugar de pagar por cada clic.
+ * `hechosHash` es la huella del paquete de hechos que vio el modelo: si se
+ * reimporta el periodo y las cifras cambian, la huella deja de coincidir y el
+ * texto guardado se descarta solo. Ver drizzle/0082_gas_analisis_ia.sql.
+ */
+export const gasAnalisisIa = pgTable("gas_analisis_ia", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programaId: uuid("programa_id").notNull(),
+	equipo: varchar({ length: 60 }).notNull(),
+	gas: varchar({ length: 20 }).notNull(),
+	/** Rango pedido, tal cual llegó: '' cuando no se acotó (toda la serie). */
+	desde: varchar({ length: 19 }).default('').notNull(),
+	hasta: varchar({ length: 19 }).default('').notNull(),
+	/** Jornada legal sobre la que se normalizó el TWA (8 o 12 h). */
+	jornadaHoras: smallint("jornada_horas").default(8).notNull(),
+	/** SHA-256 del JSON de hechos enviado al modelo. */
+	hechosHash: char("hechos_hash", { length: 64 }).notNull(),
+	modelo: varchar({ length: 60 }).notNull(),
+	/** El objeto `Analisis` completo tal como lo consume la pantalla. */
+	analisis: jsonb().notNull(),
+	creadoPor: uuid("creado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("gas_analisis_ia_programa_id_equipo_gas_desde_hasta_jornada_key").on(table.programaId, table.equipo, table.gas, table.desde, table.hasta, table.jornadaHoras),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_analisis_ia_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_analisis_ia_creado_por_fkey" }).onDelete("set null"),
 ]);

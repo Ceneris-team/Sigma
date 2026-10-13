@@ -1,4 +1,4 @@
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsOptional, IsString, Length } from 'class-validator';
 
 export class UpdateProgramaDto {
   @IsOptional()
@@ -6,11 +6,12 @@ export class UpdateProgramaDto {
   @Length(1, 200)
   nombre?: string;
 
+  /**
+   * Se acepta solo para responder un 422 claro si es distinto del actual: el
+   * código de un programa no se puede cambiar (ver `ProgramasService.actualizar`).
+   */
   @IsOptional()
   @IsString()
   @Length(1, 20)
-  @Matches(/^[A-Za-z0-9-]+$/, {
-    message: 'El código solo puede contener letras, números y guiones.',
-  })
   codigo?: string;
 }

@@ -1,0 +1,34 @@
+import { IsNumber, IsOptional, Min } from 'class-validator';
+
+/** Límites editables de un gas en "Análisis de datos" (CV). `null` = sin límite. */
+export class GuardarUmbralGasDto {
+  @IsOptional()
+  @IsNumber()
+  limiteInferior: number | null = null;
+
+  @IsOptional()
+  @IsNumber()
+  limiteSuperior: number | null = null;
+
+  /** Alarma alta: nivel de evacuación (SSOst0026 §6.1.5.A). */
+  @IsOptional()
+  @IsNumber()
+  evacuacion: number | null = null;
+
+  /** Margen de alerta por debajo del punto de ajuste. */
+  @IsOptional()
+  @IsNumber()
+  holgura: number | null = null;
+
+  @IsOptional()
+  @IsNumber()
+  stel: number | null = null;
+
+  @IsOptional()
+  @IsNumber()
+  twa: number | null = null;
+
+  @IsNumber()
+  @Min(0)
+  umbralCambio: number;
+}

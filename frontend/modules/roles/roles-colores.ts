@@ -31,16 +31,17 @@ export const ROLES_VISUAL: Record<string, RolVisual> = {
   lider_proyecto: { color: '#F472B6', etiqueta: 'Líder de Proyecto', icono: 'flag' },
   supervisor: { color: '#FB923C', etiqueta: 'Supervisor', icono: 'supervisor_account' },
   administrador: { color: '#A78BFA', etiqueta: 'Administrador', icono: 'admin_panel_settings' },
-  administrador_contrato: { color: '#FBBF24', etiqueta: 'Administrador de Contrato', icono: 'shield_person' },
+  aprobador_firmante: { color: '#FBBF24', etiqueta: 'Aprobador / Firmante', icono: 'shield_person' },
   owner: { color: '#94A3B8', etiqueta: 'Owner', icono: 'workspace_premium' },
   soporte_tecnico: { color: '#2DD4BF', etiqueta: 'Soporte Técnico', icono: 'build' },
   solo_lectura: { color: '#64748B', etiqueta: 'Solo Lectura', icono: 'visibility' },
 };
 
-/** Marca de un usuario híbrido (monitorista + gabinetista a la vez). No es un
- *  rol de la tabla `roles`: es una condición que se pinta encima del rol base,
- *  en verde pasto — distinto del verde limón del gabinetista, con el que
- *  comparte columna vecina. */
+/** Marca de un monitorista en modo híbrido: prestado temporalmente a gabinete
+ *  (un solo sentido, nunca al revés), no ambos a la vez. No es un rol de la
+ *  tabla `roles`: es una condición que se pinta encima del rol con el que
+ *  trabaja ahora, en verde pasto — distinto del verde limón del gabinetista,
+ *  con el que comparte columna vecina. */
 export const HIBRIDO_VISUAL: RolVisual = {
   color: '#4CAF50',
   etiqueta: 'Híbrido',

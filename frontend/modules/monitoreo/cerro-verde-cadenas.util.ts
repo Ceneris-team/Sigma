@@ -28,6 +28,7 @@ import {
   descargarCadenaSonometriaCvExcel,
   descargarCadenaSonometriaCvPdf,
 } from './export.api';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 /**
  * Punto único de traducción "nombre del agente en `agentes_monitoreo`" →
@@ -51,7 +52,7 @@ import {
  * Agregar un agente nuevo se hace en un solo lugar: esta tabla.
  */
 export interface AgenteCadenaCv {
-  /** Slug de la pantalla en `/inicioCV/{slug}`. `null` si aún no tiene. */
+  /** Slug del formulario en `/espacios/[codigo]/campo/{slug}`. `null` si aún no tiene. */
   slug: string | null;
   /** `true` si el backend ya expone export Excel + PDF para este agente. */
   exportable: boolean;
@@ -145,7 +146,7 @@ export function rutaFichaCv(
   const params = new URLSearchParams({ proyectoId: f.proyectoId, ficha_id: f.fichaId });
   if (modo) params.set('modo', modo);
   if (version) params.set('version', version);
-  return `/inicioCV/${slug}?${params.toString()}`;
+  return enEspacio(`/campo/${slug}?${params.toString()}`);
 }
 
 /**
