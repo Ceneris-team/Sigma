@@ -1729,6 +1729,21 @@ export function sqlExposicion(intervalos: SQL): SQL {
     `;
 }
 
+/**
+ * Cómo va el TWA de cada jornada, lectura a lectura, para la curva del
+ * gráfico: la dosis acumulada del día repartida sobre la jornada de ESE día
+ * (sus minutos con dato, acotados igual que `horasJornada`). Va sobre `movil`.
+ *
+ * Antes se repartía sobre la jornada del día elegido para el TWA, una sola
+ * para todo el rango: con un día de 7 h y otro de 12 h, la curva del de 7 h
+ * acababa en 2.92 ppm en vez de 4.375, el valor que da consultándolo solo.
+ * Así cada curva acaba en el TWA de su día, consulte el rango que se consulte.
+ */
+export function sqlTwaAcumulado(): SQL {
+  return sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t)
+      / (LEAST(GREATEST(SUM(dt) OVER (PARTITION BY date_trunc('day', t)) / 3600.0, ${JORNADA_MIN_H}), ${JORNADA_MAX_H}) * 3600.0)`;
+}
+
 @Injectable()
 export class AnalisisDatosService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AnalisisDatosService.name);
@@ -3235,18 +3250,19 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     // crudas, así quedan alineados al mismo instante:
     //   v        lectura instantánea,
     //   media15  media móvil de 15 min (el STEL donde aplica),
-    //   acum     cómo va la jornada — dosis acumulada normalizada a
-    //            `jornadaHoras` en los gases de exposición, o el peor valor
-    //            visto hasta ese instante en O₂ y LEL.
+    //   acum     cómo va la jornada — dosis acumulada normalizada a la
+    //            jornada de cada día en los gases de exposición, o el peor
+    //            valor visto hasta ese instante en O₂ y LEL.
     //
     // La dosis pondera cada lectura por el tiempo que estuvo vigente (hasta la
     // siguiente), topado en la cadencia nominal: los 26 min que el equipo pasó
     // apagado son tiempo no medido, no exposición sostenida. Vuelve a cero
-    // cada día, igual que `dias` en `sqlExposicion`: en un rango de varios
-    // días cada jornada acaba en su propio TWA, y la del día elegido en el
-    // mismo número del rótulo.
+    // cada día, igual que `dias` en `sqlExposicion`, y cada día se reparte
+    // sobre su propia jornada (`sqlTwaAcumulado`): en un rango de varios días
+    // cada curva acaba en su propio TWA, y la del día elegido en el mismo
+    // número del rótulo.
     const acumSql = aplicaExposicion
-      ? sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t) / (${jornadaHoras} * 3600.0)`
+      ? sqlTwaAcumulado()
       : gas === 'LEL'
         ? sql`MAX(v) OVER (ORDER BY t)`
         : sql`MIN(v) OVER (ORDER BY t)`;

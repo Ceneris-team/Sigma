@@ -27,6 +27,7 @@ import {
   cteIntervalos,
   sqlHoras,
   sqlExposicion,
+  sqlTwaAcumulado,
   horasJornada,
   CADENCIA_MIN,
   STEL_COBERTURA_MIN,
@@ -560,7 +561,55 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     casi(conDivisorViejo, 2.1875);
     expect(dentro).not.toBeCloseTo(conDivisorViejo, 1);
   });
+
+  /**
+   * Lo mismo con jornadas de distinta duración, y en la curva del gráfico.
+   * Con dos días de 7 h los dos se acotan a 8 h y el caso anterior no puede
+   * distinguir "la jornada de cada día" de "la jornada del día elegido".
+   *
+   * Aquí el 24 mide 7 h a 5 ppm y el 25 mide 12 h a 4 ppm. El 25 acumula más
+   * dosis y es el elegido. La curva del 24 se repartía sobre las 12 h del 25 y
+   * acababa en 126 000 / 43 200 = 2.92 ppm; consultado solo da 4.375. Ahora
+   * cada día se reparte sobre su propia jornada (`sqlTwaAcumulado`).
+   */
+  it('con jornadas de 7 h y 12 h, cada día acaba en su propio TWA, solo o en el rango', async () => {
+    // 145 lecturas cada 5 min: 144 tramos de 300 s = 12 h justas.
+    const DIA_25_LARGO = serieCada('2026-08-25T06:00:00', 145, 300, 4);
+    const rango = [...DIA_24, ...DIA_25_LARGO];
+
+    // La cifra del TWA: el elegido es el 25, repartido sobre sus 12 h.
+    const e = await exposicionDe(rango);
+    expect(e.twa_fecha).toBe('2026-08-25');
+    casi(e.twa_cobertura, 720);
+    casi(twaDia(e.twa_dosis!, e.twa_cobertura!), 4);
+
+    // La curva: el último punto de cada día, solo y dentro del rango.
+    const finEnRango = await finDeCurvaPorDia(rango);
+    const fin24Solo = (await finDeCurvaPorDia(DIA_24)).get('2026-08-24')!;
+    const fin25Solo = (await finDeCurvaPorDia(DIA_25_LARGO)).get('2026-08-25')!;
+    const conDivisorViejo = (5 * 84 * 300) / (12 * 3600);
+    console.log(
+      `    CP-013 · curva del 24: ${fin24Solo} ppm solo y ${finEnRango.get('2026-08-24')} ppm en el rango (antes ${conDivisorViejo}); del 25: ${finEnRango.get('2026-08-25')} ppm`,
+    );
+    casi(fin24Solo, 4.375);
+    casi(finEnRango.get('2026-08-24')!, fin24Solo);
+    expect(finEnRango.get('2026-08-24')).not.toBeCloseTo(conDivisorViejo, 1);
+    casi(fin25Solo, 4);
+    casi(finEnRango.get('2026-08-25')!, fin25Solo);
+    // Y la curva del día elegido acaba en el mismo número que el rótulo.
+    casi(finEnRango.get('2026-08-25')!, twaDia(e.twa_dosis!, e.twa_cobertura!));
+  });
 });
+
+/** El último valor de la curva de TWA de cada día, como la arma `serie()`. */
+async function finDeCurvaPorDia(filas: Lectura[]): Promise<Map<string, number>> {
+  const puntos = (await db.execute<{ dia: string; acum: number }>(sql`
+    WITH ${cteIntervalos(hojaDeControl(filas))}
+    SELECT to_char(t, 'YYYY-MM-DD') AS dia, (${sqlTwaAcumulado()})::float8 AS acum
+    FROM movil ORDER BY t
+  `)) as unknown as { dia: string; acum: number }[];
+  return new Map(puntos.map((p) => [p.dia, p.acum]));
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 /**
