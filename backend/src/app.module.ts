@@ -6,7 +6,6 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
-import { EmosSyncModule } from './modules/emos-sync/emos-sync.module';
 import { PersonalModule } from './modules/personal/personal.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
@@ -40,7 +39,6 @@ import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/conf
     DrizzleModule,
     AuthModule,
     UsuariosModule,
-    EmosSyncModule,
     PersonalModule,
     SedesMinérasModule,
     ProyectosModule,

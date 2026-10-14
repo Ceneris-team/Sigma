@@ -17,7 +17,7 @@ import {
   proyectos,
 } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
-import { EmailService } from '../emos-sync/services/email.service';
+import { AusenciasEmailService } from './ausencias-email.service';
 import { SyncAusenciaRrhhDto } from './dto/sync-ausencia-rrhh.dto';
 import {
   calcularImpactoProyecto,
@@ -50,7 +50,7 @@ export class AusenciasSyncService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
-    private readonly emailService: EmailService,
+    private readonly emailService: AusenciasEmailService,
   ) {}
 
   async sincronizar(dto: SyncAusenciaRrhhDto): Promise<SyncAusenciaRrhhResponse> {

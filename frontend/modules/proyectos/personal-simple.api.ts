@@ -1,6 +1,6 @@
 // frontend/modules/proyectos/personal-simple.api.ts
 // Personal simplificado del programa del espacio: DNI, nombre, puesto, área y
-// su proyecto asignado (sin las validaciones de EMO/ausencias de HU-14).
+// su proyecto asignado (sin las validaciones de ausencias de HU-14).
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 

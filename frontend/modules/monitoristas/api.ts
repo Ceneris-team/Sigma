@@ -19,7 +19,7 @@ export function crearMonitorista(input: CrearMonitoristaInput): Promise<Monitori
 }
 
 /** Baja de la cuenta. La ficha de personal se conserva: la comparten el roster
- *  de los proyectos, los EMOs y los descansos. */
+ *  de los proyectos y los descansos. */
 export function eliminarMonitorista(id: string): Promise<{ id: string }> {
   return apiFetch<{ id: string }>(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

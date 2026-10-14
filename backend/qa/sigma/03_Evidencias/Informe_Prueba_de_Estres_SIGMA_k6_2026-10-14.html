@@ -546,7 +546,9 @@ time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \
   <ol>
     <li><s>Confirmar si <code>sigma.ceneris.com</code> es el servidor de pruebas o producción.</s> <i>Es producción, sin usuarios durante la corrida (confirmado el 14/10).</i></li>
     <li>Pedir a DevSecOps la CPU (y si hubo agotamiento de créditos) y la RAM del API de 4:20 a 4:32 p. m.</li>
-    <li>Sacar de los logs de pm2 y nginx el código de los 3 logins fallidos y de los 42 errores del escalón de 200.</li>
+    <li>Sacar de los logs de pm2 y nginx el código de los 3 logins fallidos y de los 42 errores del escalón de 200.
+        <i>Los 3 logins quedan explicados: <code>Connection terminated due to connection timeout</code> en el pool de PostgreSQL (SIG:DEF-01, sección 11).
+        Los 42 del escalón de 200 no aparecen en el log de errores del API, así que probablemente los cortó nginx o Apache; falta su log de acceso.</i></li>
     <li><s>Hacer que el script registre el código HTTP de cada error.</s> <i>Hecho el 14/10: el script de k6 cuenta cada respuesta distinta de 200 por fase y por código
         (contadores <code>error_http__fase__código</code>), y el orquestador los vuelca en <code>estres-k6.json</code>, en el reporte y en la consola
         (por ejemplo «errores 0.42 % (500: 30, 502: 12)»). Se verificó contra un servidor simulado. La próxima corrida remota ya los trae.</i></li>
@@ -591,7 +593,11 @@ time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \
   </ul>
 
   <h3>Meta 2c · cómo se resuelve el ingreso simultáneo</h3>
-  <p><b>Causa probable</b> (falta confirmarla con el código de error de los logs, sección 10):</p>
+  <div class="nota"><b>Causa confirmada con el log de producción</b> (<code>~/.pm2/logs/sigma-backend-error.log</code>, 14/10/2026): hay exactamente
+     <b>3</b> errores <code>Connection terminated due to connection timeout</code>, los tres dentro de <code>AuthService.login</code>
+     (<code>auth.service.ts:105</code>). Son los 3 logins que fallaron en la ráfaga de 50. Es <code>SIG:DEF-01</code>, el mismo defecto que apareció en la
+     corrida local con Node, ahora reproducido en producción.</div>
+  <p><b>El mecanismo:</b></p>
   <ol>
     <li>Cada login compara la contraseña con <b>bcrypt de costo 12</b>. Es un cálculo pesado a propósito y Node lo hace en un grupo de solo 4 hilos.
         Con 50 logins a la vez se forma una cola de varios segundos: eso explica el último a los 7.47 s.</li>
@@ -601,10 +607,12 @@ time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \
   </ol>
   <p><b>Cómo se resuelve:</b></p>
   <ol>
-    <li><b>Confirmar la causa</b> con el log de errores de pm2 de 4:20 a 4:32 p. m.: si aparece <code>Connection terminated due to connection timeout</code>, es esto.</li>
-    <li><b>Subir <code>connectionTimeoutMillis</code> de 5 s a 15 s</b> en <code>src/db/client.ts</code>. Es un cambio de una línea: un login que hoy falla pasaría a
-        tardar algo más, pero entra.</li>
-    <li><b>Dejar el pool abierto al arrancar</b>: abrir las conexiones al iniciar el API, para que en un cambio de guardia ya estén listas y no compitan con bcrypt.</li>
+    <li><s>Confirmar la causa con el log de errores de pm2.</s> <i>Confirmada: 3 de 3.</i></li>
+    <li><b>Subir <code>connectionTimeoutMillis</code> de 5 s a 15 s</b> en <code>src/db/client.ts</code>: un login que hoy falla pasa a tardar algo más, pero entra.
+        <i>Hecho (14/10).</i></li>
+    <li><b>Dejar el pool abierto al arrancar</b>: el API abre 10 conexiones al iniciar (<code>calentarPool</code> en <code>main.ts</code>) y ya no las cierra por estar
+        ociosas (<code>idleTimeoutMillis: 0</code>), para que en un cambio de guardia estén listas y no compitan con bcrypt. <i>Hecho (14/10) y verificado en local:
+        10 conexiones abiertas al arrancar, login 200, sin errores. Falta desplegarlo en producción, que corre la rama <code>main</code>.</i></li>
     <li><i>Opcional, decisión de seguridad:</i> bajar el costo de bcrypt de 12 a 10 hace el login unas 4 veces más rápido y sigue dentro de lo que recomienda OWASP
         (mínimo 10). Las contraseñas existentes se vuelven a cifrar con el costo nuevo la próxima vez que cada usuario entra. No hace falta para cumplir la meta.</li>
     <li><b>Volver a correr la ráfaga de 50 logins</b> contra producción: ahora el script registra el código de cada error, así que si algo falla se ve en el reporte.</li>

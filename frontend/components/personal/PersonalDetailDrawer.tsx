@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { fetchPersonalDetalle } from '@/modules/personal/api';
 import type { PersonalDetalle } from '@/modules/personal/types';
 import {
-  IconX, IconMapPin, IconCalendar, IconBriefcase, IconShieldCheck,
-  IconAlertTriangle, IconCircleX, IconMoon, IconBeach, IconHelmet,
+  IconX, IconMapPin, IconCalendar, IconBriefcase,
+  IconMoon, IconBeach, IconHelmet,
   IconDesk, IconCircleCheckFilled, IconUserOff, IconLoader2,
   IconClipboardList, IconUser, IconBuilding, IconExternalLink, IconClock,
 } from '@tabler/icons-react';
@@ -38,19 +38,6 @@ const ESTADO_CFG = {
   vacaciones:  { label: 'Vacaciones',  pill: 'bg-orange-50 text-orange-700', stripe: 'bg-orange-500', avatar: 'bg-orange-100 text-orange-700', icon: IconBeach },
   ausente:     { label: 'Ausente',     pill: 'bg-gray-100 text-gray-500',    stripe: 'bg-gray-400',   avatar: 'bg-gray-100 text-gray-500',     icon: IconUserOff },
   inactivo:    { label: 'Inactivo',    pill: 'bg-gray-100 text-gray-500',    stripe: 'bg-gray-400',   avatar: 'bg-gray-100 text-gray-500',     icon: IconUserOff },
-} as const;
-
-const EMO_CFG = {
-  vigente:    { label: 'Vigente',       cls: 'bg-green-50 text-green-700 border-green-200',  icon: IconShieldCheck },
-  por_vencer: { label: 'Por vencer',    cls: 'bg-yellow-50 text-yellow-700 border-yellow-200', icon: IconAlertTriangle },
-  vencido:    { label: 'Vencido',       cls: 'bg-red-50 text-red-700 border-red-200',        icon: IconCircleX },
-  sin_emo:    { label: 'Sin EMO',       cls: 'bg-gray-100 text-gray-500 border-gray-200',    icon: IconUserOff },
-} as const;
-
-const APTITUD_CFG = {
-  apto:                  { label: 'Apto',                   cls: 'text-green-700' },
-  apto_con_restricciones: { label: 'Apto con restricciones', cls: 'text-yellow-700' },
-  no_apto:               { label: 'No apto',               cls: 'text-red-700' },
 } as const;
 
 const PROYECTO_ESTADO_LABEL: Record<string, string> = {
@@ -451,13 +438,6 @@ function DrawerBody({
           </Section>
         )}
 
-        {/* EMO — solo personal activo que no está en vacaciones/inactivo */}
-        {activo && disp !== 'vacaciones' && disp !== 'inactivo' && (
-          <Section title="Examen Médico Ocupacional" icon={IconShieldCheck}>
-            <EmoBlock emo={data.emo} />
-          </Section>
-        )}
-
         {/* Inactivo */}
         {!activo && (
           <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/4 border border-black/6 dark:border-white/6 text-[12px] text-gray-400 dark:text-[#3d5a72]">
@@ -466,54 +446,6 @@ function DrawerBody({
         )}
 
       </div>
-    </div>
-  );
-}
-
-// ─── Bloque EMO ───────────────────────────────────────────────────────────────
-
-function EmoBlock({ emo }: { emo: PersonalDetalle['emo'] }) {
-  if (!emo) {
-    const cfg = EMO_CFG.sin_emo;
-    const Icon = cfg.icon;
-    return (
-      <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-[12px] font-medium ${cfg.cls}`}>
-        <Icon size={14} /> Sin EMO registrado
-      </div>
-    );
-  }
-
-  const estadoCfg = EMO_CFG[emo.estadoEmo] ?? EMO_CFG.sin_emo;
-  const EmoIcon   = estadoCfg.icon;
-  const aptCfg    = emo.estadoAptitud ? APTITUD_CFG[emo.estadoAptitud] : null;
-
-  return (
-    <div className="space-y-2">
-      <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-[12px] font-medium ${estadoCfg.cls}`}>
-        <EmoIcon size={14} /> {estadoCfg.label}
-        {emo.diasParaVencer !== null && emo.estadoEmo !== 'vencido' && (
-          <span className="ml-auto font-normal opacity-80">{emo.diasParaVencer} días restantes</span>
-        )}
-        {emo.estadoEmo === 'vencido' && emo.diasParaVencer !== null && (
-          <span className="ml-auto font-normal opacity-80">Venció hace {Math.abs(emo.diasParaVencer)} días</span>
-        )}
-      </div>
-      <Field label="Emisión"    value={formatDate(emo.fechaEmision)} />
-      <Field label="Vencimiento" value={formatDate(emo.fechaVencimiento)} />
-      {aptCfg && (
-        <Field
-          label="Aptitud"
-          value={<span className={`font-medium ${aptCfg.cls}`}>{aptCfg.label}</span>}
-        />
-      )}
-      {emo.restricciones && (
-        <div className="mt-1">
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mb-1">Restricciones</p>
-          <p className="text-[12px] text-yellow-700 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 rounded-lg px-3 py-2">
-            {emo.restricciones}
-          </p>
-        </div>
-      )}
     </div>
   );
 }
