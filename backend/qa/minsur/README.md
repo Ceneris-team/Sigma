@@ -59,7 +59,7 @@ módulo pasa de 16 a 18 endpoints). Detalle y requisitos propuestos (RQ-35 a RQ-
 [`_trabajo/CASOS_ANALISIS_ESTADISTICO_IA.md`](_trabajo/CASOS_ANALISIS_ESTADISTICO_IA.md).
 Falta registrarlos en el libro y la RTM con su clave Jira.
 
-## SIG HU-19 · Registrar la jornada (14/10/2026)
+## SIG-737 · HU-19 · Registrar la jornada (14/10/2026)
 
 Historia del tablero SIG sobre el módulo de gases. Hasta que se decida dónde
 viven los casos de EP-02 (ver `../sigma/README.md`), quedan aquí con la clave SIG
@@ -67,16 +67,32 @@ anotada. Los criterios 1 y 2 ya los cubrían CP-024 y CP-025; esto cierra el res
 
 | Clave | Criterio | Qué se cambió | Caso | Estado |
 |---|---|---|---|---|
-| SIG-776 | 3 · Inicio posterior al fin | La API lo rechaza y el formulario deshabilita «Guardar jornada» con el motivo. Inicio igual a fin sí se acepta. | CP-065 | Aprobado (`qa-cp-registro.spec.ts`, 3) |
-| SIG-776 | 4 · Evacuación sin sus horas | Con evacuación marcada, la API y el formulario exigen la hora de evacuación y la de comunicación; los dos campos llevan «obligatorio» y la jornada guardada sin ellas cuenta como pendiente. | CP-066 | Aprobado (`qa-cp-registro.spec.ts`, 4) |
-| SIG-776 | 5 · «Copiar estas horas» | Botón con borde y las horas en el rótulo («Copiar estas horas · 05:35–18:23»), siempre visible; reemplaza al enlace «Volver a las horas del detector», que solo salía tras editar. La primera versión era un enlace gris dentro de la frase y QA no lo encontró. | — | Aprobado en navegador (07:35 → 05:35) |
-| SIG-778 | Verificación | CP-065 y CP-066; CP-024 y CP-025 siguen en verde. | CP-065, CP-066 | Aprobado |
+| SIG-776 | 3 · Inicio posterior al fin | La API lo rechaza y el formulario deshabilita «Guardar jornada» con el motivo. Inicio igual a fin sí se acepta. | CP-065 | Pendiente: se ejecuta al cierre del sprint (`qa-cp-registro.spec.ts`, 3) |
+| SIG-776 | 4 · Evacuación sin sus horas | Con evacuación marcada, la API y el formulario exigen la hora de evacuación y la de comunicación; los dos campos llevan «obligatorio» y la jornada guardada sin ellas cuenta como pendiente. | CP-066 | Pendiente: se ejecuta al cierre del sprint (`qa-cp-registro.spec.ts`, 4) |
+| SIG-776 | 5 · «Copiar estas horas» | Botón con borde y las horas en el rótulo («Copiar estas horas · 05:35–18:23»), siempre visible; reemplaza al enlace «Volver a las horas del detector», que solo salía tras editar. La primera versión era un enlace gris dentro de la frase y QA no lo encontró. | CP-067 | Pendiente: se ejecuta al cierre del sprint (navegador) |
+| SIG-778 | Verificación | CP-065 a CP-067 registrados en el libro y la RTM; la ejecución oficial es dos días antes de cerrar el sprint. | CP-065, CP-066, CP-067 | Pendiente |
 
 El criterio 4 se exige siempre que se marque evacuación, no solo cuando hubo
 alarma alta: una evacuación sin hora no sostiene el aviso en ningún caso. Una
 jornada que cruce la medianoche no se puede declarar en un solo día: las
-jornadas se agrupan por día calendario. Falta registrar CP-065 y CP-066 en el
-libro y en la RTM.
+jornadas se agrupan por día calendario.
+
+**Registrado el 14/10/2026, sin ejecutar.** CP-065 a CP-067 están en
+`02_Casos_de_Prueba/Casos_de_Prueba.xlsx` (filas 54 a 56) en estado **Pendiente**.
+En la RTM, RQ-15 pasa a CP-023, CP-024, CP-065 y CP-067, en **Parcial (2/4)**, y
+RQ-16 pasa a CP-025 y CP-066, en **Parcial (1/2)**. Las dos quedan con la clave
+SIG-737. La ejecución oficial es dos días antes de cerrar el sprint; al aprobarlos,
+RQ-15 y RQ-16 vuelven a **Aprobado**. Del libro faltan aún CP-053 a CP-064
+(asistente con IA y motor estadístico).
+
+> **⚠ Pendiente de decidir antes de ejecutar:** es posible que se elimine uno de
+> CP-065, CP-066 o CP-067. Si se elimina, hay que:
+> 1. Borrar su fila en `02_Casos_de_Prueba/Casos_de_Prueba.xlsx` y ajustar el rango
+>    de las fórmulas de la hoja Resumen (hoy `A2:A56`).
+> 2. Quitarlo de «Casos que lo cubren» en la RTM y corregir el estado: RQ-15 pasa a
+>    `Parcial (2/3)` y RQ-16, si se quita CP-066, vuelve a `Aprobado` con solo CP-025.
+> 3. Quitar el caso en esta tabla y, si es CP-065 o CP-066, su `describe` en
+>    `qa-cp-registro.spec.ts`.
 
 ## Lo que falta
 
