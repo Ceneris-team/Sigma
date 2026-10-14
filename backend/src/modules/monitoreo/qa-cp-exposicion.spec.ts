@@ -24,6 +24,7 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { sql, type SQL } from 'drizzle-orm';
 import {
+  AnalisisDatosService,
   cteIntervalos,
   sqlHoras,
   sqlExposicion,
@@ -560,6 +561,52 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     casi(dentro, aSolas);
     casi(conDivisorViejo, 2.1875);
     expect(dentro).not.toBeCloseTo(conDivisorViejo, 1);
+  });
+
+  it('SIG-27: serie() devuelve el mismo TWA usando la cobertura del día, no el periodo consultado', async () => {
+    const DIA_25_BAJO = serieCada('2026-08-25T06:00:00', 85, 300, 1);
+    const solo = await exposicionDe(DIA_24);
+    const enRango = await exposicionDe([...DIA_24, ...DIA_25_BAJO]);
+
+    // El SQL de exposición es real (VALUES, sin escribir tablas). Solo los
+    // repositorios ajenos al cálculo se sustituyen para comprobar el montaje
+    // de la respuesta pública de serie(), además de twaDia por separado.
+    const respuesta = async (expo: FilaExpo, hasta: string) => {
+      const consulta = {
+        from: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockResolvedValue([]),
+        then: (resolve: (filas: unknown[]) => unknown) =>
+          Promise.resolve([]).then(resolve),
+      };
+      const execute = jest.fn().mockResolvedValue([]);
+      execute.mockResolvedValueOnce([]).mockResolvedValueOnce([expo]);
+      const repositorio = { select: () => consulta, execute };
+      const servicio = new AnalisisDatosService(repositorio as never);
+      jest.spyOn(servicio, 'programaId').mockResolvedValue('sig-27-fixture');
+      return servicio.serie({
+        equipo: 'CP-013',
+        gas: 'H2S',
+        desde: '2026-08-24',
+        hasta,
+      });
+    };
+
+    const aSolas = await respuesta(solo, '2026-08-24');
+    const dentro = await respuesta(enRango, '2026-08-25');
+    expect(enRango.periodo_min).toBeGreaterThan(solo.periodo_min);
+    casi(solo.twa_cobertura, 420);
+    casi(enRango.twa_cobertura, 420);
+    expect(dentro.exposicion.twa).toEqual(aSolas.exposicion.twa);
+    casi(dentro.exposicion.twa!.valor, 4.375);
+    expect(dentro.exposicion.twa!.fecha).toBe('2026-08-24');
+    expect(dentro.exposicion.twa!.confiable).toBe(true);
+    expect(dentro.jornadaHoras).toBe(8);
+    expect(dentro.factorJornada).toBe(aSolas.factorJornada);
+    expect(dentro.exposicion.twa!.valor).not.toBeCloseTo(2.1875, 6);
+    console.log(
+      `    SIG-27 · serie(): ${aSolas.exposicion.twa!.valor} ppm solo / ${dentro.exposicion.twa!.valor} ppm en rango; cobertura ${enRango.twa_cobertura} min; periodo ${enRango.periodo_min} min`,
+    );
   });
 
   /**
