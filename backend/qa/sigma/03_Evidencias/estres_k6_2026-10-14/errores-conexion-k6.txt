@@ -1,0 +1,35 @@
+AVISOS DE k6 DURANTE LA RAMPA · 40649 peticiones fallidas
+Primera: 2026-10-14T12:07:28-05:00   Ultima: 2026-10-14T12:10:58-05:00
+
+Por motivo:
+   40572  Conexion rechazada por el servidor (connectex: actively refused)
+      77  Sin respuesta en 30 s (request timeout)
+
+Por ruta:
+    3195  /monitoreo/analisis-datos/serie
+    3162  /auth/permisos
+    3159  /programas
+    3150  /auth/me
+    3138  /configuracion-espacio/modulos
+    3130  /monitoreo/analisis-datos/cobertura
+    3121  /monitoreo/analisis-datos/resumen
+    3120  /monitoreo/analisis-datos/estado-gases
+    3118  /proyectos
+    3092  /usuarios
+    3091  /monitoreo/equipos
+    3090  /equipos/tipos
+    3083  /monitoreo/agentes
+
+Primeras 5 lineas tal cual:
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/usuarios\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refused it."
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/agentes\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refused it."
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/equipos/tipos\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refused it."
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/equipos\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refused it."
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/resumen\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refused it."
+
+Ultimas 5 lineas tal cual:
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&gas=H2S\": request timeout"

@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de estrés k6 · SIGMA</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --mal:#a3261d; --malf:#fdeceb; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:980px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  h3 { font-size:14.5px; margin:22px 0 6px; }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; overflow-wrap:anywhere; }
+  main { min-width:0; } p, li { overflow-wrap:anywhere; }
+  .tabla { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  td.suave { color:var(--suave); }
+  td.id { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; white-space:nowrap; }
+  .estado { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .estado.ok { background:var(--okf); color:var(--ok); }
+  .estado.pend { background:var(--pendf); color:var(--pend); }
+  .estado.mal { background:var(--malf); color:var(--mal); }
+  pre { background:#11161c; color:#dde3ea; padding:16px 18px; border-radius:8px; overflow-x:auto;
+        font:11.5px/1.45 ui-monospace,Consolas,monospace; }
+  ul, ol { margin:8px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 170px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  .grave { border-left:4px solid var(--mal); background:var(--malf); padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  .nota { border-left:4px solid #1f5fa8; background:#eef4fb; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  .grafico { border:1px solid var(--linea); border-radius:8px; padding:12px; margin:12px 0; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media (max-width:640px) { main { padding:24px 16px; } }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Informe de prueba de estrés con k6 · Plataforma SIGMA</h1>
+  <p class="sub">Sigma – Pangea · rendimiento base, límite de estrés y capacidad en un solo servidor · medición local · 14/10/2026</p>
+
+  <dl class="meta">
+    <dt>Objetivos</dt>
+    <dd>1) Rendimiento de la plataforma en estado base. 2) Hasta cuántos usuarios aguanta (estrés).
+        3) Cuántos usuarios son viables con todo en un solo servidor.</dd>
+    <dt>Fecha</dt><dd>14/10/2026, 11:57 a. m. (hora de Lima) · duración 13.5 min</dd>
+    <dt>Herramienta</dt><dd><b>Grafana k6</b> (k6.exe v2.2.0) genera la carga y juzga las metas; un orquestador en Node.js mide CPU y memoria del servidor y arma el reporte (sección 1)</dd>
+    <dt>Entorno</dt>
+    <dd>Instancia dedicada del backend compilado (<code>node dist/src/main.js</code>, <code>NODE_ENV=production</code>, un proceso,
+        como lo corre pm2 en producción) en <code>:3005</code> · PostgreSQL local · DESKTOP-5O982IS · Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz · 12 hilos · 8 GB · win32 10.0.19045 · Node v24.15.0</dd>
+    <dt>Usuario</dt><dd>Usuario de prueba con rol supervisor del espacio Minsur (<code>qa.cp035.supervisor@sigma.test</code>)</dd>
+    <dt>Dato medido</dt><dd>Equipo 3571044063, gas H2S (detector con lecturas importadas)</dd>
+    <dt>Antecedente</dt><dd>Reemplaza a una primera medición del mismo día hecha con un generador propio en Node.js, que se descartó porque subestimaba la capacidad. La sección 6 compara las dos.</dd>
+    <dt>Responsable</dt><dd>Jorge · QA</dd>
+  </dl>
+
+  <h2>Resumen ejecutivo</h2>
+  <div class="cifras">
+    <div class="cifra"><b>3–51 ms</b><span>mediana por petición con 1 usuario (estado base)</span></div>
+    <div class="cifra"><b>150</b><span>usuarios sin pausa con p95 ≤ 2 s y sin errores (432 pet/s)</span></div>
+    <div class="cifra"><b>300</b><span>usuarios sin pausa: aparecen los primeros errores (2.58 % de conexiones rechazadas)</span></div>
+    <div class="cifra"><b>400</b><span>punto de quiebre: 37.3 % de las peticiones rechazadas</span></div>
+    <div class="cifra"><b>~950</b><span>usuarios activos a la vez, viables en un solo servidor tal como está hoy</span></div>
+  </div>
+  <ul>
+    <li><b>Estado base: muy bueno.</b> Con un usuario, todas las peticiones responden en 3–51 ms de mediana; la más pesada es la
+        serie de gases (51 ms). El login tarda 234 ms, por el cifrado de la contraseña.</li>
+    <li><b>Hasta dónde llega:</b> sin un solo error y dentro del acuerdo de 2 s hasta <b>150 usuarios simultáneos sin pausa</b>.
+        Con 300 empieza a rechazar conexiones y con <b>400 se rompe</b>: más de un tercio de las peticiones no se atiende.
+        El proceso no se cae (sigue respondiendo a ≈ 308–356 peticiones correctas por segundo): lo que hace es rechazar lo que no alcanza a atender.</li>
+    <li><b>El cuello de botella es un solo núcleo de CPU.</b> El backend es un único proceso Node: con 5 usuarios ya usa un núcleo entero
+        (1.06) y de ahí no pasa, aunque la máquina tenga 12 hilos.</li>
+    <li><b>Capacidad viable en un solo servidor: ~950 usuarios activos a la vez</b> (≈ 3,800–4,750 cuentas si a la hora punta se conecta entre el 20 y el 25 %),
+        con el despliegue actual y un servidor de 2 vCPU. Es ≈ 3.8 veces lo que estimó la prueba con Node: k6 midió mejor (sección 6).</li>
+    <li><b>Hallazgos:</b> un comportamiento nuevo, el rechazo de conexiones bajo sobrecarga (<code>SIG:OBS-01</code>), y el defecto
+        <code>SIG:DEF-01</code> de la corrida anterior, que en esta no se repitió.</li>
+  </ul>
+
+  <h2>Resultado de la ejecución: 30 de 36 pruebas aprobadas</h2>
+  <p>Cada medición se compara contra una meta y queda Aprobada o Fallida. Son las mismas metas que en la prueba con Node, propuestas por QA
+     mientras el PO no firme otras. Además, k6 juzgó por su cuenta 66 umbrales (<em>thresholds</em>): 59 se cumplieron y
+     7 no (detalle con ✓ y ✗ en <code>k6-resumen.txt</code>, sección 9). El detalle prueba por prueba está en
+     <code>reporte-ejecucion.html</code>.</p>
+  <div class="tabla"><table>
+    <tr><th>Grupo</th><th class="num">Aprobadas</th><th>Resultado</th><th>Qué se verifica</th></tr>
+    <tr><td>Línea base · 1 usuario, servidor en reposo</td><td class="num">14/14</td><td><span class="estado ok">Aprobado</span></td><td>Cada pantalla p95 ≤ 1000 ms y el login p95 ≤ 1500 ms, con 1 usuario</td></tr>
+    <tr><td>Ingreso simultáneo · cambio de guardia</td><td class="num">4/4</td><td><span class="estado ok">Aprobado</span></td><td>10, 25, 50 y 100 logins a la vez: todos entran, sin errores, en ≤ 15 s</td></tr>
+    <tr><td>Rampa de estrés · usuarios simultáneos sin pausa</td><td class="num">9/14</td><td><span class="estado mal">Fallido</span></td><td>Cada escalón responde con menos de 1 % de errores</td></tr>
+    <tr><td>Capacidad y estabilidad</td><td class="num">3/4</td><td><span class="estado mal">Fallido</span></td><td>Acuerdo de 2 s con ≥ 25 usuarios sin pausa, sin quiebre antes de 300, memoria &lt; 1 GB, ninguna conexión rechazada</td></tr>
+  </table></div>
+  <p><b>Pruebas fallidas:</b></p>
+  <ul>
+      <li>300 usuarios: responde sin errores (< 1 %) → 10092 peticiones · 252.3 pet/s · p95 5.87 s · errores 2.58 %</li>
+      <li>400 usuarios: responde sin errores (< 1 %) → 22704 peticiones · 567.6 pet/s · p95 4.65 s · errores 37.32 %</li>
+      <li>500 usuarios: responde sin errores (< 1 %) → 26929 peticiones · 673.2 pet/s · p95 2.09 s · errores 54.32 %</li>
+      <li>750 usuarios: responde sin errores (< 1 %) → 30545 peticiones · 763.6 pet/s · p95 2.90 s · errores 56.35 %</li>
+      <li>1000 usuarios: responde sin errores (< 1 %) → 7585 peticiones · 206.6 pet/s · p95 17.96 s · errores 1.02 %</li>
+      <li>El proceso no se cae ni corta conexiones durante la prueba → 40649 peticiones sin respuesta</li>
+  </ul>
+  <p>Todas fallan por lo mismo: a partir de 300 usuarios sin pausa el servidor rechaza conexiones (sección 5). Son el límite de estrés que
+     se buscaba, no un error funcional. En la rampa, superar los 2 s no cuenta como fallo; tener errores sí.</p>
+
+  <h2>1. Qué se midió y cómo</h2>
+  <p>Se simula a un usuario real recorriendo las pantallas principales de la plataforma, no a una URL suelta:</p>
+  <div class="tabla"><table>
+    <tr><th>Pantalla</th><th>Peticiones al API</th></tr>
+    <tr><td>Entrada al espacio</td><td class="id" style="white-space:normal">/auth/me · /auth/permisos · /programas · /configuracion-espacio/modulos</td></tr>
+    <tr><td>Proyectos</td><td class="id" style="white-space:normal">/proyectos · /usuarios</td></tr>
+    <tr><td>Catálogos y equipos</td><td class="id" style="white-space:normal">/monitoreo/agentes · /equipos/tipos · /monitoreo/equipos</td></tr>
+    <tr><td>Análisis de gases</td><td class="id" style="white-space:normal">/monitoreo/analisis-datos/resumen · /monitoreo/analisis-datos/estado-gases · /monitoreo/analisis-datos/serie · /monitoreo/analisis-datos/cobertura</td></tr>
+  </table></div>
+  <ol>
+    <li><b>Línea base</b> (escenario <code>base</code>): un usuario, 30 repeticiones de cada petición y 10 logins seguidos. Antes, 10 s del servidor en reposo.</li>
+    <li><b>Ingreso simultáneo</b> (<code>login_10</code> a <code>login_100</code>): 10, 25, 50 y 100 inicios de sesión a la vez, como en un cambio de guardia.</li>
+    <li><b>Rampa de estrés</b> (<code>escalon_0001</code> a <code>escalon_1000</code>): escalones de 40 s con 1, 5, 10, 25, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000 usuarios
+        simultáneos <em>sin pausa</em>: cada usuario lanza la siguiente petición apenas recibe la anterior. Es el peor caso posible; un usuario sin pausa equivale
+        a decenas de usuarios reales. k6 aborta la prueba si un escalón pasa de 10 s de p95.</li>
+    <li><b>Capacidad:</b> el último escalón que cumple el acuerdo (p95 ≤ 2 s, menos de 1 % de errores) se convierte a usuarios reales con un perfil de uso (sección 7).</li>
+  </ol>
+  <h3>Herramienta</h3>
+  <p>La carga la genera <b>Grafana k6</b> (k6.exe v2.2.0), la herramienta estándar de la industria para pruebas de carga. El script es
+     <code>backend/scripts/k6/estres-plataforma.k6.js</code>: cada fase es un escenario de k6, cada usuario virtual inicia sesión con la cookie real de la
+     plataforma, y las metas están declaradas como <em>thresholds</em> que k6 marca con ✓ o ✗. k6 entrega además su resumen oficial y un panel HTML con las
+     gráficas en el tiempo (<code>k6-dashboard.html</code>).</p>
+  <p>k6 mide lo que ve el cliente, pero no puede ver los recursos del servidor. Por eso la prueba la lanza un orquestador en Node.js
+     (<code>backend/scripts/qa-estres-k6.mjs</code>, con <code>npm run test:estres:k6</code>). Durante la corrida lee cada 2 s, del sistema operativo,
+     la CPU y la memoria del proceso del API; luego cruza cada escalón con su consumo y genera las cifras y el reporte con el mismo formato que la prueba
+     anterior, para poder compararlas. Todas las peticiones son de lectura: la prueba no escribe en la base, salvo el propio inicio de sesión.</p>
+
+  <h2>2. Rendimiento en estado base</h2>
+  <p>En reposo, el API ocupa <b>255 MB</b> de memoria y no consume CPU. Con un usuario navegando sube a 258 MB.</p>
+  <div class="tabla"><table>
+    <tr><th>Petición</th><th class="num">Mediana (p50)</th><th class="num">p95</th><th class="num">Máximo</th><th class="num">p50 con Node</th></tr>
+    <tr><td class="id">/auth/me</td><td class="num">12.2 ms</td><td class="num">42.5 ms</td><td class="num">153.8 ms</td><td class="num suave">—</td></tr>
+    <tr><td class="id">/auth/permisos</td><td class="num">3.1 ms</td><td class="num">7.3 ms</td><td class="num">9.0 ms</td><td class="num suave">33.6 ms</td></tr>
+    <tr><td class="id">/programas</td><td class="num">4.7 ms</td><td class="num">15.8 ms</td><td class="num">16.1 ms</td><td class="num suave">25.8 ms</td></tr>
+    <tr><td class="id">/configuracion-espacio/modulos</td><td class="num">6.8 ms</td><td class="num">22.9 ms</td><td class="num">27.9 ms</td><td class="num suave">47.7 ms</td></tr>
+    <tr><td class="id">/proyectos</td><td class="num">5.8 ms</td><td class="num">27.8 ms</td><td class="num">63.0 ms</td><td class="num suave">35.7 ms</td></tr>
+    <tr><td class="id">/usuarios</td><td class="num">6.3 ms</td><td class="num">21.8 ms</td><td class="num">27.7 ms</td><td class="num suave">36.5 ms</td></tr>
+    <tr><td class="id">/monitoreo/agentes</td><td class="num">4.6 ms</td><td class="num">8.0 ms</td><td class="num">9.0 ms</td><td class="num suave">30.9 ms</td></tr>
+    <tr><td class="id">/equipos/tipos</td><td class="num">5.8 ms</td><td class="num">13.2 ms</td><td class="num">19.6 ms</td><td class="num suave">29.8 ms</td></tr>
+    <tr><td class="id">/monitoreo/equipos</td><td class="num">4.5 ms</td><td class="num">11.8 ms</td><td class="num">32.5 ms</td><td class="num suave">31.8 ms</td></tr>
+    <tr><td class="id">/monitoreo/analisis-datos/resumen</td><td class="num">9.4 ms</td><td class="num">25.3 ms</td><td class="num">30.6 ms</td><td class="num suave">42.4 ms</td></tr>
+    <tr><td class="id">/monitoreo/analisis-datos/estado-gases</td><td class="num">11.5 ms</td><td class="num">23.8 ms</td><td class="num">26.0 ms</td><td class="num suave">48.6 ms</td></tr>
+    <tr><td class="id">/monitoreo/analisis-datos/serie</td><td class="num">50.5 ms</td><td class="num">159.6 ms</td><td class="num">204.8 ms</td><td class="num suave">196.1 ms</td></tr>
+    <tr><td class="id">/monitoreo/analisis-datos/cobertura</td><td class="num">7.9 ms</td><td class="num">15.9 ms</td><td class="num">17.7 ms</td><td class="num suave">42.3 ms</td></tr>
+    <tr><td class="id">/auth/login</td><td class="num">234.4 ms</td><td class="num">243.7 ms</td><td class="num">—</td><td class="num suave">554.1 ms</td></tr>
+  </table></div>
+  <p><b>Lectura:</b> la plataforma es rápida en reposo: casi todo responde en menos de 15 ms. La serie de gases (≈ 51 ms) es lo más pesado
+     de la navegación, y el login (≈ 234 ms) es lento a propósito, por bcrypt. La columna «p50 con Node» muestra que la medición anterior salió entre 3 y 10 veces
+     más lenta: buena parte de ese tiempo era del generador, no del servidor.</p>
+
+  <h2>3. Ingreso simultáneo (cambio de guardia)</h2>
+  <div class="tabla"><table>
+    <tr><th class="num">Logins a la vez</th><th class="num">El último entra a los</th><th class="num">p95</th><th class="num">Errores</th><th class="num">Con Node (último · errores)</th></tr>
+    <tr><td class="num">10</td><td class="num">0.78 s</td><td class="num">0.78 s</td><td class="num">0</td><td class="num suave">2.66 s · 0 errores</td></tr>
+    <tr><td class="num">25</td><td class="num">1.70 s</td><td class="num">1.50 s</td><td class="num">0</td><td class="num suave">7.75 s · 9 errores</td></tr>
+    <tr><td class="num">50</td><td class="num">3.62 s</td><td class="num">3.32 s</td><td class="num">0</td><td class="num suave">4.29 s · 0 errores</td></tr>
+    <tr><td class="num">100</td><td class="num">5.75 s</td><td class="num">5.51 s</td><td class="num">0</td><td class="num suave">8.83 s · 0 errores</td></tr>
+  </table></div>
+  <p>Los logins se atienden de 4 en 4 (bcrypt corre en los 4 hilos de libuv): unos 17 por segundo. Que 100 personas entren en el mismo segundo y la última espere
+     5.8 s es aceptable; en un cambio de guardia real los ingresos se reparten en varios minutos.</p>
+  <div class="aviso">
+    <b>SIG:DEF-01 no se repitió en esta corrida.</b> En la prueba con Node, 9 de 25 logins simultáneos devolvieron 500
+    (<code>Connection terminated due to connection timeout</code> en el pool <code>pg</code> de <code>src/db/client.ts</code>, que corta a los 5 s al abrir conexiones).
+    Aquí los 185 logins de las ráfagas entraron. Que no se repita es compatible con un defecto intermitente: depende de cuánto tarde PostgreSQL en abrir
+    conexiones nuevas en ese momento, y en la corrida con Node la máquina estaba más cargada. El defecto se mantiene propuesto con la evidencia de aquella corrida: <code>def01-log-backend.txt</code> (el error del servidor) y <code>def01-rafaga-login.json</code> (25 logins con el pool frío tardan hasta 3,6 veces más que en caliente).
+  </div>
+
+  <h2>4. Rampa de estrés: hasta dónde llega</h2>
+  <div class="grafico"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 576" role="img" aria-label="Rampa de estrés: peticiones correctas, tiempo de respuesta y errores por escalón de usuarios" style="width:100%;height:auto;font:12px Segoe UI,Arial,sans-serif"><rect width="860" height="576" fill="#fff"/><rect x="70" y="10" width="14" height="14" rx="3" fill="#e9f6ee" stroke="#0f7b45" stroke-width=".8"/><text x="90" y="21.5" fill="#0f7b45">Cumple (p95 ≤ 2 s, sin errores)</text><rect x="303.29999999999995" y="10" width="14" height="14" rx="3" fill="#fdf5e1" stroke="#8a6100" stroke-width=".8"/><text x="323.29999999999995" y="21.5" fill="#8a6100">Fuera de acuerdo (p95 > 2 s)</text><rect x="517.6999999999999" y="10" width="14" height="14" rx="3" fill="#fde9e3" stroke="#a3261d" stroke-width=".8"/><text x="537.6999999999999" y="21.5" fill="#a3261d">Con errores (≥ 1 %)</text><rect x="675.3999999999999" y="10" width="14" height="14" rx="3" fill="#f8d9d6" stroke="#a3261d" stroke-width=".8"/><text x="695.3999999999999" y="21.5" fill="#a3261d">Quiebre (> 5 % o p95 > 10 s)</text><rect x="70" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="124.71428571428572" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="179.42857142857144" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="234.14285714285714" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="288.8571428571429" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="343.57142857142856" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="398.2857142857143" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="453" y="44" width="54.714285714285715" height="486" fill="#e9f6ee"/><rect x="507.7142857142857" y="44" width="54.714285714285715" height="486" fill="#fdf5e1"/><rect x="562.4285714285714" y="44" width="54.714285714285715" height="486" fill="#fde9e3"/><rect x="617.1428571428571" y="44" width="54.714285714285715" height="486" fill="#f8d9d6"/><rect x="671.8571428571429" y="44" width="54.714285714285715" height="486" fill="#f8d9d6"/><rect x="726.5714285714286" y="44" width="54.714285714285715" height="486" fill="#f8d9d6"/><rect x="781.2857142857143" y="44" width="54.714285714285715" height="486" fill="#f8d9d6"/><text x="70" y="42" font-weight="600" fill="#14181d">Peticiones correctas por segundo</text><line x1="70" x2="836" y1="202" y2="202" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="206" text-anchor="end" fill="#5b6673">0</text><line x1="70" x2="836" y1="164.5" y2="164.5" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="168.5" text-anchor="end" fill="#5b6673">125</text><line x1="70" x2="836" y1="127" y2="127" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="131" text-anchor="end" fill="#5b6673">250</text><line x1="70" x2="836" y1="89.5" y2="89.5" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="93.5" text-anchor="end" fill="#5b6673">375</text><line x1="70" x2="836" y1="52" y2="52" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="56" text-anchor="end" fill="#5b6673">500</text><polyline fill="none" stroke="#1f5fa8" stroke-width="2.5" stroke-linejoin="round" points="97.35714285714286,173.11 152.07142857142856,101.71000000000001 206.78571428571428,60.66999999999999 261.5,95.14000000000001 316.2142857142857,111.4 370.92857142857144,104.64999999999999 425.64285714285717,98.02 480.3571428571429,72.4 535.0714285714286,101.92 589.7857142857143,128.26280200000002 644.5,95.26849600000001 699.2142857142858,109.744672 753.9285714285714,102.00658 808.6428571428571,140.652196"/><circle cx="97.35714285714286" cy="173.11" r="3.5" fill="#1f5fa8"/><text x="97.35714285714286" y="165.11" text-anchor="middle" font-size="10.5" fill="#1f5fa8">96</text><circle cx="152.07142857142856" cy="101.71000000000001" r="3.5" fill="#1f5fa8"/><text x="152.07142857142856" y="93.71000000000001" text-anchor="middle" font-size="10.5" fill="#1f5fa8">334</text><circle cx="206.78571428571428" cy="60.66999999999999" r="3.5" fill="#1f5fa8"/><text x="206.78571428571428" y="76.66999999999999" text-anchor="middle" font-size="10.5" fill="#1f5fa8">471</text><circle cx="261.5" cy="95.14000000000001" r="3.5" fill="#1f5fa8"/><text x="261.5" y="87.14000000000001" text-anchor="middle" font-size="10.5" fill="#1f5fa8">356</text><circle cx="316.2142857142857" cy="111.4" r="3.5" fill="#1f5fa8"/><text x="316.2142857142857" y="103.4" text-anchor="middle" font-size="10.5" fill="#1f5fa8">302</text><circle cx="370.92857142857144" cy="104.64999999999999" r="3.5" fill="#1f5fa8"/><text x="370.92857142857144" y="96.64999999999999" text-anchor="middle" font-size="10.5" fill="#1f5fa8">325</text><circle cx="425.64285714285717" cy="98.02" r="3.5" fill="#1f5fa8"/><text x="425.64285714285717" y="90.02" text-anchor="middle" font-size="10.5" fill="#1f5fa8">347</text><circle cx="480.3571428571429" cy="72.4" r="3.5" fill="#1f5fa8"/><text x="480.3571428571429" y="64.4" text-anchor="middle" font-size="10.5" fill="#1f5fa8">432</text><circle cx="535.0714285714286" cy="101.92" r="3.5" fill="#1f5fa8"/><text x="535.0714285714286" y="93.92" text-anchor="middle" font-size="10.5" fill="#1f5fa8">334</text><circle cx="589.7857142857143" cy="128.26280200000002" r="3.5" fill="#1f5fa8"/><text x="589.7857142857143" y="120.26280200000002" text-anchor="middle" font-size="10.5" fill="#1f5fa8">246</text><circle cx="644.5" cy="95.26849600000001" r="3.5" fill="#1f5fa8"/><text x="644.5" y="87.26849600000001" text-anchor="middle" font-size="10.5" fill="#1f5fa8">356</text><circle cx="699.2142857142858" cy="109.744672" r="3.5" fill="#1f5fa8"/><text x="699.2142857142858" y="101.744672" text-anchor="middle" font-size="10.5" fill="#1f5fa8">308</text><circle cx="753.9285714285714" cy="102.00658" r="3.5" fill="#1f5fa8"/><text x="753.9285714285714" y="94.00658" text-anchor="middle" font-size="10.5" fill="#1f5fa8">333</text><circle cx="808.6428571428571" cy="140.652196" r="3.5" fill="#1f5fa8"/><text x="808.6428571428571" y="132.652196" text-anchor="middle" font-size="10.5" fill="#1f5fa8">204</text><line x1="70" x2="836" y1="202" y2="202" stroke="#14181d" stroke-opacity=".35"/><text x="70" y="226" font-weight="600" fill="#14181d">Tiempo de respuesta p95 (segundos)</text><line x1="70" x2="836" y1="386" y2="386" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="390" text-anchor="end" fill="#5b6673">0</text><line x1="70" x2="836" y1="348.5" y2="348.5" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="352.5" text-anchor="end" fill="#5b6673">5</text><line x1="70" x2="836" y1="311" y2="311" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="315" text-anchor="end" fill="#5b6673">10</text><line x1="70" x2="836" y1="273.5" y2="273.5" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="277.5" text-anchor="end" fill="#5b6673">15</text><line x1="70" x2="836" y1="236" y2="236" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="240" text-anchor="end" fill="#5b6673">20</text><line x1="70" x2="836" y1="371" y2="371" stroke="#0f7b45" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="686" x2="712" y1="222" y2="222" stroke="#0f7b45" stroke-width="1.5" stroke-dasharray="6 4"/><text x="836" y="226" text-anchor="end" fill="#0f7b45" font-weight="600">acuerdo: p95 ≤ 2 s</text><polyline fill="none" stroke="#b4441d" stroke-width="2.5" stroke-linejoin="round" points="97.35714285714286,385.745 152.07142857142856,385.59425 206.78571428571428,385.3505 261.5,383.98325 316.2142857142857,380.639 370.92857142857144,378.83525 425.64285714285717,375.0725 480.3571428571429,372.4625 535.0714285714286,360.266 589.7857142857143,341.96975 644.5,351.09425 699.2142857142858,370.30625 753.9285714285714,364.26800000000003 808.6428571428571,251.26475"/><circle cx="97.35714285714286" cy="385.745" r="3.5" fill="#b4441d"/><text x="97.35714285714286" y="377.745" text-anchor="middle" font-size="10.5" fill="#b4441d">0.0</text><circle cx="152.07142857142856" cy="385.59425" r="3.5" fill="#b4441d"/><text x="152.07142857142856" y="377.59425" text-anchor="middle" font-size="10.5" fill="#b4441d">0.1</text><circle cx="206.78571428571428" cy="385.3505" r="3.5" fill="#b4441d"/><text x="206.78571428571428" y="377.3505" text-anchor="middle" font-size="10.5" fill="#b4441d">0.1</text><circle cx="261.5" cy="383.98325" r="3.5" fill="#b4441d"/><text x="261.5" y="375.98325" text-anchor="middle" font-size="10.5" fill="#b4441d">0.3</text><circle cx="316.2142857142857" cy="380.639" r="3.5" fill="#b4441d"/><text x="316.2142857142857" y="372.639" text-anchor="middle" font-size="10.5" fill="#b4441d">0.7</text><circle cx="370.92857142857144" cy="378.83525" r="3.5" fill="#b4441d"/><text x="370.92857142857144" y="370.83525" text-anchor="middle" font-size="10.5" fill="#b4441d">1.0</text><circle cx="425.64285714285717" cy="375.0725" r="3.5" fill="#b4441d"/><text x="425.64285714285717" y="367.0725" text-anchor="middle" font-size="10.5" fill="#b4441d">1.5</text><circle cx="480.3571428571429" cy="372.4625" r="3.5" fill="#b4441d"/><text x="480.3571428571429" y="364.4625" text-anchor="middle" font-size="10.5" fill="#b4441d">1.8</text><circle cx="535.0714285714286" cy="360.266" r="3.5" fill="#b4441d"/><text x="535.0714285714286" y="352.266" text-anchor="middle" font-size="10.5" fill="#b4441d">3.4</text><circle cx="589.7857142857143" cy="341.96975" r="3.5" fill="#b4441d"/><text x="589.7857142857143" y="333.96975" text-anchor="middle" font-size="10.5" fill="#b4441d">5.9</text><circle cx="644.5" cy="351.09425" r="3.5" fill="#b4441d"/><text x="644.5" y="343.09425" text-anchor="middle" font-size="10.5" fill="#b4441d">4.7</text><circle cx="699.2142857142858" cy="370.30625" r="3.5" fill="#b4441d"/><text x="699.2142857142858" y="362.30625" text-anchor="middle" font-size="10.5" fill="#b4441d">2.1</text><circle cx="753.9285714285714" cy="364.26800000000003" r="3.5" fill="#b4441d"/><text x="753.9285714285714" y="356.26800000000003" text-anchor="middle" font-size="10.5" fill="#b4441d">2.9</text><circle cx="808.6428571428571" cy="251.26475" r="3.5" fill="#b4441d"/><text x="808.6428571428571" y="267.26475" text-anchor="middle" font-size="10.5" fill="#b4441d">18.0</text><line x1="70" x2="836" y1="386" y2="386" stroke="#14181d" stroke-opacity=".35"/><text x="70" y="410" font-weight="600" fill="#14181d">Peticiones con error (%)</text><line x1="70" x2="836" y1="530" y2="530" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="534" text-anchor="end" fill="#5b6673">0</text><line x1="70" x2="836" y1="502.5" y2="502.5" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="506.5" text-anchor="end" fill="#5b6673">25</text><line x1="70" x2="836" y1="475" y2="475" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="479" text-anchor="end" fill="#5b6673">50</text><line x1="70" x2="836" y1="447.5" y2="447.5" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="451.5" text-anchor="end" fill="#5b6673">75</text><line x1="70" x2="836" y1="420" y2="420" stroke="#14181d" stroke-opacity=".08"/><text x="62" y="424" text-anchor="end" fill="#5b6673">100</text><text x="97.35714285714286" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="152.07142857142856" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="206.78571428571428" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="261.5" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="316.2142857142857" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="370.92857142857144" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="425.64285714285717" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="480.3571428571429" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><text x="535.0714285714286" y="525" text-anchor="middle" font-size="10.5" fill="#0f7b45">0</text><rect x="574.7392857142858" y="527.162" width="30.092857142857145" height="2.8379999999999654" fill="#a3261d" rx="2"/><text x="589.7857142857143" y="522.162" text-anchor="middle" font-size="10.5" font-weight="600" fill="#a3261d">2.6 %</text><rect x="629.4535714285714" y="488.948" width="30.092857142857145" height="41.05200000000002" fill="#a3261d" rx="2"/><text x="644.5" y="483.948" text-anchor="middle" font-size="10.5" font-weight="600" fill="#a3261d">37.3 %</text><rect x="684.1678571428572" y="470.248" width="30.092857142857145" height="59.75200000000001" fill="#a3261d" rx="2"/><text x="699.2142857142858" y="465.248" text-anchor="middle" font-size="10.5" font-weight="600" fill="#a3261d">54.3 %</text><rect x="738.8821428571429" y="468.015" width="30.092857142857145" height="61.985000000000014" fill="#a3261d" rx="2"/><text x="753.9285714285714" y="463.015" text-anchor="middle" font-size="10.5" font-weight="600" fill="#a3261d">56.4 %</text><rect x="793.5964285714285" y="528.878" width="30.092857142857145" height="1.1219999999999573" fill="#a3261d" rx="2"/><text x="808.6428571428571" y="523.878" text-anchor="middle" font-size="10.5" font-weight="600" fill="#a3261d">1.0 %</text><line x1="70" x2="836" y1="530" y2="530" stroke="#14181d" stroke-opacity=".35"/><text x="97.35714285714286" y="548" text-anchor="middle" fill="#14181d">1</text><text x="152.07142857142856" y="548" text-anchor="middle" fill="#14181d">5</text><text x="206.78571428571428" y="548" text-anchor="middle" fill="#14181d">10</text><text x="261.5" y="548" text-anchor="middle" fill="#14181d">25</text><text x="316.2142857142857" y="548" text-anchor="middle" fill="#14181d">50</text><text x="370.92857142857144" y="548" text-anchor="middle" fill="#14181d">75</text><text x="425.64285714285717" y="548" text-anchor="middle" fill="#14181d">100</text><text x="480.3571428571429" y="548" text-anchor="middle" fill="#14181d">150</text><text x="535.0714285714286" y="548" text-anchor="middle" fill="#14181d">200</text><text x="589.7857142857143" y="548" text-anchor="middle" fill="#14181d">300</text><text x="644.5" y="548" text-anchor="middle" fill="#14181d">400</text><text x="699.2142857142858" y="548" text-anchor="middle" fill="#14181d">500</text><text x="753.9285714285714" y="548" text-anchor="middle" fill="#14181d">750</text><text x="808.6428571428571" y="548" text-anchor="middle" fill="#14181d">1,000</text><text x="453" y="568" text-anchor="middle" fill="#5b6673">usuarios simultáneos sin pausa (escalones de 40 s)</text></svg></div>
+  <p style="font-size:13px;color:var(--suave)">Los tres paneles comparten el eje de usuarios. Arriba, las peticiones <b>correctas</b> por segundo (las que fallan al instante se descuentan, porque inflarían la cifra); al medio, el tiempo de respuesta p95 con la línea del acuerdo de 2 s; abajo, el porcentaje de peticiones con error. El color de fondo marca la zona de cada escalón. Ojo: en 500 y 750 usuarios el p95 baja porque la mitad de las peticiones se rechaza al instante y eso abarata el percentil, no porque el servidor responda mejor.</p>
+  <div class="tabla"><table>
+    <tr><th class="num">Usuarios sin pausa</th><th class="num">Peticiones</th><th class="num">Correctas/s</th><th class="num">p50</th><th class="num">p95</th><th class="num">p99</th><th class="num">Errores</th><th class="num">CPU API (núcleos)</th><th class="num">RAM API</th><th>Estado</th></tr>
+    <tr><td class="num">1</td><td class="num">3,853</td><td class="num">96.3</td><td class="num">4 ms</td><td class="num">0.03 s</td><td class="num">0.06 s</td><td class="num">0.00 %</td><td class="num">0.46</td><td class="num">325 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">5</td><td class="num">13,370</td><td class="num">334.3</td><td class="num">8 ms</td><td class="num">0.05 s</td><td class="num">0.12 s</td><td class="num">0.00 %</td><td class="num">1.06</td><td class="num">373 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">10</td><td class="num">18,843</td><td class="num">471.1</td><td class="num">12 ms</td><td class="num">0.09 s</td><td class="num">0.15 s</td><td class="num">0.00 %</td><td class="num">1.01</td><td class="num">382 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">25</td><td class="num">14,249</td><td class="num">356.2</td><td class="num">37 ms</td><td class="num">0.27 s</td><td class="num">0.55 s</td><td class="num">0.00 %</td><td class="num">1.02</td><td class="num">384 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">50</td><td class="num">12,080</td><td class="num">302.0</td><td class="num">79 ms</td><td class="num">0.71 s</td><td class="num">1.44 s</td><td class="num">0.00 %</td><td class="num">0.99</td><td class="num">394 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">75</td><td class="num">12,980</td><td class="num">324.5</td><td class="num">122 ms</td><td class="num">0.96 s</td><td class="num">2.01 s</td><td class="num">0.00 %</td><td class="num">0.99</td><td class="num">388 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">100</td><td class="num">13,864</td><td class="num">346.6</td><td class="num">161 ms</td><td class="num">1.46 s</td><td class="num">2.34 s</td><td class="num">0.00 %</td><td class="num">1.00</td><td class="num">398 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">150</td><td class="num">17,281</td><td class="num">432.0</td><td class="num">193 ms</td><td class="num">1.81 s</td><td class="num">2.34 s</td><td class="num">0.00 %</td><td class="num">1.07</td><td class="num">403 MB</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">200</td><td class="num">13,343</td><td class="num">333.6</td><td class="num">292 ms</td><td class="num">3.43 s</td><td class="num">4.80 s</td><td class="num">0.00 %</td><td class="num">1.08</td><td class="num">430 MB</td><td><span class="estado pend">Fuera de acuerdo</span></td></tr>
+    <tr><td class="num">300</td><td class="num">10,092</td><td class="num">245.8</td><td class="num">567 ms</td><td class="num">5.87 s</td><td class="num">9.98 s</td><td class="num">2.58 %</td><td class="num">0.99</td><td class="num">432 MB</td><td><span class="estado mal">Con errores</span></td></tr>
+    <tr><td class="num">400</td><td class="num">22,704</td><td class="num">355.8</td><td class="num">398 ms</td><td class="num">4.65 s</td><td class="num">7.63 s</td><td class="num">37.32 %</td><td class="num">1.09</td><td class="num">494 MB</td><td><span class="estado mal">Quiebre</span></td></tr>
+    <tr><td class="num">500</td><td class="num">26,929</td><td class="num">307.5</td><td class="num">0 ms</td><td class="num">2.09 s</td><td class="num">10.17 s</td><td class="num">54.32 %</td><td class="num">1.08</td><td class="num">519 MB</td><td><span class="estado mal">Quiebre</span></td></tr>
+    <tr><td class="num">750</td><td class="num">30,545</td><td class="num">333.3</td><td class="num">0 ms</td><td class="num">2.90 s</td><td class="num">13.75 s</td><td class="num">56.35 %</td><td class="num">1.08</td><td class="num">573 MB</td><td><span class="estado mal">Quiebre</span></td></tr>
+    <tr><td class="num">1,000</td><td class="num">7,585</td><td class="num">204.5</td><td class="num">2,173 ms</td><td class="num">17.96 s</td><td class="num">29.97 s</td><td class="num">1.02 %</td><td class="num">1.04</td><td class="num">576 MB</td><td><span class="estado mal">Quiebre</span></td></tr>
+  </table></div>
+  <h3>Qué dicen las cifras</h3>
+  <ul>
+    <li><b>Saturación de CPU (5 usuarios):</b> el proceso del API llega a un núcleo entero (1.06) y se queda ahí el resto de la prueba. El máximo
+        de peticiones correctas es <b>471 pet/s con 10 usuarios</b>; de ahí en adelante cada usuario extra solo alarga la cola.</li>
+    <li><b>Zona útil (hasta 150 usuarios):</b> el rendimiento se mantiene entre 302 y 471 pet/s, sin ningún error, y el p95 sube de forma
+        ordenada hasta 1.81 s. Es el rango en el que la plataforma se puede usar con normalidad.</li>
+    <li><b>Fuera del acuerdo (200 usuarios):</b> p95 de 3.43 s. Todavía responde todo, pero lento.</li>
+    <li><b>Primeros errores (300 usuarios):</b> el 2.58 % de las conexiones es rechazado, con p99 de 9.98 s.</li>
+    <li><b>Punto de quiebre (400 usuarios):</b> el 37.3 % rechazado, y desde 500 más de la mitad. Ahí la mediana baja a 0 ms
+        porque la mayoría de las peticiones falla al instante, sin llegar a atenderse.</li>
+    <li><b>Colapso (1 000 usuarios):</b> k6 abortó a los 37 s por p95 de 17.96 s y p99 de 29.97 s, cerca del límite de 30 s por petición.</li>
+    <li><b>Memoria:</b> sube con la carga de 255 MB a 576 MB al final, por las peticiones en cola. Para descartar
+        una fuga habría que medirla en una carga sostenida de varias horas.</li>
+  </ul>
+
+  <h2>5. Hallazgo: rechazo de conexiones bajo sobrecarga</h2>
+  <div class="grave">
+    <b>SIG:OBS-01 (propuesto) · Con 300 usuarios sin pausa o más, el servidor rechaza conexiones nuevas en vez de encolarlas.</b><br>
+    De 40,649 peticiones fallidas, 40,572 fueron <code>connectex: No connection could be made because the target machine actively refused it</code> y 77 se quedaron
+    sin respuesta en 30 s (<code>request timeout</code>). Ninguna fue un error 500 de la aplicación. Evidencia: <code>errores-conexion-k6.txt</code>.<br>
+    <b>Causa:</b> el proceso Node, saturado en su único núcleo, no alcanza a aceptar las conexiones nuevas. La cola de conexiones pendientes del sistema
+    operativo se llena y Windows rechaza el resto. El proceso sigue vivo y atendiendo; lo que no llega a la cola se pierde.<br>
+    <b>Qué pasaría en producción:</b> allí el usuario no habla directo con Node, sino con nginx → Apache. Lo más probable es que en lugar de «conexión rechazada»
+    vea un <b>502 Bad Gateway</b> o un <b>504 Gateway Timeout</b>, que es peor para él porque no sabe si reintentar. En Linux la cola es más grande que en Windows,
+    así que el umbral puede ser algo mayor. Se clasifica como observación y no como defecto: es el comportamiento esperable de un servidor desbordado, y
+    aparece en 300 usuarios sin pausa, muy por encima de la carga real estimada.
+  </div>
+
+  <h2>6. Comparación con la prueba hecha con Node.js</h2>
+  <p>La misma rampa, contra la misma instancia, medida con los dos generadores:</p>
+  <div class="tabla"><table>
+    <tr><th class="num">Usuarios</th><th class="num">Pet/s Node</th><th class="num">Correctas/s k6</th><th class="num">p95 Node</th><th class="num">p95 k6</th><th class="num">Errores Node</th><th class="num">Errores k6</th></tr>
+    <tr><td class="num">1</td><td class="num">33.0</td><td class="num">96.3</td><td class="num">0.10 s</td><td class="num">0.03 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">5</td><td class="num">96.4</td><td class="num">334.3</td><td class="num">0.19 s</td><td class="num">0.05 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">10</td><td class="num">157.3</td><td class="num">471.1</td><td class="num">0.24 s</td><td class="num">0.09 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">25</td><td class="num">90.1</td><td class="num">356.2</td><td class="num">1.14 s</td><td class="num">0.27 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">50</td><td class="num">125.4</td><td class="num">302.0</td><td class="num">1.62 s</td><td class="num">0.71 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">75</td><td class="num">116.2</td><td class="num">324.5</td><td class="num">2.97 s</td><td class="num">0.96 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">100</td><td class="num">95.4</td><td class="num">346.6</td><td class="num">4.68 s</td><td class="num">1.46 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">150</td><td class="num">114.0</td><td class="num">432.0</td><td class="num">6.17 s</td><td class="num">1.81 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">200</td><td class="num">145.7</td><td class="num">333.6</td><td class="num">6.24 s</td><td class="num">3.43 s</td><td class="num">0.00 %</td><td class="num">0.00 %</td></tr>
+    <tr><td class="num">300</td><td class="num">132.5</td><td class="num">245.8</td><td class="num">9.68 s</td><td class="num">5.87 s</td><td class="num">0.00 %</td><td class="num">2.58 %</td></tr>
+    <tr><td class="num">400</td><td class="num">91.7</td><td class="num">355.8</td><td class="num">18.61 s</td><td class="num">4.65 s</td><td class="num">0.00 %</td><td class="num">37.32 %</td></tr>
+    <tr><td class="num">500</td><td class="num">—</td><td class="num">307.5</td><td class="num">—</td><td class="num">2.09 s</td><td class="num">—</td><td class="num">54.32 %</td></tr>
+    <tr><td class="num">750</td><td class="num">—</td><td class="num">333.3</td><td class="num">—</td><td class="num">2.90 s</td><td class="num">—</td><td class="num">56.35 %</td></tr>
+    <tr><td class="num">1,000</td><td class="num">—</td><td class="num">204.5</td><td class="num">—</td><td class="num">17.96 s</td><td class="num">—</td><td class="num">1.02 %</td></tr>
+  </table></div>
+  <div class="nota">
+    <b>Por qué difieren tanto:</b> k6 está escrito en Go y reparte la carga entre todos los núcleos de la máquina. El generador anterior era un solo hilo de Node
+    y además corría consultas pesadas de PowerShell para medir la CPU, en la misma máquina que el servidor. Ese generador se saturaba antes que el API: medía su
+    propio límite y lo atribuía al servidor. Las cifras de este informe son las que valen; las del informe con Node quedaban por debajo, del lado prudente.<br>
+    La conclusión de fondo es la misma en las dos: <b>el límite es el núcleo único del proceso Node</b>, y la plataforma se degrada antes de caerse.
+    Lo que cambia es dónde está ese límite: con k6 el servidor atiende ≈ 3 veces más, y por eso k6 sí llegó a desbordarlo y encontró el rechazo de conexiones.
+  </div>
+
+  <h2>7. Capacidad viable en un solo servidor</h2>
+  <p>Un usuario «sin pausa» no es una persona. Una persona abre una pantalla (≈ 3.30 peticiones de media), la lee y decide.
+     Con 30 s de lectura por pantalla, cada usuario activo genera <b>0.108 pet/s</b>. Se aplica el mismo método que en el informe anterior:</p>
+  <div class="tabla"><table>
+    <tr><th>Paso</th><th>Supuesto</th><th class="num">Usuarios activos a la vez</th></tr>
+    <tr><td>Teórico</td><td>432.0 pet/s sostenibles dentro del acuerdo (150 usuarios sin pausa) ÷ 0.108</td><td class="num">3,987</td></tr>
+    <tr><td>Conservador</td><td>Peor rendimiento sin errores con el API saturado (302.0 pet/s)</td><td class="num">2,787</td></tr>
+    <tr><td>Con margen</td><td>Se deja 30 % libre para picos y para lo que no se midió (importar exports, generar PDF, IA)</td><td class="num">1,950</td></tr>
+    <tr><td><b>Un solo servidor</b></td><td>En producción el mismo servidor corre además Next.js, nginx, Apache y (probablemente) PostgreSQL; se asume la mitad de la CPU para el API</td><td class="num"><b>975 → ~950</b></td></tr>
+  </table></div>
+  <p><b>Conclusión: con el despliegue actual (un proceso Node bajo pm2) y un servidor de 2 vCPU, lo viable son unos 950 usuarios activos a la vez</b>, con respuestas
+     por debajo de 2 s. Con entre el 20 y el 25 % de las cuentas conectadas a la hora punta, eso alcanza para unas <b>3,800 a 4,750 cuentas registradas</b>.</p>
+  <p>Requisitos mínimos del servidor, según lo medido: <b>2 vCPU y 4 GB de RAM</b> (API ≈ 0,4–0,6 GB bajo carga, PostgreSQL ≈ 0,5–1 GB, Next.js y el sistema aparte).</p>
+  <div class="tabla"><table>
+    <tr><th>Escenario en un solo servidor</th><th class="num">Usuarios activos estimados</th><th>Base</th></tr>
+    <tr><td>Hoy: 1 proceso Node, 2 vCPU</td><td class="num">~950</td><td>Medido con k6 y ajustado</td></tr>
+    <tr><td>pm2 en modo clúster con 2 procesos, 4 vCPU / 8 GB</td><td class="num">~1,900</td><td>Estimado: el límite es por núcleo y escala casi lineal hasta que PostgreSQL pasa a ser el cuello</td></tr>
+    <tr><td>pm2 en modo clúster con 4 procesos, 8 vCPU / 16 GB</td><td class="num">~2,850–3,800</td><td>Estimado: hay que ampliar los pools de conexiones (hoy 20 + 10 por proceso)</td></tr>
+  </table></div>
+  <div class="aviso"><b>Esta cifra depende mucho del servidor real.</b> Los planes de AWS Lightsail son de CPU <em>burstable</em>: rinden al 100 % mientras tienen créditos y luego bajan
+     a una fracción. Una medición en local no puede reflejar eso. Por eso el siguiente paso es repetir esta misma prueba (<code>npm run test:estres:k6</code>) contra el
+     servidor de pruebas de Lightsail.</div>
+
+  <h2>8. Limitaciones y recomendaciones</h2>
+  <h3>Limitaciones</h3>
+  <ul>
+    <li><b>Se midió en una PC de desarrollo</b> (generador, API y PostgreSQL en la misma máquina). Las cifras absolutas son orden de magnitud, no contrato.</li>
+    <li>Solo se midió el API, sin la cadena nginx → Apache → Next.js de producción; la sección 7 la descuenta con un factor de 0,5, que es una estimación.</li>
+    <li>El umbral en que aparece el rechazo de conexiones depende del sistema operativo (la cola de Windows es más chica que la de Linux).</li>
+    <li>El usuario es supervisor de Minsur: algunas listas le llegan vacías y esas pantallas pesan menos que para un administrador. Las rutas de gases sí llevan datos reales.</li>
+    <li>No se midieron escrituras pesadas (importación de exports, PDF, asistente de IA); las cubren los escenarios PE-01 a PE-09 (<code>npm run test:estres</code>).</li>
+    <li>El perfil de uso (una pantalla cada 30 s; entre el 20 y el 25 % de las cuentas conectadas) es un supuesto, no un dato de producción.</li>
+  </ul>
+  <h3>Recomendaciones</h3>
+  <ol>
+    <li><b>Activar pm2 en modo clúster</b> (<code>pm2 start dist/src/main.js -i 2</code> o <code>-i max</code>): hoy el API usa un núcleo aunque el servidor tenga más.</li>
+    <li><b>Ante la sobrecarga, responder rápido y con un mensaje claro</b> (SIG:OBS-01): limitar en nginx las conexiones por cliente (<code>limit_conn</code> y <code>limit_req</code>)
+        para devolver un 503 controlado en lugar de 502/504, y subir la cola de conexiones del sistema (<code>net.core.somaxconn</code>).</li>
+    <li><b>Corregir SIG:DEF-01:</b> subir <code>connectionTimeoutMillis</code> del pool <code>pg</code> (por ejemplo a 15 s), alargar <code>idleTimeoutMillis</code> y, a mediano plazo, unificar los dos pools.</li>
+    <li><b>Cachear la sesión:</b> la validación del token consulta la base en cada petición; un caché corto de usuario y permisos quita una consulta a cada pantalla.</li>
+    <li><b>Repetir la prueba en el servidor de pruebas de Lightsail</b> con el mismo comando, y acordar con el PO las metas de rendimiento, que siguen sin firmar.</li>
+  </ol>
+
+  <h2>9. Evidencias</h2>
+  <p>Carpeta <code>backend/qa/sigma/03_Evidencias/estres_k6_2026-10-14/</code>:</p>
+  <div class="tabla"><table>
+    <tr><th>Archivo</th><th>Qué es</th></tr>
+    <tr><td class="id">reporte-ejecucion.html</td><td>Reporte de ejecución: las 36 pruebas, cada una Aprobada o Fallida contra su meta.</td></tr>
+    <tr><td class="id">k6-dashboard.html</td><td>Panel oficial de k6: gráficas en el tiempo de usuarios, peticiones, tiempos y errores. Se abre en el navegador.</td></tr>
+    <tr><td class="id">k6-resumen.txt</td><td>Resumen oficial de k6 al terminar, con cada <em>threshold</em> marcado ✓ o ✗ (reproducido abajo).</td></tr>
+    <tr><td class="id">k6-resumen.json</td><td>El mismo resumen en datos: todas las métricas por escenario.</td></tr>
+    <tr><td class="id">estres-k6.json</td><td>Las cifras procesadas: línea base, ingresos, rampa con CPU y RAM por escalón, y capacidad. De aquí salen las tablas.</td></tr>
+    <tr><td class="id">salida-consola.txt</td><td>Salida de la ejecución (sin la barra de progreso, que se repetía cada segundo, y con los avisos de conexión agrupados).</td></tr>
+    <tr><td class="id">errores-conexion-k6.txt</td><td>Las 40,649 peticiones fallidas agrupadas por motivo y por ruta, con las primeras y últimas líneas tal cual: la evidencia de SIG:OBS-01.</td></tr>
+    <tr><td class="id">grafico-rampa.svg</td><td>El gráfico de la sección 4.</td></tr>
+    <tr><td class="id">def01-log-backend.txt</td><td>Evidencia de SIG:DEF-01, tomada de la medición previa con Node: el error 500 del login en el log del servidor.</td></tr>
+    <tr><td class="id">def01-rafaga-login.json</td><td>Evidencia de SIG:DEF-01: tres ráfagas de 25 logins con el pool de conexiones frío y en caliente.</td></tr>
+  </table></div>
+  <h3>Cómo reproducirlo</h3>
+<pre>cd backend
+npm run build
+$env:PORT="3005"; $env:NODE_ENV="production"; node dist/src/main.js        # en otra terminal
+$env:QA_EMAIL="usuario@prueba"; $env:QA_PASSWORD="..."
+npm run test:estres:k6 -- --base=http://localhost:3005 --escalones=1,5,10,25,50,75,100,150,200,300,400,500,750,1000
+
+# contra el servidor de pruebas (sin medición de CPU, que solo se ve en local):
+npm run test:estres:k6 -- --base=https://servidor-de-pruebas --si-no-es-local</pre>
+  <h3>Resumen oficial de k6</h3>
+<pre>✗ respuesta 200
+      ↳  81% — ✓ 177459 / ✗ 40649
+     ✓ login 200
+
+     checks............................................................: 81.37% ✓ 177654     ✗ 40649 
+     data_received.....................................................: 899 MB 1.1 MB/s
+     data_sent.........................................................: 268 MB 338 kB/s
+     http_req_blocked..................................................: avg=144.89µs min=0s       med=0s       max=176.64ms p(90)=0s       p(95)=0s       p(99)=983.55µs
+     http_req_connecting...............................................: avg=88.31µs  min=0s       med=0s       max=104.16ms p(90)=0s       p(95)=0s       p(99)=311µs   
+     http_req_duration.................................................: avg=600.97ms min=0s       med=77.45ms  max=30.02s   p(90)=1.52s    p(95)=2.41s    p(99)=9.05s   
+       { expected_response:true }......................................: avg=725.48ms min=61.3µs   med=158.38ms max=29.09s   p(90)=1.79s    p(95)=2.76s    p(99)=9.88s   
+     ✓ { scenario:base,name:/auth/login }..............................: avg=236.08ms min=226.87ms med=234.38ms max=244.84ms p(90)=242.48ms p(95)=243.66ms p(99)=244.6ms 
+     ✓ { scenario:base,name:/auth/me }.................................: avg=18.88ms  min=2.83ms   med=12.18ms  max=153.79ms p(90)=39.9ms   p(95)=42.5ms   p(99)=121.63ms
+     ✓ { scenario:base,name:/auth/permisos }...........................: avg=3.56ms   min=508.4µs  med=3.07ms   max=9.01ms   p(90)=5.89ms   p(95)=7.26ms   p(99)=8.66ms  
+     ✓ { scenario:base,name:/configuracion-espacio/modulos }...........: avg=9.11ms   min=509.6µs  med=6.81ms   max=27.86ms  p(90)=20.19ms  p(95)=22.89ms  p(99)=26.72ms 
+     ✓ { scenario:base,name:/equipos/tipos }...........................: avg=6.36ms   min=2.01ms   med=5.82ms   max=19.61ms  p(90)=12.39ms  p(95)=13.22ms  p(99)=17.84ms 
+     ✓ { scenario:base,name:/monitoreo/agentes }.......................: avg=4.69ms   min=1.5ms    med=4.57ms   max=8.96ms   p(90)=7.51ms   p(95)=7.98ms   p(99)=8.77ms  
+     ✓ { scenario:base,name:/monitoreo/analisis-datos/cobertura }......: avg=8.36ms   min=1.56ms   med=7.94ms   max=17.73ms  p(90)=14.1ms   p(95)=15.93ms  p(99)=17.31ms 
+     ✓ { scenario:base,name:/monitoreo/analisis-datos/estado-gases }...: avg=12.73ms  min=5.86ms   med=11.49ms  max=25.96ms  p(90)=22.08ms  p(95)=23.77ms  p(99)=25.47ms 
+     ✓ { scenario:base,name:/monitoreo/analisis-datos/resumen }........: avg=10.88ms  min=4ms      med=9.43ms   max=30.6ms   p(90)=17.8ms   p(95)=25.28ms  p(99)=30.16ms 
+     ✓ { scenario:base,name:/monitoreo/analisis-datos/serie }..........: avg=73.17ms  min=33.49ms  med=50.48ms  max=204.78ms p(90)=137.68ms p(95)=159.63ms p(99)=193.91ms
+     ✓ { scenario:base,name:/monitoreo/equipos }.......................: avg=6.31ms   min=1.99ms   med=4.45ms   max=32.51ms  p(90)=9.83ms   p(95)=11.8ms   p(99)=26.7ms  
+     ✓ { scenario:base,name:/programas }...............................: avg=6.16ms   min=508.1µs  med=4.69ms   max=16.14ms  p(90)=11.08ms  p(95)=15.81ms  p(99)=16.08ms 
+     ✓ { scenario:base,name:/proyectos }...............................: avg=8.8ms    min=1.01ms   med=5.81ms   max=63.04ms  p(90)=14.05ms  p(95)=27.79ms  p(99)=54.15ms 
+     ✓ { scenario:base,name:/usuarios }................................: avg=8.56ms   min=2.02ms   med=6.31ms   max=27.65ms  p(90)=17.17ms  p(95)=21.81ms  p(99)=26.59ms 
+     ✓ { scenario:escalon_0001 }.......................................: avg=8.64ms   min=61.3µs   med=3.62ms   max=431.43ms p(90)=23.93ms  p(95)=34.03ms  p(99)=63ms    
+     ✓ { scenario:escalon_0005 }.......................................: avg=14.7ms   min=131.5µs  med=7.76ms   max=390.64ms p(90)=32.51ms  p(95)=54.07ms  p(99)=116.23ms
+     ✓ { scenario:escalon_0010 }.......................................: avg=21ms     min=509.4µs  med=12.02ms  max=556.25ms p(90)=34.85ms  p(95)=86.55ms  p(99)=147.25ms
+     ✓ { scenario:escalon_0025 }.......................................: avg=69.91ms  min=2.02ms   med=37.39ms  max=1.13s    p(90)=148.56ms p(95)=268.88ms p(99)=552.68ms
+     ✓ { scenario:escalon_0050 }.......................................: avg=165.77ms min=2.53ms   med=78.74ms  max=3s       p(90)=414.31ms p(95)=714.82ms p(99)=1.43s   
+     ✓ { scenario:escalon_0075 }.......................................: avg=230.82ms min=2.03ms   med=122.12ms max=3.25s    p(90)=386.15ms p(95)=955.27ms p(99)=2s      
+     ✓ { scenario:escalon_0100 }.......................................: avg=288.45ms min=2.45ms   med=160.96ms max=2.9s     p(90)=404.44ms p(95)=1.45s    p(99)=2.33s   
+     ✓ { scenario:escalon_0150 }.......................................: avg=347.79ms min=2.02ms   med=192.63ms max=3.46s    p(90)=544.32ms p(95)=1.8s     p(99)=2.34s   
+     ✓ { scenario:escalon_0200 }.......................................: avg=600.9ms  min=4.85ms   med=292.02ms max=7.15s    p(90)=1.19s    p(95)=3.43s    p(99)=4.79s   
+     ✓ { scenario:escalon_0300 }.......................................: avg=1.23s    min=0s       med=566.78ms max=11.07s   p(90)=2.49s    p(95)=5.87s    p(99)=9.97s   
+     ✓ { scenario:escalon_0400 }.......................................: avg=705.49ms min=0s       med=397.47ms max=9.24s    p(90)=1.25s    p(95)=4.65s    p(99)=7.62s   
+     ✓ { scenario:escalon_0500 }.......................................: avg=735.77ms min=0s       med=0s       max=12.27s   p(90)=1.65s    p(95)=2.09s    p(99)=10.16s  
+     ✓ { scenario:escalon_0750 }.......................................: avg=990.91ms min=0s       med=0s       max=15.98s   p(90)=2.18s    p(95)=2.89s    p(99)=13.75s  
+     ✗ { scenario:escalon_1000 }.......................................: avg=3.63s    min=507.9µs  med=2.17s    max=30.02s   p(90)=5.77s    p(95)=17.96s   p(99)=29.97s  
+     ✓ { scenario:login_10 }...........................................: avg=516.6ms  min=334.74ms med=559.92ms max=775.21ms p(90)=775.06ms p(95)=775.13ms p(99)=775.19ms
+     ✓ { scenario:login_100 }..........................................: avg=2.99s    min=259.1ms  med=2.99s    max=5.74s    p(90)=5.27s    p(95)=5.5s     p(99)=5.72s   
+     ✓ { scenario:login_25 }...........................................: avg=927.92ms min=312.02ms med=976.93ms max=1.69s    p(90)=1.49s    p(95)=1.5s     p(99)=1.65s   
+     ✓ { scenario:login_50 }...........................................: avg=1.83s    min=311.38ms med=1.83s    max=3.62s    p(90)=3.28s    p(95)=3.32s    p(99)=3.61s   
+     http_req_failed...................................................: 18.62% ✓ 40649      ✗ 177656
+     ✓ { scenario:base }...............................................: 0.00%  ✓ 0          ✗ 400   
+     ✓ { scenario:escalon_0001 }.......................................: 0.00%  ✓ 0          ✗ 3853  
+     ✓ { scenario:escalon_0005 }.......................................: 0.00%  ✓ 0          ✗ 13370 
+     ✓ { scenario:escalon_0010 }.......................................: 0.00%  ✓ 0          ✗ 18843 
+     ✓ { scenario:escalon_0025 }.......................................: 0.00%  ✓ 0          ✗ 14249 
+     ✓ { scenario:escalon_0050 }.......................................: 0.00%  ✓ 0          ✗ 12080 
+     ✓ { scenario:escalon_0075 }.......................................: 0.00%  ✓ 0          ✗ 12980 
+     ✓ { scenario:escalon_0100 }.......................................: 0.00%  ✓ 0          ✗ 13864 
+     ✓ { scenario:escalon_0150 }.......................................: 0.00%  ✓ 0          ✗ 17281 
+     ✓ { scenario:escalon_0200 }.......................................: 0.00%  ✓ 0          ✗ 13343 
+     ✗ { scenario:escalon_0300 }.......................................: 2.57%  ✓ 260        ✗ 9832  
+     ✗ { scenario:escalon_0400 }.......................................: 37.31% ✓ 8473       ✗ 14231 
+     ✗ { scenario:escalon_0500 }.......................................: 54.31% ✓ 14627      ✗ 12302 
+     ✗ { scenario:escalon_0750 }.......................................: 56.34% ✓ 17212      ✗ 13333 
+     ✗ { scenario:escalon_1000 }.......................................: 1.01%  ✓ 77         ✗ 7508  
+     ✓ { scenario:login_10 }...........................................: 0.00%  ✓ 0          ✗ 10    
+     ✓ { scenario:login_100 }..........................................: 0.00%  ✓ 0          ✗ 100   
+     ✓ { scenario:login_25 }...........................................: 0.00%  ✓ 0          ✗ 25    
+     ✓ { scenario:login_50 }...........................................: 0.00%  ✓ 0          ✗ 50    
+     http_req_receiving................................................: avg=265.55µs min=0s       med=0s       max=101.42ms p(90)=911.66µs p(95)=1.67ms   p(99)=3.66ms  
+     http_req_sending..................................................: avg=45.92µs  min=0s       med=0s       max=185.46ms p(90)=0s       p(95)=0s       p(99)=554.69µs
+     http_req_tls_handshaking..........................................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     http_req_waiting..................................................: avg=600.66ms min=0s       med=77.1ms   max=30.02s   p(90)=1.52s    p(95)=2.41s    p(99)=9.05s   
+     http_reqs.........................................................: 218305 275.737623/s
+     ✓ { scenario:escalon_0001 }.......................................: 3853   4.866664/s
+     ✓ { scenario:escalon_0005 }.......................................: 13370  16.887437/s
+     ✓ { scenario:escalon_0010 }.......................................: 18843  23.800298/s
+     ✓ { scenario:escalon_0025 }.......................................: 14249  17.997689/s
+     ✓ { scenario:escalon_0050 }.......................................: 12080  15.258059/s
+     ✓ { scenario:escalon_0075 }.......................................: 12980  16.394835/s
+     ✓ { scenario:escalon_0100 }.......................................: 13864  17.511401/s
+     ✓ { scenario:escalon_0150 }.......................................: 17281  21.82736/s
+     ✓ { scenario:escalon_0200 }.......................................: 13343  16.853334/s
+     ✓ { scenario:escalon_0300 }.......................................: 10092  12.747047/s
+     ✓ { scenario:escalon_0400 }.......................................: 22704  28.677066/s
+     ✓ { scenario:escalon_0500 }.......................................: 26929  34.013598/s
+     ✓ { scenario:escalon_0750 }.......................................: 30545  38.580911/s
+     ✓ { scenario:escalon_1000 }.......................................: 7585   9.580495/s
+     iteration_duration................................................: avg=605.04ms min=0s       med=82.27ms  max=30.02s   p(90)=1.53s    p(95)=2.42s    p(99)=9.09s   
+     iterations........................................................: 217904 275.231126/s
+   ✗ sin_respuesta.....................................................: 40649  51.343115/s
+     vus...............................................................: 1000   min=0        max=1000
+     vus_max...........................................................: 1000   min=1000     max=1000</pre>
+  <h3>Errores de conexión agrupados</h3>
+<pre>AVISOS DE k6 DURANTE LA RAMPA · 40649 peticiones fallidas
+Primera: 2026-10-14T12:07:28-05:00   Ultima: 2026-10-14T12:10:58-05:00
+
+Por motivo:
+   40572  Conexion rechazada por el servidor (connectex: actively refused)
+      77  Sin respuesta en 30 s (request timeout)
+
+Por ruta:
+    3195  /monitoreo/analisis-datos/serie
+    3162  /auth/permisos
+    3159  /programas
+    3150  /auth/me
+    3138  /configuracion-espacio/modulos
+    3130  /monitoreo/analisis-datos/cobertura
+    3121  /monitoreo/analisis-datos/resumen
+    3120  /monitoreo/analisis-datos/estado-gases
+    3118  /proyectos
+    3092  /usuarios
+    3091  /monitoreo/equipos
+    3090  /equipos/tipos
+    3083  /monitoreo/agentes
+
+Primeras 5 lineas tal cual:
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/usuarios\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refused it."
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/agentes\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refuse…
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/equipos/tipos\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refused it…
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/equipos\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine actively refuse…
+time="2026-10-14T12:07:28-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/resumen\": dial tcp 127.0.0.1:3005: connectex: No connection could be made because the target machine …
+
+Ultimas 5 lineas tal cual:
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"
+time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"</pre>
+
+  <footer>
+    Informe generado a partir de <code>estres-k6.json</code> y <code>k6-resumen.json</code> (2026-10-14T16:57:36.398Z). Prueba no funcional del tablero SIG. Las metas de rendimiento
+    siguen pendientes de acuerdo con el PO; los veredictos usan los umbrales propuestos por QA (p95 ≤ 2 s, errores &lt; 1 %).
+  </footer>
+</main>
+</body>
+</html>

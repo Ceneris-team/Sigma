@@ -22,6 +22,8 @@
     "test:estres": "node scripts/qa-estres.mjs",
     "test:estres:pe08": "ts-node scripts/qa-pe08-corte.ts",
     "test:estres:importacion": "ts-node scripts/qa-estres-importacion.ts",
+    "test:estres:plataforma": "node scripts/qa-estres-plataforma.mjs",
+    "test:estres:k6": "node scripts/qa-estres-k6.mjs",
     "test:evidencia": "node scripts/reporte-qa.mjs \"(analisis-datos|qa-cp).*\\.spec\\.ts$\" && node scripts/qa-trazabilidad.mjs --json=reportes/jest.json",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",

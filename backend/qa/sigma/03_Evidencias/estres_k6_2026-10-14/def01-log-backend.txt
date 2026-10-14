@@ -1,0 +1,31 @@
+[Nest] 9840  - 14/10/2026, 10:47:19 a. m.   ERROR [ExceptionsHandler] DrizzleQueryError: Failed query: select "usuarios"."id", "usuarios"."email", "usuarios"."nombres", "usuarios"."apellidos", "usuarios"."password_hash", "usuarios"."activo", "usuarios"."bloqueado_hasta", "usuarios"."intentos_fallidos", "roles"."id", "roles"."nombre", "roles"."etiqueta", "usuarios"."programa_id", "programas"."codigo", "programas"."nombre", "programas"."es_demo", "programas"."plantilla_codigo", "presets_ficha"."motor_export", "usuarios"."hibrido", "usuarios"."permisos_version" from "usuarios" inner join "roles" on "usuarios"."rol_id" = "roles"."id" left join "programas" on "usuarios"."programa_id" = "programas"."id" left join "presets_ficha" on "presets_ficha"."id" = "programas"."preset_ficha_id" where lower("usuarios"."email") = $1 limit $2
+params: qa.cp035.supervisor@sigma.test,1
+    at NodePgPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\drizzle-orm\pg-core\session.cjs:66:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\drizzle-orm\node-postgres\session.cjs:152:22
+    ... 3 lines matching cause stack trace ...
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\@nestjs\core\router\router-proxy.js:9:17 {
+  query: 'select "usuarios"."id", "usuarios"."email", "usuarios"."nombres", "usuarios"."apellidos", "usuarios"."password_hash", "usuarios"."activo", "usuarios"."bloqueado_hasta", "usuarios"."intentos_fallidos", "roles"."id", "roles"."nombre", "roles"."etiqueta", "usuarios"."programa_id", "programas"."codigo", "programas"."nombre", "programas"."es_demo", "programas"."plantilla_codigo", "presets_ficha"."motor_export", "usuarios"."hibrido", "usuarios"."permisos_version" from "usuarios" inner join "roles" on "usuarios"."rol_id" = "roles"."id" left join "programas" on "usuarios"."programa_id" = "programas"."id" left join "presets_ficha" on "presets_ficha"."id" = "programas"."preset_ficha_id" where lower("usuarios"."email") = $1 limit $2',
+  params: [
+    'qa.cp035.supervisor@sigma.test',
+    1
+  ],
+  cause: Error: Connection terminated due to connection timeout
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\drizzle-orm\node-postgres\session.cjs:159:18
+      at async NodePgPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\drizzle-orm\pg-core\session.cjs:64:16)
+      at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\drizzle-orm\node-postgres\session.cjs:152:22
+      at async AuthService.login (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\dist\src\modules\auth\auth.service.js:65:27)
+      at async AuthController.login (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\dist\src\modules\auth\auth.controller.js:52:24)
+      at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\@nestjs\core\router\router-execution-context.js:46:28
+      at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\@nestjs\core\router\router-proxy.js:9:17 {
+    [cause]: Error: Connection terminated unexpectedly
+        at Connection.<anonymous> (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\pg\lib\client.js:180:73)
+        at Object.onceWrapper (node:events:630:28)
+        at Connection.emit (node:events:509:28)
+        at Socket.<anonymous> (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\pg\lib\connection.js:61:12)
+        at Socket.emit (node:events:509:28)
+        at TCP.<anonymous> (node:net:350:12)
+  }
+}
