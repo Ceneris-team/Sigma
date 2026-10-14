@@ -25,7 +25,7 @@ import { ApiError, apiFetch } from '@/lib/api';
 /** Error con mensaje ya redactado para el monitorista (PDF ilegible o ajeno). */
 export class PdfInvalidoError extends Error {}
 
-type PdfJs = typeof import('pdfjs-dist');
+type PdfJs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
 export type DocumentoPdf = Awaited<ReturnType<PdfJs['getDocument']>['promise']>;
 export type PaginaPdf = Awaited<ReturnType<DocumentoPdf['getPage']>>;
 
@@ -65,7 +65,8 @@ export async function extraerPdfConRespaldoLocal<T>(opciones: {
   try {
     return await local(doc);
   } finally {
-    void doc.destroy();
+    // pdf.js 6 quitó `PDFDocumentProxy.destroy()`; el que libera es la tarea de carga.
+    void doc.loadingTask.destroy();
   }
 }
 
@@ -92,12 +93,16 @@ let pdfJsPromesa: Promise<PdfJs> | null = null;
  * descargar el archivo del worker desde `/_next/static/...` en el momento de
  * usarlo — justo lo que no se puede hacer sin conexión. Estos reportes son de
  * pocas páginas, así que bloquear el hilo un instante no se nota.
+ *
+ * Se usa el build `legacy`: desde pdf.js 6 el build moderno exige APIs muy
+ * nuevas (p. ej. `Uint8Array.prototype.toHex`, Chrome 140 / Safari 18.2) y en
+ * una tablet de campo sin actualizar el lector fallaría sin aviso.
  */
 async function cargarPdfJs(): Promise<PdfJs> {
   pdfJsPromesa ??= (async () => {
     const [pdfjs] = await Promise.all([
-      import('pdfjs-dist'),
-      import('pdfjs-dist/build/pdf.worker.mjs'),
+      import('pdfjs-dist/legacy/build/pdf.mjs'),
+      import('pdfjs-dist/legacy/build/pdf.worker.mjs'),
     ]);
     return pdfjs;
   })();
