@@ -196,7 +196,7 @@ export function renderReporte(j) {
   <p class="sub">${esc(fecha)} · ${esc(j.entorno.base)} · ${esc(j.entorno.maquina)} · ${j.duracionMin} min</p>
 ${
   j.rutasOmitidas?.length
-    ? `  <p class="sub">No medidas, porque la versión desplegada no las tiene: ${j.rutasOmitidas.map((r) => `<code>${esc(r)}</code>`).join(', ')}</p>\n`
+    ? `  <p class="sub">No medidas, porque no existen en la versión desplegada o el usuario o el programa no las tiene habilitadas:${j.rutasOmitidas.map((r) => `<code>${esc(r)}</code>`).join(', ')}</p>\n`
     : ''
 }  <div class="totales">
     <div class="total"><b>${todas.length}</b>pruebas</div>

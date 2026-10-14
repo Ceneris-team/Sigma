@@ -42,6 +42,18 @@ const RAFAGAS = (__ENV.RAFAGAS || '10,25,50,100')
   .filter((n) => n > 0);
 const RAFAGA_SEG = Number(__ENV.RAFAGA_SEG || 20);
 const PROGRAMA = __ENV.PROGRAMA || '';
+// Cuentas para las rafagas de login: con una sola, los 50 logins actualizan la
+// misma fila de `usuarios` (ultimo acceso, intentos) y se esperan entre si, cosa
+// que con 50 personas distintas no pasa. QA_CUENTAS=50 y QA_PATRON con `{n}` o
+// `{nn}` (p. ej. `qa.estres{nn}@sigma.test` -> qa.estres01 ... qa.estres50);
+// todas con QA_PASSWORD_CUENTAS, o con QA_PASSWORD si no se da. Sin QA_CUENTAS
+// las rafagas usan QA_EMAIL, como antes.
+const CUENTAS = Number(__ENV.QA_CUENTAS || 0);
+const PATRON = __ENV.QA_PATRON || '';
+const cuenta = (i) => {
+  const n = (i % CUENTAS) + 1;
+  return PATRON.replace('{nn}', String(n).padStart(2, '0')).replace('{n}', String(n));
+};
 
 const METAS = { pantallaP95: 1000, loginP95: 1500, ingresoMax: 15000, errores: 0.01, quiebreP95: 10000 };
 
@@ -84,6 +96,23 @@ for (const n of ESCALONES) {
   t += SEGUNDOS + PAUSA;
 }
 
+// Codigo HTTP de cada respuesta que no fue 200, por fase. Sin esto el resumen
+// solo dice cuantas fallaron, y no si fue un 500 del API, un 502/504 del proxy
+// o un 429 de un limite (corrida remota del 14/10/2026). Un contador por fase y
+// codigo, porque el resumen de k6 no desglosa etiquetas sin un threshold; los
+// que nunca se usan no aparecen en el resumen.
+const ESTADOS = [400, 401, 403, 404, 408, 409, 413, 429, 500, 502, 503, 504];
+const erroresHttp = {};
+for (const fase of Object.keys(scenarios)) {
+  for (const e of [...ESTADOS.map(String), 'otro']) erroresHttp[`${fase}|${e}`] = new Counter(`error_http__${fase}__${e}`);
+}
+const anotarError = (r) => {
+  // 0 es «sin respuesta» y ya lo cuenta `sin_respuesta`.
+  if (r.status === 200 || r.status === 0) return;
+  const e = ESTADOS.includes(r.status) ? String(r.status) : 'otro';
+  erroresHttp[`${exec.scenario.name}|${e}`]?.add(1);
+};
+
 const thresholds = {
   // Ninguna respuesta debe fallar en la navegacion en estado base.
   'http_req_failed{scenario:base}': ['rate==0'],
@@ -109,14 +138,19 @@ export const options = {
   scenarios,
   thresholds,
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
-  setupTimeout: '60s',
+  // Holgura para verificar una por una las cuentas de las rafagas (bcrypt en cada login).
+  setupTimeout: '180s',
   // La prueba es de lectura; el cuerpo no hace falta guardarlo (ahorra memoria con 500 usuarios).
   discardResponseBodies: true,
 };
 
 // ── Sesion y dato ───────────────────────────────────────────────────────────
 
-const credenciales = () => JSON.stringify({ email: __ENV.QA_EMAIL, password: __ENV.QA_PASSWORD });
+const credenciales = (email = __ENV.QA_EMAIL) =>
+  JSON.stringify({
+    email,
+    password: email === __ENV.QA_EMAIL ? __ENV.QA_PASSWORD : __ENV.QA_PASSWORD_CUENTAS || __ENV.QA_PASSWORD,
+  });
 const cabeceras = (cookie) => ({ cookie, ...(PROGRAMA ? { 'X-Programa': PROGRAMA } : {}) });
 
 export function setup() {
@@ -126,31 +160,69 @@ export function setup() {
     responseType: 'text',
   });
   if (r.status !== 200) exec.test.abort(`Login rechazado (${r.status})`);
+  // Las cuentas de las rafagas se prueban antes, una por una: una contraseña
+  // mala se contaria como error de carga y, repetida, bloquearia la cuenta.
+  if (CUENTAS > 0) {
+    if (!/\{nn?\}/.test(PATRON)) exec.test.abort('QA_PATRON debe llevar {n} o {nn} (p. ej. qa.estres{nn}@sigma.test)');
+    const malas = [];
+    for (let i = 0; i < CUENTAS; i++) {
+      const c = http.post(`${BASE}/auth/login`, credenciales(cuenta(i)), {
+        headers: { 'content-type': 'application/json' },
+        tags: { name: 'verificar-cuenta' },
+      });
+      if (c.status !== 200) malas.push(`${cuenta(i)} (${c.status})`);
+    }
+    if (malas.length) exec.test.abort(`Cuentas de las rafagas que no entran: ${malas.join(', ')}`);
+    const mayor = Math.max(0, ...RAFAGAS);
+    if (mayor > CUENTAS) console.warn(`La rafaga de ${mayor} reutiliza cuentas: solo hay ${CUENTAS}`);
+  }
   const cookie = Object.entries(r.cookies)
     .map(([k, v]) => `${k}=${v[0].value}`)
     .join('; ');
+  // Un codigo de programa que no existe no da error: el owner cae a su programa
+  // propio y se mediria otro espacio sin avisar.
+  if (PROGRAMA) {
+    const ps = http.get(`${BASE}/programas`, { headers: cabeceras(cookie), responseType: 'text' });
+    const codigos = ps.status === 200 ? (ps.json() || []).map((p) => p.codigo) : [];
+    if (!codigos.includes(PROGRAMA)) {
+      exec.test.abort(`El programa «${PROGRAMA}» no existe en ${BASE}. Programas: ${codigos.join(', ') || '(no se pudieron leer)'}`);
+    }
+  }
   // Equipo y gas con datos, preguntados al sistema: medir sobre nada da 0 ms.
   const res = http.get(`${BASE}/monitoreo/analisis-datos/resumen`, { headers: cabeceras(cookie), responseType: 'text' });
   const serie = res.status === 200 ? (res.json('series') || [])[0] : null;
   const candidatas = RUTAS.filter((r) => serie || !r.includes('{equipo}')).map((r) =>
     serie ? r.replace('{equipo}', encodeURIComponent(serie.equipo)).replace('{gas}', encodeURIComponent(serie.gas)) : r,
   );
-  // Rutas que la version desplegada aun no tiene (Nest responde 404 «Cannot GET»):
-  // se omiten y quedan en el informe, en vez de contarse como errores. Cualquier
-  // otro fallo (403, 500...) se sigue midiendo.
+  // Se omiten, y quedan en el informe en vez de contarse como errores, las rutas
+  // que un usuario de ese programa nunca abriria: las que la version desplegada
+  // aun no tiene (Nest responde 404 «Cannot GET») y las de un modulo apagado en
+  // el programa (403 con `moduloInactivo`; ningun programa tiene todos). Un 403
+  // instantaneo abarataria la media sin decir nada del rendimiento. Cualquier
+  // otro fallo (403 de permisos, 500...) se sigue midiendo.
   const rutasOmitidas = [];
+  const motivos = [];
   const rutas = candidatas.filter((r) => {
     const p = http.get(BASE + r, { headers: cabeceras(cookie), responseType: 'text', tags: { name: 'sondeo' } });
-    const falta = p.status === 404 && /Cannot GET/.test(p.body || '');
-    if (falta) rutasOmitidas.push(nombre(r));
-    return !falta;
+    const cuerpo = p.body || '';
+    const motivo =
+      p.status === 404 && /Cannot GET/.test(cuerpo) ? 'no existe en esta version'
+      : p.status === 403 && /moduloInactivo/.test(cuerpo) ? `modulo apagado en ${PROGRAMA || 'el programa propio'}`
+      : null;
+    if (motivo) {
+      rutasOmitidas.push(nombre(r));
+      motivos.push(`${nombre(r)} (${motivo})`);
+    }
+    return !motivo;
   });
-  if (!rutas.length) exec.test.abort(`Ninguna ruta existe en ${BASE}: revisar la URL base`);
-  if (rutasOmitidas.length) console.warn(`Rutas omitidas, no existen en ${BASE}: ${rutasOmitidas.join(', ')}`);
+  if (!rutas.length) exec.test.abort(`Ninguna ruta medible en ${BASE}: revisar la URL base o el programa`);
+  if (motivos.length) console.warn(`Rutas omitidas: ${motivos.join(', ')}`);
   return {
     cookie,
     rutas,
     rutasOmitidas,
+    // Para el informe: con cuantas cuentas se hicieron las rafagas (0 = solo QA_EMAIL).
+    cuentasRafagas: CUENTAS > 0 ? { cantidad: CUENTAS, patron: PATRON } : null,
     datos: serie ? { equipo: serie.equipo, gas: serie.gas } : {},
     // Epoch del arranque de los escenarios, para cruzar con el muestreo de CPU.
     t0: Date.now(),
@@ -163,16 +235,18 @@ const pedir = (d, ruta) => {
   const r = http.get(BASE + ruta, { headers: cabeceras(d.cookie), tags: { name: nombre(ruta) }, timeout: '30s' });
   check(r, { 'respuesta 200': (x) => x.status === 200 });
   if (r.status === 0) sinRespuesta.add(1);
+  anotarError(r);
   return r;
 };
 
-const entrar = () => {
-  const r = http.post(`${BASE}/auth/login`, credenciales(), {
+const entrar = (email) => {
+  const r = http.post(`${BASE}/auth/login`, credenciales(email), {
     headers: { 'content-type': 'application/json' },
     tags: { name: '/auth/login' },
     timeout: '30s',
   });
   if (r.status === 0) sinRespuesta.add(1);
+  anotarError(r);
   return r;
 };
 
@@ -184,7 +258,10 @@ export function lineaBase(d) {
 }
 
 export function ingreso() {
-  check(entrar(), { 'login 200': (x) => x.status === 200 });
+  // Cada usuario de la rafaga hace una sola iteracion: su numero dentro del
+  // escenario elige la cuenta, asi nadie repite mientras alcancen.
+  const email = CUENTAS > 0 ? cuenta(exec.scenario.iterationInTest) : undefined;
+  check(entrar(email), { 'login 200': (x) => x.status === 200 });
 }
 
 export function rampa(d) {

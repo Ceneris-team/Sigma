@@ -48,7 +48,8 @@
     "db:migrate:alertas": "ts-node scripts/migrate-alertas-vencimiento.ts",
     "db:cargar:tarma": "ts-node scripts/cargar-data-real-tarma.ts",
     "db:personal:duplicados": "ts-node scripts/reporte-personal-duplicado.ts",
-    "db:personal:unificar": "ts-node scripts/unificar-personal-duplicado.ts"
+    "db:personal:unificar": "ts-node scripts/unificar-personal-duplicado.ts",
+    "qa:cuentas-estres": "node scripts/qa-cuentas-estres.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
