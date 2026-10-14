@@ -5,6 +5,7 @@ import {
   IconAlertTriangle,
   IconBellRinging,
   IconCircleCheck,
+  IconClockHour4,
   IconMessage2,
   IconMessagePlus,
   IconShieldCheck,
@@ -109,14 +110,19 @@ function aBorrador(j: JornadaSeguridad): Borrador {
 const oNull = (t: string) => (t.trim() ? t.trim() : null);
 
 /**
- * Lo que impide guardar el borrador: los dos datos que la API exige (CP-024 y
- * CP-025). El resto se puede dejar para después.
+ * Lo que impide guardar el borrador: lo mismo que la API rechaza (CP-024,
+ * CP-025 y HU-19). El resto se puede dejar para después.
  */
 function faltaParaGuardar(b: Borrador): string | null {
   if (!b.monitorista.trim())
     return "Indica el trabajador que llevó el detector.";
+  // `type="time"` entrega `HH:MM`, así que se comparan como texto.
+  if (b.horaInicio && b.horaFin && b.horaInicio > b.horaFin)
+    return "La hora de inicio no puede ser posterior a la hora de fin.";
   if (b.evacuacion && !b.comunicadoA.trim())
     return "Indica a quién se comunicó la evacuación.";
+  if (b.evacuacion && (!b.evacuacionHora || !b.comunicacionHora))
+    return "Indica la hora de evacuación y la hora de la comunicación.";
   return null;
 }
 
@@ -137,6 +143,8 @@ function pendientes(j: JornadaSeguridad): string[] {
   // Una evacuación sin destinatario no sostiene el aviso (CP-025). La API ya
   // no la acepta; esto cubre los registros guardados antes de exigirlo.
   if (r?.evacuacion && !r.comunicadoA) falta.push("a quién se comunicó");
+  if (r?.evacuacion && (!r.evacuacionHora || !r.comunicacionHora))
+    falta.push("hora de evacuación y de comunicación");
   // Sin la explicación de la alarma el informe solo dice que el gas llegó a
   // ese nivel, no por qué: es justo lo que hay que sustentar.
   const sinJustificar = j.alarmas.filter((a) => !a.justificacion).length;
@@ -998,27 +1006,33 @@ export function SeguridadJornadas({
                         />
                       </div>
                     </div>
-                    <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                      {horasSinTocar
-                        ? `Estas horas son las del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo. Cambiarlas no quita ni agrega lecturas: los gráficos, el STEL y el TWA usan siempre todo lo que grabó el detector.`
-                        : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas); los cálculos siguen usando todas.`}{" "}
-                      {/* Quien corrige de más necesita poder desandarlo sin
-                        cerrar la jornada y volver a abrirla. */}
-                      {!horasSinTocar && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            editar(j, {
-                              horaInicio: j.primeraLectura,
-                              horaFin: j.ultimaLectura,
-                            })
-                          }
-                          className={btnEnlace}
-                        >
-                          Volver a las horas del detector
-                        </button>
-                      )}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                      {/* Un botón con borde y no un enlace dentro del texto
+                        (HU-19, criterio 5): como enlace gris se leía como
+                        parte de la frase y no se encontraba. Sirve para
+                        empezar desde lo medido y para desandar una
+                        corrección sin cerrar la jornada. */}
+                      <button
+                        type="button"
+                        title={`Poner ${j.primeraLectura} como inicio y ${j.ultimaLectura} como fin.`}
+                        onClick={() =>
+                          editar(j, {
+                            horaInicio: j.primeraLectura,
+                            horaFin: j.ultimaLectura,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-2.5 py-1 text-[12px] text-[var(--lg-on-surface)] transition-colors hover:bg-[var(--lg-overlay-medium)]"
+                      >
+                        <IconClockHour4 size={14} />
+                        Copiar estas horas · {j.primeraLectura}–
+                        {j.ultimaLectura}
+                      </button>
+                      <p className="min-w-0 flex-1 text-[12px] text-[var(--lg-on-surface-variant)]">
+                        {horasSinTocar
+                          ? `Son las horas del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo. Cambiarlas no quita ni agrega lecturas: los gráficos, el STEL y el TWA usan siempre todo lo que grabó el detector.`
+                          : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas); los cálculos siguen usando todas.`}
+                      </p>
+                    </div>
 
                     <div className="rounded-xl border border-[var(--lg-overlay-border)] p-3">
                       <label className="flex items-start gap-2 text-[13px] text-[var(--lg-on-surface)]">
@@ -1047,7 +1061,10 @@ export function SeguridadJornadas({
                               className={labelCls}
                               htmlFor={`evh-${j.fecha}`}
                             >
-                              Hora de evacuación
+                              Hora de evacuación{" "}
+                              <span className="font-normal normal-case tracking-normal opacity-70">
+                                · obligatorio
+                              </span>
                             </label>
                             <input
                               id={`evh-${j.fecha}`}
@@ -1086,7 +1103,10 @@ export function SeguridadJornadas({
                               className={labelCls}
                               htmlFor={`comh-${j.fecha}`}
                             >
-                              Hora de la comunicación
+                              Hora de la comunicación{" "}
+                              <span className="font-normal normal-case tracking-normal opacity-70">
+                                · obligatorio
+                              </span>
                             </label>
                             <input
                               id={`comh-${j.fecha}`}

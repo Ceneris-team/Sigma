@@ -3035,6 +3035,16 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     if (valores.evacuacion && !valores.comunicadoA) {
       throw new BadRequestException('Indica a quién se comunicó la evacuación.');
     }
+    // Sin las dos horas la evacuación no se puede ubicar frente a la alarma
+    // que la obligó, que es lo que el informe tiene que sostener (HU-19).
+    if (valores.evacuacion && (!valores.evacuacionHora || !valores.comunicacionHora)) {
+      throw new BadRequestException('Indica la hora de evacuación y la hora de la comunicación.');
+    }
+    // La jornada es de un solo día: el fin no puede ir antes del inicio
+    // (HU-19). `hora()` deja las dos en `HH:MM`, así que se comparan como texto.
+    if (valores.horaInicio && valores.horaFin && valores.horaInicio > valores.horaFin) {
+      throw new BadRequestException('La hora de inicio no puede ser posterior a la hora de fin.');
+    }
     const [fila] = await this.db
       .insert(gasRegistroSeguridad)
       .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })

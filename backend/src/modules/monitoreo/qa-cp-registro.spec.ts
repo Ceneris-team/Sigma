@@ -4,8 +4,11 @@
  * Rojas, 2026-09-30): CP-021 la justificación de una hora, CP-022 la
  * justificación de un episodio de alarma, CP-024 el portador obligatorio,
  * CP-025 la evacuación declarada y CP-031 el análisis guardado que caduca.
+ * CP-065 y CP-066 (2026-10-14) cierran los criterios 3 y 4 de SIG HU-19
+ * (SIG-778): el inicio no puede ir después del fin, y la evacuación exige sus
+ * dos horas.
  *
- * Los cinco necesitan base. Lo que hay que verificar no es que un texto se
+ * Todos necesitan base. Lo que hay que verificar no es que un texto se
  * guarde —eso es un INSERT— sino que la hora y el episodio son dos cosas
  * distintas que no se pisan (`gas_justificaciones` contra
  * `gas_alarma_justificaciones`), y que la huella de hechos del asistente
@@ -26,7 +29,7 @@
  * CP-024 y CP-025 iban como `it.failing` mientras DEF-03 y DEF-04 estaban
  * abiertos. Se corrigieron el 2026-10-09 y ahora son pruebas normales.
  *
- * Sin DATABASE_URL los cinco casos quedan omitidos, no aprobados.
+ * Sin DATABASE_URL todos los casos quedan omitidos, no aprobados.
  */
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
@@ -50,8 +53,8 @@ const hayBase = !!process.env.DATABASE_URL;
 const describeBase = hayBase ? describe : describe.skip;
 if (!hayBase) {
   console.warn(
-    'Sin DATABASE_URL: CP-021, CP-022, CP-024, CP-025 y CP-031 quedan ' +
-      'omitidos, no aprobados.',
+    'Sin DATABASE_URL: CP-021, CP-022, CP-024, CP-025, CP-031, CP-065 y ' +
+      'CP-066 quedan omitidos, no aprobados.',
   );
 }
 
@@ -877,6 +880,113 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
 
       expect(registro?.evacuacion).toBe(true);
       expect(registro?.comunicadoA).toBe('Supervisor de turno');
+    });
+  });
+
+  /**
+   * CP-065 (SIG HU-19, criterio 3; SIG-778). La jornada es de un solo día: si
+   * la hora de inicio es posterior a la de fin, la API no la guarda. Inicio y
+   * fin iguales sí se aceptan: «posterior» no incluye el mismo minuto.
+   */
+  describe('CP-065 · la jornada no se guarda con el inicio después del fin', () => {
+    const conHoras = (horaInicio: string, horaFin: string) => ({
+      equipo: EQUIPO,
+      fecha: DIA,
+      horaInicio,
+      horaFin,
+      monitorista: 'Trabajador de prueba',
+      acompanante: null,
+      evacuacion: false,
+      evacuacionHora: null,
+      comunicadoA: null,
+      comunicacionHora: null,
+      observaciones: null,
+    });
+
+    it('inicio 07:15 y fin 06:00 se rechaza nombrando las horas, y no queda nada guardado', async () => {
+      const { error, guardado } = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        const error = await svc.guardarRegistroSeguridad(conHoras('07:15', '06:00'), null).then(
+          () => null,
+          (e: Error) => e.message,
+        );
+        const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        return { error, guardado: jornada.registro };
+      });
+
+      expect(error).toMatch(/inicio.*posterior.*fin/);
+      expect(guardado).toBeNull();
+    });
+
+    it('un minuto de diferencia basta para rechazarlo', async () => {
+      const error = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) =>
+        svc.guardarRegistroSeguridad(conHoras('06:01', '06:00'), null).then(
+          () => null,
+          (e: Error) => e.message,
+        ),
+      );
+      expect(error).toMatch(/posterior/);
+    });
+
+    it('inicio antes del fin, o en el mismo minuto, se guarda', async () => {
+      const [normal, igual] = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => [
+        await svc.guardarRegistroSeguridad(conHoras('06:00', '07:15'), null),
+        await svc.guardarRegistroSeguridad(conHoras('06:30', '06:30'), null),
+      ]);
+      expect([normal.horaInicio, normal.horaFin]).toEqual(['06:00', '07:15']);
+      expect([igual.horaInicio, igual.horaFin]).toEqual(['06:30', '06:30']);
+    });
+  });
+
+  /**
+   * CP-066 (SIG HU-19, criterio 4; SIG-778). Un día que cruzó la alarma alta y
+   * se declaró evacuado exige también la hora de evacuación y la de la
+   * comunicación: sin ellas la evacuación no se puede ubicar frente a la
+   * alarma que la obligó. Complementa a CP-025, que exige el destinatario.
+   */
+  describe('CP-066 · la evacuación declarada exige sus dos horas', () => {
+    const conEvacuacion = (evacuacionHora: string | null, comunicacionHora: string | null) => ({
+      equipo: EQUIPO,
+      fecha: DIA,
+      horaInicio: '06:00',
+      horaFin: '07:05',
+      monitorista: 'Trabajador de prueba',
+      acompanante: null,
+      evacuacion: true,
+      evacuacionHora,
+      comunicadoA: 'Supervisor de turno',
+      comunicacionHora,
+      observaciones: null,
+    });
+
+    it.each([
+      ['sin hora de evacuación', null, '06:36'],
+      ['sin hora de comunicación', '06:35', null],
+      ['sin ninguna de las dos', null, null],
+    ])('el día cruzó el nivel de evacuación y, %s, no se guarda', async (_caso, evacuacionHora, comunicacionHora) => {
+      const { error, tuvoAlarmaAlta, guardado } = await enJornada(H2S_NORMA, ALTA_H2S, async ({ svc }) => {
+        const episodio = await episodioDe(svc, 'H2S');
+        const error = await svc.guardarRegistroSeguridad(conEvacuacion(evacuacionHora, comunicacionHora), null).then(
+          () => null,
+          (e: Error) => e.message,
+        );
+        const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        return { error, tuvoAlarmaAlta: episodio.nivel, guardado: jornada.registro };
+      });
+
+      expect(tuvoAlarmaAlta).toBe('alta');
+      expect(error).toMatch(/hora de evacuación y la hora de la comunicación/);
+      expect(guardado).toBeNull();
+    });
+
+    it('con las dos horas se guarda y vuelve con la jornada', async () => {
+      const registro = await enJornada(H2S_NORMA, ALTA_H2S, async ({ svc }) => {
+        await svc.guardarRegistroSeguridad(conEvacuacion('06:35', '06:36'), null);
+        const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        return jornada.registro;
+      });
+
+      expect(registro?.evacuacionHora).toBe('06:35');
+      expect(registro?.comunicacionHora).toBe('06:36');
     });
   });
 

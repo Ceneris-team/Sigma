@@ -59,6 +59,25 @@ módulo pasa de 16 a 18 endpoints). Detalle y requisitos propuestos (RQ-35 a RQ-
 [`_trabajo/CASOS_ANALISIS_ESTADISTICO_IA.md`](_trabajo/CASOS_ANALISIS_ESTADISTICO_IA.md).
 Falta registrarlos en el libro y la RTM con su clave Jira.
 
+## SIG HU-19 · Registrar la jornada (14/10/2026)
+
+Historia del tablero SIG sobre el módulo de gases. Hasta que se decida dónde
+viven los casos de EP-02 (ver `../sigma/README.md`), quedan aquí con la clave SIG
+anotada. Los criterios 1 y 2 ya los cubrían CP-024 y CP-025; esto cierra el resto.
+
+| Clave | Criterio | Qué se cambió | Caso | Estado |
+|---|---|---|---|---|
+| SIG-776 | 3 · Inicio posterior al fin | La API lo rechaza y el formulario deshabilita «Guardar jornada» con el motivo. Inicio igual a fin sí se acepta. | CP-065 | Aprobado (`qa-cp-registro.spec.ts`, 3) |
+| SIG-776 | 4 · Evacuación sin sus horas | Con evacuación marcada, la API y el formulario exigen la hora de evacuación y la de comunicación; los dos campos llevan «obligatorio» y la jornada guardada sin ellas cuenta como pendiente. | CP-066 | Aprobado (`qa-cp-registro.spec.ts`, 4) |
+| SIG-776 | 5 · «Copiar estas horas» | Botón con borde y las horas en el rótulo («Copiar estas horas · 05:35–18:23»), siempre visible; reemplaza al enlace «Volver a las horas del detector», que solo salía tras editar. La primera versión era un enlace gris dentro de la frase y QA no lo encontró. | — | Aprobado en navegador (07:35 → 05:35) |
+| SIG-778 | Verificación | CP-065 y CP-066; CP-024 y CP-025 siguen en verde. | CP-065, CP-066 | Aprobado |
+
+El criterio 4 se exige siempre que se marque evacuación, no solo cuando hubo
+alarma alta: una evacuación sin hora no sostiene el aviso en ningún caso. Una
+jornada que cruce la medianoche no se puede declarar en un solo día: las
+jornadas se agrupan por día calendario. Falta registrar CP-065 y CP-066 en el
+libro y en la RTM.
+
 ## Lo que falta
 
 1. Acordar con el Product Owner las nueve metas de estrés, o dejar firmada la aceptación del riesgo (Plan §11).
