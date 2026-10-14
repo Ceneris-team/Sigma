@@ -35,7 +35,11 @@ const SEGUNDOS = Number(__ENV.SEGUNDOS || 40);
 const PAUSA = 5;
 const REPETICIONES = Number(__ENV.REPETICIONES || 30);
 const BASE_MAX = Number(__ENV.BASE_MAX_SEG || 90);
-const RAFAGAS = [10, 25, 50, 100];
+// RAFAGAS=0 corre sin rafagas de login (linea base pura contra un servidor compartido).
+const RAFAGAS = (__ENV.RAFAGAS || '10,25,50,100')
+  .split(',')
+  .map(Number)
+  .filter((n) => n > 0);
 const RAFAGA_SEG = Number(__ENV.RAFAGA_SEG || 20);
 const PROGRAMA = __ENV.PROGRAMA || '';
 
@@ -128,12 +132,25 @@ export function setup() {
   // Equipo y gas con datos, preguntados al sistema: medir sobre nada da 0 ms.
   const res = http.get(`${BASE}/monitoreo/analisis-datos/resumen`, { headers: cabeceras(cookie), responseType: 'text' });
   const serie = res.status === 200 ? (res.json('series') || [])[0] : null;
-  const rutas = RUTAS.filter((r) => serie || !r.includes('{equipo}')).map((r) =>
+  const candidatas = RUTAS.filter((r) => serie || !r.includes('{equipo}')).map((r) =>
     serie ? r.replace('{equipo}', encodeURIComponent(serie.equipo)).replace('{gas}', encodeURIComponent(serie.gas)) : r,
   );
+  // Rutas que la version desplegada aun no tiene (Nest responde 404 «Cannot GET»):
+  // se omiten y quedan en el informe, en vez de contarse como errores. Cualquier
+  // otro fallo (403, 500...) se sigue midiendo.
+  const rutasOmitidas = [];
+  const rutas = candidatas.filter((r) => {
+    const p = http.get(BASE + r, { headers: cabeceras(cookie), responseType: 'text', tags: { name: 'sondeo' } });
+    const falta = p.status === 404 && /Cannot GET/.test(p.body || '');
+    if (falta) rutasOmitidas.push(nombre(r));
+    return !falta;
+  });
+  if (!rutas.length) exec.test.abort(`Ninguna ruta existe en ${BASE}: revisar la URL base`);
+  if (rutasOmitidas.length) console.warn(`Rutas omitidas, no existen en ${BASE}: ${rutasOmitidas.join(', ')}`);
   return {
     cookie,
     rutas,
+    rutasOmitidas,
     datos: serie ? { equipo: serie.equipo, gas: serie.gas } : {},
     // Epoch del arranque de los escenarios, para cruzar con el muestreo de CPU.
     t0: Date.now(),

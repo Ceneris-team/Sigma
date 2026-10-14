@@ -4,6 +4,7 @@
  *   npm run test:estres:k6
  *   npm run test:estres:k6 -- --base=http://localhost:3005 --escalones=1,10,50 --segundos=30
  *   npm run test:estres:k6 -- --base=https://servidor-de-pruebas --si-no-es-local
+ *   npm run test:estres:k6 -- --base=... --si-no-es-local --escalones=1 --rafagas=0   (solo linea base)
  *
  * Reparto del trabajo:
  *   - k6 (scripts/k6/estres-plataforma.k6.js) genera la carga y juzga las metas
@@ -37,6 +38,7 @@ const base = arg('base', 'http://localhost:3005').replace(/\/$/, '');
 const escalones = arg('escalones', '1,5,10,25,50,75,100,150,200,300,400,500');
 const segundos = Number(arg('segundos', '40'));
 const repeticiones = arg('repeticiones', '30');
+const rafagas = arg('rafagas', '10,25,50,100');
 const slaSeg = Number(arg('sla', '2'));
 const pensarSeg = Number(arg('pensar', '30'));
 const programa = arg('programa', '');
@@ -100,6 +102,7 @@ const codigo = await new Promise((resolve) => {
         ESCALONES: escalones,
         SEGUNDOS: String(segundos),
         REPETICIONES: repeticiones,
+        RAFAGAS: rafagas,
         PROGRAMA: programa,
         SUMMARY: rutaResumen,
         K6_WEB_DASHBOARD: 'true',
@@ -192,7 +195,7 @@ const informe = {
     datos: d.datos,
   },
   parametros: { escalones: cal.escalones, segundosEscalon: cal.segundos, repeticionesBase: Number(repeticiones) },
-  rutasOmitidas: [],
+  rutasOmitidas: d.rutasOmitidas ?? [],
   pantallas: d.pantallas,
   reposo,
   lineaBase,

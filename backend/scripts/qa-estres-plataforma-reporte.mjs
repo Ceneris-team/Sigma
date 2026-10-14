@@ -194,7 +194,11 @@ export function renderReporte(j) {
 <main>
   <h1>Reporte de ejecución · Prueba de estrés SIGMA</h1>
   <p class="sub">${esc(fecha)} · ${esc(j.entorno.base)} · ${esc(j.entorno.maquina)} · ${j.duracionMin} min</p>
-  <div class="totales">
+${
+  j.rutasOmitidas?.length
+    ? `  <p class="sub">No medidas, porque la versión desplegada no las tiene: ${j.rutasOmitidas.map((r) => `<code>${esc(r)}</code>`).join(', ')}</p>\n`
+    : ''
+}  <div class="totales">
     <div class="total"><b>${todas.length}</b>pruebas</div>
     <div class="total ok"><b>${ok}</b>aprobadas</div>
     <div class="total mal"><b>${mal}</b>fallidas</div>
