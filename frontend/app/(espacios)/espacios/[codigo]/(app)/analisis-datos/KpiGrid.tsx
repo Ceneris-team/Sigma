@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { IconPencil } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
@@ -15,7 +15,7 @@ import {
   type UmbralEquipo,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
-import { authService } from "@/modules/auth/services/auth.service";
+import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosKpi } from "./Glosario";
 import type { OrigenLimites } from "./limites";
@@ -30,8 +30,6 @@ import {
 } from "./ui";
 
 /** Métricas de la serie + límites del gas en una sola rejilla plana. */
-/** Los permisos no cambian sin volver a iniciar sesión: no hay a qué suscribirse. */
-const sinSuscripcion = () => () => {};
 
 export function KpiGrid({
   serie,
@@ -62,11 +60,7 @@ export function KpiGrid({
   // Configurar un límite pide su propio permiso, no el de ver la pantalla
   // (CP-035). Los permisos viven en localStorage: el render del servidor no
   // los tiene y responde «no», y el cliente lee el de verdad al hidratar.
-  const puedeConfigurar = useSyncExternalStore(
-    sinSuscripcion,
-    () => authService.tienePermiso("campo", "umbrales_editar"),
-    () => false,
-  );
+  const puedeConfigurar = usePuedeConfigurarGases();
   // O₂ y LEL se evalúan por instantáneo: una media de 15 min u 8 h taparía el
   // minuto en que la atmósfera dejó de ser segura.
   const sinDosis = `No aplica: ${gasLabel(serie.gas)} se mide por instantáneo`;
@@ -293,7 +287,7 @@ function PanelLimites({
   umbral: Umbral;
   origen: OrigenLimites;
   onOrigen: (o: OrigenLimites) => void;
-  /** Sin `campo:umbrales_editar` el panel se lee, no se configura. */
+  /** Sin `campo:gases_configurar` el panel se lee, no se configura. */
   puedeConfigurar: boolean;
   editando: boolean;
   onEditar: (editando: boolean) => void;

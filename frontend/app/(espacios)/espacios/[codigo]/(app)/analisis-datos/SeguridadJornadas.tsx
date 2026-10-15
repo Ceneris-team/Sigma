@@ -11,6 +11,7 @@ import {
   IconShieldCheck,
 } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
+import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import {
   guardarJustificacionAlarma,
   guardarRegistroSeguridad,
@@ -227,6 +228,7 @@ function Alarma({
   onGuardar: (a: EpisodioAlarma, texto: string) => void;
 }) {
   const clave = claveAlarma(a);
+  const puedeConfigurar = usePuedeConfigurarGases();
   const editando = edicion?.clave === clave;
   const alta = a.nivel === "alta";
   // El pico solo se nombra aparte cuando no cayó en la primera lectura: si
@@ -294,7 +296,11 @@ function Alarma({
       </p>
 
       <div className="mt-2 border-t border-[var(--lg-overlay-border)] pt-2">
-        {editando ? (
+        {!puedeConfigurar ? (
+          <span className="whitespace-pre-wrap text-[12px]">
+            {a.justificacion || "Sin justificación"}
+          </span>
+        ) : editando ? (
           <div className="flex flex-col gap-1.5">
             <label className={labelCls} htmlFor={`just-${clave}`}>
               Por qué se dio esta alarma

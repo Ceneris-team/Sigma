@@ -15,6 +15,7 @@ import type {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvVacio } from "@/components/cerro-verde/CvPanelUi";
 import { descargarHorasExcel } from "./exportar-horas";
+import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import { fmtCambio, fmtHora, fmtValor } from "./formato";
 import { Ayuda, terminosTabla } from "./Glosario";
 import {
@@ -222,6 +223,7 @@ function Fila({
   const u = serie.umbral;
   const rojo = "font-semibold text-red-600 dark:text-red-300";
   const bajaCobertura = h.coberturaMin < 15;
+  const puedeConfigurar = usePuedeConfigurarGases();
   const horaParcial = h.intervalos < serie.puntosPorHora;
   // Rango real medido dentro de la hora: explica por sí solo un 3/12 u 8/12.
   const rango =
@@ -325,7 +327,16 @@ function Fila({
         </span>
       </td>
       <td className="min-w-[200px] max-w-[360px] py-2 align-top">
-        {edicion?.hora === h.hora ? (
+        {!puedeConfigurar ? (
+          <span className="whitespace-pre-wrap text-[12px]">
+            {h.justificacion ||
+              (alarmas
+                ? alarmas.sinJustificar === 0
+                  ? "Alarmas justificadas"
+                  : `${alarmas.sinJustificar} alarmas pendientes de justificar en el registro de la jornada`
+                : "Sin justificación")}
+          </span>
+        ) : edicion?.hora === h.hora ? (
           <div className="flex flex-col gap-1.5">
             <textarea
               className={`${inputCls} mt-0 min-h-[64px]`}
@@ -393,7 +404,9 @@ function Fila({
           alarmas.sinJustificar === 0 ? (
             <span className="inline-flex items-center gap-1.5 text-[12px] text-emerald-700 dark:text-emerald-300">
               <IconCircleCheck size={14} />
-              {alarmas.total === 1 ? "Alarma justificada" : `${alarmas.total} alarmas justificadas`}
+              {alarmas.total === 1
+                ? "Alarma justificada"
+                : `${alarmas.total} alarmas justificadas`}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[12px] text-amber-800 dark:text-amber-300">
