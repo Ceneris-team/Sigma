@@ -156,16 +156,6 @@ export type PersonalDetalle = {
   sedeId: string | null;
   sedeNombre: string | null;
   sedeUbicacion: string | null;
-  emo: {
-    emoId: string;
-    fechaEmision: string | null;
-    fechaVencimiento: string | null;
-    estadoAptitud: 'apto' | 'apto_con_restricciones' | 'no_apto' | null;
-    estadoEmo: 'vigente' | 'por_vencer' | 'vencido' | 'sin_emo';
-    diasParaVencer: number | null;
-    restricciones: string | null;
-    vigente: boolean;
-  } | null;
   proyecto: {
     proyectoId: string;
     proyectoNombre: string;
@@ -191,7 +181,6 @@ export type PersonalElegibilidadItem = {
   disponibilidad: DisponibilidadPersonal;
   elegible: boolean;
   motivoBloqueo: string | null;
-  estadoEmo: string | null;
   proyectoConflicto: string | null;
   enDescansoRegimen?: boolean;
   diasDescansoAcumulados?: string;

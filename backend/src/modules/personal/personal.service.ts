@@ -10,7 +10,6 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal, roles, usuarios } from '../../db/schema/auth';
-import { emos } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes, programas } from '../../db/schema/proyectos';
 import {
   codigoProgramaEfectivo,
@@ -20,7 +19,7 @@ import {
 import { muroPersonal } from './muro-programa';
 import { jornadasCampo, ajustesDescanso, ausencias } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
-import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
+import { CenerisDbService } from '../ceneris/ceneris-db.service';
 import type { QueryPersonalDto } from './dto/query-personal.dto';
 import type { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import type { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
@@ -62,7 +61,6 @@ export interface PersonalDisponibilidadPeriodoItem {
 
 // ── Tipos exportados ──────────────────────────────────────────────────────────
 
-export type EstadoEmo = 'vigente' | 'por_vencer' | 'vencido' | 'sin_emo';
 
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
@@ -693,32 +691,6 @@ export class PersonalService {
     return { periodo: { desde, hasta }, resumen, data };
   }
 
-  // ── EMOs ──────────────────────────────────────────────────────────────────
-
-  calcularEstadoEmo(fechaVencimiento: string | null): EstadoEmo {
-    if (!fechaVencimiento) return 'sin_emo';
-
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    const vencimiento = new Date(fechaVencimiento + 'T00:00:00');
-    const diffMs = vencimiento.getTime() - hoy.getTime();
-    const diffDias = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDias < 0) return 'vencido';
-    if (diffDias <= 30) return 'por_vencer';
-    return 'vigente';
-  }
-
-  protected calcularDiasParaVencer(fechaVencimiento: string | null): number | null {
-    if (!fechaVencimiento) return null;
-
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    const vencimiento = new Date(fechaVencimiento + 'T00:00:00');
-    const diffMs = vencimiento.getTime() - hoy.getTime();
-    return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  }
-
   // ── HU-09 SM-143: Jornadas de campo y saldo de descanso ──────────────────
 
   async registrarJornadaCampo(dto: CreateJornadaCampoDto, usuarioId: string | null) {
@@ -962,20 +934,6 @@ export class PersonalService {
 
     if (!persona) throw new NotFoundException(`Trabajador con ID ${id} no encontrado.`);
 
-    const [ultimoEmo] = await this.db
-      .select({
-        emoId: emos.id,
-        fechaEmision: emos.fechaEmision,
-        fechaVencimiento: emos.fechaVencimiento,
-        estadoAptitud: emos.estadoAptitud,
-        restricciones: emos.restricciones,
-        vigente: emos.vigente,
-      })
-      .from(emos)
-      .where(eq(emos.personalId, id))
-      .orderBy(desc(emos.fechaVencimiento))
-      .limit(1);
-
     const [asignacion] = await this.db
       .select({
         proyectoId: proyectoPersonal.proyectoId,
@@ -1001,17 +959,8 @@ export class PersonalService {
       ))
       .limit(1);
 
-    const emo = ultimoEmo
-      ? {
-          ...ultimoEmo,
-          estadoEmo: this.calcularEstadoEmo(ultimoEmo.fechaVencimiento),
-          diasParaVencer: this.calcularDiasParaVencer(ultimoEmo.fechaVencimiento),
-        }
-      : null;
-
     return {
       ...persona,
-      emo,
       proyecto: asignacion ?? null,
     };
   }
@@ -1327,7 +1276,7 @@ export class PersonalService {
   }
 
   // ── Personal simplificado del programa de la petición ───────────────────────
-  // Alta rápida (DNI, nombre, puesto, área) sin las validaciones de EMO/ausencias
+  // Alta rápida (DNI, nombre, puesto, área) sin las validaciones de ausencias
   // de HU-14, para los programas que todavía no gestionan esos datos.
 
   private _programaDeLaPeticion(): { id: string } {
@@ -1469,7 +1418,7 @@ export class PersonalService {
   }
 
   /** Eliminar (soft-delete, mismo patrón que equipos): no borra el registro
-   *  para no perder su historial de jornadas/EMOs/habilitaciones, solo lo
+   *  para no perder su historial de jornadas/habilitaciones, solo lo
    *  saca de los listados activos. */
   async eliminarSimple(personalId: string) {
     const [trabajador] = await this.db

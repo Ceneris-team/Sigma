@@ -1,7 +1,6 @@
 export * from "./enums"
 export * from "./auth"
 export * from "./personal"
-export * from "./emos"
 export * from "./proyectos"
 export * from "./headcounts"
 export * from "./comercial"

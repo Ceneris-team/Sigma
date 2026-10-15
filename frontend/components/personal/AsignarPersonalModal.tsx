@@ -13,8 +13,6 @@ import {
   IconLock,
   IconCircleCheck,
   IconHelmet,
-  IconShieldCheck,
-  IconShieldOff,
 } from '@tabler/icons-react';
 import type { PersonalElegibilidadItem } from '@/modules/personal/types';
 import { useDebounce } from '@/lib/use-debounce';
@@ -112,19 +110,6 @@ function FilaTrabajador({
         </p>
 
         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-          {trabajador.estadoEmo && (
-            <span className={`
-              inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full
-              ${trabajador.elegible
-                ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400'
-                : 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400'
-              }
-            `}>
-              {trabajador.elegible ? <IconShieldCheck size={9} /> : <IconShieldOff size={9} />}
-              {trabajador.estadoEmo}
-            </span>
-          )}
-
           {enDescanso && trabajador.elegible && (
             <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-full">
               <IconAlertTriangle size={9} /> En descanso

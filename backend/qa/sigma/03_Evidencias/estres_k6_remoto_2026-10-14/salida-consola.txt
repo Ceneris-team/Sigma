@@ -1,0 +1,41 @@
+Salida de consola de la corrida remota (14/10/2026, 16:20 hora de Lima).
+El resumen completo de k6, con cada threshold, esta en k6-resumen.txt.
+
+PS ...\backend> npm run test:estres:k6 -- --base=https://sigma.ceneris.com/api --si-no-es-local --escalones=10,25,50,75,100,150,200,300 --segundos=60 --rafagas=10,25,50 --programa=MINSUR
+
+> node scripts/qa-estres-k6.mjs --base=https://sigma.ceneris.com/api --si-no-es-local --escalones=10,25,50,75,100,150,200,300 --segundos=60 --rafagas=10,25,50 --programa=MINSUR
+
+PRUEBA DE ESTRES · PLATAFORMA SIGMA · k6.exe v2.2.0
+API https://sigma.ceneris.com/api · recursos del servidor no visibles desde aqui
+
+     scenarios: (100.00%) 12 scenarios, 300 max VUs, 11m10s max duration (incl. graceful stop):
+              * base: 1 iterations for each of 1 VUs (maxDuration: 1m30s, exec: lineaBase, gracefulStop: 30s)
+              * login_10: 1 iterations for each of 10 VUs (maxDuration: 20s, exec: ingreso, startTime: 1m30s, gracefulStop: 30s)
+              * login_25: 1 iterations for each of 25 VUs (maxDuration: 20s, exec: ingreso, startTime: 1m50s, gracefulStop: 30s)
+              * login_50: 1 iterations for each of 50 VUs (maxDuration: 20s, exec: ingreso, startTime: 2m10s, gracefulStop: 30s)
+              * escalon_0010 ... escalon_0300: 10, 25, 50, 75, 100, 150, 200 y 300 looping VUs for 1m0s (exec: rampa, gracefulStop: 5s)
+
+WARN[0003] Rutas omitidas: /monitoreo/agentes (modulo apagado en MINSUR), /equipos/tipos (modulo apagado en MINSUR), /monitoreo/equipos (modulo apagado en MINSUR)  source=console
+
+running (11m12.4s), 000/300 VUs, 73266 complete and 0 interrupted iterations
+ERRO[0673] thresholds on metrics 'http_req_failed{scenario:login_50}' have been crossed
+
+RESUMEN
+     10 usuarios:   71.7 pet/s  p50     102  p95    316.4  p99    692.8 ms  errores 0 %
+     25 usuarios:  140.5 pet/s  p50   123.2  p95    545.1  p99    943.4 ms  errores 0 %
+     50 usuarios:    166 pet/s  p50   173.1  p95   1234.8  p99   1828.8 ms  errores 0.02 %
+     75 usuarios:  169.2 pet/s  p50   236.1  p95   2143.4  p99   3242.2 ms  errores 0.01 %
+    100 usuarios:  164.8 pet/s  p50   308.9  p95   3098.8  p99   4268.3 ms  errores 0.02 %
+    150 usuarios:  166.3 pet/s  p50   463.6  p95   4799.7  p99   5877.2 ms  errores 0 %
+    200 usuarios:    165 pet/s  p50   673.1  p95   5737.9  p99     7327 ms  errores 0.42 %
+    300 usuarios:  176.2 pet/s  p50  1160.4  p95   6332.2  p99   7740.2 ms  errores 0 %
+   Sostenible (p95 <= 2 s, < 1 % errores): 50 usuarios sin pausa, 166 pet/s => ~1992 usuarios activos reales
+
+Reporte de ejecucion: 24/26 aprobadas
+   ✗ 50 logins a la vez: todos entran, sin errores, en ≤ 15 s → 47/50 correctos · el último a los 7.47 s · 3 con error
+   ✗ La memoria del API se mantiene bajo 1024 MB → no medida (servidor remoto)
+
+k6 salio con codigo 99 (alguna meta de k6 no se cumplio, o se aborto en el punto de quiebre).
+
+Nota de QA: la consola no registra el codigo HTTP de las peticiones fallidas (3 logins y 50 de la rampa);
+k6 solo escribe avisos para errores de conexion, y aqui no hubo ninguno (sin_respuesta = 0).

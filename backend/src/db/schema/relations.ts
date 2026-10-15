@@ -1,7 +1,6 @@
 import { relations } from "drizzle-orm"
 import { roles, permisos, rolesPermisos, personal, usuarios, sesiones, auditoriaAcciones } from "./auth"
 import { personalHistorialDisponibilidad, ausencias, tiposHabilitacion, personalHabilitaciones, jornadasCampo, ajustesDescanso } from "./personal"
-import { emosSyncLog, emosStaging, emos } from "./emos"
 import { clientes, sedesMineras, agentesMonitoreo, proyectos, proyectoPersonal, proyectosHistorial, proyectoMetasMonitoreo, cronogramaBloques, cronogramaDias } from "./proyectos"
 import { tiposEquipo, equipos, certificadosCalibracion, equiposHistorialEstado, proyectoEquipos, alertasVencimiento } from "./equipos"
 import { fichasMonitoreo, fichaArchivosEquipo, fichaFotos, fichaFirmas, informes, informeVersiones } from "./monitoreo"
@@ -23,7 +22,6 @@ export const rolesPermisosRelations = relations(rolesPermisos, ({one}) => ({
 export const personalRelations = relations(personal, ({many}) => ({
 	usuarios: many(usuarios),
 	personalHistorialDisponibilidads: many(personalHistorialDisponibilidad),
-	emos: many(emos),
 	ausencias: many(ausencias),
 	proyectoPersonals: many(proyectoPersonal),
 	fichasMonitoreos: many(fichasMonitoreo),
@@ -38,8 +36,6 @@ export const usuariosRelations = relations(usuarios, ({one, many}) => ({
 	sesiones: many(sesiones),
 	auditoriaAcciones: many(auditoriaAcciones),
 	personalHistorialDisponibilidads: many(personalHistorialDisponibilidad),
-	emosSyncLogs: many(emosSyncLog),
-	emos: many(emos),
 	ausencias: many(ausencias),
 	proyectos: many(proyectos),
 	certificadosCalibracions: many(certificadosCalibracion),
@@ -74,22 +70,6 @@ export const personalHistorialDisponibilidadRelations = relations(personalHistor
 export const ausenciasRelations = relations(ausencias, ({one}) => ({
 	personal: one(personal, { fields: [ausencias.personalId], references: [personal.id] }),
 	usuario: one(usuarios, { fields: [ausencias.aprobadoPor], references: [usuarios.id] }),
-}));
-
-export const emosSyncLogRelations = relations(emosSyncLog, ({one, many}) => ({
-	usuario: one(usuarios, { fields: [emosSyncLog.ejecutadoPor], references: [usuarios.id] }),
-	emosStagings: many(emosStaging),
-}));
-
-export const emosStagingRelations = relations(emosStaging, ({one, many}) => ({
-	emosSyncLog: one(emosSyncLog, { fields: [emosStaging.syncLogId], references: [emosSyncLog.id] }),
-	emos: many(emos),
-}));
-
-export const emosRelations = relations(emos, ({one}) => ({
-	personal: one(personal, { fields: [emos.personalId], references: [personal.id] }),
-	emosStaging: one(emosStaging, { fields: [emos.stagingId], references: [emosStaging.id] }),
-	usuario: one(usuarios, { fields: [emos.registradoPor], references: [usuarios.id] }),
 }));
 
 export const clientesRelations = relations(clientes, ({many}) => ({

@@ -47,7 +47,6 @@ describe('HU-44: Validación de ausencias al asignar personal', () => {
     dbMock.limit
       .mockResolvedValueOnce([{ id: 'p1', nombre: 'Proy A', fechaInicio: '2026-06-01', fechaFin: '2026-06-30', estado: 'activo' }]) // proyecto
       .mockResolvedValueOnce([{ id: 'per1', nombres: 'Juan', apellidos: 'Perez', disponibilidad: 'disponible', activo: true }]) // trabajador
-      .mockResolvedValueOnce([{ fechaVencimiento: '2026-12-01', estadoAptitud: 'apto', vigente: true }]) // EMO
       .mockResolvedValueOnce([]) // conflicto proyecto
       .mockResolvedValueOnce([{ tipo: 'vacaciones', motivo: null, estado: 'aprobada' }]) // ausencia bloqueo
       .mockResolvedValueOnce([]); // ya asignado
@@ -61,7 +60,6 @@ describe('HU-44: Validación de ausencias al asignar personal', () => {
     dbMock.limit
       .mockResolvedValueOnce([{ id: 'p1', nombre: 'Proy A', fechaInicio: '2026-06-01', fechaFin: '2026-06-30', estado: 'activo' }])
       .mockResolvedValueOnce([{ id: 'per1', nombres: 'Juan', apellidos: 'Perez', disponibilidad: 'disponible', activo: true }])
-      .mockResolvedValueOnce([{ fechaVencimiento: '2026-12-01', estadoAptitud: 'apto', vigente: true }])
       .mockResolvedValueOnce([]) // conflicto proyecto
       .mockResolvedValueOnce([]) // ausencia bloqueo
       .mockResolvedValueOnce([{ tipo: 'vacaciones', estado: 'pendiente' }]) // ausencia pendiente
@@ -72,6 +70,6 @@ describe('HU-44: Validación de ausencias al asignar personal', () => {
 
     expect(result.asignados).toBe(1);
     expect(result.advertencias.length).toBeGreaterThan(0);
-    expect(result.advertencias[0]).toContain('pendiente');
+    expect(result.advertencias[0].mensaje).toContain('pendiente');
   });
 });

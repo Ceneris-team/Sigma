@@ -270,8 +270,7 @@ export default function NuevoPersonalModal({
           </div>
 
           <p className="text-[11px] text-gray-500 dark:text-[#3d5a72]">
-            Queda como disponible. Para asignarlo a un proyecto necesitará además un EMO vigente,
-            que llega por la sincronización de EMOs.
+            Queda como disponible y se puede asignar a un proyecto.
           </p>
 
           <div className="flex justify-end gap-2 pt-1">

@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import { json, urlencoded } from 'express';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { calentarPool } from './db/client';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -32,5 +33,7 @@ async function bootstrap() {
   const port = Number(process.env.PORT ?? 3001);
   await app.listen(port);
   console.log(`API listening on http://localhost:${port}`);
+  // Conexiones listas antes del primer pico de logins (ver db/client.ts).
+  void calentarPool();
 }
 bootstrap();

@@ -40,7 +40,6 @@ import {
 import { RegistrarMetasDto } from './dto/registrar-metas.dto';
 import { personal, usuarios } from '../../db/schema/auth';
 import { esUsuarioPlaceholder } from '../../common/usuario-sistema';
-import { emos } from '../../db/schema/emos';
 import { ausencias, jornadasCampo } from '../../db/schema/personal';
 import { proyectoEquipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
@@ -77,7 +76,6 @@ export interface PersonalElegibilidadItem {
   disponibilidad: string;
   elegible: boolean;
   motivoBloqueo: string | null;
-  estadoEmo: string | null;
   proyectoConflicto: string | null;
   advertenciaAusencia: string | null;
 }
@@ -1393,22 +1391,6 @@ export class ProyectosService {
       .where(eq(personal.activo, true))
       .orderBy(personal.apellidos, personal.nombres);
 
-    // Últimos EMOs (uno por personal)
-    const ultimosEmos = await this.db
-      .select({
-        personalId: emos.personalId,
-        fechaVencimiento: emos.fechaVencimiento,
-        estadoAptitud: emos.estadoAptitud,
-        vigente: emos.vigente,
-      })
-      .from(emos)
-      .orderBy(emos.personalId, desc(emos.fechaVencimiento));
-
-    const emoMap = new Map<string, typeof ultimosEmos[0]>();
-    for (const e of ultimosEmos) {
-      if (!emoMap.has(e.personalId)) emoMap.set(e.personalId, e);
-    }
-
     // Asignaciones activas a OTROS proyectos con fechas solapadas
     const asignacionesConflicto = await this.db
       .select({
@@ -1497,39 +1479,10 @@ export class ProyectosService {
       ausenciaAdvertenciaMap.set(a.personalId, `${label} (${a.estado === 'pendiente' ? 'pendiente' : 'pendiente RRHH'})`);
     }
 
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-
     return personalList.map((p) => {
-      const emo = emoMap.get(p.id);
       const conflicto = conflictoMap.get(p.id);
       const ausenciaBloqueo = ausenciaBloqueoMap.get(p.id);
       const ausenciaAdvertencia = ausenciaAdvertenciaMap.get(p.id);
-
-      // Verificar EMO
-      let emoValido = false;
-      let estadoEmoLabel: string | null = null;
-      if (emo) {
-        if (!emo.fechaVencimiento) {
-          estadoEmoLabel = 'Sin fecha de vencimiento';
-        } else {
-          const venc = new Date(emo.fechaVencimiento + 'T00:00:00');
-          const diffDias = Math.ceil((venc.getTime() - hoy.getTime()) / 86400000);
-          if (diffDias < 0) {
-            estadoEmoLabel = `EMO vencido (${emo.fechaVencimiento})`;
-          } else if (diffDias <= 30) {
-            estadoEmoLabel = `EMO por vencer (${diffDias} días)`;
-            emoValido = emo.vigente &&
-              (emo.estadoAptitud === 'apto' || emo.estadoAptitud === 'apto_con_restricciones');
-          } else {
-            estadoEmoLabel = `EMO vigente`;
-            emoValido = emo.vigente &&
-              (emo.estadoAptitud === 'apto' || emo.estadoAptitud === 'apto_con_restricciones');
-          }
-        }
-      } else {
-        estadoEmoLabel = 'Sin EMO registrado';
-      }
 
       // Verificar descanso por régimen
       const enDescanso = p.disponibilidad === 'descanso';
@@ -1544,9 +1497,6 @@ export class ProyectosService {
       if (yaAsignadosSet.has(p.id)) {
         elegible = false;
         motivoBloqueo = 'Ya asignado a este proyecto';
-      } else if (!emoValido) {
-        elegible = false;
-        motivoBloqueo = estadoEmoLabel ?? 'Sin EMO vigente';
       } else if (ausenciaBloqueo) {
         elegible = false;
         motivoBloqueo = ausenciaBloqueo;
@@ -1557,10 +1507,8 @@ export class ProyectosService {
       } else if (ausenciaAdvertencia) {
         // Advertencia sin bloquear
         advertenciaAusencia = `Tiene una ausencia en trámite: ${ausenciaAdvertencia}`;
-      } else if (enDescanso) {
-        // Advertencia, no bloqueo duro — se marca elegible pero con nota
-        estadoEmoLabel = estadoEmoLabel ?? 'EMO vigente';
       }
+      // El descanso por régimen no bloquea: se avisa con `enDescansoRegimen`.
 
       return {
         personalId: p.id,
@@ -1571,7 +1519,6 @@ export class ProyectosService {
         disponibilidad: p.disponibilidad,
         elegible,
         motivoBloqueo,
-        estadoEmo: estadoEmoLabel,
         proyectoConflicto,
         advertenciaAusencia,
         enDescansoRegimen: enDescanso,
@@ -1632,36 +1579,7 @@ export class ProyectosService {
 
       const nombreCompleto = `${trabajador.nombres} ${trabajador.apellidos}`;
 
-      // 2. SM119: Verificar EMO vigente
-      const [ultimoEmo] = await this.db
-        .select({ fechaVencimiento: emos.fechaVencimiento, estadoAptitud: emos.estadoAptitud, vigente: emos.vigente })
-        .from(emos)
-        .where(eq(emos.personalId, pid))
-        .orderBy(desc(emos.fechaVencimiento))
-        .limit(1);
-
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
-      let emoValido = false;
-
-      if (ultimoEmo?.fechaVencimiento) {
-        const venc = new Date(ultimoEmo.fechaVencimiento + 'T00:00:00');
-        emoValido = venc >= hoy &&
-          ultimoEmo.vigente &&
-          (ultimoEmo.estadoAptitud === 'apto' || ultimoEmo.estadoAptitud === 'apto_con_restricciones');
-      }
-
-      if (!emoValido) {
-        const motivo = !ultimoEmo ? 'sin EMO registrado'
-          : !ultimoEmo.vigente ? 'EMO no vigente'
-          : (ultimoEmo.estadoAptitud === 'no_apto') ? 'declarado no apto'
-          : `EMO vencido (${ultimoEmo.fechaVencimiento})`;
-        throw new BadRequestException(
-          `${nombreCompleto} no puede ser asignado: ${motivo}.`,
-        );
-      }
-
-      // 3. SM119: Verificar conflicto de asignación con otro proyecto en fechas solapadas
+      // 2. SM119: Verificar conflicto de asignación con otro proyecto en fechas solapadas
       const [conflicto] = await this.db
         .select({ proyectoNombre: proyectos.nombre })
         .from(proyectoPersonal)
@@ -1683,7 +1601,7 @@ export class ProyectosService {
         );
       }
 
-      // 4. Verificar ausencias BLOQUEANTES (aprobada + aprobado_lider) en el período
+      // 3. Verificar ausencias BLOQUEANTES (aprobada + aprobado_lider) en el período
       const [ausenciaBloqueo] = await this.db
         .select({ tipo: ausencias.tipo, motivo: ausencias.motivo, estado: ausencias.estado })
         .from(ausencias)
@@ -1734,7 +1652,7 @@ export class ProyectosService {
         });
       }
 
-      // 5. Advertencia por descanso de régimen: calcular período real (HU-09 SM-144, no bloquea)
+      // 4. Advertencia por descanso de régimen: calcular período real (HU-09 SM-144, no bloquea)
       const diasDescanso = parseFloat(String(trabajador.diasDescansoAcumulados ?? '0'));
       const periodoDescanso = await this._calcularPeriodoDescanso(pid, diasDescanso);
       if (periodoDescanso) {
@@ -1750,7 +1668,7 @@ export class ProyectosService {
         }
       }
 
-      // 6. Evitar duplicado en el mismo proyecto (ya asignado sin desasignar)
+      // 5. Evitar duplicado en el mismo proyecto (ya asignado sin desasignar)
       const [yaAsignado] = await this.db
         .select({ id: proyectoPersonal.id })
         .from(proyectoPersonal)
@@ -1765,7 +1683,7 @@ export class ProyectosService {
 
       if (yaAsignado) continue; // ya estaba, lo salteamos silenciosamente
 
-      // 7. Insertar asignación
+      // 6. Insertar asignación
       await this.db.insert(proyectoPersonal).values({
         proyectoId,
         personalId: pid,
@@ -1774,7 +1692,7 @@ export class ProyectosService {
         asignadoPor: usuarioId,
       });
 
-      // 8. Actualizar disponibilidad del trabajador a 'asignado'
+      // 7. Actualizar disponibilidad del trabajador a 'asignado'
       await this.db
         .update(personal)
         .set({ disponibilidad: 'asignado', updatedAt: new Date().toISOString() })

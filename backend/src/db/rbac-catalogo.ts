@@ -84,12 +84,10 @@ export const PERMISOS_BASE: PermisoBase[] = [
   { modulo: 'usuarios',    accion: 'editar',            descripcion: 'Editar datos de usuarios' },
   { modulo: 'usuarios',    accion: 'desactivar',        descripcion: 'Activar o desactivar cuentas' },
   { modulo: 'roles',       accion: 'gestionar',         descripcion: 'Gestionar roles y permisos' },
-  // Personal y EMOs
+  // Personal
   { modulo: 'personal',    accion: 'ver',               descripcion: 'Ver listado y perfil del personal' },
   { modulo: 'personal',    accion: 'crear',             descripcion: 'Registrar nuevo personal' },
   { modulo: 'personal',    accion: 'editar',            descripcion: 'Editar datos del personal' },
-  { modulo: 'emos',        accion: 'ver',               descripcion: 'Ver EMOs y aptitud del personal' },
-  { modulo: 'emos',        accion: 'sincronizar',       descripcion: 'Ejecutar sync con sistema externo de EMOs' },
   { modulo: 'ausencias',   accion: 'ver',               descripcion: 'Ver ausencias del personal' },
   { modulo: 'ausencias',   accion: 'registrar',         descripcion: 'Registrar ausencias' },
   { modulo: 'ausencias',   accion: 'aprobar',           descripcion: 'Aprobar o rechazar ausencias' },
@@ -124,7 +122,7 @@ const p = (modulo: string, accion: string): PermisoRef => ({ modulo, accion });
  *  se derivan del catálogo completo (ver `permisosDeRol`). */
 const PERMISOS_EXPLICITOS: Record<string, PermisoRef[]> = {
   lider_proyecto: [
-    p('personal','ver'), p('emos','ver'),
+    p('personal','ver'),
     p('ausencias','ver'), p('ausencias','registrar'), p('ausencias','aprobar'),
     p('equipos','ver'),
     p('proyectos','ver'), p('proyectos','crear'), p('proyectos','editar'),
@@ -139,7 +137,7 @@ const PERMISOS_EXPLICITOS: Record<string, PermisoRef[]> = {
     p('campo','fotos_adjuntar'), p('campo','firmas_capturar'), p('campo','data_cargar'),
   ],
   gabinete: [
-    p('personal','ver'), p('emos','ver'), p('proyectos','ver'), p('equipos','ver'),
+    p('personal','ver'), p('proyectos','ver'), p('equipos','ver'),
     p('campo','fichas_ver'),
     p('informes','ver'), p('informes','generar'), p('informes','exportar'),
   ],

@@ -1,10 +1,8 @@
 import { pgEnum } from "drizzle-orm/pg-core"
 
 export const disponibilidadPersonal = pgEnum("disponibilidad_personal", ['disponible', 'asignado', 'gabinete', 'descanso', 'vacaciones', 'ausente', 'inactivo'])
-export const estadoAptitud = pgEnum("estado_aptitud", ['apto', 'apto_con_restricciones', 'no_apto'])
 export const estadoAusencia = pgEnum("estado_ausencia", ['pendiente', 'aprobado_lider', 'pendiente_rrhh', 'aprobada', 'rechazada'])
 export const estadoCalibracion = pgEnum("estado_calibracion", ['vigente', 'por_vencer', 'vencida', 'sin_certificado'])
-export const estadoEmo = pgEnum("estado_emo", ['vigente', 'por_vencer', 'vencido'])
 export const estadoFicha = pgEnum("estado_ficha", ['borrador', 'completa', 'sincronizada', 'con_incidencia', 'aprobada', 'observado', 'anulado', 'pendiente_oficina'])
 export const estadoInforme = pgEnum("estado_informe", ['borrador', 'en_revision', 'aprobado'])
 export const estadoOperatividad = pgEnum("estado_operatividad", ['operativo', 'inoperativo', 'en_mantenimiento', 'pendiente_revision'])
@@ -12,8 +10,6 @@ export const estadoOperatividad = pgEnum("estado_operatividad", ['operativo', 'i
 export const motorExport = pgEnum("motor_export", ['pdf_descriptor', 'excel_plantilla'])
 export const estadoEspacio = pgEnum("estado_espacio", ['activo', 'completado', 'inactivo', 'en_construccion'])
 export const estadoProyecto =pgEnum("estado_proyecto", ['en_planificacion', 'activo', 'reprogramado', 'completado', 'cerrado'])
-export const estadoSync = pgEnum("estado_sync", ['pendiente', 'procesado', 'error', 'descartado'])
-export const fuenteEmo = pgEnum("fuente_emo", ['manual', 'sistema_externo'])
 export const rolFirmante = pgEnum("rol_firmante", ['trabajador_evaluado', 'soma', 'monitorista', 'cliente'])
 export const tipoAusencia = pgEnum("tipo_ausencia", ['permiso', 'enfermedad', 'vacaciones', 'emergencia'])
 export const tipoBloqueCronograma = pgEnum("tipo_bloque_cronograma", ['traslado', 'induccion', 'campo', 'gabinete'])
