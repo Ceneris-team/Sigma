@@ -94,13 +94,15 @@ if ($directo) {
     K6_WEB_DASHBOARD = 'true'; K6_WEB_DASHBOARD_OPEN = 'false'; K6_WEB_DASHBOARD_EXPORT = "reportes/$p-dashboard.html"
   }
   foreach ($k in $vars.Keys) { Set-Item "Env:$k" $vars[$k] }
-  # Los avisos de cada peticion fallida pueden ser miles: a un archivo aparte.
+  # Los avisos de cada peticion fallida pueden ser miles: a un archivo aparte
+  # (k6 lo continua en vez de reescribirlo: se borra el de la corrida anterior).
+  Remove-Item "reportes/$p-avisos.txt" -ErrorAction SilentlyContinue
   & $k6 run --quiet --log-output "file=reportes/$p-avisos.txt" "scripts/k6/$($directo.script).k6.js"
   $codigo = $LASTEXITCODE
   foreach ($k in $vars.Keys) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
   # Lo que el sondeo encontro en cada programa sale como aviso: mostrarlo aqui.
   if (Test-Path "reportes/$p-avisos.txt") {
-    Get-Content "reportes/$p-avisos.txt" | Where-Object { $_ -match 'level=info|Operaciones omitidas|abort' } | Select-Object -First 20 | ForEach-Object { Write-Host $_ }
+    Get-Content "reportes/$p-avisos.txt" | Where-Object { $_ -match 'level=info|Operaciones omitidas|Sondeo lento|abort' } | Select-Object -First 20 | ForEach-Object { Write-Host $_ }
   }
 } else {
   & node scripts/qa-estres-k6.mjs @comun @extra

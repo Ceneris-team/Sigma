@@ -102,7 +102,8 @@ export const options = {
   scenarios,
   thresholds,
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
-  setupTimeout: '300s',
+  // El sondeo de 3 programas tardo ~5 min en produccion (15/10): PDF y subidas de prueba.
+  setupTimeout: '900s',
   discardResponseBodies: true,
 };
 
@@ -147,8 +148,13 @@ const cuerpoFicha = (f) => {
 };
 // Una ruta que el programa no tiene (modulo apagado o version sin ella) no la
 // abriria nadie de ese programa: se omite en vez de contarse como error.
+// Una peticion del sondeo que tarda mas de 5 s ya es un hallazgo: se anota.
+const lento = (r, programa, que) => {
+  if (r.timings.duration > 5000) console.warn(`Sondeo lento en ${programa}: ${que} tardo ${(r.timings.duration / 1000).toFixed(1)} s (${r.status})`);
+  return r;
+};
 const disponible = (cookie, programa, ruta) => {
-  const r = http.get(BASE + ruta, { headers: cab(cookie, programa), ...texto, timeout: '60s', tags: { name: 'sondeo' } });
+  const r = lento(http.get(BASE + ruta, { headers: cab(cookie, programa), ...texto, timeout: '90s', tags: { name: 'sondeo' } }), programa, `GET ${ruta.split('?')[0]}`);
   const cuerpo = r.body || '';
   if (r.status === 404 && /Cannot GET/.test(cuerpo)) return false;
   if (r.status === 403 && /moduloInactivo/.test(cuerpo)) return false;
@@ -178,7 +184,7 @@ function sondear(cookie, programa) {
   }
 
   // Fichas de campo
-  const lf = http.get(`${BASE}/monitoreo/fichas`, { headers: cab(cookie, programa), ...texto, timeout: '60s' });
+  const lf = lento(http.get(`${BASE}/monitoreo/fichas`, { headers: cab(cookie, programa), ...texto, timeout: '90s' }), programa, 'GET /monitoreo/fichas');
   const fichas = lf.status === 200 ? lf.json() || [] : [];
   if (!fichas.length) {
     p.omitido.push('fichas de campo (sin fichas o modulo apagado)');
@@ -189,7 +195,7 @@ function sondear(cookie, programa) {
   const agentes = ag.status === 200 ? ag.json() || [] : [];
   const nombreAgente = (id) => (agentes.find((a) => a.id === id) || {}).nombre || '';
   for (const id of p.fichas.slice(0, 15)) {
-    const r = http.get(`${BASE}/monitoreo/fichas/${id}/ficha-campo/pdf`, { headers: cab(cookie, programa), timeout: '90s', tags: { name: 'sondeo' } });
+    const r = lento(http.get(`${BASE}/monitoreo/fichas/${id}/ficha-campo/pdf`, { headers: cab(cookie, programa), timeout: '90s', tags: { name: 'sondeo' } }), programa, 'PDF de ficha');
     if (r.status === 200) { p.fichaPdf = id; break; }
   }
   if (!p.fichaPdf) p.omitido.push('ficha_pdf');
@@ -209,9 +215,9 @@ function sondear(cookie, programa) {
     const { accion: _a, ...generico } = cuerpo;
     const intentos = (tipo ? [{ ruta: `/monitoreo/fichas/${tipo}`, cuerpo }] : []).concat([{ ruta: '/monitoreo/fichas', cuerpo: generico }]);
     for (const i of intentos) {
-      const c = http.post(BASE + i.ruta, JSON.stringify(i.cuerpo), {
+      const c = lento(http.post(BASE + i.ruta, JSON.stringify(i.cuerpo), {
         headers: cab(cookie, programa, { 'content-type': 'application/json' }), ...texto, tags: { name: 'sondeo' },
-      });
+      }), programa, `POST ${i.ruta}`);
       if (c.status === 201 || c.status === 200) { p.fichaCrear = { ruta: i.ruta, cuerpo: i.cuerpo, agente }; break; }
       motivos.push(`${i.ruta} ${c.status}: ${(c.body || '').slice(0, 120)}`);
     }
@@ -239,7 +245,7 @@ export function setup() {
     const p = programas[c];
     const tiene = [p.fichaCrear && 'guardar ficha', p.fichaPdf && 'PDF de ficha', p.excel && 'Excel', p.reporte && 'reporte PDF', p.importar && 'importar']
       .filter(Boolean).join(', ') || 'solo navegacion';
-    console.log(`${c}: ${p.pantallas.map((x) => x.pantalla).join(' → ')} | pesadas: ${tiene}${p.omitido.length ? ` | omitido: ${p.omitido.join('; ')}` : ''}`);
+    console.log(`${c}: ${p.pantallas.map((x) => x.pantalla).join(' > ')} | pesadas: ${tiene}${p.omitido.length ? ` | omitido: ${p.omitido.join('; ')}` : ''}`);
   }
   return { cookie, programas, t0: Date.now() };
 }
@@ -256,6 +262,7 @@ function subir(cookie, programa, etiqueta) {
     headers: cab(cookie, programa), ...texto, timeout: '120s', tags: { name: etiqueta || 'importar', programa, tipo: 'pesada' },
   });
   if (etiqueta !== 'sondeo') marcar(r, 201);
+  else lento(r, programa, 'importar (subida de prueba)');
   if (r.status !== 201) return null;
   try { return r.json('importacion.id'); } catch (_) { return null; }
 }
@@ -270,11 +277,11 @@ function borrar(cookie, programa, id) {
 const pensar = () => sleep(PENSAR * (0.5 + Math.random()));
 
 // Programa del usuario virtual segun MEZCLA: reparto fijo por numero de VU.
+// Turno rotativo ponderado (MINSUR, SM, CV, MINSUR, ...): con cualquier
+// cantidad de usuarios cada programa recibe su parte desde el primero.
+const TURNOS = PESOS.flatMap((p) => Array(Math.max(1, Math.round(p.peso))).fill(p.codigo));
 function programaDe(vu) {
-  const total = PESOS.reduce((a, p) => a + p.peso, 0);
-  let x = (vu * 7919) % 1000 / 1000 * total;
-  for (const p of PESOS) { if ((x -= p.peso) < 0) return p.codigo; }
-  return PESOS[PESOS.length - 1].codigo;
+  return TURNOS[(vu - 1) % TURNOS.length];
 }
 
 export function sesion(d) {
