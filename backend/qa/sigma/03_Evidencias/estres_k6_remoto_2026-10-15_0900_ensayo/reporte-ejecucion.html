@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte de ejecución · Estrés SIGMA</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --ok:#0f7b45; --okf:#e4f5eb; --mal:#a3261d; --malf:#fdeceb; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 16px 56px; background:#eef1f4; color:var(--tinta); font:14px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+  main { max-width:1000px; margin:0 auto; background:#fff; border:1px solid var(--linea); border-radius:10px; padding:32px 36px; }
+  h1 { font-size:21px; margin:0 0 2px; }
+  .sub { color:var(--suave); margin:0 0 18px; font-size:13px; }
+  .totales { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 8px; }
+  .total { flex:1 1 140px; border-radius:8px; padding:10px 14px; background:var(--caja); border:1px solid var(--linea); }
+  .total b { display:block; font-size:24px; }
+  .total.ok b { color:var(--ok); } .total.mal b { color:var(--mal); }
+  .barra { height:8px; border-radius:99px; background:var(--malf); overflow:hidden; margin:10px 0 22px; }
+  .barra i { display:block; height:100%; background:var(--ok); }
+  .suite { border:1px solid var(--linea); border-radius:8px; margin:14px 0; overflow:hidden; }
+  .suite h2 { margin:0; font-size:14.5px; padding:10px 14px; display:flex; gap:8px; align-items:center; }
+  .suite.ok h2 { background:var(--okf); } .suite.mal h2 { background:var(--malf); }
+  .cuenta { margin-left:auto; font-size:12.5px; color:var(--suave); }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:grid; grid-template-columns:22px 1fr auto; gap:4px 10px; padding:7px 14px; border-top:1px solid var(--linea); }
+  li .obt { color:var(--suave); font-size:12.5px; font-variant-numeric:tabular-nums; text-align:right; }
+  li em { font-style:normal; font-size:11.5px; background:#fdf3dc; color:#8a6100; padding:0 6px; border-radius:99px; }
+  .marca { font-weight:700; } .ok > .marca, .suite.ok h2 .marca { color:var(--ok); } .mal > .marca, .suite.mal h2 .marca { color:var(--mal); }
+  footer { margin-top:22px; font-size:12.5px; color:var(--suave); }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px; font:12.5px ui-monospace,Consolas,monospace; }
+  @media (max-width:640px) { main { padding:20px 14px; } li { grid-template-columns:22px 1fr; } li .obt { grid-column:2; text-align:left; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reporte de ejecución · Prueba de estrés SIGMA</h1>
+  <p class="sub">15/10/26, 9:00 a. m. · https://sigma.ceneris.com/api · DESKTOP-5O982IS · Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz · 12 hilos · 8 GB · win32 10.0.19045 · 1.9 min</p>
+  <div class="totales">
+    <div class="total"><b>19</b>pruebas</div>
+    <div class="total ok"><b>16</b>aprobadas</div>
+    <div class="total mal"><b>3</b>fallidas</div>
+    <div class="total"><b>4</b>suites</div>
+  </div>
+  <div class="barra"><i style="width:84.2%"></i></div>
+<section class="suite ok">
+  <h2><span class="marca">✓</span>Línea base · 1 usuario, servidor en reposo<span class="cuenta">14/14</span></h2>
+  <ul>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/auth/me responde con p95 ≤ 1000 ms</span><span class="obt">p50 97 ms · p95 101 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/auth/permisos responde con p95 ≤ 1000 ms</span><span class="obt">p50 94 ms · p95 106 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/programas responde con p95 ≤ 1000 ms</span><span class="obt">p50 95 ms · p95 98 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/configuracion-espacio/modulos responde con p95 ≤ 1000 ms</span><span class="obt">p50 103 ms · p95 109 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/proyectos responde con p95 ≤ 1000 ms</span><span class="obt">p50 96 ms · p95 101 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/usuarios responde con p95 ≤ 1000 ms</span><span class="obt">p50 97 ms · p95 99 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/monitoreo/agentes responde con p95 ≤ 1000 ms</span><span class="obt">p50 100 ms · p95 108 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/equipos/tipos responde con p95 ≤ 1000 ms</span><span class="obt">p50 96 ms · p95 102 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/monitoreo/equipos responde con p95 ≤ 1000 ms</span><span class="obt">p50 104 ms · p95 625 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/monitoreo/analisis-datos/resumen responde con p95 ≤ 1000 ms</span><span class="obt">p50 95 ms · p95 96 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/monitoreo/analisis-datos/estado-gases responde con p95 ≤ 1000 ms</span><span class="obt">p50 96 ms · p95 99 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/monitoreo/analisis-datos/serie responde con p95 ≤ 1000 ms</span><span class="obt">p50 163 ms · p95 229 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/monitoreo/analisis-datos/cobertura responde con p95 ≤ 1000 ms</span><span class="obt">p50 101 ms · p95 108 ms</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">/auth/login responde con p95 ≤ 1500 ms</span><span class="obt">p50 348 ms · p95 367 ms</span></li>
+  </ul>
+</section>
+<section class="suite ok">
+  <h2><span class="marca">✓</span>Ingreso simultáneo · cambio de guardia<span class="cuenta">0/0</span></h2>
+  <ul>
+  </ul>
+</section>
+<section class="suite ok">
+  <h2><span class="marca">✓</span>Rampa de estrés · usuarios simultáneos sin pausa<span class="cuenta">1/1</span></h2>
+  <ul>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">10 usuarios: responde sin errores (&lt; 1 %)</span><span class="obt">885 peticiones · 88.5 pet/s · p95 0.18 s · errores 0 %</span></li>
+  </ul>
+</section>
+<section class="suite mal">
+  <h2><span class="marca">✗</span>Capacidad y estabilidad<span class="cuenta">1/4</span></h2>
+  <ul>
+    <li class="mal"><span class="marca">✗</span><span class="nombre">Cumple p95 ≤ 2 s con al menos 25 usuarios sin pausa</span><span class="obt">hasta 10 usuarios (p95 0.18 s, 88.5 pet/s) ≈ 816 usuarios reales</span></li>
+    <li class="mal"><span class="marca">✗</span><span class="nombre">No llega al quiebre (p95 &gt; 10 s) antes de 300 usuarios sin pausa</span><span class="obt">sin quiebre en los escalones probados</span></li>
+    <li class="mal"><span class="marca">✗</span><span class="nombre">La memoria del API se mantiene bajo 1024 MB</span><span class="obt">no medida (servidor remoto)</span></li>
+    <li class="ok"><span class="marca">✓</span><span class="nombre">El proceso no se cae ni corta conexiones durante la prueba</span><span class="obt">todas las peticiones recibieron respuesta</span></li>
+  </ul>
+</section>
+  <footer>
+    Generado por <code>npm run test:estres:plataforma</code> a partir de <code>estres-plataforma.json</code>.
+    Las metas son las propuestas por QA (pantalla p95 ≤ 1000 ms, login p95 ≤ 1500 ms, acuerdo p95 ≤ 2 s,
+    errores &lt; 1 %) mientras el PO no firme otras. En la rampa, que un escalón quede fuera del acuerdo de tiempo no es un fallo:
+    buscar ese límite es el objetivo de la prueba, y se juzga en «Capacidad y estabilidad».
+  </footer>
+</main>
+</body>
+</html>
