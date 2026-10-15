@@ -33,7 +33,7 @@
  */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { Counter } from 'k6/metrics';
+import { Counter, Trend } from 'k6/metrics';
 import exec from 'k6/execution';
 import { textSummary } from 'https://jslib.k6.io/k6-summary/0.1.0/index.js';
 
@@ -77,6 +77,18 @@ const CSV = (() => {
   return filas.join('\n');
 })();
 
+const NAVEGACION = [
+  { pantalla: 'entrada', rutas: ['/auth/me', '/auth/permisos', '/programas', '/configuracion-espacio/modulos'] },
+  { pantalla: 'proyectos', rutas: ['/proyectos', '/usuarios'] },
+  { pantalla: 'catalogos', rutas: ['/monitoreo/agentes', '/equipos/tipos', '/monitoreo/equipos'] },
+];
+const ANALISIS = [
+  '/monitoreo/analisis-datos/resumen',
+  '/monitoreo/analisis-datos/estado-gases?equipo={equipo}',
+  '/monitoreo/analisis-datos/serie?equipo={equipo}&gas={gas}',
+  '/monitoreo/analisis-datos/cobertura',
+];
+
 // ── Calendario y metas ──────────────────────────────────────────────────────
 const esc = (n) => `mix_${String(n).padStart(4, '0')}`;
 const scenarios = {};
@@ -85,6 +97,13 @@ for (const n of ESCALONES) {
   scenarios[esc(n)] = { executor: 'constant-vus', vus: n, duration: `${SEGUNDOS}s`, startTime: `${t}s`, gracefulStop: '30s', exec: 'sesion' };
   t += SEGUNDOS + PAUSA;
 }
+// Cada pantalla y operacion por separado: cuanto piensa el servidor (waiting,
+// hasta el primer byte) y cuanto tarda en llegar la respuesta (receiving), y
+// cuanto pesa. Asi se ve que respuesta es la que se demora en descargar.
+const POR_PANTALLA = () => [
+  ...NAVEGACION.flatMap((n) => n.rutas), ...ANALISIS.map((r) => r.split('?')[0]),
+  '/monitoreo/fichas', '/monitoreo/fichas/:id', ...PESADAS,
+];
 const thresholds = { sin_respuesta: ['count==0'] };
 for (const n of ESCALONES) {
   const s = esc(n);
@@ -94,9 +113,13 @@ for (const n of ESCALONES) {
   thresholds[`http_req_failed{scenario:${s}}`] = ['rate<0.01'];
   thresholds[`http_reqs{scenario:${s}}`] = ['count>=0'];
   for (const p of PROGRAMAS) thresholds[`http_req_duration{scenario:${s},programa:${p},tipo:navegacion}`] = ['p(95)<60000'];
-  for (const op of PESADAS) thresholds[`http_req_duration{scenario:${s},name:${op}}`] = ['p(95)<60000'];
+  for (const nombre of POR_PANTALLA()) {
+    for (const k of ['http_req_duration', 'http_req_waiting', 'http_req_receiving']) thresholds[`${k}{scenario:${s},name:${nombre}}`] = ['p(95)<600000'];
+    thresholds[`respuesta_kb{scenario:${s},name:${nombre}}`] = ['avg>=0'];
+  }
 }
 const sinRespuesta = new Counter('sin_respuesta');
+const respuestaKb = new Trend('respuesta_kb');
 
 export const options = {
   scenarios,
@@ -110,17 +133,6 @@ export const options = {
 // ── Sondeo por programa ─────────────────────────────────────────────────────
 const cab = (cookie, programa, extra = {}) => ({ cookie, 'X-Programa': programa, ...extra });
 const texto = { responseType: 'text' };
-const NAVEGACION = [
-  { pantalla: 'entrada', rutas: ['/auth/me', '/auth/permisos', '/programas', '/configuracion-espacio/modulos'] },
-  { pantalla: 'proyectos', rutas: ['/proyectos', '/usuarios'] },
-  { pantalla: 'catalogos', rutas: ['/monitoreo/agentes', '/equipos/tipos', '/monitoreo/equipos'] },
-];
-const ANALISIS = [
-  '/monitoreo/analisis-datos/resumen',
-  '/monitoreo/analisis-datos/estado-gases?equipo={equipo}',
-  '/monitoreo/analisis-datos/serie?equipo={equipo}&gas={gas}',
-  '/monitoreo/analisis-datos/cobertura',
-];
 const COMUNES = [
   'proyectoId', 'personalId', 'equipoId', 'agenteId', 'fechaCampo', 'horaInicio', 'horaFin', 'dniEvaluado',
   'nombreEvaluado', 'puestoEvaluado', 'areaEvaluado', 'puntoMonitoreo', 'valorMin', 'valorMax', 'valorPico',
@@ -186,6 +198,10 @@ function sondear(cookie, programa) {
   // Fichas de campo
   const lf = lento(http.get(`${BASE}/monitoreo/fichas`, { headers: cab(cookie, programa), ...texto, timeout: '90s' }), programa, 'GET /monitoreo/fichas');
   const fichas = lf.status === 200 ? lf.json() || [] : [];
+  if (lf.status === 200) {
+    console.log(`${programa}: GET /monitoreo/fichas trae ${fichas.length} fichas, ${((lf.body || '').length / 1024).toFixed(0)} KB`
+      + ` (compresion: ${lf.headers['Content-Encoding'] || 'ninguna'}, Content-Length: ${lf.headers['Content-Length'] || 'no'})`);
+  }
   if (!fichas.length) {
     p.omitido.push('fichas de campo (sin fichas o modulo apagado)');
     return p;
@@ -251,9 +267,14 @@ export function setup() {
 }
 
 // ── Peticiones ──────────────────────────────────────────────────────────────
-function marcar(r, esperado = 200) {
+function marcar(r, esperado = 200, name) {
   check(r, { [`respuesta ${esperado}`]: (x) => x.status === esperado });
   if (r.status === 0) sinRespuesta.add(1);
+  else if (name) {
+    // Content-Length si viene; si no (respuesta por trozos), lo que llego.
+    const largo = Number(r.headers['Content-Length']) || (r.body ? r.body.byteLength ?? r.body.length : 0);
+    if (largo) respuestaKb.add(largo / 1024, { name });
+  }
   return r;
 }
 function subir(cookie, programa, etiqueta) {
@@ -261,7 +282,7 @@ function subir(cookie, programa, etiqueta) {
   const r = http.post(`${BASE}/monitoreo/analisis-datos/importar`, { archivo: http.file(CSV, nombre, 'text/csv') }, {
     headers: cab(cookie, programa), ...texto, timeout: '120s', tags: { name: etiqueta || 'importar', programa, tipo: 'pesada' },
   });
-  if (etiqueta !== 'sondeo') marcar(r, 201);
+  if (etiqueta !== 'sondeo') marcar(r, 201, 'importar');
   else lento(r, programa, 'importar (subida de prueba)');
   if (r.status !== 201) return null;
   try { return r.json('importacion.id'); } catch (_) { return null; }
@@ -288,8 +309,9 @@ export function sesion(d) {
   const codigo = programaDe(exec.vu.idInTest);
   const p = d.programas[codigo];
   const h = cab(d.cookie, codigo);
+  // El cuerpo se recibe (sin guardarlo) solo para medir cuanto pesa.
   const get = (ruta, name, tipo = 'navegacion', timeout = '60s') =>
-    marcar(http.get(BASE + ruta, { headers: h, timeout, tags: { name, programa: codigo, tipo } }));
+    marcar(http.get(BASE + ruta, { headers: h, timeout, responseType: tipo === 'pesada' ? 'binary' : 'text', tags: { name, programa: codigo, tipo } }), 200, name);
 
   // Al entrar a un escalon nadie arranca a la vez: cada uno llega en algun
   // momento del primer tiempo de lectura.
@@ -309,7 +331,7 @@ export function sesion(d) {
       const r = http.post(BASE + p.fichaCrear.ruta, JSON.stringify(p.fichaCrear.cuerpo), {
         headers: { ...h, 'content-type': 'application/json' }, timeout: '60s', tags: { name: 'ficha_crear', programa: codigo, tipo: 'pesada' },
       });
-      marcar(r, 201);
+      marcar(r, 201, 'ficha_crear');
       pensar();
     }
     if (p.fichaPdf && Math.random() < PROB.pdf) {
@@ -358,7 +380,15 @@ export function handleSummary(data) {
     const err = (v(`http_req_failed{scenario:${s}}`)?.rate || 0) * 100;
     const porPrograma = Object.fromEntries(PROGRAMAS.map((p) => [p, v(`http_req_duration{scenario:${s},programa:${p},tipo:navegacion}`)?.['p(95)']]));
     const pesadas = Object.fromEntries(PESADAS.map((o) => [o, v(`http_req_duration{scenario:${s},name:${o}}`)?.['p(95)']]));
-    const fila = { virtuales: n, reales: Math.round(n * factor), petSeg: reqs.count / SEGUNDOS, erroresPct: err, p95Navegacion: nav?.['p(95)'], porPrograma, pesadas };
+    const porPantalla = POR_PANTALLA().map((nombre) => {
+      const d = v(`http_req_duration{scenario:${s},name:${nombre}}`);
+      const kb = v(`respuesta_kb{scenario:${s},name:${nombre}}`);
+      return d && d.max > 0 ? {
+        nombre, total: d['p(95)'], servidor: v(`http_req_waiting{scenario:${s},name:${nombre}}`)?.['p(95)'],
+        descarga: v(`http_req_receiving{scenario:${s},name:${nombre}}`)?.['p(95)'], kbProm: kb?.avg, kbMax: kb?.max,
+      } : null;
+    }).filter(Boolean).sort((a, b) => (b.descarga || 0) - (a.descarga || 0));
+    const fila = { virtuales: n, reales: Math.round(n * factor), petSeg: reqs.count / SEGUNDOS, erroresPct: err, p95Navegacion: nav?.['p(95)'], porPrograma, pesadas, porPantalla };
     filas.push(fila);
     if (nav && nav['p(95)'] <= SLA_MS && err < 1) capacidad = fila;
     lineas.push(`${String(n).padStart(9)} ${String(fila.reales).padStart(7)} ${fila.petSeg.toFixed(1).padStart(7)} ${err.toFixed(2).padStart(7)} % ${seg(nav?.['p(95)'])}  ${PROGRAMAS.map((p) => seg(porPrograma[p]).padStart(11)).join('')}${PESADAS.map((o) => seg(pesadas[o]).padStart(12)).join('')}`);
@@ -368,7 +398,15 @@ export function handleSummary(data) {
     : capacidad
     ?`Dentro del acuerdo (p95 de navegacion ≤ 2 s y < 1 % de errores): hasta ${capacidad.virtuales} usuarios virtuales ≈ ${capacidad.reales} usuarios reales a la vez, repartidos entre ${PROGRAMAS.join(', ')}.`
     : 'Ningun escalon cumplio el acuerdo de 2 s.');
-  const txt = textSummary(data, { indent: ' ', enableColors: false }) + '\n' + lineas.join('\n') + '\n';
+  const kb = (x) => (x === undefined ? '    —' : x.toFixed(0).padStart(5));
+  for (const f of filas) {
+    lineas.push('', `Por pantalla con ${f.virtuales} virtuales (~${f.reales} reales), p95 · servidor = hasta el primer byte, descarga = el resto:`);
+    lineas.push(`${'pantalla u operacion'.padEnd(42)}  total  servidor  descarga   KB prom  KB max`);
+    for (const x of f.porPantalla) lineas.push(`${x.nombre.padEnd(42)} ${seg(x.total)} ${seg(x.servidor)}  ${seg(x.descarga)}    ${kb(x.kbProm)}   ${kb(x.kbMax)}`);
+  }
+  // El resumen estandar sin las submetricas por pantalla (salen en la tabla de arriba).
+  const corto = { ...data, metrics: Object.fromEntries(Object.entries(data.metrics).filter(([k]) => !k.includes('name:') && !k.startsWith('respuesta_kb{'))) };
+  const txt = textSummary(corto, { indent: ' ', enableColors: false }) + '\n' + lineas.join('\n') + '\n';
   const setup = data.setup_data ? Object.fromEntries(Object.entries(data.setup_data.programas).map(([c, p]) => [c, {
     pantallas: p.pantallas, omitido: p.omitido, fichaCrear: p.fichaCrear && { ruta: p.fichaCrear.ruta, agente: p.fichaCrear.agente },
     fichaPdf: p.fichaPdf, excel: p.excel, reporte: p.reporte, importar: !!p.importar,

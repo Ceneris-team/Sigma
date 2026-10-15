@@ -1,0 +1,158 @@
+Registro del servidor (Lightsail, cada ~5 s) durante la fase saas-pantallas del 15/10/2026.
+Hora UTC (Lima = UTC-5). api_mb = RAM del proceso pm2 sigma-backend; libre_mb = memoria disponible del servidor (4 GB);
+api_cpu = % de un nucleo del API; servidor_cpu = % de los 2 vCPU.
+
+Calendario (UTC):
+  15:53:29-15:54:29  sondeo (incluye 1 importacion de prueba: ~51 % de servidor con API ~0 % = PostgreSQL)
+  15:54:29-15:56:29  5 usuarios virtuales  (~15 personas)
+  15:56:39-15:58:39  25 usuarios virtuales (~75 personas)
+  15:58:49-16:00:49  50 usuarios virtuales (~150 personas), +30 s de cierre hasta 16:01:19
+  16:03:01           el API devuelve la memoria (379 a 201 MB, mismo PID: no fue reinicio)
+
+Resumen:
+  Reposo          RAM API 201 MB, libre ~1,860 MB, CPU servidor ~1 %
+  ~15 personas    RAM API 335-366 MB, CPU servidor ~21 % prom., API max 41 %
+  ~75 personas    RAM API 333-408 MB, CPU servidor ~48 % prom. (piso de ~52 % mientras importa), picos de 100 %
+  ~150 personas   RAM API 356-440 MB, CPU servidor ~56 % prom., 98-100 % durante 15 s (16:00:04-16:00:14), API max 92 %
+  Libre minimo    1,605 MB
+
+15:53:02 api_mb=201 libre_mb=1850 api_cpu=0.0 servidor_cpu=46
+15:53:07 api_mb=201 libre_mb=1859 api_cpu=0.0 servidor_cpu=1
+15:53:13 api_mb=201 libre_mb=1864 api_cpu=0.0 servidor_cpu=1
+15:53:18 api_mb=201 libre_mb=1868 api_cpu=0.0 servidor_cpu=1
+15:53:23 api_mb=201 libre_mb=1857 api_cpu=0.0 servidor_cpu=23
+15:53:28 api_mb=201 libre_mb=1849 api_cpu=0.0 servidor_cpu=1
+15:53:33 api_mb=278 libre_mb=1782 api_cpu=96.0 servidor_cpu=60
+15:53:38 api_mb=334 libre_mb=1727 api_cpu=0.0 servidor_cpu=51
+15:53:44 api_mb=334 libre_mb=1670 api_cpu=0.0 servidor_cpu=100
+15:53:49 api_mb=334 libre_mb=1742 api_cpu=1.0 servidor_cpu=53
+15:53:54 api_mb=334 libre_mb=1705 api_cpu=0.0 servidor_cpu=51
+15:53:59 api_mb=334 libre_mb=1709 api_cpu=0.0 servidor_cpu=51
+15:54:05 api_mb=334 libre_mb=1719 api_cpu=1.0 servidor_cpu=52
+15:54:10 api_mb=334 libre_mb=1747 api_cpu=1.0 servidor_cpu=51
+15:54:15 api_mb=334 libre_mb=1747 api_cpu=0.0 servidor_cpu=51
+15:54:20 api_mb=334 libre_mb=1747 api_cpu=0.0 servidor_cpu=51
+15:54:25 api_mb=335 libre_mb=1714 api_cpu=10.0 servidor_cpu=20
+15:54:31 api_mb=342 libre_mb=1732 api_cpu=0.0 servidor_cpu=9
+15:54:36 api_mb=342 libre_mb=1729 api_cpu=0.0 servidor_cpu=3
+15:54:41 api_mb=342 libre_mb=1745 api_cpu=1.0 servidor_cpu=5
+15:54:46 api_mb=342 libre_mb=1745 api_cpu=1.0 servidor_cpu=1
+15:54:51 api_mb=342 libre_mb=1722 api_cpu=2.0 servidor_cpu=5
+15:54:57 api_mb=342 libre_mb=1725 api_cpu=1.0 servidor_cpu=8
+15:55:02 api_mb=335 libre_mb=1705 api_cpu=5.0 servidor_cpu=81
+15:55:07 api_mb=335 libre_mb=1736 api_cpu=1.0 servidor_cpu=12
+15:55:12 api_mb=335 libre_mb=1745 api_cpu=1.0 servidor_cpu=1
+15:55:17 api_mb=366 libre_mb=1716 api_cpu=41.0 servidor_cpu=16
+15:55:23 api_mb=366 libre_mb=1714 api_cpu=1.0 servidor_cpu=1
+15:55:28 api_mb=366 libre_mb=1713 api_cpu=1.0 servidor_cpu=21
+15:55:33 api_mb=335 libre_mb=1730 api_cpu=29.0 servidor_cpu=1
+15:55:38 api_mb=335 libre_mb=1739 api_cpu=3.0 servidor_cpu=60
+15:55:43 api_mb=335 libre_mb=1747 api_cpu=1.0 servidor_cpu=50
+15:55:48 api_mb=335 libre_mb=1765 api_cpu=9.0 servidor_cpu=53
+15:55:54 api_mb=335 libre_mb=1774 api_cpu=0.0 servidor_cpu=69
+15:55:59 api_mb=335 libre_mb=1763 api_cpu=0.0 servidor_cpu=2
+15:56:04 api_mb=335 libre_mb=1760 api_cpu=3.0 servidor_cpu=38
+15:56:09 api_mb=335 libre_mb=1790 api_cpu=0.0 servidor_cpu=2
+15:56:15 api_mb=335 libre_mb=1789 api_cpu=1.0 servidor_cpu=1
+15:56:20 api_mb=335 libre_mb=1789 api_cpu=2.0 servidor_cpu=34
+15:56:25 api_mb=335 libre_mb=1763 api_cpu=0.0 servidor_cpu=16
+15:56:30 api_mb=367 libre_mb=1770 api_cpu=0.0 servidor_cpu=2
+15:56:35 api_mb=333 libre_mb=1760 api_cpu=16.0 servidor_cpu=29
+15:56:40 api_mb=333 libre_mb=1767 api_cpu=2.0 servidor_cpu=3
+15:56:46 api_mb=333 libre_mb=1788 api_cpu=5.0 servidor_cpu=8
+15:56:51 api_mb=333 libre_mb=1766 api_cpu=19.0 servidor_cpu=55
+15:56:56 api_mb=349 libre_mb=1737 api_cpu=5.0 servidor_cpu=100
+15:57:01 api_mb=349 libre_mb=1780 api_cpu=5.0 servidor_cpu=67
+15:57:07 api_mb=349 libre_mb=1765 api_cpu=4.0 servidor_cpu=54
+15:57:12 api_mb=350 libre_mb=1767 api_cpu=1.0 servidor_cpu=52
+15:57:17 api_mb=352 libre_mb=1770 api_cpu=2.0 servidor_cpu=52
+15:57:22 api_mb=352 libre_mb=1771 api_cpu=2.0 servidor_cpu=52
+15:57:27 api_mb=352 libre_mb=1763 api_cpu=0.0 servidor_cpu=53
+15:57:33 api_mb=408 libre_mb=1704 api_cpu=3.0 servidor_cpu=74
+15:57:38 api_mb=354 libre_mb=1731 api_cpu=6.0 servidor_cpu=52
+15:57:43 api_mb=370 libre_mb=1760 api_cpu=49.0 servidor_cpu=9
+15:57:48 api_mb=373 libre_mb=1760 api_cpu=4.0 servidor_cpu=5
+15:57:53 api_mb=365 libre_mb=1762 api_cpu=1.0 servidor_cpu=11
+15:57:58 api_mb=372 libre_mb=1685 api_cpu=7.0 servidor_cpu=76
+15:58:04 api_mb=356 libre_mb=1728 api_cpu=6.0 servidor_cpu=30
+15:58:09 api_mb=356 libre_mb=1734 api_cpu=4.0 servidor_cpu=7
+15:58:14 api_mb=356 libre_mb=1725 api_cpu=2.0 servidor_cpu=84
+15:58:19 api_mb=359 libre_mb=1737 api_cpu=6.0 servidor_cpu=63
+15:58:25 api_mb=361 libre_mb=1748 api_cpu=4.0 servidor_cpu=52
+15:58:30 api_mb=362 libre_mb=1771 api_cpu=4.0 servidor_cpu=82
+15:58:35 api_mb=363 libre_mb=1746 api_cpu=2.0 servidor_cpu=52
+15:58:40 api_mb=365 libre_mb=1761 api_cpu=1.0 servidor_cpu=62
+15:58:45 api_mb=379 libre_mb=1741 api_cpu=12.0 servidor_cpu=54
+15:58:51 api_mb=364 libre_mb=1735 api_cpu=11.0 servidor_cpu=75
+15:58:56 api_mb=385 libre_mb=1708 api_cpu=21.0 servidor_cpu=63
+15:59:01 api_mb=385 libre_mb=1711 api_cpu=25.0 servidor_cpu=81
+15:59:06 api_mb=425 libre_mb=1646 api_cpu=30.0 servidor_cpu=95
+15:59:11 api_mb=423 libre_mb=1670 api_cpu=5.0 servidor_cpu=53
+15:59:17 api_mb=368 libre_mb=1710 api_cpu=10.0 servidor_cpu=55
+15:59:22 api_mb=373 libre_mb=1720 api_cpu=4.0 servidor_cpu=55
+15:59:27 api_mb=380 libre_mb=1731 api_cpu=6.0 servidor_cpu=55
+15:59:32 api_mb=359 libre_mb=1740 api_cpu=3.0 servidor_cpu=19
+15:59:37 api_mb=360 libre_mb=1741 api_cpu=5.0 servidor_cpu=10
+15:59:43 api_mb=358 libre_mb=1710 api_cpu=4.0 servidor_cpu=4
+15:59:48 api_mb=358 libre_mb=1702 api_cpu=5.0 servidor_cpu=5
+15:59:53 api_mb=372 libre_mb=1696 api_cpu=6.0 servidor_cpu=27
+15:59:58 api_mb=373 libre_mb=1721 api_cpu=5.0 servidor_cpu=13
+16:00:04 api_mb=365 libre_mb=1653 api_cpu=23.5 servidor_cpu=98
+16:00:09 api_mb=365 libre_mb=1646 api_cpu=92.2 servidor_cpu=99
+16:00:14 api_mb=359 libre_mb=1617 api_cpu=73.0 servidor_cpu=100
+16:00:19 api_mb=361 libre_mb=1676 api_cpu=5.0 servidor_cpu=57
+16:00:25 api_mb=359 libre_mb=1705 api_cpu=14.0 servidor_cpu=54
+16:00:30 api_mb=363 libre_mb=1685 api_cpu=5.0 servidor_cpu=72
+16:00:35 api_mb=364 libre_mb=1679 api_cpu=13.0 servidor_cpu=63
+16:00:40 api_mb=368 libre_mb=1685 api_cpu=7.0 servidor_cpu=61
+16:00:45 api_mb=429 libre_mb=1605 api_cpu=9.9 servidor_cpu=59
+16:00:51 api_mb=390 libre_mb=1650 api_cpu=3.0 servidor_cpu=57
+16:00:56 api_mb=440 libre_mb=1609 api_cpu=22.0 servidor_cpu=67
+16:01:01 api_mb=394 libre_mb=1630 api_cpu=30.0 servidor_cpu=74
+16:01:06 api_mb=385 libre_mb=1637 api_cpu=21.8 servidor_cpu=40
+16:01:12 api_mb=382 libre_mb=1637 api_cpu=20.0 servidor_cpu=9
+16:01:17 api_mb=379 libre_mb=1608 api_cpu=38.0 servidor_cpu=96
+16:01:22 api_mb=379 libre_mb=1644 api_cpu=0.0 servidor_cpu=2
+16:01:27 api_mb=379 libre_mb=1658 api_cpu=0.0 servidor_cpu=1
+16:01:32 api_mb=379 libre_mb=1645 api_cpu=0.0 servidor_cpu=2
+16:01:38 api_mb=379 libre_mb=1647 api_cpu=0.0 servidor_cpu=1
+16:01:43 api_mb=379 libre_mb=1647 api_cpu=0.0 servidor_cpu=1
+16:01:48 api_mb=379 libre_mb=1718 api_cpu=1.0 servidor_cpu=4
+16:01:53 api_mb=379 libre_mb=1690 api_cpu=0.0 servidor_cpu=1
+16:01:58 api_mb=379 libre_mb=1692 api_cpu=0.0 servidor_cpu=1
+16:02:03 api_mb=379 libre_mb=1690 api_cpu=1.0 servidor_cpu=10
+16:02:09 api_mb=379 libre_mb=1695 api_cpu=0.0 servidor_cpu=1
+16:02:14 api_mb=379 libre_mb=1695 api_cpu=0.0 servidor_cpu=11
+16:02:19 api_mb=379 libre_mb=1698 api_cpu=0.0 servidor_cpu=1
+16:02:24 api_mb=379 libre_mb=1641 api_cpu=0.0 servidor_cpu=11
+16:02:29 api_mb=379 libre_mb=1684 api_cpu=1.0 servidor_cpu=1
+16:02:35 api_mb=379 libre_mb=1687 api_cpu=0.0 servidor_cpu=1
+16:02:40 api_mb=379 libre_mb=1691 api_cpu=0.0 servidor_cpu=1
+16:02:45 api_mb=379 libre_mb=1688 api_cpu=0.0 servidor_cpu=2
+16:02:50 api_mb=379 libre_mb=1690 api_cpu=0.0 servidor_cpu=1
+16:02:55 api_mb=379 libre_mb=1678 api_cpu=0.0 servidor_cpu=1
+16:03:01 api_mb=201 libre_mb=1852 api_cpu=0.0 servidor_cpu=7
+16:03:06 api_mb=201 libre_mb=1851 api_cpu=0.0 servidor_cpu=2
+16:03:11 api_mb=201 libre_mb=1865 api_cpu=0.0 servidor_cpu=2
+16:03:16 api_mb=201 libre_mb=1871 api_cpu=0.0 servidor_cpu=1
+16:03:21 api_mb=201 libre_mb=1875 api_cpu=0.0 servidor_cpu=18
+16:03:26 api_mb=201 libre_mb=1846 api_cpu=0.0 servidor_cpu=8
+16:03:32 api_mb=201 libre_mb=1859 api_cpu=0.0 servidor_cpu=15
+16:03:37 api_mb=201 libre_mb=1861 api_cpu=0.0 servidor_cpu=4
+16:03:42 api_mb=201 libre_mb=1860 api_cpu=0.0 servidor_cpu=4
+16:03:47 api_mb=201 libre_mb=1891 api_cpu=0.0 servidor_cpu=6
+16:03:52 api_mb=201 libre_mb=1891 api_cpu=0.0 servidor_cpu=4
+16:03:58 api_mb=201 libre_mb=1885 api_cpu=0.0 servidor_cpu=4
+16:04:03 api_mb=201 libre_mb=1864 api_cpu=1.0 servidor_cpu=57
+16:04:08 api_mb=201 libre_mb=1860 api_cpu=0.0 servidor_cpu=1
+16:04:13 api_mb=201 libre_mb=1860 api_cpu=1.0 servidor_cpu=5
+16:04:18 api_mb=201 libre_mb=1862 api_cpu=0.0 servidor_cpu=3
+16:04:24 api_mb=201 libre_mb=1866 api_cpu=1.0 servidor_cpu=2
+16:04:29 api_mb=201 libre_mb=1850 api_cpu=0.0 servidor_cpu=10
+16:04:34 api_mb=201 libre_mb=1873 api_cpu=0.0 servidor_cpu=2
+16:04:39 api_mb=201 libre_mb=1875 api_cpu=0.0 servidor_cpu=1
+16:04:44 api_mb=201 libre_mb=1869 api_cpu=0.0 servidor_cpu=1
+16:04:49 api_mb=198 libre_mb=1873 api_cpu=1.0 servidor_cpu=1
+16:04:55 api_mb=198 libre_mb=1874 api_cpu=1.0 servidor_cpu=1
+16:05:00 api_mb=198 libre_mb=1877 api_cpu=1.0 servidor_cpu=3
+16:05:05 api_mb=198 libre_mb=1872 api_cpu=0.0 servidor_cpu=4

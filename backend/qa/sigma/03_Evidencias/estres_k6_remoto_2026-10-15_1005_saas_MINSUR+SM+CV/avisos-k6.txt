@@ -1,0 +1,5 @@
+time="2026-10-15T10:06:53-05:00" level=warning msg="Sondeo lento en MINSUR: importar (subida de prueba) tardo 45.5 s (201)" source=console
+time="2026-10-15T10:06:56-05:00" level=info msg="MINSUR: entrada > proyectos > catalogos > analisis | pesadas: guardar ficha, PDF de ficha, Excel, reporte PDF, importar" source=console
+time="2026-10-15T10:06:59-05:00" level=info msg="SM: entrada > proyectos > catalogos | pesadas: guardar ficha, PDF de ficha, Excel | omitido: analisis de gases (sin datos o modulo apagado)" source=console
+time="2026-10-15T10:07:03-05:00" level=info msg="CV: entrada > proyectos > catalogos | pesadas: guardar ficha, PDF de ficha, Excel | omitido: analisis de gases (sin datos o modulo apagado)" source=console
+time="2026-10-15T10:16:56-05:00" level=error msg="thresholds on metrics 'http_req_duration{scenario:mix_0150,tipo:navegacion}' were crossed; at least one has abortOnFail enabled, stopping test prematurely"
