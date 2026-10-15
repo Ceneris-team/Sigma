@@ -1,0 +1,7 @@
+﻿Fase: completa
+Destino: https://sigma.ceneris.com/api
+Programa: MINSUR
+Cuenta: owner@sigma.pe
+Inicio: 2026-10-15 09:07:12
+Fin: 2026-10-15 09:23:09
+Codigo de salida de k6: 1

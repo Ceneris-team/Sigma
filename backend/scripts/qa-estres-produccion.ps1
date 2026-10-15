@@ -15,17 +15,40 @@
     login     ~3 min. Solo las rafagas de login (para repetir la meta 2c despues
               de desplegar la correccion de SIG:DEF-01).
 
+    saas-ensayo  ~2 min. Sondea que tiene cada programa de -Programas y hace
+              correr 6 usuarios mezclados durante 60 s.
+    saas      ~20 min. LA PRUEBA DE USO REAL: los programas de -Programas a la
+              vez, cada usuario con el flujo de su programa (navegar, guardar
+              fichas, PDF, Excel, reporte, importar) y 10 s de lectura entre
+              pantallas, en escalones de 10 a 600 usuarios virtuales (≈ 30 a
+              1,800 reales). Ver scripts/k6/saas-mixto.k6.js.
+              -Programas MINSUR,SAN_MARTIN,CERRO_VERDE (si un codigo no existe,
+              el script lista los que hay).
+
+  Diagnostico (opcional, una operacion a la vez):
+    pesadas-ensayo  ~1 min. Sondea que operaciones pesadas tiene el programa
+              y hace cada una con 1 usuario durante 10 s.
+    pesadas   ~10 min por programa. Cada operacion pesada (crear ficha, PDF de
+              ficha, Excel de fichas, reporte PDF, importar export de Crowcon)
+              con 1, 5, 10 y 20 usuarios a la vez y sin pausa, 30 s cada una.
+              Usar -Programa con el codigo de San Martin o Cerro Verde (si el
+              codigo no existe, el script lista los que hay).
+
   Todos los usuarios virtuales comparten la cuenta que se da (QA_EMAIL); no se
-  crean cuentas. Todo es lectura salvo el propio inicio de sesion.
+  crean cuentas. La navegacion es solo lectura. Las fases pesadas ESCRIBEN:
+  crean fichas en borrador marcadas con «[QA-ESTRES]» en notasCampo, y suben
+  importaciones que se borran en seguida.
 
   Al terminar copia los resultados de reportes\ a
-  qa\sigma\03_Evidencias\estres_k6_remoto_<fecha>_<fase>\.
+  qa\sigma\03_Evidencias\estres_k6_remoto_<fecha>_<fase>_<programa>\.
 #>
 param(
-  [ValidateSet('ensayo', 'completa', 'login')]
+  [ValidateSet('ensayo', 'completa', 'login', 'saas-ensayo', 'saas', 'pesadas-ensayo', 'pesadas')]
   [string]$Fase = 'ensayo',
   [string]$Base = 'https://sigma.ceneris.com/api',
-  [string]$Programa = 'MINSUR'
+  [string]$Programa = 'MINSUR',
+  # Para las fases saas: los programas que usan SIGMA a la vez, separados por coma.
+  [string]$Programas = 'MINSUR'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,32 +64,68 @@ if (-not $env:QA_PASSWORD) {
   finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
 }
 
+# Fases que lanzan k6 directo (sin el orquestador de Node): script, variables y prefijo de archivos.
+$directo = $null
 $comun = @("--base=$Base", '--si-no-es-local', "--programa=$Programa")
 switch ($Fase) {
-  'ensayo'   { $extra = @('--rafagas=0', '--escalones=10', '--segundos=10', '--repeticiones=3') }
-  'completa' { $extra = @('--rafagas=10,25,50', '--escalones=10,25,50,75,100,150,200,300,400,500,750,1000', '--segundos=60') }
-  'login'    { $extra = @('--rafagas=10,25,50', '--escalones=10', '--segundos=20', '--repeticiones=5') }
+  'ensayo'         { $extra = @('--rafagas=0', '--escalones=10', '--segundos=10', '--repeticiones=3') }
+  'completa'       { $extra = @('--rafagas=10,25,50', '--escalones=10,25,50,75,100,150,200,300,400,500,750,1000', '--segundos=60') }
+  'login'          { $extra = @('--rafagas=10,25,50', '--escalones=10', '--segundos=20', '--repeticiones=5') }
+  'saas-ensayo'    { $directo = @{ script = 'saas-mixto'; prefijo = 'k6-saas'; env = @{ PROGRAMAS = $Programas; ESCALONES = '6'; SEGUNDOS = '60' } } }
+  'saas'           { $directo = @{ script = 'saas-mixto'; prefijo = 'k6-saas'; env = @{ PROGRAMAS = $Programas } } }
+  'pesadas-ensayo' { $directo = @{ script = 'operaciones-pesadas'; prefijo = "k6-pesadas-$Programa"; env = @{ PROGRAMA = $Programa; CONCURRENCIA = '1'; SEGUNDOS = '10' } } }
+  'pesadas'        { $directo = @{ script = 'operaciones-pesadas'; prefijo = "k6-pesadas-$Programa"; env = @{ PROGRAMA = $Programa; CONCURRENCIA = '1,5,10,20'; SEGUNDOS = '30' } } }
 }
+$etiqueta = if ($Fase -like 'saas*') { $Programas -replace ',', '+' } else { $Programa }
 
 $inicio = Get-Date
 Write-Host ''
-Write-Host "Fase: $Fase  |  Destino: $Base  |  Programa: $Programa" -ForegroundColor Cyan
+Write-Host "Fase: $Fase  |  Destino: $Base  |  Programa(s): $etiqueta" -ForegroundColor Cyan
 Write-Host "Inicio: $($inicio.ToString('dd/MM/yyyy HH:mm:ss')) (anotalo para las graficas de Lightsail)" -ForegroundColor Cyan
 Write-Host ''
 
-& node scripts/qa-estres-k6.mjs @comun @extra
-$codigo = $LASTEXITCODE
+if ($directo) {
+  $k6 = (Get-Command k6 -ErrorAction SilentlyContinue).Source
+  if (-not $k6) { $k6 = 'C:\Program Files\k6\k6.exe' }
+  New-Item -ItemType Directory -Force (Join-Path $backend 'reportes') | Out-Null
+  $p = $directo.prefijo
+  $vars = $directo.env + @{
+    BASE = $Base; SUMMARY = "reportes/$p.json"
+    K6_WEB_DASHBOARD = 'true'; K6_WEB_DASHBOARD_OPEN = 'false'; K6_WEB_DASHBOARD_EXPORT = "reportes/$p-dashboard.html"
+  }
+  foreach ($k in $vars.Keys) { Set-Item "Env:$k" $vars[$k] }
+  # Los avisos de cada peticion fallida pueden ser miles: a un archivo aparte.
+  & $k6 run --quiet --log-output "file=reportes/$p-avisos.txt" "scripts/k6/$($directo.script).k6.js"
+  $codigo = $LASTEXITCODE
+  foreach ($k in $vars.Keys) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+  # Lo que el sondeo encontro en cada programa sale como aviso: mostrarlo aqui.
+  if (Test-Path "reportes/$p-avisos.txt") {
+    Get-Content "reportes/$p-avisos.txt" | Where-Object { $_ -match 'level=info|Operaciones omitidas|abort' } | Select-Object -First 20 | ForEach-Object { Write-Host $_ }
+  }
+} else {
+  & node scripts/qa-estres-k6.mjs @comun @extra
+  $codigo = $LASTEXITCODE
+}
 $fin = Get-Date
 
 # Evidencias
-$carpeta = Join-Path $backend ("qa\sigma\03_Evidencias\estres_k6_remoto_{0}_{1}" -f $inicio.ToString('yyyy-MM-dd_HHmm'), $Fase)
+$carpeta = Join-Path $backend ("qa\sigma\03_Evidencias\estres_k6_remoto_{0}_{1}_{2}" -f $inicio.ToString('yyyy-MM-dd_HHmm'), $Fase, $etiqueta)
 New-Item -ItemType Directory -Force $carpeta | Out-Null
-$archivos = @{
-  'estres-k6.json'    = 'estres-k6.json'
-  'estres-k6.html'    = 'reporte-ejecucion.html'
-  'k6-resumen.json'   = 'k6-resumen.json'
-  'k6-resumen.txt'    = 'k6-resumen.txt'
-  'k6-dashboard.html' = 'k6-dashboard.html'
+if ($directo) {
+  $archivos = @{
+    "$p.json"           = 'k6-resumen.json'
+    "$p.txt"            = 'k6-resumen.txt'
+    "$p-dashboard.html" = 'k6-dashboard.html'
+    "$p-avisos.txt"     = 'avisos-k6.txt'
+  }
+} else {
+  $archivos = @{
+    'estres-k6.json'    = 'estres-k6.json'
+    'estres-k6.html'    = 'reporte-ejecucion.html'
+    'k6-resumen.json'   = 'k6-resumen.json'
+    'k6-resumen.txt'    = 'k6-resumen.txt'
+    'k6-dashboard.html' = 'k6-dashboard.html'
+  }
 }
 foreach ($origen in $archivos.Keys) {
   $ruta = Join-Path $backend "reportes\$origen"
@@ -87,6 +146,10 @@ foreach ($origen in $archivos.Keys) {
 Write-Host ''
 Write-Host "Fin: $($fin.ToString('dd/MM/yyyy HH:mm:ss'))  ($([int]($fin - $inicio).TotalMinutes) min)" -ForegroundColor Cyan
 Write-Host "Evidencias en: $carpeta" -ForegroundColor Green
-if ($codigo -ne 0) {
-  Write-Host 'k6 termino con umbrales incumplidos o cortado por p95 > 10 s: es lo esperado al buscar el quiebre.' -ForegroundColor Yellow
+if ($directo -and $codigo -eq 99) {
+  Write-Host 'Algun escalon paso de 1 % de errores o del p95 limite (tabla de arriba): es parte de lo que se mide.' -ForegroundColor Yellow
+} elseif ($codigo -eq 1) {
+  Write-Host 'Hay pruebas fallidas (lista de arriba). En el ensayo es lo esperado; en la completa, el escalon que falla es el punto de quiebre.' -ForegroundColor Yellow
+} elseif ($codigo -ne 0) {
+  Write-Host "La corrida no termino bien (codigo $codigo): revisar el mensaje de arriba." -ForegroundColor Red
 }
