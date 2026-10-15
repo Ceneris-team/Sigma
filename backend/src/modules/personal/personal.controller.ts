@@ -9,7 +9,7 @@ import { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-period
 import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
+import { CenerisDbService } from '../ceneris/ceneris-db.service';
 import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
 import { CrearPersonalDto } from './dto/crear-personal.dto';

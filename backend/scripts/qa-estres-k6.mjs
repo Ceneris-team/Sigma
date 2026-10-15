@@ -19,6 +19,12 @@
  * y k6-dashboard.html (panel de k6 con las graficas en el tiempo).
  *
  * Credenciales solo por entorno: QA_EMAIL y QA_PASSWORD.
+ *
+ * Rafagas de login con una cuenta por usuario (realista: con una sola, los 50
+ * logins pisan la misma fila de `usuarios`). Crear antes las cuentas con
+ * `npm run qa:cuentas-estres` y luego:
+ *   npm run test:estres:k6 -- --base=... --cuentas=50 [--patron=qa.estres{nn}@sigma.test]
+ * con QA_PASSWORD_CUENTAS en el entorno (o la misma QA_PASSWORD).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -42,6 +48,9 @@ const rafagas = arg('rafagas', '10,25,50,100');
 const slaSeg = Number(arg('sla', '2'));
 const pensarSeg = Number(arg('pensar', '30'));
 const programa = arg('programa', '');
+// Una cuenta distinta por cada login de las rafagas (ver qa-cuentas-estres.mjs).
+const cuentas = arg('cuentas', '');
+const patron = arg('patron', 'qa.estres{nn}@sigma.test');
 const host = new URL(base).hostname;
 const esLocal = ['localhost', '127.0.0.1', '::1'].includes(host);
 
@@ -104,6 +113,7 @@ const codigo = await new Promise((resolve) => {
         REPETICIONES: repeticiones,
         RAFAGAS: rafagas,
         PROGRAMA: programa,
+        ...(cuentas ? { QA_CUENTAS: cuentas, QA_PATRON: patron } : {}),
         SUMMARY: rutaResumen,
         K6_WEB_DASHBOARD: 'true',
         K6_WEB_DASHBOARD_EXPORT: rutaDashboard,
@@ -126,6 +136,15 @@ const M = (nombre) => k.metrics[nombre]?.values ?? null;
 const r1 = (n) => Math.round(n * 10) / 10;
 const r2 = (n) => Math.round(n * 100) / 100;
 const finPrueba = d.t0 + k.state.testRunDurationMs;
+/** Códigos HTTP de los errores de una fase: `{ '500': 3, '502': 1 }` (contadores `error_http__fase__código` del script de k6). */
+const estadosDe = (fase) => {
+  const out = {};
+  for (const [nombre, m] of Object.entries(k.metrics)) {
+    const x = nombre.match(/^error_http__(.+)__(\w+)$/);
+    if (x && x[1] === fase && m.values?.count) out[x[2]] = m.values.count;
+  }
+  return out;
+};
 
 // ── Linea base e ingresos ───────────────────────────────────────────────────
 const lineaBase = d.rutas
@@ -141,7 +160,8 @@ const ingresos = cal.rafagas
     const dur = M(`http_req_duration{scenario:login_${n}}`);
     const fal = M(`http_req_failed{scenario:login_${n}}`);
     if (!dur) return null;
-    return { usuarios: n, totalSeg: r2(dur.max / 1000), p95: r1(dur['p(95)']), errores: fal?.passes ?? 0, estados: [] };
+    const estados = Object.entries(estadosDe(`login_${n}`)).map(([e, c]) => (c > 1 ? `${e} (×${c})` : e));
+    return { usuarios: n, totalSeg: r2(dur.max / 1000), p95: r1(dur['p(95)']), errores: fal?.passes ?? 0, estados };
   })
   .filter(Boolean);
 
@@ -157,6 +177,10 @@ cal.escalones.forEach((n, i) => {
   // Un escalon abortado por el quiebre dura menos que los demas.
   const hasta = Math.min(desde + cal.segundos * 1000, finPrueba);
   const seg = Math.max(1, (hasta - desde) / 1000);
+  // Lo que no tiene código HTTP es «sin respuesta» (conexión rechazada o timeout).
+  const errores = estadosDe(e);
+  const conCodigo = Object.values(errores).reduce((a, c) => a + c, 0);
+  if ((fal?.passes ?? 0) > conCodigo) errores['sin respuesta'] = fal.passes - conCodigo;
   rampa.push({
     usuarios: n,
     peticiones: reqs.count,
@@ -166,7 +190,7 @@ cal.escalones.forEach((n, i) => {
     p99: r1(dur['p(99)']),
     max: r1(dur.max),
     errorPct: r2((fal?.rate ?? 0) * 100),
-    errores: fal?.passes ? { 'error HTTP': fal.passes } : {},
+    errores,
     segundosMedidos: r1(seg),
     recursos: resumir(muestras, desde, hasta),
   });
@@ -192,6 +216,8 @@ const informe = {
     node: process.version,
     usuario: process.env.QA_EMAIL,
     programa: programa || null,
+    // null = las rafagas de login usaron la misma cuenta que el resto de la prueba.
+    cuentasRafagas: d.cuentasRafagas ?? null,
     datos: d.datos,
   },
   parametros: { escalones: cal.escalones, segundosEscalon: cal.segundos, repeticionesBase: Number(repeticiones) },
@@ -233,6 +259,9 @@ log('\nRESUMEN');
 for (const f of rampa)
   log(
     `   ${String(f.usuarios).padStart(4)} usuarios: ${String(f.rps).padStart(6)} pet/s  p50 ${String(f.p50).padStart(7)}  p95 ${String(f.p95).padStart(8)}  p99 ${String(f.p99).padStart(8)} ms  errores ${f.errorPct} %` +
+      (Object.keys(f.errores).length
+        ? ` (${Object.entries(f.errores).map(([e, c]) => `${e}: ${c}`).join(', ')})`
+        : '') +
       (f.recursos ? `  CPU api ${f.recursos.apiNucleosMedio} nucleos  RAM api ${f.recursos.apiMbPico} MB` : ''),
   );
 if (quiebre) log(`   >> punto de quiebre: ${quiebre.usuarios} usuarios (p95 ${(quiebre.p95 / 1000).toFixed(1)} s, errores ${quiebre.errorPct} %)`);

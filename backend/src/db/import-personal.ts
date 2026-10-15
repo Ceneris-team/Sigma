@@ -3,7 +3,7 @@
  * Ejecutar: npx ts-node src/db/import-personal.ts
  *
  * ⚠️  BORRA todos los registros actuales de la tabla personal (y en cascada:
- *     emos, ausencias, habilitaciones, jornadas, historial_disponibilidad)
+ *     ausencias, habilitaciones, jornadas, historial_disponibilidad)
  */
 import 'dotenv/config';
 import { Pool } from 'pg';
@@ -68,7 +68,7 @@ async function importarPersonal() {
     // ── 4. Borrar personal existente (CASCADE limpia tablas relacionadas) ──
     console.log('🧹 Borrando personal de prueba en sigma_db...');
     const deleted = await db.delete(personal).returning({ dni: personal.dni });
-    console.log(`   ${deleted.length} registros eliminados (+ cascada en emos, ausencias, etc.)\n`);
+    console.log(`   ${deleted.length} registros eliminados (+ cascada en ausencias, etc.)\n`);
 
     // ── 5. Insertar trabajadores reales ────────────────────────────────────
     console.log('📥 Insertando trabajadores reales...');

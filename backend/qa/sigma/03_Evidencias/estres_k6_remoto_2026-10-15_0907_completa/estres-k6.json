@@ -1,0 +1,677 @@
+{
+  "generadoEn": "2026-10-15T14:07:12.726Z",
+  "duracionMin": 15.9,
+  "herramienta": {
+    "k6": "k6.exe v2.2.0",
+    "script": "scripts/k6/estres-plataforma.k6.js",
+    "codigoSalida": 99
+  },
+  "entorno": {
+    "base": "https://sigma.ceneris.com/api",
+    "local": false,
+    "maquina": "DESKTOP-5O982IS · Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz · 12 hilos · 8 GB · win32 10.0.19045",
+    "node": "v24.15.0",
+    "usuario": "owner@sigma.pe",
+    "programa": "MINSUR",
+    "cuentasRafagas": null,
+    "datos": {
+      "equipo": "3571044063",
+      "gas": "H2S"
+    }
+  },
+  "parametros": {
+    "escalones": [
+      10,
+      25,
+      50,
+      75,
+      100,
+      150,
+      200,
+      300,
+      400,
+      500,
+      750,
+      1000
+    ],
+    "segundosEscalon": 60,
+    "repeticionesBase": 30
+  },
+  "rutasOmitidas": [],
+  "pantallas": [
+    {
+      "nombre": "Entrada al espacio",
+      "rutas": [
+        "/auth/me",
+        "/auth/permisos",
+        "/programas",
+        "/configuracion-espacio/modulos"
+      ]
+    },
+    {
+      "nombre": "Proyectos",
+      "rutas": [
+        "/proyectos",
+        "/usuarios"
+      ]
+    },
+    {
+      "nombre": "Catalogos y equipos",
+      "rutas": [
+        "/monitoreo/agentes",
+        "/equipos/tipos",
+        "/monitoreo/equipos"
+      ]
+    },
+    {
+      "nombre": "Analisis de gases",
+      "rutas": [
+        "/monitoreo/analisis-datos/resumen",
+        "/monitoreo/analisis-datos/estado-gases",
+        "/monitoreo/analisis-datos/serie",
+        "/monitoreo/analisis-datos/cobertura"
+      ]
+    }
+  ],
+  "reposo": null,
+  "lineaBase": [
+    {
+      "ruta": "/auth/me",
+      "p50": 95.3,
+      "p95": 103.8,
+      "max": 107.3,
+      "kb": null
+    },
+    {
+      "ruta": "/auth/permisos",
+      "p50": 95.3,
+      "p95": 117.6,
+      "max": 129.7,
+      "kb": null
+    },
+    {
+      "ruta": "/programas",
+      "p50": 91.3,
+      "p95": 102.1,
+      "max": 113.8,
+      "kb": null
+    },
+    {
+      "ruta": "/configuracion-espacio/modulos",
+      "p50": 91.5,
+      "p95": 99.3,
+      "max": 100.5,
+      "kb": null
+    },
+    {
+      "ruta": "/proyectos",
+      "p50": 91.4,
+      "p95": 100.6,
+      "max": 117,
+      "kb": null
+    },
+    {
+      "ruta": "/usuarios",
+      "p50": 90.1,
+      "p95": 97.2,
+      "max": 108.8,
+      "kb": null
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "p50": 91,
+      "p95": 101.8,
+      "max": 104.9,
+      "kb": null
+    },
+    {
+      "ruta": "/equipos/tipos",
+      "p50": 90.7,
+      "p95": 99.9,
+      "max": 101.2,
+      "kb": null
+    },
+    {
+      "ruta": "/monitoreo/equipos",
+      "p50": 95.9,
+      "p95": 114.8,
+      "max": 189.9,
+      "kb": null
+    },
+    {
+      "ruta": "/monitoreo/analisis-datos/resumen",
+      "p50": 97.2,
+      "p95": 108.2,
+      "max": 115.2,
+      "kb": null
+    },
+    {
+      "ruta": "/monitoreo/analisis-datos/estado-gases",
+      "p50": 94.7,
+      "p95": 100.8,
+      "max": 103.3,
+      "kb": null
+    },
+    {
+      "ruta": "/monitoreo/analisis-datos/serie",
+      "p50": 142.6,
+      "p95": 309.7,
+      "max": 422,
+      "kb": null
+    },
+    {
+      "ruta": "/monitoreo/analisis-datos/cobertura",
+      "p50": 94.9,
+      "p95": 106.9,
+      "max": 110.4,
+      "kb": null
+    }
+  ],
+  "recursosBase": null,
+  "login": {
+    "p50": 351.4,
+    "p95": 470.8
+  },
+  "ingresos": [
+    {
+      "usuarios": 10,
+      "totalSeg": 1.67,
+      "p95": 1643.9,
+      "errores": 0,
+      "estados": []
+    },
+    {
+      "usuarios": 25,
+      "totalSeg": 3.06,
+      "p95": 2950.5,
+      "errores": 0,
+      "estados": []
+    },
+    {
+      "usuarios": 50,
+      "totalSeg": 7.81,
+      "p95": 7520.3,
+      "errores": 0,
+      "estados": []
+    }
+  ],
+  "rampa": [
+    {
+      "usuarios": 10,
+      "peticiones": 3147,
+      "rps": 52.5,
+      "p50": 108,
+      "p95": 585.6,
+      "p99": 1166.7,
+      "max": 4400.1,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 25,
+      "peticiones": 9720,
+      "rps": 162,
+      "p50": 117.6,
+      "p95": 393.5,
+      "p99": 688.7,
+      "max": 2439,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 50,
+      "peticiones": 11086,
+      "rps": 184.8,
+      "p50": 178.3,
+      "p95": 958,
+      "p99": 1359.5,
+      "max": 3916.7,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 75,
+      "peticiones": 11255,
+      "rps": 187.6,
+      "p50": 235,
+      "p95": 1917.4,
+      "p99": 3031.6,
+      "max": 3959.8,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 100,
+      "peticiones": 11611,
+      "rps": 193.5,
+      "p50": 312.8,
+      "p95": 2375.1,
+      "p99": 4058.3,
+      "max": 5815,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 150,
+      "peticiones": 11916,
+      "rps": 198.6,
+      "p50": 435.3,
+      "p95": 4225.9,
+      "p99": 5326.1,
+      "max": 8425.1,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 200,
+      "peticiones": 10319,
+      "rps": 172,
+      "p50": 638.5,
+      "p95": 5282.6,
+      "p99": 7602.6,
+      "max": 10755.7,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 300,
+      "peticiones": 12205,
+      "rps": 203.4,
+      "p50": 1073.5,
+      "p95": 5918.7,
+      "p99": 7339.2,
+      "max": 8985,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 400,
+      "peticiones": 10183,
+      "rps": 169.7,
+      "p50": 1616.1,
+      "p95": 6955.2,
+      "p99": 12544.8,
+      "max": 17844.6,
+      "errorPct": 0.11,
+      "errores": {
+        "502": 11
+      },
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 500,
+      "peticiones": 10573,
+      "rps": 176.2,
+      "p50": 1978.9,
+      "p95": 9049.6,
+      "p99": 18968.3,
+      "max": 30065.3,
+      "errorPct": 0.06,
+      "errores": {
+        "502": 5,
+        "sin respuesta": 1
+      },
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 750,
+      "peticiones": 12666,
+      "rps": 211.1,
+      "p50": 3112.5,
+      "p95": 7936.8,
+      "p99": 11766,
+      "max": 20537.3,
+      "errorPct": 0,
+      "errores": {},
+      "segundosMedidos": 60,
+      "recursos": null
+    },
+    {
+      "usuarios": 1000,
+      "peticiones": 16087,
+      "rps": 268.1,
+      "p50": 3462.5,
+      "p95": 8721.6,
+      "p99": 12882.1,
+      "max": 30011.8,
+      "errorPct": 35.42,
+      "errores": {
+        "500": 620,
+        "sin respuesta": 5078
+      },
+      "segundosMedidos": 60,
+      "recursos": null
+    }
+  ],
+  "quiebre": {
+    "usuarios": 1000,
+    "errorPct": 35.42,
+    "p95": 8721.6
+  },
+  "capacidad": {
+    "slaSeg": 2,
+    "pensarSeg": 30,
+    "rutasPorPantalla": 3.3,
+    "petPorUsuarioSeg": 0.108,
+    "sostenible": {
+      "usuariosSimultaneosSinPausa": 75,
+      "rps": 187.6,
+      "p95": 1917.4
+    },
+    "techoRps": 268.1,
+    "techoUsuarios": 1000,
+    "usuariosActivosViables": 1731,
+    "usuariosActivosConMargen": 1211
+  },
+  "sinRespuesta": 5079,
+  "thresholdsK6": [
+    {
+      "metrica": "http_req_duration{scenario:base,name:/monitoreo/analisis-datos/serie}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "sin_respuesta",
+      "umbral": "count==0",
+      "ok": false
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0075}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0050}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/auth/me}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:login_25}",
+      "umbral": "max<15000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:base}",
+      "umbral": "rate==0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:login_25}",
+      "umbral": "rate==0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0200}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0750}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_1000}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0300}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:login_50}",
+      "umbral": "max<15000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/proyectos}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/monitoreo/analisis-datos/estado-gases}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/auth/permisos}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0200}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0200}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0025}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0010}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/auth/login}",
+      "umbral": "p(95)<1500",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/configuracion-espacio/modulos}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0400}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0400}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0100}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:login_10}",
+      "umbral": "max<15000",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0075}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0100}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:login_10}",
+      "umbral": "rate==0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0150}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/monitoreo/analisis-datos/resumen}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/monitoreo/analisis-datos/cobertura}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0010}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0100}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/equipos/tipos}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/usuarios}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_1000}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0050}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:login_50}",
+      "umbral": "rate==0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0500}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0750}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_1000}",
+      "umbral": "rate<0.01",
+      "ok": false
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0150}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0500}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0075}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/monitoreo/equipos}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0025}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0025}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0050}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0010}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0500}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0150}",
+      "umbral": "count>=0",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/programas}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_failed{scenario:escalon_0300}",
+      "umbral": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0400}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:base,name:/monitoreo/agentes}",
+      "umbral": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metrica": "http_req_duration{scenario:escalon_0750}",
+      "umbral": "p(95)<10000",
+      "ok": true
+    },
+    {
+      "metrica": "http_reqs{scenario:escalon_0300}",
+      "umbral": "count>=0",
+      "ok": true
+    }
+  ]
+}

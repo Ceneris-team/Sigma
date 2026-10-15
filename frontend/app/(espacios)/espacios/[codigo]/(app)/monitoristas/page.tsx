@@ -507,8 +507,7 @@ function MonitoristaEliminarModal({
           </p>
           <ul className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] list-disc pl-4 space-y-1">
             <li>
-              Su ficha de personal se conserva: la comparten el equipo de los proyectos, los EMOs y
-              los descansos.
+              Su ficha de personal se conserva: la comparten el equipo de los proyectos ylos descansos.
             </li>
             <li>Las fichas de campo que ya firmó mantienen su nombre y su firma.</li>
             <li>

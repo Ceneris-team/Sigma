@@ -62,7 +62,7 @@ export default function InicioPage() {
   // Mismo criterio que el menú: módulos encendidos en el espacio y visibles para el rol.
   const tiene = (modulo: ModuloEspacioId) => espacio.modulos.some((m) => m.clave === modulo);
   const accesos = ACCESOS.filter((a) => tiene(a.modulo));
-  // Cada alerta depende de su módulo: calibración ⇒ equipos, EMOs ⇒ personal.
+  // La alerta de calibración depende del módulo de equipos.
   const alertaCalibracion = tiene('equipos');
   const descripcion = tiene('campo')
     ? 'Resumen operativo y accesos rápidos del monitoreo de higiene.'

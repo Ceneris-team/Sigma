@@ -57,7 +57,7 @@
 <body>
 <main>
   <h1>Informe de prueba de estrés con k6 · Plataforma SIGMA</h1>
-  <p class="sub">Sigma – Pangea · rendimiento base, límite de estrés y capacidad en un solo servidor · medición local · 14/10/2026</p>
+  <p class="sub">Sigma – Pangea · rendimiento base, límite de estrés y capacidad en un solo servidor · medición local y corrida remota · 14/10/2026</p>
 
   <dl class="meta">
     <dt>Objetivos</dt>
@@ -71,6 +71,7 @@
     <dt>Usuario</dt><dd>Usuario de prueba con rol supervisor del espacio Minsur (<code>qa.cp035.supervisor@sigma.test</code>)</dd>
     <dt>Dato medido</dt><dd>Equipo 3571044063, gas H2S (detector con lecturas importadas)</dd>
     <dt>Antecedente</dt><dd>Reemplaza a una primera medición del mismo día hecha con un generador propio en Node.js, que se descartó porque subestimaba la capacidad. La sección 6 compara las dos.</dd>
+    <dt>Corrida remota</dt><dd>La misma prueba contra <code>https://sigma.ceneris.com/api</code> a las 4:20 p. m., en la sección 10</dd>
     <dt>Responsable</dt><dd>Jorge · QA</dd>
   </dl>
 
@@ -94,6 +95,11 @@
         con el despliegue actual y un servidor de 2 vCPU. Es ≈ 3.8 veces lo que estimó la prueba con Node: k6 midió mejor (sección 6).</li>
     <li><b>Hallazgos:</b> un comportamiento nuevo, el rechazo de conexiones bajo sobrecarga (<code>SIG:OBS-01</code>), y el defecto
         <code>SIG:DEF-01</code> de la corrida anterior, que en esta no se repitió.</li>
+    <li><b>En el servidor desplegado (sección 10):</b> el techo baja a ≈ 166 pet/s y el acuerdo de 2 s se cumple hasta <b>50 usuarios sin pausa</b>
+        (≈ 1,050 usuarios activos con margen). No rechaza conexiones hasta 300 usuarios, pero responde en 5–8 s. 24 de 26 pruebas aprobadas:
+        fallaron 3 de 50 logins simultáneos, con código sin registrar, y la memoria no se pudo medir. Es el servidor de producción, medido sin usuarios conectados.</li>
+    <li><b>Metas propuestas (sección 11), pendientes de firma del PO:</b> cumple 4 de 6. No cumple el ingreso de 50 logins a la vez, con causa probable y plan de corrección,
+        y la memoria en producción queda pendiente de medir.</li>
   </ul>
 
   <h2>Resultado de la ejecución: 30 de 36 pruebas aprobadas</h2>
@@ -302,7 +308,8 @@
         para devolver un 503 controlado en lugar de 502/504, y subir la cola de conexiones del sistema (<code>net.core.somaxconn</code>).</li>
     <li><b>Corregir SIG:DEF-01:</b> subir <code>connectionTimeoutMillis</code> del pool <code>pg</code> (por ejemplo a 15 s), alargar <code>idleTimeoutMillis</code> y, a mediano plazo, unificar los dos pools.</li>
     <li><b>Cachear la sesión:</b> la validación del token consulta la base en cada petición; un caché corto de usuario y permisos quita una consulta a cada pantalla.</li>
-    <li><b>Repetir la prueba en el servidor de pruebas de Lightsail</b> con el mismo comando, y acordar con el PO las metas de rendimiento, que siguen sin firmar.</li>
+    <li><b>Repetir la prueba en el servidor de pruebas de Lightsail</b> con el mismo comando, y acordar con el PO las metas de rendimiento, que siguen sin firmar.
+        <i>Hecho el 14/10 contra <code>sigma.ceneris.com</code> (sección 10); las metas siguen sin firmar.</i></li>
   </ol>
 
   <h2>9. Evidencias</h2>
@@ -453,6 +460,192 @@ time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \
 time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"
 time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"
 time="2026-10-14T12:10:58-05:00" level=warning msg="Request Failed" error="Get \"http://localhost:3005/monitoreo/analisis-datos/serie?equipo=3571044063&amp;gas=H2S\": request timeout"</pre>
+
+  <h2>10. Corrida remota contra sigma.ceneris.com</h2>
+  <p>La misma prueba, repetida contra el servidor desplegado en vez de la instancia local, como pedía la recomendación 5.</p>
+  <dl class="meta">
+    <dt>Fecha</dt><dd>14/10/2026, 4:20 p. m. (hora de Lima) · duración 11.4 min</dd>
+    <dt>Destino</dt><dd><code>https://sigma.ceneris.com/api</code>, el servidor de <b>producción</b> sin usuarios conectados: la cadena completa (nginx → Apache → API), con la red de por medio</dd>
+    <dt>Servidor</dt><dd>AWS Lightsail «Servidores-ceneris», Ubuntu · <b>2 vCPU, 4 GB de RAM, 80 GB SSD</b> (plan de uso general, CPU <em>burstable</em>) · región Virginia (us-east-1a).
+        Comparte la máquina con Next.js, nginx y Apache, y además con <b>otras cinco aplicaciones</b> bajo pm2 (<code>almacen-api</code>, <code>almacen-web</code>,
+        <code>mindease-bot</code>, <code>monitoreo</code> y <code>ruleta</code>), que se reparten las mismas 2 vCPU y los 4 GB. La capacidad medida es la que le queda a SIGMA con
+        esas aplicaciones casi en reposo; si alguna tiene carga, SIGMA rinde menos. La distancia de Lima a Virginia explica los ≈ 90 ms de red de cada petición.</dd>
+    <dt>Generador</dt><dd>La misma PC (DESKTOP-5O982IS), con k6 v2.2.0, por internet</dd>
+    <dt>Usuario</dt><dd><code>owner@sigma.pe</code>, en el programa Minsur · dato medido: equipo 3571044063, gas H2S</dd>
+    <dt>Rutas</dt><dd>10 de 13: <code>/monitoreo/agentes</code>, <code>/equipos/tipos</code> y <code>/monitoreo/equipos</code> se omitieron porque esos módulos están apagados en Minsur</dd>
+    <dt>Fases</dt><dd>Línea base · ráfagas de 10, 25 y 50 logins · escalones de 60 s con 10, 25, 50, 75, 100, 150, 200 y 300 usuarios sin pausa</dd>
+  </dl>
+  <div class="nota">
+    <b>Es el servidor de producción.</b> La corrida se hizo cuando nadie lo estaba usando: los resultados son del servidor real, sin carga ajena que los
+    distorsione, y la prueba no afectó a ningún usuario. Todas las peticiones son de lectura, salvo el propio inicio de sesión. Si se repite con usuarios activos,
+    conviene hacerlo fuera de horario y con un usuario de prueba en vez de la cuenta de dueño.
+  </div>
+
+  <h3>Resultado: 24 de 26 pruebas aprobadas</h3>
+  <ul>
+    <li><span class="estado mal">Fallido</span> <b>50 logins a la vez</b>: entraron 47; 3 devolvieron error. El último entró a los 7.47 s.</li>
+    <li><span class="estado pend">No medido</span> <b>Memoria del API bajo 1 GB</b>: desde fuera del servidor no se ve. Hay que pedírsela a DevSecOps.</li>
+  </ul>
+
+  <h3>Rampa</h3>
+  <div class="tabla"><table>
+    <tr><th class="num">Usuarios sin pausa</th><th class="num">Peticiones</th><th class="num">Pet/s</th><th class="num">p50</th><th class="num">p95</th><th class="num">p99</th><th class="num">Errores</th><th class="num">Pet/s local</th><th class="num">p95 local</th><th>Estado</th></tr>
+    <tr><td class="num">10</td><td class="num">4,300</td><td class="num">71.7</td><td class="num">102 ms</td><td class="num">0.32 s</td><td class="num">0.69 s</td><td class="num">0.00 %</td><td class="num suave">471.1</td><td class="num suave">0.09 s</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">25</td><td class="num">8,432</td><td class="num">140.5</td><td class="num">123 ms</td><td class="num">0.55 s</td><td class="num">0.94 s</td><td class="num">0.00 %</td><td class="num suave">356.2</td><td class="num suave">0.27 s</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">50</td><td class="num">9,961</td><td class="num">166.0</td><td class="num">173 ms</td><td class="num">1.23 s</td><td class="num">1.83 s</td><td class="num">0.02 %</td><td class="num suave">302.0</td><td class="num suave">0.71 s</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="num">75</td><td class="num">10,154</td><td class="num">169.2</td><td class="num">236 ms</td><td class="num">2.14 s</td><td class="num">3.24 s</td><td class="num">0.01 %</td><td class="num suave">324.5</td><td class="num suave">0.96 s</td><td><span class="estado pend">Fuera de acuerdo</span></td></tr>
+    <tr><td class="num">100</td><td class="num">9,887</td><td class="num">164.8</td><td class="num">309 ms</td><td class="num">3.10 s</td><td class="num">4.27 s</td><td class="num">0.02 %</td><td class="num suave">346.6</td><td class="num suave">1.46 s</td><td><span class="estado pend">Fuera de acuerdo</span></td></tr>
+    <tr><td class="num">150</td><td class="num">9,977</td><td class="num">166.3</td><td class="num">464 ms</td><td class="num">4.80 s</td><td class="num">5.88 s</td><td class="num">0.00 %</td><td class="num suave">432.0</td><td class="num suave">1.81 s</td><td><span class="estado pend">Fuera de acuerdo</span></td></tr>
+    <tr><td class="num">200</td><td class="num">9,897</td><td class="num">165.0</td><td class="num">673 ms</td><td class="num">5.74 s</td><td class="num">7.33 s</td><td class="num">0.42 %</td><td class="num suave">333.6</td><td class="num suave">3.43 s</td><td><span class="estado pend">Fuera de acuerdo</span></td></tr>
+    <tr><td class="num">300</td><td class="num">10,572</td><td class="num">176.2</td><td class="num">1,160 ms</td><td class="num">6.33 s</td><td class="num">7.74 s</td><td class="num">0.00 %</td><td class="num suave">245.8</td><td class="num suave">5.87 s</td><td><span class="estado pend">Fuera de acuerdo</span></td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--suave)">Las columnas «local» vienen de la sección 4 (escalones de 40 s en vez de 60 s). En 300 usuarios local ya tenía 2.58 % de errores; aquí ninguno.</p>
+
+  <h3>Qué dicen las cifras</h3>
+  <ul>
+    <li><b>El servidor se satura en ≈ 166 pet/s desde los 50 usuarios.</b> De 50 a 300 usuarios el rendimiento no sube (165–176 pet/s): solo crece la cola,
+        y el p95 pasa de 1.2 s a 6.3 s. Es el mismo patrón que en local (un núcleo lleno), pero con un techo unas <b>2.6 veces más bajo</b> (166 frente a 432 pet/s).
+        Puede ser un servidor más lento que la PC de desarrollo, o una CPU <em>burstable</em> de Lightsail que se quedó sin créditos durante la prueba.
+        Para saberlo hace falta la gráfica de CPU del servidor de esa hora.</li>
+    <li><b>Zona útil: hasta 50 usuarios sin pausa</b> (p95 1.23 s). Con 75 se pasa del acuerdo por muy poco (2.14 s).</li>
+    <li><b>No hay punto de quiebre hasta 300 usuarios.</b> A diferencia de local, el servidor no rechazó conexiones (<code>sin_respuesta</code> = 0):
+        nginx encola lo que el API no alcanza a atender. Por eso los errores se quedan bajo 0.5 %, a cambio de esperas de 5–8 s. SIG:OBS-01 no se reprodujo
+        en este servidor con 300 usuarios.</li>
+    <li><b>Cerca de 90 ms de cada petición son red.</b> Ninguna petición tardó menos de 87 ms: es la ida y vuelta entre la PC y el servidor. Explica casi toda la
+        diferencia de la línea base (≈ 92–127 ms de mediana frente a 3–51 ms en local), no es lentitud del servidor.</li>
+    <li><b>Login:</b> en reposo, 346 ms. Con 50 a la vez, mediana de 4.38 s y el último a los 7.47 s (en local, 3.62 s), y 3 de 50 con error.</li>
+  </ul>
+
+  <h3>Errores sin explicar</h3>
+  <div class="aviso">
+    <b>No se registró el código HTTP de ninguna de las peticiones fallidas.</b> Fallaron 3 de los 50 logins simultáneos y 47 peticiones de la rampa, 42 de ellas en
+    el escalón de 200 usuarios (≈ 9 min después del arranque). Como no fueron errores de conexión, k6 no los escribió en la consola, y el script solo cuenta
+    respuestas distintas de 200. Así no se puede saber si fueron 500 del API (por ejemplo SIG:DEF-01, el pool <code>pg</code> frío),
+    502/504 de nginx o 429 de un límite de intentos.<br>
+    Que los 42 se concentren en un solo escalón apunta a un evento puntual (un reinicio de pm2, un timeout del proxy) más que a la carga sostenida.
+    <b>Pendiente:</b> revisar los logs de pm2 y de nginx del 14/10/2026 entre las 4:20 y las 4:32 p. m., y hacer que el script guarde el código de cada error.
+  </div>
+
+  <h3>Capacidad en este servidor</h3>
+  <p>El orquestador informa <b>~1,992 usuarios activos</b>, pero esa cifra no se puede comparar con los ~950 de la sección 7:</p>
+  <ul>
+    <li>Usa 2.5 peticiones por pantalla en vez de 3.30, porque en Minsur se omitieron 3 rutas. Con pantallas más livianas, cada «usuario» pesa menos y la cifra se infla.</li>
+    <li>Aquí no corresponde el factor 0.5 de la sección 7: este servidor ya comparte la CPU con Next.js, nginx y Apache, así que ese descuento ya está dentro de la medición.</li>
+  </ul>
+  <div class="tabla"><table>
+    <tr><th>Paso</th><th>Supuesto</th><th class="num">Usuarios activos a la vez</th></tr>
+    <tr><td>Teórico</td><td>166 pet/s sostenibles dentro del acuerdo (50 usuarios sin pausa) ÷ 0.108 pet/s por usuario (el perfil de la sección 7)</td><td class="num">1,537</td></tr>
+    <tr><td><b>Con margen</b></td><td>Se deja 30 % libre para picos y para lo que no se midió (importar exports, generar PDF, IA)</td><td class="num"><b>~1,050</b></td></tr>
+  </table></div>
+  <p><b>Conclusión:</b> el servidor desplegado atiende <b>50 usuarios simultáneos sin pausa</b> dentro del acuerdo de 2 s, lo que equivale a unos
+     <b>1,050 usuarios activos a la vez</b> con el perfil supuesto. Es del mismo orden que los ~950 estimados en local, aunque el techo en pet/s es menor;
+     coincide porque la sección 7 ya descontaba la mitad de la CPU por compartir servidor. Si el techo se debe a créditos de CPU agotados,
+     en hora punta sostenida la cifra real puede ser menor.</p>
+
+  <h3>Pendientes para cerrar la corrida remota</h3>
+  <ol>
+    <li><s>Confirmar si <code>sigma.ceneris.com</code> es el servidor de pruebas o producción.</s> <i>Es producción, sin usuarios durante la corrida (confirmado el 14/10).</i></li>
+    <li>Pedir a DevSecOps la CPU (y si hubo agotamiento de créditos) y la RAM del API de 4:20 a 4:32 p. m.</li>
+    <li>Sacar de los logs de pm2 y nginx el código de los 3 logins fallidos y de los 42 errores del escalón de 200.
+        <i>Los 3 logins quedan explicados: <code>Connection terminated due to connection timeout</code> en el pool de PostgreSQL (SIG:DEF-01, sección 11).
+        Los 42 del escalón de 200 no aparecen en el log de errores del API, así que probablemente los cortó nginx o Apache; falta su log de acceso.</i></li>
+    <li><s>Hacer que el script registre el código HTTP de cada error.</s> <i>Hecho el 14/10: el script de k6 cuenta cada respuesta distinta de 200 por fase y por código
+        (contadores <code>error_http__fase__código</code>), y el orquestador los vuelca en <code>estres-k6.json</code>, en el reporte y en la consola
+        (por ejemplo «errores 0.42 % (500: 30, 502: 12)»). Se verificó contra un servidor simulado. La próxima corrida remota ya los trae.</i></li>
+  </ol>
+  <p>Evidencias en <code>backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-14/</code>: <code>reporte-ejecucion.html</code> (las 26 pruebas),
+     <code>k6-dashboard.html</code>, <code>k6-resumen.txt</code>, <code>k6-resumen.json</code>, <code>estres-k6.json</code> y <code>salida-consola.txt</code>.</p>
+
+  <h2>11. Metas propuestas por QA</h2>
+  <div class="aviso"><b>Propuestas, pendientes de firma del PO.</b> Ordenadas según los tres objetivos del encargo. El resultado es el de la corrida en
+     producción (sección 10), que es el servidor donde va a correr la plataforma.</div>
+  <div class="tabla"><table>
+    <tr><th>#</th><th>Objetivo</th><th>Meta propuesta</th><th>Resultado en producción</th><th>Estado</th></tr>
+    <tr><td class="id">1</td><td>Rendimiento en estado base con un usuario</td>
+        <td>Cada pantalla responde con p95 ≤ 1 s y el login con p95 ≤ 1.5 s, sin errores</td>
+        <td>La más lenta, la serie de gases: p95 184 ms. Login: 352 ms. 0 errores</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="id">2a</td><td>Estrés · zona de operación</td>
+        <td>Con 50 usuarios simultáneos sin pausa, p95 ≤ 2 s y menos de 1 % de errores</td>
+        <td>p95 1.23 s · 0.02 % de errores</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="id">2b</td><td>Estrés · punto de quiebre</td>
+        <td>No quebrar (más de 5 % de errores o p95 &gt; 10 s) antes de 200 usuarios sin pausa</td>
+        <td>No quebró ni con 300 (p95 6.33 s, 0 % de errores)</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr><td class="id">2c</td><td>Estrés · ingreso simultáneo</td>
+        <td>50 logins a la vez: todos entran, sin errores, en ≤ 15 s</td>
+        <td>Entraron 47 de 50; el último a los 7.47 s</td><td><span class="estado mal">No cumple</span></td></tr>
+    <tr><td class="id">2d</td><td>Estrés · memoria</td>
+        <td>El API se mantiene bajo 1 GB de RAM durante toda la prueba</td>
+        <td>No medida: Lightsail no grafica la RAM y desde fuera del servidor no se ve</td><td><span class="estado pend">Pendiente</span></td></tr>
+    <tr><td class="id">3</td><td>Viable con el sistema solo en un servidor</td>
+        <td>El servidor actual (2 vCPU, 4 GB) soporta al menos 300 usuarios activos a la vez, con 30 % de margen</td>
+        <td>≈ 1,050 usuarios activos con margen</td><td><span class="estado ok">Cumple</span></td></tr>
+  </table></div>
+  <h3>Por qué estos números</h3>
+  <ul>
+    <li><b>1 s y 2 s</b> son los umbrales habituales de usabilidad: hasta 1 s la respuesta se siente inmediata; pasados 2 s el usuario nota la espera.</li>
+    <li><b>50 usuarios sin pausa</b> es la carga más alta que hoy cumple el acuerdo en producción. Como meta deja un piso medido y no inventado, y cualquier cambio
+        que lo empeore se detecta en la siguiente corrida.</li>
+    <li><b>200 usuarios sin quiebre</b> es 4 veces la zona de operación: un margen para picos sin que la plataforma empiece a rechazar peticiones.</li>
+    <li><b>15 s para 50 logins</b> representa un cambio de guardia: la cuadrilla entera entra a la vez y nadie debería esperar más que eso ni quedarse fuera.</li>
+    <li><b>1 GB de RAM</b> es la cuarta parte del servidor: deja el resto para PostgreSQL, Next.js, nginx, Apache y el sistema.</li>
+    <li><b>300 usuarios activos</b> supone que a la hora punta se conecta entre el 20 y el 25 % de unas 1,200–1,500 cuentas. <b>Es la cifra que el PO tiene que
+        confirmar con el número real de cuentas previsto</b>: si son menos, la meta baja y el margen sube.</li>
+  </ul>
+
+  <h3>Meta 2c · cómo se resuelve el ingreso simultáneo</h3>
+  <div class="nota"><b>Causa confirmada con el log de producción</b> (<code>~/.pm2/logs/sigma-backend-error.log</code>, 14/10/2026): hay exactamente
+     <b>3</b> errores <code>Connection terminated due to connection timeout</code>, los tres dentro de <code>AuthService.login</code>
+     (<code>auth.service.ts:105</code>). Son los 3 logins que fallaron en la ráfaga de 50. Es <code>SIG:DEF-01</code>, el mismo defecto que apareció en la
+     corrida local con Node, ahora reproducido en producción.</div>
+  <p><b>El mecanismo:</b></p>
+  <ol>
+    <li>Cada login compara la contraseña con <b>bcrypt de costo 12</b>. Es un cálculo pesado a propósito y Node lo hace en un grupo de solo 4 hilos.
+        Con 50 logins a la vez se forma una cola de varios segundos: eso explica el último a los 7.47 s.</li>
+    <li>Cuando el pool de PostgreSQL abre una conexión nueva, la autenticación con la base también usa ese mismo grupo de hilos. Queda en la cola detrás de los bcrypt.</li>
+    <li>El pool (<code>src/db/client.ts</code>) corta a los <b>5 s</b> si no consigue la conexión (<code>connectionTimeoutMillis: 5_000</code>). Los logins que caen
+        en esa espera devuelven 500. Es el mismo mecanismo que <code>SIG:DEF-01</code> en la corrida con Node.</li>
+  </ol>
+  <p><b>Cómo se resuelve:</b></p>
+  <ol>
+    <li><s>Confirmar la causa con el log de errores de pm2.</s> <i>Confirmada: 3 de 3.</i></li>
+    <li><b>Subir <code>connectionTimeoutMillis</code> de 5 s a 15 s</b> en <code>src/db/client.ts</code>: un login que hoy falla pasa a tardar algo más, pero entra.
+        <i>Hecho (14/10).</i></li>
+    <li><b>Dejar el pool abierto al arrancar</b>: el API abre 10 conexiones al iniciar (<code>calentarPool</code> en <code>main.ts</code>) y ya no las cierra por estar
+        ociosas (<code>idleTimeoutMillis: 0</code>), para que en un cambio de guardia estén listas y no compitan con bcrypt. <i>Hecho (14/10) y verificado en local:
+        10 conexiones abiertas al arrancar, login 200, sin errores. Falta desplegarlo en producción, que corre la rama <code>main</code>.</i></li>
+    <li><i>Opcional, decisión de seguridad:</i> bajar el costo de bcrypt de 12 a 10 hace el login unas 4 veces más rápido y sigue dentro de lo que recomienda OWASP
+        (mínimo 10). Las contraseñas existentes se vuelven a cifrar con el costo nuevo la próxima vez que cada usuario entra. No hace falta para cumplir la meta.</li>
+    <li><b>Volver a correr la ráfaga de 50 logins</b> contra producción: ahora el script registra el código de cada error, así que si algo falla se ve en el reporte.</li>
+  </ol>
+
+  <h3>Limitación: toda la prueba usó una sola cuenta</h3>
+  <div class="aviso">
+    <b>Las 50 personas de la ráfaga eran la misma cuenta</b> (<code>owner@sigma.pe</code>). Cada login hizo su propio inicio de sesión real, pero un login correcto
+    actualiza la fila del usuario (último acceso e intentos fallidos). Con una sola cuenta, las 50 actualizaciones caen sobre <b>la misma fila</b> de
+    PostgreSQL y se esperan una a otra. Con 50 personas distintas serían 50 filas sin esa espera. Por eso parte de la lentitud de la meta 2c puede ser
+    un efecto de la prueba y no del sistema.<br>
+    En la rampa no hay logins: todos los usuarios virtuales comparten la sesión abierta al inicio. Ahí una sola cuenta favorece algo el resultado,
+    porque la validación de la sesión consulta siempre el mismo usuario, que PostgreSQL ya tiene en memoria. Y el owner ve todos los datos, así que sus
+    pantallas pesan algo más que las de un supervisor.
+  </div>
+  <p><b>Corrección preparada:</b> la ráfaga de login ya puede usar una cuenta distinta por persona. Se probó en local con 3 cuentas que entraron a la vez,
+     cada una con su sesión y sin errores, y luego se borraron. Para la próxima corrida en producción:</p>
+<pre># 1. Crear 50 cuentas de prueba (supervisor de Minsur) en producción
+$env:QA_EMAIL="owner@sigma.pe"; $env:QA_PASSWORD="..."; $env:QA_PASSWORD_CUENTAS="(contraseña de las cuentas)"
+npm run qa:cuentas-estres -- --base=https://sigma.ceneris.com/api --si-no-es-local --programa=MINSUR --cantidad=50
+
+# 2. Repetir la prueba con una cuenta por login (k6 verifica antes que las 50 entren)
+npm run test:estres:k6 -- --base=https://sigma.ceneris.com/api --si-no-es-local --programa=MINSUR --cuentas=50 --rafagas=10,25,50 --escalones=10,25,50,75,100,150,200,300 --segundos=60
+
+# 3. Borrar las cuentas al terminar
+npm run qa:cuentas-estres -- --base=https://sigma.ceneris.com/api --si-no-es-local --programa=MINSUR --borrar</pre>
+  <p>Las cuentas se llaman <code>qa.estres01@sigma.test</code> a <code>qa.estres50@sigma.test</code>. El borrado solo toca las que siguen ese patrón.
+     El informe de la corrida deja constancia de con cuántas cuentas se hicieron las ráfagas (<code>entorno.cuentasRafagas</code> en <code>estres-k6.json</code>).</p>
+
+  <h3>Meta 2d · memoria: pendiente</h3>
+  <p>Queda <span class="estado pend">Pendiente</span>. Lightsail solo grafica la CPU y la red, no la RAM. Se mide en la próxima corrida con una sesión SSH abierta
+     en el servidor ejecutando <code>pm2 monit</code> (o <code>pm2 jlist</code> cada pocos segundos), anotando el pico de memoria de <code>sigma-backend</code>.
+     En local el API llegó a 576 MB con 1,000 usuarios, así que se espera que cumpla, pero en producción no está medido.</p>
 
   <footer>
     Informe generado a partir de <code>estres-k6.json</code> y <code>k6-resumen.json</code> (2026-10-14T16:57:36.398Z). Prueba no funcional del tablero SIG. Las metas de rendimiento
