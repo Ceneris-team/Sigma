@@ -1,0 +1,7 @@
+﻿Fase: saas-ensayo
+Destino: https://sigma.ceneris.com/api
+Programa: MINSUR
+Cuenta: owner@sigma.pe
+Inicio: 2026-10-15 09:35:58
+Fin: 2026-10-15 09:40:28
+Codigo de salida de k6: 0

@@ -1,0 +1,117 @@
+     ✓ respuesta 200
+     ✗ respuesta 201
+      ↳  99% — ✓ 153 / ✗ 1
+
+     checks....................................................: 99.95% ✓ 2142     ✗ 1   
+     data_received.............................................: 101 MB 215 kB/s
+     data_sent.................................................: 4.4 MB 9.5 kB/s
+     http_req_blocked..........................................: avg=6.98ms   min=0s       med=0s       max=370.71ms    p(90)=0s        p(95)=76.16µs    p(99)=188.22ms  
+     http_req_connecting.......................................: avg=3.31ms   min=0s       med=0s       max=167.1ms     p(90)=0s        p(95)=0s         p(99)=90.67ms   
+     http_req_duration.........................................: avg=276.74ms min=88.46ms  med=105.13ms max=1m0s        p(90)=465.63ms  p(95)=592.46ms   p(99)=1.51s     
+       { expected_response:true }..............................: avg=249.71ms min=88.46ms  med=105.15ms max=51.9s       p(90)=464.3ms   p(95)=591.93ms   p(99)=1.38s     
+     ✓ { scenario:mix_0005,programa:CV,tipo:navegacion }.......: avg=142.53ms min=88.57ms  med=96.91ms  max=608.92ms    p(90)=204.59ms  p(95)=270.83ms   p(99)=601.86ms  
+     ✓ { scenario:mix_0005,programa:MINSUR,tipo:navegacion }...: avg=153.16ms min=89.43ms  med=105.66ms max=593.32ms    p(90)=283.92ms  p(95)=321.64ms   p(99)=516.41ms  
+     ✓ { scenario:mix_0005,programa:SM,tipo:navegacion }.......: avg=151.77ms min=88.6ms   med=94.98ms  max=763.67ms    p(90)=205.36ms  p(95)=534.91ms   p(99)=686.29ms  
+     ✓ { scenario:mix_0005,tipo:navegacion }...................: avg=148.68ms min=88.57ms  med=98.21ms  max=763.67ms    p(90)=239.88ms  p(95)=366.07ms   p(99)=606.27ms  
+     ✓ { scenario:mix_0025,programa:CV,tipo:navegacion }.......: avg=169.56ms min=88.58ms  med=100.38ms max=1.67s       p(90)=289.17ms  p(95)=404.82ms   p(99)=1.05s     
+     ✓ { scenario:mix_0025,programa:MINSUR,tipo:navegacion }...: avg=172.35ms min=88.92ms  med=103.23ms max=1.29s       p(90)=306.82ms  p(95)=465.64ms   p(99)=1.05s     
+     ✓ { scenario:mix_0025,programa:SM,tipo:navegacion }.......: avg=156.53ms min=88.46ms  med=97.42ms  max=1.66s       p(90)=277.85ms  p(95)=374.73ms   p(99)=1.04s     
+     ✓ { scenario:mix_0025,tipo:navegacion }...................: avg=166.88ms min=88.46ms  med=100.44ms max=1.67s       p(90)=297.89ms  p(95)=408.97ms   p(99)=1.06s     
+     ✓ { scenario:mix_0050,programa:CV,tipo:navegacion }.......: avg=180.53ms min=88.94ms  med=103.27ms max=1.91s       p(90)=459.56ms  p(95)=485.15ms   p(99)=648.92ms  
+     ✓ { scenario:mix_0050,programa:MINSUR,tipo:navegacion }...: avg=191.23ms min=88.61ms  med=104.36ms max=1.51s       p(90)=463.5ms   p(95)=517.97ms   p(99)=893.59ms  
+     ✓ { scenario:mix_0050,programa:SM,tipo:navegacion }.......: avg=182.58ms min=89.14ms  med=104.93ms max=1.2s        p(90)=462.12ms  p(95)=505.04ms   p(99)=1.02s     
+     ✓ { scenario:mix_0050,tipo:navegacion }...................: avg=184.78ms min=88.61ms  med=103.86ms max=1.91s       p(90)=461.68ms  p(95)=502.54ms   p(99)=896.63ms  
+     http_req_failed...........................................: 0.18%  ✓ 4        ✗ 2198
+     ✓ { scenario:mix_0005 }...................................: 0.00%  ✓ 0        ✗ 134 
+     ✓ { scenario:mix_0025 }...................................: 0.00%  ✓ 0        ✗ 669 
+     ✓ { scenario:mix_0050 }...................................: 0.07%  ✓ 1        ✗ 1340
+     http_req_receiving........................................: avg=42.51ms  min=0s       med=203.1µs  max=5.12s       p(90)=93.74ms   p(95)=279.19ms   p(99)=795.79ms  
+     http_req_sending..........................................: avg=204.89µs min=0s       med=0s       max=125.92ms    p(90)=75.47µs   p(95)=439µs      p(99)=1.09ms    
+     http_req_tls_handshaking..................................: avg=3.57ms   min=0s       med=0s       max=149.62ms    p(90)=0s        p(95)=0s         p(99)=99.4ms    
+     http_req_waiting..........................................: avg=234.02ms min=88.34ms  med=104.83ms max=1m0s        p(90)=267.9ms   p(95)=387.2ms    p(99)=837.18ms  
+     http_reqs.................................................: 2202   4.688336/s
+     ✓ { scenario:mix_0005 }...................................: 134    0.285303/s
+     ✓ { scenario:mix_0025 }...................................: 669    1.424385/s
+     ✓ { scenario:mix_0050 }...................................: 1341   2.855158/s
+     iteration_duration........................................: avg=1m14s    min=55.39s   med=1m12s    max=1m53s       p(90)=1m29s     p(95)=1m35s      p(99)=1m49s     
+     iterations................................................: 115    0.24485/s
+     respuesta_kb..............................................: avg=43.46644 min=0.112305 med=3.230469 max=1805.786133 p(90)=66.768555 p(95)=252.231445 p(99)=386.643555
+   ✓ sin_respuesta.............................................: 0      0/s
+     vus.......................................................: 28     min=0      max=74
+     vus_max...................................................: 75     min=75     max=75
+
+SIGMA COMO SAAS · MINSUR + SM + CV · https://sigma.ceneris.com/api
+Lectura entre pantallas 10 s (±50 %): 1 usuario virtual ≈ 3.0 usuarios reales (que leen ~30 s)
+
+virtuales  reales   pet/s   errores  p95 naveg      MINSUR         SM         CV ficha_crear   ficha_pdf ficha_excel reporte_pdf    importar
+        5      15     1.1    0.00 %  0.37 s       0.32 s     0.53 s     0.27 s      0.22 s      1.16 s      0.00 s      0.00 s      0.00 s
+       25      75     5.6    0.00 %  0.41 s       0.47 s     0.37 s     0.40 s      0.19 s      1.45 s      0.29 s      0.21 s     51.91 s
+       50     150    11.2    0.07 %  0.50 s       0.52 s     0.51 s     0.49 s      0.24 s      2.38 s      0.87 s      1.63 s     60.23 s
+
+Dentro del acuerdo (p95 de navegacion ≤ 2 s y < 1 % de errores): hasta 50 usuarios virtuales ≈ 150 usuarios reales a la vez, repartidos entre MINSUR, SM, CV.
+
+Por pantalla con 5 virtuales (~15 reales), p95 · servidor = hasta el primer byte, descarga = el resto:
+pantalla u operacion                        total  servidor  descarga   KB prom  KB max
+ficha_pdf                                   1.16 s  0.47 s   0.71 s      702    1806
+/monitoreo/analisis-datos/serie             0.33 s  0.24 s   0.09 s       47      47
+/monitoreo/fichas                           0.55 s  0.47 s   0.09 s       40      51
+/proyectos                                  0.38 s  0.38 s   0.00 s        0       0
+/monitoreo/equipos                          0.20 s  0.20 s   0.00 s       26      26
+/monitoreo/agentes                          0.41 s  0.41 s   0.00 s        3       3
+/auth/me                                    0.12 s  0.12 s   0.00 s        1       1
+ficha_crear                                 0.22 s  0.22 s   0.00 s        4       4
+/equipos/tipos                              0.10 s  0.10 s   0.00 s        1       1
+/auth/permisos                              0.12 s  0.12 s   0.00 s        1       1
+/programas                                  0.10 s  0.10 s   0.00 s        1       1
+/monitoreo/fichas/:id                       0.39 s  0.39 s   0.00 s        7       9
+/configuracion-espacio/modulos              0.59 s  0.59 s   0.00 s        3       3
+/monitoreo/analisis-datos/estado-gases      0.11 s  0.11 s   0.00 s        0       0
+/usuarios                                   0.15 s  0.14 s   0.00 s        5       5
+/monitoreo/analisis-datos/resumen           0.12 s  0.12 s   0.00 s        4       4
+/monitoreo/analisis-datos/cobertura         0.22 s  0.22 s   0.00 s        0       0
+
+Por pantalla con 25 virtuales (~75 reales), p95 · servidor = hasta el primer byte, descarga = el resto:
+pantalla u operacion                        total  servidor  descarga   KB prom  KB max
+ficha_pdf                                   1.45 s  0.54 s   1.09 s      564    1806
+/monitoreo/fichas                           1.46 s  0.29 s   1.02 s      118     214
+/monitoreo/equipos                          0.68 s  0.26 s   0.30 s       26      26
+/monitoreo/analisis-datos/serie             0.47 s  0.35 s   0.17 s       47      47
+/auth/permisos                              0.15 s  0.15 s   0.00 s        1       1
+/monitoreo/agentes                          0.15 s  0.15 s   0.00 s        3       3
+/monitoreo/analisis-datos/cobertura         0.18 s  0.18 s   0.00 s        0       0
+/programas                                  0.36 s  0.36 s   0.00 s        1       1
+/usuarios                                   0.16 s  0.16 s   0.00 s        5       5
+/proyectos                                  0.21 s  0.21 s   0.00 s        0       0
+/monitoreo/analisis-datos/resumen           0.24 s  0.24 s   0.00 s        5       6
+ficha_crear                                 0.19 s  0.19 s   0.00 s        4       4
+/monitoreo/fichas/:id                       0.17 s  0.17 s   0.00 s        7       9
+ficha_excel                                 0.29 s  0.29 s   0.00 s       16      19
+/configuracion-espacio/modulos              0.15 s  0.15 s   0.00 s        3       3
+/equipos/tipos                              0.13 s  0.13 s   0.00 s        1       1
+/auth/me                                    0.18 s  0.18 s   0.00 s        1       1
+/monitoreo/analisis-datos/estado-gases      0.13 s  0.13 s   0.00 s        0       0
+importar                                   51.91 s 51.81 s   0.00 s        3       3
+reporte_pdf                                 0.21 s  0.21 s   0.00 s        6       6
+
+Por pantalla con 50 virtuales (~150 reales), p95 · servidor = hasta el primer byte, descarga = el resto:
+pantalla u operacion                        total  servidor  descarga   KB prom  KB max
+ficha_pdf                                   2.38 s  1.66 s   1.48 s      602    1806
+/monitoreo/fichas                           1.09 s  0.39 s   0.47 s      321     387
+/monitoreo/analisis-datos/serie             0.84 s  0.76 s   0.11 s       47      47
+/monitoreo/equipos                          0.42 s  0.42 s   0.01 s       26      26
+ficha_excel                                 0.87 s  0.87 s   0.01 s       35      38
+/auth/permisos                              0.26 s  0.26 s   0.00 s        1       1
+/proyectos                                  0.31 s  0.31 s   0.00 s        0       0
+/usuarios                                   0.31 s  0.31 s   0.00 s        5       5
+/monitoreo/analisis-datos/cobertura         0.42 s  0.42 s   0.00 s        0       0
+ficha_crear                                 0.24 s  0.24 s   0.00 s        4       4
+/configuracion-espacio/modulos              0.29 s  0.29 s   0.00 s        3       3
+/monitoreo/fichas/:id                       0.16 s  0.16 s   0.00 s        7       9
+/monitoreo/agentes                          0.27 s  0.27 s   0.00 s        3       3
+reporte_pdf                                 1.63 s  1.63 s   0.00 s        6       6
+/equipos/tipos                              0.23 s  0.23 s   0.00 s        1       1
+/auth/me                                    0.45 s  0.45 s   0.00 s        1       1
+/programas                                  0.30 s  0.30 s   0.00 s        1       1
+/monitoreo/analisis-datos/resumen           0.68 s  0.68 s   0.00 s        5       6
+/monitoreo/analisis-datos/estado-gases      0.33 s  0.33 s   0.00 s        0       0
+importar                                   60.23 s 60.12 s   0.00 s        0       0

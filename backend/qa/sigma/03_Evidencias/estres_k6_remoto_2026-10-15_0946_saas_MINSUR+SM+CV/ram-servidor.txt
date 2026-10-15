@@ -1,0 +1,5 @@
+Registro de RAM (consola SSH, cada 5 s, hora UTC)
+Primera: 14:45:50 api_mb=282 libre_mb=1743
+Ultima:  15:02:07 api_mb=213 libre_mb=1875
+Pico del API: 14:57:20 api_mb=476
+Minimo libre del servidor: 14:56:39 libre_mb=1362
