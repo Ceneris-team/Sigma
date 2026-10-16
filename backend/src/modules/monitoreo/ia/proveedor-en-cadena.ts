@@ -1,5 +1,6 @@
 import {
   ErrorProveedorIA,
+  elegirError,
   PeticionIA,
   ProveedorIA,
   RespuestaIA,
@@ -100,7 +101,7 @@ export class ProveedorEnCadena implements ProveedorIA {
         errores.push(e);
       }
     }
-    throw unirErrores(errores);
+    throw elegirError(errores);
   }
 
   /** El crudo solo vuelve a quien lo produjo; los demás lo reciben sin él. */
@@ -112,23 +113,4 @@ export class ProveedorEnCadena implements ProveedorIA {
       crudo: propio ? (t.crudo as CrudoMarcado).crudo : undefined,
     };
   }
-}
-
-/**
- * Un solo error con lo que dijo cada proveedor. El tipo es el que mejor
- * describe la situación para la persona: si alguno está en su límite, eso
- * (con su espera); si no, la saturación o la red; si no, el último.
- */
-function unirErrores(errores: ErrorProveedorIA[]): ErrorProveedorIA {
-  if (errores.length === 0)
-    return new ErrorProveedorIA('Sin tiempo para la IA', 'red');
-  const principal =
-    errores.find((e) => e.tipo === 'limite') ??
-    errores.find((e) => e.tipo === 'servicio' || e.tipo === 'red') ??
-    errores[errores.length - 1];
-  return new ErrorProveedorIA(
-    errores.map((e) => e.message).join(' | '),
-    principal.tipo,
-    principal.reintentarEnSeg,
-  );
 }

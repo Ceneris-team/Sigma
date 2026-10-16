@@ -160,7 +160,7 @@ export function MensajeAnalisis({
           tono="gris"
           title={analisis.modelo ? `Modelo: ${analisis.modelo}` : undefined}
         >
-          {analisis.motor === "ia" ? "IA" : "Reglas locales"}
+          {analisis.motor === "ia" ? "IA" : "Resumen automático"}
         </Chip>
         {analisis.cacheado && (
           // Venía guardado: no se llamó a la IA. Se dice para que nadie

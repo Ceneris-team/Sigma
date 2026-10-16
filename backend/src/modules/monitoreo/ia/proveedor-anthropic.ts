@@ -1,5 +1,6 @@
 import {
   ErrorProveedorIA,
+  alcanceDelLimite,
   FetchIA,
   PeticionIA,
   ProveedorIA,
@@ -104,12 +105,14 @@ export class ProveedorAnthropic implements ProveedorIA {
       );
     }
     if (!res.ok) {
-      const detalle = `Anthropic ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`;
+      const crudo = await res.text().catch(() => '');
+      const detalle = `Anthropic ${res.status}: ${crudo.slice(0, 300)}`;
       if (res.status === 429)
         throw new ErrorProveedorIA(
           detalle,
           'limite',
           segundosRetryAfter(res.headers.get('retry-after')),
+          alcanceDelLimite(crudo),
         );
       if (res.status === 401 || res.status === 403)
         throw new ErrorProveedorIA(detalle, 'autenticacion');

@@ -1,5 +1,6 @@
 import {
   ErrorProveedorIA,
+  alcanceDelLimite,
   FetchIA,
   LlamadaHerramienta,
   PeticionIA,
@@ -181,10 +182,12 @@ export class ProveedorOpenAI implements ProveedorIA {
         const espera =
           segundosRetryAfter(res.headers.get('retry-after')) ??
           segundosDelMensaje(crudo);
+        const alcance = alcanceDelLimite(crudo);
         // El plan gratuito de Groq tiene 8 000 tokens por minuto y una
         // pregunta con herramientas los gasta en dos o tres vueltas. Si pide
         // esperar unos segundos y el plazo lo permite, se espera.
         if (
+          alcance !== 'dia' &&
           espera !== null &&
           espera <= MAX_ESPERA_LIMITE_SEG &&
           intento < REINTENTOS_HERRAMIENTA &&
@@ -193,7 +196,7 @@ export class ProveedorOpenAI implements ProveedorIA {
           await this.esperar(espera * 1000);
           continue;
         }
-        throw new ErrorProveedorIA(detalle, 'limite', espera);
+        throw new ErrorProveedorIA(detalle, 'limite', espera, alcance);
       }
       if (res.status === 401 || res.status === 403)
         throw new ErrorProveedorIA(detalle, 'autenticacion');

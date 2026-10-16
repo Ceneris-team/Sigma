@@ -875,6 +875,9 @@ export interface MensajeChat {
   texto: string;
 }
 
+/** Cuándo vuelve la IA tras un fallo: en segundos, mañana (cuota del día) o no se sabe. */
+type VuelveLaIA = 'pronto' | 'manana' | null;
+
 export interface ParamsChat {
   equipo: string;
   /** Gas que la persona tiene abierto en la pantalla; orienta, no restringe. */
@@ -961,7 +964,7 @@ export class AnalisisDatosAsistenteService {
       return { ...analisis, privacidad: this.privacidad };
     } catch (e) {
       this.logger.warn(`Análisis IA falló, se usa reglas: ${(e as Error).message}`);
-      return analisisPorReglas(hechos, avisoDeError(e, 'se muestra el análisis por reglas.'));
+      return analisisPorReglas(hechos, avisoDeError(e, 'se muestra el resumen automático de la serie.'));
     }
   }
 
@@ -1060,14 +1063,20 @@ export class AnalisisDatosAsistenteService {
     } catch (e) {
       this.logger.warn(`Chat IA falló, responde el motor de reglas: ${(e as Error).message}`);
       // Lo que se arregla esperando (saturación, red, límite por minuto) se
-      // puede volver a preguntar; una clave mala o un bloqueo, no.
-      const tipo = e instanceof ErrorProveedorIA ? e.tipo : 'servicio';
+      // puede volver a preguntar; la cuota del día agotada, una clave mala o
+      // un bloqueo, no.
+      const vuelve: VuelveLaIA =
+        !(e instanceof ErrorProveedorIA) || e.pasajero
+          ? 'pronto'
+          : e.tipo === 'limite' && e.alcance === 'dia'
+            ? 'manana'
+            : null;
       return this.chatPorReglas(
         params,
         gasPantalla,
         est,
-        avisoDeError(e, 'responde el motor de reglas.'),
-        tipo === 'servicio' || tipo === 'red' || tipo === 'limite' || tipo === 'respuesta',
+        avisoDeError(e, 'te dejo el resumen automático de la serie.'),
+        vuelve,
       );
     }
   }
@@ -1075,14 +1084,15 @@ export class AnalisisDatosAsistenteService {
   /**
    * Respuesta sin IA. Las reglas no entienden preguntas, así que no fingen
    * hacerlo: dicen que no pudieron, dan el resumen del gas abierto en una
-   * línea y, si el fallo es pasajero, la pantalla ofrece volver a preguntar.
+   * línea y dicen cuándo vuelve la IA. Solo si vuelve pronto la pantalla
+   * ofrece "Reintentar"; con la cuota del día agotada no serviría de nada.
    */
   private async chatPorReglas(
     params: ParamsChat,
     gas: string | null,
     est: EstadisticaEquipo,
     aviso: string,
-    reintentable = false,
+    vuelve: VuelveLaIA = null,
   ): Promise<RespuestaChat> {
     const base = {
       motor: 'reglas' as const,
@@ -1091,7 +1101,7 @@ export class AnalisisDatosAsistenteService {
       privacidad: null,
       herramientas: [],
       sugerencias: [],
-      reintentable,
+      reintentable: vuelve === 'pronto',
     };
     if (!gas) return { ...base, texto: 'No hay lecturas de este equipo en el rango elegido.' };
     const a = analisisPorReglas(await this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }));
@@ -1102,8 +1112,12 @@ export class AnalisisDatosAsistenteService {
     return {
       ...base,
       texto:
-        `No pude responder a la pregunta concreta: sin la IA solo tengo el resumen del motor de reglas. ${a.resumen}${calidad}` +
-        (reintentable ? '\nVuelve a preguntar en unos segundos y lo intento de nuevo con la IA.' : ''),
+        `No puedo responder esa pregunta sin la IA. Esto es lo que dice el resumen automático de la serie: ${a.resumen}${calidad}` +
+        (vuelve === 'pronto'
+          ? '\nVuelve a preguntar en unos segundos y lo intento de nuevo con la IA.'
+          : vuelve === 'manana'
+            ? '\nMañana podré volver a responder tus preguntas.'
+            : ''),
     };
   }
 

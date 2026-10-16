@@ -1,5 +1,7 @@
 import {
   ErrorProveedorIA,
+  alcanceDelLimite,
+  elegirError,
   FetchIA,
   LlamadaHerramienta,
   PeticionIA,
@@ -159,8 +161,9 @@ export class ProveedorGemini implements ProveedorIA {
 
   /**
    * Pide al modelo principal y, si está saturado, reintenta con espera
-   * creciente y luego pasa a los de respaldo. Cualquier otro error (límite,
-   * clave, bloqueo) sale tal cual: otro modelo no lo arreglaría.
+   * creciente y luego pasa a los de respaldo. Si agotó su cuota (429) pasa
+   * directo al siguiente: en el nivel gratuito cada modelo tiene la suya.
+   * La clave o un bloqueo salen tal cual: otro modelo no lo arreglaría.
    */
   async generar(p: PeticionIA): Promise<RespuestaIA> {
     const lista = [
@@ -178,12 +181,13 @@ export class ProveedorGemini implements ProveedorIA {
     const esperar =
       this.opciones.esperar ??
       ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-    let ultimo: ErrorProveedorIA | undefined;
+    const errores: ErrorProveedorIA[] = [];
     for (const modelo of modelos) {
       for (let intento = 0; intento <= reintentos; intento++) {
         // Sin margen para otra llamada completa no se intenta: se devuelve el
-        // último fallo y el asistente cae a reglas antes de que corte el proxy.
-        if (ultimo && tiempoRestante(p.plazo) < MARGEN_MINIMO_MS) throw ultimo;
+        // fallo y el asistente cae a reglas antes de que corte el proxy.
+        if (errores.length && tiempoRestante(p.plazo) < MARGEN_MINIMO_MS)
+          throw elegirError(errores);
         try {
           const r = await this.generarCon(modelo, p);
           this.fijado =
@@ -192,16 +196,15 @@ export class ProveedorGemini implements ProveedorIA {
               : { modelo, hasta: Date.now() + FIJAR_RESPALDO_MS };
           return r;
         } catch (e) {
-          if (!esPasajero(e)) throw e;
-          ultimo = e as ErrorProveedorIA;
+          const limite = e instanceof ErrorProveedorIA && e.tipo === 'limite';
+          if (!esPasajero(e) && !limite) throw e;
+          errores.push(e as ErrorProveedorIA);
+          if (limite) break;
           if (intento < reintentos) await esperar(800 * 2 ** intento);
         }
       }
     }
-    throw (
-      ultimo ??
-      new ErrorProveedorIA('Gemini sin modelos que probar', 'servicio')
-    );
+    throw elegirError(errores);
   }
 
   private async generarCon(
@@ -301,7 +304,12 @@ export class ProveedorGemini implements ProveedorIA {
           err?.details?.find((d) => d['@type']?.endsWith('RetryInfo'))
             ?.retryDelay,
         ) ?? segundosRetryAfter(res.headers.get('retry-after'));
-      return new ErrorProveedorIA(detalle, 'limite', retry);
+      return new ErrorProveedorIA(
+        detalle,
+        'limite',
+        retry,
+        alcanceDelLimite(crudo),
+      );
     }
     const claveInvalida = err?.details?.some(
       (d) => d.reason === 'API_KEY_INVALID',

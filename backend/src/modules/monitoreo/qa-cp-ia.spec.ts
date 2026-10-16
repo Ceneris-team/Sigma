@@ -29,6 +29,7 @@ import { ProveedorGemini } from './ia/proveedor-gemini';
 import { ProveedorOpenAI, mensajesOpenAI } from './ia/proveedor-openai';
 import {
   ErrorProveedorIA,
+  alcanceDelLimite,
   FetchIA,
   PeticionIA,
   ProveedorIA,
@@ -461,7 +462,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         { refrescar: true },
       );
       expect(a.motor).toBe('reglas');
-      expect(a.aviso).toMatch(/límite de consultas/);
+      expect(a.aviso).toMatch(/muchas consultas/);
       expect(a.aviso).toMatch(/17 s/);
       expect(a.recomendaciones.length).toBeGreaterThan(0);
     });
@@ -726,8 +727,8 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         [{ rol: 'usuario', texto: '¿Y?' }],
       );
       expect(r.motor).toBe('reglas');
-      expect(r.aviso).toMatch(/límite de consultas/);
-      expect(r.texto).toMatch(/^No pude responder a la pregunta concreta/);
+      expect(r.aviso).toMatch(/muchas consultas/);
+      expect(r.texto).toMatch(/^No puedo responder esa pregunta sin la IA/);
       // El límite por minuto pasa: la pantalla ofrece volver a preguntar.
       expect(r.reintentable).toBe(true);
     });
@@ -854,7 +855,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       expect(pedidos).toHaveLength(1);
     });
 
-    it('un 429 o una clave mala no se reintentan ni cambian de modelo', async () => {
+    it('una clave mala no se reintenta ni cambia de modelo', async () => {
       const { fn, pedidos } = fetchFalso([
         { status: 403, body: { error: { status: 'PERMISSION_DENIED' } } },
       ]);
@@ -1133,7 +1134,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         [{ rol: 'usuario', texto: '¿Y?' }],
       );
       expect(r.motor).toBe('reglas');
-      expect(r.aviso).toMatch(/límite de consultas/);
+      expect(r.aviso).toMatch(/muchas consultas/);
       expect(r.reintentable).toBe(true);
     });
 
@@ -1169,6 +1170,140 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
           }),
         ),
       ).toBeInstanceOf(ProveedorGemini);
+    });
+  });
+
+  describe('Límite agotado · la persona entiende qué pasó y cuándo vuelve la IA', () => {
+    it('distingue el límite por minuto del límite por día en lo que dicen Gemini y Groq', () => {
+      expect(
+        alcanceDelLimite(
+          '{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}',
+        ),
+      ).toBe('dia');
+      expect(
+        alcanceDelLimite(
+          '{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}',
+        ),
+      ).toBe('minuto');
+      expect(
+        alcanceDelLimite(
+          'Rate limit reached on tokens per day (TPD): Limit 200000',
+        ),
+      ).toBe('dia');
+      expect(
+        alcanceDelLimite(
+          'Rate limit reached on tokens per minute (TPM): Limit 8000',
+        ),
+      ).toBe('minuto');
+      expect(alcanceDelLimite('Quota exceeded')).toBeNull();
+    });
+
+    it('Gemini guarda el alcance que trae el 429', async () => {
+      const { fn } = fetchFalso([
+        {
+          status: 429,
+          body: {
+            error: {
+              status: 'RESOURCE_EXHAUSTED',
+              details: [
+                {
+                  '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+                  violations: [
+                    {
+                      quotaId:
+                        'GenerateRequestsPerDayPerProjectPerModel-FreeTier',
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      ]);
+      await expect(
+        new ProveedorGemini('k', 'm', true, fn).generar({
+          sistema: 's',
+          turnos: [],
+        }),
+      ).rejects.toMatchObject({ tipo: 'limite', alcance: 'dia' });
+    });
+
+    it('si un modelo de Gemini agotó su cuota pasa directo al siguiente, sin reintentarlo', async () => {
+      const { fn, pedidos } = fetchFalso([
+        {
+          status: 429,
+          body: { error: { status: 'RESOURCE_EXHAUSTED', message: 'per day' } },
+        },
+        {
+          body: {
+            candidates: [
+              {
+                content: { role: 'model', parts: [{ text: 'ok' }] },
+                finishReason: 'STOP',
+              },
+            ],
+          },
+        },
+      ]);
+      const r = await new ProveedorGemini('k', 'm', true, fn, {
+        reintentos: 1,
+        respaldo: ['r'],
+        esperar: () => Promise.resolve(),
+      }).generar({ sistema: 's', turnos: [] });
+      expect(r.modelo).toBe('r');
+      expect(pedidos).toHaveLength(2);
+    });
+
+    it('con la cuota del día agotada en todas: lo dice, avisa que vuelve mañana y no ofrece reintentar', async () => {
+      const { proveedor } = proveedorGuion([
+        new ErrorProveedorIA('429 TPD', 'limite', null, 'dia'),
+      ]);
+      const r = await asistente(proveedor).svc.conversar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        [{ rol: 'usuario', texto: '¿Y?' }],
+      );
+      expect(r.motor).toBe('reglas');
+      expect(r.aviso).toMatch(/Se agotaron las consultas a la IA de hoy/);
+      expect(r.aviso).not.toMatch(/proveedor|motor de reglas/);
+      expect(r.texto).toMatch(/Mañana podré volver a responder/);
+      expect(r.reintentable).toBe(false);
+    });
+
+    it('el resumen también lo dice y sale completo, hecho automáticamente', async () => {
+      const { proveedor } = proveedorGuion([
+        new ErrorProveedorIA('429', 'limite', null, 'dia'),
+      ]);
+      const a = await asistente(proveedor).svc.analizar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        { refrescar: true },
+      );
+      expect(a.motor).toBe('reglas');
+      expect(a.aviso).toMatch(
+        /Se agotaron las consultas a la IA de hoy.*resumen automático/,
+      );
+      expect(a.recomendaciones.length).toBeGreaterThan(0);
+    });
+
+    it('si Gemini agotó el día pero a Groq solo le falta el minuto, se ofrece reintentar en segundos', async () => {
+      const falla = (
+        nombre: 'gemini' | 'groq',
+        e: ErrorProveedorIA,
+      ): ProveedorIA => ({
+        nombre,
+        modelo: nombre,
+        usaDatosParaMejorar: true,
+        generar: () => Promise.reject(e),
+      });
+      const cadena = new ProveedorEnCadena([
+        falla('gemini', new ErrorProveedorIA('429 día', 'limite', null, 'dia')),
+        falla('groq', new ErrorProveedorIA('429 TPM', 'limite', 8, 'minuto')),
+      ]);
+      const r = await asistente(cadena).svc.conversar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        [{ rol: 'usuario', texto: '¿Y?' }],
+      );
+      expect(r.aviso).toMatch(/muchas consultas.*unos 8 s/);
+      expect(r.reintentable).toBe(true);
     });
   });
 });

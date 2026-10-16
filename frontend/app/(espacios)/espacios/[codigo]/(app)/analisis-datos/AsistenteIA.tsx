@@ -255,7 +255,7 @@ export function AsistenteIA({
                       tono="gris"
                       title={e.modelo ? `Modelo: ${e.modelo}` : undefined}
                     >
-                      {e.motor === "ia" ? "IA" : "Reglas locales"}
+                      {e.motor === "ia" ? "IA" : "Resumen automático"}
                     </Chip>
                     {[...new Set(e.herramientas)].map((h) => (
                       <Chip
