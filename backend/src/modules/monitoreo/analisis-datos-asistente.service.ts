@@ -937,7 +937,7 @@ export class AnalisisDatosAsistenteService {
     if (!proveedor)
       return analisisPorReglas(
         hechos,
-        'IA no configurada (falta GEMINI_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.',
+        'IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.',
       );
 
     const clave = claveCache(params);
@@ -980,7 +980,7 @@ export class AnalisisDatosAsistenteService {
         params,
         gasPantalla,
         est,
-        'IA no configurada (falta GEMINI_API_KEY o ANTHROPIC_API_KEY en el servidor).',
+        'IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor).',
       );
 
     const seud = new Seudonimos();
