@@ -71,7 +71,7 @@ export interface RespuestaIA {
 }
 
 export interface ProveedorIA {
-  readonly nombre: 'gemini' | 'anthropic';
+  readonly nombre: 'gemini' | 'anthropic' | 'groq';
   readonly modelo: string;
   /**
    * Verdadero cuando las condiciones del servicio permiten usar lo enviado para
@@ -136,9 +136,10 @@ export const TIMEOUT_IA_MS = 60_000;
 
 /** Milisegundos para una llamada: lo que falte hasta el plazo, sin pasar de `TIMEOUT_IA_MS`. */
 export function tiempoRestante(plazo: number | undefined): number {
+  // Entero: `AbortSignal.timeout` rechaza milisegundos con decimales.
   return plazo === undefined
     ? TIMEOUT_IA_MS
-    : Math.min(TIMEOUT_IA_MS, plazo - Date.now());
+    : Math.floor(Math.min(TIMEOUT_IA_MS, plazo - Date.now()));
 }
 
 /** Interpreta un `Retry-After` en segundos (el formato fecha no lo usan estas APIs). */

@@ -24,7 +24,9 @@ import type { JornadaSeguridad, Serie } from './analisis-datos.service';
 import { crearProveedorIA } from './ia/crear-proveedor-ia';
 import { ejecutarHerramienta } from './ia/herramientas-analisis';
 import { ProveedorAnthropic } from './ia/proveedor-anthropic';
+import { ProveedorEnCadena } from './ia/proveedor-en-cadena';
 import { ProveedorGemini } from './ia/proveedor-gemini';
+import { ProveedorOpenAI, mensajesOpenAI } from './ia/proveedor-openai';
 import {
   ErrorProveedorIA,
   FetchIA,
@@ -758,12 +760,18 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         [{ rol: 'usuario', texto: '¿el equipo es estable?' }],
       );
       expect(r.texto).toBe(`Sí, ${EQUIPO} se mantuvo estable.`);
-      expect(r.sugerencias).toEqual(['¿Y el pico?', `Redacta el aviso para ${DESTINATARIO}`]);
+      expect(r.sugerencias).toEqual([
+        '¿Y el pico?',
+        `Redacta el aviso para ${DESTINATARIO}`,
+      ]);
       expect(r.reintentable).toBe(false);
     });
 
     it('sin la línea la respuesta sale igual, sin atajos; con markdown también se reconoce', () => {
-      expect(separarSugerencias('Hola.')).toEqual({ texto: 'Hola.', sugerencias: [] });
+      expect(separarSugerencias('Hola.')).toEqual({
+        texto: 'Hola.',
+        sugerencias: [],
+      });
       expect(
         separarSugerencias('Listo.\n\n**Sugerencias:** a | b | c | d'),
       ).toEqual({ texto: 'Listo.', sugerencias: ['a', 'b', 'c'] });
@@ -771,7 +779,11 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
 
     it('el prompt pide seguir el hilo y rechazar lo que está fuera de tema', async () => {
       const { proveedor, peticiones } = proveedorGuion([
-        { texto: 'Solo veo los datos de este equipo.', llamadas: [], crudo: null },
+        {
+          texto: 'Solo veo los datos de este equipo.',
+          llamadas: [],
+          crudo: null,
+        },
       ]);
       await asistente(proveedor).svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [
         { rol: 'usuario', texto: '¿El equipo es estable?' },
@@ -790,7 +802,10 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
     const ok = (texto: string) => ({
       body: {
         candidates: [
-          { content: { role: 'model', parts: [{ text: texto }] }, finishReason: 'STOP' },
+          {
+            content: { role: 'model', parts: [{ text: texto }] },
+            finishReason: 'STOP',
+          },
         ],
       },
     });
@@ -810,7 +825,12 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
     });
 
     it('si el principal sigue saturado responde el de respaldo, y se queda en él un rato', async () => {
-      const { fn, pedidos } = fetchFalso([r503, r503, ok('desde respaldo'), ok('otra vez')]);
+      const { fn, pedidos } = fetchFalso([
+        r503,
+        r503,
+        ok('desde respaldo'),
+        ok('otra vez'),
+      ]);
       const g = new ProveedorGemini('k', 'm', true, fn, {
         reintentos: 1,
         respaldo: ['r'],
@@ -851,10 +871,17 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
     it('el entorno arma el respaldo por defecto, uno propio o ninguno', () => {
       const entorno = (v: Record<string, string>) => (k: string) => v[k];
       const respaldo = (v: Record<string, string>) =>
-        (crearProveedorIA(entorno({ GEMINI_API_KEY: 'k', ...v })) as unknown as {
-          opciones: { respaldo: string[] };
-        }).opciones.respaldo;
-      expect(respaldo({})).toEqual(['gemini-3.5-flash', 'gemini-flash-lite-latest']);
+        (
+          crearProveedorIA(
+            entorno({ GEMINI_API_KEY: 'k', ...v }),
+          ) as unknown as {
+            opciones: { respaldo: string[] };
+          }
+        ).opciones.respaldo;
+      expect(respaldo({})).toEqual([
+        'gemini-3.5-flash',
+        'gemini-flash-lite-latest',
+      ]);
       expect(respaldo({ GEMINI_MODELOS_RESPALDO: 'a, b' })).toEqual(['a', 'b']);
       expect(respaldo({ GEMINI_MODELOS_RESPALDO: 'ninguno' })).toEqual([]);
     });
@@ -869,6 +896,279 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       expect(r.aviso).toMatch(/GEMINI_API_KEY/);
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
+    });
+  });
+
+  describe('Respaldo con Groq · otra IA responde cuando Gemini llega a su límite', () => {
+    const groq = (fn: FetchIA) =>
+      new ProveedorOpenAI(
+        'groq',
+        'https://groq.test/v1',
+        'gk',
+        'gpt-oss',
+        true,
+        fn,
+      );
+
+    it('Groq recibe el historial en formato OpenAI y devuelve las llamadas a herramientas', async () => {
+      const { fn, pedidos } = fetchFalso([
+        {
+          body: {
+            choices: [
+              {
+                message: {
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 't1',
+                      type: 'function',
+                      function: {
+                        name: 'perfil_horario',
+                        arguments: '{"gas":"SO2"}',
+                      },
+                    },
+                  ],
+                },
+                finish_reason: 'tool_calls',
+              },
+            ],
+          },
+        },
+      ]);
+      const r = await groq(fn).generar({
+        sistema: 'sis',
+        turnos: [{ rol: 'usuario', texto: 'hola' }],
+        herramientas: [
+          {
+            nombre: 'perfil_horario',
+            descripcion: 'd',
+            parametros: { type: 'object' },
+          },
+        ],
+      });
+      expect(r.llamadas).toEqual([
+        { id: 't1', nombre: 'perfil_horario', argumentos: { gas: 'SO2' } },
+      ]);
+      expect(r.modelo).toBe('gpt-oss');
+      expect(pedidos[0].url).toBe('https://groq.test/v1/chat/completions');
+      expect(pedidos[0].headers.authorization).toBe('Bearer gk');
+    });
+
+    it('las llamadas sin id (como las deja Gemini) se emparejan con su resultado por posición', () => {
+      const m = mensajesOpenAI('s', [
+        { rol: 'usuario', texto: 'q' },
+        {
+          rol: 'modelo',
+          texto: '',
+          llamadas: [{ nombre: 'inventario', argumentos: {} }],
+          crudo: { role: 'model' },
+        },
+        {
+          rol: 'herramientas',
+          resultados: [{ nombre: 'inventario', resultado: { gases: [] } }],
+        },
+      ]);
+      expect(m[2]).toMatchObject({
+        role: 'assistant',
+        tool_calls: [{ id: 'llamada-1-0' }],
+      });
+      expect(m[3]).toEqual({
+        role: 'tool',
+        tool_call_id: 'llamada-1-0',
+        content: '{"gases":[]}',
+      });
+    });
+
+    it.each([
+      [429, 'limite'],
+      [401, 'autenticacion'],
+      [503, 'servicio'],
+      [400, 'respuesta'],
+    ])('Groq %i → %s', async (status, tipo) => {
+      const { fn } = fetchFalso([{ status, body: { error: {} } }]);
+      await expect(
+        groq(fn).generar({ sistema: 's', turnos: [] }),
+      ).rejects.toMatchObject({ tipo });
+    });
+
+    it('un 429 por tokens por minuto que pide esperar pocos segundos se espera y se reintenta', async () => {
+      const esperas: number[] = [];
+      const { fn, pedidos } = fetchFalso([
+        {
+          status: 429,
+          body: {
+            error: {
+              message: 'Rate limit reached (TPM). Please try again in 4.74s.',
+            },
+          },
+        },
+        {
+          body: {
+            choices: [{ message: { content: 'Ya.' }, finish_reason: 'stop' }],
+          },
+        },
+      ]);
+      const r = await new ProveedorOpenAI(
+        'groq',
+        'https://groq.test/v1',
+        'gk',
+        'gpt-oss',
+        true,
+        fn,
+        (ms) => {
+          esperas.push(ms);
+          return Promise.resolve();
+        },
+      ).generar({ sistema: 's', turnos: [], plazo: Date.now() + 40_000 });
+      expect(r.texto).toBe('Ya.');
+      expect(esperas).toEqual([5000]);
+      expect(pedidos).toHaveLength(2);
+    });
+
+    it('si el modelo nombra mal una herramienta (tool_use_failed) se vuelve a generar', async () => {
+      const malNombre = {
+        status: 400,
+        body: {
+          error: {
+            code: 'tool_use_failed',
+            message: "attempted to call tool 'quality_sensor'",
+          },
+        },
+      };
+      const { fn, pedidos } = fetchFalso([
+        malNombre,
+        {
+          body: {
+            choices: [
+              { message: { content: 'Estable.' }, finish_reason: 'stop' },
+            ],
+          },
+        },
+      ]);
+      const r = await groq(fn).generar({ sistema: 's', turnos: [] });
+      expect(r.texto).toBe('Estable.');
+      expect(pedidos).toHaveLength(2);
+    });
+
+    const fijo = (
+      nombre: 'gemini' | 'groq',
+      guion: Array<RespuestaIA | Error>,
+    ) => {
+      const recibidos: PeticionIA[] = [];
+      const p: ProveedorIA = {
+        nombre,
+        modelo: `${nombre}-m`,
+        usaDatosParaMejorar: nombre === 'gemini',
+        generar: (pet) => {
+          recibidos.push(pet);
+          const r = guion.shift()!;
+          return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+        },
+      };
+      return { p, recibidos };
+    };
+
+    it('si Gemini da 429 responde Groq, y la siguiente vuelta va directo a Groq', async () => {
+      const gemini = fijo('gemini', [
+        new ErrorProveedorIA('429', 'limite', 30),
+      ]);
+      const groqP = fijo('groq', [
+        {
+          texto: '',
+          llamadas: [{ id: 'a', nombre: 'inventario', argumentos: {} }],
+          crudo: null,
+        },
+        { texto: 'listo', llamadas: [], crudo: null },
+      ]);
+      const cadena = new ProveedorEnCadena([gemini.p, groqP.p]);
+      const r1 = await cadena.generar({ sistema: 's', turnos: [] });
+      expect(r1.modelo).toBe('groq-m');
+      const r2 = await cadena.generar({
+        sistema: 's',
+        turnos: [
+          { rol: 'modelo', texto: '', llamadas: r1.llamadas, crudo: r1.crudo },
+        ],
+      });
+      expect(r2.texto).toBe('listo');
+      expect(gemini.recibidos).toHaveLength(1);
+      expect(cadena.nombre).toBe('gemini');
+      expect(cadena.usaDatosParaMejorar).toBe(true);
+    });
+
+    it('el turno nativo de Gemini no le llega a Groq', async () => {
+      const gemini = fijo('gemini', [
+        {
+          texto: '',
+          llamadas: [],
+          crudo: { role: 'model', parts: [{ thoughtSignature: 'x' }] },
+        },
+        new ErrorProveedorIA('503', 'servicio'),
+      ]);
+      const groqP = fijo('groq', [{ texto: 'ok', llamadas: [], crudo: null }]);
+      const cadena = new ProveedorEnCadena([gemini.p, groqP.p]);
+      const r1 = await cadena.generar({ sistema: 's', turnos: [] });
+      await cadena.generar({
+        sistema: 's',
+        turnos: [{ rol: 'modelo', texto: 'a', crudo: r1.crudo }],
+      });
+      // Gemini recibió su propio crudo; Groq, el turno sin él.
+      expect(
+        (gemini.recibidos[1].turnos[0] as { crudo: unknown }).crudo,
+      ).toEqual({
+        role: 'model',
+        parts: [{ thoughtSignature: 'x' }],
+      });
+      expect(
+        (groqP.recibidos[0].turnos[0] as { crudo: unknown }).crudo,
+      ).toBeUndefined();
+    });
+
+    it('si fallan todos sale el último error y el chat responde por reglas, con reintento', async () => {
+      const cadena = new ProveedorEnCadena([
+        fijo('gemini', [new ErrorProveedorIA('503', 'servicio')]).p,
+        fijo('groq', [new ErrorProveedorIA('429', 'limite', null)]).p,
+      ]);
+      const r = await asistente(cadena).svc.conversar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        [{ rol: 'usuario', texto: '¿Y?' }],
+      );
+      expect(r.motor).toBe('reglas');
+      expect(r.aviso).toMatch(/límite de consultas/);
+      expect(r.reintentable).toBe(true);
+    });
+
+    it('el entorno arma la cadena: Gemini principal y Groq de respaldo si tiene clave', () => {
+      const entorno = (v: Record<string, string>) => (k: string) => v[k];
+      const p = crearProveedorIA(
+        entorno({ GEMINI_API_KEY: 'g', GROQ_API_KEY: 'q' }),
+      )!;
+      expect(p).toBeInstanceOf(ProveedorEnCadena);
+      expect((p as ProveedorEnCadena).describir()).toBe(
+        'gemini (gemini-3.5-flash-lite) → groq (openai/gpt-oss-120b)',
+      );
+      expect(
+        crearProveedorIA(
+          entorno({
+            GEMINI_API_KEY: 'g',
+            GROQ_API_KEY: 'q',
+            IA_RESPALDO: 'ninguno',
+          }),
+        ),
+      ).toBeInstanceOf(ProveedorGemini);
+      expect(crearProveedorIA(entorno({ GROQ_API_KEY: 'q' }))!.nombre).toBe(
+        'groq',
+      );
+      // En producción el plan gratuito de Groq tampoco entra sin aceptarlo.
+      expect(
+        crearProveedorIA(
+          entorno({
+            GEMINI_API_KEY: 'g',
+            GEMINI_NIVEL_PAGO: 'true',
+            GROQ_API_KEY: 'q',
+            NODE_ENV: 'production',
+          }),
+        ),
+      ).toBeInstanceOf(ProveedorGemini);
     });
   });
 });

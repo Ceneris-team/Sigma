@@ -956,7 +956,7 @@ export class AnalisisDatosAsistenteService {
         json: true,
         plazo: Date.now() + PLAZO_IA_MS,
       });
-      const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, proveedor.modelo);
+      const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, r.modelo ?? proveedor.modelo);
       await this.guardarCache(clave, huella, analisis, proveedor.modelo, opciones.usuarioId ?? null);
       return { ...analisis, privacidad: this.privacidad };
     } catch (e) {
