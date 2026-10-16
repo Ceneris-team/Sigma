@@ -5,7 +5,11 @@ import {
   MODELO_ANTHROPIC_POR_DEFECTO,
   ProveedorAnthropic,
 } from './proveedor-anthropic';
-import { MODELO_GEMINI_POR_DEFECTO, ProveedorGemini } from './proveedor-gemini';
+import {
+  MODELOS_GEMINI_RESPALDO_POR_DEFECTO,
+  MODELO_GEMINI_POR_DEFECTO,
+  ProveedorGemini,
+} from './proveedor-gemini';
 
 /** Token de Nest del proveedor de IA. Vale `null` cuando no hay ninguno configurado. */
 export const PROVEEDOR_IA = Symbol('PROVEEDOR_IA');
@@ -56,11 +60,25 @@ export function crearProveedorIA(
       );
       return null;
     }
+    const respaldo = v('GEMINI_MODELOS_RESPALDO');
     return new ProveedorGemini(
       geminiKey,
       v('GEMINI_MODEL') ?? MODELO_GEMINI_POR_DEFECTO,
       !pago,
       fetchImpl,
+      {
+        // `ninguno` apaga el respaldo: solo se reintenta el modelo elegido.
+        respaldo:
+          respaldo === undefined
+            ? MODELOS_GEMINI_RESPALDO_POR_DEFECTO
+            : respaldo.toLowerCase() === 'ninguno'
+              ? []
+              : respaldo
+                  .split(',')
+                  .map((m) => m.trim())
+                  .filter(Boolean),
+        reintentos: 1,
+      },
     );
   }
   if (elegido === 'anthropic') {

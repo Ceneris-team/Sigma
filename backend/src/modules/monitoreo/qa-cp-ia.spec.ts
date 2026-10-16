@@ -16,6 +16,7 @@ import {
   AnalisisDatosAsistenteService,
   seudonimizarHechos,
   construirHechos,
+  separarSugerencias,
 } from './analisis-datos-asistente.service';
 import { MinutoGas } from './analisis-datos-estadistica';
 import { calcularEstadistica } from './analisis-datos-estadistica.service';
@@ -725,6 +726,125 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       expect(r.motor).toBe('reglas');
       expect(r.aviso).toMatch(/límite de consultas/);
       expect(r.texto).toMatch(/^No pude responder a la pregunta concreta/);
+      // El límite por minuto pasa: la pantalla ofrece volver a preguntar.
+      expect(r.reintentable).toBe(true);
+    });
+
+    it('una clave inválida no se ofrece reintentar: esperar no la arregla', async () => {
+      const { proveedor } = proveedorGuion([
+        new ErrorProveedorIA('Gemini 403', 'autenticacion'),
+      ]);
+      const r = await asistente(proveedor).svc.conversar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        [{ rol: 'usuario', texto: '¿Y?' }],
+      );
+      expect(r.motor).toBe('reglas');
+      expect(r.reintentable).toBe(false);
+    });
+  });
+
+  describe('Chat conversacional · respuestas rápidas que propone la IA', () => {
+    it('la línea SUGERENCIAS sale del texto y llega como atajos, con los nombres reales', async () => {
+      const { proveedor } = proveedorGuion([
+        {
+          texto:
+            'Sí, EQUIPO-1 se mantuvo estable.\nSUGERENCIAS: ¿Y el pico? | Redacta el aviso para PERSONA-1 | ¿Y el pico?',
+          llamadas: [],
+          crudo: null,
+        },
+      ]);
+      const r = await asistente(proveedor).svc.conversar(
+        { equipo: EQUIPO, gas: 'SO2' },
+        [{ rol: 'usuario', texto: '¿el equipo es estable?' }],
+      );
+      expect(r.texto).toBe(`Sí, ${EQUIPO} se mantuvo estable.`);
+      expect(r.sugerencias).toEqual(['¿Y el pico?', `Redacta el aviso para ${DESTINATARIO}`]);
+      expect(r.reintentable).toBe(false);
+    });
+
+    it('sin la línea la respuesta sale igual, sin atajos; con markdown también se reconoce', () => {
+      expect(separarSugerencias('Hola.')).toEqual({ texto: 'Hola.', sugerencias: [] });
+      expect(
+        separarSugerencias('Listo.\n\n**Sugerencias:** a | b | c | d'),
+      ).toEqual({ texto: 'Listo.', sugerencias: ['a', 'b', 'c'] });
+    });
+
+    it('el prompt pide seguir el hilo y rechazar lo que está fuera de tema', async () => {
+      const { proveedor, peticiones } = proveedorGuion([
+        { texto: 'Solo veo los datos de este equipo.', llamadas: [], crudo: null },
+      ]);
+      await asistente(proveedor).svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [
+        { rol: 'usuario', texto: '¿El equipo es estable?' },
+        { rol: 'asistente', texto: 'Sí.' },
+        { rol: 'usuario', texto: 'Dame una receta de ceviche' },
+      ]);
+      expect(peticiones[0].sistema).toMatch(/FUERA DE TEMA/);
+      expect(peticiones[0].sistema).toMatch(/historial/);
+      // Viaja todo el hilo, no solo la última pregunta.
+      expect(peticiones[0].turnos).toHaveLength(3);
+    });
+  });
+
+  describe('Gemini saturado (503) · reintenta y pasa al modelo de respaldo', () => {
+    const r503 = { status: 503, body: { error: { status: 'UNAVAILABLE' } } };
+    const ok = (texto: string) => ({
+      body: {
+        candidates: [
+          { content: { role: 'model', parts: [{ text: texto }] }, finishReason: 'STOP' },
+        ],
+      },
+    });
+    const sinEspera = () => Promise.resolve();
+
+    it('un 503 pasajero se reintenta en el mismo modelo', async () => {
+      const { fn, pedidos } = fetchFalso([r503, ok('hola')]);
+      const r = await new ProveedorGemini('k', 'm', true, fn, {
+        reintentos: 1,
+        esperar: sinEspera,
+      }).generar({ sistema: 's', turnos: [] });
+      expect(r.texto).toBe('hola');
+      expect(pedidos.map((p) => p.url)).toEqual([
+        expect.stringContaining('/m:generateContent'),
+        expect.stringContaining('/m:generateContent'),
+      ]);
+    });
+
+    it('si el principal sigue saturado responde el de respaldo, y se queda en él un rato', async () => {
+      const { fn, pedidos } = fetchFalso([r503, r503, ok('desde respaldo'), ok('otra vez')]);
+      const g = new ProveedorGemini('k', 'm', true, fn, {
+        reintentos: 1,
+        respaldo: ['r'],
+        esperar: sinEspera,
+      });
+      const r = await g.generar({ sistema: 's', turnos: [] });
+      expect(r).toMatchObject({ texto: 'desde respaldo', modelo: 'r' });
+      await g.generar({ sistema: 's', turnos: [] });
+      expect(pedidos[3].url).toContain('/r:generateContent');
+    });
+
+    it('un 429 o una clave mala no se reintentan ni cambian de modelo', async () => {
+      const { fn, pedidos } = fetchFalso([
+        { status: 403, body: { error: { status: 'PERMISSION_DENIED' } } },
+      ]);
+      await expect(
+        new ProveedorGemini('k', 'm', true, fn, {
+          reintentos: 2,
+          respaldo: ['r'],
+          esperar: sinEspera,
+        }).generar({ sistema: 's', turnos: [] }),
+      ).rejects.toMatchObject({ tipo: 'autenticacion' });
+      expect(pedidos).toHaveLength(1);
+    });
+
+    it('el entorno arma el respaldo por defecto, uno propio o ninguno', () => {
+      const entorno = (v: Record<string, string>) => (k: string) => v[k];
+      const respaldo = (v: Record<string, string>) =>
+        (crearProveedorIA(entorno({ GEMINI_API_KEY: 'k', ...v })) as unknown as {
+          opciones: { respaldo: string[] };
+        }).opciones.respaldo;
+      expect(respaldo({})).toEqual(['gemini-3.5-flash', 'gemini-flash-lite-latest']);
+      expect(respaldo({ GEMINI_MODELOS_RESPALDO: 'a, b' })).toEqual(['a', 'b']);
+      expect(respaldo({ GEMINI_MODELOS_RESPALDO: 'ninguno' })).toEqual([]);
     });
 
     it('sin proveedor el chat no llama a nadie y dice que falta la clave', async () => {

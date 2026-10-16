@@ -111,8 +111,39 @@ export function contenidosGemini(turnos: TurnoIA[]): ContenidoGemini[] {
   });
 }
 
+/**
+ * Modelos a los que se pasa cuando el principal está saturado. El 16/10 el
+ * Flash-Lite gratuito devolvía 503 "high demand" en dos de cada tres
+ * llamadas, mientras `gemini-3.5-flash` respondía en 2-3 s. Se cambia con
+ * `GEMINI_MODELOS_RESPALDO` (lista separada por comas).
+ */
+export const MODELOS_GEMINI_RESPALDO_POR_DEFECTO = [
+  'gemini-3.5-flash',
+  'gemini-flash-lite-latest',
+];
+
+export interface OpcionesGemini {
+  /** Se prueban en orden si el modelo principal sigue saturado tras los reintentos. */
+  respaldo?: string[];
+  /** Reintentos por modelo ante un 503 o un fallo de red. Cero por defecto. */
+  reintentos?: number;
+  /** Espera entre reintentos; las pruebas pasan una que no espera. */
+  esperar?: (ms: number) => Promise<void>;
+}
+
+/** Fallos pasajeros: la saturación (5xx) y la red. El 429 y la clave no se arreglan reintentando. */
+function esPasajero(e: unknown): boolean {
+  return (
+    e instanceof ErrorProveedorIA && (e.tipo === 'servicio' || e.tipo === 'red')
+  );
+}
+
+/** Cuánto se queda en el modelo de respaldo antes de volver a probar el principal. */
+const FIJAR_RESPALDO_MS = 2 * 60_000;
+
 export class ProveedorGemini implements ProveedorIA {
   readonly nombre = 'gemini' as const;
+  private fijado: { modelo: string; hasta: number } | null = null;
 
   constructor(
     private readonly apiKey: string,
@@ -120,9 +151,54 @@ export class ProveedorGemini implements ProveedorIA {
     /** Falso solo si la clave es de un proyecto con facturación (nivel de pago). */
     readonly usaDatosParaMejorar: boolean = true,
     private readonly fetchImpl: FetchIA = (url, init) => fetch(url, init),
+    private readonly opciones: OpcionesGemini = {},
   ) {}
 
+  /**
+   * Pide al modelo principal y, si está saturado, reintenta con espera
+   * creciente y luego pasa a los de respaldo. Cualquier otro error (límite,
+   * clave, bloqueo) sale tal cual: otro modelo no lo arreglaría.
+   */
   async generar(p: PeticionIA): Promise<RespuestaIA> {
+    const lista = [
+      this.modelo,
+      ...(this.opciones.respaldo ?? []).filter((m) => m !== this.modelo),
+    ];
+    // El que respondió hace poco va primero: no se vuelve a golpear al
+    // saturado en cada vuelta, y las vueltas de herramientas de una misma
+    // pregunta no cambian de modelo a mitad (las firmas de razonamiento son
+    // de cada modelo).
+    const fijo =
+      this.fijado && this.fijado.hasta > Date.now() ? this.fijado.modelo : null;
+    const modelos = fijo ? [fijo, ...lista.filter((m) => m !== fijo)] : lista;
+    const reintentos = this.opciones.reintentos ?? 0;
+    const esperar =
+      this.opciones.esperar ??
+      ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    let ultimo: unknown;
+    for (const modelo of modelos) {
+      for (let intento = 0; intento <= reintentos; intento++) {
+        try {
+          const r = await this.generarCon(modelo, p);
+          this.fijado =
+            modelo === this.modelo
+              ? null
+              : { modelo, hasta: Date.now() + FIJAR_RESPALDO_MS };
+          return r;
+        } catch (e) {
+          if (!esPasajero(e)) throw e;
+          ultimo = e;
+          if (intento < reintentos) await esperar(800 * 2 ** intento);
+        }
+      }
+    }
+    throw ultimo;
+  }
+
+  private async generarCon(
+    modelo: string,
+    p: PeticionIA,
+  ): Promise<RespuestaIA> {
     const cuerpo: Record<string, unknown> = {
       systemInstruction: { parts: [{ text: p.sistema }] },
       contents: contenidosGemini(p.turnos),
@@ -148,7 +224,7 @@ export class ProveedorGemini implements ProveedorIA {
     let res: Response;
     try {
       res = await this.fetchImpl(
-        `${URL_GEMINI}/${encodeURIComponent(this.modelo)}:generateContent`,
+        `${URL_GEMINI}/${encodeURIComponent(modelo)}:generateContent`,
         {
           method: 'POST',
           headers: {
@@ -198,7 +274,7 @@ export class ProveedorGemini implements ProveedorIA {
           : 'respuesta',
       );
     }
-    return { texto, llamadas, crudo: contenido ?? null };
+    return { texto, llamadas, crudo: contenido ?? null, modelo };
   }
 
   private async errorDe(res: Response): Promise<ErrorProveedorIA> {

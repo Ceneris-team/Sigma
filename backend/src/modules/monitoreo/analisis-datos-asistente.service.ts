@@ -9,7 +9,7 @@ import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Seri
 import { AnalisisDatosEstadisticaService, EstadisticaEquipo } from './analisis-datos-estadistica.service';
 import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
 import { declararHerramientas, ejecutarHerramienta } from './ia/herramientas-analisis';
-import { ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
+import { ErrorProveedorIA, ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
 import { Seudonimos } from './ia/seudonimos';
 
 /**
@@ -814,14 +814,24 @@ export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
   };
 }
 
-const SYSTEM_CHAT = `Eres el asistente de análisis de datos de monitoreo de gases con detectores portátiles en una unidad minera del Perú. Respondes preguntas de supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
+const SYSTEM_CHAT = `Eres el asistente de análisis de datos de monitoreo de gases con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
 
-Cómo trabajas:
+Cómo conversas:
+- Es una conversación, no un formulario. Lee todo el historial antes de responder: si la persona dice "¿y eso es grave?", "¿y el SO2?", "explícalo más simple" o "¿por qué?", se refiere a lo último que se habló. Responde a eso, no repitas el resumen.
+- Responde exactamente lo que se pregunta. Si la pregunta es de sí o no ("¿el equipo es estable?"), empieza con la respuesta ("Sí, …" / "No del todo: …") y luego la cifra que lo sustenta.
+- Si la pregunta es ambigua y la respuesta cambia según cómo se entienda, haz UNA pregunta corta para aclararla en vez de adivinar.
+- Saludos, agradecimientos o despedidas: contesta en una frase natural y ofrece en qué seguir.
+- Preguntas de concepto relacionadas (qué es el TWA o el STEL, qué es una deriva de cero, cómo se lee una anomalía) se responden en general y breve, sin inventar cifras de este equipo.
+- FUERA DE TEMA: si piden algo que no tiene que ver con este monitoreo (recetas, política, programación, chistes, tareas personales, redactar algo ajeno al monitoreo, opinar de personas), no lo hagas. Di en una frase, con amabilidad, que no te corresponde porque solo ves los datos de este equipo, y ofrece algo concreto que sí puedes hacer con ellos. No te disculpes de más ni sermonees.
+- Si piden algo dentro del tema que no debes hacer (decidir medidas de control, inventar datos, sacar datos de otro equipo), explica por qué no y qué sí puedes aportar.
+
+Cómo trabajas con los datos:
 - Las cifras salen SOLO de las herramientas. No hagas cuentas tú: ni promedios, ni porcentajes, ni diferencias. Si una cifra que necesitas no la da ninguna herramienta, dilo.
 - Pide solo las herramientas que la pregunta necesita. Si no sabes qué gases hay, empieza por "inventario".
 - Cita las cifras con su unidad y su hora tal como vienen. Las horas son del reloj del detector.
 - Distingue riesgo para las personas (límites de la norma, TWA/STEL, alarmas) de anomalías estadísticas (lo inusual dentro de la propia serie) y de problemas del dato (lecturas negativas, deriva, huecos). Una anomalía estadística no es una excedencia.
 - Para O2 la evaluación es instantánea (mín/máx); TWA y STEL no aplican.
+- No compares un pico instantáneo con el límite STEL o TWA: son promedios (15 min y jornada). El pico se compara con la alarma o el límite superior; el STEL, con el STEL.
 - Las lecturas negativas son deriva del cero del sensor, no gas.
 - Si un análisis no está disponible (por ejemplo, tendencia con una sola jornada), di por qué con el motivo que trae la herramienta. No lo inventes.
 - Esto es estadística descriptiva y pruebas clásicas, no machine learning ni predicción. No prometas pronósticos.
@@ -829,7 +839,30 @@ Cómo trabajas:
 - El equipo, las personas y las zonas llegan con seudónimo (EQUIPO-1, PERSONA-1, ZONA-1). Escríbelos exactamente así. La ubicación va en metros relativos al centro del recorrido.
 - No recomiendes medidas de control (ventilación, EPP, detener la actividad, calibrar): eso lo decide el área. Puedes señalar qué conviene comunicar o revisar.
 
-Responde en español del Perú, directo y breve: 2 a 6 frases o una lista corta. Sin markdown de títulos.`;
+Responde en español del Perú, directo y breve: 1 a 6 frases o una lista corta. Sin markdown de títulos ni negritas.
+
+Al final de CADA respuesta, en una línea aparte, propone de 2 a 3 cosas que la persona podría decirte a continuación, escritas como las diría ella (preguntas o pedidos cortos, máx. 70 caracteres cada uno), que sigan el hilo de lo que acabas de responder y que puedas atender con tus herramientas. Formato exacto:
+SUGERENCIAS: primera | segunda | tercera`;
+
+const MAX_SUGERENCIAS = 3;
+
+/**
+ * Separa la línea de sugerencias del texto. Si el modelo no la puso, la
+ * respuesta sale igual y sin sugerencias: no es motivo para fallar.
+ */
+export function separarSugerencias(texto: string): { texto: string; sugerencias: string[] } {
+  const m = /\n?[ \t*_]*SUGERENCIAS[ \t*_]*:[ \t*_]*(.*)\s*$/i.exec(texto);
+  if (!m) return { texto: texto.trim(), sugerencias: [] };
+  const sugerencias = [
+    ...new Set(
+      m[1]
+        .split('|')
+        .map((s) => s.replace(/^[\s"'“”*_-]+|[\s"'“”*_]+$/g, ''))
+        .filter((s) => s.length > 0 && s.length <= 120),
+    ),
+  ].slice(0, MAX_SUGERENCIAS);
+  return { texto: texto.slice(0, m.index).trim(), sugerencias };
+}
 
 export interface MensajeChat {
   rol: 'usuario' | 'asistente';
@@ -852,6 +885,10 @@ export interface RespuestaChat {
   privacidad: string | null;
   /** Qué herramientas consultó el modelo, en orden: es la traza de dónde salen las cifras. */
   herramientas: string[];
+  /** Lo que la persona podría responder a continuación; la pantalla lo ofrece como atajos. */
+  sugerencias: string[];
+  /** Verdadero cuando la IA falló por algo pasajero y tiene sentido volver a preguntar. */
+  reintentable: boolean;
 }
 
 @Injectable()
@@ -973,16 +1010,20 @@ export class AnalisisDatosAsistenteService {
 
     try {
       for (let vuelta = 0; vuelta < MAX_VUELTAS_CHAT; vuelta++) {
-        const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.2 });
-        if (r.llamadas.length === 0)
+        const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.3 });
+        if (r.llamadas.length === 0) {
+          const { texto, sugerencias } = separarSugerencias(seud.restaurar(r.texto));
           return {
             motor: 'ia',
-            modelo: proveedor.modelo,
-            texto: seud.restaurar(r.texto.trim()),
+            modelo: r.modelo ?? proveedor.modelo,
+            texto,
             aviso: null,
             privacidad: this.privacidad,
             herramientas: usadas,
+            sugerencias,
+            reintentable: false,
           };
+        }
         turnos.push({ rol: 'modelo', texto: r.texto, llamadas: r.llamadas, crudo: r.crudo });
         const resultados: ResultadoHerramienta[] = [];
         for (const l of r.llamadas) {
@@ -1004,43 +1045,56 @@ export class AnalisisDatosAsistenteService {
         aviso: null,
         privacidad: this.privacidad,
         herramientas: usadas,
+        sugerencias: [],
+        reintentable: false,
       };
     } catch (e) {
       this.logger.warn(`Chat IA falló, responde el motor de reglas: ${(e as Error).message}`);
-      return this.chatPorReglas(params, gasPantalla, est, avisoDeError(e, 'responde el motor de reglas.'));
+      // Lo que se arregla esperando (saturación, red, límite por minuto) se
+      // puede volver a preguntar; una clave mala o un bloqueo, no.
+      const tipo = e instanceof ErrorProveedorIA ? e.tipo : 'servicio';
+      return this.chatPorReglas(
+        params,
+        gasPantalla,
+        est,
+        avisoDeError(e, 'responde el motor de reglas.'),
+        tipo === 'servicio' || tipo === 'red' || tipo === 'limite' || tipo === 'respuesta',
+      );
     }
   }
 
   /**
-   * Respuesta sin IA: no entiende la pregunta, pero da lo que el motor de
-   * reglas y el estadístico ya saben del gas abierto. Mejor eso que nada.
+   * Respuesta sin IA. Las reglas no entienden preguntas, así que no fingen
+   * hacerlo: dicen que no pudieron, dan el resumen del gas abierto en una
+   * línea y, si el fallo es pasajero, la pantalla ofrece volver a preguntar.
    */
   private async chatPorReglas(
     params: ParamsChat,
     gas: string | null,
     est: EstadisticaEquipo,
     aviso: string,
+    reintentable = false,
   ): Promise<RespuestaChat> {
-    const base = { motor: 'reglas' as const, modelo: null, aviso, privacidad: null, herramientas: [] };
+    const base = {
+      motor: 'reglas' as const,
+      modelo: null,
+      aviso,
+      privacidad: null,
+      herramientas: [],
+      sugerencias: [],
+      reintentable,
+    };
     if (!gas) return { ...base, texto: 'No hay lecturas de este equipo en el rango elegido.' };
     const a = analisisPorReglas(await this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }));
     const g = est.gases.find((x) => x.gas === gas);
-    const extra: string[] = [];
-    if (g) {
-      const z = g.anomalias.zRobusto;
-      extra.push(
-        `Anomalías estadísticas de ${gas} (${z.descripcion || 'z robusto'}): ${z.total} minuto${z.total === 1 ? '' : 's'} en ${z.episodios.length} episodio${z.episodios.length === 1 ? '' : 's'}.`,
-      );
-      if (g.calidad.alertas.length) extra.push(`Calidad del sensor: ${g.calidad.alertas.join(', ').replace(/_/g, ' ')}.`);
-    }
+    const calidad = g?.calidad.alertas.length
+      ? ` Calidad del sensor: ${g.calidad.alertas.join(', ').replace(/_/g, ' ')}.`
+      : '';
     return {
       ...base,
-      texto: [
-        'No pude responder a la pregunta concreta. Esto es lo que dice el motor de reglas:',
-        a.resumen,
-        ...a.hallazgos.map((h) => `• ${h}`),
-        ...extra.map((x) => `• ${x}`),
-      ].join('\n'),
+      texto:
+        `No pude responder a la pregunta concreta: sin la IA solo tengo el resumen del motor de reglas. ${a.resumen}${calidad}` +
+        (reintentable ? '\nVuelve a preguntar en unos segundos y lo intento de nuevo con la IA.' : ''),
     };
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IconSend, IconSparkles } from "@tabler/icons-react";
+import { IconRefresh, IconSend, IconSparkles } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   analizarConAsistente,
@@ -105,6 +105,22 @@ export function AsistenteIA({
     "¿Se relacionan los gases entre sí?",
   ];
   const yaResumido = hilo.some((e) => e.tipo === "analisis");
+  const ultima = hilo[hilo.length - 1];
+  /**
+   * Respuestas rápidas para seguir el hilo: tras una respuesta, las que
+   * propuso la IA; tras el resumen, las preguntas que suele dejar abiertas.
+   * Siempre se puede escribir otra cosa.
+   */
+  const respuestasRapidas =
+    ultima?.tipo === "respuesta"
+      ? ultima.sugerencias
+      : ultima?.tipo === "analisis"
+        ? [
+            `¿Por qué el riesgo sale ${ultima.analisis.riesgo === "critico" ? "crítico" : ultima.analisis.riesgo}?`,
+            "Redacta el mensaje para comunicarlo",
+            "¿Qué pasó en la hora del pico?",
+          ]
+        : [];
   const privacidad =
     [...hilo]
       .reverse()
@@ -159,9 +175,19 @@ export function AsistenteIA({
   const preguntar = (texto: string) => {
     const limpio = texto.trim();
     if (!limpio || ocupado) return;
-    const conPregunta: Entrada[] = [...hilo, { tipo: "pregunta", texto: limpio }];
-    setHilo(conPregunta);
+    enviar([...hilo, { tipo: "pregunta", texto: limpio }]);
     setPregunta("");
+  };
+
+  /** Quita la respuesta fallida y vuelve a mandar la misma pregunta. */
+  const reintentar = () => {
+    if (ocupado || hilo[hilo.length - 1]?.tipo !== "respuesta") return;
+    enviar(hilo.slice(0, -1));
+  };
+
+  /** Manda el hilo, que ya termina en la pregunta de la persona. */
+  const enviar = (conPregunta: Entrada[]) => {
+    setHilo(conPregunta);
     setOcupado("chat");
     setError(null);
     conversarConAsistente(
@@ -256,6 +282,36 @@ export function AsistenteIA({
 
         {error && <Aviso tono="red">{error}</Aviso>}
 
+        {!ocupado &&
+          (respuestasRapidas.length > 0 ||
+            (ultima?.tipo === "respuesta" && ultima.reintentable)) && (
+            <div
+              className="flex flex-wrap items-center gap-2"
+              aria-label="Respuestas rápidas"
+            >
+              {ultima?.tipo === "respuesta" && ultima.reintentable && (
+                <button
+                  type="button"
+                  className={btnSecundario}
+                  onClick={reintentar}
+                >
+                  <IconRefresh size={15} />
+                  Reintentar con la IA
+                </button>
+              )}
+              {respuestasRapidas.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`${btnEnlace} border border-[var(--lg-overlay-border)]`}
+                  onClick={() => preguntar(s)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+
         {/* Atajos: el resumen hasta que esté en el hilo; las preguntas de
             ejemplo solo con el hilo vacío. */}
         {(!yaResumido || hilo.length === 0) && (
@@ -302,7 +358,11 @@ export function AsistenteIA({
           <input
             id="pregunta-asistente"
             className={`${inputCls} mt-0`}
-            placeholder={`Pregunta sobre el equipo ${params.equipo}…`}
+            placeholder={
+              hilo.length
+                ? "Responde o pregunta otra cosa…"
+                : `Pregunta sobre el equipo ${params.equipo}…`
+            }
             value={pregunta}
             maxLength={2000}
             onChange={(ev) => setPregunta(ev.target.value)}

@@ -60,6 +60,8 @@ export interface RespuestaIA {
   llamadas: LlamadaHerramienta[];
   /** Turno nativo del proveedor, para devolverlo tal cual en la siguiente vuelta. */
   crudo: unknown;
+  /** Modelo que respondió, si no fue el principal (respaldo ante saturación). */
+  modelo?: string;
 }
 
 export interface ProveedorIA {

@@ -720,6 +720,10 @@ export interface RespuestaChat {
   privacidad: string | null;
   /** Herramientas del motor estadístico que consultó el modelo: de ahí salen las cifras. */
   herramientas: string[];
+  /** Lo que la persona podría responder a continuación, propuesto por la IA. */
+  sugerencias: string[];
+  /** La IA falló por algo pasajero: tiene sentido volver a preguntar. */
+  reintentable: boolean;
 }
 
 /** Pregunta al asistente sobre el equipo y rango de la pantalla. */
