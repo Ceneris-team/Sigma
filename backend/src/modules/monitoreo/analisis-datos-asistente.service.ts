@@ -856,16 +856,22 @@ SUGERENCIAS: primera | segunda | tercera`;
 const MAX_SUGERENCIAS = 3;
 
 /**
- * Separa la línea de sugerencias del texto. Si el modelo no la puso, la
- * respuesta sale igual y sin sugerencias: no es motivo para fallar.
+ * Separa las sugerencias del texto. El formato pedido es una línea
+ * `SUGERENCIAS: a | b | c`, pero los modelos no siempre lo respetan: el
+ * 16/10 Gemini dejó la etiqueta sola y las sugerencias en la línea de abajo,
+ * y otros las ponen en lista. Todo lo que sigue a la etiqueta cuenta, separado
+ * por barras o por líneas. Si no la puso, la respuesta sale igual y sin
+ * sugerencias: no es motivo para fallar.
  */
 export function separarSugerencias(texto: string): { texto: string; sugerencias: string[] } {
-  const m = /\n?[ \t*_]*SUGERENCIAS[ \t*_]*:[ \t*_]*(.*)\s*$/i.exec(texto);
+  const m = /(?:^|\n)[ \t*_#]*SUGERENCIAS[ \t*_]*:([\s\S]*)$/i.exec(texto);
   if (!m) return { texto: texto.trim(), sugerencias: [] };
   const sugerencias = [
     ...new Set(
       m[1]
-        .split('|')
+        .split(/\||\n/)
+        // Viñetas de lista ("- ", "• ", "1. ") y comillas o énfasis alrededor.
+        .map((s) => s.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ''))
         .map((s) => s.replace(/^[\s"'“”*_-]+|[\s"'“”*_]+$/g, ''))
         .filter((s) => s.length > 0 && s.length <= 120),
     ),

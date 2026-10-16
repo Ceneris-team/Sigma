@@ -778,6 +778,25 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       ).toEqual({ texto: 'Listo.', sugerencias: ['a', 'b', 'c'] });
     });
 
+    it('la etiqueta sola y las sugerencias debajo, o en lista, también son atajos', () => {
+      // Lo que devolvió Gemini el 2026-10-16.
+      expect(
+        separarSugerencias(
+          'El O2 registró un pico máximo de 20.8 %vol.\n\nSUGERENCIAS:\n¿Cuál fue el promedio del O2? | ¿Hubo alguna alarma por O2? | ¿En qué zona ocurrió el mínimo de O2?',
+        ),
+      ).toEqual({
+        texto: 'El O2 registró un pico máximo de 20.8 %vol.',
+        sugerencias: [
+          '¿Cuál fue el promedio del O2?',
+          '¿Hubo alguna alarma por O2?',
+          '¿En qué zona ocurrió el mínimo de O2?',
+        ],
+      });
+      expect(
+        separarSugerencias('Listo.\nSugerencias:\n- ¿Y el CO?\n2. Hubo 5 alarmas?\n'),
+      ).toEqual({ texto: 'Listo.', sugerencias: ['¿Y el CO?', 'Hubo 5 alarmas?'] });
+    });
+
     it('el prompt pide seguir el hilo y rechazar lo que está fuera de tema', async () => {
       const { proveedor, peticiones } = proveedorGuion([
         {

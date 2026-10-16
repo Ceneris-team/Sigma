@@ -14,6 +14,21 @@ import type { EstadoIA, ModeloIA } from "@/modules/monitoreo/analisis-datos.api"
  * el servidor conoce su límite diario. Nada se estima en el navegador.
  */
 
+/**
+ * Color de cada proveedor, en "r,g,b" para poder variar la opacidad: así se
+ * reconoce de un vistazo quién está pensando. Gemini va en el dorado de la
+ * plataforma; Groq en el naranja rojizo de su marca; Claude en terracota.
+ * Sin IA, un gris neutro: no es un modelo.
+ */
+const COLOR: Record<ModeloIA["proveedor"] | "reglas", string> = {
+  gemini: "255,205,60",
+  groq: "245,80,54",
+  anthropic: "217,119,87",
+  reglas: "148,163,184",
+};
+
+const rgb = (c: string, a = 1) => `rgba(${c},${a})`;
+
 const hora = (iso: string) =>
   new Date(iso).toLocaleTimeString("es-PE", {
     hour: "2-digit",
@@ -60,7 +75,14 @@ function detalleCuota(m: ModeloIA, llamadas: number): string {
   return lineas.join("\n");
 }
 
-/** La cadena A › B › Sin IA, con el que atiende ahora resaltado. */
+/** Píldora de un eslabón: su color siempre en el punto; entera si atiende ahora. */
+function estiloPildora(color: string, activo: boolean) {
+  return activo
+    ? { borderColor: rgb(color, 0.75), backgroundColor: rgb(color, 0.12) }
+    : undefined;
+}
+
+/** La cadena A › B › Sin IA, con el que atiende ahora resaltado en su color. */
 export function RutaModelos({ estado }: { estado: EstadoIA | null }) {
   if (!estado) return null;
   const sinIA = estado.activo === null;
@@ -72,6 +94,7 @@ export function RutaModelos({ estado }: { estado: EstadoIA | null }) {
       {estado.modelos.map((m) => {
         const activo = estado.activo === m.letra;
         const agotado = !!m.cuota?.agotadoHasta;
+        const color = COLOR[m.proveedor];
         return (
           <li
             key={m.letra}
@@ -81,23 +104,25 @@ export function RutaModelos({ estado }: { estado: EstadoIA | null }) {
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 tabular-nums ${
                 activo
-                  ? "border-[rgba(255,225,108,0.7)] bg-[rgba(255,225,108,0.12)] text-[var(--lg-on-surface)]"
+                  ? "text-[var(--lg-on-surface)]"
                   : "border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)]"
               } ${agotado ? "opacity-60" : ""}`}
+              style={estiloPildora(color, activo)}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  activo
-                    ? "bg-[rgb(255,205,60)]"
-                    : agotado
-                      ? "bg-amber-500"
-                      : "bg-[var(--lg-on-surface-variant)] opacity-40"
-                }`}
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: rgb(color, activo ? 1 : 0.55) }}
                 aria-hidden
               />
               <b className="font-semibold">Modelo {m.letra}</b>
               <span>{m.nombre}</span>
-              <span className={agotado ? "text-amber-700 dark:text-amber-300" : "opacity-80"}>
+              <span
+                className={
+                  agotado
+                    ? "text-amber-700 dark:text-amber-300"
+                    : "opacity-80"
+                }
+              >
                 · {resumenCuota(m)}
               </span>
               {activo && <span className="sr-only">(responde ahora)</span>}
@@ -114,9 +139,10 @@ export function RutaModelos({ estado }: { estado: EstadoIA | null }) {
         title="Sin IA: el resumen automático del motor estadístico. No entiende preguntas libres, pero no se agota."
         className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${
           sinIA
-            ? "border-[rgba(255,225,108,0.7)] bg-[rgba(255,225,108,0.12)] text-[var(--lg-on-surface)]"
+            ? "text-[var(--lg-on-surface)]"
             : "border-dashed border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)]"
         }`}
+        style={estiloPildora(COLOR.reglas, sinIA)}
       >
         <b className="font-semibold">Sin IA</b>
         <span className="opacity-80">· resumen automático</span>
@@ -138,9 +164,10 @@ function useSegundos() {
 
 /**
  * Espera del asistente: una lectura de detector que se traza sobre su
- * línea de alarma y se desvanece, en bucle. Debajo, quién está pensando y
- * cuánto lleva; pasado un rato, qué pasará si no responde (la cadena salta
- * al siguiente modelo y, al final, al resumen automático).
+ * línea de alarma y se desvanece, en bucle, en el color del modelo que está
+ * pensando. Debajo, quién es y cuánto lleva; pasado un rato, qué pasará si
+ * no responde (la cadena salta al siguiente modelo y, al final, al resumen
+ * automático).
  */
 export function CargaAsistente({
   tarea,
@@ -155,6 +182,7 @@ export function CargaAsistente({
   const siguiente = estado?.modelos.find(
     (m) => activo && m.letra > activo.letra && !m.cuota?.agotadoHasta,
   );
+  const color = COLOR[activo?.proveedor ?? "reglas"];
   const quien = activo
     ? `Modelo ${activo.letra} (${activo.nombre})`
     : "El motor estadístico";
@@ -203,19 +231,15 @@ export function CargaAsistente({
           d="M0 22 L10 21 L18 23 L26 16 L32 18 L40 11 L46 14 L54 19 L62 17 L70 6 L76 12 L86 20 L96 18 L104 21 L120 20"
           pathLength={100}
           fill="none"
-          stroke="rgb(255,205,60)"
+          stroke={rgb(color)}
           strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
           className="trazo-lectura"
         />
         <g className="sonda-lectura">
-          <circle
-            r="5"
-            fill="rgba(255,205,60,0.22)"
-            className="respiro-sonda"
-          />
-          <circle r="2.2" fill="rgb(255,205,60)" />
+          <circle r="5" fill={rgb(color, 0.22)} className="respiro-sonda" />
+          <circle r="2.2" fill={rgb(color)} />
           <animateMotion
             dur="2.4s"
             repeatCount="indefinite"
