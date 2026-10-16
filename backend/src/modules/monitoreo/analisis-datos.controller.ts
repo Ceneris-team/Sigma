@@ -144,6 +144,15 @@ export class AnalisisDatosController {
     );
   }
 
+  /**
+   * Qué modelo atiende la próxima pregunta (A, B… o el motor de reglas) y
+   * cuántas consultas le quedan hoy. No llama a la IA: no gasta cuota.
+   */
+  @Get('asistente/estado')
+  estadoAsistente() {
+    return this.asistente.estado();
+  }
+
   /** Asistente IA: resumen, hallazgos, recomendaciones de comunicación y decisión de la serie. */
   @Post('asistente')
   @HttpCode(HttpStatus.OK)

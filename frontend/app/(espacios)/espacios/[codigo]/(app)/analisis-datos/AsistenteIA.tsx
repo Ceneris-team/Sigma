@@ -1,18 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconRefresh, IconSend, IconSparkles } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   analizarConAsistente,
   conversarConAsistente,
+  estadoAsistente,
   type AnalisisAsistente,
+  type EstadoIA,
   type MensajeChat,
   type ParamsSerie,
   type RespuestaChat,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { gasLabel } from "./formato";
 import { MensajeAnalisis, textoDeAnalisis } from "./MensajeAnalisis";
+import { CargaAsistente, RutaModelos } from "./ModelosIA";
 import {
   Aviso,
   Chip,
@@ -86,6 +89,15 @@ export function AsistenteIA({
   const [ocupado, setOcupado] = useState<"resumen" | "chat" | null>(null);
   const [rehaciendo, setRehaciendo] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Quién atiende y cuánto le queda; cada respuesta del chat lo trae al día. */
+  const [estadoIA, setEstadoIA] = useState<EstadoIA | null>(null);
+  const refrescarEstado = () =>
+    estadoAsistente()
+      .then(setEstadoIA)
+      .catch(() => {});
+  useEffect(() => {
+    refrescarEstado();
+  }, []);
 
   // Otra serie: el hilo anterior no habla de ella (ajuste de estado durante
   // el render, sin efecto).
@@ -133,6 +145,30 @@ export function AsistenteIA({
       )
       .find((p) => p) ?? null;
 
+  /** "Modelo A · Gemini" para la respuesta, con el nombre del estado actual. */
+  const etiquetaModelo = (letra: string | null) => {
+    const m = estadoIA?.modelos.find((x) => x.letra === letra);
+    return letra ? `Modelo ${letra}${m ? ` · ${m.nombre}` : ""}` : "IA";
+  };
+
+  /**
+   * Aviso en el hilo cuando responde otro modelo que el de la respuesta
+   * anterior: la persona ve que pasó de A a B (o que volvió a A).
+   */
+  const cambioDeModelo = (i: number): string | null => {
+    const e = hilo[i];
+    if (e.tipo !== "respuesta" || !e.letra) return null;
+    const previa = hilo
+      .slice(0, i)
+      .reverse()
+      .find((x) => x.tipo === "respuesta" && x.letra);
+    const antes = previa?.tipo === "respuesta" ? previa.letra : null;
+    if (!antes || antes === e.letra) return null;
+    return e.letra > antes
+      ? `El Modelo ${antes} no estaba disponible; ahora responde el ${etiquetaModelo(e.letra)}.`
+      : `Vuelve a responder el ${etiquetaModelo(e.letra)}.`;
+  };
+
   /**
    * Sin `refrescar`, el backend devuelve el resumen que ya tenía guardado para
    * esta serie: pedirlo otra vez no cuesta una llamada a la IA.
@@ -153,7 +189,10 @@ export function AsistenteIA({
       .catch((e) =>
         setError(getErrorMessage(e, "No se pudo generar el resumen.")),
       )
-      .finally(() => setOcupado(null));
+      .finally(() => {
+        setOcupado(null);
+        refrescarEstado();
+      });
   };
 
   /** "Volver a redactar": descarta lo guardado y reemplaza ese mensaje. */
@@ -169,7 +208,10 @@ export function AsistenteIA({
       .catch((e) =>
         setError(getErrorMessage(e, "No se pudo volver a redactar.")),
       )
-      .finally(() => setRehaciendo(null));
+      .finally(() => {
+        setRehaciendo(null);
+        refrescarEstado();
+      });
   };
 
   const preguntar = (texto: string) => {
@@ -199,7 +241,10 @@ export function AsistenteIA({
       },
       historial(conPregunta),
     )
-      .then((r) => setHilo((h) => [...h, { tipo: "respuesta", ...r }]))
+      .then((r) => {
+        setHilo((h) => [...h, { tipo: "respuesta", ...r }]);
+        setEstadoIA(r.ia);
+      })
       .catch((e) =>
         setError(getErrorMessage(e, "No se pudo consultar al asistente.")),
       )
@@ -214,6 +259,7 @@ export function AsistenteIA({
           Asistente
         </span>
       }
+      extra={<RutaModelos estado={estadoIA} />}
     >
       <div className="flex flex-col gap-4">
         {hilo.length === 0 && (
@@ -246,6 +292,11 @@ export function AsistenteIA({
                 </li>
               ) : (
                 <li key={i} className="flex max-w-[92%] flex-col gap-1.5">
+                  {cambioDeModelo(i) && (
+                    <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
+                      {cambioDeModelo(i)}
+                    </p>
+                  )}
                   {e.aviso && <Aviso tono="amber">{e.aviso}</Aviso>}
                   <p className="whitespace-pre-line text-[13px] leading-relaxed text-[var(--lg-on-surface)]">
                     {e.texto}
@@ -255,7 +306,9 @@ export function AsistenteIA({
                       tono="gris"
                       title={e.modelo ? `Modelo: ${e.modelo}` : undefined}
                     >
-                      {e.motor === "ia" ? "IA" : "Resumen automático"}
+                      {e.motor === "ia"
+                        ? etiquetaModelo(e.letra)
+                        : "Sin IA · resumen automático"}
                     </Chip>
                     {[...new Set(e.herramientas)].map((h) => (
                       <Chip
@@ -271,10 +324,8 @@ export function AsistenteIA({
               ),
             )}
             {ocupado && (
-              <li className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                {ocupado === "resumen"
-                  ? "Redactando el resumen…"
-                  : "Consultando el motor estadístico…"}
+              <li>
+                <CargaAsistente tarea={ocupado} estado={estadoIA} />
               </li>
             )}
           </ol>

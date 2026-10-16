@@ -263,6 +263,57 @@ body {
   animation: navBarIn 300ms ease-out both;
 }
 
+/* Asistente pensando: una lectura de detector que se traza y se desvanece.
+   El trazo usa pathLength=100, así el guion no depende del largo real. */
+@keyframes trazoLectura {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.trazo-lectura {
+  stroke-dasharray: 100;
+  animation: trazoLectura 2.4s cubic-bezier(0.45, 0.05, 0.3, 1) infinite;
+}
+
+@keyframes respiroSonda {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.respiro-sonda {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: respiroSonda 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trazo-lectura,
+  .respiro-sonda {
+    animation: none;
+  }
+  /* El punto viaja por SMIL, que no obedece a animation: none. */
+  .sonda-lectura {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in-up,
   .animate-fade-in,

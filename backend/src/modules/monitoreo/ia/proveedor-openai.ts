@@ -10,6 +10,7 @@ import {
   TurnoIA,
   segundosRetryAfter,
 } from './proveedor-ia';
+import { MedidorCuota, medir } from './medidor-cuota';
 
 /**
  * Cualquier API con el formato de Chat Completions de OpenAI (fetch nativo,
@@ -110,6 +111,9 @@ function argumentosDe(texto: string | undefined): Record<string, unknown> {
 }
 
 export class ProveedorOpenAI implements ProveedorIA {
+  /** Límite y restantes del día salen de las cabeceras de cada respuesta. */
+  readonly medidor = new MedidorCuota(null, 'UTC', undefined, true);
+
   constructor(
     readonly nombre: 'groq',
     private readonly urlBase: string,
@@ -126,7 +130,11 @@ export class ProveedorOpenAI implements ProveedorIA {
       new Promise((r) => setTimeout(r, ms)),
   ) {}
 
-  async generar(p: PeticionIA): Promise<RespuestaIA> {
+  generar(p: PeticionIA): Promise<RespuestaIA> {
+    return medir(this.medidor, () => this.generarUna(p));
+  }
+
+  private async generarUna(p: PeticionIA): Promise<RespuestaIA> {
     const cuerpo: Record<string, unknown> = {
       model: this.modelo,
       messages: mensajesOpenAI(p.sistema, p.turnos),
@@ -164,6 +172,7 @@ export class ProveedorOpenAI implements ProveedorIA {
           'red',
         );
       }
+      this.medidor.cabeceras(res.headers);
       if (res.ok) break;
       const crudo = await res.text().catch(() => '');
       // `tool_use_failed`: el modelo pidió una herramienta con otro nombre

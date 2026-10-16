@@ -11,6 +11,7 @@ import {
   TurnoIA,
   segundosRetryAfter,
 } from './proveedor-ia';
+import { MedidorCuota, medir } from './medidor-cuota';
 
 /**
  * Gemini por `generateContent` de la API REST v1beta (fetch nativo, sin SDK).
@@ -131,6 +132,12 @@ export interface OpcionesGemini {
   reintentos?: number;
   /** Espera entre reintentos; las pruebas pasan una que no espera. */
   esperar?: (ms: number) => Promise<void>;
+  /**
+   * Peticiones por día del plan (`GEMINI_LIMITE_DIARIO`). Gemini no lo
+   * informa en sus respuestas: sin este dato la pantalla no dice cuántas
+   * quedan, solo cuántas se usaron.
+   */
+  limiteDiario?: number | null;
 }
 
 /** Fallos pasajeros: la saturación (5xx) y la red. El 429 y la clave no se arreglan reintentando. */
@@ -149,6 +156,7 @@ const FIJAR_RESPALDO_MS = 2 * 60_000;
 export class ProveedorGemini implements ProveedorIA {
   readonly nombre = 'gemini' as const;
   private fijado: { modelo: string; hasta: number } | null = null;
+  readonly medidor: MedidorCuota;
 
   constructor(
     private readonly apiKey: string,
@@ -157,7 +165,9 @@ export class ProveedorGemini implements ProveedorIA {
     readonly usaDatosParaMejorar: boolean = true,
     private readonly fetchImpl: FetchIA = (url, init) => fetch(url, init),
     private readonly opciones: OpcionesGemini = {},
-  ) {}
+  ) {
+    this.medidor = new MedidorCuota(opciones.limiteDiario ?? null);
+  }
 
   /**
    * Pide al modelo principal y, si está saturado, reintenta con espera
@@ -165,7 +175,11 @@ export class ProveedorGemini implements ProveedorIA {
    * directo al siguiente: en el nivel gratuito cada modelo tiene la suya.
    * La clave o un bloqueo salen tal cual: otro modelo no lo arreglaría.
    */
-  async generar(p: PeticionIA): Promise<RespuestaIA> {
+  generar(p: PeticionIA): Promise<RespuestaIA> {
+    return medir(this.medidor, () => this.generarConRespaldo(p));
+  }
+
+  private async generarConRespaldo(p: PeticionIA): Promise<RespuestaIA> {
     const lista = [
       this.modelo,
       ...(this.opciones.respaldo ?? []).filter((m) => m !== this.modelo),

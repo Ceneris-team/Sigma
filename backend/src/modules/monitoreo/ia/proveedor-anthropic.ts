@@ -9,6 +9,7 @@ import {
   TurnoIA,
   segundosRetryAfter,
 } from './proveedor-ia';
+import { MedidorCuota, medir } from './medidor-cuota';
 
 /**
  * Anthropic por la Messages API (fetch nativo, sin SDK). Es la llamada que
@@ -64,6 +65,8 @@ export class ProveedorAnthropic implements ProveedorIA {
   readonly nombre = 'anthropic' as const;
   /** Por contrato comercial de la API, lo enviado no se usa para entrenar. */
   readonly usaDatosParaMejorar = false;
+  /** Anthropic cobra por tokens: no hay cupo de peticiones contra el que contar. */
+  readonly medidor = new MedidorCuota(null, 'UTC');
 
   constructor(
     private readonly apiKey: string,
@@ -71,7 +74,11 @@ export class ProveedorAnthropic implements ProveedorIA {
     private readonly fetchImpl: FetchIA = (url, init) => fetch(url, init),
   ) {}
 
-  async generar(p: PeticionIA): Promise<RespuestaIA> {
+  generar(p: PeticionIA): Promise<RespuestaIA> {
+    return medir(this.medidor, () => this.generarUna(p));
+  }
+
+  private async generarUna(p: PeticionIA): Promise<RespuestaIA> {
     const cuerpo: Record<string, unknown> = {
       model: this.modelo,
       max_tokens: p.maxTokens ?? 1500,

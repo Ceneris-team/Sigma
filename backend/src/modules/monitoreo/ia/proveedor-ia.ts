@@ -1,3 +1,5 @@
+import type { MedidorCuota } from './medidor-cuota';
+
 /**
  * Contrato común de los proveedores de IA del asistente de "Análisis de datos".
  *
@@ -68,6 +70,8 @@ export interface RespuestaIA {
   crudo: unknown;
   /** Modelo que respondió, si no fue el principal (respaldo ante saturación). */
   modelo?: string;
+  /** Proveedor que respondió; lo pone la cadena cuando hay respaldo. */
+  proveedor?: ProveedorIA['nombre'];
 }
 
 export interface ProveedorIA {
@@ -80,6 +84,8 @@ export interface ProveedorIA {
    * cliente no se debe usar.
    */
   readonly usaDatosParaMejorar: boolean;
+  /** Cuota del día que le queda. La cadena no tiene propio: lo tiene cada uno. */
+  readonly medidor?: MedidorCuota;
   generar(peticion: PeticionIA): Promise<RespuestaIA>;
 }
 

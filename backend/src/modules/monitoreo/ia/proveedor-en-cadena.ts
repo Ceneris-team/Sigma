@@ -61,15 +61,30 @@ export class ProveedorEnCadena implements ProveedorIA {
     return this.proveedores.some((p) => p.usaDatosParaMejorar);
   }
 
-  async generar(p: PeticionIA): Promise<RespuestaIA> {
-    // El que respondió hace poco va primero, como en el respaldo de modelos
-    // de Gemini: no se vuelve a golpear al que está en su límite.
+  /** Los de la cadena en su orden de prioridad: A, B, C… para la pantalla. */
+  get miembros(): readonly ProveedorIA[] {
+    return this.proveedores;
+  }
+
+  /**
+   * Índices en el orden en que se probarán ahora. El que respondió hace poco
+   * va primero, como en el respaldo de modelos de Gemini: no se vuelve a
+   * golpear al que está en su límite. Los que agotaron la cuota del día van
+   * al final: probarlos primero solo gasta tiempo en un 429 seguro.
+   */
+  orden(): number[] {
     const orden = this.proveedores.map((_, i) => i);
     if (this.fijado && this.fijado.hasta > Date.now()) {
       const f = this.fijado.indice;
       orden.splice(orden.indexOf(f), 1);
       orden.unshift(f);
     }
+    const agotado = (i: number) => this.proveedores[i].medidor?.agotado ?? false;
+    return [...orden.filter((i) => !agotado(i)), ...orden.filter(agotado)];
+  }
+
+  async generar(p: PeticionIA): Promise<RespuestaIA> {
+    const orden = this.orden();
     const errores: ErrorProveedorIA[] = [];
     for (const [n, i] of orden.entries()) {
       const proveedor = this.proveedores[i];
@@ -95,6 +110,7 @@ export class ProveedorEnCadena implements ProveedorIA {
             crudo: r.crudo,
           } satisfies CrudoMarcado,
           modelo: r.modelo ?? proveedor.modelo,
+          proveedor: proveedor.nombre,
         };
       } catch (e) {
         if (!(e instanceof ErrorProveedorIA)) throw e;

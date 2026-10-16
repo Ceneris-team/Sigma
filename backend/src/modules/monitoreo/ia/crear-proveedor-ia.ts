@@ -35,6 +35,12 @@ function lista(valor: string): string[] {
         .filter(Boolean);
 }
 
+/** Entero positivo, o null si falta o no lo es. */
+function entero(valor: string | undefined): number | null {
+  const n = Number(valor);
+  return valor !== undefined && Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /**
  * Elige el proveedor a partir del entorno del servidor. Las claves viven solo
  * en `backend/.env`: nunca en el repo ni en el frontend.
@@ -45,6 +51,8 @@ function lista(valor: string): string[] {
  * - `IA_RESPALDO` = lista separada por comas, o `ninguno`. Responden en ese
  *   orden cuando el principal falla (límite, saturación, red, clave). Sin
  *   ella, entran todos los demás que tengan clave (Groq, Gemini, Anthropic).
+ * - `GEMINI_LIMITE_DIARIO` = peticiones por día del plan. Gemini no lo
+ *   informa: sin él la pantalla dice cuántas se usaron, no cuántas quedan.
  * - `GEMINI_NIVEL_PAGO=true` / `GROQ_NIVEL_PAGO=true` declaran que la clave
  *   es de pago. Sin eso se asume el plan gratuito, que puede usar o guardar
  *   lo enviado.
@@ -120,6 +128,7 @@ export function crearProveedorIA(
               ? MODELOS_GEMINI_RESPALDO_POR_DEFECTO
               : lista(respaldo),
           reintentos: 1,
+          limiteDiario: entero(v('GEMINI_LIMITE_DIARIO')),
         },
       );
     }

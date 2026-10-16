@@ -8,6 +8,7 @@ import { DB } from '../../db/tokens';
 import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
 import { AnalisisDatosEstadisticaService, EstadisticaEquipo } from './analisis-datos-estadistica.service';
 import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
+import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
 import { declararHerramientas, ejecutarHerramienta } from './ia/herramientas-analisis';
 import { ErrorProveedorIA, ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
 import { Seudonimos } from './ia/seudonimos';
@@ -67,6 +68,8 @@ export interface Analisis {
   cacheado: boolean;
   /** Cuándo se redactó el análisis guardado. Null si se acaba de generar. */
   generadoEn: string | null;
+  /** Modelo de la cadena que lo redactó ("A", "B"…). Null si salió de reglas o de la caché. */
+  letra?: string | null;
 }
 
 // ── Hechos que ve el modelo ───────────────────────────────────────────────────
@@ -898,11 +901,23 @@ export interface RespuestaChat {
   sugerencias: string[];
   /** Verdadero cuando la IA falló por algo pasajero y tiene sentido volver a preguntar. */
   reintentable: boolean;
+  /** Modelo de la cadena que respondió ("A", "B"…). Null si respondió el motor de reglas. */
+  letra: string | null;
+  /** Cómo queda la IA tras esta respuesta: quién atiende la siguiente y cuánto le queda. */
+  ia: EstadoIA;
 }
+
+/** Punto de partida del promedio: una vuelta de herramientas y la respuesta. */
+const LLAMADAS_POR_PREGUNTA_INICIAL = 2;
 
 @Injectable()
 export class AnalisisDatosAsistenteService {
   private readonly logger = new Logger(AnalisisDatosAsistenteService.name);
+  /**
+   * Peticiones a la IA que gasta una pregunta del chat, en media móvil: con
+   * ella se pasan las peticiones que quedan a preguntas que quedan.
+   */
+  private llamadasPorPregunta = LLAMADAS_POR_PREGUNTA_INICIAL;
 
   constructor(
     private readonly analisisDatos: AnalisisDatosService,
@@ -913,6 +928,16 @@ export class AnalisisDatosAsistenteService {
 
   private get privacidad(): string | null {
     return this.proveedor?.usaDatosParaMejorar ? AVISO_PRIVACIDAD : null;
+  }
+
+  /** Quién atiende ahora y cuánto le queda hoy a cada modelo de la cadena. */
+  estado(): EstadoIA {
+    return estadoIA(this.proveedor, Math.max(1, Math.round(this.llamadasPorPregunta * 10) / 10));
+  }
+
+  /** Media móvil: pesa más lo reciente, sin que una pregunta rara la mueva de golpe. */
+  private anotarLlamadas(n: number) {
+    if (n > 0) this.llamadasPorPregunta = 0.8 * this.llamadasPorPregunta + 0.2 * n;
   }
 
   /** Hechos de una serie: lo que mide el detector más lo que registró la persona. */
@@ -947,7 +972,7 @@ export class AnalisisDatosAsistenteService {
     const huella = huellaHechos(hechos);
     if (!opciones.refrescar) {
       const guardado = await this.leerCache(clave, huella, proveedor.modelo);
-      if (guardado) return { ...guardado, privacidad: this.privacidad };
+      if (guardado) return { ...guardado, letra: null, privacidad: this.privacidad };
     }
 
     const seud = new Seudonimos();
@@ -961,7 +986,7 @@ export class AnalisisDatosAsistenteService {
       });
       const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, r.modelo ?? proveedor.modelo);
       await this.guardarCache(clave, huella, analisis, proveedor.modelo, opciones.usuarioId ?? null);
-      return { ...analisis, privacidad: this.privacidad };
+      return { ...analisis, letra: letraDe(proveedor, r.proveedor ?? proveedor.nombre), privacidad: this.privacidad };
     } catch (e) {
       this.logger.warn(`Análisis IA falló, se usa reglas: ${(e as Error).message}`);
       return analisisPorReglas(hechos, avisoDeError(e, 'se muestra el resumen automático de la serie.'));
@@ -1017,14 +1042,19 @@ export class AnalisisDatosAsistenteService {
     });
     const herramientas = declararHerramientas(est.gases.map((g) => g.gas));
     const usadas: string[] = [];
+    let llamadas = 0;
+    let letra: string | null = null;
 
     try {
       const plazo = Date.now() + PLAZO_IA_MS;
       for (let vuelta = 0; vuelta < MAX_VUELTAS_CHAT; vuelta++) {
         if (Date.now() >= plazo) throw new ErrorProveedorIA('La IA no terminó a tiempo', 'red');
         const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.3, plazo });
+        llamadas++;
+        letra = letraDe(proveedor, r.proveedor ?? proveedor.nombre);
         if (r.llamadas.length === 0) {
           const { texto, sugerencias } = separarSugerencias(seud.restaurar(r.texto));
+          this.anotarLlamadas(llamadas);
           return {
             motor: 'ia',
             modelo: r.modelo ?? proveedor.modelo,
@@ -1034,6 +1064,8 @@ export class AnalisisDatosAsistenteService {
             herramientas: usadas,
             sugerencias,
             reintentable: false,
+            letra,
+            ia: this.estado(),
           };
         }
         turnos.push({ rol: 'modelo', texto: r.texto, llamadas: r.llamadas, crudo: r.crudo });
@@ -1059,6 +1091,8 @@ export class AnalisisDatosAsistenteService {
         herramientas: usadas,
         sugerencias: [],
         reintentable: false,
+        letra,
+        ia: (this.anotarLlamadas(llamadas), this.estado()),
       };
     } catch (e) {
       this.logger.warn(`Chat IA falló, responde el motor de reglas: ${(e as Error).message}`);
@@ -1102,6 +1136,8 @@ export class AnalisisDatosAsistenteService {
       herramientas: [],
       sugerencias: [],
       reintentable: vuelve === 'pronto',
+      letra: null,
+      ia: this.estado(),
     };
     if (!gas) return { ...base, texto: 'No hay lecturas de este equipo en el rango elegido.' };
     const a = analisisPorReglas(await this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }));

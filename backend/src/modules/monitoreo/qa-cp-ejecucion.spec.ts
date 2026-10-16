@@ -413,9 +413,9 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 18 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º y el 18.º, asistente/chat y estadistica) se descubren por sus decoradores', () => {
+  it('los 19 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º y el 18.º, asistente/chat y estadistica; el 19.º, asistente/estado) se descubren por sus decoradores', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(18);
+    expect(rutas.length).toBe(19);
   });
 
   it('JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto', () => {
