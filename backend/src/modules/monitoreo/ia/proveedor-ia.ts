@@ -52,6 +52,12 @@ export interface PeticionIA {
   json?: boolean;
   maxTokens?: number;
   temperatura?: number;
+  /**
+   * Hora límite (epoch ms) para tener respuesta, contando reintentos. Delante
+   * del API hay proxies que cortan (el de Next a los 30 s): pasada esta hora
+   * es mejor caer a reglas que dejar a la pantalla con un error 500.
+   */
+  plazo?: number;
 }
 
 export interface RespuestaIA {
@@ -127,6 +133,13 @@ export function avisoDeError(e: unknown, respaldo: string): string {
 export type FetchIA = (url: string, init: RequestInit) => Promise<Response>;
 
 export const TIMEOUT_IA_MS = 60_000;
+
+/** Milisegundos para una llamada: lo que falte hasta el plazo, sin pasar de `TIMEOUT_IA_MS`. */
+export function tiempoRestante(plazo: number | undefined): number {
+  return plazo === undefined
+    ? TIMEOUT_IA_MS
+    : Math.min(TIMEOUT_IA_MS, plazo - Date.now());
+}
 
 /** Interpreta un `Retry-After` en segundos (el formato fecha no lo usan estas APIs). */
 export function segundosRetryAfter(valor: string | null): number | null {

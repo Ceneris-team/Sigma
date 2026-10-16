@@ -5,7 +5,7 @@ import {
   PeticionIA,
   ProveedorIA,
   RespuestaIA,
-  TIMEOUT_IA_MS,
+  tiempoRestante,
   TurnoIA,
   segundosRetryAfter,
 } from './proveedor-ia';
@@ -138,6 +138,9 @@ function esPasajero(e: unknown): boolean {
   );
 }
 
+/** Por debajo de esto no vale la pena otro intento: no le daría tiempo a responder. */
+const MARGEN_MINIMO_MS = 5_000;
+
 /** Cuánto se queda en el modelo de respaldo antes de volver a probar el principal. */
 const FIJAR_RESPALDO_MS = 2 * 60_000;
 
@@ -175,9 +178,12 @@ export class ProveedorGemini implements ProveedorIA {
     const esperar =
       this.opciones.esperar ??
       ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-    let ultimo: unknown;
+    let ultimo: ErrorProveedorIA | undefined;
     for (const modelo of modelos) {
       for (let intento = 0; intento <= reintentos; intento++) {
+        // Sin margen para otra llamada completa no se intenta: se devuelve el
+        // último fallo y el asistente cae a reglas antes de que corte el proxy.
+        if (ultimo && tiempoRestante(p.plazo) < MARGEN_MINIMO_MS) throw ultimo;
         try {
           const r = await this.generarCon(modelo, p);
           this.fijado =
@@ -187,12 +193,15 @@ export class ProveedorGemini implements ProveedorIA {
           return r;
         } catch (e) {
           if (!esPasajero(e)) throw e;
-          ultimo = e;
+          ultimo = e as ErrorProveedorIA;
           if (intento < reintentos) await esperar(800 * 2 ** intento);
         }
       }
     }
-    throw ultimo;
+    throw (
+      ultimo ??
+      new ErrorProveedorIA('Gemini sin modelos que probar', 'servicio')
+    );
   }
 
   private async generarCon(
@@ -232,7 +241,7 @@ export class ProveedorGemini implements ProveedorIA {
             'x-goog-api-key': this.apiKey,
           },
           body: JSON.stringify(cuerpo),
-          signal: AbortSignal.timeout(TIMEOUT_IA_MS),
+          signal: AbortSignal.timeout(Math.max(1, tiempoRestante(p.plazo))),
         },
       );
     } catch (e) {

@@ -4,7 +4,7 @@ import {
   PeticionIA,
   ProveedorIA,
   RespuestaIA,
-  TIMEOUT_IA_MS,
+  tiempoRestante,
   TurnoIA,
   segundosRetryAfter,
 } from './proveedor-ia';
@@ -95,7 +95,7 @@ export class ProveedorAnthropic implements ProveedorIA {
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify(cuerpo),
-        signal: AbortSignal.timeout(TIMEOUT_IA_MS),
+        signal: AbortSignal.timeout(Math.max(1, tiempoRestante(p.plazo))),
       });
     } catch (e) {
       throw new ErrorProveedorIA(

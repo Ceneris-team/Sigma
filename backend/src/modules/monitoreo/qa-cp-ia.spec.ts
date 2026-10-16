@@ -822,6 +822,18 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       expect(pedidos[3].url).toContain('/r:generateContent');
     });
 
+    it('sin tiempo antes del plazo no reintenta: el asistente cae a reglas antes de que corte el proxy', async () => {
+      const { fn, pedidos } = fetchFalso([r503, ok('tarde')]);
+      await expect(
+        new ProveedorGemini('k', 'm', true, fn, {
+          reintentos: 1,
+          respaldo: ['r'],
+          esperar: sinEspera,
+        }).generar({ sistema: 's', turnos: [], plazo: Date.now() + 1_000 }),
+      ).rejects.toMatchObject({ tipo: 'servicio' });
+      expect(pedidos).toHaveLength(1);
+    });
+
     it('un 429 o una clave mala no se reintentan ni cambian de modelo', async () => {
       const { fn, pedidos } = fetchFalso([
         { status: 403, body: { error: { status: 'PERMISSION_DENIED' } } },

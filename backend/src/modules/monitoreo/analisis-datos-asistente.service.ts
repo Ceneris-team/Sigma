@@ -183,6 +183,12 @@ const MAX_RECOMENDACIONES = 6;
 const DEMORA_ACEPTABLE_MIN = 15;
 /** Vueltas de herramientas por pregunta: cada una es una petición y el nivel gratuito las cuenta. */
 const MAX_VUELTAS_CHAT = 5;
+/**
+ * Tiempo total que se le da a la IA por petición, reintentos y vueltas de
+ * herramientas incluidos. Por debajo de lo que cortan los proxies (nginx a
+ * los 60 s): pasado esto responde el motor de reglas en vez de un 500.
+ */
+const PLAZO_IA_MS = 45_000;
 const AVISO_PRIVACIDAD =
   'Proveedor de IA en nivel gratuito: puede usar lo enviado para mejorar sus productos. Se envían seudónimos y cifras, sin nombres ni coordenadas, pero úsalo solo con datos de prueba.';
 
@@ -948,6 +954,7 @@ export class AnalisisDatosAsistenteService {
         sistema: SYSTEM_ANALISIS,
         turnos: [{ rol: 'usuario', texto: `Hechos de la serie:\n${JSON.stringify(enviados)}` }],
         json: true,
+        plazo: Date.now() + PLAZO_IA_MS,
       });
       const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, proveedor.modelo);
       await this.guardarCache(clave, huella, analisis, proveedor.modelo, opciones.usuarioId ?? null);
@@ -1009,8 +1016,10 @@ export class AnalisisDatosAsistenteService {
     const usadas: string[] = [];
 
     try {
+      const plazo = Date.now() + PLAZO_IA_MS;
       for (let vuelta = 0; vuelta < MAX_VUELTAS_CHAT; vuelta++) {
-        const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.3 });
+        if (Date.now() >= plazo) throw new ErrorProveedorIA('La IA no terminó a tiempo', 'red');
+        const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.3, plazo });
         if (r.llamadas.length === 0) {
           const { texto, sugerencias } = separarSugerencias(seud.restaurar(r.texto));
           return {
