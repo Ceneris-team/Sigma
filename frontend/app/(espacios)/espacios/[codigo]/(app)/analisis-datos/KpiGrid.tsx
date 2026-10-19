@@ -145,7 +145,7 @@ export function KpiGrid({
           unidad={unidad}
           detalle={
             expo.aplicaExposicion && expo.twa
-              ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de ${fmtMinutos(serie.jornadaHoras * 60)}${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
+              ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de ${fmtMinutos(serie.jornadaHoras * 60)}${serie.horasReparto > serie.jornadaHoras ? ` · sobre ${fmtMinutos(serie.horasReparto * 60)}` : ""}${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
               : expo.aplicaExposicion
                 ? "Sin datos suficientes"
                 : sinDosis

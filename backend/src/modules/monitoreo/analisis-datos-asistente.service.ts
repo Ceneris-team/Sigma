@@ -5,7 +5,7 @@ import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
 import { gasAnalisisIa } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
-import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
+import { AnalisisDatosService, CORTE_ALARMA_MIN, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
 import { AnalisisDatosEstadisticaService, EstadisticaEquipo } from './analisis-datos-estadistica.service';
 import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
 import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
@@ -144,7 +144,11 @@ interface Hechos {
   alarmas: {
     total: number;
     pruebas: number;
-    detalle: Array<{ hora: string; evento: string; valor: number }>;
+    /**
+     * `evento` es el nombre que pone Blackline y no dice el sentido: el O₂ que
+     * baja a 19.5 llega como "High threshold detected". `sentido` lo dice.
+     */
+    detalle: Array<{ hora: string; evento: string; valor: number; sentido: 'bajo el limite inferior' | 'sobre el limite superior' | null }>;
   };
   /**
    * Tramos en los que el detector bajó a cadencia alta: es donde de verdad
@@ -224,6 +228,47 @@ function severidad(h: HoraAgregada, inf: number | null, sup: number | null): num
   return s;
 }
 
+/**
+ * Eventos con los que el detector dice que sonó. Blackline no escribe
+ * "alarm" en ninguno: anota "High threshold detected" / "Low threshold
+ * detected" al cruzar el punto de ajuste y "Peak reading" en el peor valor.
+ * Con el viejo `/alarm/i` el O₂ de las 06:39:14 del 3571044063 salía con cero
+ * alarmas (HT-87). "…threshold ended" no cuenta: es el final de la misma.
+ */
+const EVENTO_ALARMA = /alarm|threshold detected|peak reading/i;
+
+/**
+ * Alarmas propias del detector, una por episodio. El mismo cruce llega como
+ * "High threshold detected" a las 06:39:14 y "Peak reading" a las 06:39:24 y
+ * 06:39:28: contados uno a uno serían tres alarmas. Un evento de alarma a
+ * menos de `CORTE_ALARMA_MIN` del anterior es la misma, igual que en la
+ * pantalla y en el PDF. Las pruebas de equipo quedan fuera.
+ *
+ * Blackline anota el evento en todos los sensores del equipo a la vez: a las
+ * 06:39:14 el "High threshold detected" del O₂ (19.5 %vol) llega también en
+ * H₂S y SO₂ con 0 ppm, y el "Secondary mode peak reading" de las 05:57:10 trae
+ * O₂ 20.8 %vol. Por eso un evento solo es alarma de este gas si su lectura
+ * está fuera de su límite. Sin límites configurados no hay cómo atribuirlo y
+ * se cuenta.
+ */
+export function alarmasDelDetector(
+  eventos: Serie['eventos'],
+  umbral: Pick<Serie['umbral'], 'limiteInferior' | 'limiteSuperior'>,
+): Serie['eventos'] {
+  const { limiteInferior: inf, limiteSuperior: sup } = umbral;
+  const esDeEsteGas = (v: number) =>
+    (inf === null && sup === null) || (sup !== null && v >= sup) || (inf !== null && v <= inf);
+  const alarmas: Serie['eventos'] = [];
+  let ultima = -Infinity;
+  for (const ev of eventos) {
+    if (ev.esPrueba || !EVENTO_ALARMA.test(ev.evento) || !esDeEsteGas(ev.valor)) continue;
+    const t = new Date(ev.t).getTime();
+    if (t - ultima >= CORTE_ALARMA_MIN * 60_000) alarmas.push(ev);
+    ultima = t;
+  }
+  return alarmas;
+}
+
 export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = []): Hechos {
   const { umbral, exposicion: e } = serie;
   const conDatos = serie.horas.filter((h) => h.lecturas > 0);
@@ -290,13 +335,23 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
   // ── Alarmas del detector ───────────────────────────────────────────────────
   // El export marca con `esPrueba` los bump test y calibraciones: esas no son
   // exposición de nadie y no se comunican, así que van contadas aparte.
-  const alarmasReales = serie.eventos.filter((ev) => !ev.esPrueba && /alarm/i.test(ev.evento));
+  const alarmasReales = alarmasDelDetector(serie.eventos, umbral);
   const alarmas = {
     total: alarmasReales.length,
     pruebas: serie.eventos.filter((ev) => ev.esPrueba).length,
     detalle: alarmasReales
       .slice(0, MAX_ALARMAS)
-      .map((ev) => ({ hora: ev.t, evento: ev.evento, valor: redondear(ev.valor) })),
+      .map((ev) => ({
+        hora: ev.t,
+        evento: ev.evento,
+        valor: redondear(ev.valor),
+        sentido:
+          umbral.limiteInferior !== null && ev.valor <= umbral.limiteInferior
+            ? ('bajo el limite inferior' as const)
+            : umbral.limiteSuperior !== null && ev.valor >= umbral.limiteSuperior
+              ? ('sobre el limite superior' as const)
+              : null,
+      })),
   };
 
   // ── Ráfagas ────────────────────────────────────────────────────────────────
@@ -729,6 +784,7 @@ Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Res
 Reglas:
 - Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo.
 - Para O2 y LEL la evaluación es instantánea (mín/máx); para el resto, por exposición (TWA/STEL). No cites TWA/STEL cuando no aplican.
+- En "alarmas.detalle", "evento" es el nombre que pone Blackline y no dice hacia dónde cruzó (el O2 que baja a 19.5 llega como "High threshold detected"). Describe la alarma por "sentido": bajo el límite inferior o sobre el superior; no digas "umbral alto" por el nombre del evento.
 - Las lecturas negativas indican deriva de cero del sensor, no una condición de la atmósfera. Cuando las haya, una de las recomendaciones tiene que ser avisar de ello con la cifra: cuánto puede estar restando el sensor frente al punto de ajuste, y que por eso una exposición real pudo quedar registrada más baja. Se avisa a quien recibe el dato y a quien administra el equipo; qué se haga con el equipo no lo decides tú.
 - Cobertura < 50 % o cortes largos vuelven orientativos los promedios y el TWA: quien reciba el dato tiene que saberlo.
 - Distingue riesgo para las personas (excedencias) de problemas del dato (sensor, cobertura).
@@ -840,6 +896,7 @@ Cómo trabajas con los datos:
 - Cita las cifras con su unidad y su hora tal como vienen. Las horas son del reloj del detector.
 - Distingue riesgo para las personas (límites de la norma, TWA/STEL, alarmas) de anomalías estadísticas (lo inusual dentro de la propia serie) y de problemas del dato (lecturas negativas, deriva, huecos). Una anomalía estadística no es una excedencia.
 - Para O2 la evaluación es instantánea (mín/máx); TWA y STEL no aplican.
+- Una alarma del detector se describe por su "sentido" (bajo el límite inferior / sobre el superior), no por el nombre del evento de Blackline.
 - No compares un pico instantáneo con el límite STEL o TWA: son promedios (15 min y jornada). El pico se compara con la alarma o el límite superior; el STEL, con el STEL.
 - Las lecturas negativas son deriva del cero del sensor, no gas.
 - Si un análisis no está disponible (por ejemplo, tendencia con una sola jornada), di por qué con el motivo que trae la herramienta. No lo inventes.

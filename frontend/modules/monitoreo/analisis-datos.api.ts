@@ -217,8 +217,10 @@ export interface Serie {
   tipoAcumulado: "twa" | "minimo" | "maximo";
   /** Lo que de verdad duró el periodo medido, en minutos. */
   jornadaMin: number;
-  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
+  /** Horas de la jornada del TWA tal cual vienen en el Excel, de la primera a la última lectura. */
   jornadaHoras: number;
+  /** Horas entre las que se dividió la dosis: `jornadaHoras`, pero nunca menos de 8. */
+  horasReparto: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
   /** El TWA de la norma, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */

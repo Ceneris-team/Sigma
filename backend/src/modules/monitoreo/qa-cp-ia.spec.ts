@@ -1325,4 +1325,78 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       expect(r.reintentable).toBe(true);
     });
   });
+
+  /**
+   * HT-87 (SIG-731). Blackline no escribe "alarm" en sus eventos: el cruce del
+   * O₂ del 3571044063 el 2026-08-24 llega como "High threshold detected" a las
+   * 06:39:14 y "Peak reading" a las 06:39:24 y 06:39:28 (las filas del Device
+   * Log de `analisis-datos.parser.spec.ts`). Con el filtro `/alarm/i` el
+   * asistente decía cero alarmas.
+   */
+  describe('SIG-754 · el asistente cuenta las alarmas que registró el Blackline', () => {
+    const ev = (hora: string, evento: string, valor: number, esPrueba = false) => ({
+      t: `2026-08-24T${hora}`,
+      evento,
+      valor,
+      esPrueba,
+    });
+    const serieO2 = (eventos: Serie['eventos']) =>
+      ({
+        ...serie,
+        gas: 'O2',
+        unidad: '%vol',
+        umbral: { limiteInferior: 19.5, limiteSuperior: 23.5, stel: null, twa: null },
+        exposicion: { ...serie.exposicion, stel: null, twa: null, aplicaExposicion: false },
+        eventos,
+      }) as unknown as Serie;
+    const MUESTRA = [
+      ev('05:57:10', 'Secondary mode peak reading', 20.8),
+      ev('05:59:06', 'Gas bump', 18.9, true),
+      ev('06:39:14', 'High threshold detected', 19.5),
+      ev('06:39:24', 'Peak reading', 19.5),
+      ev('06:39:28', 'Peak reading', 19.6),
+    ];
+
+    it('con la muestra 3571044063, cuenta la alarma de O₂ de las 06:39:14', () => {
+      const h = construirHechos(serieO2(MUESTRA));
+      expect(h.alarmas.total).toBe(1);
+      expect(h.alarmas.detalle).toEqual([
+        { hora: '2026-08-24T06:39:14', evento: 'High threshold detected', valor: 19.5, sentido: 'bajo el limite inferior' },
+      ]);
+      // El bump es prueba del equipo: se cuenta aparte, no como alarma.
+      expect(h.alarmas.pruebas).toBe(1);
+    });
+
+    it('el detectado y sus picos son un solo episodio; dos cruces separados son dos', () => {
+      const h = construirHechos(
+        serieO2([...MUESTRA, ev('06:39:30', 'High threshold ended', 19.6), ev('07:10:02', 'Low threshold detected', 19.4)]),
+      );
+      expect(h.alarmas.total).toBe(2);
+      expect(h.alarmas.detalle.map((a) => a.hora)).toEqual(['2026-08-24T06:39:14', '2026-08-24T07:10:02']);
+    });
+
+    it('un "Peak reading" solo también es alarma; el fin del umbral y el estado del equipo no', () => {
+      const soloPico = construirHechos(serieO2([ev('06:39:24', 'Peak reading', 19.5)]));
+      expect(soloPico.alarmas.total).toBe(1);
+      const ruido = construirHechos(
+        serieO2([ev('06:39:28', 'High threshold ended', 19.6), ev('06:40:00', 'Device status', 20.8)]),
+      );
+      expect(ruido.alarmas.total).toBe(0);
+    });
+
+    it('el evento que Blackline repite en los otros sensores no es alarma de esos gases', () => {
+      // La misma jornada importada: a las 06:39:14 el H₂S trae el evento del O₂ con 0 ppm.
+      const h2s = construirHechos({
+        ...serie,
+        gas: 'H2S',
+        umbral: { limiteInferior: null, limiteSuperior: 10, stel: 15, twa: 10 },
+        eventos: [
+          ev('05:57:10', 'Secondary mode peak reading', 0),
+          ev('06:39:14', 'High threshold detected', 0),
+          ev('06:39:28', 'Peak reading', 0),
+        ],
+      } as unknown as Serie);
+      expect(h2s.alarmas.total).toBe(0);
+    });
+  });
 });

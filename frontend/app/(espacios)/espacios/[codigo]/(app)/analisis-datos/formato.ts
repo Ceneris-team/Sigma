@@ -234,8 +234,10 @@ export function fmtCambio(v: number | null): string {
 
 export function fmtMinutos(min: number): string {
   if (min < 60) return `${fmtValor(min, 0)} min`;
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
+  // Se redondea antes de partir: 719.7 min son "12 h", no "11 h 60 min".
+  const total = Math.round(min);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 

@@ -180,7 +180,7 @@ describe('CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A', () 
       inferior: campo('limiteInferior'),
       superior: campo('limiteSuperior'),
       evacuacion: campo('evacuacion'),
-      citaNorma: /fuenteNorma: NORMA_CV/.test(m[1]),
+      citaNorma: /fuenteNorma: NORMA_MINSUR/.test(m[1]),
     };
   }
 
