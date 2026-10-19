@@ -1,0 +1,69 @@
+# Pruebas del módulo de Análisis de datos (HT-89).
+#
+# Corre las suites `analisis-datos*.spec.ts` y `qa-cp-*.spec.ts` contra un
+# Postgres vacío. Sin base, la mitad de los casos (los cálculos SQL de STEL,
+# TWA y hora a hora, la importación y el aislamiento por programa) se omiten
+# en vez de correr; aquí corren todos.
+name: Análisis de datos
+
+on:
+  push:
+    branches: [main, jorge]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/analisis-datos.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/analisis-datos.yml'
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sigma_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_ci
+      TZ: America/Lima
+      NODE_ENV: test
+      JWT_SECRET: ci-solo-pruebas
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Esquema
+        run: npx drizzle-kit push --force
+
+      - name: Roles, triggers y zona horaria
+        run: npx ts-node scripts/ci-preparar-base.ts
+
+      - name: Pruebas
+        run: npx jest --ci "(analisis-datos|qa-cp).*\.spec\.ts$"

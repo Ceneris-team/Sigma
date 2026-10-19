@@ -126,6 +126,7 @@ const MIGRATION_FILES = [
   '0106_permiso_umbrales_editar.sql', // editar un límite de gas deja de heredar el permiso de consulta: campo.umbrales_editar, para administrador y líder (DEF-01)
   '0107_presets_ficha_san_martin_cerro_verde.sql', // los presets se llaman San Martín (PDF) y Cerro Verde (Excel), en ese orden
   '0108_quitar_emos.sql', // los EMOs son de otra plataforma: fuera sus tablas, tipos, función y permisos (irreversible: borra datos)
+  '0109_auditoria_acciones_inmutable.sql', // el trigger que impide corregir o borrar la auditoría existía en las bases, pero no en el repo
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
