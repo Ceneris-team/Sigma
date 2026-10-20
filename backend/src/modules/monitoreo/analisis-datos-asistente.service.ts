@@ -5,11 +5,12 @@ import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
 import { gasAnalisisIa } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
-import { AnalisisDatosService, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
+import { AnalisisDatosService, CORTE_ALARMA_MIN, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
 import { AnalisisDatosEstadisticaService, EstadisticaEquipo } from './analisis-datos-estadistica.service';
 import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
+import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
 import { declararHerramientas, ejecutarHerramienta } from './ia/herramientas-analisis';
-import { ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
+import { ErrorProveedorIA, ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
 import { Seudonimos } from './ia/seudonimos';
 
 /**
@@ -67,6 +68,8 @@ export interface Analisis {
   cacheado: boolean;
   /** Cuándo se redactó el análisis guardado. Null si se acaba de generar. */
   generadoEn: string | null;
+  /** Modelo de la cadena que lo redactó ("A", "B"…). Null si salió de reglas o de la caché. */
+  letra?: string | null;
 }
 
 // ── Hechos que ve el modelo ───────────────────────────────────────────────────
@@ -141,7 +144,11 @@ interface Hechos {
   alarmas: {
     total: number;
     pruebas: number;
-    detalle: Array<{ hora: string; evento: string; valor: number }>;
+    /**
+     * `evento` es el nombre que pone Blackline y no dice el sentido: el O₂ que
+     * baja a 19.5 llega como "High threshold detected". `sentido` lo dice.
+     */
+    detalle: Array<{ hora: string; evento: string; valor: number; sentido: 'bajo el limite inferior' | 'sobre el limite superior' | null }>;
   };
   /**
    * Tramos en los que el detector bajó a cadencia alta: es donde de verdad
@@ -183,6 +190,12 @@ const MAX_RECOMENDACIONES = 6;
 const DEMORA_ACEPTABLE_MIN = 15;
 /** Vueltas de herramientas por pregunta: cada una es una petición y el nivel gratuito las cuenta. */
 const MAX_VUELTAS_CHAT = 5;
+/**
+ * Tiempo total que se le da a la IA por petición, reintentos y vueltas de
+ * herramientas incluidos. Por debajo de lo que cortan los proxies (nginx a
+ * los 60 s): pasado esto responde el motor de reglas en vez de un 500.
+ */
+const PLAZO_IA_MS = 45_000;
 const AVISO_PRIVACIDAD =
   'Proveedor de IA en nivel gratuito: puede usar lo enviado para mejorar sus productos. Se envían seudónimos y cifras, sin nombres ni coordenadas, pero úsalo solo con datos de prueba.';
 
@@ -213,6 +226,47 @@ function severidad(h: HoraAgregada, inf: number | null, sup: number | null): num
   if (sup !== null && h.maximo !== null && h.maximo > sup) s = Math.max(s, (h.maximo - sup) / (Math.abs(sup) || 1));
   if (inf !== null && h.minimo !== null && h.minimo < inf) s = Math.max(s, (inf - h.minimo) / (Math.abs(inf) || 1));
   return s;
+}
+
+/**
+ * Eventos con los que el detector dice que sonó. Blackline no escribe
+ * "alarm" en ninguno: anota "High threshold detected" / "Low threshold
+ * detected" al cruzar el punto de ajuste y "Peak reading" en el peor valor.
+ * Con el viejo `/alarm/i` el O₂ de las 06:39:14 del 3571044063 salía con cero
+ * alarmas (HT-87). "…threshold ended" no cuenta: es el final de la misma.
+ */
+const EVENTO_ALARMA = /alarm|threshold detected|peak reading/i;
+
+/**
+ * Alarmas propias del detector, una por episodio. El mismo cruce llega como
+ * "High threshold detected" a las 06:39:14 y "Peak reading" a las 06:39:24 y
+ * 06:39:28: contados uno a uno serían tres alarmas. Un evento de alarma a
+ * menos de `CORTE_ALARMA_MIN` del anterior es la misma, igual que en la
+ * pantalla y en el PDF. Las pruebas de equipo quedan fuera.
+ *
+ * Blackline anota el evento en todos los sensores del equipo a la vez: a las
+ * 06:39:14 el "High threshold detected" del O₂ (19.5 %vol) llega también en
+ * H₂S y SO₂ con 0 ppm, y el "Secondary mode peak reading" de las 05:57:10 trae
+ * O₂ 20.8 %vol. Por eso un evento solo es alarma de este gas si su lectura
+ * está fuera de su límite. Sin límites configurados no hay cómo atribuirlo y
+ * se cuenta.
+ */
+export function alarmasDelDetector(
+  eventos: Serie['eventos'],
+  umbral: Pick<Serie['umbral'], 'limiteInferior' | 'limiteSuperior'>,
+): Serie['eventos'] {
+  const { limiteInferior: inf, limiteSuperior: sup } = umbral;
+  const esDeEsteGas = (v: number) =>
+    (inf === null && sup === null) || (sup !== null && v >= sup) || (inf !== null && v <= inf);
+  const alarmas: Serie['eventos'] = [];
+  let ultima = -Infinity;
+  for (const ev of eventos) {
+    if (ev.esPrueba || !EVENTO_ALARMA.test(ev.evento) || !esDeEsteGas(ev.valor)) continue;
+    const t = new Date(ev.t).getTime();
+    if (t - ultima >= CORTE_ALARMA_MIN * 60_000) alarmas.push(ev);
+    ultima = t;
+  }
+  return alarmas;
 }
 
 export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = []): Hechos {
@@ -281,13 +335,23 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
   // ── Alarmas del detector ───────────────────────────────────────────────────
   // El export marca con `esPrueba` los bump test y calibraciones: esas no son
   // exposición de nadie y no se comunican, así que van contadas aparte.
-  const alarmasReales = serie.eventos.filter((ev) => !ev.esPrueba && /alarm/i.test(ev.evento));
+  const alarmasReales = alarmasDelDetector(serie.eventos, umbral);
   const alarmas = {
     total: alarmasReales.length,
     pruebas: serie.eventos.filter((ev) => ev.esPrueba).length,
     detalle: alarmasReales
       .slice(0, MAX_ALARMAS)
-      .map((ev) => ({ hora: ev.t, evento: ev.evento, valor: redondear(ev.valor) })),
+      .map((ev) => ({
+        hora: ev.t,
+        evento: ev.evento,
+        valor: redondear(ev.valor),
+        sentido:
+          umbral.limiteInferior !== null && ev.valor <= umbral.limiteInferior
+            ? ('bajo el limite inferior' as const)
+            : umbral.limiteSuperior !== null && ev.valor >= umbral.limiteSuperior
+              ? ('sobre el limite superior' as const)
+              : null,
+      })),
   };
 
   // ── Ráfagas ────────────────────────────────────────────────────────────────
@@ -720,6 +784,7 @@ Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Res
 Reglas:
 - Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo.
 - Para O2 y LEL la evaluación es instantánea (mín/máx); para el resto, por exposición (TWA/STEL). No cites TWA/STEL cuando no aplican.
+- En "alarmas.detalle", "evento" es el nombre que pone Blackline y no dice hacia dónde cruzó (el O2 que baja a 19.5 llega como "High threshold detected"). Describe la alarma por "sentido": bajo el límite inferior o sobre el superior; no digas "umbral alto" por el nombre del evento.
 - Las lecturas negativas indican deriva de cero del sensor, no una condición de la atmósfera. Cuando las haya, una de las recomendaciones tiene que ser avisar de ello con la cifra: cuánto puede estar restando el sensor frente al punto de ajuste, y que por eso una exposición real pudo quedar registrada más baja. Se avisa a quien recibe el dato y a quien administra el equipo; qué se haga con el equipo no lo decides tú.
 - Cobertura < 50 % o cortes largos vuelven orientativos los promedios y el TWA: quien reciba el dato tiene que saberlo.
 - Distingue riesgo para las personas (excedencias) de problemas del dato (sensor, cobertura).
@@ -814,14 +879,25 @@ export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
   };
 }
 
-const SYSTEM_CHAT = `Eres el asistente de análisis de datos de monitoreo de gases con detectores portátiles en una unidad minera del Perú. Respondes preguntas de supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
+const SYSTEM_CHAT = `Eres el asistente de análisis de datos de monitoreo de gases con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
 
-Cómo trabajas:
+Cómo conversas:
+- Es una conversación, no un formulario. Lee todo el historial antes de responder: si la persona dice "¿y eso es grave?", "¿y el SO2?", "explícalo más simple" o "¿por qué?", se refiere a lo último que se habló. Responde a eso, no repitas el resumen.
+- Responde exactamente lo que se pregunta. Si la pregunta es de sí o no ("¿el equipo es estable?"), empieza con la respuesta ("Sí, …" / "No del todo: …") y luego la cifra que lo sustenta.
+- Si la pregunta es ambigua y la respuesta cambia según cómo se entienda, haz UNA pregunta corta para aclararla en vez de adivinar.
+- Saludos, agradecimientos o despedidas: contesta en una frase natural y ofrece en qué seguir.
+- Preguntas de concepto relacionadas (qué es el TWA o el STEL, qué es una deriva de cero, cómo se lee una anomalía) se responden en general y breve, sin inventar cifras de este equipo.
+- FUERA DE TEMA: si piden algo que no tiene que ver con este monitoreo (recetas, política, programación, chistes, tareas personales, redactar algo ajeno al monitoreo, opinar de personas), no lo hagas. Di en una frase, con amabilidad, que no te corresponde porque solo ves los datos de este equipo, y ofrece algo concreto que sí puedes hacer con ellos. No te disculpes de más ni sermonees.
+- Si piden algo dentro del tema que no debes hacer (decidir medidas de control, inventar datos, sacar datos de otro equipo), explica por qué no y qué sí puedes aportar.
+
+Cómo trabajas con los datos:
 - Las cifras salen SOLO de las herramientas. No hagas cuentas tú: ni promedios, ni porcentajes, ni diferencias. Si una cifra que necesitas no la da ninguna herramienta, dilo.
 - Pide solo las herramientas que la pregunta necesita. Si no sabes qué gases hay, empieza por "inventario".
 - Cita las cifras con su unidad y su hora tal como vienen. Las horas son del reloj del detector.
 - Distingue riesgo para las personas (límites de la norma, TWA/STEL, alarmas) de anomalías estadísticas (lo inusual dentro de la propia serie) y de problemas del dato (lecturas negativas, deriva, huecos). Una anomalía estadística no es una excedencia.
 - Para O2 la evaluación es instantánea (mín/máx); TWA y STEL no aplican.
+- Una alarma del detector se describe por su "sentido" (bajo el límite inferior / sobre el superior), no por el nombre del evento de Blackline.
+- No compares un pico instantáneo con el límite STEL o TWA: son promedios (15 min y jornada). El pico se compara con la alarma o el límite superior; el STEL, con el STEL.
 - Las lecturas negativas son deriva del cero del sensor, no gas.
 - Si un análisis no está disponible (por ejemplo, tendencia con una sola jornada), di por qué con el motivo que trae la herramienta. No lo inventes.
 - Esto es estadística descriptiva y pruebas clásicas, no machine learning ni predicción. No prometas pronósticos.
@@ -829,12 +905,44 @@ Cómo trabajas:
 - El equipo, las personas y las zonas llegan con seudónimo (EQUIPO-1, PERSONA-1, ZONA-1). Escríbelos exactamente así. La ubicación va en metros relativos al centro del recorrido.
 - No recomiendes medidas de control (ventilación, EPP, detener la actividad, calibrar): eso lo decide el área. Puedes señalar qué conviene comunicar o revisar.
 
-Responde en español del Perú, directo y breve: 2 a 6 frases o una lista corta. Sin markdown de títulos.`;
+Responde en español del Perú, directo y breve: 1 a 6 frases o una lista corta. Sin markdown de títulos ni negritas.
+
+Al final de CADA respuesta, en una línea aparte, propone de 2 a 3 cosas que la persona podría decirte a continuación, escritas como las diría ella (preguntas o pedidos cortos, máx. 70 caracteres cada uno), que sigan el hilo de lo que acabas de responder y que puedas atender con tus herramientas. Formato exacto:
+SUGERENCIAS: primera | segunda | tercera`;
+
+const MAX_SUGERENCIAS = 3;
+
+/**
+ * Separa las sugerencias del texto. El formato pedido es una línea
+ * `SUGERENCIAS: a | b | c`, pero los modelos no siempre lo respetan: el
+ * 16/10 Gemini dejó la etiqueta sola y las sugerencias en la línea de abajo,
+ * y otros las ponen en lista. Todo lo que sigue a la etiqueta cuenta, separado
+ * por barras o por líneas. Si no la puso, la respuesta sale igual y sin
+ * sugerencias: no es motivo para fallar.
+ */
+export function separarSugerencias(texto: string): { texto: string; sugerencias: string[] } {
+  const m = /(?:^|\n)[ \t*_#]*SUGERENCIAS[ \t*_]*:([\s\S]*)$/i.exec(texto);
+  if (!m) return { texto: texto.trim(), sugerencias: [] };
+  const sugerencias = [
+    ...new Set(
+      m[1]
+        .split(/\||\n/)
+        // Viñetas de lista ("- ", "• ", "1. ") y comillas o énfasis alrededor.
+        .map((s) => s.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ''))
+        .map((s) => s.replace(/^[\s"'“”*_-]+|[\s"'“”*_]+$/g, ''))
+        .filter((s) => s.length > 0 && s.length <= 120),
+    ),
+  ].slice(0, MAX_SUGERENCIAS);
+  return { texto: texto.slice(0, m.index).trim(), sugerencias };
+}
 
 export interface MensajeChat {
   rol: 'usuario' | 'asistente';
   texto: string;
 }
+
+/** Cuándo vuelve la IA tras un fallo: en segundos, mañana (cuota del día) o no se sabe. */
+type VuelveLaIA = 'pronto' | 'manana' | null;
 
 export interface ParamsChat {
   equipo: string;
@@ -852,11 +960,27 @@ export interface RespuestaChat {
   privacidad: string | null;
   /** Qué herramientas consultó el modelo, en orden: es la traza de dónde salen las cifras. */
   herramientas: string[];
+  /** Lo que la persona podría responder a continuación; la pantalla lo ofrece como atajos. */
+  sugerencias: string[];
+  /** Verdadero cuando la IA falló por algo pasajero y tiene sentido volver a preguntar. */
+  reintentable: boolean;
+  /** Modelo de la cadena que respondió ("A", "B"…). Null si respondió el motor de reglas. */
+  letra: string | null;
+  /** Cómo queda la IA tras esta respuesta: quién atiende la siguiente y cuánto le queda. */
+  ia: EstadoIA;
 }
+
+/** Punto de partida del promedio: una vuelta de herramientas y la respuesta. */
+const LLAMADAS_POR_PREGUNTA_INICIAL = 2;
 
 @Injectable()
 export class AnalisisDatosAsistenteService {
   private readonly logger = new Logger(AnalisisDatosAsistenteService.name);
+  /**
+   * Peticiones a la IA que gasta una pregunta del chat, en media móvil: con
+   * ella se pasan las peticiones que quedan a preguntas que quedan.
+   */
+  private llamadasPorPregunta = LLAMADAS_POR_PREGUNTA_INICIAL;
 
   constructor(
     private readonly analisisDatos: AnalisisDatosService,
@@ -867,6 +991,16 @@ export class AnalisisDatosAsistenteService {
 
   private get privacidad(): string | null {
     return this.proveedor?.usaDatosParaMejorar ? AVISO_PRIVACIDAD : null;
+  }
+
+  /** Quién atiende ahora y cuánto le queda hoy a cada modelo de la cadena. */
+  estado(): EstadoIA {
+    return estadoIA(this.proveedor, Math.max(1, Math.round(this.llamadasPorPregunta * 10) / 10));
+  }
+
+  /** Media móvil: pesa más lo reciente, sin que una pregunta rara la mueva de golpe. */
+  private anotarLlamadas(n: number) {
+    if (n > 0) this.llamadasPorPregunta = 0.8 * this.llamadasPorPregunta + 0.2 * n;
   }
 
   /** Hechos de una serie: lo que mide el detector más lo que registró la persona. */
@@ -894,14 +1028,14 @@ export class AnalisisDatosAsistenteService {
     if (!proveedor)
       return analisisPorReglas(
         hechos,
-        'IA no configurada (falta GEMINI_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.',
+        'IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.',
       );
 
     const clave = claveCache(params);
     const huella = huellaHechos(hechos);
     if (!opciones.refrescar) {
       const guardado = await this.leerCache(clave, huella, proveedor.modelo);
-      if (guardado) return { ...guardado, privacidad: this.privacidad };
+      if (guardado) return { ...guardado, letra: null, privacidad: this.privacidad };
     }
 
     const seud = new Seudonimos();
@@ -911,13 +1045,14 @@ export class AnalisisDatosAsistenteService {
         sistema: SYSTEM_ANALISIS,
         turnos: [{ rol: 'usuario', texto: `Hechos de la serie:\n${JSON.stringify(enviados)}` }],
         json: true,
+        plazo: Date.now() + PLAZO_IA_MS,
       });
-      const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, proveedor.modelo);
+      const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, r.modelo ?? proveedor.modelo);
       await this.guardarCache(clave, huella, analisis, proveedor.modelo, opciones.usuarioId ?? null);
-      return { ...analisis, privacidad: this.privacidad };
+      return { ...analisis, letra: letraDe(proveedor, r.proveedor ?? proveedor.nombre), privacidad: this.privacidad };
     } catch (e) {
       this.logger.warn(`Análisis IA falló, se usa reglas: ${(e as Error).message}`);
-      return analisisPorReglas(hechos, avisoDeError(e, 'se muestra el análisis por reglas.'));
+      return analisisPorReglas(hechos, avisoDeError(e, 'se muestra el resumen automático de la serie.'));
     }
   }
 
@@ -936,7 +1071,7 @@ export class AnalisisDatosAsistenteService {
         params,
         gasPantalla,
         est,
-        'IA no configurada (falta GEMINI_API_KEY o ANTHROPIC_API_KEY en el servidor).',
+        'IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor).',
       );
 
     const seud = new Seudonimos();
@@ -970,19 +1105,32 @@ export class AnalisisDatosAsistenteService {
     });
     const herramientas = declararHerramientas(est.gases.map((g) => g.gas));
     const usadas: string[] = [];
+    let llamadas = 0;
+    let letra: string | null = null;
 
     try {
+      const plazo = Date.now() + PLAZO_IA_MS;
       for (let vuelta = 0; vuelta < MAX_VUELTAS_CHAT; vuelta++) {
-        const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.2 });
-        if (r.llamadas.length === 0)
+        if (Date.now() >= plazo) throw new ErrorProveedorIA('La IA no terminó a tiempo', 'red');
+        const r = await proveedor.generar({ sistema: SYSTEM_CHAT, turnos, herramientas, temperatura: 0.3, plazo });
+        llamadas++;
+        letra = letraDe(proveedor, r.proveedor ?? proveedor.nombre);
+        if (r.llamadas.length === 0) {
+          const { texto, sugerencias } = separarSugerencias(seud.restaurar(r.texto));
+          this.anotarLlamadas(llamadas);
           return {
             motor: 'ia',
-            modelo: proveedor.modelo,
-            texto: seud.restaurar(r.texto.trim()),
+            modelo: r.modelo ?? proveedor.modelo,
+            texto,
             aviso: null,
             privacidad: this.privacidad,
             herramientas: usadas,
+            sugerencias,
+            reintentable: false,
+            letra,
+            ia: this.estado(),
           };
+        }
         turnos.push({ rol: 'modelo', texto: r.texto, llamadas: r.llamadas, crudo: r.crudo });
         const resultados: ResultadoHerramienta[] = [];
         for (const l of r.llamadas) {
@@ -1004,43 +1152,71 @@ export class AnalisisDatosAsistenteService {
         aviso: null,
         privacidad: this.privacidad,
         herramientas: usadas,
+        sugerencias: [],
+        reintentable: false,
+        letra,
+        ia: (this.anotarLlamadas(llamadas), this.estado()),
       };
     } catch (e) {
       this.logger.warn(`Chat IA falló, responde el motor de reglas: ${(e as Error).message}`);
-      return this.chatPorReglas(params, gasPantalla, est, avisoDeError(e, 'responde el motor de reglas.'));
+      // Lo que se arregla esperando (saturación, red, límite por minuto) se
+      // puede volver a preguntar; la cuota del día agotada, una clave mala o
+      // un bloqueo, no.
+      const vuelve: VuelveLaIA =
+        !(e instanceof ErrorProveedorIA) || e.pasajero
+          ? 'pronto'
+          : e.tipo === 'limite' && e.alcance === 'dia'
+            ? 'manana'
+            : null;
+      return this.chatPorReglas(
+        params,
+        gasPantalla,
+        est,
+        avisoDeError(e, 'te dejo el resumen automático de la serie.'),
+        vuelve,
+      );
     }
   }
 
   /**
-   * Respuesta sin IA: no entiende la pregunta, pero da lo que el motor de
-   * reglas y el estadístico ya saben del gas abierto. Mejor eso que nada.
+   * Respuesta sin IA. Las reglas no entienden preguntas, así que no fingen
+   * hacerlo: dicen que no pudieron, dan el resumen del gas abierto en una
+   * línea y dicen cuándo vuelve la IA. Solo si vuelve pronto la pantalla
+   * ofrece "Reintentar"; con la cuota del día agotada no serviría de nada.
    */
   private async chatPorReglas(
     params: ParamsChat,
     gas: string | null,
     est: EstadisticaEquipo,
     aviso: string,
+    vuelve: VuelveLaIA = null,
   ): Promise<RespuestaChat> {
-    const base = { motor: 'reglas' as const, modelo: null, aviso, privacidad: null, herramientas: [] };
+    const base = {
+      motor: 'reglas' as const,
+      modelo: null,
+      aviso,
+      privacidad: null,
+      herramientas: [],
+      sugerencias: [],
+      reintentable: vuelve === 'pronto',
+      letra: null,
+      ia: this.estado(),
+    };
     if (!gas) return { ...base, texto: 'No hay lecturas de este equipo en el rango elegido.' };
     const a = analisisPorReglas(await this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }));
     const g = est.gases.find((x) => x.gas === gas);
-    const extra: string[] = [];
-    if (g) {
-      const z = g.anomalias.zRobusto;
-      extra.push(
-        `Anomalías estadísticas de ${gas} (${z.descripcion || 'z robusto'}): ${z.total} minuto${z.total === 1 ? '' : 's'} en ${z.episodios.length} episodio${z.episodios.length === 1 ? '' : 's'}.`,
-      );
-      if (g.calidad.alertas.length) extra.push(`Calidad del sensor: ${g.calidad.alertas.join(', ').replace(/_/g, ' ')}.`);
-    }
+    const calidad = g?.calidad.alertas.length
+      ? ` Calidad del sensor: ${g.calidad.alertas.join(', ').replace(/_/g, ' ')}.`
+      : '';
     return {
       ...base,
-      texto: [
-        'No pude responder a la pregunta concreta. Esto es lo que dice el motor de reglas:',
-        a.resumen,
-        ...a.hallazgos.map((h) => `• ${h}`),
-        ...extra.map((x) => `• ${x}`),
-      ].join('\n'),
+      texto:
+        `No puedo responder esa pregunta sin la IA. Esto es lo que dice el resumen automático de la serie: ${a.resumen}${calidad}` +
+        (vuelve === 'pronto'
+          ? '\nVuelve a preguntar en unos segundos y lo intento de nuevo con la IA.'
+          : vuelve === 'manana'
+            ? '\nMañana podré volver a responder tus preguntas.'
+            : ''),
     };
   }
 

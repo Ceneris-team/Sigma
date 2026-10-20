@@ -41,7 +41,7 @@ const MAX_XLSX_BYTES = 25 * 1024 * 1024;
 const MAX_ARCHIVOS_LOTE = 12;
 
 /**
- * "Análisis de datos" (Cerro Verde): importación del export de Blackline y
+ * "Análisis de datos" (proyecto Minsur): importación del export de Blackline y
  * series horarias de concentración por equipo y gas. Todo el análisis se
  * calcula en `AnalisisDatosService` (SQL); aquí solo se validan entradas.
  */
@@ -142,6 +142,15 @@ export class AnalisisDatosController {
       },
       user?.sub ?? null,
     );
+  }
+
+  /**
+   * Qué modelo atiende la próxima pregunta (A, B… o el motor de reglas) y
+   * cuántas consultas le quedan hoy. No llama a la IA: no gasta cuota.
+   */
+  @Get('asistente/estado')
+  estadoAsistente() {
+    return this.asistente.estado();
   }
 
   /** Asistente IA: resumen, hallazgos, recomendaciones de comunicación y decisión de la serie. */

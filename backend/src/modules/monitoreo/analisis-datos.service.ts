@@ -20,7 +20,7 @@ import { programaActual } from '../../common/programa-contexto';
 import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util';
 
 /**
- * Módulo "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las
+ * Módulo "Análisis de datos" (proyecto Minsur): seguimiento en el tiempo de las
  * lecturas de detectores de gases. Dos orígenes:
  * - Blackline: Excel largo (una fila por lectura: Sensor Type / Date/Time /
  *   Device ID / Sensor Reading / Units), una lectura cada 5 min.
@@ -36,6 +36,12 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
  * (día). El STEL es la media móvil de 15 min ponderada por tiempo sobre las
  * lecturas crudas (`movil`). Todo se resuelve en PostgreSQL con funciones
  * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
+ *
+ * Cadencia de Crowcon (HT-87): la malla de 5 min se mantiene también para
+ * Crowcon a propósito, para que las horas de los dos orígenes se comparen. Lo
+ * que depende de la cadencia real —STEL, TWA, dosis— ya va sobre las lecturas
+ * crudas, así que el minuto de Crowcon cuenta entero. Queda por revisar cuando
+ * llegue la primera data real de Crowcon de Minsur (al 2026-10-19 no hay).
  *
  * Aislamiento: cada fila lleva el `programa_id` real del espacio activo
  * (el programa de la petición, o el demo que se tenga abierto).
@@ -351,8 +357,10 @@ export interface Serie {
   tipoAcumulado: 'twa' | 'minimo' | 'maximo';
   /** Lo que de verdad duró el periodo medido, en minutos y sin redondear. */
   jornadaMin: number;
-  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
+  /** Horas de la jornada del TWA tal cual vienen en el Excel, de la primera a la última lectura. */
   jornadaHoras: number;
+  /** Horas entre las que se dividió la dosis: `jornadaHoras`, pero nunca menos de 8 (`horasReparto`). */
+  horasReparto: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
   /** El TWA de la norma, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
@@ -729,32 +737,43 @@ export const twaConfiable = (coberturaMin: number | null): boolean =>
   (coberturaMin ?? 0) >= TWA_COBERTURA_MIN;
 /**
  * La jornada no se elige: sale de lo que midió el detector, que va puesto en
- * el trabajador de la entrada a la salida. Se acota por los dos lados.
- *
- * Por abajo a 8 h porque el límite de TWA está escrito sobre una jornada de
- * 8 h: repartir la dosis sobre menos horas la haría salir peor de lo que la
- * norma castiga. Por arriba a 16 h porque más que eso ya no es un turno sino
- * un rango de varios días, y ahí el TWA de jornada no significa nada.
+ * el trabajador de la entrada a la salida. Son las horas del día tal cual
+ * están en el Excel importado, de la primera lectura a la última (HT-87), y
+ * son las que muestra la pantalla: 5 h importadas se rotulan "5 h". Un hueco
+ * con el equipo apagado no la acorta; eso lo marca la cobertura.
  */
-export const JORNADA_MIN_H = 8;
-export const JORNADA_MAX_H = 16;
+export function horasJornada(jornadaMin: number): number {
+  const h = jornadaMin / 60;
+  return Number.isFinite(h) && h > 0 ? h : 0;
+}
 
-/** Horas de jornada con las que se reparte la dosis, a partir de lo medido. */
-export function horasJornada(periodoMin: number): number {
-  const h = periodoMin / 60;
-  if (!Number.isFinite(h) || h <= 0) return JORNADA_MIN_H;
-  return Math.min(Math.max(h, JORNADA_MIN_H), JORNADA_MAX_H);
+/** Jornada sobre la que la norma escribe el límite de TWA. */
+export const JORNADA_NORMA_H = 8;
+
+/**
+ * Horas entre las que se divide la dosis: las del Excel, pero nunca menos de
+ * 8 (criterio de HT-87, pendiente de validar con la Ing. Jenny).
+ *
+ * El límite de TWA es un promedio de 8 h. Si el trabajador pasó 5 h a 8 ppm y
+ * el resto del turno sin gas, su TWA de 8 h es 5 ppm; dividir entre 5 daría
+ * 8 ppm, una sobreexposición que la norma no mide. Que esas 5 h no basten
+ * para afirmar nada lo dice `twaConfiable`. Por encima de 8 h se usan las
+ * horas reales: dividir 12 h entre 8 inventaría una concentración que nunca
+ * hubo, y el turno largo ya se castiga bajando el límite (`factorJornada`).
+ */
+export function horasReparto(jornadaMin: number): number {
+  return Math.max(horasJornada(jornadaMin), JORNADA_NORMA_H);
 }
 
 /**
- * TWA de un día: su dosis repartida sobre su propia jornada, que son los
- * minutos que ese día tuvo dato (`twa_cobertura` de `sqlExposicion`). Antes se
- * repartía sobre el lapso de toda la consulta, y en cuanto el rango abarcaba
- * dos días el divisor saltaba a las 16 h del tope: el mismo día pasaba de
- * 4.375 a 2.1875 ppm y una jornada sobreexpuesta podía salir conforme (DEF-02).
+ * TWA de un día: su dosis repartida sobre su propia jornada (`twa_jornada` de
+ * `sqlExposicion`) con el mínimo de `horasReparto`. Antes se repartía sobre el
+ * lapso de toda la consulta, y en cuanto el rango abarcaba dos días el divisor
+ * saltaba al tope: el mismo día pasaba de 4.375 a 2.1875 ppm y una jornada
+ * sobreexpuesta podía salir conforme (DEF-02).
  */
-export function twaDia(dosis: number, coberturaMin: number): number {
-  return dosis / (horasJornada(coberturaMin) * 3600);
+export function twaDia(dosis: number, jornadaMin: number): number {
+  return dosis / (horasReparto(jornadaMin) * 3600);
 }
 
 /**
@@ -945,13 +964,13 @@ export function sqlAlarmas(filtro: SQL): SQL {
 
 type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
 
-/** Etiqueta de procedencia de los valores que trae el estándar de la mina. */
-const NORMA_CV = 'SSOst0026 6.1.5.A';
+/** Etiqueta de procedencia de los valores que trae el estándar del proyecto Minsur. */
+const NORMA_MINSUR = 'SSOst0026 6.1.5.A';
 
 /**
  * Valores con los que se siembra `gas_umbrales` la primera vez que aparece un
  * gas. Son la tabla de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**, el
- * estándar de Cerro Verde: alarma baja (punto de ajuste) y alarma alta
+ * estándar del proyecto Minsur: alarma baja (punto de ajuste) y alarma alta
  * (evacuación), válidas igual para detectores personales y sensores fijos.
  * El STEL y el TWA de H2S y SO2 vienen del D.S. 024-2016-EM.
  *
@@ -963,15 +982,15 @@ const NORMA_CV = 'SSOst0026 6.1.5.A';
  * 0079, que siembra lo mismo en la base.
  */
 const UMBRALES_REFERENCIA: Record<string, UmbralSembrado> = {
-  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, evacuacion: null, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
-  H2S: { limiteInferior: null, limiteSuperior: 10, evacuacion: 15, holgura: null, stel: 15, twa: 10, umbralCambio: 1, fuenteNorma: NORMA_CV },
-  SO2: { limiteInferior: null, limiteSuperior: 2, evacuacion: 5, holgura: null, stel: 5, twa: 2, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
-  CO: { limiteInferior: null, limiteSuperior: 25, evacuacion: 50, holgura: null, stel: null, twa: 25, umbralCambio: 5, fuenteNorma: NORMA_CV },
-  CO2: { limiteInferior: null, limiteSuperior: 5000, evacuacion: 30000, holgura: null, stel: null, twa: null, umbralCambio: 250, fuenteNorma: NORMA_CV },
-  CL2: { limiteInferior: null, limiteSuperior: 0.5, evacuacion: 1, holgura: null, stel: null, twa: null, umbralCambio: 0.1, fuenteNorma: NORMA_CV },
-  NH3: { limiteInferior: null, limiteSuperior: 25, evacuacion: 35, holgura: null, stel: null, twa: null, umbralCambio: 5, fuenteNorma: NORMA_CV },
-  NOX: { limiteInferior: null, limiteSuperior: 3, evacuacion: 5, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
-  CS2: { limiteInferior: null, limiteSuperior: 10, evacuacion: 30, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: NORMA_CV },
+  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, evacuacion: null, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_MINSUR },
+  H2S: { limiteInferior: null, limiteSuperior: 10, evacuacion: 15, holgura: null, stel: 15, twa: 10, umbralCambio: 1, fuenteNorma: NORMA_MINSUR },
+  SO2: { limiteInferior: null, limiteSuperior: 2, evacuacion: 5, holgura: null, stel: 5, twa: 2, umbralCambio: 0.5, fuenteNorma: NORMA_MINSUR },
+  CO: { limiteInferior: null, limiteSuperior: 25, evacuacion: 50, holgura: null, stel: null, twa: 25, umbralCambio: 5, fuenteNorma: NORMA_MINSUR },
+  CO2: { limiteInferior: null, limiteSuperior: 5000, evacuacion: 30000, holgura: null, stel: null, twa: null, umbralCambio: 250, fuenteNorma: NORMA_MINSUR },
+  CL2: { limiteInferior: null, limiteSuperior: 0.5, evacuacion: 1, holgura: null, stel: null, twa: null, umbralCambio: 0.1, fuenteNorma: NORMA_MINSUR },
+  NH3: { limiteInferior: null, limiteSuperior: 25, evacuacion: 35, holgura: null, stel: null, twa: null, umbralCambio: 5, fuenteNorma: NORMA_MINSUR },
+  NOX: { limiteInferior: null, limiteSuperior: 3, evacuacion: 5, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_MINSUR },
+  CS2: { limiteInferior: null, limiteSuperior: 10, evacuacion: 30, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: NORMA_MINSUR },
   LEL: { limiteInferior: null, limiteSuperior: 10, evacuacion: 20, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: 'Config. detectores C1' },
 };
 
@@ -1700,11 +1719,12 @@ export function sqlExposicion(intervalos: SQL): SQL {
         ORDER BY (cob15 >= ${STEL_COBERTURA_MIN}) DESC, media15 DESC, t LIMIT 1
       ),
       dias AS (
-        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob
+        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob,
+               EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0 AS jornada
         FROM dur GROUP BY 1
       ),
       twa AS (
-        SELECT dia, dosis, cob FROM dias
+        SELECT dia, dosis, cob, jornada FROM dias
         ORDER BY (cob >= ${TWA_COBERTURA_MIN}) DESC, dosis DESC LIMIT 1
       ),
       pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
@@ -1720,7 +1740,8 @@ export function sqlExposicion(intervalos: SQL): SQL {
              pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
              minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
              stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
-             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
+             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura,
+             twa.jornada::float8 AS twa_jornada
       FROM totales
       LEFT JOIN pico ON TRUE
       LEFT JOIN minimo ON TRUE
@@ -1732,7 +1753,7 @@ export function sqlExposicion(intervalos: SQL): SQL {
 /**
  * Cómo va el TWA de cada jornada, lectura a lectura, para la curva del
  * gráfico: la dosis acumulada del día repartida sobre la jornada de ESE día
- * (sus minutos con dato, acotados igual que `horasJornada`). Va sobre `movil`.
+ * (de su primera a su última lectura, con el mínimo de 8 h de `horasReparto`). Va sobre `movil`.
  *
  * Antes se repartía sobre la jornada del día elegido para el TWA, una sola
  * para todo el rango: con un día de 7 h y otro de 12 h, la curva del de 7 h
@@ -1741,7 +1762,7 @@ export function sqlExposicion(intervalos: SQL): SQL {
  */
 export function sqlTwaAcumulado(): SQL {
   return sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t)
-      / (LEAST(GREATEST(SUM(dt) OVER (PARTITION BY date_trunc('day', t)) / 3600.0, ${JORNADA_MIN_H}), ${JORNADA_MAX_H}) * 3600.0)`;
+      / GREATEST(EXTRACT(EPOCH FROM (MAX(t) OVER (PARTITION BY date_trunc('day', t)) - MIN(t) OVER (PARTITION BY date_trunc('day', t)))), ${JORNADA_NORMA_H} * 3600.0)`;
 }
 
 @Injectable()
@@ -3172,15 +3193,19 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       twa_dosis: number | null;
       twa_fecha: unknown;
       twa_cobertura: number | null;
+      twa_jornada: number | null;
     }>(sqlExposicion(intervalos));
 
     const redondear = (v: number | null, d = 1) => (v === null ? 0 : Math.round(v * 10 ** d) / 10 ** d);
-    // La jornada sale de aquí y no de un selector: es el tiempo que el
-    // detector estuvo midiendo el día del TWA, con sus minutos. Sin TWA (O₂,
-    // LEL, o nada medido) se cae al periodo de la consulta. Nunca es el rango
-    // entero: el TWA de un día no puede depender de cuántos días se pidieron.
-    const twaCobertura = num(expo?.twa_cobertura);
-    const jornadaHoras = horasJornada(redondear(twaCobertura ?? num(expo?.periodo_min)));
+    // La jornada sale de aquí y no de un selector: son las horas del día del
+    // TWA tal cual vienen en el Excel, de la primera a la última lectura. Sin
+    // TWA (O₂, LEL, o nada medido) se cae al periodo de la consulta. Nunca es
+    // el rango entero: el TWA de un día no puede depender de cuántos días se
+    // pidieron.
+    // Sin redondear: 05:35:58→18:23:26 son 767.47 min, y pasados por
+    // `redondear` (767.5) la pantalla mostraba 12 h 48 min en vez de 12 h 47.
+    const twaJornada = num(expo?.twa_jornada);
+    const jornadaHoras = horasJornada(twaJornada ?? num(expo?.periodo_min) ?? 0);
     const exposicion: Exposicion = {
       pico: num(expo?.pico_valor) === null ? null : { valor: num(expo.pico_valor)!, hora: iso(expo.pico_hora) },
       minimo: num(expo?.min_valor) === null ? null : { valor: num(expo.min_valor)!, hora: iso(expo.min_hora) },
@@ -3197,7 +3222,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         num(expo?.twa_dosis) === null
           ? null
           : {
-              valor: twaDia(num(expo.twa_dosis)!, redondear(twaCobertura)),
+              valor: twaDia(num(expo.twa_dosis)!, twaJornada ?? 0),
               fecha: iso(expo.twa_fecha).slice(0, 10),
               coberturaMin: redondear(num(expo.twa_cobertura)),
               confiable: twaConfiable(num(expo.twa_cobertura)),
@@ -3523,6 +3548,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       tipoAcumulado: aplicaExposicion ? 'twa' : gas === 'LEL' ? 'maximo' : 'minimo',
       jornadaMin,
       jornadaHoras,
+      horasReparto: Math.max(jornadaHoras, JORNADA_NORMA_H),
       factorJornada: factor,
       twaNorma,
       eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),

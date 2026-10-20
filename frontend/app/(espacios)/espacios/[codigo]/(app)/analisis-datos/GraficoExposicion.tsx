@@ -667,12 +667,13 @@ function NotaJornada({
           eliminarlo. (Factor de Brief &amp; Scala, ×
           {serie.factorJornada.toFixed(2)}.)
         </>
-      ) : serie.jornadaMin < 8 * 60 ? (
+      ) : serie.horasReparto > serie.jornadaHoras ? (
         <>
-          El detector midió <b>{fmtMinutos(serie.jornadaMin)}</b>, menos de 8 h,
-          pero la dosis se reparte igual sobre la jornada de 8 h: así está
-          escrito el límite, y repartirla sobre menos horas haría salir la
-          jornada peor de lo que la norma castiga.
+          El Excel trae <b>{fmtMinutos(serie.jornadaHoras * 60)}</b>, menos de
+          8 h, y la dosis se reparte igual sobre 8 h: el límite es un promedio
+          de 8 h, y el resto del turno sin lecturas cuenta como cero.
+          Repartirla sobre menos horas daría una concentración más alta de la
+          que mide la norma.
         </>
       ) : (
         <>

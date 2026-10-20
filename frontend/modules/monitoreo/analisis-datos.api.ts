@@ -217,8 +217,10 @@ export interface Serie {
   tipoAcumulado: "twa" | "minimo" | "maximo";
   /** Lo que de verdad duró el periodo medido, en minutos. */
   jornadaMin: number;
-  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
+  /** Horas de la jornada del TWA tal cual vienen en el Excel, de la primera a la última lectura. */
   jornadaHoras: number;
+  /** Horas entre las que se dividió la dosis: `jornadaHoras`, pero nunca menos de 8. */
+  horasReparto: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
   /** El TWA de la norma, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
@@ -692,6 +694,42 @@ export interface AnalisisAsistente {
   cacheado: boolean;
   /** Cuándo se redactó el análisis guardado (ISO), o null si es recién hecho. */
   generadoEn: string | null;
+  /** Modelo de la cadena que lo redactó ("A", "B"…); null si es de reglas o guardado. */
+  letra?: string | null;
+}
+
+/** Cuota del día de un modelo. Es de la clave del servidor: la comparte toda la plataforma. */
+export interface CuotaIA {
+  usadasHoy: number;
+  limiteDiario: number | null;
+  /** Peticiones que quedan hoy; null si el proveedor no lo informa y no hay límite configurado. */
+  restantes: number | null;
+  /** "api": lo dijo el proveedor; "conteo": lo cuenta el servidor; "pendiente": el proveedor lo dirá en su primera respuesta. */
+  fuente: "api" | "conteo" | "pendiente" | null;
+  /** Agotado hasta esta hora (ISO). */
+  agotadoHasta: string | null;
+}
+
+export interface ModeloIA {
+  /** "A" el principal, "B" el respaldo… */
+  letra: string;
+  proveedor: "gemini" | "groq" | "anthropic";
+  nombre: string;
+  modelo: string;
+  cuota: CuotaIA | null;
+  preguntasRestantes: number | null;
+}
+
+export interface EstadoIA {
+  modelos: ModeloIA[];
+  /** Quién atiende la próxima pregunta; null: el motor de reglas (sin IA). */
+  activo: string | null;
+  llamadasPorPregunta: number;
+}
+
+/** Quién atiende y cuánto le queda. No llama a la IA. */
+export function estadoAsistente(): Promise<EstadoIA> {
+  return apiFetch<EstadoIA>(`${BASE}/asistente/estado`);
 }
 
 /** Resumen, hallazgos, recomendaciones y decisión sugerida de la serie. */
@@ -720,6 +758,14 @@ export interface RespuestaChat {
   privacidad: string | null;
   /** Herramientas del motor estadístico que consultó el modelo: de ahí salen las cifras. */
   herramientas: string[];
+  /** Lo que la persona podría responder a continuación, propuesto por la IA. */
+  sugerencias: string[];
+  /** La IA falló por algo pasajero: tiene sentido volver a preguntar. */
+  reintentable: boolean;
+  /** Modelo de la cadena que respondió ("A", "B"…); null si respondió el motor de reglas. */
+  letra: string | null;
+  /** Cómo queda la IA después de esta respuesta. */
+  ia: EstadoIA;
 }
 
 /** Pregunta al asistente sobre el equipo y rango de la pantalla. */

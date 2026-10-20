@@ -92,7 +92,7 @@ import {
 } from "./limites";
 
 /**
- * "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las lecturas
+ * "Análisis de datos" (proyecto Minsur): seguimiento en el tiempo de las lecturas
  * de detectores de gases importadas del export de Blackline o Crowcon. El
  * backend lleva las lecturas a una malla de 5 min (12 puntos por hora) y
  * agrega hora a hora en SQL; aquí solo se elige la serie, se dibuja y se
