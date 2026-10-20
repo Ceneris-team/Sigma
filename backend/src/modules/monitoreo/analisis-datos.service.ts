@@ -2793,14 +2793,18 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
   async guardarUmbral(gas: string, input: GuardarUmbralInput, usuarioId: string | null = null, ip: string | null = null): Promise<Umbral> {
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
-    const [existente] = await this.db
-      .select()
-      .from(gasUmbrales)
-      .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
-      .limit(1);
-    if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
-    const antes = valoresUmbral(existente);
     return this.db.transaction(async (tx) => {
+      // Serializa las ediciones del mismo gas. El estado anterior debe leerse
+      // dentro de la transacción y con bloqueo para que la auditoría refleje
+      // el último valor confirmado, incluso con dos configuradores a la vez.
+      const [existente] = await tx
+        .select()
+        .from(gasUmbrales)
+        .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gasLimpio)))
+        .limit(1)
+        .for('update');
+      if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
+      const antes = valoresUmbral(existente);
       const [actualizado] = await tx
         .update(gasUmbrales)
         .set({
