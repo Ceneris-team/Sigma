@@ -354,7 +354,6 @@ describe('CP-030 · sin clave de IA (ni GEMINI_API_KEY ni ANTHROPIC_API_KEY) res
       null as never,
       // Sin proveedor de IA: es lo que deja `crearProveedorIA` sin claves.
       null,
-      null as never,
     );
 
   it('devuelve motor "reglas", con la misma estructura y sin error para el usuario', async () => {
@@ -413,9 +412,9 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 20 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º y el 18.º, asistente/chat y estadistica; el 19.º, asistente/estado; el 20.º, alarmas, SIG-190) se descubren por sus decoradores', () => {
+  it('los 19 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º, asistente/chat; el 18.º, asistente/estado; el 19.º, alarmas, SIG-190; estadistica se retiró el 2026-10-21) se descubren por sus decoradores', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(20);
+    expect(rutas.length).toBe(19);
   });
 
   it('JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto', () => {

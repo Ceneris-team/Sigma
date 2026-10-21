@@ -10,7 +10,6 @@ import { AnalisisDatosController } from './analisis-datos.controller';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
-import { AnalisisDatosEstadisticaService } from './analisis-datos-estadistica.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
   PERMISOS_BASE,
@@ -67,7 +66,6 @@ describe('CP-035 · configuración de gases por HTTP', () => {
         { provide: AnalisisDatosService, useValue: service },
         { provide: AnalisisDatosAsistenteService, useValue: {} },
         { provide: AnalisisDatosReporteService, useValue: {} },
-        { provide: AnalisisDatosEstadisticaService, useValue: {} },
       ],
     })
       .overrideGuard(JwtAuthGuard)

@@ -18,11 +18,17 @@ import {
   construirHechos,
   separarSugerencias,
 } from './analisis-datos-asistente.service';
-import { MinutoGas } from './analisis-datos-estadistica';
-import { calcularEstadistica } from './analisis-datos-estadistica.service';
-import type { JornadaSeguridad, Serie } from './analisis-datos.service';
+import type {
+  EstadoGas,
+  JornadaSeguridad,
+  Serie,
+} from './analisis-datos.service';
 import { crearProveedorIA } from './ia/crear-proveedor-ia';
-import { ejecutarHerramienta } from './ia/herramientas-analisis';
+import {
+  NOMBRES_HERRAMIENTAS,
+  declararHerramientas,
+  ejecutarHerramienta,
+} from './ia/herramientas-analisis';
 import { ProveedorAnthropic } from './ia/proveedor-anthropic';
 import { ProveedorEnCadena } from './ia/proveedor-en-cadena';
 import { ProveedorGemini } from './ia/proveedor-gemini';
@@ -177,37 +183,32 @@ const jornadas = [
   },
 ] as unknown as JornadaSeguridad[];
 
-/** Minutos de la jornada con GPS, para el motor estadístico. */
-const minutos: MinutoGas[] = Array.from({ length: 30 }, (_, i) => ({
-  t: `2026-08-24T10:${String(i).padStart(2, '0')}`,
-  gas: 'SO2',
-  unidad: 'ppm',
-  media: i === 20 ? 4 : 0.1 * (i % 3),
-  minimo: i === 5 ? -2.1 : 0,
-  maximo: i === 20 ? 6.6 : 0.2,
-  n: 1,
-  lat: -14.21234,
-  lon: -70.10987,
-  zona: null,
-}));
-const estadistica = calcularEstadistica(EQUIPO, minutos, [], new Map());
+/** El resultado por gas de la pantalla, que es de donde el chat saca los gases. */
+const gases: EstadoGas[] = [
+  {
+    gas: 'SO2',
+    unidad: 'ppm',
+    horasConDatos: 1,
+    horasFuera: 1,
+    pico: { valor: 6.6, hora: '2026-08-24T06:39:00' },
+    minimo: { valor: 1, hora: '2026-08-24T06:05:00' },
+  },
+];
 
 function asistente(proveedor: ProveedorIA | null) {
-  const estadisticaSvc = {
-    estadistica: jest.fn(() => Promise.resolve(estadistica)),
+  const analisisDatos = {
+    serie: () => Promise.resolve(serie),
+    seguridad: () => Promise.resolve(jornadas),
+    estadoGases: jest.fn(() => Promise.resolve(gases)),
+    programaId: () => Promise.resolve('programa-qa'),
   };
   const svc = new AnalisisDatosAsistenteService(
-    {
-      serie: () => Promise.resolve(serie),
-      seguridad: () => Promise.resolve(jornadas),
-      programaId: () => Promise.resolve('programa-qa'),
-    } as never,
+    analisisDatos as never,
     // Sin base: leer y guardar la caché fallan y el servicio sigue (lo registra y no corta).
     null as never,
     proveedor,
-    estadisticaSvc as never,
   );
-  return { svc, estadisticaSvc };
+  return { svc, analisisDatos };
 }
 
 const respuestaGemini = (parts: unknown[]) => ({
@@ -260,7 +261,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
           {
             functionCall: {
               id: 'c1',
-              name: 'perfil_horario',
+              name: 'resumen_exposicion',
               args: { gas: 'SO2' },
             },
             thoughtSignature: 'firma-opaca',
@@ -279,7 +280,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       );
       const herramientas = [
         {
-          nombre: 'perfil_horario',
+          nombre: 'resumen_exposicion',
           descripcion: 'Perfil',
           parametros: { type: 'object', properties: {} },
         },
@@ -293,13 +294,13 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       // El razonamiento no se muestra como respuesta.
       expect(r1.texto).toBe('');
       expect(r1.llamadas).toEqual([
-        { id: 'c1', nombre: 'perfil_horario', argumentos: { gas: 'SO2' } },
+        { id: 'c1', nombre: 'resumen_exposicion', argumentos: { gas: 'SO2' } },
       ]);
       expect(pedidos[0].cuerpo.tools).toEqual([
         {
           functionDeclarations: [
             {
-              name: 'perfil_horario',
+              name: 'resumen_exposicion',
               description: 'Perfil',
               parametersJsonSchema: { type: 'object', properties: {} },
             },
@@ -321,7 +322,11 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
           {
             rol: 'herramientas',
             resultados: [
-              { id: 'c1', nombre: 'perfil_horario', resultado: { horas: [] } },
+              {
+                id: 'c1',
+                nombre: 'resumen_exposicion',
+                resultado: { horas: [] },
+              },
             ],
           },
         ],
@@ -335,7 +340,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
           {
             functionResponse: {
               id: 'c1',
-              name: 'perfil_horario',
+              name: 'resumen_exposicion',
               response: { horas: [] },
             },
           },
@@ -602,20 +607,25 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       );
     });
 
-    it('los puntos calientes van en metros relativos, sin latitud ni longitud', async () => {
-      const r = (await ejecutarHerramienta(
-        'puntos_calientes',
-        { gas: 'SO2' },
+    it('ninguna herramienta entrega coordenadas: el recorrido GPS ya no sale del servidor', async () => {
+      // Con el motor estadístico retirado (2026-10-21) no queda la herramienta
+      // de puntos calientes, que era la única que tocaba el GPS.
+      expect(NOMBRES_HERRAMIENTAS).not.toContain('puntos_calientes');
+      const inv = await ejecutarHerramienta(
+        'inventario',
+        {},
         {
-          estadistica,
+          equipo: EQUIPO,
+          desde: null,
+          hasta: null,
+          gases,
           seudonimos: new Seudonimos(),
           resumenExposicion: () => Promise.resolve(null),
         },
-      )) as { celdas: Array<Record<string, unknown>> };
-      expect(r.celdas.length).toBeGreaterThan(0);
-      expect(r.celdas[0]).not.toHaveProperty('lat');
-      expect(r.celdas[0]).not.toHaveProperty('lon');
-      expect(JSON.stringify(r)).not.toContain('14.21');
+      );
+      const texto = JSON.stringify(inv);
+      expect(texto).not.toMatch(/lat|lon/i);
+      expect(texto).not.toContain(EQUIPO);
     });
 
     it('con un proveedor de pago no se muestra la advertencia de privacidad', async () => {
@@ -630,7 +640,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
     });
   });
 
-  describe('CP-064 · el chat pide las cifras al motor estadístico y no sale del equipo', () => {
+  describe('CP-064 · el chat pide las cifras de la pantalla y no sale del equipo', () => {
     it('ejecuta la herramienta, le devuelve el resultado al modelo y responde con los nombres reales', async () => {
       const { proveedor, peticiones } = proveedorGuion([
         {
@@ -639,68 +649,81 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
           llamadas: [
             {
               id: 'c1',
-              nombre: 'perfil_horario',
+              nombre: 'resumen_exposicion',
               argumentos: { gas: 'SO2', equipo: 'OTRO' },
             },
           ],
           crudo: { role: 'model', parts: [] },
         },
         {
-          texto: 'En EQUIPO-1 la hora 10 tuvo el máximo de 6,6 ppm.',
+          texto: 'En EQUIPO-1 el pico fue de 6,6 ppm a las 06:39.',
           llamadas: [],
           crudo: null,
         },
       ]);
-      const { svc, estadisticaSvc } = asistente(proveedor);
+      const { svc, analisisDatos } = asistente(proveedor);
       const r = await svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [
-        { rol: 'usuario', texto: `¿Cuál fue la peor hora del ${EQUIPO}?` },
+        { rol: 'usuario', texto: `¿Cuál fue el pico del ${EQUIPO}?` },
       ]);
 
       expect(r).toMatchObject({
         motor: 'ia',
         modelo: 'qa-gemini',
-        herramientas: ['perfil_horario'],
+        herramientas: ['resumen_exposicion'],
       });
-      expect(r.texto).toBe(
-        `En ${EQUIPO} la hora 10 tuvo el máximo de 6,6 ppm.`,
-      );
-      expect(estadisticaSvc.estadistica).toHaveBeenCalledTimes(1);
-      expect(estadisticaSvc.estadistica).toHaveBeenCalledWith({
+      expect(r.texto).toBe(`En ${EQUIPO} el pico fue de 6,6 ppm a las 06:39.`);
+      // Los gases salen del resultado por gas de la pantalla, del mismo
+      // equipo y rango de la petición.
+      expect(analisisDatos.estadoGases).toHaveBeenCalledTimes(1);
+      expect(analisisDatos.estadoGases).toHaveBeenCalledWith({
         equipo: EQUIPO,
-        gas: 'SO2',
+        desde: undefined,
+        hasta: undefined,
       });
 
       // La pregunta salió sin el número de serie que escribió la persona.
       const pregunta = peticiones[0].turnos[0] as { texto: string };
       expect(pregunta.texto).not.toContain(EQUIPO);
       expect(pregunta.texto).toContain('EQUIPO-1');
-      // La segunda vuelta lleva el resultado calculado por el motor.
+      // La segunda vuelta lleva los hechos de exposición del gas, con seudónimo.
       const resultado = peticiones[1].turnos[2] as {
         rol: string;
-        resultados: Array<{ resultado: { horas: unknown[] } }>;
+        resultados: Array<{ resultado: { equipo: string; gas: string } }>;
       };
       expect(resultado.rol).toBe('herramientas');
-      expect(resultado.resultados[0].resultado.horas).toHaveLength(1);
+      expect(resultado.resultados[0].resultado.gas).toBe('SO2');
+      expect(resultado.resultados[0].resultado.equipo).toBe('EQUIPO-1');
+    });
+
+    it('solo ofrece las herramientas de lo que está en pantalla', () => {
+      expect(declararHerramientas(['SO2']).map((h) => h.nombre)).toEqual([
+        'inventario',
+        'resumen_exposicion',
+      ]);
     });
 
     it('un gas sin lecturas o una herramienta inexistente vuelven como error para que el modelo lo explique', async () => {
       const ctx = {
-        estadistica,
+        equipo: EQUIPO,
+        desde: null,
+        hasta: null,
+        gases,
         seudonimos: new Seudonimos(),
         resumenExposicion: () => Promise.resolve(null),
       };
       const sinGas = (await ejecutarHerramienta(
-        'perfil_horario',
+        'resumen_exposicion',
         { gas: 'CO' },
         ctx,
       )) as { error: string };
       expect(sinGas.error).toMatch(/SO2/);
-      const inexistente = (await ejecutarHerramienta(
-        'borrar_lecturas',
-        {},
-        ctx,
-      )) as { error: string };
-      expect(inexistente.error).toMatch(/no existe/);
+      // Una herramienta del motor retirado ya no existe.
+      for (const nombre of ['perfil_horario', 'borrar_lecturas']) {
+        const r = (await ejecutarHerramienta(nombre, {}, ctx)) as {
+          error: string;
+        };
+        expect(r.error).toMatch(/no existe/);
+      }
     });
 
     it('si el modelo no deja de pedir herramientas, se corta a las 5 vueltas', async () => {
@@ -793,8 +816,13 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         ],
       });
       expect(
-        separarSugerencias('Listo.\nSugerencias:\n- ¿Y el CO?\n2. Hubo 5 alarmas?\n'),
-      ).toEqual({ texto: 'Listo.', sugerencias: ['¿Y el CO?', 'Hubo 5 alarmas?'] });
+        separarSugerencias(
+          'Listo.\nSugerencias:\n- ¿Y el CO?\n2. Hubo 5 alarmas?\n',
+        ),
+      ).toEqual({
+        texto: 'Listo.',
+        sugerencias: ['¿Y el CO?', 'Hubo 5 alarmas?'],
+      });
     });
 
     it('el prompt pide seguir el hilo y rechazar lo que está fuera de tema', async () => {
@@ -943,7 +971,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
                       id: 't1',
                       type: 'function',
                       function: {
-                        name: 'perfil_horario',
+                        name: 'resumen_exposicion',
                         arguments: '{"gas":"SO2"}',
                       },
                     },
@@ -960,14 +988,14 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         turnos: [{ rol: 'usuario', texto: 'hola' }],
         herramientas: [
           {
-            nombre: 'perfil_horario',
+            nombre: 'resumen_exposicion',
             descripcion: 'd',
             parametros: { type: 'object' },
           },
         ],
       });
       expect(r.llamadas).toEqual([
-        { id: 't1', nombre: 'perfil_horario', argumentos: { gas: 'SO2' } },
+        { id: 't1', nombre: 'resumen_exposicion', argumentos: { gas: 'SO2' } },
       ]);
       expect(r.modelo).toBe('gpt-oss');
       expect(pedidos[0].url).toBe('https://groq.test/v1/chat/completions');
@@ -1334,7 +1362,12 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
    * asistente decía cero alarmas.
    */
   describe('SIG-754 · el asistente cuenta las alarmas que registró el Blackline', () => {
-    const ev = (hora: string, evento: string, valor: number, esPrueba = false) => ({
+    const ev = (
+      hora: string,
+      evento: string,
+      valor: number,
+      esPrueba = false,
+    ) => ({
       t: `2026-08-24T${hora}`,
       evento,
       valor,
@@ -1345,8 +1378,18 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         ...serie,
         gas: 'O2',
         unidad: '%vol',
-        umbral: { limiteInferior: 19.5, limiteSuperior: 23.5, stel: null, twa: null },
-        exposicion: { ...serie.exposicion, stel: null, twa: null, aplicaExposicion: false },
+        umbral: {
+          limiteInferior: 19.5,
+          limiteSuperior: 23.5,
+          stel: null,
+          twa: null,
+        },
+        exposicion: {
+          ...serie.exposicion,
+          stel: null,
+          twa: null,
+          aplicaExposicion: false,
+        },
         eventos,
       }) as unknown as Serie;
     const MUESTRA = [
@@ -1361,7 +1404,12 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       const h = construirHechos(serieO2(MUESTRA));
       expect(h.alarmas.total).toBe(1);
       expect(h.alarmas.detalle).toEqual([
-        { hora: '2026-08-24T06:39:14', evento: 'High threshold detected', valor: 19.5, sentido: 'bajo el limite inferior' },
+        {
+          hora: '2026-08-24T06:39:14',
+          evento: 'High threshold detected',
+          valor: 19.5,
+          sentido: 'bajo el limite inferior',
+        },
       ]);
       // El bump es prueba del equipo: se cuenta aparte, no como alarma.
       expect(h.alarmas.pruebas).toBe(1);
@@ -1369,17 +1417,29 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
 
     it('el detectado y sus picos son un solo episodio; dos cruces separados son dos', () => {
       const h = construirHechos(
-        serieO2([...MUESTRA, ev('06:39:30', 'High threshold ended', 19.6), ev('07:10:02', 'Low threshold detected', 19.4)]),
+        serieO2([
+          ...MUESTRA,
+          ev('06:39:30', 'High threshold ended', 19.6),
+          ev('07:10:02', 'Low threshold detected', 19.4),
+        ]),
       );
       expect(h.alarmas.total).toBe(2);
-      expect(h.alarmas.detalle.map((a) => a.hora)).toEqual(['2026-08-24T06:39:14', '2026-08-24T07:10:02']);
+      expect(h.alarmas.detalle.map((a) => a.hora)).toEqual([
+        '2026-08-24T06:39:14',
+        '2026-08-24T07:10:02',
+      ]);
     });
 
     it('un "Peak reading" solo también es alarma; el fin del umbral y el estado del equipo no', () => {
-      const soloPico = construirHechos(serieO2([ev('06:39:24', 'Peak reading', 19.5)]));
+      const soloPico = construirHechos(
+        serieO2([ev('06:39:24', 'Peak reading', 19.5)]),
+      );
       expect(soloPico.alarmas.total).toBe(1);
       const ruido = construirHechos(
-        serieO2([ev('06:39:28', 'High threshold ended', 19.6), ev('06:40:00', 'Device status', 20.8)]),
+        serieO2([
+          ev('06:39:28', 'High threshold ended', 19.6),
+          ev('06:40:00', 'Device status', 20.8),
+        ]),
       );
       expect(ruido.alarmas.total).toBe(0);
     });
