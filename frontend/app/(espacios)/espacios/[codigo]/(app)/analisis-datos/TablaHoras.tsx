@@ -14,6 +14,7 @@ import type {
   Serie,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvVacio } from "@/components/cerro-verde/CvPanelUi";
+import { AlarmasPorRango } from "./AlarmasPorRango";
 import { descargarHorasExcel } from "./exportar-horas";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import { fmtCambio, fmtHora, fmtValor } from "./formato";
@@ -84,6 +85,13 @@ export function TablaHoras({
 }) {
   const u = serie.umbral;
   const terminos = terminosTabla(serie);
+  // El rango de alarmas empieza en la primera hora que tiene una; si no hay
+  // ninguna, en la primera con lecturas.
+  const primeraAlarma = [...alarmasPorHora.keys()].sort()[0];
+  const primeraHora = filas.find((f) => f.tipo === "hora")?.h.hora.slice(0, 13);
+  const inicioSugerido = (primeraAlarma ?? primeraHora)
+    ? `${primeraAlarma ?? primeraHora}:00:00`
+    : null;
   const cab = (texto: string, clave: string) => {
     const t = terminos.find((x) => x.clave === clave);
     return (
@@ -121,6 +129,16 @@ export function TablaHoras({
         El registro de la jornada (al final de esta página) es el sustento
         operativo; esta tabla es el respaldo técnico que lo fundamenta.
       </p>
+      {inicioSugerido && (
+        // La clave reinicia el rango cuando cambia el equipo, el gas o las
+        // fechas de la página: el rango anterior ya no tendría lecturas.
+        <AlarmasPorRango
+          key={`${serie.equipo}|${serie.gas}|${inicioSugerido}`}
+          equipo={serie.equipo}
+          gas={serie.gas}
+          inicioSugerido={inicioSugerido}
+        />
+      )}
       {filas.length === 0 ? (
         <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
       ) : (
