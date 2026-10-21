@@ -1,7 +1,12 @@
-import type { EpisodioAlarma } from "@/modules/monitoreo/analisis-datos.api";
+import type {
+  BloqueMalla,
+  EpisodioAlarma,
+} from "@/modules/monitoreo/analisis-datos.api";
 
 /**
- * Bloques del rango de alarmas de HU-02 y su contador.
+ * Bloques de la tabla "Detalle hora a hora" (HU-02): el rango que elige la
+ * persona partido en bloques de la duración que elige, cada uno con los
+ * valores del gas y el contador de alarmas.
  *
  * Todo en hora de pared `YYYY-MM-DDTHH:mm:ss`, igual que el backend: se opera
  * como si fuera UTC para que la zona del navegador no desplace nada.
@@ -10,11 +15,14 @@ import type { EpisodioAlarma } from "@/modules/monitoreo/analisis-datos.api";
 /** Duraciones que ofrece el selector; cualquier otra es "personalizada". */
 export const DURACIONES_BLOQUE_MIN = [15, 30, 60] as const;
 
-/** Tope de bloques que se pintan: más que esto no se puede leer. */
+/** Tope de filas que se pintan: más que esto no se puede leer. */
 export const MAX_BLOQUES = 200;
 
 /** El mismo tope del backend (`MAX_RANGO_ALARMAS_MS`). */
 export const MAX_RANGO_DIAS = 31;
+
+/** Lo más largo que se abre por defecto: una semana de bloques de 1 h. */
+export const MAX_RANGO_INICIAL_MIN = 7 * 1440;
 
 export interface BloqueAlarmas {
   inicio: string;
@@ -29,6 +37,25 @@ export interface BloqueAlarmas {
    */
   enCurso: EpisodioAlarma[];
 }
+
+/**
+ * Valores del gas en un bloque, sobre la malla de 5 min con la misma regla
+ * que el backend usa para la hora (`sqlHoras`): mínimo de los mínimos,
+ * máximo de los máximos y promedio de los intervalos con dato. Así un bloque
+ * de 1 h da exactamente la fila de la hora.
+ */
+export interface ValoresBloque {
+  lecturas: number;
+  /** Intervalos de la malla con al menos una lectura. */
+  intervalos: number;
+  minimo: number | null;
+  promedio: number | null;
+  maximo: number | null;
+  /** Promedio menos el del bloque anterior con dato; `null` en el primero. */
+  cambio: number | null;
+}
+
+export type FilaBloque = BloqueAlarmas & ValoresBloque;
 
 const ms = (t: string) => Date.parse(`${t}Z`);
 const aTexto = (v: number) => new Date(v).toISOString().slice(0, 19);
@@ -50,21 +77,35 @@ export function minutosEntre(desde: string, hasta: string): number {
   return (ms(hasta) - ms(desde)) / 60_000;
 }
 
+/** Cae justo en un corte de la malla: minutos múltiplos de la cadencia y sin segundos. */
+const enMalla = (t: string, cadenciaMin: number) =>
+  t.endsWith(":00") && Number(t.slice(14, 16)) % cadenciaMin === 0;
+
 /** Por qué el rango no se puede consultar, o `null` si se puede. */
 export function errorRango(
   desde: string | null,
   hasta: string | null,
   bloqueMin: number,
+  cadenciaMin: number,
 ): string | null {
   if (!desde || !hasta) return "Indica la hora de inicio y de fin.";
   const span = minutosEntre(desde, hasta);
   if (span <= 0) return "La hora de fin debe ser posterior a la de inicio.";
   if (span > MAX_RANGO_DIAS * 1440)
     return `El rango no puede pasar de ${MAX_RANGO_DIAS} días.`;
-  if (!Number.isFinite(bloqueMin) || bloqueMin < 1)
-    return "La duración del bloque debe ser de al menos 1 minuto.";
+  // Los valores de cada fila salen de la malla de `cadenciaMin`: un bloque
+  // que la cortara por la mitad se quedaría con medio intervalo, y su mínimo
+  // podría no ser el de la alarma que cuenta.
+  if (!enMalla(desde, cadenciaMin) || !enMalla(hasta, cadenciaMin))
+    return `El inicio y el fin van en múltiplos de ${cadenciaMin} min (p. ej. 06:00, 06:05), sin segundos.`;
+  if (
+    !Number.isInteger(bloqueMin) ||
+    bloqueMin < cadenciaMin ||
+    bloqueMin % cadenciaMin !== 0
+  )
+    return `El bloque debe ser de ${cadenciaMin} min o un múltiplo de ${cadenciaMin}.`;
   if (Math.ceil(span / bloqueMin) > MAX_BLOQUES)
-    return `Salen más de ${MAX_BLOQUES} bloques: alarga el bloque o acorta el rango.`;
+    return `Salen más de ${MAX_BLOQUES} filas: alarga el bloque o acorta el rango.`;
   return null;
 }
 
@@ -102,4 +143,161 @@ export function bloquesDeAlarmas(
     });
   }
   return bloques;
+}
+
+/** Añade a cada bloque los valores del gas sacados de la malla. */
+export function filasDeBloques(
+  bloques: BloqueAlarmas[],
+  malla: BloqueMalla[],
+): FilaBloque[] {
+  let previo: number | null = null;
+  return bloques.map((b) => {
+    const a = ms(b.inicio);
+    const z = ms(b.fin);
+    const dentro = malla.filter((m) => {
+      const t = ms(m.t);
+      return t >= a && t < z && m.v !== null;
+    });
+    const mins = dentro.flatMap((m) => (m.min === null ? [] : [m.min]));
+    const maxs = dentro.flatMap((m) => (m.max === null ? [] : [m.max]));
+    const promedio = dentro.length
+      ? dentro.reduce((s, m) => s + (m.v ?? 0), 0) / dentro.length
+      : null;
+    const cambio =
+      promedio !== null && previo !== null ? promedio - previo : null;
+    if (promedio !== null) previo = promedio;
+    return {
+      ...b,
+      lecturas: dentro.reduce((s, m) => s + m.lecturas, 0),
+      intervalos: dentro.length,
+      minimo: mins.length ? Math.min(...mins) : null,
+      promedio,
+      maximo: maxs.length ? Math.max(...maxs) : null,
+      cambio,
+    };
+  });
+}
+
+/** Lo que hace falta de la serie para explicar la cobertura de un bloque. */
+export interface FuentesCobertura {
+  malla: BloqueMalla[];
+  /** Lecturas crudas `[t, valor]`; conservan los extremos de cada tramo. */
+  puntos: Array<[string, number]>;
+  eventos: Array<{ t: string; evento: string; esPrueba: boolean }>;
+  huecos: Array<{ inicio: string; fin: string; apagado: boolean }>;
+  cadenciaMin: number;
+}
+
+/** Primera y última lectura real dentro de `[inicio, fin)`; `null` si no hay. */
+export function medidoEntre(
+  puntos: Array<[string, number]>,
+  inicio: string,
+  fin: string,
+): { desde: string; hasta: string } | null {
+  let desde: string | null = null;
+  let hasta: string | null = null;
+  for (const [t] of puntos) {
+    if (t < inicio || t >= fin) continue;
+    if (desde === null || t < desde) desde = t;
+    if (hasta === null || t > hasta) hasta = t;
+  }
+  return desde && hasta ? { desde, hasta } : null;
+}
+
+/**
+ * Un bloque está medido a medias si le falta algún intervalo de la malla o si
+ * lo atraviesa un tramo sin lecturas: el de las 6:30 tiene sus tres
+ * intervalos, pero el detector volvió a las 06:34.
+ */
+export function coberturaParcial(
+  f: FilaBloque,
+  fuentes: FuentesCobertura,
+): boolean {
+  const caben = Math.round(minutosEntre(f.inicio, f.fin) / fuentes.cadenciaMin);
+  if (f.intervalos > 0 && f.intervalos < caben) return true;
+  return (
+    f.intervalos > 0 &&
+    fuentes.huecos.some((h) => h.inicio < f.fin && h.fin > f.inicio)
+  );
+}
+
+/** Un intervalo de la malla dentro del desglose de un bloque. */
+export interface IntervaloDesglose {
+  inicio: string;
+  fin: string;
+  lecturas: number;
+  minimo: number | null;
+  promedio: number | null;
+  maximo: number | null;
+  medido: { desde: string; hasta: string } | null;
+  /** Lo que anotó el detector en el intervalo ("Logged off", "High threshold detected"). */
+  eventos: Array<{ t: string; evento: string }>;
+  /**
+   * El tramo sin lecturas que toca el intervalo: `inicio` es la última lectura
+   * antes del silencio y `fin` la primera después.
+   */
+  hueco: { apagado: boolean; inicio: string; fin: string } | null;
+  alarmas: EpisodioAlarma[];
+}
+
+/**
+ * Los intervalos de 5 min que forman un bloque, para ver de dónde sale cada
+ * número de la fila y qué parte no se midió. Los vacíos también salen: son
+ * justamente los que explican una cobertura parcial.
+ */
+export function desgloseBloque(
+  f: FilaBloque,
+  fuentes: FuentesCobertura,
+): IntervaloDesglose[] {
+  const porInicio = new Map(fuentes.malla.map((m) => [m.t, m]));
+  const filas: IntervaloDesglose[] = [];
+  for (
+    let t = f.inicio;
+    t < f.fin;
+    t = sumarMinutosHora(t, fuentes.cadenciaMin)
+  ) {
+    const fin = sumarMinutosHora(t, fuentes.cadenciaMin);
+    const m = porInicio.get(t);
+    const con = m && m.v !== null;
+    const hueco = fuentes.huecos.find((h) => h.inicio < fin && h.fin > t);
+    filas.push({
+      inicio: t,
+      fin,
+      lecturas: con ? m.lecturas : 0,
+      minimo: con ? m.min : null,
+      promedio: con ? m.v : null,
+      maximo: con ? m.max : null,
+      medido: medidoEntre(fuentes.puntos, t, fin),
+      eventos: fuentes.eventos
+        .filter((e) => !e.esPrueba && e.t >= t && e.t < fin)
+        .map((e) => ({ t: e.t, evento: e.evento })),
+      hueco: hueco
+        ? { apagado: hueco.apagado, inicio: hueco.inicio, fin: hueco.fin }
+        : null,
+      alarmas: f.alarmas.filter((a) => a.inicio >= t && a.inicio < fin),
+    });
+  }
+  return filas;
+}
+
+/**
+ * Rango con que abre la tabla: de la primera a la última hora con lecturas
+ * del gas, en bloques de 1 h, que es la tabla de siempre. Pasada una semana
+ * se abre solo la primera y el resto se recorre con las flechas.
+ */
+export function rangoInicial(
+  horasConLecturas: string[],
+): { desde: string; hasta: string } | null {
+  if (horasConLecturas.length === 0) return null;
+  const orden = [...horasConLecturas].sort();
+  const desde = `${orden[0].slice(0, 13)}:00:00`;
+  const ultima = sumarMinutosHora(
+    `${orden[orden.length - 1].slice(0, 13)}:00:00`,
+    60,
+  );
+  const hasta =
+    minutosEntre(desde, ultima) > MAX_RANGO_INICIAL_MIN
+      ? sumarMinutosHora(desde, MAX_RANGO_INICIAL_MIN)
+      : ultima;
+  return { desde, hasta };
 }

@@ -63,7 +63,11 @@ import {
   type Medicion,
 } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
-import { TablaHoras, type EdicionJust, type FilaTabla } from "./TablaHoras";
+import {
+  TablaHoras,
+  claveAlarmaTabla,
+  type EdicionJust,
+} from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 import { ModalSubirArchivos } from "./ModalSubirArchivos";
 import { ResumenLote } from "./ResumenLote";
@@ -72,7 +76,6 @@ import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
 import { ResumenGases, useEstadoGases } from "./ResumenGases";
 import { AsistenteIA } from "./AsistenteIA";
-import { PanelEstadistico } from "./PanelEstadistico";
 import {
   construirOpcion,
   elementosGrafico,
@@ -500,42 +503,16 @@ export default function AnalisisDatosPage() {
   // La justificación se escribe una sola vez, en la alarma: la tabla hora a
   // hora solo muestra si la alarma de esa hora ya la tiene.
   const [alarmasSeg, setAlarmasSeg] = useState<EpisodioAlarma[]>([]);
-  const alarmasPorHora = useMemo(() => {
-    const m = new Map<string, { total: number; sinJustificar: number }>();
-    for (const a of alarmasSeg) {
-      if (serie && a.gas !== serie.gas) continue;
-      const clave = a.inicio.slice(0, 13);
-      const prev = m.get(clave) ?? { total: 0, sinJustificar: 0 };
-      prev.total += 1;
-      if (!a.justificacion) prev.sinJustificar += 1;
-      m.set(clave, prev);
-    }
-    return m;
-  }, [alarmasSeg, serie]);
-  // Primera alarma del detector, del gas que sea: el rango de alarmas de la
-  // tabla cuenta todos los gases y empieza ahí.
-  const primeraAlarmaDetector = useMemo(
-    () => alarmasSeg.map((a) => a.inicio).sort()[0] ?? null,
+  // Por alarma y no por hora: con bloques de 15 o 30 min la fila que la
+  // muestra no es la de la hora. Sale del registro de la jornada, que es donde
+  // se justifica y el que se recarga al guardar.
+  const justificacionPorAlarma = useMemo(
+    () =>
+      new Map(
+        alarmasSeg.map((a) => [claveAlarmaTabla(a), a.justificacion] as const),
+      ),
     [alarmasSeg],
   );
-
-  // ── Filas de la tabla, con separadores en los huecos ──────────────────────
-  const filasTabla = useMemo(() => {
-    if (!serie) return [];
-    const out: FilaTabla[] = [];
-    for (const h of serie.horas) {
-      if (h.lecturas === 0) continue;
-      if (h.horasDesdeAnterior !== null && h.horasDesdeAnterior > 1) {
-        out.push({
-          tipo: "hueco",
-          horas: h.horasDesdeAnterior - 1,
-          clave: `hueco-${h.hora}`,
-        });
-      }
-      out.push({ tipo: "hora", h });
-    }
-    return out;
-  }, [serie]);
 
   const expo = serie?.exposicion ?? null;
   const cobertura =
@@ -898,9 +875,7 @@ export default function AnalisisDatosPage() {
 
               <TablaHoras
                 serie={serie}
-                filas={filasTabla}
-                alarmasPorHora={alarmasPorHora}
-                primeraAlarmaDetector={primeraAlarmaDetector}
+                justificacionPorAlarma={justificacionPorAlarma}
                 edicion={edicionJust}
                 guardando={guardandoJust}
                 error={errorJust}
@@ -920,18 +895,6 @@ export default function AnalisisDatosPage() {
                 onGas={setGas}
                 onAlarmas={setAlarmasSeg}
               />
-
-              {/* Lo que calcula el motor estadístico: perfil horario,
-                  anomalías, calidad del sensor, correlación y puntos GPS. */}
-              {horasConDatos.length > 0 && (
-                <PanelEstadistico
-                  equipo={serie.equipo}
-                  gas={serie.gas}
-                  desde={desde || undefined}
-                  hasta={hasta || undefined}
-                  tema={theme}
-                />
-              )}
 
               {horasConDatos.length > 0 && (
                 <AsistenteIA
