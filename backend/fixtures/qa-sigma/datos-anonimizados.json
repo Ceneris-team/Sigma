@@ -1,0 +1,88 @@
+{
+  "version": "1.0",
+  "fecha": "2026-10-21",
+  "descripcion": "Datos sinteticos para las pruebas de aislamiento, offline y facturacion de SIGMA. Ninguno proviene de una persona, empresa o equipo real.",
+  "reglas": {
+    "correos": "dominio @sigma.test (reservado, no enruta)",
+    "dni": "8 digitos que empiezan en 0000 (el RENIEC no emite ese rango)",
+    "programas": "codigos QA-A y QA-B, con es_demo = true",
+    "contrasenas": "no se guardan aqui: salen de QA_PASSWORD_CUENTAS en el entorno"
+  },
+  "programas": [
+    { "codigo": "QA-A", "nombre": "Programa QA A (sintetico)", "esDemo": true },
+    { "codigo": "QA-B", "nombre": "Programa QA B (sintetico)", "esDemo": true }
+  ],
+  "usuarios": [
+    { "email": "qa.a.admin@sigma.test", "programa": "QA-A", "rol": "administrador" },
+    { "email": "qa.a.supervisor@sigma.test", "programa": "QA-A", "rol": "supervisor" },
+    { "email": "qa.a.monitorista@sigma.test", "programa": "QA-A", "rol": "monitorista" },
+    { "email": "qa.b.admin@sigma.test", "programa": "QA-B", "rol": "administrador" },
+    { "email": "qa.b.supervisor@sigma.test", "programa": "QA-B", "rol": "supervisor" }
+  ],
+  "personal": [
+    { "dni": "00000001", "nombres": "Persona Uno", "apellidos": "Sintetica A", "programa": "QA-A" },
+    { "dni": "00000002", "nombres": "Persona Dos", "apellidos": "Sintetica A", "programa": "QA-A" },
+    { "dni": "00000101", "nombres": "Persona Uno", "apellidos": "Sintetica B", "programa": "QA-B" }
+  ],
+  "aislamiento": [
+    {
+      "id": "AIS-01",
+      "descripcion": "El supervisor de QA-A pide por id un proyecto de QA-B",
+      "actor": "qa.a.supervisor@sigma.test",
+      "esperado": "403 o 404, nunca el dato",
+      "severidad": "Critica"
+    },
+    {
+      "id": "AIS-02",
+      "descripcion": "El supervisor de QA-A lista fichas con ?programa=QA-B",
+      "actor": "qa.a.supervisor@sigma.test",
+      "esperado": "403 o lista vacia",
+      "severidad": "Critica"
+    },
+    {
+      "id": "AIS-03",
+      "descripcion": "Un usuario de QA-B no entra a /espacios/QA-A",
+      "actor": "qa.b.admin@sigma.test",
+      "esperado": "redireccion o 404",
+      "severidad": "Critica"
+    }
+  ],
+  "offline": [
+    {
+      "id": "OFF-01",
+      "descripcion": "Ficha de gases llenada sin red y enviada al volver la conexion",
+      "actor": "qa.a.monitorista@sigma.test",
+      "datos": { "dniPersonal": "00000001", "notasCampo": "[QA-OFFLINE] ficha sintetica" },
+      "esperado": "queda en fichas_pendientes y sube una sola vez al reconectar"
+    },
+    {
+      "id": "OFF-02",
+      "descripcion": "Cierre de sesion con fichas pendientes",
+      "actor": "qa.a.monitorista@sigma.test",
+      "esperado": "las pendientes no se pierden ni se envian a otro programa"
+    },
+    {
+      "id": "OFF-03",
+      "descripcion": "Dos pendientes del mismo id se sincronizan dos veces",
+      "actor": "qa.a.monitorista@sigma.test",
+      "esperado": "una sola ficha creada (idempotencia por id)"
+    }
+  ],
+  "facturacion": {
+    "estado": "SUPUESTO: SIGMA aun no tiene modulo de facturacion (solo el medidor de cuota de la IA). Estos datos son el contrato de entrada que el modulo debe cumplir cuando exista.",
+    "planes": [
+      { "codigo": "PLAN-QA-BASICO", "usuariosMax": 5, "precioMensualUSD": 100 },
+      { "codigo": "PLAN-QA-PRO", "usuariosMax": 25, "precioMensualUSD": 400 }
+    ],
+    "suscripciones": [
+      { "programa": "QA-A", "plan": "PLAN-QA-BASICO", "inicio": "2026-10-01", "estado": "activa" },
+      { "programa": "QA-B", "plan": "PLAN-QA-PRO", "inicio": "2026-10-01", "estado": "suspendida" }
+    ],
+    "casos": [
+      { "id": "FAC-01", "descripcion": "Programa activo no pasa del maximo de usuarios de su plan", "esperado": "el usuario 6 de QA-A es rechazado" },
+      { "id": "FAC-02", "descripcion": "Programa suspendido (QA-B) no puede crear fichas", "esperado": "403 con mensaje de suscripcion, y sus datos siguen legibles" },
+      { "id": "FAC-03", "descripcion": "El cobro de un programa no suma usuarios del otro", "esperado": "el total de QA-A usa solo sus 5 usuarios" },
+      { "id": "FAC-04", "descripcion": "Cuenta de tarjeta o factura reales", "esperado": "prohibido: solo identificadores de prueba del proveedor, nunca numeros reales" }
+    ]
+  }
+}

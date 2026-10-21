@@ -38,7 +38,7 @@ Hasta decidirlo, no se escribe ningún caso de EP-02 en esta carpeta.
 
 | Carpeta | Estado |
 |---|---|
-| `01_Plan_de_Pruebas/` | Por hacer (SIG-30) |
+| `01_Plan_de_Pruebas/` | Borrador v1.0 del 21/10: `SIGMA_Plan_de_Pruebas_v1.0.docx` (SIG-30). Datos sintéticos en `backend/fixtures/qa-sigma/`. Playwright y facturación aún no existen en el repo |
 | `02_Casos_de_Prueba/` | Por hacer |
 | `03_Evidencias/` | Prueba de estrés del 14/10 con k6: `Informe_Prueba_de_Estres_SIGMA_k6_2026-10-14.html` y sus datos en `estres_k6_2026-10-14/` (`npm run test:estres:k6`) |
 | `04_Defectos/` | Sin registro todavía; la prueba de estrés propone `SIG:DEF-01` (login 500 con el pool de conexiones frío) y `SIG:OBS-01` (rechazo de conexiones desde 300 usuarios sin pausa) |
