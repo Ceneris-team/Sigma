@@ -443,8 +443,8 @@ export interface ParamsSerie {
  * horas exactas y no con una sola. Antes esta pantalla agrupaba por día: si el
  * detector alarmaba a las 06:39 y otra vez a las 14:10, se veía una sola línea
  * con la hora de la primera, y la segunda no existía para quien leía el
- * informe. Dos tramos del mismo gas separados por más de
- * `CORTE_ALARMA_MIN` son dos alarmas distintas, no una que duró todo el turno.
+ * informe. Si el gas vuelve a rango y sale de nuevo son dos alarmas (HU-02),
+ * aunque entre una y otra pasen segundos.
  */
 export interface EpisodioAlarma {
   gas: string;
@@ -552,6 +552,47 @@ export interface ParamsSeguridad {
   equipo: string;
   desde?: string;
   hasta?: string;
+}
+
+/**
+ * Rango de la consulta de alarmas de HU-02. Los dos extremos son obligatorios
+ * y llevan hora (`YYYY-MM-DDTHH:mm[:ss]`): el bloque lo elige la persona —15
+ * min, 30 min, 1 h o el que escriba— y un día entero no es un bloque.
+ * `hasta` es el fin del bloque y no se incluye: 10:00–11:00 va de las
+ * 10:00:00 a las 10:59:59.
+ */
+export interface ParamsAlarmasRango {
+  equipo: string;
+  desde: string;
+  hasta: string;
+  /** Un solo gas; sin él, todos los del equipo. */
+  gas?: string;
+}
+
+/** Los niveles contra los que se decide cada alarma, para nombrar el límite violado. */
+export type LimitesAlarmaGas = Pick<Umbral, 'gas' | 'unidad' | 'limiteInferior' | 'limiteSuperior' | 'evacuacion' | 'fuenteNorma'>;
+
+/**
+ * Las alarmas que tocan un rango horario (HU-02): cada tramo continuo fuera de
+ * límite, con sus horas al segundo, su pico y el límite que cruzó. Son los
+ * mismos episodios que el Registro de la jornada y el PDF (`sqlAlarmas`), solo
+ * que recortados al rango en lugar de agrupados por día.
+ */
+export interface AlarmasRango {
+  /** El rango ya normalizado, `YYYY-MM-DDTHH:mm:ss`; `hasta` es excluyente (fin del bloque). */
+  desde: string;
+  hasta: string;
+  /** Límites vigentes de los gases con lecturas en el rango. */
+  limites: LimitesAlarmaGas[];
+  /**
+   * En orden de inicio. Entra toda alarma que pase por el rango aunque haya
+   * empezado antes o termine después, con sus horas reales y no cortadas al
+   * borde: quien cuente por bloque debe hacerlo por `inicio`, igual que la
+   * jornada cuenta la alarma en el día en que empezó.
+   */
+  alarmas: EpisodioAlarma[];
+  /** `true` si se alcanzó `MAX_ALARMAS_RANGO` y faltan alarmas en la lista. */
+  truncado: boolean;
 }
 
 export interface GuardarRegistroSeguridadInput {
@@ -795,10 +836,12 @@ export function factorJornada(horas: number): number {
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
 
 /**
- * Minutos de silencio que separan dos alarmas del mismo gas y nivel. Por
- * debajo de eso es la misma alarma con el gas oscilando alrededor del punto de
- * ajuste; por encima son dos hechos distintos, cada uno con su hora y su
- * justificación. Lo usan igual la pantalla y el reporte en PDF: si no
+ * Minutos sin ninguna lectura que separan dos alarmas del mismo gas y nivel.
+ * Si en ese hueco no se grabó nada no se sabe si el gas volvió, así que hasta
+ * este tope se da por la misma alarma y por encima por dos hechos distintos.
+ * Una lectura ya dentro del límite corta siempre, esté a la distancia que esté
+ * (HU-02; reemplaza la fusión de RQ-09). Lo usan igual la pantalla y el
+ * reporte en PDF: si no
  * coincidieran, el informe contaría otras alarmas que la pantalla.
  */
 export const CORTE_ALARMA_MIN = 10;
@@ -809,6 +852,16 @@ export const CORTE_ALARMA_MIN = 10;
  * rebote no deje la pantalla sin responder.
  */
 const MAX_ALARMAS_RANGO = 500;
+
+/**
+ * Lecturas que se piden a cada lado del rango de HU-02 para que una alarma que
+ * cruza el borde conserve sus horas reales. Una alarma más larga que esto
+ * saldría con el inicio o el fin cortados en el margen.
+ */
+const MARGEN_RANGO_ALARMAS_MS = 86_400_000;
+
+/** Lo más largo que puede ser el rango de la consulta de alarmas. */
+const MAX_RANGO_ALARMAS_MS = 31 * 86_400_000;
 
 /**
  * Segundos que puede haber entre la última lectura fuera y la primera que ya
@@ -866,8 +919,9 @@ export type FilaAlarma = {
  *   `CierreAlarma`). Cortarla en la última lectura fuera dejaba la del
  *   2026-08-24 en 10 s (06:39:14 → 06:39:24), cuando el propio detector anotó
  *   el fin a las 06:39:28: son 14 s.
- * - Dos cruces del mismo gas y nivel separados por más de `CORTE_ALARMA_MIN`
- *   son dos alarmas; por debajo, el gas oscilando alrededor del límite.
+ * - Es un tramo continuo: si entre dos cruces del mismo gas y nivel hay una
+ *   lectura ya dentro del límite, son dos alarmas (HU-02). Sin ninguna lectura
+ *   entre ellos, también lo son si el hueco pasa de `CORTE_ALARMA_MIN`.
  * - Cuenta en el día en que empezó, aunque termine pasada la medianoche.
  */
 export function sqlAlarmas(filtro: SQL): SQL {
@@ -890,15 +944,28 @@ export function sqlAlarmas(filtro: SQL): SQL {
           OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
         )
     ),
-    -- Islas y huecos: empieza una alarma nueva cada vez que el salto contra el
-    -- cruce anterior del mismo gas y nivel pasa de CORTE_ALARMA_MIN.
-    marcada AS (
-      SELECT c.*,
-             CASE
-               WHEN t - LAG(t) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t)
-                    <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
-             END AS corte
+    -- Islas y huecos: empieza una alarma nueva cuando entre este cruce y el
+    -- anterior del mismo gas y nivel hay una lectura ya dentro del límite
+    -- (sea del archivo que sea), o cuando el detector calló más de
+    -- CORTE_ALARMA_MIN. Dos lecturas en el mismo instante no cortan: si una
+    -- sigue fuera, ese instante ya es un cruce y queda en los extremos.
+    previos AS (
+      SELECT c.*, LAG(t) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t) AS t_previo
       FROM cruces c
+    ),
+    marcada AS (
+      SELECT p.*,
+             CASE
+               WHEN p.t - p.t_previo <= make_interval(mins => ${CORTE_ALARMA_MIN})
+                    AND NOT EXISTS (
+                      SELECT 1 FROM gas_lecturas l3
+                      WHERE l3.programa_id = p.programa_id AND l3.equipo = p.equipo AND l3.gas = p.gas
+                        AND NOT l3.es_prueba AND l3.fecha_local > p.t_previo AND l3.fecha_local < p.t
+                        AND CASE WHEN p.sentido = 'bajo' THEN l3.valor::float8 > p.umbral ELSE l3.valor::float8 < p.umbral END
+                    ) THEN 0
+               ELSE 1
+             END AS corte
+      FROM previos p
     ),
     islas AS (
       SELECT m.*, SUM(corte) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
@@ -2923,7 +2990,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
     `;
 
-    const [dias, episodios, registros, justificaciones] = await Promise.all([
+    const [dias, { alarmas }, registros] = await Promise.all([
       this.db.execute<{ fecha: string; lecturas: number; primera: string; ultima: string; gases: string[] }>(sql`
         SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha,
                COUNT(*)::int AS lecturas,
@@ -2935,14 +3002,119 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         GROUP BY 1
         ORDER BY 1 DESC
       `),
-      // Tope de seguridad: una señal que rebota podría generar miles de
-      // tramos y dejar la pantalla sin responder. Con diez minutos de corte
-      // una jornada real trae una o dos alarmas.
-      this.db.execute<FilaAlarma>(sql`${sqlAlarmas(filtro)} LIMIT ${MAX_ALARMAS_RANGO}`),
+      this.episodiosAlarma(programaId, equipo, filtro),
       this.db
         .select()
         .from(gasRegistroSeguridad)
         .where(and(eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo))),
+    ]);
+
+    const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
+    const alarmasPorFecha = new Map<string, EpisodioAlarma[]>();
+    for (const a of alarmas) {
+      const fecha = a.inicio.slice(0, 10);
+      alarmasPorFecha.set(fecha, [...(alarmasPorFecha.get(fecha) ?? []), a]);
+    }
+
+    return dias.map((d) => ({
+      fecha: d.fecha,
+      gases: d.gases ?? [],
+      lecturas: d.lecturas,
+      primeraLectura: d.primera,
+      ultimaLectura: d.ultima,
+      registro: registroPorFecha.get(d.fecha) ?? null,
+      alarmas: alarmasPorFecha.get(d.fecha) ?? [],
+    }));
+  }
+
+  /**
+   * Las alarmas que pasan por un rango horario (HU-02), para la tabla
+   * "Detalle hora a hora": cada tramo continuo fuera de límite con sus horas
+   * al segundo, el pico y el límite que cruzó, y los límites vigentes de cada
+   * gas para poder nombrarlo.
+   *
+   * No recalcula nada: son los episodios de `sqlAlarmas`, los mismos de la
+   * jornada y el PDF. Lo único propio es el recorte. Las lecturas se piden con
+   * `MARGEN_RANGO_ALARMAS_MS` a cada lado para que una alarma que cruza el
+   * borde del bloque conserve su inicio y su fin reales; si se filtrara justo
+   * al rango, la de las 09:58 a las 10:03 aparecería en el bloque de las 10:00
+   * empezando a las 10:00, y en el de las 09:00 sin vuelta.
+   */
+  async alarmasRango(params: ParamsAlarmasRango): Promise<AlarmasRango> {
+    const programaId = await this.programaId();
+    const equipo = params.equipo.trim();
+    const gas = params.gas?.trim().toUpperCase() || null;
+    if (!equipo) throw new BadRequestException('Indica el equipo.');
+    const conHora = (v: string) => /^\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2}(:\d{2})?$/.test(v.trim());
+    if (!conHora(params.desde ?? '') || !conHora(params.hasta ?? '')) {
+      throw new BadRequestException('El rango necesita hora de inicio y de fin (YYYY-MM-DDTHH:mm[:ss]).');
+    }
+    // `hasta` es excluyente, a diferencia de `rangoFechas`: los bloques son
+    // contiguos (10:00–11:00, 11:00–12:00) y una alarma de las 11:00:00 justas
+    // no puede salir en los dos.
+    const desde = parseFechaLocal(params.desde.trim());
+    const hastaExcl = parseFechaLocal(params.hasta.trim());
+    if (!desde || !hastaExcl) throw new BadRequestException('El rango no es una fecha válida.');
+    const msDesde = Date.parse(`${desde}Z`);
+    const msHasta = Date.parse(`${hastaExcl}Z`);
+    if (msHasta <= msDesde) throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+    if (msHasta - msDesde > MAX_RANGO_ALARMAS_MS) throw new BadRequestException('El rango de alarmas no puede pasar de 31 días.');
+    const conMargen = (ms: number) => parseFechaLocal(new Date(ms));
+
+    const filtro = sql`
+      l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba
+      AND (${gas}::text IS NULL OR l.gas = ${gas})
+      AND l.fecha_local >= ${conMargen(msDesde - MARGEN_RANGO_ALARMAS_MS)}::timestamp
+      AND l.fecha_local < ${conMargen(msHasta + MARGEN_RANGO_ALARMAS_MS)}::timestamp
+    `;
+    // `inicio` y `fin` salen de `to_char` en el mismo formato que `desde` y
+    // `hastaExcl`, así que se comparan como texto. Una alarma que acaba justo
+    // en `desde` ya había vuelto y no entra; una de una sola lectura sin
+    // vuelta (inicio = fin) en ese mismo instante, sí.
+    const [{ alarmas, truncado }, umbrales] = await Promise.all([
+      this.episodiosAlarma(programaId, equipo, filtro, sql`WHERE a.inicio < ${hastaExcl} AND (a.fin > ${desde} OR a.inicio >= ${desde})`),
+      this.db.execute<{ gas: string; unidad: string; limite_inferior: string | null; limite_superior: string | null; evacuacion: string | null; fuente_norma: string | null }>(sql`
+        SELECT u.gas, u.unidad, u.limite_inferior, u.limite_superior, u.evacuacion, u.fuente_norma
+        FROM gas_umbrales u
+        WHERE u.programa_id = ${programaId}
+          AND u.gas IN (
+            SELECT DISTINCT l.gas FROM gas_lecturas l
+            WHERE l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba
+              AND (${gas}::text IS NULL OR l.gas = ${gas})
+              AND l.fecha_local >= ${desde}::timestamp AND l.fecha_local < ${hastaExcl}::timestamp
+          )
+        ORDER BY u.gas
+      `),
+    ]);
+
+    return {
+      desde,
+      hasta: hastaExcl,
+      limites: umbrales.map((u) => ({
+        gas: u.gas,
+        unidad: u.unidad,
+        limiteInferior: num(u.limite_inferior),
+        limiteSuperior: num(u.limite_superior),
+        evacuacion: num(u.evacuacion),
+        fuenteNorma: u.fuente_norma,
+      })),
+      alarmas,
+      truncado,
+    };
+  }
+
+  /**
+   * Los episodios de `sqlAlarmas` sobre las lecturas de `filtro`, cada uno con
+   * su justificación guardada. `donde` filtra los episodios ya cerrados (alias
+   * `a`), no las lecturas: recortar las lecturas le cambiaría a la alarma el
+   * inicio o el fin.
+   */
+  private async episodiosAlarma(programaId: string, equipo: string, filtro: SQL, donde: SQL = sql``): Promise<{ alarmas: EpisodioAlarma[]; truncado: boolean }> {
+    const [episodios, justificaciones] = await Promise.all([
+      // Tope de seguridad: una señal que rebota podría generar miles de
+      // tramos y dejar la pantalla sin responder. Se pide uno más para saber
+      // si se cortó.
+      this.db.execute<FilaAlarma>(sql`SELECT * FROM (${sqlAlarmas(filtro)}) a ${donde} ORDER BY a.inicio, a.gas LIMIT ${MAX_ALARMAS_RANGO + 1}`),
       // El instante lo formatea Postgres, igual que en la consulta de alarmas:
       // leído como `timestamp` el driver lo entrega como Date y el texto que
       // sale depende de la zona horaria del proceso, así que las dos claves
@@ -2953,13 +3125,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         WHERE programa_id = ${programaId} AND equipo = ${equipo}
       `),
     ]);
-
-    const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
     const textoPorAlarma = new Map(justificaciones.map((j) => [claveAlarma(j.gas, j.nivel, j.sentido, j.inicio), j.texto]));
-    const alarmasPorFecha = new Map<string, EpisodioAlarma[]>();
-    for (const e of episodios) {
-      const lista = alarmasPorFecha.get(e.fecha) ?? [];
-      lista.push({
+    const alarmas = episodios.slice(0, MAX_ALARMAS_RANGO).map(
+      (e): EpisodioAlarma => ({
         gas: e.gas,
         unidad: e.unidad,
         nivel: e.nivel,
@@ -2974,19 +3142,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         picoEn: e.pico_en,
         eventos: e.eventos ?? [],
         justificacion: textoPorAlarma.get(claveAlarma(e.gas, e.nivel, e.sentido, e.inicio)) ?? null,
-      });
-      alarmasPorFecha.set(e.fecha, lista);
-    }
-
-    return dias.map((d) => ({
-      fecha: d.fecha,
-      gases: d.gases ?? [],
-      lecturas: d.lecturas,
-      primeraLectura: d.primera,
-      ultimaLectura: d.ultima,
-      registro: registroPorFecha.get(d.fecha) ?? null,
-      alarmas: alarmasPorFecha.get(d.fecha) ?? [],
-    }));
+      }),
+    );
+    return { alarmas, truncado: episodios.length > MAX_ALARMAS_RANGO };
   }
 
   /**

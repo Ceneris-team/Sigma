@@ -123,6 +123,23 @@ export class AnalisisDatosController {
     return this.analisisDatosService.seguridad({ equipo, desde: desde?.trim() || undefined, hasta: hasta?.trim() || undefined });
   }
 
+  /**
+   * Alarmas de un rango horario (HU-02): cada tramo continuo fuera de límite
+   * que pasa por `[desde, hasta)`, con sus horas al segundo y los límites
+   * vigentes de cada gas.
+   */
+  @Get('alarmas')
+  alarmasRango(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+    @Query('gas') gas: string | undefined,
+  ) {
+    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
+    if (!desde?.trim() || !hasta?.trim()) throw new BadRequestException('Indica la hora de inicio y de fin del rango.');
+    return this.analisisDatosService.alarmasRango({ equipo, desde, hasta, gas: gas?.trim() || undefined });
+  }
+
   /** Crea o reemplaza el registro de una jornada (equipo + día). */
   @Put('seguridad')
   guardarRegistroSeguridad(@Body() dto: GuardarRegistroSeguridadGasDto, @CurrentUser() user: JwtPayload | undefined) {

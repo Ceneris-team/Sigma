@@ -633,6 +633,52 @@ export function obtenerSeguridad(params: {
   return apiFetch<JornadaSeguridad[]>(`${BASE}/seguridad?${q.toString()}`);
 }
 
+/** Los niveles contra los que se decide cada alarma, para nombrar el límite violado. */
+export interface LimitesAlarmaGas {
+  gas: string;
+  unidad: string;
+  limiteInferior: number | null;
+  limiteSuperior: number | null;
+  evacuacion: number | null;
+  fuenteNorma: string | null;
+}
+
+/**
+ * Las alarmas que pasan por un rango horario (HU-02). Son los mismos
+ * episodios del Registro de la jornada y del PDF: un tramo continuo fuera de
+ * límite; si el gas vuelve a rango y sale de nuevo, es otra alarma.
+ */
+export interface AlarmasRango {
+  /** El rango normalizado, `YYYY-MM-DDTHH:mm:ss`; `hasta` no se incluye. */
+  desde: string;
+  hasta: string;
+  /** Límites vigentes de los gases con lecturas en el rango. */
+  limites: LimitesAlarmaGas[];
+  /**
+   * En orden de inicio, con sus horas reales aunque empiecen antes del rango
+   * o terminen después. Para contar por bloque, contar por `inicio`.
+   */
+  alarmas: EpisodioAlarma[];
+  /** Se alcanzó el tope del servidor y faltan alarmas. */
+  truncado: boolean;
+}
+
+/** `desde` y `hasta` con hora (`YYYY-MM-DDTHH:mm[:ss]`); `hasta` es el fin del bloque y no se incluye. */
+export function obtenerAlarmasRango(params: {
+  equipo: string;
+  desde: string;
+  hasta: string;
+  gas?: string;
+}): Promise<AlarmasRango> {
+  const q = new URLSearchParams({
+    equipo: params.equipo,
+    desde: params.desde,
+    hasta: params.hasta,
+  });
+  if (params.gas) q.set("gas", params.gas);
+  return apiFetch<AlarmasRango>(`${BASE}/alarmas?${q.toString()}`);
+}
+
 export function guardarRegistroSeguridad(
   input: GuardarRegistroSeguridadInput,
 ): Promise<RegistroSeguridad> {
