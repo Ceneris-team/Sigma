@@ -68,6 +68,13 @@ export function errorRango(
   return null;
 }
 
+/** Cuántas alarmas hay de cada gas, de más a menos y luego por nombre. */
+export function contarPorGas(alarmas: EpisodioAlarma[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const a of alarmas) m.set(a.gas, (m.get(a.gas) ?? 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 /**
  * Parte `[desde, hasta)` en bloques de `bloqueMin` y reparte las alarmas por
  * su `inicio`. Una alarma de las 11:00:00 justas es del bloque de las 11:00,

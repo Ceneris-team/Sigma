@@ -512,6 +512,12 @@ export default function AnalisisDatosPage() {
     }
     return m;
   }, [alarmasSeg, serie]);
+  // Primera alarma del detector, del gas que sea: el rango de alarmas de la
+  // tabla cuenta todos los gases y empieza ahí.
+  const primeraAlarmaDetector = useMemo(
+    () => alarmasSeg.map((a) => a.inicio).sort()[0] ?? null,
+    [alarmasSeg],
+  );
 
   // ── Filas de la tabla, con separadores en los huecos ──────────────────────
   const filasTabla = useMemo(() => {
@@ -894,6 +900,7 @@ export default function AnalisisDatosPage() {
                 serie={serie}
                 filas={filasTabla}
                 alarmasPorHora={alarmasPorHora}
+                primeraAlarmaDetector={primeraAlarmaDetector}
                 edicion={edicionJust}
                 guardando={guardandoJust}
                 error={errorJust}

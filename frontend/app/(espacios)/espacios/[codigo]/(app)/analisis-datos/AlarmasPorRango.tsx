@@ -5,10 +5,12 @@ import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import {
   obtenerAlarmasRango,
   type AlarmasRango,
+  type EpisodioAlarma,
 } from "@/modules/monitoreo/analisis-datos.api";
 import {
   DURACIONES_BLOQUE_MIN,
   bloquesDeAlarmas,
+  contarPorGas,
   errorRango,
   minutosEntre,
   normalizarHora,
@@ -24,21 +26,33 @@ const hhmm = (t: string) =>
   t.endsWith(":00") ? t.slice(11, 16) : t.slice(11, 19);
 
 /**
+ * De qué gases son las alarmas: "O₂" si son de uno solo, "O₂ 2 · H₂S 1" si
+ * se mezclan.
+ */
+function resumenGases(alarmas: EpisodioAlarma[]): string {
+  const porGas = contarPorGas(alarmas);
+  if (porGas.length === 1) return gasLabel(porGas[0][0]);
+  return porGas.map(([g, n]) => `${gasLabel(g)} ${n}`).join(" · ");
+}
+
+/**
  * Filtro de rango de HU-02 y el contador de alarmas de cada bloque. El rango
  * por defecto es una hora; la persona elige el inicio, el fin (al segundo) y
  * de cuánto es cada bloque, y cada bloque dice cuántas alarmas empezaron en
- * él o "Sin alarmas".
+ * él, y de qué gas, o "Sin alarmas".
+ *
+ * Cuenta siempre todos los gases del detector: elegir uno aquí repetiría el
+ * selector de gas de la página, y la pregunta del higienista es cuándo saltó
+ * el detector, sea por el gas que sea.
  *
  * Las alarmas son las del backend (`GET alarmas`), las mismas del registro de
  * la jornada y del PDF: aquí solo se reparten por bloque, no se recalculan.
  */
 export function AlarmasPorRango({
   equipo,
-  gas,
   inicioSugerido,
 }: {
   equipo: string;
-  gas: string;
   /** Inicio del rango por defecto, `YYYY-MM-DDTHH:mm:ss`; el fin es una hora después. */
   inicioSugerido: string;
 }) {
@@ -48,7 +62,6 @@ export function AlarmasPorRango({
   );
   const [duracion, setDuracion] = useState<Duracion>(60);
   const [minutosPropios, setMinutosPropios] = useState("20");
-  const [todosLosGases, setTodosLosGases] = useState(false);
 
   const desde = normalizarHora(desdeTxt);
   const hasta = normalizarHora(hastaTxt);
@@ -63,11 +76,8 @@ export function AlarmasPorRango({
   const [error, setError] = useState<{ clave: string; texto: string } | null>(
     null,
   );
-  const gasConsulta = todosLosGases ? undefined : gas;
   const clave =
-    !invalido && desde && hasta
-      ? [equipo, gasConsulta ?? "*", desde, hasta].join("|")
-      : "";
+    !invalido && desde && hasta ? [equipo, desde, hasta].join("|") : "";
 
   // Se espera a que la persona deje de escribir: cada tecla en el campo de
   // hora es un rango distinto.
@@ -75,7 +85,7 @@ export function AlarmasPorRango({
     if (!clave || !desde || !hasta) return;
     let vigente = true;
     const t = setTimeout(() => {
-      obtenerAlarmasRango({ equipo, desde, hasta, gas: gasConsulta })
+      obtenerAlarmasRango({ equipo, desde, hasta })
         .then((r) => vigente && setDatos({ clave, r }))
         .catch(
           (e: unknown) =>
@@ -93,7 +103,7 @@ export function AlarmasPorRango({
       vigente = false;
       clearTimeout(t);
     };
-  }, [clave, equipo, desde, hasta, gasConsulta]);
+  }, [clave, equipo, desde, hasta]);
 
   const actual = datos?.clave === clave ? datos.r : null;
   const errorActual = error?.clave === clave ? error.texto : null;
@@ -172,17 +182,6 @@ export function AlarmasPorRango({
             />
           </label>
         )}
-        <label className="min-w-[160px]">
-          <span className={labelCls}>Gases</span>
-          <select
-            className={inputCls}
-            value={todosLosGases ? "todos" : "uno"}
-            onChange={(e) => setTodosLosGases(e.target.value === "todos")}
-          >
-            <option value="uno">Solo {gasLabel(gas)}</option>
-            <option value="todos">Todos los del detector</option>
-          </select>
-        </label>
         <span className="flex gap-1.5">
           <button
             type="button"
@@ -250,13 +249,14 @@ export function AlarmasPorRango({
                         tono="gris"
                         title="Empezaron antes de este bloque y siguen sonando al abrirlo; cuentan en el bloque en que empezaron"
                       >
-                        {b.enCurso.length} en curso
+                        {b.enCurso.length} en curso · {resumenGases(b.enCurso)}
                       </Chip>
                     )}
                     {b.alarmas.length > 0 ? (
                       <Chip tono="rojo">
                         {b.alarmas.length}{" "}
-                        {b.alarmas.length === 1 ? "alarma" : "alarmas"}
+                        {b.alarmas.length === 1 ? "alarma" : "alarmas"} ·{" "}
+                        {resumenGases(b.alarmas)}
                       </Chip>
                     ) : (
                       <Chip tono="verde">Sin alarmas</Chip>

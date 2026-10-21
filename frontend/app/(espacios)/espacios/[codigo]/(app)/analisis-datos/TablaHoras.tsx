@@ -67,6 +67,7 @@ export function TablaHoras({
   serie,
   filas,
   alarmasPorHora,
+  primeraAlarmaDetector,
   edicion,
   guardando,
   error,
@@ -77,6 +78,8 @@ export function TablaHoras({
   filas: FilaTabla[];
   /** Alarmas del gas por hora (`YYYY-MM-DDTHH`): cuántas hay y cuántas faltan por justificar. */
   alarmasPorHora: Map<string, { total: number; sinJustificar: number }>;
+  /** Inicio de la primera alarma del detector, de cualquier gas; `null` si no hay. */
+  primeraAlarmaDetector: string | null;
   edicion: EdicionJust;
   guardando: boolean;
   error: string | null;
@@ -85,9 +88,9 @@ export function TablaHoras({
 }) {
   const u = serie.umbral;
   const terminos = terminosTabla(serie);
-  // El rango de alarmas empieza en la primera hora que tiene una; si no hay
-  // ninguna, en la primera con lecturas.
-  const primeraAlarma = [...alarmasPorHora.keys()].sort()[0];
+  // El rango de alarmas empieza en la hora de la primera alarma del detector,
+  // del gas que sea; si no hay ninguna, en la primera hora con lecturas.
+  const primeraAlarma = primeraAlarmaDetector?.slice(0, 13);
   const primeraHora = filas.find((f) => f.tipo === "hora")?.h.hora.slice(0, 13);
   const inicioSugerido = (primeraAlarma ?? primeraHora)
     ? `${primeraAlarma ?? primeraHora}:00:00`
@@ -130,12 +133,11 @@ export function TablaHoras({
         operativo; esta tabla es el respaldo técnico que lo fundamenta.
       </p>
       {inicioSugerido && (
-        // La clave reinicia el rango cuando cambia el equipo, el gas o las
-        // fechas de la página: el rango anterior ya no tendría lecturas.
+        // La clave reinicia el rango cuando cambia el equipo o las fechas de
+        // la página: el rango anterior ya no tendría lecturas.
         <AlarmasPorRango
-          key={`${serie.equipo}|${serie.gas}|${inicioSugerido}`}
+          key={`${serie.equipo}|${inicioSugerido}`}
           equipo={serie.equipo}
-          gas={serie.gas}
           inicioSugerido={inicioSugerido}
         />
       )}
