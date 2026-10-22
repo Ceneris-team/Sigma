@@ -10,7 +10,7 @@ import {
   resumenGases,
   type FilaBloque,
 } from "./bloques-alarmas";
-import { fmtDuracion, fmtMinutos, gasLabel } from "./formato";
+import { explicarUnidad, fmtDuracion, fmtMinutos, gasLabel } from "./formato";
 
 /**
  * Exporta a Excel la tabla «Detalle hora a hora» tal como la pinta la
@@ -124,7 +124,8 @@ export function filasFiltros(filtros: FiltrosExport): Celda[][] {
   return [
     ["Detalle hora a hora · alarmas por rango"],
     ["Equipo", filtros.equipo],
-    ["Gas", `${gasLabel(filtros.gas)} (${filtros.unidad})`],
+    ["Gas", gasLabel(filtros.gas)],
+    ["Unidad", explicarUnidad(filtros.unidad)],
     [
       "Fechas de la página",
       horaLocal(filtros.fechas.desde),
@@ -273,7 +274,19 @@ export function hojaAlarmas(
     aviso.push([
       "El rango trae más alarmas de las que se pueden consultar: faltan alarmas; acórtalo para tenerlas todas.",
     ]);
-  return [...filasFiltros(filtros), ...aviso, [], ...filasAlarmas(alarmas)];
+  // La hoja mezcla gases: cada unidad que aparece en la columna Unidad,
+  // explicada, y no solo la del gas elegido.
+  const unidades = [...new Set(alarmas.map(({ a }) => a.unidad))];
+  const leyenda: Celda[][] = unidades.length
+    ? [["Unidades de las alarmas", unidades.map(explicarUnidad).join(" · ")]]
+    : [];
+  return [
+    ...filasFiltros(filtros),
+    ...leyenda,
+    ...aviso,
+    [],
+    ...filasAlarmas(alarmas),
+  ];
 }
 
 /** `2026-08-24T06:00:00` → `2026-08-24_0600`: sin dos puntos, que Windows no acepta. */

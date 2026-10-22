@@ -313,7 +313,11 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
     it('criterio 1: las dos hojas llevan el equipo, el gas, las fechas de la página y el rango', () => {
       for (const h of x.libro.hojas) {
         expect(filtro(h.filas, 'Equipo')).toEqual(['Equipo', EQUIPO]);
-        expect(filtro(h.filas, 'Gas')).toEqual(['Gas', 'H₂S (ppm)']);
+        expect(filtro(h.filas, 'Gas')).toEqual(['Gas', 'H₂S']);
+        expect(filtro(h.filas, 'Unidad')).toEqual([
+          'Unidad',
+          'ppm = partes por millón',
+        ]);
         expect(filtro(h.filas, 'Fechas de la página')).toEqual([
           'Fechas de la página',
           `${DIA} 00:00`,
@@ -331,6 +335,15 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
     it('criterio 1: el nombre del archivo lleva el equipo, el gas y el rango', () => {
       expect(x.libro.nombre).toBe(
         `hora-a-hora-${EQUIPO}-H2S-${DIA}_0600_a_${DIA}_0800.xlsx`,
+      );
+    });
+
+    it('la hoja de alarmas explica cada unidad que usan sus filas', () => {
+      expect(filtro(x.libro.hojas[0].filas, 'Unidades de las alarmas')).toEqual(
+        [
+          'Unidades de las alarmas',
+          'ppm = partes por millón · %vol = porcentaje del volumen de aire',
+        ],
       );
     });
 
