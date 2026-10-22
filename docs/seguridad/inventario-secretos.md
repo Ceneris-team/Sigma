@@ -62,7 +62,7 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 
 **Falsos positivos del escaneo** (no son secretos reales; se permiten en el escaneo):
 - `postgres:postgres@localhost` del servicio de Postgres efímero de `.github/workflows/analisis-datos.yml`.
-- El `token=abc123def456` del badge de CircleCI en `backend/README.md` (plantilla de NestJS).
+- El token de ejemplo del badge de CircleCI en `backend/README.md` (plantilla de NestJS).
 - `SMTP_PASS: 'testpass'` en specs.
 - Los `QA_PASSWORD="…"` de ejemplo en los scripts de estrés.
 
