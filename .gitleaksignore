@@ -16,5 +16,10 @@ ca527cf374ea768c9f15dd2b5069cefa1f7f57e4:backend/qa/sigma/03_Evidencias/estres_k
 b5fe6874b94959b445938fd3f45297b2187b7e36:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_0935_saas-ensayo_MINSUR+SM+CV/k6-resumen.json:jwt:626
 a435a03e991ea82cdefeb6e151074b357cb80006:backend/qa/sigma/03_Evidencias/estres_k6_2026-10-14/k6-resumen.json:jwt:1245
 
-# Ejemplo de la plantilla de NestJS (badge de CircleCI con token=abc123def456).
+# Token de ejemplo de la plantilla de NestJS (badge de CircleCI en el README).
 bc1bcd753f1ed2ffbb3d74085704fb58324c4f4b:backend/README.md:generic-api-key:5
+
+# El mismo token de ejemplo, citado por error en el inventario (commit de matias y
+# su copia en matias-deploy); ya se reescribió sin el texto.
+4de28bc0cf79087ca5cc1299ba38437eb7250391:docs/seguridad/inventario-secretos.md:generic-api-key:65
+e860e69dcfadc6f1462d4e00adc9926c1c600310:docs/seguridad/inventario-secretos.md:generic-api-key:65

@@ -16,7 +16,7 @@ keywords = ["postgres://", "postgresql://"]
 
 [rules.allowlist]
 description = "Base efímera del CI (usuario y clave 'postgres' en localhost): no es un secreto"
-regexTarget = "match"
+regexTarget = "line"
 regexes = ['''postgres(?:ql)?://postgres:postgres@(?:localhost|127\.0\.0\.1)''']
 
 [allowlist]
