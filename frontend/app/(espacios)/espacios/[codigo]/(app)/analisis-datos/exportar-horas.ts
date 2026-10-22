@@ -331,9 +331,16 @@ export function contenidoExport({
 /** Una hoja del libro: su nombre, sus celdas y el ancho de cada columna. */
 export interface HojaLibro {
   nombre: string;
+  /** Qué tabla lleva: decide los colores de cada columna (`libro-excel.ts`). */
+  tipo: "alarmas" | "bloques";
   filas: Celda[][];
+  /** Índice de la fila de cabecera de la tabla, debajo de los filtros. */
+  cabecera: number;
   anchos: number[];
 }
+
+/** La fila de cabecera: la primera con todas las columnas de la tabla. */
+const filaCabecera = (filas: Celda[][]) => filas.findIndex((f) => f.length > 4);
 
 /**
  * El libro entero sin escribirlo: nombre del archivo y hojas. Es lo que
@@ -344,39 +351,54 @@ export function libroHoras(
   serie: Serie,
   filtros: FiltrosExport,
 ): { nombre: string; hojas: HojaLibro[] } {
+  const alarmas = hojaAlarmas(contenido, filtros);
+  const bloques = hojaHoras(contenido.filas, serie, filtros);
   return {
     nombre: nombreArchivoHoras(filtros),
     hojas: [
       {
         nombre: "Alarmas",
-        filas: hojaAlarmas(contenido, filtros),
-        anchos: [20, 12, 20, 20, 12, 16, 24, 9, 20, 9, 8, 22, 14, 36, 60],
+        tipo: "alarmas",
+        filas: alarmas,
+        cabecera: filaCabecera(alarmas),
+        // B y C también llevan las horas del rango en los filtros.
+        anchos: [22, 18, 20, 20, 13, 20, 44, 10, 20, 10, 9, 22, 15, 42, 50],
       },
       {
         nombre: `${gasLabel(serie.gas)} hora a hora`.slice(0, 31),
-        filas: hojaHoras(contenido.filas, serie, filtros),
-        anchos: [20, 17, 17, 11, 12, 13, 12, 14, 30, 18, 60],
+        tipo: "bloques",
+        filas: bloques,
+        cabecera: filaCabecera(bloques),
+        anchos: [22, 18, 18, 11, 14, 14, 15, 14, 32, 18, 50],
       },
     ],
   };
 }
 
 /**
- * Arma el libro y lo descarga en el navegador. La librería se carga al
- * pulsar el botón: no pesa en la página de quien no exporta.
+ * Arma el libro con sus colores y lo descarga en el navegador. La librería
+ * se carga al pulsar el botón: no pesa en la página de quien no exporta.
  */
 export async function descargarHorasExcel(
   contenido: ContenidoExport,
   serie: Serie,
   filtros: FiltrosExport,
 ): Promise<void> {
-  const XLSX = await import("xlsx");
-  const { nombre, hojas } = libroHoras(contenido, serie, filtros);
-  const libro = XLSX.utils.book_new();
-  for (const h of hojas) {
-    const hoja = XLSX.utils.aoa_to_sheet(h.filas);
-    hoja["!cols"] = h.anchos.map((wch) => ({ wch }));
-    XLSX.utils.book_append_sheet(libro, hoja, h.nombre);
-  }
-  XLSX.writeFile(libro, nombre);
+  const [mod, { escribirLibro }] = await Promise.all([
+    import("exceljs"),
+    import("./libro-excel"),
+  ]);
+  const ExcelJS = "default" in mod ? mod.default : mod;
+  const libro = libroHoras(contenido, serie, filtros);
+  const datos = await escribirLibro(ExcelJS, libro, serie.umbral);
+  const url = URL.createObjectURL(
+    new Blob([datos], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = libro.nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
