@@ -26,19 +26,21 @@ import {
   useRangoAlarmas,
 } from "./AlarmasPorRango";
 import {
+  claveAlarmaTabla,
   coberturaParcial,
   desgloseBloque,
   evaluarBloque,
+  horaDeLaFila,
+  justificacionDeAlarma,
   medidoEntre,
   rangoInicial,
-  sumarMinutosHora,
   type FilaBloque,
   type FuentesCobertura,
   type IntervaloDesglose,
 } from "./bloques-alarmas";
 import { AvisoSinMedicion } from "./AvisoSinMedicion";
 import { explicarIntervalo } from "./explicar-intervalo";
-import { descargarHorasExcel } from "./exportar-horas";
+import { contenidoExport, descargarHorasExcel } from "./exportar-horas";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import {
   fmtCambio,
@@ -49,6 +51,7 @@ import {
 } from "./formato";
 import { Ayuda, terminosTabla } from "./Glosario";
 import {
+  Aviso,
   Chip,
   Tarjeta,
   btnEnlace,
@@ -66,27 +69,18 @@ type ResumenAlarmasHora = {
   detalle: Array<{ alarma: EpisodioAlarma; texto: string | null }>;
 };
 
-/** Identidad de una alarma para casarla con su justificación del registro de la jornada. */
-export const claveAlarmaTabla = (a: EpisodioAlarma) =>
-  [a.gas, a.nivel, a.sentido, a.inicio].join("|");
+export { claveAlarmaTabla };
 
-/**
- * Cuántas alarmas de la fila hay y cuántas faltan por justificar. Se lee del
- * registro de la jornada, que es donde se justifican y el que se recarga al
- * guardar; si aún no lo cargó, vale lo que trajo la consulta del rango.
- */
+/** Cuántas alarmas de la fila hay y cuántas faltan por justificar. */
 function resumenJustificacion(
   alarmas: EpisodioAlarma[],
   justificacionPorAlarma: Map<string, string | null>,
 ): ResumenAlarmasHora | null {
   if (alarmas.length === 0) return null;
-  const detalle = alarmas.map((a) => {
-    const clave = claveAlarmaTabla(a);
-    const texto = justificacionPorAlarma.has(clave)
-      ? justificacionPorAlarma.get(clave)
-      : a.justificacion;
-    return { alarma: a, texto: texto?.trim() || null };
-  });
+  const detalle = alarmas.map((a) => ({
+    alarma: a,
+    texto: justificacionDeAlarma(a, justificacionPorAlarma),
+  }));
   return {
     total: alarmas.length,
     sinJustificar: detalle.filter((x) => !x.texto).length,
@@ -190,7 +184,6 @@ function TablaPorBloques({
   });
   const { filas, bloqueMin } = rango;
   const puntos = Math.round(bloqueMin / serie.cadenciaMin);
-  const horaPorClave = new Map(serie.horas.map((h) => [h.hora.slice(0, 13), h]));
   const fuentes: FuentesCobertura = {
     malla: serie.intervalos,
     puntos: serie.puntos,
@@ -208,21 +201,6 @@ function TablaPorBloques({
       else s.add(inicio);
       return s;
     });
-
-  /**
-   * La justificación se guarda por hora: va en la fila donde empieza cada
-   * hora. Con bloques de más de 1 h una fila tendría varias, así que ahí no
-   * se ofrece.
-   */
-  const horaDeLaFila = (f: FilaBloque): HoraAgregada | null => {
-    if (bloqueMin > 60) return null;
-    const enPunto = f.inicio.slice(14) === "00:00";
-    const inicioHora = enPunto
-      ? f.inicio
-      : sumarMinutosHora(`${f.inicio.slice(0, 13)}:00:00`, 60);
-    if (inicioHora >= f.fin) return null;
-    return horaPorClave.get(inicioHora.slice(0, 13)) ?? null;
-  };
 
   // Bloques seguidos sin ninguna lectura del gas ni alarma: una sola línea
   // "Sin medición", como los huecos de la tabla por hora.
@@ -255,25 +233,19 @@ function TablaPorBloques({
    * El export sale del mismo rango, bloque y filas que se ven (HU-09): sin
    * rango válido o mientras carga no hay nada que exportar.
    */
+  const [errorExport, setErrorExport] = useState<string | null>(null);
+  const [exportando, setExportando] = useState(false);
   const exportar = () => {
     if (!rango.rango) return;
-    // Las mismas alarmas que cuentan los bloques: las que empezaron en el
-    // rango, cada una una vez, con lo escrito en el registro de la jornada.
-    const alarmas = filas.flatMap((f) =>
-      (resumenJustificacion(f.alarmas, justificacionPorAlarma)?.detalle ?? []).map(
-        (x) => ({ a: x.alarma, justificacion: x.texto }),
-      ),
-    );
+    setErrorExport(null);
     descargarHorasExcel(
-      {
-        filas: filas.map((f) => ({
-          f,
-          parcial: coberturaParcial(f, fuentes),
-          justificacion: horaDeLaFila(f)?.justificacion ?? null,
-        })),
-        alarmas,
+      contenidoExport({
+        filas,
+        serie,
+        bloqueMin,
+        justificacionPorAlarma,
         truncado: rango.truncado,
-      },
+      }),
       serie,
       {
         equipo: serie.equipo,
@@ -283,7 +255,12 @@ function TablaPorBloques({
         rango: rango.rango,
         bloqueMin,
       },
-    );
+    )
+      .catch(() =>
+        setErrorExport("No se pudo generar el Excel. Vuelve a intentarlo."),
+      )
+      .finally(() => setExportando(false));
+    setExportando(true);
   };
 
   let diaAnterior = "";
@@ -299,16 +276,17 @@ function TablaPorBloques({
               cargando={rango.cargando}
               truncado={rango.truncado}
             />
+            {errorExport && <Aviso tono="amber">{errorExport}</Aviso>}
           </div>
           <button
             type="button"
             onClick={exportar}
-            disabled={filas.length === 0 || rango.cargando}
+            disabled={filas.length === 0 || rango.cargando || exportando}
             className={btnSecundario}
             title="Exporta el rango y el bloque elegidos, con el equipo, el gas y las fechas de la página"
           >
             <IconFileSpreadsheet size={15} />
-            Exportar a Excel
+            {exportando ? "Generando…" : "Exportar a Excel"}
           </button>
         </div>
         {filas.length > 0 && (
@@ -392,7 +370,7 @@ function TablaPorBloques({
                           serie={serie}
                           puntos={puntos}
                           bloqueMin={bloqueMin}
-                          hora={horaDeLaFila(g.f)}
+                          hora={horaDeLaFila(g.f, bloqueMin, serie.horas)}
                           alarmasFila={resumenJustificacion(
                             g.f.alarmas,
                             justificacionPorAlarma,

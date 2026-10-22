@@ -1,9 +1,15 @@
-import * as XLSX from "xlsx";
 import type {
   EpisodioAlarma,
   Serie,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { contarPorGas, evaluarBloque, type FilaBloque } from "./bloques-alarmas";
+import {
+  coberturaParcial,
+  contarPorGas,
+  evaluarBloque,
+  horaDeLaFila,
+  justificacionDeAlarma,
+  type FilaBloque,
+} from "./bloques-alarmas";
 import { fmtDuracion, fmtMinutos, gasLabel } from "./formato";
 
 /**
@@ -59,14 +65,25 @@ export interface ContenidoExport {
 
 type Celda = string | number | null;
 
+const dosDecimales = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
+const dosCifras = new Intl.NumberFormat("en-US", {
+  maximumSignificantDigits: 2,
+  useGrouping: false,
+});
+
 /**
  * El mismo redondeo que `fmtValor`: dos decimales, o dos cifras significativas
- * por debajo de 0.1. `null` queda como celda vacía.
+ * por debajo de 0.1. `null` queda como celda vacía. Se redondea con `Intl`,
+ * como `fmtValor`, y no con `Math.round(v * 100)`: un promedio de 0.67499…
+ * da 67.5 al multiplicar y la celda decía 0.68 donde la pantalla dice 0.67.
  */
 const num = (v: number | null): number | null => {
   if (v === null || !Number.isFinite(v)) return null;
-  if (v !== 0 && Math.abs(v) < 0.1) return Number(v.toPrecision(2));
-  return Math.round(v * 100) / 100;
+  if (v !== 0 && Math.abs(v) < 0.1) return Number(dosCifras.format(v));
+  return Number(dosDecimales.format(v));
 };
 
 /** `2026-08-24T06:00:00` → `2026-08-24 06:00`: la hora de reloj, sin zona. */
@@ -268,52 +285,98 @@ export function nombreArchivoHoras(filtros: FiltrosExport): string {
   return `hora-a-hora-${equipo}-${gas}-${horaArchivo(rango.desde)}_a_${horaArchivo(rango.hasta)}.xlsx`;
 }
 
-/** Arma el libro y lo descarga en el navegador. */
-export function descargarHorasExcel(
+/**
+ * Lo que se exporta, sacado de las mismas filas que pinta la tabla: la
+ * cobertura y la justificación de cada bloque, y las alarmas que cuentan los
+ * bloques —las que empezaron en el rango, cada una una vez— con lo escrito en
+ * el registro de la jornada.
+ */
+export function contenidoExport({
+  filas,
+  serie,
+  bloqueMin,
+  justificacionPorAlarma,
+  truncado,
+}: {
+  filas: FilaBloque[];
+  serie: Serie;
+  bloqueMin: number;
+  justificacionPorAlarma: Map<string, string | null>;
+  truncado: boolean;
+}): ContenidoExport {
+  const fuentes = {
+    malla: serie.intervalos,
+    puntos: serie.puntos,
+    eventos: serie.eventos,
+    huecos: serie.huecos,
+    cadenciaMin: serie.cadenciaMin,
+  };
+  return {
+    filas: filas.map((f) => ({
+      f,
+      parcial: coberturaParcial(f, fuentes),
+      justificacion:
+        horaDeLaFila(f, bloqueMin, serie.horas)?.justificacion ?? null,
+    })),
+    alarmas: filas.flatMap((f) =>
+      f.alarmas.map((a) => ({
+        a,
+        justificacion: justificacionDeAlarma(a, justificacionPorAlarma),
+      })),
+    ),
+    truncado,
+  };
+}
+
+/** Una hoja del libro: su nombre, sus celdas y el ancho de cada columna. */
+export interface HojaLibro {
+  nombre: string;
+  filas: Celda[][];
+  anchos: number[];
+}
+
+/**
+ * El libro entero sin escribirlo: nombre del archivo y hojas. Es lo que
+ * comprueba CP-028; `descargarHorasExcel` solo lo pasa a .xlsx.
+ */
+export function libroHoras(
   contenido: ContenidoExport,
   serie: Serie,
   filtros: FiltrosExport,
-): void {
-  const alarmas = XLSX.utils.aoa_to_sheet(hojaAlarmas(contenido, filtros));
-  alarmas["!cols"] = [
-    { wch: 20 },
-    { wch: 12 },
-    { wch: 20 },
-    { wch: 20 },
-    { wch: 12 },
-    { wch: 16 },
-    { wch: 24 },
-    { wch: 9 },
-    { wch: 20 },
-    { wch: 9 },
-    { wch: 8 },
-    { wch: 22 },
-    { wch: 14 },
-    { wch: 36 },
-    { wch: 60 },
-  ];
-  const hoja = XLSX.utils.aoa_to_sheet(
-    hojaHoras(contenido.filas, serie, filtros),
-  );
-  hoja["!cols"] = [
-    { wch: 20 },
-    { wch: 17 },
-    { wch: 17 },
-    { wch: 11 },
-    { wch: 12 },
-    { wch: 13 },
-    { wch: 12 },
-    { wch: 14 },
-    { wch: 30 },
-    { wch: 18 },
-    { wch: 60 },
-  ];
+): { nombre: string; hojas: HojaLibro[] } {
+  return {
+    nombre: nombreArchivoHoras(filtros),
+    hojas: [
+      {
+        nombre: "Alarmas",
+        filas: hojaAlarmas(contenido, filtros),
+        anchos: [20, 12, 20, 20, 12, 16, 24, 9, 20, 9, 8, 22, 14, 36, 60],
+      },
+      {
+        nombre: `${gasLabel(serie.gas)} hora a hora`.slice(0, 31),
+        filas: hojaHoras(contenido.filas, serie, filtros),
+        anchos: [20, 17, 17, 11, 12, 13, 12, 14, 30, 18, 60],
+      },
+    ],
+  };
+}
+
+/**
+ * Arma el libro y lo descarga en el navegador. La librería se carga al
+ * pulsar el botón: no pesa en la página de quien no exporta.
+ */
+export async function descargarHorasExcel(
+  contenido: ContenidoExport,
+  serie: Serie,
+  filtros: FiltrosExport,
+): Promise<void> {
+  const XLSX = await import("xlsx");
+  const { nombre, hojas } = libroHoras(contenido, serie, filtros);
   const libro = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(libro, alarmas, "Alarmas");
-  XLSX.utils.book_append_sheet(
-    libro,
-    hoja,
-    `${gasLabel(serie.gas)} hora a hora`.slice(0, 31),
-  );
-  XLSX.writeFile(libro, nombreArchivoHoras(filtros));
+  for (const h of hojas) {
+    const hoja = XLSX.utils.aoa_to_sheet(h.filas);
+    hoja["!cols"] = h.anchos.map((wch) => ({ wch }));
+    XLSX.utils.book_append_sheet(libro, hoja, h.nombre);
+  }
+  XLSX.writeFile(libro, nombre);
 }

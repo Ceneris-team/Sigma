@@ -1,6 +1,7 @@
 import type {
   BloqueMalla,
   EpisodioAlarma,
+  HoraAgregada,
 } from "@/modules/monitoreo/analisis-datos.api";
 
 /**
@@ -214,6 +215,45 @@ export function evaluarBloque(
     inflexion: f.cambio !== null && Math.abs(f.cambio) >= umbral.umbralCambio,
     bajaCobertura: f.intervalos * cadenciaMin < bloqueMin / 4,
   };
+}
+
+/** Identidad de una alarma para casarla con su justificación del registro de la jornada. */
+export const claveAlarmaTabla = (a: EpisodioAlarma) =>
+  [a.gas, a.nivel, a.sentido, a.inicio].join("|");
+
+/**
+ * Lo escrito para una alarma, `null` si nada. Se lee del registro de la
+ * jornada, que es donde se justifica y el que se recarga al guardar; si aún no
+ * lo cargó, vale lo que trajo la consulta del rango.
+ */
+export function justificacionDeAlarma(
+  a: EpisodioAlarma,
+  justificacionPorAlarma: Map<string, string | null>,
+): string | null {
+  const clave = claveAlarmaTabla(a);
+  const texto = justificacionPorAlarma.has(clave)
+    ? justificacionPorAlarma.get(clave)
+    : a.justificacion;
+  return texto?.trim() || null;
+}
+
+/**
+ * La hora cuya justificación va en la fila: la justificación se guarda por
+ * hora y va en la fila donde empieza cada hora. Con bloques de más de 1 h una
+ * fila tendría varias, así que ahí no va ninguna.
+ */
+export function horaDeLaFila(
+  f: BloqueAlarmas,
+  bloqueMin: number,
+  horas: HoraAgregada[],
+): HoraAgregada | null {
+  if (bloqueMin > 60) return null;
+  const enPunto = f.inicio.slice(14) === "00:00";
+  const inicioHora = enPunto
+    ? f.inicio
+    : sumarMinutosHora(`${f.inicio.slice(0, 13)}:00:00`, 60);
+  if (inicioHora >= f.fin) return null;
+  return horas.find((h) => h.hora.slice(0, 13) === inicioHora.slice(0, 13)) ?? null;
 }
 
 /** Lo que hace falta de la serie para explicar la cobertura de un bloque. */

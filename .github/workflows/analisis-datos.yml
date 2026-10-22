@@ -11,10 +11,13 @@ on:
     branches: [main, jorge]
     paths:
       - 'backend/**'
+      # CP-028 arma el Excel con el código del frontend (exportar-horas.ts).
+      - 'frontend/app/**/analisis-datos/**'
       - '.github/workflows/analisis-datos.yml'
   pull_request:
     paths:
       - 'backend/**'
+      - 'frontend/app/**/analisis-datos/**'
       - '.github/workflows/analisis-datos.yml'
   workflow_dispatch:
 
