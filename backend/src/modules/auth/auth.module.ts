@@ -2,7 +2,13 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+import {
+  MENSAJE_LIMITE_LOGIN,
+  NOMBRE_LIMITE_LOGIN,
+  politicaLimiteIp,
+} from './limite-login';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -21,6 +27,20 @@ import { MonitoristaScopeGuard } from './guards/monitorista-scope.guard';
         },
       }),
       inject: [ConfigService],
+    }),
+    // Límite de intentos de login por IP (HU-15). Solo lo aplica el
+    // ThrottlerGuard de POST /auth/login; el resto del API no tiene límite.
+    // Los valores se leen en cada petición (ver limite-login.ts).
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          name: NOMBRE_LIMITE_LOGIN,
+          limit: () => politicaLimiteIp().limite,
+          ttl: () => politicaLimiteIp().ventanaSeg * 1000,
+          skipIf: () => politicaLimiteIp().limite === 0,
+        },
+      ],
+      errorMessage: MENSAJE_LIMITE_LOGIN,
     }),
   ],
   controllers: [AuthController],
