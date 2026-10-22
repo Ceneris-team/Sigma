@@ -9,9 +9,14 @@ import cookieParser from 'cookie-parser';
 import { json, urlencoded } from 'express';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { trustProxy } from './modules/auth/limite-login';
 
 export async function arrancar() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // req.ip = IP real del usuario detrás de nginx y apache (HU-15, límite de
+  // login por IP). Ver trustProxy() en modules/auth/limite-login.ts.
+  app.set('trust proxy', trustProxy());
 
   app.use(json({ limit: '10mb' }));
   app.use(urlencoded({ limit: '10mb', extended: true }));
