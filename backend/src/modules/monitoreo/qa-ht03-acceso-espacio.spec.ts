@@ -408,11 +408,10 @@ describeBase(
       }
     });
 
-    it('sin espacio en la petición el guard deja pasar y el servicio responde 404', async () => {
-      // Lo cierra programaId() (ver el describe del servicio); el doble aquí no lo
-      // reproduce, así que solo se comprueba que el guard no decide este caso.
-      const res = await pedir('get', `${BASE}/resumen`, 'NINGUNO');
-      expect(res.status).not.toBe(403);
+    it('sin espacio en la petición responde 403 antes del servicio', async () => {
+      const res = await pedir('get', BASE + '/resumen', 'NINGUNO');
+      expect(res.status).toBe(403);
+      expect(llamadas).toEqual([]);
     });
   },
 );
@@ -520,6 +519,18 @@ describeFrontend(
       expect(reescritaA(res)).toBeNull();
       expect(res.headers.get('x-middleware-next')).toBe('1');
     });
+
+    it.each(['red', '500', 'respuesta inválida'])(
+      'no abre gases si falla la comprobación de módulos: %s', async (fallo) => {
+        global.fetch = jest.fn(() => fallo === 'red'
+          ? Promise.reject(new Error('Sin conexión'))
+          : Promise.resolve(new Response(fallo === '500' ? '{}' : '{"modulos":null}', { status: fallo === '500' ? 500 : 200 }))) as typeof fetch;
+        const res = await abrir('/espacios/MINSUR/analisis-datos');
+        expect(res.status).toBe(503);
+        expect(res.headers.get('x-middleware-next')).toBeNull();
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+      },
+    );
 
     it('sin sesión redirige a /login antes de mirar el módulo', async () => {
       const res = await abrir('/espacios/MINSUR/analisis-datos', false);

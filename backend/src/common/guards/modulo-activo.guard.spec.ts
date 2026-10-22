@@ -5,7 +5,7 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
-import { ModuloActivoGuard, RequiereModulo } from './modulo-activo.guard';
+import { ModuloActivoGuard, RequiereModulo, RequiereModuloEnEspacio } from './modulo-activo.guard';
 import type { ModulosActivosService } from '../../modules/configuracion-espacio/modulos-activos.service';
 import type { ProgramaContexto } from '../programa-contexto';
 
@@ -24,6 +24,11 @@ class Monitoreo {
 
 class Libre {
   cualquiera() {}
+}
+
+@RequiereModuloEnEspacio('analisis_datos')
+class Gases {
+  resumen() {}
 }
 
 function contexto(
@@ -52,6 +57,11 @@ function guardCon(activos: string[], ocultos: string[] = [], rolEfectivo?: strin
 }
 
 describe('ModuloActivoGuard — un módulo apagado no responde', () => {
+  it('gases sin espacio responde 403 sin consultar flags', async () => {
+    const { guard, activosFn } = guardCon(['analisis_datos']);
+    await expect(guard.canActivate(contexto(Gases, Gases.prototype.resumen, null))).rejects.toThrow(ForbiddenException);
+    expect(activosFn).not.toHaveBeenCalled();
+  });
   it('deja pasar si el módulo del controlador está encendido', async () => {
     const { guard } = guardCon(['campo']);
     await expect(guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.fichas, CV))).resolves.toBe(true);
