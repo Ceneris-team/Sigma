@@ -92,3 +92,13 @@ pids
 # LOCAL DEVELOPMENT TOOLS
 #################################
 .claude
+
+#################################
+# QA: solo lo puntual entra al repo
+# Lo ya subido sigue en el repo; un archivo nuevo de estos tipos
+# se agrega a propósito con git add -f.
+#################################
+backend/qa/**/_local/
+backend/qa/**/*.pdf
+backend/qa/**/*.png
+backend/qa/**/*.html

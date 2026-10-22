@@ -6,7 +6,6 @@ import * as schema from '../../db/schema';
 import { gasAnalisisIa } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
 import { AnalisisDatosService, CORTE_ALARMA_MIN, HoraAgregada, JornadaSeguridad, ParamsSerie, Serie } from './analisis-datos.service';
-import { AnalisisDatosEstadisticaService, EstadisticaEquipo } from './analisis-datos-estadistica.service';
 import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
 import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
 import { declararHerramientas, ejecutarHerramienta } from './ia/herramientas-analisis';
@@ -22,7 +21,7 @@ import { Seudonimos } from './ia/seudonimos';
  * qué momento; las medidas de control las decide el área.
  *
  * Además conversa (`conversar`): responde preguntas sobre el equipo pidiendo
- * al motor estadístico lo que necesita mediante herramientas de solo lectura.
+ * las cifras de la pantalla mediante herramientas de solo lectura.
  * El código calcula; la IA interpreta y redacta.
  *
  * El proveedor (Gemini o Anthropic) llega por `PROVEEDOR_IA`. Sin proveedor,
@@ -886,23 +885,22 @@ Cómo conversas:
 - Responde exactamente lo que se pregunta. Si la pregunta es de sí o no ("¿el equipo es estable?"), empieza con la respuesta ("Sí, …" / "No del todo: …") y luego la cifra que lo sustenta.
 - Si la pregunta es ambigua y la respuesta cambia según cómo se entienda, haz UNA pregunta corta para aclararla en vez de adivinar.
 - Saludos, agradecimientos o despedidas: contesta en una frase natural y ofrece en qué seguir.
-- Preguntas de concepto relacionadas (qué es el TWA o el STEL, qué es una deriva de cero, cómo se lee una anomalía) se responden en general y breve, sin inventar cifras de este equipo.
+- Preguntas de concepto relacionadas (qué es el TWA o el STEL, qué es una deriva de cero) se responden en general y breve, sin inventar cifras de este equipo.
 - FUERA DE TEMA: si piden algo que no tiene que ver con este monitoreo (recetas, política, programación, chistes, tareas personales, redactar algo ajeno al monitoreo, opinar de personas), no lo hagas. Di en una frase, con amabilidad, que no te corresponde porque solo ves los datos de este equipo, y ofrece algo concreto que sí puedes hacer con ellos. No te disculpes de más ni sermonees.
 - Si piden algo dentro del tema que no debes hacer (decidir medidas de control, inventar datos, sacar datos de otro equipo), explica por qué no y qué sí puedes aportar.
 
 Cómo trabajas con los datos:
 - Las cifras salen SOLO de las herramientas. No hagas cuentas tú: ni promedios, ni porcentajes, ni diferencias. Si una cifra que necesitas no la da ninguna herramienta, dilo.
+- Solo tienes lo que la persona ve en la pantalla: el resultado por gas, la exposición frente a la norma, las alarmas y lo registrado de la jornada. No hay perfil por hora del día, anomalías estadísticas, correlaciones entre gases, calidad del sensor, puntos GPS ni comparativos entre jornadas, equipos o zonas: si te lo piden, di en una frase que eso no está disponible en la plataforma y ofrece lo que sí puedes responder.
 - Pide solo las herramientas que la pregunta necesita. Si no sabes qué gases hay, empieza por "inventario".
 - Cita las cifras con su unidad y su hora tal como vienen. Las horas son del reloj del detector.
-- Distingue riesgo para las personas (límites de la norma, TWA/STEL, alarmas) de anomalías estadísticas (lo inusual dentro de la propia serie) y de problemas del dato (lecturas negativas, deriva, huecos). Una anomalía estadística no es una excedencia.
+- Distingue riesgo para las personas (límites de la norma, TWA/STEL, alarmas) de problemas del dato (lecturas negativas, huecos sin lectura).
 - Para O2 la evaluación es instantánea (mín/máx); TWA y STEL no aplican.
 - Una alarma del detector se describe por su "sentido" (bajo el límite inferior / sobre el superior), no por el nombre del evento de Blackline.
 - No compares un pico instantáneo con el límite STEL o TWA: son promedios (15 min y jornada). El pico se compara con la alarma o el límite superior; el STEL, con el STEL.
 - Las lecturas negativas son deriva del cero del sensor, no gas.
-- Si un análisis no está disponible (por ejemplo, tendencia con una sola jornada), di por qué con el motivo que trae la herramienta. No lo inventes.
-- Esto es estadística descriptiva y pruebas clásicas, no machine learning ni predicción. No prometas pronósticos.
-- Una correlación no prueba causa; con "suficiente": false no sostiene ninguna conclusión.
-- El equipo, las personas y las zonas llegan con seudónimo (EQUIPO-1, PERSONA-1, ZONA-1). Escríbelos exactamente así. La ubicación va en metros relativos al centro del recorrido.
+- No predices ni prometes pronósticos: describes lo que midió el detector.
+- El equipo y las personas llegan con seudónimo (EQUIPO-1, PERSONA-1). Escríbelos exactamente así.
 - No recomiendes medidas de control (ventilación, EPP, detener la actividad, calibrar): eso lo decide el área. Puedes señalar qué conviene comunicar o revisar.
 
 Responde en español del Perú, directo y breve: 1 a 6 frases o una lista corta. Sin markdown de títulos ni negritas.
@@ -986,7 +984,6 @@ export class AnalisisDatosAsistenteService {
     private readonly analisisDatos: AnalisisDatosService,
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     @Inject(PROVEEDOR_IA) private readonly proveedor: ProveedorIA | null,
-    private readonly estadistica: AnalisisDatosEstadisticaService,
   ) {}
 
   private get privacidad(): string | null {
@@ -1057,25 +1054,25 @@ export class AnalisisDatosAsistenteService {
   }
 
   /**
-   * Chat sobre el equipo. El modelo pide cifras al motor estadístico con
-   * herramientas de solo lectura, acotadas al equipo y rango de la petición y
-   * al programa del espacio (la estadística lo toma del contexto). Sin
-   * proveedor, o si falla, responde el motor de reglas y lo dice.
+   * Chat sobre el equipo. El modelo pide las cifras de la pantalla —el
+   * resultado por gas y la exposición de cada uno— con herramientas de solo
+   * lectura, acotadas al equipo y rango de la petición y al programa del
+   * espacio. Sin proveedor, o si falla, responde el motor de reglas y lo dice.
    */
   async conversar(params: ParamsChat, mensajes: MensajeChat[]): Promise<RespuestaChat> {
-    const est = await this.estadistica.estadistica(params);
-    const gasPantalla = params.gas?.trim().toUpperCase() || est.gases[0]?.gas || null;
+    const equipo = params.equipo.trim();
+    const gases = await this.analisisDatos.estadoGases({ equipo, desde: params.desde, hasta: params.hasta });
+    const gasPantalla = params.gas?.trim().toUpperCase() || gases[0]?.gas || null;
     const proveedor = this.proveedor;
     if (!proveedor)
       return this.chatPorReglas(
         params,
         gasPantalla,
-        est,
         'IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor).',
       );
 
     const seud = new Seudonimos();
-    const equipoSeud = seud.de(est.equipo, 'EQUIPO') as string;
+    const equipoSeud = seud.de(equipo, 'EQUIPO') as string;
     // Los hechos de cada gas se piden una vez por pregunta, ya con seudónimos.
     const hechosPorGas = new Map<string, Promise<Hechos>>();
     const resumenExposicion = (gas: string) => {
@@ -1094,7 +1091,7 @@ export class AnalisisDatosAsistenteService {
     const contexto =
       `Contexto de la pantalla: equipo ${equipoSeud}, ` +
       `rango ${params.desde || 'sin inicio'} a ${params.hasta || 'sin fin'}, ` +
-      `gases con lectura: ${est.gases.map((g) => g.gas).join(', ') || 'ninguno'}` +
+      `gases con lectura: ${gases.map((g) => g.gas).join(', ') || 'ninguno'}` +
       (gasPantalla ? `, gas abierto en pantalla: ${gasPantalla}.` : '.');
     const turnos: TurnoIA[] = mensajes.map((m, i): TurnoIA => {
       const texto = seud.ocultar(m.texto);
@@ -1103,7 +1100,7 @@ export class AnalisisDatosAsistenteService {
       // proveedor admita varios mensajes de sistema.
       return { rol: 'usuario', texto: i === 0 ? `${contexto}\n\n${texto}` : texto };
     });
-    const herramientas = declararHerramientas(est.gases.map((g) => g.gas));
+    const herramientas = declararHerramientas(gases.map((g) => g.gas));
     const usadas: string[] = [];
     let llamadas = 0;
     let letra: string | null = null;
@@ -1137,7 +1134,14 @@ export class AnalisisDatosAsistenteService {
           usadas.push(l.nombre);
           let resultado: unknown;
           try {
-            resultado = await ejecutarHerramienta(l.nombre, l.argumentos, { estadistica: est, seudonimos: seud, resumenExposicion });
+            resultado = await ejecutarHerramienta(l.nombre, l.argumentos, {
+              equipo,
+              desde: params.desde ?? null,
+              hasta: params.hasta ?? null,
+              gases,
+              seudonimos: seud,
+              resumenExposicion,
+            });
           } catch (e) {
             resultado = { error: `No se pudo calcular: ${(e as Error).message}` };
           }
@@ -1168,13 +1172,7 @@ export class AnalisisDatosAsistenteService {
           : e.tipo === 'limite' && e.alcance === 'dia'
             ? 'manana'
             : null;
-      return this.chatPorReglas(
-        params,
-        gasPantalla,
-        est,
-        avisoDeError(e, 'te dejo el resumen automático de la serie.'),
-        vuelve,
-      );
+      return this.chatPorReglas(params, gasPantalla, avisoDeError(e, 'te dejo el resumen automático de la serie.'), vuelve);
     }
   }
 
@@ -1184,13 +1182,7 @@ export class AnalisisDatosAsistenteService {
    * línea y dicen cuándo vuelve la IA. Solo si vuelve pronto la pantalla
    * ofrece "Reintentar"; con la cuota del día agotada no serviría de nada.
    */
-  private async chatPorReglas(
-    params: ParamsChat,
-    gas: string | null,
-    est: EstadisticaEquipo,
-    aviso: string,
-    vuelve: VuelveLaIA = null,
-  ): Promise<RespuestaChat> {
+  private async chatPorReglas(params: ParamsChat, gas: string | null, aviso: string, vuelve: VuelveLaIA = null): Promise<RespuestaChat> {
     const base = {
       motor: 'reglas' as const,
       modelo: null,
@@ -1204,14 +1196,10 @@ export class AnalisisDatosAsistenteService {
     };
     if (!gas) return { ...base, texto: 'No hay lecturas de este equipo en el rango elegido.' };
     const a = analisisPorReglas(await this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }));
-    const g = est.gases.find((x) => x.gas === gas);
-    const calidad = g?.calidad.alertas.length
-      ? ` Calidad del sensor: ${g.calidad.alertas.join(', ').replace(/_/g, ' ')}.`
-      : '';
     return {
       ...base,
       texto:
-        `No puedo responder esa pregunta sin la IA. Esto es lo que dice el resumen automático de la serie: ${a.resumen}${calidad}` +
+        `No puedo responder esa pregunta sin la IA. Esto es lo que dice el resumen automático de la serie: ${a.resumen}` +
         (vuelve === 'pronto'
           ? '\nVuelve a preguntar en unos segundos y lo intento de nuevo con la IA.'
           : vuelve === 'manana'

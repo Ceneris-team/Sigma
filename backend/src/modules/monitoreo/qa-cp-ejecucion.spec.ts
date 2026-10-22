@@ -354,7 +354,6 @@ describe('CP-030 · sin clave de IA (ni GEMINI_API_KEY ni ANTHROPIC_API_KEY) res
       null as never,
       // Sin proveedor de IA: es lo que deja `crearProveedorIA` sin claves.
       null,
-      null as never,
     );
 
   it('devuelve motor "reglas", con la misma estructura y sin error para el usuario', async () => {
@@ -413,7 +412,7 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 19 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º y el 18.º, asistente/chat y estadistica; el 19.º, asistente/estado) se descubren por sus decoradores', () => {
+  it('los 19 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º, asistente/chat; el 18.º, asistente/estado; el 19.º, alarmas, SIG-190; estadistica se retiró el 2026-10-21) se descubren por sus decoradores', () => {
     console.log('    endpoints:', rutas.join(', '));
     expect(rutas.length).toBe(19);
   });
@@ -447,8 +446,14 @@ describe('CP-035 · editar un umbral sin permiso de configuración debe dar 403'
     const deClase = permisoDe(AnalisisDatosController);
     const lectura = permisoDe(proto.serie) ?? deClase;
     const escritura = permisoDe(proto.guardarUmbral) ?? deClase;
-    console.log('    CP-035 · permiso para LEER la serie   :', JSON.stringify(lectura));
-    console.log('    CP-035 · permiso para EDITAR el umbral:', JSON.stringify(escritura));
+    console.log(
+      '    CP-035 · permiso para LEER la serie   :',
+      JSON.stringify(lectura),
+    );
+    console.log(
+      '    CP-035 · permiso para EDITAR el umbral:',
+      JSON.stringify(escritura),
+    );
     expect(escritura).toEqual({ modulo: 'campo', accion: 'gases_configurar' });
     expect(escritura).not.toEqual(lectura);
   });
@@ -473,15 +478,22 @@ describe('CP-035 · editar un umbral sin permiso de configuración debe dar 403'
 
   it('quien solo puede mirar recibe 403 al editar, y sigue pudiendo consultar', async () => {
     const soloMirar = usuarioCon(['campo:fichas_revisar']);
-    await expect(guard.canActivate(contexto(proto.guardarUmbral, soloMirar))).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    await expect(guard.canActivate(contexto(proto.serie, soloMirar))).resolves.toBe(true);
+    await expect(
+      guard.canActivate(contexto(proto.guardarUmbral, soloMirar)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      guard.canActivate(contexto(proto.serie, soloMirar)),
+    ).resolves.toBe(true);
   });
 
   it('con campo:gases_configurar la edición pasa el guard', async () => {
-    const configura = usuarioCon(['campo:fichas_revisar', 'campo:gases_configurar']);
-    await expect(guard.canActivate(contexto(proto.guardarUmbral, configura))).resolves.toBe(true);
+    const configura = usuarioCon([
+      'campo:fichas_revisar',
+      'campo:gases_configurar',
+    ]);
+    await expect(
+      guard.canActivate(contexto(proto.guardarUmbral, configura)),
+    ).resolves.toBe(true);
   });
 
   it('el historial de cambios sigue siendo de consulta', () => {

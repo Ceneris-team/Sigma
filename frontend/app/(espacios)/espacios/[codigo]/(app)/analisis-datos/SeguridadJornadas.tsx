@@ -24,7 +24,13 @@ import {
   CvEsqueleto,
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
-import { fmtDia, fmtEntero, fmtValor, gasLabel } from "./formato";
+import {
+  fmtDia,
+  fmtDuracion,
+  fmtEntero,
+  fmtValor,
+  gasLabel,
+} from "./formato";
 import {
   Aviso,
   Chip,
@@ -162,20 +168,6 @@ const soloHora = (instante: string) => instante.slice(11, 19);
 /** Identidad de la alarma: la misma con la que el backend guarda su texto. */
 const claveAlarma = (a: EpisodioAlarma) =>
   `${a.gas}|${a.nivel}|${a.sentido}|${a.inicio}`;
-
-/**
- * Cuánto duró, en la unidad que se lee sin calcular. Las alarmas reales duran
- * segundos, así que los minutos solo aparecen cuando de verdad los hubo. Un
- * tramo de duración cero no se imprime: el número de lecturas ya lo dice.
- */
-function fmtDuracion(segundos: number): string {
-  if (segundos <= 0) return "";
-  if (segundos < 60) return `${segundos} s`;
-  const min = Math.floor(segundos / 60);
-  const seg = segundos % 60;
-  if (min < 60) return seg ? `${min} min ${seg} s` : `${min} min`;
-  return `${Math.floor(min / 60)} h ${min % 60} min`;
-}
 
 /**
  * La duración tal como la sostienen las lecturas (ver `cierre`): medida, un

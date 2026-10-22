@@ -136,7 +136,7 @@ export function RutaModelos({ estado }: { estado: EstadoIA | null }) {
         );
       })}
       <li
-        title="Sin IA: el resumen automático del motor estadístico. No entiende preguntas libres, pero no se agota."
+        title="Sin IA: el resumen automático de la serie. No entiende preguntas libres, pero no se agota."
         className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${
           sinIA
             ? "text-[var(--lg-on-surface)]"
@@ -185,7 +185,7 @@ export function CargaAsistente({
   const color = COLOR[activo?.proveedor ?? "reglas"];
   const quien = activo
     ? `Modelo ${activo.letra} (${activo.nombre})`
-    : "El motor estadístico";
+    : "El resumen automático";
   const accion =
     tarea === "resumen"
       ? activo

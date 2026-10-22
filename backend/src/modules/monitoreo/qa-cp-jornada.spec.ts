@@ -379,37 +379,62 @@ const dosCruces = (primero: string, segundo: string) =>
 
 // ─────────────────────────────────────────────────────────────────────────────
 /**
- * CP-016 (Funcional, RQ-09). Esperado del libro: «Los dos cruces se fusionan y
- * se reportan como un único episodio».
+ * CP-016 (Funcional, RQ-09 → reemplazado por SIG HU-02 CA2, 2026-10-21).
+ * Esperado hasta entonces: «Los dos cruces se fusionan y se reportan como un
+ * único episodio». HU-02 lo invierte: una alarma es un tramo continuo fuera de
+ * límite, y si el gas vuelve a rango y sale de nuevo es otra alarma, aunque
+ * pasen segundos. La fusión queda solo para el hueco sin ninguna lectura,
+ * donde no se sabe si el gas volvió.
  *
- * Sin la fusión, un gas oscilando alrededor del límite generaría una lista de
- * decenas de alarmas de pocos segundos que nadie puede revisar, y el recuento
- * de incidencias de la jornada dejaría de significar nada.
+ * El libro tiene que reescribir el esperado de este caso; hasta la ejecución
+ * del cierre de sprint queda Pendiente.
  */
-describeBase('CP-016 · dos cruces cercanos son un solo episodio', () => {
-  it('a 6 minutos de distancia se reportan fusionados', async () => {
-    const alarmas = await dosCruces('07:10', '07:16');
-    console.log(
-      `    CP-016 · separación 6 min (corte: ${CORTE_ALARMA_MIN}) → ${alarmas.length} episodio(s)`,
-    );
+describeBase(
+  'CP-016 · dos cruces cercanos con vuelta a rango son dos episodios',
+  () => {
+    it('a 6 minutos de distancia, con el gas de vuelta entre ellos, se reportan por separado', async () => {
+      const alarmas = await dosCruces('07:10', '07:16');
+      console.log(
+        `    CP-016 · separación 6 min con vuelta a rango (corte sin lectura: ${CORTE_ALARMA_MIN}) → ${alarmas.length} episodio(s)`,
+      );
 
-    expect(alarmas).toHaveLength(1);
-    const [a] = alarmas;
-    expect(hhmmss(a.inicio)).toBe('07:10:00');
-    // Se cierra en la vuelta del segundo cruce, no en la del primero.
-    expect(hhmmss(a.fin)).toBe('07:16:30');
-    // Las dos lecturas fuera de límite quedan dentro del mismo episodio.
-    expect(a.lecturas).toBe(2);
-    // Y el pico del episodio es el peor de los dos cruces.
-    expect(a.pico).toBe(12);
-  });
+      expect(alarmas).toHaveLength(2);
+      expect(
+        alarmas.map((a) => `${hhmmss(a.inicio)}→${hhmmss(a.fin)}`),
+      ).toEqual(['07:10:00→07:10:30', '07:16:00→07:16:30']);
+      expect(alarmas.map((a) => a.pico)).toEqual([12, 11]);
+    });
 
-  it('justo en los 10 minutos declarados todavía fusiona', async () => {
-    // La consulta compara con `<=`, así que el corte exacto sigue siendo un
-    // episodio. Es el borde que separa este caso del CP-017.
-    expect(await dosCruces('07:10', '07:20')).toHaveLength(1);
-  });
-});
+    it('sin ninguna lectura entre los dos cruces, a 6 minutos, sigue siendo uno', async () => {
+      // El detector no grabó nada entre 07:10 y 07:16: no hay prueba de que el
+      // gas volviera, así que hasta CORTE_ALARMA_MIN es la misma alarma.
+      const alarmas = await alarmasDe(H2S_NORMA, [
+        ...serieCada('2026-08-24T07:00:00', 2, 300, 2),
+        ['2026-08-24 07:10:00', 12],
+        ['2026-08-24 07:16:00', 11],
+        ['2026-08-24 07:16:30', 3],
+        ...serieCada('2026-08-24T07:20:00', 4, 300, 2),
+      ]);
+
+      expect(alarmas).toHaveLength(1);
+      const [a] = alarmas;
+      expect(hhmmss(a.inicio)).toBe('07:10:00');
+      expect(hhmmss(a.fin)).toBe('07:16:30');
+      expect(a.lecturas).toBe(2);
+      expect(a.pico).toBe(12);
+    });
+
+    it('una sola lectura dentro de límite entre los cruces ya los parte', async () => {
+      const alarmas = await alarmasDe(H2S_NORMA, [
+        ['2026-08-24 07:10:00', 12],
+        ['2026-08-24 07:10:10', 9.9],
+        ['2026-08-24 07:10:20', 12],
+        ['2026-08-24 07:10:30', 3],
+      ]);
+      expect(alarmas).toHaveLength(2);
+    });
+  },
+);
 
 // ─────────────────────────────────────────────────────────────────────────────
 /**

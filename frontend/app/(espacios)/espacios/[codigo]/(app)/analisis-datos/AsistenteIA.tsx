@@ -30,7 +30,7 @@ import {
  * Asistente de la serie: una sola conversación. Se le puede pedir el resumen
  * con recomendaciones de qué comunicar (endpoint `asistente`, guardado en BD)
  * o hacerle preguntas libres (endpoint `asistente/chat`, con herramientas de
- * solo lectura sobre el motor estadístico). Los dos caen en el mismo hilo, y
+ * solo lectura sobre lo que muestra la pantalla). Los dos caen en el mismo hilo, y
  * las preguntas que siguen a un resumen lo tienen como contexto.
  *
  * El código calcula y la IA interpreta: a la IA solo le llegan cifras ya
@@ -42,14 +42,8 @@ import {
 const MAX_HISTORIAL = 11;
 
 const NOMBRE_HERRAMIENTA: Record<string, string> = {
-  inventario: "inventario",
+  inventario: "resultado por gas",
   resumen_exposicion: "exposición",
-  perfil_horario: "perfil por hora",
-  anomalias: "anomalías",
-  correlacion_gases: "correlación",
-  calidad_sensor: "calidad del sensor",
-  puntos_calientes: "puntos calientes",
-  comparativos: "comparativos",
 };
 
 type Entrada =
@@ -110,11 +104,13 @@ export function AsistenteIA({
   }
 
   const gas = gasLabel(params.gas);
+  // Preguntas que se responden con lo que está en la pantalla: el asistente
+  // ya no tiene perfil horario, anomalías ni correlaciones.
   const sugerencias = [
-    `¿A qué hora del día sube más el ${gas}?`,
-    "¿Hubo anomalías fuera de lo habitual de la serie?",
-    "¿El sensor muestra deriva o lecturas negativas?",
-    "¿Se relacionan los gases entre sí?",
+    `¿Cuál fue el pico del ${gas} y a qué hora?`,
+    `¿Cuántas alarmas tuvo el ${gas} y cuánto duraron?`,
+    `¿El ${gas} pasó el TWA o el STEL?`,
+    "¿Qué gases salieron de su límite?",
   ];
   const yaResumido = hilo.some((e) => e.tipo === "analisis");
   const ultima = hilo[hilo.length - 1];
@@ -314,7 +310,7 @@ export function AsistenteIA({
                       <Chip
                         key={h}
                         tono="gris"
-                        title="Herramienta del motor estadístico que consultó el asistente"
+                        title="Dato de la pantalla que consultó el asistente"
                       >
                         {NOMBRE_HERRAMIENTA[h] ?? h}
                       </Chip>
@@ -430,8 +426,9 @@ export function AsistenteIA({
         </form>
 
         <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
-          Las cifras salen del motor estadístico de la plataforma; la IA las
-          interpreta. La decisión final es del responsable del área.
+          Las cifras son las de esta pantalla (resultado por gas, exposición y
+          alarmas); la IA las interpreta. La decisión final es del responsable
+          del área.
         </p>
       </div>
     </Tarjeta>
