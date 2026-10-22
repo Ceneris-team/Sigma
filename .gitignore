@@ -102,3 +102,6 @@ backend/qa/**/_local/
 backend/qa/**/*.pdf
 backend/qa/**/*.png
 backend/qa/**/*.html
+
+# Archivos de bloqueo de Office (Excel/Word abiertos)
+~$*
