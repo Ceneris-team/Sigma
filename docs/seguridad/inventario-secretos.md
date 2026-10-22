@@ -6,71 +6,77 @@ Inventario de todas las credenciales que usa SIGMA, dónde viven, si se expusier
 - **Fuentes:**
   1. Uso real en el código: `process.env.*` y `ConfigService.get(...)` en `backend/src`, `backend/scripts` y `frontend`.
   2. Escaneo de **todo el historial de git** (todas las ramas, 2026-05-07 → hoy) con patrones de claves, URLs con contraseña, `JWT_SECRET`, `SMTP_PASS`, `*_API_KEY`, `*PASSWORD*` y prefijos de proveedores (`AIza`, `sk-ant-`, `gsk_`, `ghp_`, `github_pat_`, `AKIA`, llaves privadas).
-  3. Variables presentes en el `.env` de producción. **Pendiente:** se completa con la salida de los comandos de solo lectura del servidor (ver §4).
-- **Entornos:** producción (`https://sigma.ceneris.com`, Lightsail `44.197.10.113`, pm2 `sigma-backend`, `/var/www/sigma/backend`). **Producción hace también de staging**: no hay otra instancia y todavía no tiene usuarios.
+  3. Revisión **de solo lectura** del servidor de producción (2026-10-22): procesos de pm2, nombres de las variables del `.env` y de pm2, hosts de las BD, cuentas presentes y acceso a GitHub. Ver §4.
+- **Entornos:** producción (`https://sigma.ceneris.com`, Lightsail `44.197.10.113`). Procesos de pm2 con el usuario `ubuntu`: `sigma-backend` (`/var/www/sigma/backend/dist/src/main.js`) y `sigma-frontend` (`/var/www/sigma/frontend`). **Producción hace también de staging**: no hay otra instancia y todavía no tiene usuarios.
+- **Servidor compartido:** en el mismo usuario `ubuntu` corren además `mindease-bot`, `monitoreo`, `ruleta`, `almacen-api` y `almacen-web`, y la plataforma Ceneris (v2) en Docker. Cualquiera de esos procesos puede leer los archivos de `ubuntu`, incluidos el `.env` y `~/.aws/credentials`. Por eso el usuario IAM tiene permiso mínimo (solo leer `sigma/prod/backend`).
 - **Gestor de secretos:** AWS Secrets Manager, un secreto JSON `sigma/prod/backend` en `us-east-1` (ver HT-16-T02).
 
 ---
 
 ## 1. Credenciales de la aplicación (backend)
 
-| # | Variable | Para qué la usa SIGMA (código) | Expuesta en git | Proveedor / dueño | Cómo se rota | Impacto al rotar | En Secrets Manager |
+| # | Variable | Para qué la usa SIGMA (código) | ¿En producción? | Expuesta en git | Proveedor / dueño | Cómo se rota | Impacto al rotar |
 |---|---|---|---|---|---|---|---|
-| 1 | `JWT_SECRET` | Firma y verifica las sesiones (`auth.module.ts`, `jwt.strategy.ts`, `programa-contexto.middleware.ts`) | **Sí**: valor real y adivinable en `backend/.env.example`, commits `33de769` (2026-05-18) a `6e09480`; se limpió en `58dd06e` (2026-09-30) | SIGMA (lo generamos nosotros) | `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` | **Cierra todas las sesiones**: todos vuelven a iniciar sesión. Rotar al final, fuera del turno de campo | Sí |
-| 2 | `DATABASE_URL` | BD principal de SIGMA (`src/db/client.ts`, scripts) | El del historial era el de **desarrollo** (`postgres@localhost`); falta confirmar que producción usa otra contraseña | Postgres de SIGMA en el servidor | `ALTER ROLE <usuario> PASSWORD '<nueva>'` + actualizar el secreto + `pm2 reload` en el mismo minuto | Las conexiones nuevas fallan hasta recargar | Sí |
-| 3 | `CENERIS_DB_URL` | Lectura de `recursoshumanos_trabajador` y `recursoshumanos_area` de la **BD de Django de la plataforma Ceneris (ceneris-web-v2)**, para la lista de trabajadores en Personal (`src/modules/ceneris/ceneris-db.service.ts`). Antes la usaba también `emos-sync` (EMOs, retirado en `db56a93`) | **Sí**: URL completa con usuario y contraseña en `backend/.env.example`, commits `e5f05e8` (2026-05-29) a `6e09480`. Apuntaba a **Render**, usuario `ceneris_db_w52d_user`, base `ceneris_db_w52d` | Plataforma Ceneris (v2). Desde ~2026-09-02 v2 corre en este mismo Lightsail (`ceneris-v2-db-1`, `127.0.0.1:5433`) y **ya no usa Render** | **Si en prod apunta a Render:** crear en la BD viva de v2 un rol de solo lectura (`sigma_lector`, solo `SELECT` en esas 2 tablas), apuntar la URL ahí con `?sslmode=disable` y revocar el usuario de Render. **Si ya apunta al Lightsail:** `ALTER ROLE` | Ninguno para los usuarios; la lista de Personal pasa a mostrar los datos vivos de v2 | Sí |
-| 4 | `SMTP_USER` / `SMTP_PASS` | Envío de correos y alertas (Gmail) | **Sí**: valores reales en `backend/.env.example`, commits `fa3f62d` (2026-05-19) a `58dd06e` | Cuenta Google de `SMTP_USER` | Google → Seguridad → Contraseñas de aplicaciones: borrar la de SIGMA y crear otra | Ninguno si se actualiza el secreto y se recarga | Sí |
-| 5 | `RRHH_SYNC_API_KEY` | Llave del webhook público `POST /ausencias/sync` (`ausencias/guards/rrhh-api-key.guard.ts`) | No: en el historial solo hubo un marcador de posición | SIGMA y el sistema de RRHH que llama al webhook | `openssl rand -base64 36` + entregarla al emisor | El emisor falla hasta tener la nueva | Sí, si existe en prod |
-| 6 | `GEMINI_API_KEY` | Asistente IA de Análisis de datos (`monitoreo/ia/crear-proveedor-ia.ts`) | No | Google AI Studio | Crear una clave nueva y borrar la vieja | Ninguno | Sí, si existe en prod |
-| 7 | `ANTHROPIC_API_KEY` | Asistente IA (proveedor alternativo) | No: solo un marcador `sk-ant-…` en `6e09480` | Anthropic Console | Crear una nueva y desactivar la vieja | Ninguno | Sí, si existe en prod |
-| 7b | `GROQ_API_KEY` | Asistente IA (respaldo de Gemini, `IA_RESPALDO`) | No: solo el marcador `gsk_...` | Groq Console | Crear una nueva y borrar la vieja | Ninguno | Sí, si existe en prod |
-| 8 | `FCM_API_KEY` (+ `FCM_PROJECT_ID`, que no es secreto) | Notificaciones push (`push-notifications.service.ts`) | No | Firebase / Google Cloud | Regenerar la credencial de la cuenta de servicio | Ninguno | Sí, si existe en prod |
+| 1 | `JWT_SECRET` | Firma y verifica las sesiones (`auth.module.ts`, `jwt.strategy.ts`, `programa-contexto.middleware.ts`) | **Sí** (`.env`) | **Sí**: valor real y adivinable en `backend/.env.example`, commits `33de769` (2026-05-18) a `6e09480`; se limpió en `58dd06e` (2026-09-30) | SIGMA (lo generamos nosotros) | `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` | **Cierra todas las sesiones**: todos vuelven a iniciar sesión. Va al final |
+| 2 | `DATABASE_URL` | BD principal de SIGMA (`src/db/client.ts`, scripts) | **Sí**: Postgres en `localhost:5432` del servidor. Está **en el `.env` y además en el entorno guardado de pm2** (ver §3) | El del historial era el de desarrollo (`postgres@localhost`) | Postgres de SIGMA en el servidor | `ALTER ROLE <usuario> PASSWORD '<nueva>'` + actualizar el secreto + `pm2 reload` en el mismo minuto | Las conexiones nuevas fallan hasta recargar |
+| 3 | `CENERIS_DB_URL` | Lectura de `recursoshumanos_trabajador` y `recursoshumanos_area` de la **BD de Django de la plataforma Ceneris (ceneris-web-v2)**, para la lista de trabajadores en Personal (`src/modules/ceneris/ceneris-db.service.ts`). Antes la usaba también `emos-sync` (EMOs, retirado en `db56a93`) | **Sí, y apunta a Render** (`dpg-d4djp80g…virginia-postgres.render.com`): la BD vieja `ceneris_db_w52d`, que la plataforma Ceneris dejó de usar al mudarse al Lightsail (~2026-09-02). **SIGMA está leyendo trabajadores desactualizados** | **Sí**: URL completa con usuario y contraseña en `backend/.env.example`, commits `e5f05e8` (2026-05-29) a `6e09480` (usuario `ceneris_db_w52d_user`) | Plataforma Ceneris (v2), hoy en este mismo servidor (`ceneris-v2-db-1`, `127.0.0.1:5433`) | Crear en la BD viva de v2 un rol de solo lectura `sigma_lector` (solo `SELECT` en esas 2 tablas), apuntar la URL ahí con `?sslmode=disable` y **revocar el usuario de Render** | Ninguno para los usuarios; Personal pasa a mostrar los trabajadores vivos de v2 |
+| 4 | `SMTP_USER` / `SMTP_PASS` | Envío de correos y alertas (Gmail) | **Sí** (`.env`) | **Sí**: valores reales en `backend/.env.example`, commits `fa3f62d` (2026-05-19) a `58dd06e` | Cuenta Google de `SMTP_USER` | Google → Seguridad → Contraseñas de aplicaciones: borrar la de SIGMA y crear otra | Ninguno si se actualiza el secreto y se recarga |
+| 5 | `RRHH_SYNC_API_KEY` | Llave del webhook público `POST /ausencias/sync` (`ausencias/guards/rrhh-api-key.guard.ts`) | **Sí** (`.env`) | No: en el historial solo hubo un marcador de posición | SIGMA y el sistema de RRHH que llama al webhook | `openssl rand -base64 36` + entregarla al emisor | El emisor falla hasta tener la nueva |
+| 6 | `GEMINI_API_KEY` | Asistente IA de Análisis de datos | **No** | No | Google AI Studio | — | — |
+| 7 | `ANTHROPIC_API_KEY` | Asistente IA (proveedor alternativo) | **No** | No (solo el marcador `sk-ant-…`) | Anthropic Console | — | — |
+| 7b | `GROQ_API_KEY` | Asistente IA (respaldo) | **No** | No (solo el marcador `gsk_...`) | Groq Console | — | — |
+| 8 | `FCM_API_KEY` | Notificaciones push | **No** | No | Firebase | — | — |
 
-**Credenciales de APIs externas retiradas o sin uso:**
-- El **"proveedor de EMOs"** no era una API: `emos-sync` leía directamente la misma BD de la fila 3 (`CENERIS_DB_URL`). El módulo de EMOs ya no existe (`0108_quitar_emos`), así que **no queda una credencial de EMOs aparte**: se cubre con la fila 3.
-- Groq (fila 7b, commit `bff1758`): ninguna clave quedó versionada.
+En producción el asistente de IA funciona con su motor de reglas local (sin clave) y las notificaciones push quedan solo en el log. Si alguna de las filas 6–8 se activa más adelante, la clave se agrega **directamente al secreto** de Secrets Manager, nunca al `.env`.
+
+**El secreto `sigma/prod/backend` lleva estas claves:** `JWT_SECRET`, `DATABASE_URL`, `CENERIS_DB_URL`, `SMTP_USER`, `SMTP_PASS`, `RRHH_SYNC_API_KEY`.
+
+**Sobre el "proveedor de EMOs":** no era una API. `emos-sync` leía directamente la misma BD de la fila 3 (`CENERIS_DB_URL`). El módulo de EMOs ya no existe (`0108_quitar_emos`), así que **no queda una credencial de EMOs aparte**: se cubre con la fila 3.
 
 ## 2. Contraseñas de cuentas de usuario escritas en el repo
 
-Son contraseñas en texto plano de cuentas de SIGMA, presentes **hoy** en el árbol de `develop`. Si esas cuentas existen en producción, cualquiera con acceso al repo puede entrar con ellas.
+Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `develop`. Desde HT-16-T02 los scripts las piden por variable de entorno, pero **siguen en el historial de git**: la única protección es cambiarlas.
 
-| Cuenta (email) | Archivos | Desde |
-|---|---|---|
-| `admin@sigma.ceneris.pe` | `backend/src/db/seed.ts` | 2026-05-07 |
-| `owner@sigma.pe` (rol owner) | `backend/scripts/seed-owner-prueba-local.ts` | 2026-06-30 |
-| `icuripuri@sigma.pe`, `vpuma@sigma.pe`, `jrodriguez@sigma.pe` (monitoristas) | `backend/scripts/crear-monitoristas-tarma.ts`, `generar-sql-para-main.ts`, `seed-monitoristas-prueba-local.ts`, `main-data-tarma.sql` | 2026-06-19 |
-| `liliana@sigma.pe` (líder de proyecto) | `generar-sql-para-main.ts`, `seed-monitoristas-prueba-local.ts` | 2026-06-19 |
+| Cuenta (email) | Archivos | ¿Existe en producción? | Último acceso | Prioridad |
+|---|---|---|---|---|
+| `owner@sigma.pe` (rol **owner**, superusuario de todos los espacios) | `backend/scripts/seed-owner-prueba-local.ts` | **Sí, activa** | **2026-10-15** | **Inmediata**: es la cuenta con más privilegios y está en uso |
+| `admin@sigma.ceneris.pe` (administrador) | `backend/src/db/seed.ts` | **Sí, activa** | 2026-08-13 | Alta |
+| `liliana@sigma.pe` (líder de proyecto) | `generar-sql-para-main.ts`, `seed-monitoristas-prueba-local.ts` | **Sí, activa** | 2026-08-24 | Alta |
+| `icuripuri@sigma.pe`, `vpuma@sigma.pe`, `jrodriguez@sigma.pe` (monitoristas) | `crear-monitoristas-tarma.ts/.sql`, `generar-sql-para-main.ts`, `seed-monitoristas-prueba-local.ts`, `main-data-tarma.sql` | No | — | No aplica en producción |
 
-**Acción:**
-- **En el código (T02):** los scripts dejan de traer contraseñas y las piden por variable de entorno o argumento.
-- **En producción (T03):** a cada cuenta que exista se le **resetea la contraseña desde el panel de usuarios de SIGMA**, y la nueva se entrega a la persona por un canal privado.
+**Acción (HT-16-T03 / HU-15-T03):** resetear la contraseña de las 3 cuentas existentes **desde el panel de usuarios de SIGMA** y entregar la nueva por un canal privado. Si `admin@sigma.ceneris.pe` y `owner@sigma.pe` no los usa una persona concreta, conviene **desactivarlos** en lugar de mantenerlos.
 
 ## 3. Credenciales de infraestructura (fuera del código)
 
 | Credencial | Dónde vive | Acción |
 |---|---|---|
-| PAT de GitHub con el que el servidor hace `git pull` | Servidor de producción | Revocarlo y emitir uno *fine-grained* de solo lectura (`Contents: Read`) sobre este repo, con vencimiento |
-| Llaves del usuario IAM `sigma-prod-secrets-reader` | `~/.aws/credentials` del usuario que corre pm2 (permisos `600`) | Son nuevas (T02). Política mínima: `secretsmanager:GetSecretValue` sobre el ARN de `sigma/prod/backend`. Rotarlas cada 90 días |
-| Contraseña del usuario de Render `ceneris_db_w52d_user` | Render | Revocarla (fila 3), aunque SIGMA deje de usarla |
+| `DATABASE_URL` en el **entorno guardado de pm2** | `~/.pm2/dump.pm2` y el entorno del proceso `sigma-backend`. Tiene prioridad sobre el `.env` | Al pasar a Secrets Manager, recrear el proceso sin esa variable (`pm2 delete` + `pm2 start` + `pm2 save`, ver runbook), para que no quede una copia fuera del gestor |
+| **Token de GitHub en texto plano** en `~/.git-credentials` | `credential.helper=store` del usuario `ubuntu` (archivo `600`, modificado el 2026-10-22). El repo de SIGMA se trae por **SSH** (`git@github.com:…`), así que ese token sirve a otro repo o a otro proyecto del servidor | Averiguar de qué token se trata en GitHub (*Settings → Developer settings → Personal access tokens*, por fecha de último uso). Revocarlo si no se necesita; si se necesita, reemplazarlo por uno *fine-grained* de solo lectura y con vencimiento |
+| **Llave SSH** con la que el servidor hace `git pull` de SIGMA | `~/.ssh` del usuario `ubuntu` (deploy key o llave de una cuenta) | Confirmar en el repo (*Settings → Deploy keys*) que sea una deploy key **de solo lectura**; si es la llave de una cuenta personal, reemplazarla por una deploy key |
+| Llaves del usuario IAM `sigma-prod-secrets-reader` | `~/.aws/credentials` de `ubuntu` (permisos `600`). Hoy no existen: el servidor no tiene ni `~/.aws` ni AWS CLI | Son nuevas (T02). Política mínima: `secretsmanager:GetSecretValue` sobre el ARN de `sigma/prod/backend`. Rotarlas cada 90 días |
+| Usuario de Render `ceneris_db_w52d_user` | Render | Revocarlo (fila 3), aunque SIGMA deje de usarlo |
 
-**No son secretos** (se quedan en `.env` o en pm2): `PORT`, `NODE_ENV`, `TENANCY_ESTRICTA`, `CORS_ORIGINS`, `COOKIE_SECURE`, `JWT_EXPIRES_IN`, `SMTP_HOST`, `SMTP_PORT`, `ALERT_EMAIL_TO`, `AUSENCIA_EMAIL_*`, `IA_PROVEEDOR`, `IA_RESPALDO`, `GEMINI_MODEL`, `GEMINI_MODELOS_RESPALDO`, `GEMINI_LIMITE_DIARIO`, `GEMINI_NIVEL_PAGO`, `GROQ_MODEL`, `GROQ_NIVEL_PAGO`, `ANTHROPIC_MODEL`, `FCM_PROJECT_ID`, y en el frontend `NEXT_PUBLIC_API_URL` y `BACKEND_INTERNAL_URL`.
+**No son secretos** (se quedan en `.env` o en pm2): `PORT`, `NODE_ENV`, `TENANCY_ESTRICTA`, `CORS_ORIGINS`, `COOKIE_SECURE`, `JWT_EXPIRES_IN`, `SMTP_HOST`, `SMTP_PORT`, `ALERT_EMAIL_TO`, `AUSENCIA_EMAIL_*`, los modelos y opciones de IA, `FCM_PROJECT_ID`, y en el frontend `NEXT_PUBLIC_API_URL` y `BACKEND_INTERNAL_URL`.
 
 **Falsos positivos del escaneo** (no son secretos reales; se permiten en el escaneo):
 - `postgres:postgres@localhost` del servicio de Postgres efímero de `.github/workflows/analisis-datos.yml`.
 - `SMTP_PASS: 'testpass'` en specs.
 - Los `QA_PASSWORD="…"` de ejemplo en los scripts de estrés.
 
-## 4. Pendiente de confirmar en producción (solo lectura)
+## 4. Evidencia de producción (2026-10-22, solo lectura)
 
-Comandos que corre el DevSecOps en el servidor. No muestran valores:
+| Revisión | Resultado |
+|---|---|
+| Procesos pm2 | `sigma-backend` y `sigma-frontend` online, usuario `ubuntu`; comparten servidor con 5 procesos de otros proyectos |
+| Variables del `.env` del backend | `DATABASE_URL`, `CENERIS_DB_URL`, `NODE_ENV`, `PORT`, `RRHH_SYNC_API_KEY`, `AUSENCIA_EMAIL_LIDER`, `JWT_EXPIRES_IN`, `JWT_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `ALERT_EMAIL_TO` |
+| Variables propias de pm2 | `DATABASE_URL` |
+| Host de `DATABASE_URL` | `localhost:5432` |
+| Host de `CENERIS_DB_URL` | Render (`dpg-d4djp80g…virginia-postgres.render.com`) |
+| Cuentas de la §2 presentes | `owner@sigma.pe`, `admin@sigma.ceneris.pe`, `liliana@sigma.pe` (las 3 activas) |
+| Acceso a GitHub | Remoto por SSH; además `credential.helper=store` con `~/.git-credentials` |
+| AWS | Sin AWS CLI y sin `~/.aws` |
 
-```bash
-cd /var/www/sigma/backend && grep '^CENERIS_DB_URL' .env | sed -E 's#.*@([^/:]+).*#\1#'
-cd /var/www/sigma/backend && grep -E '^[A-Z_]+=' .env | sed 's/=.*//'
-pm2 jlist | python3 -c "import sys,json;[print(p['name'],p['pm2_env'].get('pm_cwd'),p['pm2_env'].get('status')) for p in json.load(sys.stdin)]"
-```
-
-Con la salida se marca qué filas 5–8 existen en producción y qué caso aplica a la fila 3.
+**Hallazgo fuera de alcance:** `TENANCY_ESTRICTA` **no está definida** en producción (ni en el `.env` ni en pm2). El aislamiento estricto entre espacios de la Fase 1 está apagado: SM, CV y MINSUR comparten las filas con `programa_id` nulo. Queda para su propia tarea.
 
 ## 5. Checklist de rotación (HT-16-T03 · SIG-180)
 
@@ -78,11 +84,11 @@ Orden recomendado. `JWT_SECRET` va al final porque cierra todas las sesiones.
 
 | # | Credencial | Rotada (fecha) | El valor viejo ya no funciona |
 |---|---|---|---|
-| 1 | `CENERIS_DB_URL` (y revocación en Render) | | |
+| 0 | Contraseña de `owner@sigma.pe` (**hacerlo ya**, sin esperar al resto) | | |
+| 1 | `CENERIS_DB_URL`: re-apuntar a v2 en el Lightsail y revocar el usuario de Render | | |
 | 2 | `SMTP_PASS` | | |
 | 3 | `DATABASE_URL` | | |
 | 4 | `RRHH_SYNC_API_KEY` | | |
-| 5 | `GEMINI_API_KEY` / `GROQ_API_KEY` / `ANTHROPIC_API_KEY` / `FCM_API_KEY` | | |
-| 6 | Cuentas de la §2 | | |
-| 7 | PAT de GitHub del servidor | | |
-| 8 | `JWT_SECRET` | | |
+| 5 | Contraseñas de `admin@sigma.ceneris.pe` y `liliana@sigma.pe` | | |
+| 6 | Token de `~/.git-credentials` (y revisión de la llave SSH) | | |
+| 7 | `JWT_SECRET` | | |
