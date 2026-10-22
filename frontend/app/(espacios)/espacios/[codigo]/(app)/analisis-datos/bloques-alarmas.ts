@@ -228,6 +228,26 @@ export function evaluarBloque(
   };
 }
 
+/**
+ * Qué límite violó una alarma (HU-02 CA6). El backend decide `nivel` y
+ * `sentido`: `alta` es siempre el nivel de evacuación, que solo se cruza
+ * subiendo; una `baja` es el punto de ajuste, por debajo (el O₂ por
+ * deficiencia) o por encima.
+ */
+export type TipoAlarma = "evacuacion" | "alto" | "bajo";
+
+export function tipoAlarma(a: Pick<EpisodioAlarma, "nivel" | "sentido">): TipoAlarma {
+  if (a.nivel === "alta") return "evacuacion";
+  return a.sentido === "bajo" ? "bajo" : "alto";
+}
+
+/** El nombre del tipo, igual en el chip de la tabla y donde se repita. */
+export const ETIQUETA_TIPO_ALARMA: Record<TipoAlarma, string> = {
+  evacuacion: "Evacuación",
+  alto: "Límite alto",
+  bajo: "Límite bajo",
+};
+
 /** Identidad de una alarma para casarla con su justificación del registro de la jornada. */
 export const claveAlarmaTabla = (a: EpisodioAlarma) =>
   [a.gas, a.nivel, a.sentido, a.inicio].join("|");

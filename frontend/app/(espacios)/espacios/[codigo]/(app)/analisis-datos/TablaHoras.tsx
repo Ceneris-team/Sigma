@@ -26,6 +26,7 @@ import {
   useRangoAlarmas,
 } from "./AlarmasPorRango";
 import {
+  ETIQUETA_TIPO_ALARMA,
   claveAlarmaTabla,
   coberturaParcial,
   desgloseBloque,
@@ -34,13 +35,19 @@ import {
   justificacionDeAlarma,
   medidoEntre,
   rangoInicial,
+  tipoAlarma,
   type FilaBloque,
   type FuentesCobertura,
   type IntervaloDesglose,
+  type TipoAlarma,
 } from "./bloques-alarmas";
 import { AvisoSinMedicion } from "./AvisoSinMedicion";
 import { explicarIntervalo } from "./explicar-intervalo";
-import { contenidoExport, descargarHorasExcel } from "./exportar-horas";
+import {
+  contenidoExport,
+  descargarHorasExcel,
+  textoDuracion,
+} from "./exportar-horas";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import {
   fmtCambio,
@@ -132,8 +139,10 @@ interface PropsTabla {
 /**
  * Detalle hora a hora (HU-02): una fila por bloque del rango que elige la
  * persona —por defecto la jornada entera en bloques de 1 h, que es la tabla
- * de siempre—, con mín / prom / máx del gas, el estado, el contador de
- * alarmas del detector y la justificación de la hora.
+ * de siempre—, con el contador de alarmas del detector y, debajo, cada alarma
+ * que empezó en el bloque (CA1): gas, nivel, inicio y fin al segundo,
+ * duración, valor extremo y límite violado. Mín / prom / máx del gas quedan
+ * como contexto del bloque, no como el dato principal.
  */
 export function TablaHoras(props: PropsTabla) {
   const { serie } = props;
@@ -291,9 +300,10 @@ function TablaPorBloques({
         </div>
         {filas.length > 0 && (
           <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
-            Mín / prom / máx de los {puntos} intervalos de {serie.cadenciaMin}{" "}
-            min de cada bloque de {fmtMinutos(bloqueMin)}. Los valores son del
-            gas elegido arriba; las alarmas, de todos los gases del detector.
+            Bajo cada bloque de {fmtMinutos(bloqueMin)} va cada alarma que
+            empezó en él, de cualquier gas del detector, con su hora exacta y
+            el límite que violó. Mín / prom / máx son del gas elegido arriba,
+            sobre los {puntos} intervalos de {serie.cadenciaMin} min del bloque.
           </p>
         )}
       </div>
@@ -313,7 +323,7 @@ function TablaPorBloques({
                   {cab("Mín", "minPromMax")}
                   <Limite valor={u.limiteInferior} unidad={serie.unidad} bajo />
                 </th>
-                <th className={`${th} text-right`}>Prom</th>
+                <th className={`${th} text-right font-normal`}>Prom</th>
                 <th className={`${th} text-right`}>
                   Máx
                   <Limite valor={u.limiteSuperior} unidad={serie.unidad} />
@@ -388,6 +398,13 @@ function TablaPorBloques({
                           error={error}
                           onEditar={onEditar}
                           onGuardar={onGuardar}
+                        />
+                        <AlarmasDelBloque
+                          alarmas={g.f.alarmas}
+                          // Las que empezaron antes del rango no tienen
+                          // bloque propio: se listan en el primero para que
+                          // no desaparezcan, sin contar.
+                          previas={g.f === filas[0] ? g.f.enCurso : []}
                         />
                         {abiertos.has(g.f.inicio) &&
                           desgloseBloque(g.f, fuentes).map((d) => (
@@ -502,7 +519,14 @@ function Fila({
       <td className={`${tdNum} ${bajoMin ? rojo : ""}`}>
         {fmtValor(f.minimo)}
       </td>
-      <td className={`${tdNum} font-medium`}>{fmtValor(f.promedio)}</td>
+      {/* El promedio ya no es el dato principal (HU-02 CA1): esconde las
+          alarmas, que van debajo de la fila. */}
+      <td
+        className={`${tdNum} text-[var(--lg-on-surface-variant)]`}
+        title="Promedio del bloque: contexto. Las alarmas van debajo, una por fila."
+      >
+        {fmtValor(f.promedio)}
+      </td>
       <td className={`${tdNum} ${sobreMax ? rojo : ""}`}>
         {fmtValor(f.maximo)}
       </td>
@@ -610,6 +634,141 @@ function Fila({
             {bloqueMin > 60 ? "Por hora (bloques ≤ 1 h)" : "—"}
           </span>
         )}
+      </td>
+    </tr>
+  );
+}
+
+/** Chip de cada tipo (CA6): la evacuación grita, el punto de ajuste avisa. */
+const CHIP_TIPO: Record<
+  TipoAlarma,
+  { tono: "rojo" | "ambar"; title: string }
+> = {
+  evacuacion: {
+    tono: "rojo",
+    title:
+      "Nivel de evacuación (alarma alta, SSOst0026): se retira del área a quien no lleve EPP para permanecer en ella.",
+  },
+  alto: {
+    tono: "ambar",
+    title: "Punto de ajuste por encima (alarma baja): hay que actuar sobre la causa.",
+  },
+  bajo: {
+    tono: "ambar",
+    title:
+      "Punto de ajuste por debajo (alarma baja, p. ej. O₂ por deficiencia): hay que actuar sobre la causa.",
+  },
+};
+
+/** Por qué la duración es un máximo o un mínimo, como en el registro de la jornada. */
+const TITULO_CIERRE: Record<EpisodioAlarma["cierre"], string | undefined> = {
+  medido: undefined,
+  aproximado:
+    "El detector no grabó justo antes del fin: el gas volvió al límite en algún momento de ese hueco. La duración es un máximo.",
+  "sin-lectura":
+    "No hubo lectura dentro del límite en los 10 min siguientes (detector apagado o fin del archivo). La duración es un mínimo.",
+};
+
+/** Hora con segundos y, si la alarma cambia de día, el día delante. */
+function horaAlarma(t: string, dia: string) {
+  const h = horaConSegundos(t);
+  return t.slice(0, 10) === dia ? h : `${fmtDia(t.slice(0, 10))} ${h}`;
+}
+
+// Mismas columnas en todos los bloques para que las alarmas se lean en
+// vertical aunque estén en filas distintas de la tabla.
+const gridAlarmas =
+  "grid grid-cols-[4.5rem_7.5rem_minmax(12rem,1.4fr)_minmax(7rem,1fr)_minmax(10rem,1.2fr)_minmax(8rem,1fr)] gap-x-4";
+
+/**
+ * Cada alarma que empezó en el bloque, una por fila (HU-02 CA1, CA3): gas,
+ * tipo de límite, inicio y fin al segundo, duración, valor extremo y límite
+ * violado. Son los episodios del backend tal cual (CA7): aquí no se recalcula
+ * nada. `previas` son las que empezaron antes del rango y siguen sonando: se
+ * enseñan atenuadas y no cuentan.
+ */
+function AlarmasDelBloque({
+  alarmas,
+  previas,
+}: {
+  alarmas: EpisodioAlarma[];
+  previas: EpisodioAlarma[];
+}) {
+  if (alarmas.length === 0 && previas.length === 0) return null;
+  const cab =
+    "pb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--lg-on-surface-variant)]";
+  const fila = (a: EpisodioAlarma, previa: boolean) => {
+    const tipo = tipoAlarma(a);
+    const chip = CHIP_TIPO[tipo];
+    const dia = a.inicio.slice(0, 10);
+    const duracion = textoDuracion(a);
+    return (
+      <div
+        key={`${previa ? "p" : "a"}|${claveAlarmaTabla(a)}`}
+        className={`${gridAlarmas} items-baseline border-t border-[var(--lg-overlay-border)] py-1.5 tabular-nums first:border-t-0 ${previa ? "opacity-60" : ""}`}
+      >
+        <span className="font-medium">{gasLabel(a.gas)}</span>
+        <span>
+          <Chip tono={chip.tono} title={chip.title}>
+            {ETIQUETA_TIPO_ALARMA[tipo]}
+          </Chip>
+        </span>
+        <span>
+          {/* Una alarma de una sola lectura no tiene "de X a Y": tiene una hora. */}
+          {a.inicio === a.fin
+            ? `a las ${horaConSegundos(a.inicio)}`
+            : `${horaConSegundos(a.inicio)} – ${horaAlarma(a.fin, dia)}`}
+          {previa && (
+            <span
+              className="block text-[11px] text-[var(--lg-on-surface-variant)]"
+              title="Cada alarma cuenta en el bloque en que empezó; esta empezó antes del rango elegido"
+            >
+              empezó antes del rango · no cuenta aquí
+            </span>
+          )}
+        </span>
+        <span title={TITULO_CIERRE[a.cierre]}>
+          {/* "hasta 2 min", "5 min o más": ya dice si es un máximo o un mínimo. */}
+          {duracion || "—"}
+        </span>
+        <span>
+          <span
+            className={`font-semibold ${tipo === "evacuacion" ? "text-red-600 dark:text-red-300" : "text-amber-800 dark:text-amber-300"}`}
+          >
+            {fmtValor(a.pico)} {a.unidad}
+          </span>
+          {/* El instante solo se nombra si no es el de inicio: repetirlo hace
+              dudar de si son dos cosas distintas. */}
+          {a.picoEn !== a.inicio && (
+            <span className="text-[var(--lg-on-surface-variant)]">
+              {" "}
+              a las {horaAlarma(a.picoEn, dia)}
+            </span>
+          )}
+        </span>
+        <span
+          title={`Salta cuando la lectura ${a.sentido === "bajo" ? "baja a" : "llega a"} ${fmtValor(a.umbral)} ${a.unidad} o ${a.sentido === "bajo" ? "menos" : "más"}`}
+        >
+          {a.sentido === "bajo" ? "≤" : "≥"} {fmtValor(a.umbral)} {a.unidad}
+        </span>
+      </div>
+    );
+  };
+  return (
+    <tr className="bg-red-500/[0.04] text-[12px] text-[var(--lg-on-surface)]">
+      <td colSpan={10} className="pb-2 pl-5 pr-4">
+        <div className="overflow-x-auto rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] px-3 py-1.5">
+          <div className={gridAlarmas}>
+            <span className={cab}>Gas</span>
+            <span className={cab}>Nivel</span>
+            <span className={cab}>Inicio – fin</span>
+            <span className={cab}>Duración</span>
+            <span className={cab}>Valor extremo</span>
+            <span className={cab}>Límite violado</span>
+          </div>
+          {previas.map((a) => fila(a, true))}
+          {alarmas.map((a) => fila(a, false))}
+        </div>
       </td>
     </tr>
   );
