@@ -4,10 +4,10 @@ import type {
 } from "@/modules/monitoreo/analisis-datos.api";
 import {
   coberturaParcial,
-  contarPorGas,
   evaluarBloque,
   horaDeLaFila,
   justificacionDeAlarma,
+  resumenGases,
   type FilaBloque,
 } from "./bloques-alarmas";
 import { fmtDuracion, fmtMinutos, gasLabel } from "./formato";
@@ -106,13 +106,14 @@ export function estadoDeBloque(
   return estado;
 }
 
-/** "2 · O₂ 1 · H₂S 1", o vacío si no empezó ninguna en el bloque. */
+/**
+ * Con las mismas palabras que el contador de la tabla: "1 alarma · O₂",
+ * "3 alarmas · O₂ 2 · H₂S 1", o vacío si no empezó ninguna en el bloque.
+ */
 function alarmasDelBloque(f: FilaBloque): string {
-  if (f.alarmas.length === 0) return "";
-  const gases = contarPorGas(f.alarmas)
-    .map(([g, n]) => `${gasLabel(g)} ${n}`)
-    .join(" · ");
-  return `${f.alarmas.length} · ${gases}`;
+  const n = f.alarmas.length;
+  if (n === 0) return "";
+  return `${n} ${n === 1 ? "alarma" : "alarmas"} · ${resumenGases(f.alarmas)}`;
 }
 
 /**
@@ -362,14 +363,15 @@ export function libroHoras(
         filas: alarmas,
         cabecera: filaCabecera(alarmas),
         // B y C también llevan las horas del rango en los filtros.
-        anchos: [22, 18, 20, 20, 13, 20, 44, 10, 20, 10, 9, 22, 15, 42, 50],
+        // B y C llevan además las horas de los filtros en Consolas negrita.
+        anchos: [22, 23, 23, 20, 13, 20, 44, 10, 20, 10, 9, 22, 15, 42, 50],
       },
       {
         nombre: `${gasLabel(serie.gas)} hora a hora`.slice(0, 31),
         tipo: "bloques",
         filas: bloques,
         cabecera: filaCabecera(bloques),
-        anchos: [22, 18, 18, 11, 14, 14, 15, 14, 32, 18, 50],
+        anchos: [22, 23, 23, 11, 14, 14, 15, 14, 32, 18, 50],
       },
     ],
   };

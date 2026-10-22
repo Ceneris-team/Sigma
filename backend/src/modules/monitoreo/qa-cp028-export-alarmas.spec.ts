@@ -413,8 +413,8 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
       const { cuerpo, col } = tabla(x.libro.hojas[1].filas, 'Inicio');
       expect(cuerpo.map((f) => f[col('Alarmas')])).toEqual([
         '',
-        '1 · H₂S 1',
-        '1 · O₂ 1',
+        '1 alarma · H₂S',
+        '1 alarma · O₂',
         '',
       ]);
       expect(cuerpo.map((f) => f[col('Estado')])[1]).toContain('Sobre máximo');

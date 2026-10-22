@@ -3,6 +3,7 @@ import type {
   EpisodioAlarma,
   HoraAgregada,
 } from "@/modules/monitoreo/analisis-datos.api";
+import { gasLabel } from "./formato";
 
 /**
  * Bloques de la tabla "Detalle hora a hora" (HU-02): el rango que elige la
@@ -115,6 +116,16 @@ export function contarPorGas(alarmas: EpisodioAlarma[]): [string, number][] {
   const m = new Map<string, number>();
   for (const a of alarmas) m.set(a.gas, (m.get(a.gas) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/**
+ * De qué gases son las alarmas: "O₂" si son de uno solo, "O₂ 2 · H₂S 1" si
+ * se mezclan. Lo usan el contador de la tabla y la columna del Excel.
+ */
+export function resumenGases(alarmas: EpisodioAlarma[]): string {
+  const porGas = contarPorGas(alarmas);
+  if (porGas.length === 1) return gasLabel(porGas[0][0]);
+  return porGas.map(([g, n]) => `${gasLabel(g)} ${n}`).join(" · ");
 }
 
 /**
