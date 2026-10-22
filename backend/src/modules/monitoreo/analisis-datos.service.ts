@@ -1569,6 +1569,37 @@ function textoLimpio(v: string | null | undefined, max: number): string | null {
   return t ? t.slice(0, max) : null;
 }
 
+/** `YYYY-MM-DD` que además existe en el calendario: 2026-02-30 no. */
+function fechaExiste(fecha: string): boolean {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === fecha;
+}
+
+/**
+ * Las horas de una evacuación tienen que poder sostener el aviso: dentro de la
+ * jornada declarada, no antes de la primera alarma alta del día, y la
+ * comunicación no antes de la evacuación (SIG:OBS-05). Devuelve el motivo, o
+ * null si están en orden. La misma regla está en `faltaParaGuardar` y
+ * `pendientes` de SeguridadJornadas.tsx. Todas las horas van en `HH:MM`, así
+ * que se comparan como texto.
+ */
+export function desordenEvacuacion(
+  v: { horaInicio: string | null; horaFin: string | null; evacuacion: boolean; evacuacionHora: string | null; comunicacionHora: string | null },
+  alarmas: Pick<EpisodioAlarma, 'nivel' | 'inicio'>[],
+): string | null {
+  if (!v.evacuacion || !v.evacuacionHora || !v.comunicacionHora) return null;
+  const dentro = (h: string) => (!v.horaInicio || h >= v.horaInicio) && (!v.horaFin || h <= v.horaFin);
+  if (!dentro(v.evacuacionHora) || !dentro(v.comunicacionHora)) {
+    return 'La hora de evacuación y la de la comunicación deben estar dentro de la jornada.';
+  }
+  const primeraAlta = alarmas.filter((a) => a.nivel === 'alta').map((a) => a.inicio.slice(11, 16)).sort()[0];
+  if (primeraAlta && v.evacuacionHora < primeraAlta) {
+    return `La evacuación no puede ser anterior a la alarma alta de las ${primeraAlta}.`;
+  }
+  if (v.comunicacionHora < v.evacuacionHora) return 'La comunicación no puede ser anterior a la evacuación.';
+  return null;
+}
+
 function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): RegistroSeguridad {
   return {
     horaInicio: hora(r.horaInicio),
@@ -3197,6 +3228,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const equipo = input.equipo.trim();
     if (!equipo) throw new BadRequestException('Indica el equipo.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha)) throw new BadRequestException('La fecha de la jornada debe ser YYYY-MM-DD.');
+    // Con la forma correcta pero inexistente (30/02) llegaba a PostgreSQL y
+    // volvía como 500 (SIG:DEF-06).
+    if (!fechaExiste(input.fecha)) throw new BadRequestException('La fecha de la jornada no existe.');
     const valores = {
       horaInicio: hora(input.horaInicio),
       horaFin: hora(input.horaFin),
@@ -3228,6 +3262,14 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     if (valores.horaInicio && valores.horaFin && valores.horaInicio > valores.horaFin) {
       throw new BadRequestException('La hora de inicio no puede ser posterior a la hora de fin.');
     }
+    // Se declara sobre un día con lecturas: es lo único que la pantalla
+    // muestra, y el registro de un día vacío quedaba donde nadie lo ve ni lo
+    // corrige (SIG:OBS-04). La jornada trae además las alarmas del día, que
+    // ordenan las horas de la evacuación.
+    const [jornada] = await this.seguridad({ equipo, desde: input.fecha, hasta: input.fecha });
+    if (!jornada) throw new BadRequestException('El equipo no tiene lecturas ese día: no hay jornada que declarar.');
+    const desorden = desordenEvacuacion(valores, jornada.alarmas);
+    if (desorden) throw new BadRequestException(desorden);
     const [fila] = await this.db
       .insert(gasRegistroSeguridad)
       .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })

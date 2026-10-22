@@ -5,8 +5,9 @@ import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from '
  * (CV): lo que pide SSOst0026 y el export del detector no trae. Se puede
  * llenar por partes, salvo lo que el servicio exige al guardar: el
  * trabajador que llevó el detector; si hubo evacuación, a quién se comunicó y
- * las horas de evacuación y de comunicación; y un inicio que no sea posterior
- * al fin (CP-024, CP-025 y HU-19).
+ * las horas de evacuación y de comunicación, en orden y dentro de la jornada;
+ * un inicio que no sea posterior al fin; y una fecha que exista y en la que el
+ * equipo tenga lecturas (CP-024, CP-025 y HU-19; SIG:DEF-06, OBS-04, OBS-05).
  */
 export class GuardarRegistroSeguridadGasDto {
   @IsString()

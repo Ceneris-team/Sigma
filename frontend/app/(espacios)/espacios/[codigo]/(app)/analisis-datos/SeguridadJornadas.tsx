@@ -120,7 +120,7 @@ const oNull = (t: string) => (t.trim() ? t.trim() : null);
  * Lo que impide guardar el borrador: lo mismo que la API rechaza (CP-024,
  * CP-025 y HU-19). El resto se puede dejar para después.
  */
-function faltaParaGuardar(b: Borrador): string | null {
+function faltaParaGuardar(b: Borrador, j: JornadaSeguridad): string | null {
   if (!b.monitorista.trim())
     return "Indica el trabajador que llevó el detector.";
   // `type="time"` entrega `HH:MM`, así que se comparan como texto.
@@ -130,6 +130,47 @@ function faltaParaGuardar(b: Borrador): string | null {
     return "Indica a quién se comunicó la evacuación.";
   if (b.evacuacion && (!b.evacuacionHora || !b.comunicacionHora))
     return "Indica la hora de evacuación y la hora de la comunicación.";
+  return desordenEvacuacion(
+    {
+      horaInicio: b.horaInicio || null,
+      horaFin: b.horaFin || null,
+      evacuacion: b.evacuacion,
+      evacuacionHora: b.evacuacionHora || null,
+      comunicacionHora: b.comunicacionHora || null,
+    },
+    j.alarmas,
+  );
+}
+
+/**
+ * Las horas de una evacuación tienen que poder sostener el aviso: dentro de la
+ * jornada, no antes de la primera alarma alta del día, y la comunicación no
+ * antes de la evacuación (SIG:OBS-05). Es la misma regla que aplica la API
+ * (`desordenEvacuacion` en analisis-datos.service.ts). Null = en orden.
+ */
+function desordenEvacuacion(
+  v: {
+    horaInicio: string | null;
+    horaFin: string | null;
+    evacuacion: boolean;
+    evacuacionHora: string | null;
+    comunicacionHora: string | null;
+  },
+  alarmas: EpisodioAlarma[],
+): string | null {
+  if (!v.evacuacion || !v.evacuacionHora || !v.comunicacionHora) return null;
+  const dentro = (h: string) =>
+    (!v.horaInicio || h >= v.horaInicio) && (!v.horaFin || h <= v.horaFin);
+  if (!dentro(v.evacuacionHora) || !dentro(v.comunicacionHora))
+    return "La hora de evacuación y la de la comunicación deben estar dentro de la jornada.";
+  const primeraAlta = alarmas
+    .filter((a) => a.nivel === "alta")
+    .map((a) => a.inicio.slice(11, 16))
+    .sort()[0];
+  if (primeraAlta && v.evacuacionHora < primeraAlta)
+    return `La evacuación no puede ser anterior a la alarma alta de las ${primeraAlta}.`;
+  if (v.comunicacionHora < v.evacuacionHora)
+    return "La comunicación no puede ser anterior a la evacuación.";
   return null;
 }
 
@@ -152,6 +193,9 @@ function pendientes(j: JornadaSeguridad): string[] {
   if (r?.evacuacion && !r.comunicadoA) falta.push("a quién se comunicó");
   if (r?.evacuacion && (!r.evacuacionHora || !r.comunicacionHora))
     falta.push("hora de evacuación y de comunicación");
+  // Registros guardados antes de exigir el orden: no pueden figurar completos.
+  else if (r && desordenEvacuacion(r, j.alarmas))
+    falta.push("revisar el orden de las horas de evacuación");
   // Sin la explicación de la alarma el informe solo dice que el gas llegó a
   // ese nivel, no por qué: es justo lo que hay que sustentar.
   const sinJustificar = j.alarmas.filter((a) => !a.justificacion).length;
@@ -1147,18 +1191,18 @@ export function SeguridadJornadas({
                         onClick={() => guardar(j)}
                         disabled={
                           guardando !== null ||
-                          faltaParaGuardar(borrador) !== null
+                          faltaParaGuardar(borrador, j) !== null
                         }
-                        title={faltaParaGuardar(borrador) ?? undefined}
+                        title={faltaParaGuardar(borrador, j) ?? undefined}
                         className={btnPrimario}
                       >
                         {guardando === j.fecha
                           ? "Guardando…"
                           : "Guardar jornada"}
                       </button>
-                      {faltaParaGuardar(borrador) && (
+                      {faltaParaGuardar(borrador, j) && (
                         <span className="text-[12px] text-amber-700 dark:text-amber-300">
-                          {faltaParaGuardar(borrador)}
+                          {faltaParaGuardar(borrador, j)}
                         </span>
                       )}
                       {j.registro && (
