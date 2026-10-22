@@ -78,9 +78,9 @@ async function libro(
  * Device Log y el Device Report solo el O₂: bastan para que el equipo se
  * considere completo.
  */
-async function exportLargo(): Promise<
-  Array<{ buffer: Buffer; nombreArchivo: string }>
-> {
+async function exportLargo(
+  h2s?: number[],
+): Promise<Array<{ buffer: Buffer; nombreArchivo: string }>> {
   const seis = [0, 1, 2, 3, 4, 5];
   const stel = await libro(
     [
@@ -98,7 +98,7 @@ async function exportLargo(): Promise<
         t(i),
         EQUIPO,
         gas,
-        v,
+        gas === 'H2S' ? (h2s?.[i] ?? v) : v,
         '',
         0.1,
         0.1,
@@ -550,6 +550,134 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
         twa: 10,
         fuente: 'SSOst0026 6.1.5.A',
       });
+    });
+  });
+
+  describe('CP-HU16-07 · SIG-774: los límites configurados se aplican a lo que se evalúa', () => {
+    // H₂S de 06:00 a 06:25, cada 5 min: 2, 12, 17, 12, 3 y 2 ppm. Con el
+    // estándar (10 / 15) hay alarma; con límites más altos no, y con más
+    // bajos sí y con otro nivel.
+    const H2S = [2, 12, 17, 12, 3, 2];
+    const rango = {
+      equipo: EQUIPO,
+      gas: 'H2S',
+      desde: '2026-08-24T06:00:00',
+      hasta: '2026-08-24T07:00:00',
+    };
+    const serieDe = {
+      equipo: EQUIPO,
+      gas: 'H2S',
+      desde: '2026-08-24',
+      hasta: '2026-08-24',
+    };
+    const conJornada = <T>(fn: (e: Entorno) => Promise<T>) =>
+      enDosProgramas(async (e) => {
+        await e.svc.importarLote(await exportLargo(H2S), null);
+        await e.otro.importarLote(await exportLargo(H2S), null);
+        return fn(e);
+      }, false);
+
+    it('con el estándar (10 / 15) el rango tiene alarmas y nombra esos límites', async () => {
+      const r = await conJornada((e) => e.svc.alarmasRango(rango));
+      expect(r.alarmas.length).toBeGreaterThan(0);
+      expect(r.limites[0]).toMatchObject({
+        gas: 'H2S',
+        limiteSuperior: 10,
+        evacuacion: 15,
+      });
+      expect(new Set(r.alarmas.map((a) => a.umbral))).toEqual(
+        new Set([10, 15]),
+      );
+    });
+
+    it('subir los límites (20 / 25) apaga las alarmas y la serie lleva los nuevos', async () => {
+      const { r, s, est } = await conJornada(async (e) => {
+        await e.svc.guardarUmbral('H2S', {
+          ...H2S_NORMA,
+          limiteSuperior: 20,
+          evacuacion: 25,
+        });
+        return {
+          r: await e.svc.alarmasRango(rango),
+          s: await e.svc.serie(serieDe),
+          est: await e.svc.estadoGases({
+            equipo: EQUIPO,
+            desde: '2026-08-24',
+            hasta: '2026-08-24',
+          }),
+        };
+      });
+      expect(r.alarmas).toHaveLength(0);
+      expect(r.limites[0]).toMatchObject({
+        limiteSuperior: 20,
+        evacuacion: 25,
+      });
+      expect(s.umbral).toMatchObject({ limiteSuperior: 20, evacuacion: 25 });
+      expect(est.find((g) => g.gas === 'H2S')!.horasFuera).toBe(0);
+    });
+
+    it('bajar los límites (5 / 8) las alarmas citan los límites nuevos y ninguno de los anteriores', async () => {
+      const r = await conJornada(async (e) => {
+        await e.svc.guardarUmbral('H2S', {
+          ...H2S_NORMA,
+          limiteSuperior: 5,
+          evacuacion: 8,
+        });
+        return e.svc.alarmasRango(rango);
+      });
+      const umbrales = r.alarmas.map((a) => a.umbral);
+      expect(umbrales).toContain(8);
+      expect(umbrales.every((u) => u === 5 || u === 8)).toBe(true);
+      expect(r.alarmas.every((a) => a.pico >= 12)).toBe(true);
+    });
+
+    it('la hora fuera de límite de las tarjetas sale de los límites vigentes', async () => {
+      const { antes, despues } = await conJornada(async (e) => {
+        const f = () =>
+          e.svc
+            .estadoGases({
+              equipo: EQUIPO,
+              desde: '2026-08-24',
+              hasta: '2026-08-24',
+            })
+            .then((x) => x.find((g) => g.gas === 'H2S')!.horasFuera);
+        const antes = await f();
+        await e.svc.guardarUmbral('H2S', {
+          ...H2S_NORMA,
+          limiteSuperior: 20,
+          evacuacion: 25,
+        });
+        return { antes, despues: await f() };
+      });
+      expect(antes).toBe(1);
+      expect(despues).toBe(0);
+    });
+
+    it('editar los límites de un programa no mueve las alarmas del otro', async () => {
+      const r = await conJornada(async (e) => {
+        await e.svc.guardarUmbral('H2S', {
+          ...H2S_NORMA,
+          limiteSuperior: 20,
+          evacuacion: 25,
+        });
+        return e.otro.alarmasRango(rango);
+      });
+      expect(r.alarmas.length).toBeGreaterThan(0);
+      expect(r.limites[0]).toMatchObject({
+        limiteSuperior: 10,
+        evacuacion: 15,
+      });
+    });
+
+    it('los límites que trae el equipo no entran en la evaluación', async () => {
+      const { s } = await conJornada(async (e) => {
+        await e.tx.execute(
+          sql`UPDATE gas_umbrales SET limite_superior_equipo = 1, limite_inferior_equipo = 99 WHERE programa_id = ${e.programaId} AND gas = 'H2S'`,
+        );
+        return { s: await e.svc.serie(serieDe) };
+      });
+      expect(s.umbral.limiteSuperior).toBe(10);
+      expect(s.umbral.evacuacion).toBe(15);
     });
   });
 });
