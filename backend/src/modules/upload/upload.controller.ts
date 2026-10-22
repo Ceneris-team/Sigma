@@ -1,6 +1,13 @@
+import type { Request, Response } from 'express';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
+import { UploadDownloadService } from './upload-download.service';
 import {
   BadRequestException,
   Controller,
+  Get,
+  Param,
+  Req,
+  Res,
   HttpCode,
   HttpStatus,
   Post,
@@ -32,6 +39,22 @@ const EXTENSION_IMAGEN: Record<string, string> = {
 @UseGuards(JwtAuthGuard, PermisosGuard)
 @Controller('uploads')
 export class UploadController {
+  constructor(private readonly downloads: UploadDownloadService) {}
+
+  @Get('*archivo')
+  async descargar(
+    @Param('archivo') archivo: string | string[],
+    @Req() req: Request & { user: JwtPayload },
+    @Res() res: Response,
+  ) {
+    const ruta = Array.isArray(archivo) ? archivo.join('/') : archivo;
+    const contenido = await this.downloads.leer(ruta, req.user);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.type(contenido.extension);
+    res.send(contenido.buffer);
+  }
+
 
   @Post('sustento')
   @RequierePermiso('cronograma', 'registrar_dias')

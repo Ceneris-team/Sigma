@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { json, urlencoded } from 'express';
-import { join } from 'path';
 import { AppModule } from './app.module';
 import { calentarPool } from './db/client';
 
@@ -15,11 +14,7 @@ async function bootstrap() {
   // Cookies (necesario para leer la cookie HttpOnly del JWT)
   app.use(cookieParser());
 
-  // CORS — credentials: true exige origen explícito (no '*').
-  // Debe registrarse ANTES de useStaticAssets: el middleware estático responde
-  // y corta la cadena antes de llegar a CORS, dejando las respuestas de /uploads
-  // sin cabecera Access-Control-Allow-Origin (rompe fetch() cross-origin, aunque
-  // las <img src> sigan funcionando por no requerir CORS).
+  // CORS con cookies de sesión y orígenes explícitos.
   const corsOrigins = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
@@ -28,7 +23,6 @@ async function bootstrap() {
   ];
   app.enableCors({ origin: corsOrigins, credentials: true });
 
-  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads/' });
 
   const port = Number(process.env.PORT ?? 3001);
   await app.listen(port);
