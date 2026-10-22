@@ -8,7 +8,7 @@ import {
 } from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
-import type { Tema } from "./grafico";
+import { COLORES, type Tema } from "./grafico";
 import type {
   ClaseLimite,
   DefTrazo,
@@ -86,6 +86,19 @@ function Muestra({
       className="inline-block h-0 w-5 shrink-0 border-t-2"
       style={{ borderColor: color, borderTopStyle: tipo }}
     />
+  );
+}
+
+function LeyendaRafaga({ tema }: { tema: Tema }) {
+  return (
+    <li className="inline-flex items-center gap-1.5">
+      <span
+        aria-hidden
+        className="inline-block h-3 w-3 shrink-0 rounded-[2px]"
+        style={{ backgroundColor: COLORES[tema].rafaga }}
+      />
+      Franja celeste: ráfaga de lecturas; amplía para ver sus segundos
+    </li>
   );
 }
 
@@ -187,7 +200,8 @@ function LeyendaTrazo({
     rayas.length === 0 &&
     !conCruces &&
     !conAlarma &&
-    nombresPrueba.length === 0
+    nombresPrueba.length === 0 &&
+    serie.rafagas.length === 0
   )
     return null;
   return (
@@ -218,6 +232,7 @@ function LeyendaTrazo({
           Franja roja: tramo fuera de límite
         </li>
       )}
+      {serie.rafagas.length > 0 && <LeyendaRafaga tema={tema} />}
       {conAlarma && (
         <li className="inline-flex items-center gap-1.5">
           <span
@@ -359,7 +374,7 @@ function LeyendaCombinada({
   );
   // Sin ninguna raya, quien habla es el bloque de "no caben": repetirlo aquí
   // sería decir dos veces lo mismo justo encima del dibujo.
-  if (rayas.length === 0) return null;
+  if (rayas.length === 0 && serie.rafagas.length === 0) return null;
   return (
     <ul className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--lg-on-surface-variant)]">
       {rayas.map((r) => (
@@ -368,6 +383,7 @@ function LeyendaCombinada({
           {r.texto}
         </li>
       ))}
+      {serie.rafagas.length > 0 && <LeyendaRafaga tema={tema} />}
     </ul>
   );
 }

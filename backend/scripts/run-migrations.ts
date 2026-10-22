@@ -128,6 +128,9 @@ const MIGRATION_FILES = [
   '0108_quitar_emos.sql', // los EMOs son de otra plataforma: fuera sus tablas, tipos, función y permisos (irreversible: borra datos)
   '0109_permiso_gases_configurar.sql', // SIG-29: permiso de configuración para umbrales y justificaciones
   '0110_auditoria_acciones_inmutable.sql', // el trigger que impide corregir o borrar la auditoría existía en las bases, pero no en el repo
+  '0111_navegacion_roles_actuales.sql', // los roles creados después de 0094 necesitan su matriz de navegación; sin ella el administrador recibe 404 al configurar límites
+  '0112_analisis_datos_solo_minsur.sql', // por ahora solo MINSUR puede entrar al análisis alimentado por archivos importados
+  '0113_minsur_referencia_gases_primera_importacion.sql', // completa solo gases importados sin límites, conservando configuraciones manuales
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -242,12 +245,15 @@ async function main() {
     }
 
     for (const file of files) {
+      // 0094 pudo correr antes de la siembra RBAC. Asegurar los roles antes
+      // del backfill de navegación, también en una base recién creada.
+      if (file === '0111_navegacion_roles_actuales.sql') await sembrarRbacBase(sql);
       await runFile(sql, path.join(drizzleDir, file), file);
     }
     console.log('\nMigraciones completadas.');
 
-    // Solo en la corrida completa: con `-- <archivo>` se pidió una migración
-    // puntual y no corresponde tocar el RBAC.
+    // Solo en la corrida completa se repone todo el RBAC al final. La 0111 es
+    // la excepción puntual: necesita esos roles antes de completar su menú.
     if (!onlyFile) {
       const r = await sembrarRbacBase(sql);
       console.log(

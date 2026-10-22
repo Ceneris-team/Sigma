@@ -648,6 +648,20 @@ function areasHueco(serie: Serie, tema: Tema) {
   ]);
 }
 
+/** Intervalos reales de lectura rápida; no se ensanchan al bloque de 5 min. */
+function areasRafaga(serie: Serie, tema: Tema) {
+  return serie.rafagas
+    .filter((r) => r.inicio < r.fin)
+    .map((r) => [
+      {
+        xAxis: aFecha(r.inicio).getTime(),
+        itemStyle: { color: COLORES[tema].rafaga },
+        label: { show: false },
+      },
+      { xAxis: aFecha(r.fin).getTime() },
+    ]);
+}
+
 /** El hueco que contiene el instante, para el tooltip sobre el corte. */
 function huecoEn(serie: Serie, ms: number): Hueco | undefined {
   return serie.huecos.find(
@@ -1619,7 +1633,7 @@ export function opcionTrazo({
         },
         markArea: {
           silent: true,
-          data: areasHueco(serie, tema),
+          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
         },
         markPoint: {
           symbol: "diamond",
@@ -1865,7 +1879,7 @@ export function opcionCombinada({
         tooltip: { show: false },
         markArea: {
           silent: true,
-          data: areasHueco(serie, tema),
+          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
         },
         markLine: {
           silent: true,

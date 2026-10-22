@@ -27,6 +27,7 @@ import * as ExcelJS from 'exceljs';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { sql } from 'drizzle-orm';
+import { programaContextoStorage } from '../../common/programa-contexto';
 import { AnalisisDatosService, CADENCIA_MIN } from './analisis-datos.service';
 
 dotenv.config({ quiet: true });
@@ -244,6 +245,8 @@ const servicioDe = (tx: Tx, programaId: string): AnalisisDatosService =>
 /** Crea un programa sin una sola lectura, corre `fn` contra él y lo deshace. */
 async function enProgramaVacio<T>(
   fn: (svc: AnalisisDatosService, tx: Tx, programaId: string) => Promise<T>,
+  conUmbralAprobado = false,
+  codigoContexto?: string,
 ): Promise<T> {
   const codigo = `QA-IMP-${randomUUID().slice(0, 8)}`;
   try {
@@ -252,8 +255,18 @@ async function enProgramaVacio<T>(
         INSERT INTO programas (nombre, codigo) VALUES ('QA importación', ${codigo})
         RETURNING id
       `)) as unknown as { id: string }[];
+      if (conUmbralAprobado) {
+        await tx.execute(sql`
+          INSERT INTO gas_umbrales
+            (programa_id, gas, unidad, limite_inferior, limite_superior, umbral_cambio, fuente_norma)
+          VALUES (${programa.id}, 'O2', '%vol', 19.5, 23.5, 0.5, 'SSOst0026 6.1.5.A')
+        `);
+      }
       throw new Deshacer(
-        await fn(servicioDe(tx, programa.id), tx, programa.id),
+        await programaContextoStorage.run(
+          { id: programa.id, codigo: codigoContexto ?? codigo, esDemo: false, plantillaCodigo: null },
+          () => fn(servicioDe(tx, programa.id), tx, programa.id),
+        ),
       );
     });
   } catch (e) {
@@ -272,6 +285,54 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
   jest.setTimeout(60_000);
 
   describe('CP-003 · la jornada completa de cinco archivos', () => {
+    it('un programa nuevo conserva los límites del detector sin adoptar la referencia de CV', async () => {
+      const fila = await enProgramaVacio(async (svc, tx, programaId) => {
+        await svc.importarLote(await jornadaCompleta(), null);
+        const [umbral] = (await tx.execute(sql`
+          SELECT limite_inferior::float8 AS minimo, limite_superior::float8 AS maximo,
+                 fuente_norma, limite_inferior_equipo::float8 AS minimo_equipo
+          FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'O2'
+        `)) as unknown as Array<{ minimo: number | null; maximo: number | null; fuente_norma: string | null; minimo_equipo: number | null }>;
+        return umbral;
+      });
+      expect(fila).toEqual({ minimo: null, maximo: null, fuente_norma: null, minimo_equipo: O2_LOW_EQUIPO });
+    });
+
+    it('MINSUR siembra SSOst0026 con su fuente al importar un gas por primera vez', async () => {
+      const fila = await enProgramaVacio(async (svc, tx, programaId) => {
+        await svc.importarLote(await jornadaCompleta(), null);
+        const [umbral] = (await tx.execute(sql`
+          SELECT limite_inferior::float8 AS minimo, limite_superior::float8 AS maximo,
+                 fuente_norma, limite_inferior_equipo::float8 AS minimo_equipo
+          FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'O2'
+        `)) as unknown as Array<{ minimo: number | null; maximo: number | null; fuente_norma: string | null; minimo_equipo: number | null }>;
+        return umbral;
+      }, false, 'MINSUR');
+      expect(fila).toEqual({
+        minimo: 19.5,
+        maximo: 23.5,
+        fuente_norma: 'SSOst0026 6.1.5.A',
+        minimo_equipo: O2_LOW_EQUIPO,
+      });
+    });
+
+    it('una importación posterior conserva los límites propios de MINSUR', async () => {
+      const fila = await enProgramaVacio(async (svc, tx, programaId) => {
+        await tx.execute(sql`
+          INSERT INTO gas_umbrales
+            (programa_id, gas, unidad, limite_inferior, limite_superior, umbral_cambio, fuente_norma)
+          VALUES (${programaId}, 'O2', '%vol', 18.5, 23, 0.5, 'Procedimiento propio de prueba')
+        `);
+        await svc.importarLote(await jornadaCompleta(), null);
+        const [umbral] = (await tx.execute(sql`
+          SELECT limite_inferior::float8 AS minimo, limite_superior::float8 AS maximo, fuente_norma
+          FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'O2'
+        `)) as unknown as Array<{ minimo: number; maximo: number; fuente_norma: string }>;
+        return umbral;
+      }, false, 'MINSUR');
+      expect(fila).toEqual({ minimo: 18.5, maximo: 23, fuente_norma: 'Procedimiento propio de prueba' });
+    });
+
     it('reconoce los cinco, y la lectura que traen tres archivos se guarda una sola vez', async () => {
       const { lote, lecturas, fuentes } = await enProgramaVacio(
         async (svc, tx, programaId) => {
@@ -349,7 +410,7 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
     });
   });
 
-  describe('CP-020 · los límites del equipo no desplazan al estándar', () => {
+  describe('CP-020 · los límites del equipo no desplazan los límites configurados', () => {
     /**
      * El caso crítico de RQ-12. El export de Blackline declara para el O₂ un
      * "Low Limit" de 25 %vol y un "High Limit" de 22.5: leídos como puntos de
@@ -358,7 +419,7 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
      * informaría como deficiencia de oxígeno permanente. Se importan para
      * poder contrastarlos, nunca para evaluar con ellos.
      */
-    it('el umbral vigente sigue siendo el del SSOst0026, y el del equipo se guarda aparte', async () => {
+    it('el umbral aprobado previamente permanece, y el del equipo se guarda aparte', async () => {
       const { lote, fila } = await enProgramaVacio(
         async (svc, tx, programaId) => {
           const lote = await svc.importarLote(await jornadaCompleta(), null);
@@ -377,9 +438,10 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
           }>;
           return { lote, fila };
         },
+        true,
       );
 
-      // Lo vigente es el estándar, con su cita puesta.
+      // Lo vigente es la fila configurada antes de importar, con su cita.
       expect(fila.min).toBe(19.5);
       expect(fila.max).toBe(23.5);
       expect(fila.fuente_norma).toBe('SSOst0026 6.1.5.A');
@@ -397,7 +459,7 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
       );
     });
 
-    it('los KPI y la tabla hora a hora evalúan contra 19.5, no contra 25', async () => {
+    it('los KPI y la tabla hora a hora evalúan contra el 19.5 configurado, no contra el 25 del equipo', async () => {
       const serie = await enProgramaVacio(async (svc) => {
         await svc.importarLote(await jornadaCompleta(), null);
         return svc.serie({
@@ -406,10 +468,10 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
           desde: '2026-08-24',
           hasta: '2026-08-24',
         });
-      });
+      }, true);
 
       // El umbral que acompaña a la serie —el mismo que usan los KPI, la tabla
-      // y el informe— es el del estándar.
+      // y el informe— es el que ya estaba configurado en el programa.
       expect(serie.umbral.limiteInferior).toBe(19.5);
       expect(serie.umbral.limiteSuperior).toBe(23.5);
 

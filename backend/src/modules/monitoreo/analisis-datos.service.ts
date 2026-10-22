@@ -623,6 +623,7 @@ export interface CambioUmbral {
   fecha: string;
   usuario: string | null;
   cambios: Array<{ campo: CampoUmbralEditable; antes: number | null; despues: number | null }>;
+  cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
 export interface GuardarUmbralInput {
@@ -633,6 +634,7 @@ export interface GuardarUmbralInput {
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  fuenteNorma?: string | null;
 }
 
 /**
@@ -1031,33 +1033,30 @@ export function sqlAlarmas(filtro: SQL): SQL {
 
 type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
 
-/** Etiqueta de procedencia de los valores que trae el estándar del proyecto Minsur. */
-const NORMA_MINSUR = 'SSOst0026 6.1.5.A';
+/** Referencia usada al iniciar los límites de MINSUR por primera vez. */
+const REFERENCIA_SSO = 'SSOst0026 6.1.5.A';
 
 /**
- * Valores con los que se siembra `gas_umbrales` la primera vez que aparece un
- * gas. Son la tabla de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**, el
- * estándar del proyecto Minsur: alarma baja (punto de ajuste) y alarma alta
- * (evacuación), válidas igual para detectores personales y sensores fijos.
+ * Valores de referencia de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**.
+ * Se aplican a los gases cubiertos al importarlos por primera vez en MINSUR.
  * El STEL y el TWA de H2S y SO2 vienen del D.S. 024-2016-EM.
  *
  * El LEL no está en el estándar: sus valores son los que tienen configurados
  * los detectores del turno C1 (`1: COMB_ALARMA_BAJA (>= 10 %LEL)`).
  *
- * Son el punto de partida: la tabla es la que manda y el ingeniero la edita
- * desde la pantalla. Esto se mantiene a mano en paralelo con la migración
- * 0079, que siembra lo mismo en la base.
+ * La tabla vigente del programa manda. Esta copia sirve para comprobar una
+ * cita SSOst0026 declarada en una fila existente.
  */
 const UMBRALES_REFERENCIA: Record<string, UmbralSembrado> = {
-  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, evacuacion: null, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_MINSUR },
-  H2S: { limiteInferior: null, limiteSuperior: 10, evacuacion: 15, holgura: null, stel: 15, twa: 10, umbralCambio: 1, fuenteNorma: NORMA_MINSUR },
-  SO2: { limiteInferior: null, limiteSuperior: 2, evacuacion: 5, holgura: null, stel: 5, twa: 2, umbralCambio: 0.5, fuenteNorma: NORMA_MINSUR },
-  CO: { limiteInferior: null, limiteSuperior: 25, evacuacion: 50, holgura: null, stel: null, twa: 25, umbralCambio: 5, fuenteNorma: NORMA_MINSUR },
-  CO2: { limiteInferior: null, limiteSuperior: 5000, evacuacion: 30000, holgura: null, stel: null, twa: null, umbralCambio: 250, fuenteNorma: NORMA_MINSUR },
-  CL2: { limiteInferior: null, limiteSuperior: 0.5, evacuacion: 1, holgura: null, stel: null, twa: null, umbralCambio: 0.1, fuenteNorma: NORMA_MINSUR },
-  NH3: { limiteInferior: null, limiteSuperior: 25, evacuacion: 35, holgura: null, stel: null, twa: null, umbralCambio: 5, fuenteNorma: NORMA_MINSUR },
-  NOX: { limiteInferior: null, limiteSuperior: 3, evacuacion: 5, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_MINSUR },
-  CS2: { limiteInferior: null, limiteSuperior: 10, evacuacion: 30, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: NORMA_MINSUR },
+  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, evacuacion: null, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: REFERENCIA_SSO },
+  H2S: { limiteInferior: null, limiteSuperior: 10, evacuacion: 15, holgura: null, stel: 15, twa: 10, umbralCambio: 1, fuenteNorma: REFERENCIA_SSO },
+  SO2: { limiteInferior: null, limiteSuperior: 2, evacuacion: 5, holgura: null, stel: 5, twa: 2, umbralCambio: 0.5, fuenteNorma: REFERENCIA_SSO },
+  CO: { limiteInferior: null, limiteSuperior: 25, evacuacion: 50, holgura: null, stel: null, twa: 25, umbralCambio: 5, fuenteNorma: REFERENCIA_SSO },
+  CO2: { limiteInferior: null, limiteSuperior: 5000, evacuacion: 30000, holgura: null, stel: null, twa: null, umbralCambio: 250, fuenteNorma: REFERENCIA_SSO },
+  CL2: { limiteInferior: null, limiteSuperior: 0.5, evacuacion: 1, holgura: null, stel: null, twa: null, umbralCambio: 0.1, fuenteNorma: REFERENCIA_SSO },
+  NH3: { limiteInferior: null, limiteSuperior: 25, evacuacion: 35, holgura: null, stel: null, twa: null, umbralCambio: 5, fuenteNorma: REFERENCIA_SSO },
+  NOX: { limiteInferior: null, limiteSuperior: 3, evacuacion: 5, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: REFERENCIA_SSO },
+  CS2: { limiteInferior: null, limiteSuperior: 10, evacuacion: 30, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: REFERENCIA_SSO },
   LEL: { limiteInferior: null, limiteSuperior: 10, evacuacion: 20, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: 'Config. detectores C1' },
 };
 
@@ -1506,9 +1505,9 @@ function sigueSiendoNorma(gas: string, input: GuardarUmbralInput): boolean {
   return campos.every((c) => ref[c] === input[c]);
 }
 
-function normaDe(gas: string): UmbralNorma | null {
+function normaDe(gas: string, fuenteNorma: string | null): UmbralNorma | null {
   const ref = UMBRALES_REFERENCIA[gas];
-  if (!ref?.fuenteNorma) return null;
+  if (ref?.fuenteNorma !== REFERENCIA_SSO || fuenteNorma !== REFERENCIA_SSO) return null;
   const { limiteInferior, limiteSuperior, evacuacion, stel, twa } = ref;
   return { limiteInferior, limiteSuperior, evacuacion, stel, twa, fuente: ref.fuenteNorma };
 }
@@ -1554,7 +1553,7 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     umbralCambio: num(u.umbralCambio) ?? 1,
     fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
-    norma: normaDe(u.gas),
+    norma: normaDe(u.gas, u.fuenteNorma),
   };
 }
 
@@ -2065,7 +2064,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       for (const gas of gases) {
         const lim = porGas.get(gas) ?? null;
         const unidad = filas.find((f) => f.gas === gas)?.unidad ?? lim?.unidad ?? '';
-        const ref = UMBRALES_REFERENCIA[gas] ?? SIN_REFERENCIA;
+        // La primera importación de MINSUR inicia los gases cubiertos con la
+        // referencia solicitada. Un gas ajeno al estándar queda sin límites.
+        const candidato = UMBRALES_REFERENCIA[gas];
+        const ref = programaActual()?.codigo.toUpperCase() === 'MINSUR' &&
+          candidato?.fuenteNorma === REFERENCIA_SSO ? candidato : SIN_REFERENCIA;
         const valores = {
           programaId,
           gas,
@@ -2858,8 +2861,25 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * Guardar sin cambiar nada no deja registro.
    */
   async guardarUmbral(gas: string, input: GuardarUmbralInput, usuarioId: string | null = null, ip: string | null = null): Promise<Umbral> {
+    if (
+      input.limiteInferior !== null && input.limiteSuperior !== null &&
+      input.limiteInferior >= input.limiteSuperior
+    ) {
+      throw new BadRequestException('El límite inferior debe ser menor que el límite superior.');
+    }
+    if (input.evacuacion !== null && input.limiteSuperior === null) {
+      throw new BadRequestException('Configura la alarma baja (acción) antes de la alarma alta (evacuación).');
+    }
+    if (input.evacuacion !== null && input.limiteSuperior !== null && input.limiteSuperior >= input.evacuacion) {
+      throw new BadRequestException('La alarma baja (acción) debe ser menor que la alarma alta (evacuación).');
+    }
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
+    const fuenteDeclarada = input.fuenteNorma?.trim() || null;
+    if (fuenteDeclarada === REFERENCIA_SSO &&
+      (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma !== REFERENCIA_SSO || !sigueSiendoNorma(gasLimpio, input))) {
+      throw new BadRequestException('Los valores cambiaron; indica la fuente que respalda los límites configurados.');
+    }
     return this.db.transaction(async (tx) => {
       // Serializa las ediciones del mismo gas. El estado anterior debe leerse
       // dentro de la transacción y con bloqueo para que la auditoría refleje
@@ -2871,6 +2891,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         .limit(1)
         .for('update');
       if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
+      const limitesCambiaron = !(['limiteInferior', 'limiteSuperior', 'evacuacion', 'stel', 'twa'] as const)
+        .every((campo) => num(existente[campo]) === input[campo]);
+      if (limitesCambiaron && fuenteDeclarada !== null && fuenteDeclarada === existente.fuenteNorma) {
+        throw new BadRequestException('Los límites cambiaron; indica una fuente actualizada o deja la fuente vacía.');
+      }
       const antes = valoresUmbral(existente);
       const [actualizado] = await tx
         .update(gasUmbrales)
@@ -2882,23 +2907,25 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           stel: texto(input.stel),
           twa: texto(input.twa),
           umbralCambio: String(input.umbralCambio),
-          // La procedencia solo se sostiene mientras los valores sigan siendo
-          // los del estándar: en cuanto el ingeniero cambia uno, deja de ser
-          // citable y la pantalla no debe seguir diciendo "SSOst0026".
-          fuenteNorma: sigueSiendoNorma(gasLimpio, input) ? (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma ?? null) : null,
+          // Al cambiar un valor normativo sin indicar una nueva fuente, la
+          // cita anterior deja de ser válida. Los ajustes de pantalla no
+          // invalidan los límites configurados.
+          fuenteNorma: input.fuenteNorma === undefined
+            ? (limitesCambiaron ? null : existente.fuenteNorma)
+            : fuenteDeclarada,
           updatedAt: sql`now()`,
         })
         .where(eq(gasUmbrales.id, existente.id))
         .returning();
       const despues = valoresUmbral(actualizado);
-      if (CAMPOS_UMBRAL_EDITABLES.some((c) => antes[c] !== despues[c])) {
+      if (CAMPOS_UMBRAL_EDITABLES.some((c) => antes[c] !== despues[c]) || existente.fuenteNorma !== actualizado.fuenteNorma) {
         await tx.insert(auditoriaAcciones).values({
           usuarioId,
           accion: ACCION_UMBRAL,
           tablaAfectada: 'gas_umbrales',
           registroId: existente.id,
-          datosAntes: { programaId, gas: gasLimpio, ...antes },
-          datosDespues: { programaId, gas: gasLimpio, ...despues },
+          datosAntes: { programaId, gas: gasLimpio, ...antes, fuenteNorma: existente.fuenteNorma },
+          datosDespues: { programaId, gas: gasLimpio, ...despues, fuenteNorma: actualizado.fuenteNorma },
           ipOrigen: ip?.slice(0, 45) ?? null,
         });
       }
@@ -2929,8 +2956,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .where(and(eq(auditoriaAcciones.accion, ACCION_UMBRAL), eq(auditoriaAcciones.registroId, umbral.id)))
       .orderBy(desc(auditoriaAcciones.createdAt));
     return filas.map((f) => {
-      const antes = (f.antes ?? {}) as Partial<ValoresUmbral>;
-      const despues = (f.despues ?? {}) as Partial<ValoresUmbral>;
+      const antes = (f.antes ?? {}) as Partial<ValoresUmbral> & { fuenteNorma?: string | null };
+      const despues = (f.despues ?? {}) as Partial<ValoresUmbral> & { fuenteNorma?: string | null };
       return {
         fecha: new Date(f.fecha).toISOString(),
         usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
@@ -2939,6 +2966,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           antes: antes[c] ?? null,
           despues: despues[c] ?? null,
         })),
+        cambioFuente: (antes.fuenteNorma ?? null) === (despues.fuenteNorma ?? null)
+          ? null
+          : { antes: antes.fuenteNorma ?? null, despues: despues.fuenteNorma ?? null },
       };
     });
   }
@@ -3254,7 +3284,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .from(gasUmbrales)
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)))
       .limit(1);
-    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: normaDe(gas) };
+    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: null };
 
     // Filtro común: lecturas de la serie en el rango.
     const filtro = sql`

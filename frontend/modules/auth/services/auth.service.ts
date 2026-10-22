@@ -9,6 +9,8 @@ import { cachearCredencialOffline, verificarCredencialOffline } from '../offline
 
 const USER_KEY     = 'sigma_user';
 const PERMISOS_KEY = 'sigma_permisos';
+/** Avisa a los componentes de este mismo tab cuando cambia el caché de permisos. */
+export const PERMISOS_ACTUALIZADOS = 'sigma:permisos-actualizados';
 // Marca que la sesión activa se abrió offline (sin cookie JWT real). Al
 // recuperar conexión, verifySession() vuelve a validar contra /auth/me; si
 // el backend responde 401 (no hay cookie real), la sesión offline se limpia.
@@ -140,6 +142,12 @@ function clearStorage() {
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(PERMISOS_KEY);
   localStorage.removeItem(OFFLINE_SESSION_KEY);
+  window.dispatchEvent(new Event(PERMISOS_ACTUALIZADOS));
+}
+
+function guardarPermisos(permisos: PermisosMap) {
+  localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
+  window.dispatchEvent(new Event(PERMISOS_ACTUALIZADOS));
 }
 
 export const authService = {
@@ -168,7 +176,7 @@ export const authService = {
         }
         throw err;
       }
-      localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
+      guardarPermisos(permisos);
 
       // Login online real: guardar hash local (nunca la contraseña) para
       // que esta cuenta pueda entrar offline en este dispositivo más adelante.
@@ -182,7 +190,7 @@ export const authService = {
         const offline = await verificarCredencialOffline(dto.email, dto.password);
         if (offline) {
           localStorage.setItem(USER_KEY, JSON.stringify(offline.usuario));
-          localStorage.setItem(PERMISOS_KEY, JSON.stringify(offline.permisos));
+          guardarPermisos(offline.permisos);
           localStorage.setItem(OFFLINE_SESSION_KEY, '1');
           return {
             tokenType: 'offline',
@@ -223,7 +231,7 @@ export const authService = {
     try {
       const permisos = await apiFetch<PermisosMap>('/auth/permisos');
       if (typeof window !== 'undefined') {
-        localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
+        guardarPermisos(permisos);
       }
     } catch {
       // El cambio de espacio sí ocurrió (la cookie nueva ya está puesta). Si
@@ -255,7 +263,7 @@ export const authService = {
       const usuario = normalizeUsuario(data.usuario) ?? data.usuario;
       if (typeof window !== 'undefined') {
         localStorage.setItem(USER_KEY, JSON.stringify(usuario));
-        localStorage.setItem(PERMISOS_KEY, JSON.stringify(data.permisos));
+        guardarPermisos(data.permisos);
       }
       return { usuario, permisos: data.permisos };
     } catch (err) {

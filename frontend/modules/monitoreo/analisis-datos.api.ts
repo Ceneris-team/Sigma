@@ -304,10 +304,10 @@ export interface ParamsSerie {
   comparar?: boolean;
 }
 
-/** `fuenteNorma` no se envía: el backend la deduce de si los valores siguen siendo los del estándar. */
+/** Límites y fuente aprobada para el programa activo. */
 export type GuardarUmbralInput = Omit<
   Umbral,
-  "gas" | "unidad" | "equipo" | "fuenteNorma" | "norma"
+  "gas" | "unidad" | "equipo" | "norma"
 >;
 
 const BASE = "/monitoreo/analisis-datos";
@@ -516,13 +516,14 @@ export function guardarUmbral(
 }
 
 /** Campo editable de los límites vigentes (los del equipo no se editan). */
-export type CampoUmbral = keyof GuardarUmbralInput;
+export type CampoUmbral = Exclude<keyof GuardarUmbralInput, "fuenteNorma">;
 
 /** Un cambio de los límites vigentes de un gas (HU-17). */
 export interface CambioUmbral {
   fecha: string;
   usuario: string | null;
   cambios: Array<{ campo: CampoUmbral; antes: number | null; despues: number | null }>;
+  cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
 /** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto; el más reciente primero. */

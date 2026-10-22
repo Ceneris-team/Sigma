@@ -552,7 +552,7 @@ function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: stri
     rec.push({
       prioridad: 'alta',
       titulo: 'Declarar la evacuación de esas jornadas',
-      detalle: `${c.sinEvacuar} jornada${c.sinEvacuar === 1 ? '' : 's'} cruzó la alarma alta sin evacuación declarada. Registrar si se evacuó y a qué hora, que es lo que pide SSOst0026 §6.1.5.A.`,
+      detalle: `${c.sinEvacuar} jornada${c.sinEvacuar === 1 ? '' : 's'} cruzó la alarma alta sin evacuación declarada. Registrar si se evacuó y a qué hora para documentar la respuesta al límite configurado en este programa.`,
     });
 
   // Desfase entre el cruce y el aviso: el cuándo, con cifras del registro.

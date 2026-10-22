@@ -24,10 +24,12 @@
  * Sin DATABASE_URL los siete casos quedan omitidos, no aprobados.
  */
 import { randomUUID } from 'node:crypto';
+import { BadRequestException } from '@nestjs/common';
 import * as dotenv from 'dotenv';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { sql, type SQL } from 'drizzle-orm';
+import { programaContextoStorage } from '../../common/programa-contexto';
 import {
   AnalisisDatosService,
   sqlAlarmas,
@@ -546,9 +548,9 @@ describeBase('CP-019 · un umbral editado deja de citar la norma', () => {
       CO_NORMA,
       [['2026-08-24 06:00:00', 3]],
       async (tx, _f, programaId) => {
-        const guardado = await servicioDe(tx, programaId).guardarUmbral(
-          'CO',
-          input,
+        const guardado = await programaContextoStorage.run(
+          { id: programaId, codigo: 'CV', esDemo: false, plantillaCodigo: null },
+          () => servicioDe(tx, programaId).guardarUmbral('CO', input),
         );
         // Y lo que quedó escrito, para no creerle solo al valor de retorno.
         const [fila] = (await tx.execute(sql`
@@ -596,15 +598,120 @@ describeBase('CP-019 · un umbral editado deja de citar la norma', () => {
     expect(guardado.fuenteNorma).toBe(NORMA_CV);
   });
 
-  it('la tabla del estándar sigue disponible para poder volver a ella', async () => {
+  it('al cambiar el límite no presenta una referencia sin validar para el programa', async () => {
     const { guardado } = await guardar({ ...CO_TAL_CUAL, limiteSuperior: 30 });
     // El valor vigente es el editado y ya no se cita…
     expect(guardado.limiteSuperior).toBe(30);
     expect(guardado.fuenteNorma).toBeNull();
-    // …pero la norma se sigue enseñando al lado, con su 25 intacto, que es lo
-    // que hace reversible la edición.
-    expect(guardado.norma?.limiteSuperior).toBe(25);
-    expect(guardado.norma?.fuente).toBe(NORMA_CV);
+    expect(guardado.norma).toBeNull();
+  });
+});
+
+describeBase('HU-16 · límites coherentes al configurar un gas', () => {
+  const base: GuardarUmbralInput = {
+    limiteInferior: null,
+    limiteSuperior: 25,
+    evacuacion: 50,
+    holgura: null,
+    stel: null,
+    twa: 25,
+    umbralCambio: 5,
+  };
+
+  it.each([
+    { nombre: 'igual al máximo', minimo: 25 },
+    { nombre: 'mayor que el máximo', minimo: 26 },
+  ])('rechaza un mínimo $nombre y conserva los valores previos', async ({ minimo }) => {
+    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
+      await expect(servicioDe(tx, programaId).guardarUmbral('CO', { ...base, limiteInferior: minimo }))
+        .rejects.toBeInstanceOf(BadRequestException);
+      const [fila] = (await tx.execute(sql`
+        SELECT limite_inferior, limite_superior::float8 AS superior
+        FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'CO'
+      `)) as unknown as { limite_inferior: string | null; superior: number }[];
+      expect(fila).toEqual({ limite_inferior: null, superior: 25 });
+    });
+  });
+
+  it.each([
+    { nombre: 'igual a la acción', evacuacion: 25 },
+    { nombre: 'menor que la acción', evacuacion: 24 },
+  ])('rechaza evacuación $nombre', async ({ evacuacion }) => {
+    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
+      await expect(servicioDe(tx, programaId).guardarUmbral('CO', { ...base, evacuacion }))
+        .rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  it('requiere alarma de acción cuando se configura evacuación', async () => {
+    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
+      await expect(servicioDe(tx, programaId).guardarUmbral('CO', { ...base, limiteSuperior: null }))
+        .rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  it('guarda los siete campos válidos para el gas del programa', async () => {
+    const guardado = await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
+      const input: GuardarUmbralInput = {
+        limiteInferior: 1,
+        limiteSuperior: 20,
+        evacuacion: 40,
+        holgura: 2,
+        stel: 30,
+        twa: 15,
+        umbralCambio: 3,
+      };
+      const salida = await servicioDe(tx, programaId).guardarUmbral('CO', input);
+      expect(salida).toMatchObject(input);
+      return salida;
+    });
+    expect(guardado.fuenteNorma).toBeNull();
+  });
+
+  it('registra la fuente aprobada y su cambio en el historial del programa', async () => {
+    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
+      const servicio = servicioDe(tx, programaId);
+      const guardado = await servicio.guardarUmbral('CO', {
+        ...base,
+        limiteSuperior: 20,
+        evacuacion: 40,
+        fuenteNorma: 'Procedimiento aprobado para este programa',
+      });
+      expect(guardado.fuenteNorma).toBe('Procedimiento aprobado para este programa');
+      const historial = await servicio.historialUmbral('CO');
+      expect(historial[0].cambioFuente).toEqual({
+        antes: NORMA_CV,
+        despues: 'Procedimiento aprobado para este programa',
+      });
+    });
+  });
+
+  it('en MINSUR conserva una fuente propia al editar ajustes y la retira si cambian límites', async () => {
+    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
+      const servicio = servicioDe(tx, programaId);
+      await programaContextoStorage.run(
+        { id: programaId, codigo: 'MINSUR', esDemo: false, plantillaCodigo: null },
+        async () => {
+          const configurado = await servicio.guardarUmbral('CO', {
+            ...base,
+            fuenteNorma: 'Procedimiento interno Minsur de prueba',
+          });
+          expect(configurado.fuenteNorma).toBe('Procedimiento interno Minsur de prueba');
+          expect(configurado.norma).toBeNull();
+
+          const ajuste = await servicio.guardarUmbral('CO', { ...base, holgura: 2 });
+          expect(ajuste.fuenteNorma).toBe('Procedimiento interno Minsur de prueba');
+
+          await expect(servicio.guardarUmbral('CO', {
+            ...base,
+            limiteSuperior: 30,
+            fuenteNorma: 'Procedimiento interno Minsur de prueba',
+          })).rejects.toBeInstanceOf(BadRequestException);
+          const cambiado = await servicio.guardarUmbral('CO', { ...base, limiteSuperior: 30 });
+          expect(cambiado.fuenteNorma).toBeNull();
+        },
+      );
+    });
   });
 });
 

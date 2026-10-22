@@ -295,7 +295,8 @@ function PanelLimites({
 }) {
   const { norma, equipo: eq, unidad } = umbral;
   // Los vigentes ya no son la tabla del estándar: alguien los configuró.
-  const editados = norma !== null && umbral.fuenteNorma === null;
+  const editados = norma !== null && (['limiteInferior', 'limiteSuperior', 'evacuacion', 'stel', 'twa'] as const)
+    .some((campo) => umbral[campo] !== norma[campo]);
   const cotas = nombresCotas(norma ?? umbral);
 
   return (
@@ -311,7 +312,7 @@ function PanelLimites({
           >
             {(
               [
-                ["norma", "Estándar de la mina · SSOst0026"],
+                ["norma", "Límites vigentes del programa"],
                 ["equipo", "Los que trae el equipo"],
               ] as Array<[OrigenLimites, string]>
             ).map(([o, etiqueta]) => (
@@ -346,13 +347,11 @@ function PanelLimites({
           <div className="flex flex-wrap items-center gap-2">
             <Chip tono="verde">Dibujados en los gráficos</Chip>
             <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-              {editados
-                ? "Configurados a mano a partir del estándar de la mina"
-                : !norma
-                  ? "Este gas no está en el estándar de la mina: valores configurados a mano"
-                  : norma.fuente === "SSOst0026 6.1.5.A"
-                    ? "Fuente: SSOst0026 «Gases Peligrosos» v.02, §6.1.5.A"
-                    : `Fuente: ${norma.fuente} (el estándar no fija este gas)`}
+              {umbral.fuenteNorma
+                ? `Fuente: ${umbral.fuenteNorma}`
+                : editados
+                  ? "Límites ajustados en este programa; fuente pendiente de registrar"
+                  : "Sin fuente registrada: verifica los límites usados para evaluar alarmas"}
             </span>
           </div>
           <Valores
@@ -368,8 +367,7 @@ function PanelLimites({
           {editados && norma && (
             <div className="flex flex-col gap-1 border-t border-[var(--lg-overlay-border)] pt-2">
               <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                El SSOst0026 original dice (para volver a él: «Configurar
-                límites»):
+                La referencia original de {norma.fuente} indica (para volver a ella: «Configurar límites»):
               </p>
               <Valores
                 unidad={unidad}
@@ -514,6 +512,11 @@ function HistorialLimites({ umbral }: { umbral: Umbral }) {
                       {etiqueta[d.campo]}: {valor(d.antes)} → <b>{valor(d.despues)}</b>
                     </li>
                   ))}
+                  {c.cambioFuente && (
+                    <li>
+                      Fuente: {c.cambioFuente.antes ?? "sin registrar"} → <b>{c.cambioFuente.despues ?? "sin registrar"}</b>
+                    </li>
+                  )}
                 </ul>
               </li>
             ))}
@@ -634,7 +637,7 @@ function EditorUmbral({
   onCancelar: () => void;
 }) {
   const [valores, setValores] = useState<
-    Record<keyof GuardarUmbralInput, string>
+    Record<CampoUmbral, string>
   >({
     limiteInferior: "",
     limiteSuperior: "",
@@ -644,6 +647,7 @@ function EditorUmbral({
     twa: "",
     umbralCambio: "1",
   });
+  const [fuenteNorma, setFuenteNorma] = useState(umbral.fuenteNorma ?? "");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -661,12 +665,13 @@ function EditorUmbral({
       twa: umbral.twa?.toString() ?? "",
       umbralCambio: umbral.umbralCambio.toString(),
     });
+    setFuenteNorma(umbral.fuenteNorma ?? "");
     setError(null);
   }
 
   const eq = umbral.equipo;
   /** Lo que ese mismo campo trae en el export, si el archivo lo declaraba. */
-  const delEquipo = (clave: keyof GuardarUmbralInput): number | null => {
+  const delEquipo = (clave: CampoUmbral): number | null => {
     if (!eq) return null;
     // El export no trae equivalente de la alarma alta ni del margen de aviso.
     if (
@@ -679,7 +684,7 @@ function EditorUmbral({
   };
 
   const campo = (
-    clave: keyof GuardarUmbralInput,
+    clave: CampoUmbral,
     etiqueta: string,
     ayuda: string,
   ) => {
@@ -694,9 +699,12 @@ function EditorUmbral({
           className={inputCls}
           value={valores[clave]}
           placeholder="sin límite"
-          onChange={(e) =>
-            setValores((p) => ({ ...p, [clave]: e.target.value }))
-          }
+          onChange={(e) => {
+            setValores((p) => ({ ...p, [clave]: e.target.value }));
+            if (clave !== "holgura" && clave !== "umbralCambio" && fuenteNorma === umbral.fuenteNorma) {
+              setFuenteNorma("");
+            }
+          }}
         />
         <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
           {ayuda}
@@ -708,9 +716,10 @@ function EditorUmbral({
               <button
                 type="button"
                 className={btnEnlace}
-                onClick={() =>
-                  setValores((p) => ({ ...p, [clave]: String(valorEquipo) }))
-                }
+                onClick={() => {
+                  setValores((p) => ({ ...p, [clave]: String(valorEquipo) }));
+                  if (fuenteNorma === umbral.fuenteNorma) setFuenteNorma("");
+                }}
               >
                 usar
               </button>
@@ -736,6 +745,7 @@ function EditorUmbral({
       stel: txt(n.stel),
       twa: txt(n.twa),
     }));
+    setFuenteNorma(n.fuente);
   };
 
   const guardar = async () => {
@@ -749,9 +759,28 @@ function EditorUmbral({
       stel: num(valores.stel),
       twa: num(valores.twa),
       umbralCambio: num(valores.umbralCambio) ?? 0,
+      fuenteNorma: fuenteNorma.trim() || null,
     };
-    if (Object.values(input).some((v) => v !== null && !Number.isFinite(v))) {
+    if (Object.values(valores).some((v) => v.trim() !== "" && !Number.isFinite(Number(v)))) {
       setError("Revisa los valores: deben ser números.");
+      return;
+    }
+    if (
+      input.limiteInferior !== null && input.limiteSuperior !== null &&
+      input.limiteInferior >= input.limiteSuperior
+    ) {
+      setError("El límite inferior debe ser menor que el límite superior.");
+      return;
+    }
+    if (input.evacuacion !== null && input.limiteSuperior === null) {
+      setError("Configura la alarma baja (acción) antes de la alarma alta (evacuación).");
+      return;
+    }
+    if (
+      input.evacuacion !== null && input.limiteSuperior !== null &&
+      input.limiteSuperior >= input.evacuacion
+    ) {
+      setError("La alarma baja (acción) debe ser menor que la alarma alta (evacuación).");
       return;
     }
     setGuardando(true);
@@ -779,11 +808,12 @@ function EditorUmbral({
           <b className="font-semibold text-[var(--lg-on-surface)]">
             {umbral.fuenteNorma}
           </b>
-          . Si cambias alguno, la pantalla deja de citarlos como tales.
+          . Si cambias alguno, revisa también la fuente.
         </p>
       )}
       {eq && <AvisoLimitesEquipo umbral={umbral} equipo={eq} />}
-      {umbral.norma && !umbral.fuenteNorma && (
+      {umbral.norma && (['limiteInferior', 'limiteSuperior', 'evacuacion', 'stel', 'twa'] as const)
+        .some((campo) => umbral[campo] !== umbral.norma?.[campo]) && (
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
           Los valores actuales ya no son los del estándar.
           <button type="button" className={btnEnlace} onClick={rellenarNorma}>
@@ -820,6 +850,20 @@ function EditorUmbral({
           "Δ del promedio entre horas que marca una inflexión.",
         )}
       </div>
+      <label className={labelCls}>
+        Fuente de los límites de este programa
+        <input
+          type="text"
+          maxLength={120}
+          className={inputCls}
+          value={fuenteNorma}
+          placeholder="Norma, procedimiento o aprobación aplicable"
+          onChange={(e) => setFuenteNorma(e.target.value)}
+        />
+        <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
+          Se mostrará junto a los límites y quedará en el historial de cambios.
+        </span>
+      </label>
       {error && <CvError>{error}</CvError>}
       <div className="flex items-center gap-2">
         <button

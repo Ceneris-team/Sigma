@@ -739,10 +739,10 @@ export function SeguridadJornadas({
       }
     >
       <p className="mb-3 text-[13px] leading-relaxed text-[var(--lg-on-surface-variant)]">
-        El estándar SSOst0026 pide dejar constancia de la hora de inicio y fin
-        del monitoreo (§6.1.4.C.e), de quién llevó el detector y de quién lo
-        acompañó, si alguien lo hizo (§6.1.4.D) y, si se cruzó la alarma alta,
-        de la evacuación y a quién se comunicó. Nada de eso está en el export:
+        El registro de jornada deja constancia de la hora de inicio y fin
+        del monitoreo, de quién llevó el detector y de quién lo acompañó,
+        si alguien lo hizo; si se cruzó la alarma alta, registra la evacuación
+        y a quién se comunicó. Nada de eso está en el export:
         el detector graba su número de serie, no el nombre de quien lo lleva.
         Sus horas de encendido y apagado sí vienen propuestas como jornada —lo
         lleva puesto el trabajador todo el turno—, pero hay que revisarlas y
