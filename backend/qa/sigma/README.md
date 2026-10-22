@@ -19,6 +19,7 @@ completa de 13 actividades y la clave padre de las subtareas.
 | SIG-36 | HU-15 · Bloquear temporalmente los intentos fallidos de acceso | EP-08 Identidad | Plataforma pura. |
 | SIG-30 | HT-07 · Elaborar el plan de pruebas y automatización | EP-03 Documentación | Es este entregable. |
 | SIG-184 | HU-05-T03 · Auditar los cambios de umbral | subtarea de SIG-29 | Cerca de `MIN-39` (HU-17); no duplicar casos. |
+| SIG-822 | HU-16 · Configurar límites de SIGMA (subtareas SIG-771 a SIG-774) | EP-02 Análisis | **No pasa** (22/10): criterio 2 sin cumplir, `DEF-02` y `DEF-03`. `qa-hu16-limites.spec.ts` 25/25 en verde, 4 por `it.failing`. Falta CP-006 (pantalla). Evidencia `03_Evidencias/SIG-822_HU-16_Sprint1_2026-10-22.md`. |
 | SIG-205 | HT-03-T04 · Probar accesos a espacios habilitados y no habilitados | subtarea de SIG-34 | Caso de aislamiento, crítico. Ejecutado el 22/10: 94/94, los 4 criterios del padre cumplen. Evidencia `03_Evidencias/SIG-34_HT-03-T04_Sprint1_2026-10-22.md`. |
 
 ### Decisión pendiente: Análisis de Datos en SIG
@@ -39,7 +40,7 @@ Hasta decidirlo, no se escribe ningún caso de EP-02 en esta carpeta.
 | Carpeta | Estado |
 |---|---|
 | `01_Plan_de_Pruebas/` | Borrador v1.0 del 21/10: `SIGMA_PlanDePruebas_v1.0.docx` (SIG-30). Datos sintéticos en `backend/fixtures/qa-sigma/`. Playwright y facturación aún no existen en el repo |
-| `02_Casos_de_Prueba/` | Por hacer |
+| `02_Casos_de_Prueba/` | CP-001 a CP-006 de HU-16 (SIG-822); falta el resto del sprint |
 | `03_Evidencias/` | Prueba de estrés del 14/10 con k6: `Informe_Prueba_de_Estres_SIGMA_k6_2026-10-14.html` y sus datos en `estres_k6_2026-10-14/` (`npm run test:estres:k6`) |
-| `04_Defectos/` | Sin registro todavía; la prueba de estrés propone `SIG:DEF-01` (login 500 con el pool de conexiones frío) y `SIG:OBS-01` (rechazo de conexiones desde 300 usuarios sin pausa) |
-| `05_Matriz_Trazabilidad_RTM/` | Por hacer |
+| `04_Defectos/` | `DEF-02` y `DEF-03` (HU-16), `OBS-02`; `DEF-01` y `OBS-01` siguen reservados para estos: la prueba de estrés propone `SIG:DEF-01` (login 500 con el pool de conexiones frío) y `SIG:OBS-01` (rechazo de conexiones desde 300 usuarios sin pausa) |
+| `05_Matriz_Trazabilidad_RTM/` | RQ-01 a RQ-03 de HU-16; falta el resto del sprint |
