@@ -9,7 +9,7 @@ Cómo se guardan, se leen y se cambian las credenciales del backend de SIGMA. El
 | Pieza | Dónde |
 |---|---|
 | Secreto JSON con las credenciales | AWS Secrets Manager, región `us-east-1`, nombre **`sigma/prod/backend`**. Producción hace también de staging: es la única instancia y todavía no tiene usuarios |
-| Claves del secreto | Las mismas variables de siempre: `JWT_SECRET`, `DATABASE_URL`, `CENERIS_DB_URL`, `SMTP_USER`, `SMTP_PASS` y, si se usan, `RRHH_SYNC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `FCM_API_KEY` |
+| Claves del secreto | Las mismas variables de siempre: `JWT_SECRET`, `DATABASE_URL`, `CENERIS_DB_URL`, `SMTP_USER`, `SMTP_PASS`, `RRHH_SYNC_API_KEY`. Si algún día se activan IA o push, `GEMINI_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY` o `FCM_API_KEY` se agregan aquí |
 | Quién lo lee | El backend al arrancar (`backend/src/config/cargar-secretos.ts`, llamado desde `src/main.ts` **antes** de importar la app) |
 | Con qué permiso | Usuario IAM `sigma-prod-secrets-reader`, que solo puede hacer `secretsmanager:GetSecretValue` sobre ese secreto. Sus llaves están en `~/.aws/credentials` (perfil `sigma-secrets`, permisos `600`) del usuario que corre pm2 |
 | Qué queda en el `.env` del servidor | Solo lo que no es secreto: `PORT`, `NODE_ENV`, `TENANCY_ESTRICTA`, `CORS_ORIGINS`, `COOKIE_SECURE`, `JWT_EXPIRES_IN`, `SMTP_HOST`, `SMTP_PORT`, correos de alerta y modelos de IA |
@@ -56,9 +56,14 @@ Contenido de `~/.aws/credentials`:
 aws_access_key_id = <ACCESS KEY ID>
 aws_secret_access_key = <SECRET ACCESS KEY>
 ```
-Respaldo del `.env` antes de tocar nada:
+El servidor no tiene AWS CLI y no hace falta instalarla: el backend usa el SDK. Para probar el acceso **sin mostrar ningún valor** (debe imprimir solo los nombres de las claves):
+```bash
+cd /var/www/sigma/backend && AWS_SECRET_ID=sigma/prod/backend AWS_REGION=us-east-1 AWS_PROFILE=sigma-secrets node scripts/con-secretos.mjs -- true
+```
+Respaldo del `.env` y de la configuración de pm2 antes de tocar nada:
 ```bash
 cd /var/www/sigma/backend && cp .env .env.bak-$(date +%F) && chmod 600 .env.bak-*
+pm2 save && cp ~/.pm2/dump.pm2 ~/.pm2/dump.pm2.bak-$(date +%F) && chmod 600 ~/.pm2/dump.pm2.bak-*
 ```
 
 ### 4. Desplegar el código y pasar a leer del gestor
@@ -66,9 +71,14 @@ cd /var/www/sigma/backend && cp .env .env.bak-$(date +%F) && chmod 600 .env.bak-
 cd /var/www/sigma/backend
 # traer el código con el flujo habitual (git pull de la rama desplegada)
 npm ci && npm run build
-AWS_SECRET_ID=sigma/prod/backend AWS_REGION=us-east-1 AWS_PROFILE=sigma-secrets pm2 restart sigma-backend --update-env
+# pm2 guarda su propia copia de DATABASE_URL en el entorno del proceso: se
+# recrea el proceso para que no quede ningún secreto fuera del gestor.
+pm2 delete sigma-backend
+env -u DATABASE_URL AWS_SECRET_ID=sigma/prod/backend AWS_REGION=us-east-1 AWS_PROFILE=sigma-secrets \
+  pm2 start dist/src/main.js --name sigma-backend --cwd /var/www/sigma/backend
 pm2 save
 pm2 logs sigma-backend --lines 30 --nostream
+pm2 env $(pm2 id sigma-backend | tr -dc '0-9') | grep -cE '^(DATABASE_URL|JWT_SECRET|SMTP_PASS)='   # debe dar 0
 ```
 En el log debe aparecer `[SIGMA:secretos] N claves cargadas de AWS Secrets Manager (sigma/prod/backend): …`, solo con los nombres. Después, probar el login en https://sigma.ceneris.com.
 
@@ -81,9 +91,10 @@ Volver a probar el login. Cuando termine la rotación (HT-16-T03), borrar el res
 
 **Si algo falla en los pasos 4 o 5**, se vuelve atrás al `.env` de siempre:
 ```bash
-cp .env.bak-<fecha> .env
-pm2 delete sigma-backend && pm2 start <comando de arranque habitual> --name sigma-backend && pm2 save
+cd /var/www/sigma/backend && cp .env.bak-<fecha> .env
+cp ~/.pm2/dump.pm2.bak-<fecha> ~/.pm2/dump.pm2 && pm2 kill && pm2 resurrect
 ```
+`pm2 kill` reinicia **todos** los procesos de pm2 del servidor, también los de otros proyectos. Si solo falla SIGMA, basta con `pm2 delete sigma-backend && pm2 start dist/src/main.js --name sigma-backend --cwd /var/www/sigma/backend && pm2 save` (sin las variables AWS: vuelve a leer el `.env` restaurado).
 
 ## Operación diaria
 
