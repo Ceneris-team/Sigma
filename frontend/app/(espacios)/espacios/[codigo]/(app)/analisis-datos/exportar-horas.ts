@@ -1,13 +1,19 @@
 import * as XLSX from "xlsx";
-import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
+import type {
+  EpisodioAlarma,
+  Serie,
+} from "@/modules/monitoreo/analisis-datos.api";
 import { contarPorGas, evaluarBloque, type FilaBloque } from "./bloques-alarmas";
-import { fmtMinutos, gasLabel } from "./formato";
+import { fmtDuracion, fmtMinutos, gasLabel } from "./formato";
 
 /**
  * Exporta a Excel la tabla «Detalle hora a hora» tal como la pinta la
  * pantalla (HU-09, RQ-18, CP-028): el rango y el bloque elegidos en la tabla,
  * y arriba los filtros con que se consultó —equipo, gas, fechas de la página
  * y rango—, para que el archivo adjunto a un informe diga de dónde sale.
+ *
+ * El libro trae dos hojas: «Alarmas», una fila por alarma del rango (HU-09
+ * CA2), y la tabla por bloques.
  *
  * Las celdas numéricas van como número —para poder sumarlas o graficarlas en
  * Excel— redondeadas a los mismos dos decimales que muestra `fmtValor`, y la
@@ -34,6 +40,21 @@ export interface FilaExport {
   parcial: boolean;
   /** La justificación de la hora que va en esta fila, si va alguna. */
   justificacion: string | null;
+}
+
+/** Una alarma con la justificación que se ve en pantalla. */
+export interface AlarmaExport {
+  a: EpisodioAlarma;
+  justificacion: string | null;
+}
+
+/** Lo que se descarga: las filas de la tabla y las alarmas del rango. */
+export interface ContenidoExport {
+  filas: FilaExport[];
+  /** Las que empezaron en el rango, en orden de inicio. */
+  alarmas: AlarmaExport[];
+  /** El backend cortó la consulta y faltan alarmas. */
+  truncado: boolean;
 }
 
 type Celda = string | number | null;
@@ -155,6 +176,88 @@ export function hojaHoras(
   ];
 }
 
+/** `2026-08-24T06:39:14` → `2026-08-24 06:39:14`: las alarmas duran segundos. */
+const horaSegundos = (iso: string) => iso.slice(0, 19).replace("T", " ");
+
+/**
+ * La duración con lo que de verdad sostienen las lecturas, igual que el
+ * registro de la jornada: medida, un máximo o un mínimo según `cierre`.
+ */
+export function textoDuracion(a: EpisodioAlarma): string {
+  const d = fmtDuracion(a.duracionSeg);
+  if (a.cierre === "aproximado") return d ? `hasta ${d}` : "";
+  if (a.cierre === "sin-lectura")
+    return d ? `${d} o más` : "sin lectura de vuelta";
+  return d;
+}
+
+const CIERRE: Record<EpisodioAlarma["cierre"], string> = {
+  medido: "Medido",
+  aproximado: "Aproximado (la duración es un máximo)",
+  "sin-lectura": "Sin lectura de vuelta (la duración es un mínimo)",
+};
+
+/**
+ * Una fila por alarma (HU-09 CA2): inicio, fin, duración, valor y límite, con
+ * la unidad en su propia columna porque se mezclan gases.
+ */
+export function filasAlarmas(alarmas: AlarmaExport[]): Celda[][] {
+  const cabecera = [
+    "Gas",
+    "Nivel",
+    "Inicio",
+    "Fin",
+    "Duración (s)",
+    "Duración",
+    "Cierre",
+    "Valor",
+    "Valor a las",
+    "Límite",
+    "Unidad",
+    "Sentido",
+    "Lecturas fuera",
+    "Anotado por el detector",
+    "Justificación",
+  ];
+  const cuerpo = alarmas.map(({ a, justificacion }) => [
+    gasLabel(a.gas),
+    a.nivel === "alta" ? "Alarma alta" : "Alarma baja",
+    horaSegundos(a.inicio),
+    horaSegundos(a.fin),
+    a.duracionSeg,
+    textoDuracion(a),
+    CIERRE[a.cierre],
+    num(a.pico),
+    horaSegundos(a.picoEn),
+    num(a.umbral),
+    a.unidad,
+    a.sentido === "bajo" ? "Por debajo del límite" : "Por encima del límite",
+    a.lecturas,
+    a.eventos.join(", "),
+    justificacion ?? "",
+  ]);
+  return [cabecera, ...cuerpo];
+}
+
+/** La hoja de alarmas: los filtros, el aviso si faltan y una fila por alarma. */
+export function hojaAlarmas(
+  { alarmas, truncado }: ContenidoExport,
+  filtros: FiltrosExport,
+): Celda[][] {
+  const aviso: Celda[][] = [
+    [
+      alarmas.length === 0
+        ? "Ninguna alarma empezó en el rango."
+        : `${alarmas.length} ${alarmas.length === 1 ? "alarma empezó" : "alarmas empezaron"} en el rango.`,
+    ],
+  ];
+  if (truncado)
+    aviso.push([
+      "El rango trae más alarmas de las que se pueden consultar: faltan alarmas; acórtalo para tenerlas todas.",
+    ]);
+  return [...filasFiltros(filtros), ...aviso, [], ...filasAlarmas(alarmas)];
+}
+
 /** `2026-08-24T06:00:00` → `2026-08-24_0600`: sin dos puntos, que Windows no acepta. */
 const horaArchivo = (iso: string) =>
   iso.slice(0, 16).replace("T", "_").replace(":", "");
@@ -167,11 +270,31 @@ export function nombreArchivoHoras(filtros: FiltrosExport): string {
 
 /** Arma el libro y lo descarga en el navegador. */
 export function descargarHorasExcel(
-  filas: FilaExport[],
+  contenido: ContenidoExport,
   serie: Serie,
   filtros: FiltrosExport,
 ): void {
-  const hoja = XLSX.utils.aoa_to_sheet(hojaHoras(filas, serie, filtros));
+  const alarmas = XLSX.utils.aoa_to_sheet(hojaAlarmas(contenido, filtros));
+  alarmas["!cols"] = [
+    { wch: 20 },
+    { wch: 12 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 12 },
+    { wch: 16 },
+    { wch: 24 },
+    { wch: 9 },
+    { wch: 20 },
+    { wch: 9 },
+    { wch: 8 },
+    { wch: 22 },
+    { wch: 14 },
+    { wch: 36 },
+    { wch: 60 },
+  ];
+  const hoja = XLSX.utils.aoa_to_sheet(
+    hojaHoras(contenido.filas, serie, filtros),
+  );
   hoja["!cols"] = [
     { wch: 20 },
     { wch: 17 },
@@ -186,6 +309,7 @@ export function descargarHorasExcel(
     { wch: 60 },
   ];
   const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, alarmas, "Alarmas");
   XLSX.utils.book_append_sheet(
     libro,
     hoja,

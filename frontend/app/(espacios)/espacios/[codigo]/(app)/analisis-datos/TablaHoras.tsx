@@ -257,12 +257,23 @@ function TablaPorBloques({
    */
   const exportar = () => {
     if (!rango.rango) return;
+    // Las mismas alarmas que cuentan los bloques: las que empezaron en el
+    // rango, cada una una vez, con lo escrito en el registro de la jornada.
+    const alarmas = filas.flatMap((f) =>
+      (resumenJustificacion(f.alarmas, justificacionPorAlarma)?.detalle ?? []).map(
+        (x) => ({ a: x.alarma, justificacion: x.texto }),
+      ),
+    );
     descargarHorasExcel(
-      filas.map((f) => ({
-        f,
-        parcial: coberturaParcial(f, fuentes),
-        justificacion: horaDeLaFila(f)?.justificacion ?? null,
-      })),
+      {
+        filas: filas.map((f) => ({
+          f,
+          parcial: coberturaParcial(f, fuentes),
+          justificacion: horaDeLaFila(f)?.justificacion ?? null,
+        })),
+        alarmas,
+        truncado: rango.truncado,
+      },
       serie,
       {
         equipo: serie.equipo,
