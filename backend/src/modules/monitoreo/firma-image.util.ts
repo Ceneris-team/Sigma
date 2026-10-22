@@ -1,3 +1,4 @@
+import { uploadPath } from '../../common/upload-path';
 import { BadRequestException } from '@nestjs/common';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -102,7 +103,7 @@ export function guardarImagenGraficoCampoPng(imagenBase64: string, fichaId: stri
 export function huellaArchivoFirma(url: string | null | undefined): string | null {
   if (!url || url.startsWith('http')) return null;
   try {
-    const buffer = readFileSync(join(process.cwd(), url.replace(/^\//, '')));
+    const buffer = readFileSync(uploadPath(url));
     return createHash('sha256').update(buffer).digest('hex');
   } catch {
     return null;
@@ -117,7 +118,7 @@ export function leerFirmaComoDataUrl(url: string | null | undefined): string | n
   const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'png' ? 'image/png' : null;
   if (!mime) return null;
   try {
-    const buffer = readFileSync(join(process.cwd(), url.replace(/^\//, '')));
+    const buffer = readFileSync(uploadPath(url));
     return `data:${mime};base64,${buffer.toString('base64')}`;
   } catch {
     return null;
