@@ -117,6 +117,18 @@ function alarmasDelBloque(f: FilaBloque): string {
 }
 
 /**
+ * El fin del rango no se incluye, dicho con horas: "hasta las 18:59:59 (las
+ * 19:00 ya son del siguiente rango)". Así una alarma de las 19:00 justas no
+ * sale en dos exports seguidos.
+ */
+export function notaFin(hasta: string): string {
+  const ultimo = new Date(Date.parse(`${hasta.slice(0, 19)}Z`) - 1000)
+    .toISOString()
+    .slice(11, 19);
+  return `hasta las ${ultimo} (las ${hasta.slice(11, 16)} ya son del siguiente rango)`;
+}
+
+/**
  * La cabecera del archivo: los filtros visibles al exportar (HU-09 CA1). Las
  * horas van en celdas aparte, desde y hasta, para poder copiarlas.
  */
@@ -135,12 +147,12 @@ export function filasFiltros(filtros: FiltrosExport): Celda[][] {
       "Rango de la tabla",
       horaLocal(filtros.rango.desde),
       horaLocal(filtros.rango.hasta),
-      "el fin no se incluye",
+      notaFin(filtros.rango.hasta),
     ],
     ["Bloque", fmtMinutos(filtros.bloqueMin)],
     [
       "Alarmas",
-      "de todos los gases del detector; cada una cuenta en el bloque en que empezó",
+      "Cuenta las alarmas de todos los gases del detector, cada una una sola vez",
     ],
   ];
 }

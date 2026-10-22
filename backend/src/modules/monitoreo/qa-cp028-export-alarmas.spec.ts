@@ -323,10 +323,11 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
           `${DIA} 00:00`,
           `${DIA} 23:59`,
         ]);
-        expect(filtro(h.filas, 'Rango de la tabla')?.slice(0, 3)).toEqual([
+        expect(filtro(h.filas, 'Rango de la tabla')).toEqual([
           'Rango de la tabla',
           `${DIA} 06:00`,
           `${DIA} 08:00`,
+          'hasta las 07:59:59 (las 08:00 ya son del siguiente rango)',
         ]);
         expect(filtro(h.filas, 'Bloque')).toEqual(['Bloque', '30 min']);
       }
