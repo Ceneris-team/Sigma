@@ -89,7 +89,7 @@ Orden recomendado. `JWT_SECRET` va al final porque cierra todas las sesiones.
 
 | # | Credencial | Rotada (fecha) | El valor viejo ya no funciona |
 |---|---|---|---|
-| 0 | Contraseña de `owner@sigma.pe` (**hacerlo ya**, sin esperar al resto) | | |
+| 0 | Contraseña de `owner@sigma.pe` (estaba en el historial del repo y en un chat; cuenta activa) | 2026-10-22, por el endpoint autorizado `PATCH /usuarios/:id/contrasena` (HU-15, CA5) | ✅ La contraseña vieja responde 401 |
 | 1 | `CENERIS_DB_URL`: re-apuntar a v2 en el Lightsail y revocar el usuario de Render | | |
 | 2 | `SMTP_PASS`: en producción nunca se configuró (valores de ejemplo, sin correo). Pendiente: revocar la contraseña de aplicación real que estuvo en el historial de git, en la cuenta Google a la que pertenecía | — | — |
 | 3 | `DATABASE_URL` | 2026-10-22 (nueva contraseña de `sigma_user`, solo en Secrets Manager) | ✅ La contraseña vieja da `password authentication failed` |
