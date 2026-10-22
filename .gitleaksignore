@@ -1,0 +1,20 @@
+# Hallazgos de gitleaks revisados y aceptados (HT-16-T03).
+# Una línea por hallazgo exacto (commit:archivo:regla:línea). NO usar para
+# esconder un secreto vigente: un secreto nuevo se rota y se quita del código.
+# Detalle y motivo de cada uno en docs/seguridad/inventario-secretos.md (§3).
+
+# Cookies de sesión (JWT) grabadas en los resultados de k6 de las pruebas de
+# estrés del 14 y 15/10 contra producción. Vencieron a las 8 h y quedan
+# inservibles al rotar JWT_SECRET (checklist de rotación, fila 7).
+89bff48970f73b2eb6bf9f3527a1ca189677fa4d:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_0900_ensayo/k6-resumen.json:jwt:617
+37ed90825af0eecf27dcf0054cf2db2de666097d:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_0946_saas_MINSUR+SM+CV/k6-resumen.json:jwt:2200
+89bff48970f73b2eb6bf9f3527a1ca189677fa4d:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_0907_completa/k6-resumen.json:jwt:1169
+37ed90825af0eecf27dcf0054cf2db2de666097d:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_1005_saas_MINSUR+SM+CV/k6-resumen.json:jwt:281
+37ed90825af0eecf27dcf0054cf2db2de666097d:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_1053_saas-pantallas_MINSUR+SM+CV/k6-resumen.json:jwt:5731
+ca527cf374ea768c9f15dd2b5069cefa1f7f57e4:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-14/k6-resumen.json:jwt:987
+37ed90825af0eecf27dcf0054cf2db2de666097d:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_1030_saas_MINSUR+SM+CV/k6-resumen.json:jwt:1978
+b5fe6874b94959b445938fd3f45297b2187b7e36:backend/qa/sigma/03_Evidencias/estres_k6_remoto_2026-10-15_0935_saas-ensayo_MINSUR+SM+CV/k6-resumen.json:jwt:626
+a435a03e991ea82cdefeb6e151074b357cb80006:backend/qa/sigma/03_Evidencias/estres_k6_2026-10-14/k6-resumen.json:jwt:1245
+
+# Ejemplo de la plantilla de NestJS (badge de CircleCI con token=abc123def456).
+bc1bcd753f1ed2ffbb3d74085704fb58324c4f4b:backend/README.md:generic-api-key:5

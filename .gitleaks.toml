@@ -13,8 +13,11 @@ description = "URL de PostgreSQL con usuario y contraseña"
 regex = '''postgres(?:ql)?://[^:@/\s'"]+:([^@/\s'"<>]{4,})@'''
 secretGroup = 1
 keywords = ["postgres://", "postgresql://"]
-# La base efímera del CI (usuario y clave "postgres") no es un secreto.
-stopwords = ["postgres"]
+
+[rules.allowlist]
+description = "Base efímera del CI (usuario y clave 'postgres' en localhost): no es un secreto"
+regexTarget = "match"
+regexes = ['''postgres(?:ql)?://postgres:postgres@(?:localhost|127\.0\.0\.1)''']
 
 [allowlist]
 description = "Hallazgos históricos ya inventariados y falsos positivos conocidos"
