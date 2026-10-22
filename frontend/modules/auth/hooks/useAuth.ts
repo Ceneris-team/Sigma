@@ -105,7 +105,10 @@ export function useAuth() {
         // estaban bien y el mensaje de "contraseña incorrecta" despista.
         if (err instanceof SesionNoPersistidaError) setError(err.message);
         else if (err.status === 401) setError('Correo o contraseña incorrectos');
+        // 403: cuenta desactivada o bloqueada por intentos fallidos (HU-15).
         else if (err.status === 403) setError(err.message);
+        // 429: límite de intentos de login por conexión (HU-15).
+        else if (err.status === 429) setError(err.message);
         // status 0: sin conexión con el backend. authService.login ya intentó
         // el login offline con caché local; si llegamos aquí es porque no
         // había una sesión guardada en este dispositivo para esta cuenta.

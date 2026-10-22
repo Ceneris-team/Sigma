@@ -3,10 +3,8 @@
 -- Descripción: Inserta 3 usuarios monitoristas para generar
 --              fichas de campo en producción.
 -- Rol usado: monitorista (id = 35e68c9f-34d8-46a1-8ba5-1a31ab86bd11)
--- Contraseñas temporales (cada una con su propio hash bcrypt cost 12):
---   icuripuri@sigma.pe:  y+Kvd-X46+M7t$Me5M
---   vpuma@sigma.pe:      UM#@A+9MrX9373so2R
---   jrodriguez@sigma.pe: j?oYx4Umg2*%PH9Nv*
+-- Contraseñas temporales: cada una con su propio hash bcrypt cost 12; se entregan
+--   por canal privado y nunca se escriben aquí (HT-16).
 -- ============================================================
 -- ADVERTENCIA: Este script contiene caracteres '$'. Si lo ejecutas
 -- a traves de PowerShell/bash sin cuidado, el shell puede interpolar

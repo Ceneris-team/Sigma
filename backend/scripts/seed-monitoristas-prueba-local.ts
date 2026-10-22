@@ -5,6 +5,7 @@ import { and, eq, inArray, ne } from 'drizzle-orm';
 import { hashSync } from 'bcrypt';
 import { db } from '../src/db/client';
 import { personal, roles, usuarios } from '../src/db/schema';
+import { claveRequerida } from './clave-requerida';
 
 // Los monitoristas van en orden alfabético por apellido (monitorista1 = apellido
 // más próximo al inicio del abecedario), según lo pedido por ingeniería. Los
@@ -13,10 +14,10 @@ import { personal, roles, usuarios } from '../src/db/schema';
 // El `dni` enlaza la cuenta con su registro en `personal` (usuarios.personal_id):
 // sin ese vínculo los reportes de campo no pueden atribuir las fichas a su autor.
 const USUARIOS_PRUEBA = [
-  { nombres: 'Israel', apellidos: 'Curipuri Curo', email: 'icuripuri@sigma.pe', emailAnterior: 'monitorista1@sigma.pe', dni: '73893293', password: 'y+Kvd-X46+M7t$Me5M', rolNombre: 'monitorista' },
-  { nombres: 'Vladimir', apellidos: 'Puma Sandoval', email: 'vpuma@sigma.pe', emailAnterior: 'monitorista2@sigma.pe', dni: '72500001', password: 'UM#@A+9MrX9373so2R', rolNombre: 'monitorista' },
-  { nombres: 'Jim', apellidos: 'Rodriguez Tincopa', email: 'jrodriguez@sigma.pe', emailAnterior: 'monitorista3@sigma.pe', dni: '76967181', password: 'j?oYx4Umg2*%PH9Nv*', rolNombre: 'monitorista' },
-  { nombres: 'Liliana', apellidos: '', email: 'liliana@sigma.pe', emailAnterior: null, dni: null, password: 'L1l1@n@2026!Sigma', rolNombre: 'lider_proyecto' },
+  { nombres: 'Israel', apellidos: 'Curipuri Curo', email: 'icuripuri@sigma.pe', emailAnterior: 'monitorista1@sigma.pe', dni: '73893293', password: claveRequerida('CLAVE_ICURIPURI'), rolNombre: 'monitorista' },
+  { nombres: 'Vladimir', apellidos: 'Puma Sandoval', email: 'vpuma@sigma.pe', emailAnterior: 'monitorista2@sigma.pe', dni: '72500001', password: claveRequerida('CLAVE_VPUMA'), rolNombre: 'monitorista' },
+  { nombres: 'Jim', apellidos: 'Rodriguez Tincopa', email: 'jrodriguez@sigma.pe', emailAnterior: 'monitorista3@sigma.pe', dni: '76967181', password: claveRequerida('CLAVE_JRODRIGUEZ'), rolNombre: 'monitorista' },
+  { nombres: 'Liliana', apellidos: '', email: 'liliana@sigma.pe', emailAnterior: null, dni: null, password: claveRequerida('CLAVE_LILIANA'), rolNombre: 'lider_proyecto' },
 ];
 
 /** Enlaza la cuenta con su ficha de `personal` por DNI. `usuarios.personal_id`

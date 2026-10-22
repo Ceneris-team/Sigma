@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import bcrypt from 'bcrypt';
 import fs from 'fs';
 import path from 'path';
+import { claveRequerida } from './clave-requerida';
 
 /**
  * Script: generar-sql-para-main.ts
@@ -75,7 +76,7 @@ const USUARIOS: Array<{
     nombres: 'Israel',
     apellidos: 'Curipuri Curo',
     rolNombre: 'monitorista',
-    password: 'y+Kvd-X46+M7t$Me5M',
+    password: claveRequerida('CLAVE_ICURIPURI'),
   },
   {
     id: 'dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a',
@@ -85,7 +86,7 @@ const USUARIOS: Array<{
     nombres: 'Vladimir',
     apellidos: 'Puma Sandoval',
     rolNombre: 'monitorista',
-    password: 'UM#@A+9MrX9373so2R',
+    password: claveRequerida('CLAVE_VPUMA'),
   },
   {
     id: 'f801ad35-ee31-407d-9103-3c7acd687045',
@@ -95,7 +96,7 @@ const USUARIOS: Array<{
     nombres: 'Jim',
     apellidos: 'Rodriguez Tincopa',
     rolNombre: 'monitorista',
-    password: 'j?oYx4Umg2*%PH9Nv*',
+    password: claveRequerida('CLAVE_JRODRIGUEZ'),
   },
   {
     id: '55555555-5555-4555-a555-555555555555',
@@ -103,7 +104,7 @@ const USUARIOS: Array<{
     nombres: 'Liliana',
     apellidos: '',
     rolNombre: 'lider_proyecto',
-    password: 'L1l1@n@2026!Sigma',
+    password: claveRequerida('CLAVE_LILIANA'),
   },
 ];
 
@@ -353,7 +354,6 @@ async function main() {
   lines.push('-- 3. Usuarios (Liliana + monitoristas)');
   lines.push('-- Contraseñas planas (solo para entrega, luego eliminar):');
   for (const u of USUARIOS) {
-    lines.push(`--   ${u.email}: ${u.password}`);
   }
   // Renombrado de los correos genéricos previos (idempotente: si ya se aplicó,
   // no afecta ninguna fila).

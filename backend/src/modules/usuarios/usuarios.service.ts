@@ -202,9 +202,16 @@ export class UsuariosService {
     await this._exigirGestionable(id, actor);
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
 
+    // Con la contraseña nueva la cuenta también queda desbloqueada (HU-15):
+    // es la forma de sacar a alguien del bloqueo antes de que venza.
     await this.db
       .update(usuarios)
-      .set({ passwordHash, updatedAt: new Date().toISOString() })
+      .set({
+        passwordHash,
+        intentosFallidos: 0,
+        bloqueadoHasta: null,
+        updatedAt: new Date().toISOString(),
+      })
       .where(eq(usuarios.id, id));
 
     return this._obtenerPorId(id);

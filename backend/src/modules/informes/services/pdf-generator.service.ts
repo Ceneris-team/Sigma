@@ -1,3 +1,4 @@
+import { uploadPath } from '../../../common/upload-path';
 import { Injectable } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -665,7 +666,7 @@ export class PdfGeneratorService {
   }
 
   private _resolveUploadPath(url: string): string {
-    return join(process.cwd(), url.replace(/^\//, ''));
+    try { return uploadPath(url); } catch { return ''; }
   }
 
   /* ── NO DATA ─────────────────────────────────────────────────────────── */
