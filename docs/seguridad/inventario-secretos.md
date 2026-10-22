@@ -90,10 +90,12 @@ Orden recomendado. `JWT_SECRET` va al final porque cierra todas las sesiones.
 | # | Credencial | Rotada (fecha) | El valor viejo ya no funciona |
 |---|---|---|---|
 | 0 | Contraseña de `owner@sigma.pe` (estaba en el historial del repo y en un chat; cuenta activa) | 2026-10-22, por el endpoint autorizado `PATCH /usuarios/:id/contrasena` (HU-15, CA5) | ✅ La contraseña vieja responde 401 |
-| 1 | `CENERIS_DB_URL`: re-apuntar a v2 en el Lightsail y revocar el usuario de Render | | |
+| 1 | `CENERIS_DB_URL`: re-apuntar a v2 en el Lightsail y revocar el usuario de Render (la BD de Render ya no responde) | ⏸ Diferida (2026-10-22) | — |
 | 2 | `SMTP_PASS`: en producción nunca se configuró (valores de ejemplo, sin correo). Pendiente: revocar la contraseña de aplicación real que estuvo en el historial de git, en la cuenta Google a la que pertenecía | — | — |
 | 3 | `DATABASE_URL` | 2026-10-22 (nueva contraseña de `sigma_user`, solo en Secrets Manager) | ✅ La contraseña vieja da `password authentication failed` |
 | 4 | `RRHH_SYNC_API_KEY` (en producción tenía el texto de ejemplo de la plantilla) | 2026-10-22 | ✅ El valor de ejemplo ya no es la llave |
-| 5 | Contraseñas de `admin@sigma.ceneris.pe` y `liliana@sigma.pe` | | |
-| 6 | Token de `~/.git-credentials` (y revisión de la llave SSH) | | |
+| 5 | Contraseñas de `admin@sigma.ceneris.pe` y `liliana@sigma.pe` | ⏸ Diferida (2026-10-22) | — |
+| 6 | Token de `~/.git-credentials` (y revisión de la llave SSH) | ⏸ Diferida (2026-10-22) | — |
 | 7 | `JWT_SECRET` (en producción tenía el valor de desarrollo que estuvo en git) | 2026-10-22 | ✅ Las sesiones firmadas con el valor viejo dejaron de valer |
+
+**Cierre de HT-16 (2026-10-22):** se cierra con CA1 y CA3 cumplidos y CA2 **parcial**. Rotadas y verificadas: `JWT_SECRET`, `RRHH_SYNC_API_KEY` y la contraseña de la BD. Las filas 1, 2 (contraseña de Gmail del historial), 5 y 6 quedan **diferidas por decisión del responsable DevSecOps** y deben retomarse en una tarea propia. La fila 0 (contraseña de `owner`), la de mayor riesgo, se rotó el mismo día en la HU-15 (SIG-36, CA5). Pendientes de cierre operativo: mergear el PR a `develop` y `main`, volver producción a `main`, borrar la rama `matias-deploy` y los respaldos con valores viejos en `~/respaldos-sigma`.
