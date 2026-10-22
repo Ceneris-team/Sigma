@@ -1,4 +1,14 @@
 #!/usr/bin/env sh
 
+# Secretos (HT-16): revisa lo que se va a commitear con gitleaks si está
+# instalado (winget install gitleaks / brew install gitleaks). Sin el binario
+# solo avisa: el control obligatorio es el workflow "Escaneo de secretos".
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "Buscando secretos..."
+  gitleaks git --pre-commit --staged --config .gitleaks.toml --redact --no-banner . || exit 1
+else
+  echo "Aviso: gitleaks no está instalado; el escaneo de secretos correrá en GitHub Actions."
+fi
+
 echo "Linting Next.js..."
 npx lint-staged

@@ -2,6 +2,7 @@ import { and, eq, inArray, ne, or } from 'drizzle-orm';
 import { db } from '../src/db';
 import { personal, usuarios, roles } from '../src/db/schema';
 import { hashSync } from 'bcrypt';
+import { claveRequerida } from './clave-requerida';
 
 /**
  * Script de producción para crear los 3 usuarios monitoristas.
@@ -25,7 +26,7 @@ const monitoristas = [
     email: 'icuripuri@sigma.pe',
     emailAnterior: 'monitorista1@sigma.pe',
     dni: '73893293',
-    password: 'y+Kvd-X46+M7t$Me5M',
+    password: claveRequerida('CLAVE_ICURIPURI'),
   },
   {
     id: 'dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a',
@@ -34,7 +35,7 @@ const monitoristas = [
     email: 'vpuma@sigma.pe',
     emailAnterior: 'monitorista2@sigma.pe',
     dni: '72500001',
-    password: 'UM#@A+9MrX9373so2R',
+    password: claveRequerida('CLAVE_VPUMA'),
   },
   {
     id: 'f801ad35-ee31-407d-9103-3c7acd687045',
@@ -43,7 +44,7 @@ const monitoristas = [
     email: 'jrodriguez@sigma.pe',
     emailAnterior: 'monitorista3@sigma.pe',
     dni: '76967181',
-    password: 'j?oYx4Umg2*%PH9Nv*',
+    password: claveRequerida('CLAVE_JRODRIGUEZ'),
   },
 ];
 

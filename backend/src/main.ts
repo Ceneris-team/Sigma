@@ -1,33 +1,26 @@
-import { NestFactory } from '@nestjs/core';
-import { NestExpressApplication } from '@nestjs/platform-express';
-import cookieParser from 'cookie-parser';
-import { json, urlencoded } from 'express';
-import { AppModule } from './app.module';
-import { calentarPool } from './db/client';
+import { cargarSecretos } from './config/cargar-secretos';
 
-async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-
-  app.use(json({ limit: '10mb' }));
-  app.use(urlencoded({ limit: '10mb', extended: true }));
-
-  // Cookies (necesario para leer la cookie HttpOnly del JWT)
-  app.use(cookieParser());
-
-  // CORS con cookies de sesión y orígenes explícitos.
-  const corsOrigins = [
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-    ...(process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean) ??
-      []),
-  ];
-  app.enableCors({ origin: corsOrigins, credentials: true });
-
-
-  const port = Number(process.env.PORT ?? 3001);
-  await app.listen(port);
-  console.log(`API listening on http://localhost:${port}`);
-  // Conexiones listas antes del primer pico de logins (ver db/client.ts).
-  void calentarPool();
+/**
+ * Punto de entrada. Primero los secretos (AWS Secrets Manager si hay
+ * `AWS_SECRET_ID`; si no, el `.env` de siempre) y recién después la app:
+ * el import es dinámico a propósito, porque `db/client.ts` lee
+ * `DATABASE_URL` al importarse. Ver config/cargar-secretos.ts.
+ */
+async function main() {
+  const cargadas = await cargarSecretos();
+  if (cargadas.length) {
+    console.log(
+      `[SIGMA:secretos] ${cargadas.length} claves cargadas de AWS Secrets Manager (${process.env.AWS_SECRET_ID}): ${cargadas.join(', ')}`,
+    );
+  }
+  const { arrancar } = await import('./arranque.js');
+  await arrancar();
 }
-bootstrap();
+
+main().catch((err: unknown) => {
+  console.error(
+    '[SIGMA] No se pudo arrancar:',
+    err instanceof Error ? err.message : err,
+  );
+  process.exit(1);
+});
