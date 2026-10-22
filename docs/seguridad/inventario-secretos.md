@@ -23,11 +23,12 @@ Inventario de todas las credenciales que usa SIGMA, dónde viven, si se expusier
 | 5 | `RRHH_SYNC_API_KEY` | Llave del webhook público `POST /ausencias/sync` (`ausencias/guards/rrhh-api-key.guard.ts`) | No: en el historial solo hubo un marcador de posición | SIGMA y el sistema de RRHH que llama al webhook | `openssl rand -base64 36` + entregarla al emisor | El emisor falla hasta tener la nueva | Sí, si existe en prod |
 | 6 | `GEMINI_API_KEY` | Asistente IA de Análisis de datos (`monitoreo/ia/crear-proveedor-ia.ts`) | No | Google AI Studio | Crear una clave nueva y borrar la vieja | Ninguno | Sí, si existe en prod |
 | 7 | `ANTHROPIC_API_KEY` | Asistente IA (proveedor alternativo) | No: solo un marcador `sk-ant-…` en `6e09480` | Anthropic Console | Crear una nueva y desactivar la vieja | Ninguno | Sí, si existe en prod |
+| 7b | `GROQ_API_KEY` | Asistente IA (respaldo de Gemini, `IA_RESPALDO`) | No: solo el marcador `gsk_...` | Groq Console | Crear una nueva y borrar la vieja | Ninguno | Sí, si existe en prod |
 | 8 | `FCM_API_KEY` (+ `FCM_PROJECT_ID`, que no es secreto) | Notificaciones push (`push-notifications.service.ts`) | No | Firebase / Google Cloud | Regenerar la credencial de la cuenta de servicio | Ninguno | Sí, si existe en prod |
 
 **Credenciales de APIs externas retiradas o sin uso:**
 - El **"proveedor de EMOs"** no era una API: `emos-sync` leía directamente la misma BD de la fila 3 (`CENERIS_DB_URL`). El módulo de EMOs ya no existe (`0108_quitar_emos`), así que **no queda una credencial de EMOs aparte**: se cubre con la fila 3.
-- Groq (`IA_RESPALDO`, commit `bff1758`): ninguna clave quedó versionada. Si existe en prod, se trata como la fila 6.
+- Groq (fila 7b, commit `bff1758`): ninguna clave quedó versionada.
 
 ## 2. Contraseñas de cuentas de usuario escritas en el repo
 
@@ -52,7 +53,7 @@ Son contraseñas en texto plano de cuentas de SIGMA, presentes **hoy** en el ár
 | Llaves del usuario IAM `sigma-prod-secrets-reader` | `~/.aws/credentials` del usuario que corre pm2 (permisos `600`) | Son nuevas (T02). Política mínima: `secretsmanager:GetSecretValue` sobre el ARN de `sigma/prod/backend`. Rotarlas cada 90 días |
 | Contraseña del usuario de Render `ceneris_db_w52d_user` | Render | Revocarla (fila 3), aunque SIGMA deje de usarla |
 
-**No son secretos** (se quedan en `.env` o en pm2): `PORT`, `NODE_ENV`, `TENANCY_ESTRICTA`, `CORS_ORIGINS`, `COOKIE_SECURE`, `JWT_EXPIRES_IN`, `SMTP_HOST`, `SMTP_PORT`, `ALERT_EMAIL_TO`, `AUSENCIA_EMAIL_*`, `IA_PROVEEDOR`, `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `GEMINI_NIVEL_PAGO`, `FCM_PROJECT_ID`, y en el frontend `NEXT_PUBLIC_API_URL` y `BACKEND_INTERNAL_URL`.
+**No son secretos** (se quedan en `.env` o en pm2): `PORT`, `NODE_ENV`, `TENANCY_ESTRICTA`, `CORS_ORIGINS`, `COOKIE_SECURE`, `JWT_EXPIRES_IN`, `SMTP_HOST`, `SMTP_PORT`, `ALERT_EMAIL_TO`, `AUSENCIA_EMAIL_*`, `IA_PROVEEDOR`, `IA_RESPALDO`, `GEMINI_MODEL`, `GEMINI_MODELOS_RESPALDO`, `GEMINI_LIMITE_DIARIO`, `GEMINI_NIVEL_PAGO`, `GROQ_MODEL`, `GROQ_NIVEL_PAGO`, `ANTHROPIC_MODEL`, `FCM_PROJECT_ID`, y en el frontend `NEXT_PUBLIC_API_URL` y `BACKEND_INTERNAL_URL`.
 
 **Falsos positivos del escaneo** (no son secretos reales; se permiten en el escaneo):
 - `postgres:postgres@localhost` del servicio de Postgres efímero de `.github/workflows/analisis-datos.yml`.
@@ -81,7 +82,7 @@ Orden recomendado. `JWT_SECRET` va al final porque cierra todas las sesiones.
 | 2 | `SMTP_PASS` | | |
 | 3 | `DATABASE_URL` | | |
 | 4 | `RRHH_SYNC_API_KEY` | | |
-| 5 | `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` / `FCM_API_KEY` | | |
+| 5 | `GEMINI_API_KEY` / `GROQ_API_KEY` / `ANTHROPIC_API_KEY` / `FCM_API_KEY` | | |
 | 6 | Cuentas de la §2 | | |
 | 7 | PAT de GitHub del servidor | | |
 | 8 | `JWT_SECRET` | | |

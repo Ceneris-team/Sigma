@@ -8,6 +8,16 @@ import {
   CenerisTrabajador,
 } from '../interfaces/ceneris-emo.interface';
 
+/**
+ * SSL hacia la BD de Ceneris. Por defecto va cifrado (la BD estuvo en Render,
+ * fuera del servidor). `?sslmode=disable` en la URL lo apaga: es el caso de la
+ * BD de la plataforma Ceneris en el mismo Lightsail (`127.0.0.1:5433`), que no
+ * habla SSL y con el cifrado forzado rechazaría la conexión.
+ */
+export function sslCenerisDb(url: URL): false | { rejectUnauthorized: false } {
+  return url.searchParams.get('sslmode') === 'disable' ? false : { rejectUnauthorized: false };
+}
+
 @Injectable()
 export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
   private pool!: Pool;
@@ -25,7 +35,7 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
       user: decodeURIComponent(parsed.username),
       password: decodeURIComponent(parsed.password),
       max: 3,
-      ssl: { rejectUnauthorized: false },
+      ssl: sslCenerisDb(parsed),
       connectionTimeoutMillis: 10000,
       idleTimeoutMillis: 30000,
     });
