@@ -83,15 +83,17 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 
 ## 5. Checklist de rotación (HT-16-T03 · SIG-180)
 
+**Estado de producción (2026-10-22):** el backend lee `JWT_SECRET`, `DATABASE_URL`, `CENERIS_DB_URL` y `RRHH_SYNC_API_KEY` del secreto `sigma/prod/backend`; el `.env` del servidor ya no tiene secretos y pm2 tampoco los guarda. Desplegado desde la rama `matias-deploy` (`ac1dcb0` + los commits de HT-16). Al rotar se comprobó que producción tenía valores de ejemplo de la plantilla en `JWT_SECRET`, `RRHH_SYNC_API_KEY`, `SMTP_USER` y `SMTP_PASS`.
+
 Orden recomendado. `JWT_SECRET` va al final porque cierra todas las sesiones.
 
 | # | Credencial | Rotada (fecha) | El valor viejo ya no funciona |
 |---|---|---|---|
 | 0 | Contraseña de `owner@sigma.pe` (**hacerlo ya**, sin esperar al resto) | | |
 | 1 | `CENERIS_DB_URL`: re-apuntar a v2 en el Lightsail y revocar el usuario de Render | | |
-| 2 | `SMTP_PASS` | | |
-| 3 | `DATABASE_URL` | | |
-| 4 | `RRHH_SYNC_API_KEY` | | |
+| 2 | `SMTP_PASS`: en producción nunca se configuró (valores de ejemplo, sin correo). Pendiente: revocar la contraseña de aplicación real que estuvo en el historial de git, en la cuenta Google a la que pertenecía | — | — |
+| 3 | `DATABASE_URL` | 2026-10-22 (nueva contraseña de `sigma_user`, solo en Secrets Manager) | ✅ La contraseña vieja da `password authentication failed` |
+| 4 | `RRHH_SYNC_API_KEY` (en producción tenía el texto de ejemplo de la plantilla) | 2026-10-22 | ✅ El valor de ejemplo ya no es la llave |
 | 5 | Contraseñas de `admin@sigma.ceneris.pe` y `liliana@sigma.pe` | | |
 | 6 | Token de `~/.git-credentials` (y revisión de la llave SSH) | | |
-| 7 | `JWT_SECRET` | | |
+| 7 | `JWT_SECRET` (en producción tenía el valor de desarrollo que estuvo en git) | 2026-10-22 | ✅ Las sesiones firmadas con el valor viejo dejaron de valer |
