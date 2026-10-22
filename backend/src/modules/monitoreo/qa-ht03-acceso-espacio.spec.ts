@@ -421,21 +421,29 @@ describeFrontend(
   'QA · SIG-205 la página del frontend también restringe (proxy.ts)',
   () => {
     type Proxy = (req: unknown) => Promise<Response & { headers: Headers }>;
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { NextRequest } = require(
-      join(FRONTEND, 'node_modules/next/server'),
-    ) as {
-      NextRequest: new (
-        url: string,
-        init?: { headers?: Record<string, string> },
-      ) => unknown;
-    };
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { proxy } = require(join(FRONTEND, 'proxy')) as { proxy: Proxy };
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { moduloDeRuta } = require(join(FRONTEND, 'lib/modulos-rutas')) as {
-      moduloDeRuta: (p: string) => string | null;
-    };
+    let NextRequest: new (
+      url: string,
+      init?: { headers?: Record<string, string> },
+    ) => unknown;
+    let proxy: Proxy;
+    let moduloDeRuta: (p: string) => string | null;
+
+    // En `beforeAll` y no en el cuerpo del describe: Jest ejecuta el cuerpo
+    // de un `describe.skip` igual, y en el CI, sin frontend/node_modules, el
+    // require de next/server tumbaba la suite entera.
+    beforeAll(() => {
+      /* eslint-disable @typescript-eslint/no-require-imports */
+      ({ NextRequest } = require(
+        join(FRONTEND, 'node_modules/next/server'),
+      ) as {
+        NextRequest: typeof NextRequest;
+      });
+      ({ proxy } = require(join(FRONTEND, 'proxy')) as { proxy: Proxy });
+      ({ moduloDeRuta } = require(join(FRONTEND, 'lib/modulos-rutas')) as {
+        moduloDeRuta: typeof moduloDeRuta;
+      });
+      /* eslint-enable @typescript-eslint/no-require-imports */
+    });
 
     /** Lo que devuelve GET /configuracion-espacio/:codigo/navegacion por espacio. */
     const navegacion: Record<string, string[]> = {
