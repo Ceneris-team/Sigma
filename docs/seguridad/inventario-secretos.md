@@ -58,8 +58,11 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 
 **No son secretos** (se quedan en `.env` o en pm2): `PORT`, `NODE_ENV`, `TENANCY_ESTRICTA`, `CORS_ORIGINS`, `COOKIE_SECURE`, `JWT_EXPIRES_IN`, `SMTP_HOST`, `SMTP_PORT`, `ALERT_EMAIL_TO`, `AUSENCIA_EMAIL_*`, los modelos y opciones de IA, `FCM_PROJECT_ID`, y en el frontend `NEXT_PUBLIC_API_URL` y `BACKEND_INTERNAL_URL`.
 
+**Tokens de sesión en evidencias de QA** (hallados por gitleaks, aceptados uno por uno en `.gitleaksignore`): 9 cookies `sigma_token` (JWT de sesión de producción) quedaron grabadas en los `k6-resumen.json` de las pruebas de estrés del 14 y 15/10 (`backend/qa/sigma/03_Evidencias/…`). Vencieron a las 8 h y **quedan inservibles al rotar `JWT_SECRET`** (checklist, fila 7). En próximas corridas de k6 conviene no guardar las cabeceras `Cookie` en el resumen.
+
 **Falsos positivos del escaneo** (no son secretos reales; se permiten en el escaneo):
 - `postgres:postgres@localhost` del servicio de Postgres efímero de `.github/workflows/analisis-datos.yml`.
+- El `token=abc123def456` del badge de CircleCI en `backend/README.md` (plantilla de NestJS).
 - `SMTP_PASS: 'testpass'` en specs.
 - Los `QA_PASSWORD="…"` de ejemplo en los scripts de estrés.
 
