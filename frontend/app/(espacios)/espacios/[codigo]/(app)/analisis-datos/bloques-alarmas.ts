@@ -178,6 +178,44 @@ export function filasDeBloques(
   });
 }
 
+/** Qué se marca en la columna Estado de un bloque. */
+export interface EvaluacionBloque {
+  bajoMin: boolean;
+  sobreMax: boolean;
+  fueraLimite: boolean;
+  inflexion: boolean;
+  /** Menos de un cuarto del bloque medido, como los 15 de 60 min de la tabla por hora. */
+  bajaCobertura: boolean;
+}
+
+/** La misma evaluación para la tabla y para su export a Excel. */
+export function evaluarBloque(
+  f: FilaBloque,
+  umbral: {
+    limiteInferior: number | null;
+    limiteSuperior: number | null;
+    umbralCambio: number;
+  },
+  bloqueMin: number,
+  cadenciaMin: number,
+): EvaluacionBloque {
+  const bajoMin =
+    umbral.limiteInferior !== null &&
+    f.minimo !== null &&
+    f.minimo <= umbral.limiteInferior;
+  const sobreMax =
+    umbral.limiteSuperior !== null &&
+    f.maximo !== null &&
+    f.maximo >= umbral.limiteSuperior;
+  return {
+    bajoMin,
+    sobreMax,
+    fueraLimite: bajoMin || sobreMax,
+    inflexion: f.cambio !== null && Math.abs(f.cambio) >= umbral.umbralCambio,
+    bajaCobertura: f.intervalos * cadenciaMin < bloqueMin / 4,
+  };
+}
+
 /** Lo que hace falta de la serie para explicar la cobertura de un bloque. */
 export interface FuentesCobertura {
   malla: BloqueMalla[];

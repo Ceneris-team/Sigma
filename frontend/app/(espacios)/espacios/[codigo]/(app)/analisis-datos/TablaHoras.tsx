@@ -28,6 +28,7 @@ import {
 import {
   coberturaParcial,
   desgloseBloque,
+  evaluarBloque,
   medidoEntre,
   rangoInicial,
   sumarMinutosHora,
@@ -123,6 +124,8 @@ function Limite({
 
 interface PropsTabla {
   serie: Serie;
+  /** Las fechas de la barra de filtros de la página; van en el export. */
+  fechas: { desde: string; hasta: string };
   /** Justificación de cada alarma (`claveAlarmaTabla`) según el registro de la jornada. */
   justificacionPorAlarma: Map<string, string | null>;
   edicion: EdicionJust;
@@ -144,22 +147,7 @@ export function TablaHoras(props: PropsTabla) {
     serie.horas.filter((h) => h.lecturas > 0).map((h) => h.hora),
   );
   return (
-    <Tarjeta
-      titulo="Detalle hora a hora"
-      extra={
-        inicial && (
-          <button
-            type="button"
-            onClick={() => descargarHorasExcel(serie)}
-            className={btnSecundario}
-            title="Exporta la jornada hora a hora, sin el rango elegido"
-          >
-            <IconFileSpreadsheet size={15} />
-            Exportar a Excel
-          </button>
-        )
-      }
-    >
+    <Tarjeta titulo="Detalle hora a hora">
       <p className="-mt-2 mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
         Análisis técnico: cada bloque se evalúa contra los límites del SSOst0026
         para identificar exactamente cuándo y por cuánto se excedió el umbral.
@@ -183,6 +171,7 @@ export function TablaHoras(props: PropsTabla) {
 
 function TablaPorBloques({
   serie,
+  fechas,
   justificacionPorAlarma,
   edicion,
   guardando,
@@ -262,17 +251,55 @@ function TablaPorBloques({
       </span>
     );
   };
+  /**
+   * El export sale del mismo rango, bloque y filas que se ven (HU-09): sin
+   * rango válido o mientras carga no hay nada que exportar.
+   */
+  const exportar = () => {
+    if (!rango.rango) return;
+    descargarHorasExcel(
+      filas.map((f) => ({
+        f,
+        parcial: coberturaParcial(f, fuentes),
+        justificacion: horaDeLaFila(f)?.justificacion ?? null,
+      })),
+      serie,
+      {
+        equipo: serie.equipo,
+        gas: serie.gas,
+        unidad: serie.unidad,
+        fechas,
+        rango: rango.rango,
+        bloqueMin,
+      },
+    );
+  };
+
   let diaAnterior = "";
   return (
     <>
       <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[var(--lg-overlay-border)] p-4">
         <ControlesRangoAlarmas c={rango.controles} />
-        <ResumenRango
-          filas={filas}
-          aviso={rango.aviso}
-          cargando={rango.cargando}
-          truncado={rango.truncado}
-        />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <ResumenRango
+              filas={filas}
+              aviso={rango.aviso}
+              cargando={rango.cargando}
+              truncado={rango.truncado}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={exportar}
+            disabled={filas.length === 0 || rango.cargando}
+            className={btnSecundario}
+            title="Exporta el rango y el bloque elegidos, con el equipo, el gas y las fechas de la página"
+          >
+            <IconFileSpreadsheet size={15} />
+            Exportar a Excel
+          </button>
+        </div>
         {filas.length > 0 && (
           <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
             Mín / prom / máx de los {puntos} intervalos de {serie.cadenciaMin}{" "}
@@ -438,18 +465,8 @@ function Fila({
   const u = serie.umbral;
   const rojo = "font-semibold text-red-600 dark:text-red-300";
   const coberturaMin = f.intervalos * serie.cadenciaMin;
-  // El mismo cuarto de bloque que la tabla por hora (15 de 60 min).
-  const bajaCobertura = coberturaMin < bloqueMin / 4;
-  const bajoMin =
-    u.limiteInferior !== null &&
-    f.minimo !== null &&
-    f.minimo <= u.limiteInferior;
-  const sobreMax =
-    u.limiteSuperior !== null &&
-    f.maximo !== null &&
-    f.maximo >= u.limiteSuperior;
-  const fueraLimite = bajoMin || sobreMax;
-  const inflexion = f.cambio !== null && Math.abs(f.cambio) >= u.umbralCambio;
+  const { bajoMin, sobreMax, fueraLimite, inflexion, bajaCobertura } =
+    evaluarBloque(f, u, bloqueMin, serie.cadenciaMin);
   return (
     <tr
       className={`border-t border-[var(--lg-overlay-border)] text-[var(--lg-on-surface)] ${fueraLimite || f.alarmas.length > 0 ? "bg-red-500/[0.04]" : ""}`}

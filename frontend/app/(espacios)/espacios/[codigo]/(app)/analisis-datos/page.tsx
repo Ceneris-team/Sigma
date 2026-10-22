@@ -875,6 +875,11 @@ export default function AnalisisDatosPage() {
 
               <TablaHoras
                 serie={serie}
+                // Vacías son la importación entera, como pinta la barra.
+                fechas={{
+                  desde: desde || (serieActual?.desde ?? ""),
+                  hasta: hasta || (serieActual?.hasta ?? ""),
+                }}
                 justificacionPorAlarma={justificacionPorAlarma}
                 edicion={edicionJust}
                 guardando={guardandoJust}
