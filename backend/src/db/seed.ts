@@ -68,8 +68,9 @@ async function seed() {
   console.log('  ✅ Tipos de equipo creados');
 
   // ── 6. Usuario administrador inicial ───────────────────────────────────────
-  // ⚠️ Cambiar estas credenciales ANTES de producción
-  const password = 'Admin.Sigma2026!';
+  // La contraseña llega por SEED_ADMIN_PASSWORD: no se escriben contraseñas en el repo (HT-16).
+  const password = process.env.SEED_ADMIN_PASSWORD?.trim();
+  if (!password) throw new Error('Falta SEED_ADMIN_PASSWORD con la contraseña del admin inicial.');
   await db.insert(usuarios).values({
     rolId:        rolAdmin.id,
     nombres:      'Administrador',
@@ -77,8 +78,7 @@ async function seed() {
     email:        'admin@sigma.ceneris.pe',
     passwordHash: hashSync(password, 12),
   });
-  console.log('  ✅ Usuario admin creado (admin@sigma.ceneris.pe / Admin.Sigma2026!)');
-  console.log('  ⚠️  Cambia la contraseña del admin antes de ir a producción\n');
+  console.log('  ✅ Usuario admin creado (admin@sigma.ceneris.pe, contraseña de SEED_ADMIN_PASSWORD)\n');
 
   console.log('🌱 Seed completado exitosamente');
   process.exit(0);
