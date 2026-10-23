@@ -164,6 +164,29 @@ export interface Exposicion {
   periodoMin: number;
 }
 
+export interface CalidadMedicion {
+  indicadoresDisponibles: boolean;
+  intervaloMin: number;
+  periodoMin: number;
+  coberturaMedidaMin: number;
+  cadenciaMin: number | null;
+  cadenciaMaxMin: number;
+  cadenciaAdecuada: boolean;
+  motivos: string[];
+}
+
+export interface RevisionCadencia {
+  requiereConfirmacion: boolean;
+  advertencias: Array<{
+    archivo: string;
+    equipo: string;
+    gas: string;
+    fecha: string;
+    cadenciaMin: number;
+    cadenciaMaxMin: number;
+  }>;
+}
+
 /**
  * Un bloque de la malla de análisis de `cadenciaMin`.
  *
@@ -190,6 +213,8 @@ export interface BloqueMalla {
 }
 
 export interface Serie {
+  jornadas?: JornadaExposicion[];
+  calidad?: CalidadMedicion;
   equipo: string;
   origen: OrigenLecturas;
   gas: string;
@@ -252,6 +277,26 @@ export interface Serie {
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo; `null` si no se pidió comparar. */
   comparacion: CurvaFuente[] | null;
+}
+
+export interface JornadaExposicion {
+  fecha: string;
+  inicio: string;
+  fin: string;
+  lecturas: number;
+  jornadaMin: number;
+  jornadaHoras: number;
+  horasReparto: number;
+  coberturaMin: number;
+  factorJornada: number;
+  limiteTwaBase: number | null;
+  limiteTwa: number | null;
+  twa: number | null;
+  porcentajeDelLimite: number | null;
+  confiable: boolean;
+  aplicaExposicion: boolean;
+  motivo: string | null;
+  calidad: CalidadMedicion;
 }
 
 export interface Hueco {
@@ -437,9 +482,25 @@ export function importarExcel(archivo: File): Promise<ResultadoImportacion> {
  */
 export function importarLote(
   archivos: File[],
+  confirmarCadencia = false,
 ): Promise<ResultadoLoteImportacion> {
   const fd = new FormData();
   for (const a of archivos) fd.append("archivos", a);
+  fd.append("confirmarCadencia", String(confirmarCadencia));
+  return apiFetch(`${BASE}/importar-lote`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
+}
+
+/** Examina el lote sin persistir archivos ni lecturas. */
+export function revisarCadenciaImportacion(
+  archivos: File[],
+): Promise<RevisionCadencia> {
+  const fd = new FormData();
+  for (const archivo of archivos) fd.append("archivos", archivo);
+  fd.append("previsualizar", "true");
   return apiFetch(`${BASE}/importar-lote`, {
     method: "POST",
     body: fd,
@@ -608,6 +669,7 @@ export interface RegistroSeguridad {
 }
 
 export interface JornadaSeguridad {
+  calidadPorGas?: Array<{ gas: string; calidad: CalidadMedicion }>;
   /** `YYYY-MM-DD`. */
   fecha: string;
   gases: string[];
@@ -789,6 +851,15 @@ export function estadoAsistente(): Promise<EstadoIA> {
 }
 
 /** Resumen, hallazgos, recomendaciones y decisión sugerida de la serie. */
+export function analisisGuardadoAsistente(
+  params: ParamsSerie,
+): Promise<AnalisisAsistente | null> {
+  return apiFetch<AnalisisAsistente | null>(`${BASE}/asistente`, {
+    method: "POST",
+    body: { ...params, soloCache: true },
+  });
+}
+
 export function analizarConAsistente(
   params: ParamsSerie,
   /** Ignora el análisis guardado y paga una llamada nueva a la IA. */

@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { createPortal } from "react-dom";
+import { getErrorMessage } from "@/lib/api";
+import {
+  revisarCadenciaImportacion,
+  type RevisionCadencia,
+} from "@/modules/monitoreo/analisis-datos.api";
 import {
   IconAlertTriangle,
   IconCheck,
@@ -59,7 +64,7 @@ export function ModalSubirArchivos({
   iniciales?: File[];
   /** Rechazo del servidor (p. ej. lote incompleto): se ve aquí, no detrás. */
   error?: React.ReactNode;
-  onImportar: (archivos: File[]) => void;
+  onImportar: (archivos: File[], confirmarCadencia?: boolean) => void;
   onCerrar: () => void;
 }) {
   const [origen, setOrigen] = useState<OrigenLecturas | null>(
@@ -67,6 +72,8 @@ export function ModalSubirArchivos({
   );
   const [casillas, setCasillas] = useState<Casillas>({});
   const [notas, setNotas] = useState<string[]>([]);
+  const [revision, setRevision] = useState<RevisionCadencia | null>(null);
+  const [verificandoCadencia, setVerificandoCadencia] = useState(false);
   const [revisando, setRevisando] = useState(0);
   const [sobre, setSobre] = useState<TipoExport | "todo" | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -183,7 +190,31 @@ export function ModalSubirArchivos({
   };
 
   const puedeEnviar =
-    origen !== null && faltan.length === 0 && revisando === 0 && !importando;
+    origen !== null &&
+    faltan.length === 0 &&
+    revisando === 0 &&
+    !importando &&
+    !verificandoCadencia;
+
+  const comprobar = async () => {
+    if (!puedeEnviar) return;
+    setVerificandoCadencia(true);
+    try {
+      const resultado = await revisarCadenciaImportacion(todos);
+      if (resultado.requiereConfirmacion) setRevision(resultado);
+      else onImportar(todos);
+    } catch (e) {
+      setNotas((prev) => [
+        ...prev,
+        getErrorMessage(
+          e,
+          "No se pudo revisar la cadencia. No se importó ningún archivo.",
+        ),
+      ]);
+    } finally {
+      setVerificandoCadencia(false);
+    }
+  };
 
   return createPortal(
     <div
@@ -211,10 +242,29 @@ export function ModalSubirArchivos({
           id="subir-archivos-titulo"
           className="pr-8 text-[15px] font-semibold text-[var(--lg-on-surface)]"
         >
-          Importar lecturas de detector
+          {revision
+            ? "Revisa la cadencia antes de importar"
+            : "Importar lecturas de detector"}
         </h2>
 
-        {origen === null ? (
+        {revision ? (
+          <div role="alert" className="mt-4 overflow-y-auto text-[13px]">
+            <ul className="flex flex-col gap-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+              {revision.advertencias.map((aviso, i) => (
+                <li key={i}>
+                  {aviso.archivo} · {aviso.equipo} · {aviso.gas} · {aviso.fecha}
+                  : una lectura cada {Number(aviso.cadenciaMin.toFixed(2))} min.
+                  El máximo aceptable configurado es {aviso.cadenciaMaxMin} min.
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[var(--lg-on-surface-variant)]">
+              Pueden perderse eventos cortos entre lecturas. No se ha guardado
+              ningún archivo. Puedes cancelar o importar de todos modos; los
+              indicadores conservarán sus advertencias de calidad.
+            </p>
+          </div>
+        ) : origen === null ? (
           <>
             <p className="mt-1 text-[13px] text-[var(--lg-on-surface-variant)]">
               ¿De qué marca es el detector?
@@ -360,15 +410,17 @@ export function ModalSubirArchivos({
           </p>
           <button
             type="button"
-            onClick={onCerrar}
-            disabled={importando}
+            onClick={() => (revision ? setRevision(null) : onCerrar())}
+            disabled={importando || verificandoCadencia}
             className={btnSecundario}
           >
             Cancelar
           </button>
           <button
             type="button"
-            onClick={() => onImportar(todos)}
+            onClick={() =>
+              revision ? onImportar(todos, true) : void comprobar()
+            }
             disabled={!puedeEnviar}
             title={
               faltan.length > 0
@@ -377,12 +429,18 @@ export function ModalSubirArchivos({
             }
             className={btnPrimario}
           >
-            {importando ? (
+            {importando || verificandoCadencia ? (
               <IconLoader2 size={16} className="animate-spin" />
             ) : (
               <IconSend size={16} />
             )}
-            {importando ? "Enviando…" : "Enviar"}
+            {importando
+              ? "Enviando…"
+              : verificandoCadencia
+                ? "Revisando…"
+                : revision
+                  ? "Importar de todos modos"
+                  : "Enviar"}
           </button>
         </div>
       </div>

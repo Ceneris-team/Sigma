@@ -885,6 +885,13 @@ export function SeguridadJornadas({
                 </span>
               </div>
               <div className="flex flex-col gap-3">
+                {j.calidadPorGas
+                  ?.find((c) => c.gas === gas)
+                  ?.calidad.motivos.map((motivo) => (
+                    <Aviso key={motivo} tono="amber">
+                      {motivo}
+                    </Aviso>
+                  ))}
                 {delGas.length > 0 ? (
                   <div className="flex flex-col gap-2">
                     {/* Cuándo dos cruces son una sola alarma (los 10 minutos

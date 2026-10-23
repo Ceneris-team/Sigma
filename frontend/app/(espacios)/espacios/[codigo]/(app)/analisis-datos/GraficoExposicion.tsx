@@ -41,6 +41,7 @@ import {
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta, type EscalaEje } from "./ui";
 import { esDelEquipo } from "./limites";
+import { serieDeJornada } from "./jornada-grafico";
 
 /**
  * La misma idea en corto, para la leyenda: qué pasa cuando la curva toca esa
@@ -62,10 +63,7 @@ const QUE_PASA_AHI: Record<
 };
 
 /** Qué frase de `QUE_PASA_AHI` lleva la raya, según de quién son los límites. */
-function queDice(
-  clase: ClaseLimite,
-  serie: Serie,
-): keyof typeof QUE_PASA_AHI {
+function queDice(clase: ClaseLimite, serie: Serie): keyof typeof QUE_PASA_AHI {
   if (!esDelEquipo(serie.umbral)) return clase;
   if (clase === "accion") return "accionEquipo";
   if (clase === "evacuacion") return "evacuacionEquipo";
@@ -292,8 +290,8 @@ function NotaBanda({ banda }: { banda: Limite[] }) {
       {una ? "la raya de" : "las rayas de"}{" "}
       {juntarEtiquetas(banda.map((l) => l.etiqueta))} queda{n("n")} muy por
       encima de lo que midió la jornada, así que va{n("n")} en la banda de
-      arriba, con su propia escala. Abajo la curva se ve a su tamaño; entre
-      las dos cajas queda un tramo del eje sin dibujar.
+      arriba, con su propia escala. Abajo la curva se ve a su tamaño; entre las
+      dos cajas queda un tramo del eje sin dibujar.
     </p>
   );
 }
@@ -431,8 +429,10 @@ function vecesTexto(v: number): string {
  * botón que se pulsó hace rato para otra cosa.
  */
 function useVistaEje(escala: EscalaEje, desajuste: number) {
-  const [elegido, setElegido] =
-    useState<{ escala: EscalaEje; vista: VistaEje }>();
+  const [elegido, setElegido] = useState<{
+    escala: EscalaEje;
+    vista: VistaEje;
+  }>();
   const vista: VistaEje =
     elegido?.escala === escala
       ? elegido.vista
@@ -519,9 +519,7 @@ function altoGrafico(base: number, vista: Vista, banda: Limite[]): number {
   if (banda.length > 0) return base + ALTO_EXTRA_BANDA;
   return (
     base +
-    (vista.conInterruptor && vista.vista === "detalle"
-      ? ALTO_EXTRA_DETALLE
-      : 0)
+    (vista.conInterruptor && vista.vista === "detalle" ? ALTO_EXTRA_DETALLE : 0)
   );
 }
 
@@ -685,17 +683,18 @@ function NotaJornada({
         </>
       ) : serie.horasReparto > serie.jornadaHoras ? (
         <>
-          El Excel trae <b>{fmtMinutos(serie.jornadaHoras * 60)}</b>, menos de
-          8 h, y la dosis se reparte igual sobre 8 h: el límite es un promedio
-          de 8 h, y el resto del turno sin lecturas cuenta como cero.
-          Repartirla sobre menos horas daría una concentración más alta de la
-          que mide la norma.
+          El Excel trae <b>{fmtMinutos(serie.jornadaHoras * 60)}</b>, menos de 8
+          h, y la dosis se reparte igual sobre 8 h: el límite es un promedio de
+          8 h, y el resto del turno sin lecturas cuenta como cero. Repartirla
+          sobre menos horas daría una concentración más alta de la que mide la
+          norma.
         </>
       ) : (
         <>
-          La dosis se reparte sobre las <b>{fmtMinutos(serie.jornadaHoras * 60)}</b>{" "}
-          que duró el turno, no sobre una jornada fija: sale del propio
-          detector, que lo lleva puesto el trabajador de la entrada a la salida.
+          La dosis se reparte sobre las{" "}
+          <b>{fmtMinutos(serie.jornadaHoras * 60)}</b> que duró el turno, no
+          sobre una jornada fija: sale del propio detector, que lo lleva puesto
+          el trabajador de la entrada a la salida.
         </>
       )}
     </p>
@@ -863,6 +862,52 @@ function TarjetaCombinada({
  * la jornada contra el límite legal. Juntos se comparan; por separado se leen.
  */
 export function GraficoExposicion({
+  serie,
+  tema,
+  escala,
+}: {
+  serie: Serie;
+  tema: Tema;
+  escala: EscalaEje;
+}) {
+  const [fecha, setFecha] = useState("");
+  const jornadas = serie.tipoAcumulado === "twa" ? (serie.jornadas ?? []) : [];
+  const elegida =
+    jornadas.find((j) => j.fecha === fecha) ??
+    jornadas.find((j) => j.fecha === serie.exposicion.twa?.fecha) ??
+    jornadas[0];
+  const vista =
+    jornadas.length > 1 && elegida ? serieDeJornada(serie, elegida) : serie;
+  return (
+    <div className="flex flex-col gap-3">
+      {jornadas.length > 1 && elegida && (
+        <label className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--lg-on-surface)]">
+          Jornada del gráfico · día calendario del detector
+          <select
+            aria-label="Jornada del gráfico"
+            value={elegida.fecha}
+            onChange={(e) => setFecha(e.target.value)}
+            className="rounded-md border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] px-3 py-2"
+          >
+            {jornadas.map((j) => (
+              <option key={j.fecha} value={j.fecha}>
+                {j.fecha} · {fmtMinutos(j.jornadaMin)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <GraficosDeJornada
+        key={`${serie.equipo}:${serie.gas}:${elegida?.fecha ?? "rango"}`}
+        serie={vista}
+        tema={tema}
+        escala={escala}
+      />
+    </div>
+  );
+}
+
+function GraficosDeJornada({
   serie,
   tema,
   escala,

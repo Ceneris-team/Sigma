@@ -609,6 +609,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
 
     it('la caché con contexto operativo no se sirve a un lector', async () => {
       const huellaPrivilegiada = createHash('sha256')
+        .update('comunicacion-v2:')
         .update(JSON.stringify(construirHechos(serie, jornadas)))
         .digest('hex');
       const fila = {

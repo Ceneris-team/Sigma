@@ -13,6 +13,7 @@ import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
 import { declararHerramientas, ejecutarHerramienta } from './ia/herramientas-analisis';
 import { ErrorProveedorIA, ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
 import { Seudonimos } from './ia/seudonimos';
+import type { CalidadMedicion } from './calidad-medicion';
 
 /**
  * Asistente de decisiones de "Análisis de datos": a partir de la
@@ -36,7 +37,7 @@ import { Seudonimos } from './ia/seudonimos';
  * mejorar sus productos: solo para datos de prueba.
  *
  * Lo que redacta la IA se guarda en `gas_analisis_ia` y se reutiliza mientras
- * los hechos y el modelo no cambien: cada llamada gasta cuota o tokens.
+ * los hechos no cambien y no se pida refrescar: cada llamada gasta cuota o tokens.
  */
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
@@ -109,6 +110,7 @@ interface JornadaComunicacion {
 }
 
 interface Hechos {
+  calidad?: CalidadMedicion;
   /** False: el rol solo puede consultar mediciones, sin registro de seguridad. */
   contextoSeguridad: boolean;
   equipo: string;
@@ -117,6 +119,9 @@ interface Hechos {
   unidad: string;
   evaluacion: 'exposicion (TWA/STEL)' | 'instantaneo (min/max)';
   periodo: { desde: string | null; hasta: string | null; minutos: number; dias: number };
+  /** Jornada calculada por el detector; nunca se supone un turno de 8 h. */
+  jornada: { horas: number | null; horasReparto: number | null; factorLimiteTwa: number | null };
+  jornadas: Array<{ fecha: string; horas: number; coberturaMin: number; twa: number | null; limiteTwa: number | null; factor: number; confiable: boolean }>;
   cobertura: { minutos: number; porcentaje: number | null };
   lecturas: { total: number; negativas: number };
   limites: { inferior: number | null; superior: number | null; stel: number | null; twa: number | null };
@@ -406,11 +411,19 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
   return {
     contextoSeguridad: true,
     equipo: serie.equipo,
+    calidad: serie.calidad,
     origen: serie.origen,
     gas: serie.gas,
     unidad: serie.unidad,
     evaluacion: e.aplicaExposicion ? 'exposicion (TWA/STEL)' : 'instantaneo (min/max)',
     periodo: { desde: primera, hasta: ultima, minutos: e.periodoMin, dias: porDia.length },
+    jornada: {
+      horas: serie.jornadaHoras ?? null,
+      horasReparto: serie.horasReparto ?? null,
+      factorLimiteTwa: serie.factorJornada ?? null,
+    },
+    jornadas: (serie.jornadas ?? []).map((j) => ({ fecha: j.fecha, horas: j.jornadaHoras,
+      coberturaMin: j.coberturaMin, twa: j.twa, limiteTwa: j.limiteTwa, factor: j.factorJornada, confiable: j.confiable })),
     cobertura: {
       minutos: e.coberturaMin,
       porcentaje: e.periodoMin > 0 ? Math.min(100, Math.round((e.coberturaMin / e.periodoMin) * 100)) : null,
@@ -500,26 +513,38 @@ function fmt(v: number | null, unidad: string): string {
   return v === null ? '—' : `${redondear(v)} ${unidad}`.trim();
 }
 
+/** El conteo de alarmas procede del detector, también cuando redacta la IA. */
+function hallazgosConAlarmas(h: Hechos, hallazgos: string[]): string[] {
+  if (h.alarmas.total === 0) return hallazgos;
+  return [
+    `El detector registró ${h.alarmas.total} alarma${h.alarmas.total === 1 ? '' : 's'} propia${h.alarmas.total === 1 ? '' : 's'}; ${h.alarmas.pruebas} eventos de prueba se contabilizan aparte.`,
+    ...hallazgos.filter((texto) => !/alarma|threshold|peak reading/i.test(texto)),
+  ].slice(0, 8);
+}
+
 /** Nivel de riesgo a partir de los hechos; lo usa el motor de reglas y sirve de piso para la IA. */
 function riesgoDe(h: Hechos): NivelRiesgo {
   const sinLimites = h.limites.inferior === null && h.limites.superior === null;
   // Cruzar la alarma alta es el nivel de evacuación de SSOst0026 §6.1.5.A: pasó
   // algo que había que comunicar, lo diga o no el promedio horario. El riesgo
   // no puede quedar por debajo de "alto" aunque ninguna hora salga de límite.
-  const conAlarmaAlta = h.alarmas.total > 0 || h.comunicacion.jornadas.some((j) => j.alarmaAlta !== null);
-  if (sinLimites) return conAlarmaAlta ? 'alto' : h.lecturas.negativas > 0 ? 'moderado' : 'bajo';
+  // Un evento real del detector también se comunica si aún no hay jornada registrada.
+  const conAlarmaAlta = h.comunicacion.jornadas.some((j) => j.alarmaAlta !== null) || h.alarmas.total > 0;
   const twaSobre =
     h.twa?.porcentajeDelLimite !== null && h.twa?.porcentajeDelLimite !== undefined && h.twa.porcentajeDelLimite >= 100;
   const stelSobre =
     h.stel?.porcentajeDelLimite !== null &&
     h.stel?.porcentajeDelLimite !== undefined &&
     h.stel.porcentajeDelLimite >= 100;
+  if (h.lecturas.total === 0 || h.horas.conDatos === 0 || (sinLimites && !twaSobre && !stelSobre))
+    return conAlarmaAlta ? 'alto' : 'moderado';
   if (twaSobre || h.horas.rachaMaximaFuera >= 3 || h.horas.porcentajeFuera >= 25) return 'critico';
   if (stelSobre || h.horas.fueraLimite > 0 || conAlarmaAlta) return 'alto';
   const twaCerca =
     h.twa?.porcentajeDelLimite !== null && h.twa?.porcentajeDelLimite !== undefined && h.twa.porcentajeDelLimite >= 50;
   if (twaCerca || h.lecturas.negativas > 0 || (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50))
     return 'moderado';
+  if (h.calidad && (!h.calidad.indicadoresDisponibles || !h.calidad.cadenciaAdecuada)) return 'moderado';
   return 'bajo';
 }
 
@@ -590,6 +615,28 @@ function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: stri
       titulo: 'Informar los cruces de alarma alta',
       detalle: `El detector cruzó la alarma alta en ${jornadasAlta.length} jornada${jornadasAlta.length === 1 ? '' : 's'}; la primera el ${primera.fecha} a las ${primera.alarmaAlta?.hora} (${primera.alarmaAlta?.valor} ${h.unidad}). Comunicar ${destino} esos cruces con su hora, aunque el promedio horario no salga de límite.`,
     });
+  } else if (h.alarmas.total > 0) {
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Comunicar las alarmas del detector',
+      detalle: `Comunicar ${destino} las ${h.alarmas.total} alarmas de ${gas} con su hora y valor al revisar el evento, aunque el promedio horario no salga de límite. Registrar a quién se avisó y cuándo.`,
+    });
+  } else if ((h.twa?.porcentajeDelLimite ?? 0) >= 100 || (h.stel?.porcentajeDelLimite ?? 0) >= 100) {
+    rec.push({
+      prioridad: 'alta',
+      titulo: 'Comunicar la exposición que alcanzó el límite',
+      detalle: `Comunicar ${destino}, antes del siguiente turno, el resultado de exposición de ${gas}: ${[
+        (h.twa?.porcentajeDelLimite ?? 0) >= 100 ? `TWA ${fmt(h.twa!.valor, h.unidad)} (${h.twa!.porcentajeDelLimite} % del límite)` : null,
+        (h.stel?.porcentajeDelLimite ?? 0) >= 100 ? `STEL ${fmt(h.stel!.valor, h.unidad)} (${h.stel!.porcentajeDelLimite} % del límite)` : null,
+      ].filter(Boolean).join('; ')}. Adjuntar la cobertura y la jornada calculada por el detector.`,
+    });
+  } else if (h.calidad?.indicadoresDisponibles === false || h.lecturas.total === 0 || h.horas.conDatos === 0 ||
+    (h.limites.inferior === null && h.limites.superior === null)) {
+    rec.push({
+      prioridad: 'media',
+      titulo: 'Comunicar la información insuficiente',
+      detalle: `Informar ${destino}, antes de emitir una conclusión del periodo: ${h.calidad?.indicadoresDisponibles === false ? h.calidad.motivos[0] : h.lecturas.total === 0 || h.horas.conDatos === 0 ? 'no hay lecturas suficientes en el rango seleccionado' : `no hay límites configurados para ${gas}`}. No se puede concluir que el resultado esté dentro de límites. Dejar registrada esta limitación en el reporte.`,
+    });
   } else {
     rec.push({
       prioridad: 'baja',
@@ -659,6 +706,13 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
   const riesgo = riesgoDe(h);
   const hallazgos: string[] = [];
   const sinLimites = h.limites.inferior === null && h.limites.superior === null;
+  const sinDatos = h.lecturas.total === 0 || h.horas.conDatos === 0;
+
+  if (sinDatos)
+    hallazgos.push('No hay lecturas suficientes en el rango seleccionado para evaluar el resultado de la serie.');
+  if (h.calidad) hallazgos.push(...h.calidad.motivos);
+  if (h.jornadas.length > 1)
+    hallazgos.push(`Se evaluaron ${h.jornadas.length} jornadas por día calendario del detector, cada una con su TWA y límite ajustado. El TWA resumido corresponde a la jornada de referencia${h.twa ? ` del ${h.twa.fecha}` : ''}.`);
 
   // Periodo y calidad del dato.
   const periodoTxt =
@@ -698,7 +752,7 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
       hallazgos.push(
         `${h.horas.sinJustificar} hora${h.horas.sinJustificar === 1 ? '' : 's'} fuera de límite sin justificación registrada.`,
       );
-  } else {
+  } else if (!sinDatos) {
     hallazgos.push(`Ninguna de las ${h.horas.conDatos} horas con datos salió de los límites configurados.`);
   }
 
@@ -744,16 +798,24 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
   const destino = aQuienComunicar(h.comunicacion, h.contextoSeguridad);
 
   // La decisión también es de comunicación: qué se informa, a quién y cuándo.
-  const decision =
-    riesgo === 'critico'
-      ? `Comunicar hoy mismo ${destino} que el equipo ${h.equipo} registró ${h.horas.fueraLimite} horas de ${gas} fuera de límite, antes de que empiece el siguiente turno.`
-      : riesgo === 'alto'
-        ? h.horas.fueraLimite > 0
-          ? `Comunicar ${destino} las horas excedidas de ${gas} al cierre de esta jornada, con la hora exacta de cada cruce.`
-          : `Comunicar ${destino} los cruces de alarma alta de ${gas} y dejar registrada en cada jornada la hora del aviso.`
-        : riesgo === 'moderado'
-          ? `Informar ${destino}, en el reporte del periodo, el resultado de ${gas} advirtiendo de las limitaciones del dato.`
-          : `Informar ${destino} el resultado de ${gas} en el reporte del periodo; no hay nada que comunicar de inmediato.`;
+  const decision = (() => {
+    if (h.alarmas.total > 0 || h.comunicacion.jornadas.some((j) => j.alarmaAlta !== null))
+      return `Comunicar ${destino} las alarmas de ${gas} con su hora y valor al revisar el evento, y registrar el destinatario y la hora del aviso.`;
+    const exposicionSobre = (h.twa?.porcentajeDelLimite ?? 0) >= 100 || (h.stel?.porcentajeDelLimite ?? 0) >= 100;
+    if (h.calidad?.indicadoresDisponibles === false)
+      return `Informar ${destino} de la cobertura insuficiente antes de emitir una conclusión del periodo. ${h.calidad.motivos[0]}`;
+    if (sinDatos || (sinLimites && !exposicionSobre))
+      return `Informar ${destino} de la información insuficiente antes de emitir una conclusión del periodo; registrar ${sinDatos ? 'la falta de lecturas' : 'los límites pendientes de configurar'}.`;
+    if (exposicionSobre)
+      return `Comunicar ${destino} el resultado de exposición de ${gas} que alcanzó el límite TWA o STEL, antes del siguiente turno, con la cobertura y jornada del detector.`;
+    if (riesgo === 'critico')
+      return `Comunicar hoy mismo ${destino} que el equipo ${h.equipo} registró ${h.horas.fueraLimite} horas de ${gas} fuera de límite, antes de que empiece el siguiente turno.`;
+    if (riesgo === 'alto')
+      return `Comunicar ${destino} las horas excedidas de ${gas} al cierre de esta jornada, con la hora exacta de cada cruce.`;
+    if (riesgo === 'moderado')
+      return `Informar ${destino}, en el reporte del periodo, el resultado de ${gas} advirtiendo de las limitaciones del dato.`;
+    return `Informar ${destino} el resultado de ${gas} en el reporte del periodo; no hay nada que comunicar de inmediato.`;
+  })();
 
   const resumen =
     `Serie de ${gas} del equipo ${h.equipo} (${h.origen}), ${periodoTxt}, ${h.horas.conDatos} horas con datos` +
@@ -761,9 +823,11 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
     `. Pico ${h.pico ? `${fmt(h.pico.valor, u)} (${fmtHora(h.pico.hora)})` : '—'}, mínimo ${h.minimo ? `${fmt(h.minimo.valor, u)} (${fmtHora(h.minimo.hora)})` : '—'}. ` +
     (sinLimites
       ? 'Sin límites configurados.'
-      : h.horas.fueraLimite > 0
-        ? `${h.horas.fueraLimite} hora${h.horas.fueraLimite === 1 ? '' : 's'} fuera de límite.`
-        : 'Sin horas fuera de límite.');
+      : sinDatos
+        ? 'Sin lecturas suficientes para evaluar el resultado.'
+        : h.horas.fueraLimite > 0
+          ? `${h.horas.fueraLimite} hora${h.horas.fueraLimite === 1 ? '' : 's'} fuera de límite.`
+          : 'Sin horas fuera de límite.');
 
   return {
     motor: 'reglas',
@@ -788,6 +852,7 @@ Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Res
 
 Reglas:
 - Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo.
+- Si hay varias "jornadas", cada una tiene su propia duración, TWA y límite ajustado. No uses la duración de "periodo" como jornada ni mezcles dosis entre días. "jornada" y "twa" son solo la referencia más exigida del rango; describe los resultados de "jornadas" por separado.
 - Para O2 y LEL la evaluación es instantánea (mín/máx); para el resto, por exposición (TWA/STEL). No cites TWA/STEL cuando no aplican.
 - En "alarmas.detalle", "evento" es una etiqueta genérica de privacidad. Describe la alarma por "sentido": bajo el límite inferior o sobre el superior.
 - Las lecturas negativas indican deriva de cero del sensor, no una condición de la atmósfera. Cuando las haya, una de las recomendaciones tiene que ser avisar de ello con la cifra: cuánto puede estar restando el sensor frente al punto de ajuste, y que por eso una exposición real pudo quedar registrada más baja. Se avisa a quien recibe el dato y a quien administra el equipo; qué se haga con el equipo no lo decides tú.
@@ -864,7 +929,7 @@ function claveCache(params: ParamsSerie): ClaveCache {
  * el análisis se vuelve a redactar solo.
  */
 function huellaHechos(hechos: Hechos): string {
-  return createHash('sha256').update(JSON.stringify(hechos)).digest('hex');
+  return createHash('sha256').update('comunicacion-v2:').update(JSON.stringify(hechos)).digest('hex');
 }
 
 /**
@@ -1086,30 +1151,42 @@ export class AnalisisDatosAsistenteService {
     return { ...construirHechos(serie, jornadas), contextoSeguridad };
   }
 
+  /** Reabrir una serie no debe consumir una llamada ni crear un análisis. */
+  async analisisGuardado(params: ParamsSerie, actor?: ActorAsistente | null): Promise<Analisis | null> {
+    const hechos = await this.hechosDe(params, actor);
+    const guardado = await this.leerCache(claveCache(params), huellaHechos(hechos));
+    return guardado?.motor === 'ia' && !(await this.iaHabilitada()) ? null : guardado;
+  }
+
   /**
    * Análisis estructurado de la serie: IA si hay proveedor, si no reglas.
    *
-   * Lo que redacta la IA se guarda en BD y se reutiliza mientras los hechos y
-   * el modelo no cambien: una serie ya importada no se mueve, así que abrirla
+   * El análisis (IA o reglas) se guarda en BD y se reutiliza mientras los hechos
+   * no cambien: una serie ya importada no se mueve, así que abrirla
    * diez veces no puede gastar diez llamadas. Con `refrescar` se ignora lo
    * guardado, que es justo lo que pide el botón "Volver a analizar".
    */
   async analizar(params: ParamsSerie, opciones: OpcionesAnalisis = {}): Promise<Analisis> {
     const hechos = await this.hechosDe(params, opciones.actor);
     const proveedor = this.proveedor;
-    if (!proveedor)
-      return analisisPorReglas(
-        hechos,
-        'IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.',
-      );
-    if (!(await this.iaHabilitada()))
-      return analisisPorReglas(hechos, 'IA deshabilitada para este programa: análisis por reglas.');
-
+    const iaActiva = proveedor ? await this.iaHabilitada() : false;
     const clave = claveCache(params);
     const huella = huellaHechos(hechos);
     if (!opciones.refrescar) {
-      const guardado = await this.leerCache(clave, huella, proveedor.modelo);
-      if (guardado) return { ...guardado, letra: null, privacidad: this.privacidad };
+      const guardado = await this.leerCache(clave, huella);
+      if (guardado && (guardado.motor === 'reglas' || iaActiva)) return { ...guardado, letra: null };
+    }
+    const porReglas = async (aviso: string) => {
+      const analisis = analisisPorReglas(hechos, aviso);
+      await this.guardarCache(clave, huella, analisis, 'reglas-locales-v2', opciones.usuarioId ?? null);
+      return analisis;
+    };
+    if (!proveedor) {
+      return porReglas('IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.');
+    }
+    if (!iaActiva) return porReglas('IA deshabilitada para este programa: análisis por reglas.');
+    if (hechos.lecturas.total === 0 || hechos.horas.conDatos === 0 || hechos.calidad?.indicadoresDisponibles === false) {
+      return porReglas('Información insuficiente para solicitar una interpretación: análisis por reglas locales.');
     }
 
     const seud = new Seudonimos();
@@ -1121,12 +1198,12 @@ export class AnalisisDatosAsistenteService {
         json: true,
         plazo: Date.now() + PLAZO_IA_MS,
       });
-      const analisis = this.parsearAnalisis(seud.restaurar(r.texto), hechos, r.modelo ?? proveedor.modelo);
+      const analisis = { ...this.parsearAnalisis(seud.restaurar(r.texto), hechos, r.modelo ?? proveedor.modelo), privacidad: this.privacidad };
       await this.guardarCache(clave, huella, analisis, proveedor.modelo, opciones.usuarioId ?? null);
       return { ...analisis, letra: letraDe(proveedor, r.proveedor ?? proveedor.nombre), privacidad: this.privacidad };
     } catch (e) {
       this.logger.warn(`Análisis IA falló, se usa reglas: ${(e as Error).message}`);
-      return analisisPorReglas(hechos, avisoDeError(e, 'se muestra el resumen automático de la serie.'));
+      return porReglas(avisoDeError(e, 'se muestra el resumen automático por reglas locales.'));
     }
   }
 
@@ -1286,8 +1363,8 @@ export class AnalisisDatosAsistenteService {
     };
   }
 
-  /** Análisis guardado de esta serie, si todavía describe los mismos hechos con el mismo modelo. */
-  private async leerCache(clave: ClaveCache, huella: string, modelo: string): Promise<Analisis | null> {
+  /** Análisis guardado de esta serie, si todavía describe los mismos hechos. */
+  private async leerCache(clave: ClaveCache, huella: string): Promise<Analisis | null> {
     try {
       const programaId = await this.analisisDatos.programaId();
       const [fila] = await this.db
@@ -1304,12 +1381,12 @@ export class AnalisisDatosAsistenteService {
           ),
         )
         .limit(1);
-      // Huella distinta: se reimportó el periodo y el texto guardado ya no
-      // describe estos datos. Modelo distinto: se cambió de proveedor y lo
-      // guardado no es lo que redactaría el de ahora. En los dos, se rehace.
-      if (!fila || fila.hechosHash !== huella || fila.modelo !== modelo) return null;
+      // Los mismos hechos conservan el análisis hasta que se pida refrescar,
+      // aunque cambie el proveedor o se haya usado el motor local.
+      if (!fila || fila.hechosHash !== huella) return null;
       // Las filas guardadas antes de existir `privacidad` no la traen.
-      return { ...(fila.analisis as Omit<Analisis, 'privacidad'>), privacidad: null, cacheado: true, generadoEn: fila.createdAt };
+      const analisis = fila.analisis as Analisis;
+      return { ...analisis, privacidad: analisis.privacidad ?? null, cacheado: true, generadoEn: fila.createdAt };
     } catch (e) {
       this.logger.warn(`No se pudo leer la caché del análisis: ${(e as Error).message}`);
       return null;
@@ -1362,8 +1439,13 @@ export class AnalisisDatosAsistenteService {
           }))
           .slice(0, 6)
       : [];
-    if (typeof j.resumen !== 'string' || !j.resumen.trim() || recomendaciones.length === 0)
+    if (typeof j.resumen !== 'string' || !j.resumen.trim() || recomendaciones.length === 0 ||
+      recomendaciones.some((r) => !r.titulo || !r.detalle))
       throw new Error('JSON incompleto');
+    // El proveedor redacta comunicación; las medidas de control las decide el área.
+    const medidasDeControl = /ventilaci[oó]n|ventilar|respirador(?:es)?|protecci[oó]n respiratoria|\bEPP\b|detener (?:la )?(?:actividad|operaci[oó]n)|restringir (?:el )?(?:ingreso|acceso)|calibrar|repetir (?:el )?monitoreo/i;
+    if (medidasDeControl.test([...recomendaciones.map((r) => `${r.titulo} ${r.detalle}`), j.decision ?? ''].join('\n')))
+      throw new Error('La respuesta excede el alcance de comunicación');
     // El piso de riesgo lo ponen las reglas: la IA puede subirlo, no bajarlo.
     const piso = riesgoDe(hechos);
     const riesgoIa = riesgos.includes(j.riesgo as NivelRiesgo) ? (j.riesgo as NivelRiesgo) : piso;
@@ -1375,7 +1457,8 @@ export class AnalisisDatosAsistenteService {
       privacidad: null,
       riesgo,
       resumen: j.resumen.trim(),
-      hallazgos: textos(j.hallazgos, 8),
+      hallazgos: hallazgosConAlarmas(hechos,
+        textos(j.hallazgos, 8).length ? textos(j.hallazgos, 8) : analisisPorReglas(hechos).hallazgos),
       recomendaciones,
       decision:
         typeof j.decision === 'string' && j.decision.trim() ? j.decision.trim() : analisisPorReglas(hechos).decision,

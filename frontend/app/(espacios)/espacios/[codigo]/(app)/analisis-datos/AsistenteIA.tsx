@@ -5,6 +5,7 @@ import { IconRefresh, IconSend, IconSparkles } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   analizarConAsistente,
+  analisisGuardadoAsistente,
   conversarConAsistente,
   estadoAsistente,
   type AnalisisAsistente,
@@ -53,31 +54,26 @@ type Entrada =
 
 /** El hilo, como lo entiende el chat del backend: preguntas y respuestas en texto. */
 function historial(hilo: Entrada[]): MensajeChat[] {
-  const mensajes = hilo.map(
-    (e): MensajeChat =>
-      e.tipo === "pregunta"
-        ? { rol: "usuario", texto: e.texto }
-        : {
-            rol: "asistente",
-            texto:
-              e.tipo === "analisis" ? textoDeAnalisis(e.analisis) : e.texto,
-          },
+  const mensajes = hilo.map((e): MensajeChat =>
+    e.tipo === "pregunta"
+      ? { rol: "usuario", texto: e.texto }
+      : {
+          rol: "asistente",
+          texto: e.tipo === "analisis" ? textoDeAnalisis(e.analisis) : e.texto,
+        },
   );
   const recortado = mensajes.slice(-MAX_HISTORIAL);
-  // El historial recortado tiene que empezar por una pregunta.
-  while (recortado.length > 1 && recortado[0].rol !== "usuario")
-    recortado.shift();
+  // Al reabrir puede empezar por el análisis guardado. Se conserva como
+  // contexto y se respeta el máximo de 12 mensajes del backend.
+  if (recortado[0]?.rol === "asistente")
+    recortado.unshift({
+      rol: "usuario",
+      texto: "Considera este análisis previo de la serie para responder mi siguiente pregunta.",
+    });
   return recortado;
 }
 
-export function AsistenteIA({
-  params,
-  claveSerie,
-}: {
-  params: ParamsSerie;
-  /** Identifica la serie cargada; al cambiar se descarta el hilo. */
-  claveSerie: string;
-}) {
+export function AsistenteIA({ params }: { params: ParamsSerie }) {
   const [hilo, setHilo] = useState<Entrada[]>([]);
   const [pregunta, setPregunta] = useState("");
   const [ocupado, setOcupado] = useState<"resumen" | "chat" | null>(null);
@@ -93,15 +89,21 @@ export function AsistenteIA({
     refrescarEstado();
   }, []);
 
-  // Otra serie: el hilo anterior no habla de ella (ajuste de estado durante
-  // el render, sin efecto).
-  const [claveVista, setClaveVista] = useState(claveSerie);
-  if (claveVista !== claveSerie) {
-    setClaveVista(claveSerie);
-    setHilo([]);
-    setPregunta("");
-    setError(null);
-  }
+  const { equipo, gas: gasCodigo, desde, hasta } = params;
+  useEffect(() => {
+    let vigente = true;
+    analisisGuardadoAsistente({ equipo, gas: gasCodigo, desde, hasta })
+      .then((analisis) => {
+        if (vigente && analisis)
+          setHilo((h) =>
+            h.length === 0 ? [{ tipo: "analisis", analisis }] : h,
+          );
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [equipo, gasCodigo, desde, hasta]);
 
   const gas = gasLabel(params.gas);
   // Preguntas que se responden con lo que está en la pantalla: el asistente
@@ -181,7 +183,9 @@ export function AsistenteIA({
     setOcupado("resumen");
     setError(null);
     analizarConAsistente(params)
-      .then((analisis) => setHilo((h) => [...h, { tipo: "analisis", analisis }]))
+      .then((analisis) =>
+        setHilo((h) => [...h, { tipo: "analisis", analisis }]),
+      )
       .catch((e) =>
         setError(getErrorMessage(e, "No se pudo generar el resumen.")),
       )
@@ -374,7 +378,7 @@ export function AsistenteIA({
                   size={16}
                   className={ocupado === "resumen" ? "animate-pulse" : ""}
                 />
-                Resumir y recomendar qué comunicar
+                Analizar con IA
               </button>
             )}
             {hilo.length === 0 &&

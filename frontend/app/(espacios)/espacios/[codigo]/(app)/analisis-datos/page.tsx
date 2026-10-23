@@ -316,12 +316,12 @@ function AnalisisDatosContenido() {
    * excedencias llegan ya fusionadas: un solo aviso en vez de cinco seguidos
    * repitiendo la misma alarma.
    */
-  const importar = async (archivos: File[]) => {
+  const importar = async (archivos: File[], confirmarCadencia = false) => {
     if (archivos.length === 0) return;
     setImportando(true);
     setMensajeImport(null);
     try {
-      const r = await importarLote(archivos);
+      const r = await importarLote(archivos, confirmarCadencia);
       setSubirAbierto(false);
       setArchivosSoltados(undefined);
       setCoberturaExports(r.cobertura);
@@ -603,7 +603,7 @@ function AnalisisDatosContenido() {
           error={
             mensajeImport?.tono === "red" ? mensajeImport.texto : undefined
           }
-          onImportar={(archivos) => void importar(archivos)}
+          onImportar={(archivos, confirmarCadencia) => void importar(archivos, confirmarCadencia)}
           onCerrar={() => {
             setSubirAbierto(false);
             setArchivosSoltados(undefined);
@@ -908,17 +908,15 @@ function AnalisisDatosContenido() {
                 onAlarmas={setAlarmasSeg}
               />
 
-              {horasConDatos.length > 0 && (
-                <AsistenteIA
-                  claveSerie={claveSerie}
-                  params={{
-                    equipo: serie.equipo,
-                    gas: serie.gas,
-                    desde: desde || undefined,
-                    hasta: hasta || undefined,
-                  }}
-                />
-              )}
+              <AsistenteIA
+                key={claveSerie}
+                params={{
+                  equipo: serie.equipo,
+                  gas: serie.gas,
+                  desde: desde || undefined,
+                  hasta: hasta || undefined,
+                }}
+              />
             </>
           )}
         </>
