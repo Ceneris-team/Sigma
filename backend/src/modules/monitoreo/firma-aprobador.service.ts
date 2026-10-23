@@ -1,9 +1,10 @@
+import { optionalUploadPath } from '../../common/upload-path';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { existsSync, readFileSync } from 'fs';
-import { extname, join } from 'path';
+import { extname } from 'path';
 import sharp from 'sharp';
 import * as schema from '../../db/schema';
 import { historialFicha } from '../../db/schema/monitoreo';
@@ -87,7 +88,7 @@ export class FirmaAprobadorService {
       const rolesFirmante = [firmante.rolNombre, ...membresias.map((m) => m.rolNombre)];
       if (!rolesFirmante.some((r) => rolesPermitidos.includes(r))) return;
 
-      const abs = join(process.cwd(), firmante.firmaImagenUrl.replace(/^\//, ''));
+      const abs = optionalUploadPath(firmante.firmaImagenUrl);
       if (!existsSync(abs)) return;
 
       const ext = extname(abs).toLowerCase().replace('.', '');

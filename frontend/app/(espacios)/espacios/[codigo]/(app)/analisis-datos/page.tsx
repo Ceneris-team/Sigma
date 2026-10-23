@@ -10,6 +10,7 @@ import {
   IconZoomReset,
 } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
+import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   eliminarImportacion,
   limpiarImportaciones,
@@ -121,6 +122,10 @@ const segmentoCls = (activo: boolean) =>
 // ── Página ───────────────────────────────────────────────────────────────────
 
 export default function AnalisisDatosPage() {
+  return <AccesoAnalisisDatos><AnalisisDatosContenido /></AccesoAnalisisDatos>;
+}
+
+function AnalisisDatosContenido() {
   const { theme } = useTheme();
 
   const [resumen, setResumen] = useState<Resumen | null>(null);

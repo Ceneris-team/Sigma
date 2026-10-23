@@ -20,15 +20,14 @@
  * el owner ve todo. Un monitorista con híbrido vigente se juzga con el rol al
  * que está prestado (ver common/roles-hibridos).
  *
- * Sin contexto de programa no hay nada que comprobar y se deja pasar: ese
- * caso ya lo cierra la tenencia (`filtroPrograma` falla cerrado con
- * TENANCY_ESTRICTA) y no es lo que esta capa resuelve.
+ * Los controladores con `@RequiereModuloEnEspacio` (gases) responden 403
+ * también sin contexto. Los demás conservan la regla de tenencia existente.
  *
  * Es un APP_GUARD global (app.module), detrás de JwtAuthGuard. Los
  * controladores que quedan sin cubrir, y por qué, están en
  * FASE3_GATING_API.md (raíz del repo).
  */
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata } from '@nestjs/common';
+import { applyDecorators, CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
 import { ROL_OWNER } from '../../db/rbac-catalogo';
@@ -36,9 +35,15 @@ import { REQUEST_PROGRAMA_KEY, type ProgramaContexto } from '../programa-context
 import { ModulosActivosService } from '../../modules/configuracion-espacio/modulos-activos.service';
 
 export const REQUIERE_MODULO_KEY = 'requiereModulo';
+const REQUIERE_ESPACIO_KEY = 'moduloRequiereEspacio';
 
 /** Claves de `modulos.clave`. Pasa si al menos una está encendida en el programa. */
 export const RequiereModulo = (...claves: string[]) => SetMetadata(REQUIERE_MODULO_KEY, claves);
+
+/** Módulos que nunca operan fuera de un espacio, incluso sin tenancy estricta. */
+export const RequiereModuloEnEspacio = (...claves: string[]) => applyDecorators(
+  RequiereModulo(...claves), SetMetadata(REQUIERE_ESPACIO_KEY, true),
+);
 
 @Injectable()
 export class ModuloActivoGuard implements CanActivate {
@@ -56,7 +61,13 @@ export class ModuloActivoGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Record<string, unknown>>();
     const programa = request[REQUEST_PROGRAMA_KEY] as ProgramaContexto | null | undefined;
-    if (!programa) return true;
+    if (!programa) {
+      const requiereEspacio = this.reflector.getAllAndOverride<boolean>(REQUIERE_ESPACIO_KEY, [
+        context.getHandler(), context.getClass(),
+      ]);
+      if (requiereEspacio) throw new ForbiddenException('Entra desde un espacio para acceder al módulo.');
+      return true;
+    }
 
     const activos = await this.modulosActivos.activos(programa.id);
     const encendidas = claves.filter((c) => activos.has(c));
