@@ -22,7 +22,8 @@
  * CP-025 hace falta además un cruce de la alarma alta, así que va un día de
  * H₂S por encima de los 15 ppm de evacuación.
  *
- * Todo ocurre dentro de una transacción que SIEMPRE se deshace: al terminar
+ * Salvo la prueba de concurrencia (fixture propio eliminado en finally),
+ * todo ocurre dentro de una transacción que SIEMPRE se deshace: al terminar
  * cada caso no queda ni el programa, ni una lectura, ni una nota, ni el
  * análisis cacheado. Nada sobrevive al test, ni siquiera cuando falla.
  *
@@ -63,12 +64,20 @@ let db: ReturnType<typeof drizzle>;
 
 beforeAll(() => {
   if (!hayBase) return;
-  cx = postgres(process.env.DATABASE_URL!, { max: 1 });
+  cx = postgres(process.env.DATABASE_URL!, { max: 2 });
   db = drizzle(cx);
 });
 afterAll(async () => {
   if (cx) await cx.end();
 });
+
+async function justificarTodas(svc: AnalisisDatosService) {
+  const [j] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+  for (const a of j.alarmas) await svc.guardarJustificacionAlarma({
+    equipo: EQUIPO, gas: a.gas, nivel: a.nivel, sentido: a.sentido, inicio: a.inicio,
+    texto: 'Respuesta de campo documentada',
+  }, null);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // La jornada sembrada.
@@ -212,7 +221,7 @@ async function enJornadaCon<T>(
   try {
     await db.transaction(async (tx) => {
       const [programa] = (await tx.execute(sql`
-        INSERT INTO programas (nombre, codigo) VALUES ('QA registro', ${codigo})
+        INSERT INTO programas (nombre, codigo, ia_habilitada) VALUES ('QA registro', ${codigo}, true)
         RETURNING id
       `)) as unknown as { id: string }[];
       const programaId = programa.id;
@@ -779,58 +788,156 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
     });
   });
 
-  /**
-   * CP-024 (DEF-03, corregido el 2026-10-09). El registro de la jornada se
-   * puede llenar por partes, pero no sin el trabajador que llevó el detector:
-   * el detector graba su número de serie, no el nombre de quien lo lleva.
-   * El formulario además no ofrece «Guardar» mientras falte el dato.
-   */
-  describe('CP-024 · la jornada no se guarda sin el portador del detector', () => {
-    /** El registro mínimo de un día tranquilo, con el portador que se pida. */
+  /** CP-024: guardar avances sin portador; cerrar solo con evidencia completa. */
+  describe('CP-024 - borrador parcial y cierre obligatorio (HU-SA86)', () => {
     const registro = (monitorista: string | null) => ({
-      equipo: EQUIPO,
-      fecha: DIA,
-      horaInicio: '06:00',
-      horaFin: '07:15',
-      monitorista,
-      acompanante: null,
-      evacuacion: false,
-      evacuacionHora: null,
-      comunicadoA: null,
-      comunicacionHora: null,
-      observaciones: null,
+      equipo: EQUIPO, fecha: DIA, horaInicio: '06:00', horaFin: '07:15', monitorista,
+      acompanante: null, evacuacion: false, evacuacionHora: null,
+      comunicadoA: null, comunicacionHora: null, observaciones: null,
     });
-
-    it('sin el trabajador se rechaza con un mensaje que nombra el campo, y no queda nada guardado', async () => {
-      const { error, guardado } = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
-        const error = await svc.guardarRegistroSeguridad(registro(null), null).then(
-          () => null,
-          (e: Error) => e.message,
-        );
-        const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
-        return { error, guardado: jornada.registro };
+    it('guarda avances sin trabajador ni comunicacion; conserva campos omitidos', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        const r = await svc.guardarRegistroSeguridad({ ...registro(null), evacuacion: true, observaciones: 'Avance de campo' }, null);
+        expect(r.estado).toBe('borrador');
+        expect(r.cerradoEn).toBeNull();
+        await svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, acompanante: 'Asistente' }, null);
+        const [j] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        expect(j.registro).toMatchObject({ monitorista: null, observaciones: 'Avance de campo', acompanante: 'Asistente', evacuacion: true, estado: 'borrador' });
       });
-
-      expect(error).toMatch(/trabajador/);
-      expect(guardado).toBeNull();
     });
-
-    it('un nombre en blanco cuenta como vacío', async () => {
-      const error = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) =>
-        svc.guardarRegistroSeguridad(registro('   '), null).then(
-          () => null,
-          (e: Error) => e.message,
-        ),
-      );
-      expect(error).toMatch(/trabajador/);
+    it.each([null, '   '])('no cierra sin portador (%s) ni pierde avances', async (monitorista) => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        await svc.guardarRegistroSeguridad({ ...registro(monitorista), observaciones: 'Conservar' }, null);
+        await expect(svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, estado: 'cerrada' }, null)).rejects.toThrow(/trabajador/);
+        const [j] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        expect(j.registro).toMatchObject({ estado: 'borrador', observaciones: 'Conservar' });
+      });
     });
-
-    it('con el trabajador se guarda, aunque falte todo lo opcional', async () => {
-      const guardado = await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) =>
-        svc.guardarRegistroSeguridad(registro('Trabajador de prueba'), null),
-      );
-      expect(guardado.monitorista).toBe('Trabajador de prueba');
-      expect(guardado.acompanante).toBeNull();
+    it('exige alarmas justificadas, persiste cerrada y bloquea cambios posteriores', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc, tx, programaId }) => {
+        const r = { ...registro('Trabajador'), estado: 'cerrada' as const };
+        await expect(svc.guardarRegistroSeguridad(r, null)).rejects.toThrow(/Justifica/);
+        await justificarTodas(svc);
+        const cerrado = await svc.guardarRegistroSeguridad(r, null);
+        expect(cerrado.estado).toBe('cerrada');
+        expect(cerrado.cerradoEn).toBeTruthy();
+        const [fila] = await tx.execute(sql`SELECT estado, cerrado_en FROM gas_registro_seguridad WHERE programa_id = ${programaId} AND equipo = ${EQUIPO}`);
+        expect(fila.estado).toBe('cerrada');
+        expect(fila.cerrado_en).toBeTruthy();
+        await expect(svc.guardarRegistroSeguridad(registro(null), null)).rejects.toThrow(/cerrada/);
+        const a = await episodioDe(svc, 'O2');
+        await svc.guardarJustificacionAlarma({ equipo: EQUIPO, gas: a.gas, nivel: a.nivel, sentido: a.sentido, inicio: a.inicio, texto: '' }, null);
+        const [j] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        expect(j.registro).toMatchObject({ estado: 'borrador', cerradoEn: null });
+      });
+    });
+    it('rechaza versiones obsoletas sin pisar cambios de otra sesion', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        const r = await svc.guardarRegistroSeguridad(registro(null), null);
+        await svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, version: r.version, observaciones: 'Otra sesion' }, null);
+        await expect(svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, version: r.version, observaciones: 'Obsoleto' }, null)).rejects.toThrow(/otra sesion/);
+      });
+    });
+    it('una alarma alta impide cerrar sin evacuacion aun con portador', async () => {
+      await enJornada(H2S_NORMA, ALTA_H2S, async ({ svc }) => {
+        await expect(svc.guardarRegistroSeguridad({ ...registro('Trabajador'), estado: 'cerrada' }, null)).rejects.toThrow(/alarma alta/);
+      });
+    });
+    it('el PDF diferencia un borrador de una jornada cerrada', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc, tx }) => {
+        const reporte = Object.assign(Object.create(AnalisisDatosReporteService.prototype) as AnalisisDatosReporteService, { db: tx, analisis: svc });
+        const parsePdf = require('pdf-parse') as (buffer: Buffer) => Promise<{ text: string }>;
+        await svc.guardarRegistroSeguridad(registro('Trabajador'), null);
+        const borrador = await reporte.generarPdf({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        expect((await parsePdf(borrador.buffer)).text).toContain('BORRADOR');
+        await justificarTodas(svc);
+        await svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, estado: 'cerrada' }, null);
+        const cerrado = await reporte.generarPdf({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        expect((await parsePdf(cerrado.buffer)).text).toContain('CERRADA');
+      });
+    });
+    it('dos sesiones concurrentes no crean ni cierran dos veces la misma jornada', async () => {
+      const [p] = await db.execute(sql`INSERT INTO programas (nombre, codigo) VALUES ('QA concurrencia', ${'QA-CON-' + randomUUID().slice(0, 8)}) RETURNING id`);
+      try {
+        const [imp] = await db.execute(sql`INSERT INTO gas_importaciones (programa_id, nombre_archivo) VALUES (${p.id}, 'qa-concurrente.csv') RETURNING id`);
+        await db.execute(sql`INSERT INTO gas_umbrales (programa_id, gas, unidad, limite_inferior) VALUES (${p.id}, 'O2', '%vol', 19.5)`);
+        await db.execute(sql`INSERT INTO gas_lecturas (programa_id, importacion_id, gas, equipo, fecha_local, valor, unidad, es_prueba, hash)
+          VALUES (${p.id}, ${imp.id}, 'O2', ${EQUIPO}, ${DIA + ' 06:00:00'}::timestamp, 20.9, '%vol', false, ${randomUUID()})`);
+        const svc = Object.assign(Object.create(AnalisisDatosService.prototype) as AnalisisDatosService, { db, programaId: () => Promise.resolve(p.id as string) });
+        const crear = () => svc.guardarRegistroSeguridad({ ...registro('Trabajador'), version: null }, null);
+        const creaciones = await Promise.allSettled([crear(), crear()]);
+        expect(creaciones.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        expect(creaciones.filter((r) => r.status === 'rejected')).toHaveLength(1);
+        const cerrar = () => svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, estado: 'cerrada', version: 1 }, null);
+        const cierres = await Promise.allSettled([cerrar(), cerrar()]);
+        expect(cierres.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        expect(cierres.filter((r) => r.status === 'rejected')).toHaveLength(1);
+        const [r] = await db.execute(sql`SELECT estado, version FROM gas_registro_seguridad WHERE programa_id = ${p.id}`);
+        expect(r).toMatchObject({ estado: 'cerrada', version: 2 });
+      } finally {
+        await db.execute(sql`DELETE FROM programas WHERE id = ${p.id}`);
+      }
+    });
+    it.each(['lecturas', 'umbrales'])('cambiar %s invalida el cierre conservando datos', async (tipo) => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc, tx, programaId }) => {
+        await justificarTodas(svc);
+        const cerrado = await svc.guardarRegistroSeguridad({ ...registro('Trabajador'), estado: 'cerrada' }, null);
+        if (tipo === 'lecturas') {
+          await tx.execute(sql`UPDATE gas_lecturas SET valor = valor + 0.01 WHERE programa_id = ${programaId}`);
+        } else {
+          await tx.execute(sql`UPDATE gas_umbrales SET limite_inferior = 19.6 WHERE programa_id = ${programaId}`);
+        }
+        const [j] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
+        expect(j.registro).toMatchObject({ estado: 'borrador', cerradoEn: null, monitorista: 'Trabajador' });
+        expect(j.registro!.version).toBeGreaterThan(cerrado.version);
+      });
+    });
+    it('las alarmas de otro gas tambien impiden cerrar', async () => {
+      await enJornadaCon([{ umbrales: O2_NORMA, lecturas: CAIDA_O2 }, { umbrales: H2S_NORMA, lecturas: ALTA_H2S }], async ({ svc }) => {
+        const a = await episodioDe(svc, 'O2');
+        await svc.guardarJustificacionAlarma({ equipo: EQUIPO, gas: a.gas, nivel: a.nivel, sentido: a.sentido, inicio: a.inicio, texto: 'Solo O2' }, null);
+        await expect(svc.guardarRegistroSeguridad({ ...registro('Trabajador'), estado: 'cerrada', evacuacion: true, evacuacionHora: '06:35', comunicacionHora: '06:36', comunicadoA: 'Supervisor' }, null)).rejects.toThrow(/Justifica/);
+      });
+    });
+    it('sin alarmas se cierra sin inventar una evacuacion', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2.map(([t]) => [t, 20.9] as Lectura), async ({ svc }) => {
+        const r = await svc.guardarRegistroSeguridad({ ...registro('Trabajador'), estado: 'cerrada' }, null);
+        expect(r).toMatchObject({ estado: 'cerrada', evacuacion: false });
+      });
+    });
+    it('un cierre sin horas se rechaza, pero permite guardar esas observaciones', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        await svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, monitorista: 'Trabajador', observaciones: 'Pendiente horas' }, null);
+        await expect(svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, estado: 'cerrada' }, null)).rejects.toThrow(/inicio y fin/);
+      });
+    });
+    it('la base rechaza una cerrada sin portador incluso por SQL directo', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ tx, programaId }) => {
+        await expect(tx.transaction(async (sp) => {
+          await sp.execute(sql`INSERT INTO gas_registro_seguridad (programa_id, equipo, fecha, estado, cerrado_en, hora_inicio, hora_fin)
+            VALUES (${programaId}, ${EQUIPO}, ${DIA}, 'cerrada', now(), '06:00', '07:15')`);
+        })).rejects.toMatchObject({ cause: { code: '23514', constraint_name: 'gas_jornada_cierre_check' } });
+      });
+    });
+    it('invalidar un espacio no reabre cierres de otro espacio', async () => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ tx, programaId }) => {
+        const [otro] = await tx.execute(sql`INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', ${'QA-OTRO-' + randomUUID().slice(0, 8)}) RETURNING id`);
+        await tx.execute(sql`INSERT INTO gas_registro_seguridad (programa_id, equipo, fecha, estado, cerrado_en, hora_inicio, hora_fin, monitorista)
+          VALUES (${otro.id}, ${EQUIPO}, ${DIA}, 'cerrada', now(), '06:00', '07:15', 'Otro trabajador')`);
+        await tx.execute(sql`UPDATE gas_umbrales SET limite_inferior = 19.6 WHERE programa_id = ${programaId}`);
+        const [r] = await tx.execute(sql`SELECT estado FROM gas_registro_seguridad WHERE programa_id = ${otro.id}`);
+        expect(r.estado).toBe('cerrada');
+      });
+    });
+    it.each(['24:00', '06:61', 'abc'])('rechaza una hora invalida %s sin llegar a SQL', async (horaInicio) => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        await expect(svc.guardarRegistroSeguridad({ ...registro(null), horaInicio }, null)).rejects.toThrow(/Hora/);
+      });
+    });
+    it.each(['2026-02-30', '2026-13-01'])('rechaza fecha invalida %s', async (fecha) => {
+      await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
+        await expect(svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha }, null)).rejects.toThrow(/fecha/);
+      });
     });
   });
 
@@ -842,6 +949,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
    */
   describe('CP-025 · la evacuación declarada exige a quién se comunicó', () => {
     const conEvacuacion = (comunicadoA: string | null) => ({
+      estado: 'cerrada' as const,
       equipo: EQUIPO,
       fecha: DIA,
       horaInicio: '06:00',
@@ -873,6 +981,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
 
     it('con el destinatario se guarda y vuelve con la jornada', async () => {
       const registro = await enJornada(H2S_NORMA, ALTA_H2S, async ({ svc }) => {
+        await justificarTodas(svc);
         await svc.guardarRegistroSeguridad(conEvacuacion('Supervisor de turno'), null);
         const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
         return jornada.registro;
@@ -945,6 +1054,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
    */
   describe('CP-066 · la evacuación declarada exige sus dos horas', () => {
     const conEvacuacion = (evacuacionHora: string | null, comunicacionHora: string | null) => ({
+      estado: 'cerrada' as const,
       equipo: EQUIPO,
       fecha: DIA,
       horaInicio: '06:00',
@@ -980,6 +1090,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
 
     it('con las dos horas se guarda y vuelve con la jornada', async () => {
       const registro = await enJornada(H2S_NORMA, ALTA_H2S, async ({ svc }) => {
+        await justificarTodas(svc);
         await svc.guardarRegistroSeguridad(conEvacuacion('06:35', '06:36'), null);
         const [jornada] = await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA });
         return jornada.registro;

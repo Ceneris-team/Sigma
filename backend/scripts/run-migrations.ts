@@ -132,6 +132,7 @@ const MIGRATION_FILES = [
   '0112_analisis_datos_solo_minsur.sql', // por ahora solo MINSUR puede entrar al análisis alimentado por archivos importados
   '0113_minsur_referencia_gases_primera_importacion.sql', // completa solo gases importados sin límites, conservando configuraciones manuales
   '0114_programas_ia_habilitada.sql', // la IA externa se habilita explícitamente por programa; por defecto usa reglas
+  '0115_gas_jornada_cierre.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -190,6 +191,7 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0011_proyecto_sustentos.sql',
     '0012_encargado_proyecto.sql',
     '0013_agentes_dosimetria_sonometria_silice.sql',
+    '0115_gas_jornada_cierre.sql',
   ];
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
   for (const file of prior) {

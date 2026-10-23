@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
@@ -509,6 +509,9 @@ export interface BloqueMalla {
 
 /** Lo registrado a mano para una jornada (equipo + día). */
 export interface RegistroSeguridad {
+  version: number;
+  estado: 'borrador' | 'cerrada';
+  cerradoEn: string | null;
   /** `HH:MM`; el archivo da la primera lectura, esto es la jornada declarada. */
   horaInicio: string | null;
   horaFin: string | null;
@@ -595,19 +598,13 @@ export interface AlarmasRango {
   truncado: boolean;
 }
 
-export interface GuardarRegistroSeguridadInput {
+export interface GuardarRegistroSeguridadInput extends Partial<Pick<RegistroSeguridad,
+  'horaInicio' | 'horaFin' | 'monitorista' | 'acompanante' | 'evacuacion' |
+  'evacuacionHora' | 'comunicadoA' | 'comunicacionHora' | 'observaciones'>> {
   equipo: string;
-  /** `YYYY-MM-DD`. */
   fecha: string;
-  horaInicio: string | null;
-  horaFin: string | null;
-  monitorista: string | null;
-  acompanante: string | null;
-  evacuacion: boolean;
-  evacuacionHora: string | null;
-  comunicadoA: string | null;
-  comunicacionHora: string | null;
-  observaciones: string | null;
+  estado?: 'borrador' | 'cerrada';
+  version?: number | null;
 }
 
 /** Acción con la que se audita un cambio de los límites vigentes (HU-17). */
@@ -1570,6 +1567,9 @@ function textoLimpio(v: string | null | undefined, max: number): string | null {
 
 function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): RegistroSeguridad {
   return {
+    version: r.version,
+    estado: r.estado,
+    cerradoEn: r.cerradoEn ? iso(r.cerradoEn) : null,
     horaInicio: hora(r.horaInicio),
     horaFin: hora(r.horaFin),
     monitorista: r.monitorista,
@@ -3141,17 +3141,17 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * `a`), no las lecturas: recortar las lecturas le cambiaría a la alarma el
    * inicio o el fin.
    */
-  private async episodiosAlarma(programaId: string, equipo: string, filtro: SQL, donde: SQL = sql``): Promise<{ alarmas: EpisodioAlarma[]; truncado: boolean }> {
+  private async episodiosAlarma(programaId: string, equipo: string, filtro: SQL, donde: SQL = sql``, conexion = this.db): Promise<{ alarmas: EpisodioAlarma[]; truncado: boolean }> {
     const [episodios, justificaciones] = await Promise.all([
       // Tope de seguridad: una señal que rebota podría generar miles de
       // tramos y dejar la pantalla sin responder. Se pide uno más para saber
       // si se cortó.
-      this.db.execute<FilaAlarma>(sql`SELECT * FROM (${sqlAlarmas(filtro)}) a ${donde} ORDER BY a.inicio, a.gas LIMIT ${MAX_ALARMAS_RANGO + 1}`),
+      conexion.execute<FilaAlarma>(sql`SELECT * FROM (${sqlAlarmas(filtro)}) a ${donde} ORDER BY a.inicio, a.gas LIMIT ${MAX_ALARMAS_RANGO + 1}`),
       // El instante lo formatea Postgres, igual que en la consulta de alarmas:
       // leído como `timestamp` el driver lo entrega como Date y el texto que
       // sale depende de la zona horaria del proceso, así que las dos claves
       // dejaban de casar y la justificación no se volvía a encontrar nunca.
-      this.db.execute<{ gas: string; nivel: string; sentido: string; inicio: string; texto: string }>(sql`
+      conexion.execute<{ gas: string; nivel: string; sentido: string; inicio: string; texto: string }>(sql`
         SELECT gas, nivel, sentido, to_char(inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio, texto
         FROM gas_alarma_justificaciones
         WHERE programa_id = ${programaId} AND equipo = ${equipo}
@@ -3227,48 +3227,77 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
   async guardarRegistroSeguridad(input: GuardarRegistroSeguridadInput, usuarioId: string | null): Promise<RegistroSeguridad> {
     const programaId = await this.programaId();
     const equipo = input.equipo.trim();
-    if (!equipo) throw new BadRequestException('Indica el equipo.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha)) throw new BadRequestException('La fecha de la jornada debe ser YYYY-MM-DD.');
-    const valores = {
-      horaInicio: hora(input.horaInicio),
-      horaFin: hora(input.horaFin),
-      monitorista: textoLimpio(input.monitorista, 200),
-      acompanante: textoLimpio(input.acompanante, 200),
-      evacuacion: input.evacuacion === true,
-      evacuacionHora: hora(input.evacuacionHora),
-      comunicadoA: textoLimpio(input.comunicadoA, 200),
-      comunicacionHora: hora(input.comunicacionHora),
-      observaciones: textoLimpio(input.observaciones, 2000),
-    };
-    // El detector graba su número de serie, no el nombre de quien lo lleva:
-    // sin el portador la jornada no identifica a nadie (CP-024, DEF-03).
-    if (!valores.monitorista) {
-      throw new BadRequestException('Indica el trabajador que llevó el detector: sin él la jornada no identifica a nadie.');
+    if (!equipo || equipo.length > 60) throw new BadRequestException('Indica un equipo valido.');
+    const fecha = new Date(`${input.fecha}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha) || !Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== input.fecha)
+      throw new BadRequestException('La fecha de la jornada debe ser una fecha valida YYYY-MM-DD.');
+    const estado = input.estado ?? 'borrador';
+    if (!['borrador', 'cerrada'].includes(estado)) throw new BadRequestException('Estado de jornada invalido.');
+    for (const campo of ['horaInicio', 'horaFin', 'evacuacionHora', 'comunicacionHora'] as const) {
+      if (input[campo] != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input[campo]!))
+        throw new BadRequestException(`Hora invalida: ${campo}.`);
     }
-    // Una evacuación declarada sin decir a quién se avisó no sostiene el aviso
-    // que exige el estándar (CP-025, DEF-04).
-    if (valores.evacuacion && !valores.comunicadoA) {
-      throw new BadRequestException('Indica a quién se comunicó la evacuación.');
-    }
-    // Sin las dos horas la evacuación no se puede ubicar frente a la alarma
-    // que la obligó, que es lo que el informe tiene que sostener (HU-19).
-    if (valores.evacuacion && (!valores.evacuacionHora || !valores.comunicacionHora)) {
-      throw new BadRequestException('Indica la hora de evacuación y la hora de la comunicación.');
-    }
-    // La jornada es de un solo día: el fin no puede ir antes del inicio
-    // (HU-19). `hora()` deja las dos en `HH:MM`, así que se comparan como texto.
-    if (valores.horaInicio && valores.horaFin && valores.horaInicio > valores.horaFin) {
-      throw new BadRequestException('La hora de inicio no puede ser posterior a la hora de fin.');
-    }
-    const [fila] = await this.db
-      .insert(gasRegistroSeguridad)
-      .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })
-      .onConflictDoUpdate({
-        target: [gasRegistroSeguridad.programaId, gasRegistroSeguridad.equipo, gasRegistroSeguridad.fecha],
-        set: { ...valores, creadoPor: usuarioId, updatedAt: sql`now()` },
-      })
-      .returning();
-    return mapRegistroSeguridad(fila);
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+      await tx.execute(sql`SET LOCAL statement_timeout = '30s'`);
+      // Mantener las evidencias estables durante el cierre. La migracion 0115
+      // invalida el cierre si estas cambian despues del COMMIT.
+      if (estado === 'cerrada')
+        await tx.execute(sql`LOCK TABLE gas_lecturas, gas_umbrales, gas_alarma_justificaciones IN SHARE MODE`);
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${programaId}|${equipo}|${input.fecha}`}, 0))`);
+      const [anterior] = await tx.select().from(gasRegistroSeguridad).where(and(
+        eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo), eq(gasRegistroSeguridad.fecha, input.fecha),
+      )).for('update');
+      if (anterior?.estado === 'cerrada') throw new ConflictException('La jornada ya esta cerrada. Recarga los datos.');
+      if (input.version !== undefined && (anterior?.version ?? null) !== input.version)
+        throw new ConflictException('La jornada cambio en otra sesion. Recarga antes de guardar.');
+      const datos = { ...anterior, ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) };
+      const valores = {
+        horaInicio: hora(datos.horaInicio), horaFin: hora(datos.horaFin),
+        monitorista: textoLimpio(datos.monitorista, 200), acompanante: textoLimpio(datos.acompanante, 200),
+        evacuacion: datos.evacuacion === true, evacuacionHora: hora(datos.evacuacionHora),
+        comunicadoA: textoLimpio(datos.comunicadoA, 200), comunicacionHora: hora(datos.comunicacionHora),
+        observaciones: textoLimpio(datos.observaciones, 2000), estado, version: (anterior?.version ?? 0) + 1,
+        cerradoEn: estado === 'cerrada' ? sql`now()` : null,
+      };
+      if (valores.horaInicio && valores.horaFin && valores.horaInicio > valores.horaFin)
+        throw new BadRequestException('La hora de inicio no puede ser posterior a la hora de fin.');
+      if (estado === 'cerrada') {
+        if (!valores.monitorista)
+          throw new BadRequestException('Indica el trabajador que llevo el detector: sin el la jornada no identifica a nadie.');
+        if (!valores.horaInicio || !valores.horaFin)
+          throw new BadRequestException('Indica la hora de inicio y fin para cerrar la jornada.');
+        if (valores.evacuacion && !valores.comunicadoA)
+          throw new BadRequestException('Indica a quien se comunico la evacuacion.');
+        if (valores.evacuacion && (!valores.evacuacionHora || !valores.comunicacionHora))
+          throw new BadRequestException('Indica la hora de evacuación y la hora de la comunicación.');
+        const [lectura] = await tx.select({ id: gasLecturas.id }).from(gasLecturas).where(and(
+          eq(gasLecturas.programaId, programaId), eq(gasLecturas.equipo, equipo), eq(gasLecturas.esPrueba, false),
+          sql`${gasLecturas.fechaLocal} >= ${input.fecha}::date AND ${gasLecturas.fechaLocal} < ${input.fecha}::date + interval '1 day'`,
+        )).limit(1);
+        if (!lectura) throw new BadRequestException('No hay lecturas de campo para cerrar esta jornada.');
+        const { alarmas, truncado } = await this.episodiosAlarma(programaId, equipo,
+          sql`l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba`,
+          sql`WHERE a.inicio::date = ${input.fecha}::date`, tx);
+        if (truncado) throw new BadRequestException('Hay demasiadas alarmas para validar el cierre completo.');
+        if (alarmas.some((a) => a.nivel === 'alta') && !valores.evacuacion)
+          throw new BadRequestException('Registra la evacuacion y su comunicacion: la jornada tiene alarma alta.');
+        if (alarmas.some((a) => !a.justificacion?.trim()))
+          throw new BadRequestException('Justifica todas las alarmas de todos los gases antes de cerrar la jornada.');
+      }
+      const [fila] = await tx.insert(gasRegistroSeguridad)
+        .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })
+        .onConflictDoUpdate({
+          target: [gasRegistroSeguridad.programaId, gasRegistroSeguridad.equipo, gasRegistroSeguridad.fecha],
+          set: { ...valores, creadoPor: usuarioId, updatedAt: sql`clock_timestamp()` },
+        }).returning();
+      return mapRegistroSeguridad(fila);
+    }).catch((error: unknown) => {
+      const causa = error as { code?: string; cause?: { code?: string } };
+      if (['55P03', '40P01', '57014'].includes(causa.code ?? causa.cause?.code ?? ''))
+        throw new ConflictException('Hay otra operacion sobre los datos. Reintenta guardar la jornada.');
+      throw error;
+    });
   }
 
   // ── Serie (agregación horaria + exposición) ────────────────────────────────

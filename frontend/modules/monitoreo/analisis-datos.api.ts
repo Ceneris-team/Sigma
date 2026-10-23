@@ -522,13 +522,19 @@ export type CampoUmbral = Exclude<keyof GuardarUmbralInput, "fuenteNorma">;
 export interface CambioUmbral {
   fecha: string;
   usuario: string | null;
-  cambios: Array<{ campo: CampoUmbral; antes: number | null; despues: number | null }>;
+  cambios: Array<{
+    campo: CampoUmbral;
+    antes: number | null;
+    despues: number | null;
+  }>;
   cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
 /** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto; el más reciente primero. */
 export function historialUmbral(gas: string): Promise<CambioUmbral[]> {
-  return apiFetch<CambioUmbral[]>(`${BASE}/umbrales/${encodeURIComponent(gas)}/historial`);
+  return apiFetch<CambioUmbral[]>(
+    `${BASE}/umbrales/${encodeURIComponent(gas)}/historial`,
+  );
 }
 
 // ── Seguridad de la jornada ──────────────────────────────────────────────────
@@ -580,6 +586,9 @@ export interface EpisodioAlarma {
 }
 
 export interface RegistroSeguridad {
+  version: number;
+  estado: "borrador" | "cerrada";
+  cerradoEn: string | null;
   /** `HH:MM`. La jornada declarada, no la primera lectura del archivo. */
   horaInicio: string | null;
   horaFin: string | null;
@@ -615,10 +624,10 @@ export interface JornadaSeguridad {
   alarmas: EpisodioAlarma[];
 }
 
-export interface GuardarRegistroSeguridadInput extends Omit<
-  RegistroSeguridad,
-  "actualizadoEn"
+export interface GuardarRegistroSeguridadInput extends Partial<
+  Omit<RegistroSeguridad, "cerradoEn" | "actualizadoEn" | "version">
 > {
+  version?: number | null;
   equipo: string;
   fecha: string;
 }

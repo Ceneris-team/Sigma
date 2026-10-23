@@ -452,15 +452,16 @@ export class AnalisisDatosReporteService {
 
     doc.moveDown(0.6);
     this.franja(doc, 'JORNADAS');
-    const anchoJor = [0.16, 0.16, 0.16, 0.24, 0.28].map((p) => p * UTIL);
+    const anchoJor = [0.13, 0.12, 0.15, 0.15, 0.20, 0.25].map((p) => p * UTIL);
     this.tabla(
       doc,
       [
         { titulo: 'Fecha', ancho: anchoJor[0] },
-        { titulo: 'Jornada', ancho: anchoJor[1] },
-        { titulo: 'Medido', ancho: anchoJor[2] },
-        { titulo: 'Trabajador', ancho: anchoJor[3] },
-        { titulo: 'Evacuacion', ancho: anchoJor[4] },
+        { titulo: 'Estado', ancho: anchoJor[1] },
+        { titulo: 'Jornada', ancho: anchoJor[2] },
+        { titulo: 'Medido', ancho: anchoJor[3] },
+        { titulo: 'Trabajador', ancho: anchoJor[4] },
+        { titulo: 'Evacuacion', ancho: anchoJor[5] },
       ],
       jornadas.map((j) => {
         const r = j.registro;
@@ -481,6 +482,7 @@ export class AnalisisDatosReporteService {
         return {
           celdas: [
             fechaCorta(j.fecha),
+            r?.estado === 'cerrada' ? 'CERRADA' : 'BORRADOR',
             r?.horaInicio && r?.horaFin ? `${r.horaInicio}-${r.horaFin}` : 'sin declarar',
             `${j.primeraLectura}-${j.ultimaLectura}`,
             personas,

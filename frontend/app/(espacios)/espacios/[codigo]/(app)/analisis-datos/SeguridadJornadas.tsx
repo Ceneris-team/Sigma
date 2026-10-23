@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   IconAlertTriangle,
   IconBellRinging,
@@ -24,13 +24,7 @@ import {
   CvEsqueleto,
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
-import {
-  fmtDia,
-  fmtDuracion,
-  fmtEntero,
-  fmtValor,
-  gasLabel,
-} from "./formato";
+import { fmtDia, fmtDuracion, fmtEntero, fmtValor, gasLabel } from "./formato";
 import {
   Aviso,
   Chip,
@@ -96,14 +90,14 @@ interface Borrador {
  * midió el detector: aquí lo lleva puesto el propio trabajador durante todo el
  * turno, así que el encendido y el apagado son su entrada y su salida, y
  * volver a teclearlas solo añade errores. Sigue siendo un borrador —nada queda
- * declarado hasta pulsar «Guardar jornada»— y se corrigen encima si el turno
+ * cerrado hasta pulsar «Cerrar jornada»— y se corrigen encima si el turno
  * empezó antes de encender el equipo o siguió después de apagarlo.
  */
 function aBorrador(j: JornadaSeguridad): Borrador {
   const r = j.registro;
   return {
-    horaInicio: r?.horaInicio ?? j.primeraLectura,
-    horaFin: r?.horaFin ?? j.ultimaLectura,
+    horaInicio: r ? (r.horaInicio ?? "") : j.primeraLectura,
+    horaFin: r ? (r.horaFin ?? "") : j.ultimaLectura,
     monitorista: r?.monitorista ?? "",
     acompanante: r?.acompanante ?? "",
     evacuacion: r?.evacuacion ?? false,
@@ -117,10 +111,10 @@ function aBorrador(j: JornadaSeguridad): Borrador {
 const oNull = (t: string) => (t.trim() ? t.trim() : null);
 
 /**
- * Lo que impide guardar el borrador: lo mismo que la API rechaza (CP-024,
- * CP-025 y HU-19). El resto se puede dejar para después.
+ * Datos obligatorios para el cierre; no impiden guardar avances.
  */
-function faltaParaGuardar(b: Borrador): string | null {
+function faltaParaCerrar(b: Borrador): string | null {
+  if (!b.horaInicio || !b.horaFin) return "Indica la hora de inicio y fin.";
   if (!b.monitorista.trim())
     return "Indica el trabajador que llevó el detector.";
   // `type="time"` entrega `HH:MM`, así que se comparan como texto.
@@ -144,7 +138,7 @@ function pendientes(j: JornadaSeguridad): string[] {
   // El acompañante no entra aquí: en Cerro Verde el detector lo lleva el
   // propio trabajador y casi nunca hay quien acompañe, así que exigirlo dejaba
   // todas las jornadas en "sin completar" para siempre.
-  if (!r?.monitorista) falta.push("trabajador");
+  if (!r?.monitorista?.trim()) falta.push("trabajador");
   if (j.alarmas.some((a) => a.nivel === "alta") && !r?.evacuacion)
     falta.push("evacuación");
   // Una evacuación sin destinatario no sostiene el aviso (CP-025). La API ya
@@ -301,6 +295,7 @@ function Alarma({
               id={`just-${clave}`}
               className={`${inputCls} mt-0 min-h-[64px]`}
               value={edicion.texto}
+              disabled={guardando}
               autoFocus
               maxLength={2000}
               placeholder="Qué estaba pasando en ese momento (p. ej. apertura de válvula, ingreso a espacio confinado, voladura, el detector quedó dentro de la camioneta)."
@@ -569,28 +564,35 @@ export function SeguridadJornadas({
   const [claveCargada, setClaveCargada] = useState("");
   const cargando = equipo !== "" && claveFiltros !== claveCargada;
 
-  const cargar = useCallback(
-    () =>
-      obtenerSeguridad({
-        equipo,
-        desde: desde || undefined,
-        hasta: hasta || undefined,
+  const generacion = useRef(0);
+  const cargar = useCallback(() => {
+    const solicitud = ++generacion.current;
+    return obtenerSeguridad({
+      equipo,
+      desde: desde || undefined,
+      hasta: hasta || undefined,
+    })
+      .then((j) => {
+        if (solicitud !== generacion.current) return;
+        setJornadas(j);
+        setError(null);
       })
-        .then((j) => {
-          setJornadas(j);
-          setError(null);
-        })
-        .catch((e) =>
-          setError(
-            getErrorMessage(e, "No se pudo cargar el registro de la jornada."),
-          ),
-        )
-        .finally(() => setClaveCargada(claveFiltros)),
-    [equipo, desde, hasta, claveFiltros],
-  );
+      .catch((e) => {
+        if (solicitud !== generacion.current) return;
+        setError(
+          getErrorMessage(e, "No se pudo cargar el registro de la jornada."),
+        );
+      })
+      .finally(() => {
+        if (solicitud === generacion.current) setClaveCargada(claveFiltros);
+      });
+  }, [equipo, desde, hasta, claveFiltros]);
 
   useEffect(() => {
     if (equipo) void cargar();
+    return () => {
+      generacion.current += 1;
+    };
   }, [equipo, cargar]);
 
   useEffect(() => {
@@ -603,6 +605,8 @@ export function SeguridadJornadas({
   if (claveAbierta !== claveFiltros) {
     setClaveAbierta(claveFiltros);
     setBorradores({});
+    setGuardando(null);
+    setGuardandoAlarma(false);
     setErrorGuardar(null);
     setEdicionAlarma(null);
     setErrorAlarma(null);
@@ -628,13 +632,16 @@ export function SeguridadJornadas({
       [j.fecha]: { ...(prev[j.fecha] ?? aBorrador(j)), ...cambio },
     }));
 
-  const guardar = (j: JornadaSeguridad) => {
+  const guardar = (j: JornadaSeguridad, estado: "borrador" | "cerrada") => {
     const b = borradorDe(j);
+    const solicitud = generacion.current;
     setGuardando(j.fecha);
     setErrorGuardar(null);
     guardarRegistroSeguridad({
       equipo,
       fecha: j.fecha,
+      estado,
+      version: j.registro?.version ?? null,
       horaInicio: oNull(b.horaInicio),
       horaFin: oNull(b.horaFin),
       monitorista: oNull(b.monitorista),
@@ -646,6 +653,7 @@ export function SeguridadJornadas({
       observaciones: oNull(b.observaciones),
     })
       .then((r) => {
+        if (solicitud !== generacion.current) return;
         setJornadas((prev) =>
           prev
             ? prev.map((x) => (x.fecha === j.fecha ? { ...x, registro: r } : x))
@@ -659,16 +667,20 @@ export function SeguridadJornadas({
           ),
         );
       })
-      .catch((e) =>
+      .catch((e) => {
+        if (solicitud !== generacion.current) return;
         setErrorGuardar({
           fecha: j.fecha,
           texto: getErrorMessage(e, "No se pudo guardar el registro."),
-        }),
-      )
-      .finally(() => setGuardando(null));
+        });
+      })
+      .finally(() => {
+        if (solicitud === generacion.current) setGuardando(null);
+      });
   };
 
   const guardarAlarma = (a: EpisodioAlarma, texto: string) => {
+    const solicitud = generacion.current;
     setGuardandoAlarma(true);
     setErrorAlarma(null);
     guardarJustificacionAlarma({
@@ -680,6 +692,7 @@ export function SeguridadJornadas({
       texto,
     })
       .then((r) => {
+        if (solicitud !== generacion.current) return;
         const clave = claveAlarma(a);
         setJornadas((prev) =>
           prev
@@ -694,17 +707,25 @@ export function SeguridadJornadas({
             : prev,
         );
         setEdicionAlarma(null);
+        const recarga = cargar();
+        const refresco = generacion.current;
+        return recarga.finally(() => {
+          if (refresco === generacion.current) setGuardandoAlarma(false);
+        });
       })
-      .catch((e) =>
+      .catch((e) => {
+        if (solicitud !== generacion.current) return;
         setErrorAlarma(
           getErrorMessage(e, "No se pudo guardar la justificación."),
-        ),
-      )
-      .finally(() => setGuardandoAlarma(false));
+        );
+      })
+      .finally(() => {
+        if (solicitud === generacion.current) setGuardandoAlarma(false);
+      });
   };
 
   const sinCompletar = (jornadas ?? []).filter(
-    (j) => pendientes(j).length > 0,
+    (j) => j.registro?.estado !== "cerrada",
   ).length;
   // Los demás gases del detector que saltaron en el rango: es lo que la
   // campana ofrece, y filtrar por gas los dejaría fuera de la vista.
@@ -730,8 +751,8 @@ export function SeguridadJornadas({
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
               {sinCompletar === 0
-                ? `${fmtEntero(jornadas.length)} ${jornadas.length === 1 ? "jornada declarada" : "jornadas declaradas"}`
-                : `${fmtEntero(sinCompletar)} de ${fmtEntero(jornadas.length)} sin completar`}
+                ? `${fmtEntero(jornadas.length)} ${jornadas.length === 1 ? "jornada cerrada" : "jornadas cerradas"}`
+                : `${fmtEntero(sinCompletar)} de ${fmtEntero(jornadas.length)} sin cerrar`}
             </span>
             <CampanaGases problemas={otrosGases} onGas={onGas} />
           </span>
@@ -739,17 +760,16 @@ export function SeguridadJornadas({
       }
     >
       <p className="mb-3 text-[13px] leading-relaxed text-[var(--lg-on-surface-variant)]">
-        El registro de jornada deja constancia de la hora de inicio y fin
-        del monitoreo, de quién llevó el detector y de quién lo acompañó,
-        si alguien lo hizo; si se cruzó la alarma alta, registra la evacuación
-        y a quién se comunicó. Nada de eso está en el export:
-        el detector graba su número de serie, no el nombre de quien lo lleva.
-        Sus horas de encendido y apagado sí vienen propuestas como jornada —lo
-        lleva puesto el trabajador todo el turno—, pero hay que revisarlas y
-        confirmarlas. Se declara aquí, un día a la vez. Cada día trae además las
-        alarmas que saltaron, con la hora exacta en que empezó y terminó cada
-        una, para escribir al lado por qué se dieron: eso es lo que va al
-        informe.
+        El registro de jornada deja constancia de la hora de inicio y fin del
+        monitoreo, de quién llevó el detector y de quién lo acompañó, si alguien
+        lo hizo; si se cruzó la alarma alta, registra la evacuación y a quién se
+        comunicó. Nada de eso está en el export: el detector graba su número de
+        serie, no el nombre de quien lo lleva. Sus horas de encendido y apagado
+        sí vienen propuestas como jornada —lo lleva puesto el trabajador todo el
+        turno—, pero hay que revisarlas y confirmarlas. Se declara aquí, un día
+        a la vez. Cada día trae además las alarmas que saltaron, con la hora
+        exacta en que empezó y terminó cada una, para escribir al lado por qué
+        se dieron: eso es lo que va al informe.
       </p>
       {gas && (
         <p className="mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
@@ -851,7 +871,11 @@ export function SeguridadJornadas({
                       saltó lo dicen la campana y el selector de arriba. */}
                   {mostrarForm &&
                     (falta.length === 0 ? (
-                      <Chip tono="verde">Completa</Chip>
+                      <Chip tono="verde">
+                        {j.registro?.estado === "cerrada"
+                          ? "Cerrada"
+                          : "Borrador listo para cerrar"}
+                      </Chip>
                     ) : (
                       <Chip tono="ambar" title={`Falta ${falta.join(", ")}.`}>
                         Falta {falta[0]}
@@ -878,7 +902,7 @@ export function SeguridadJornadas({
                         key={claveAlarma(a)}
                         a={a}
                         edicion={edicionAlarma}
-                        guardando={guardandoAlarma}
+                        guardando={guardandoAlarma || guardando !== null}
                         error={errorAlarma}
                         onEditar={setEdicionAlarma}
                         onGuardar={guardarAlarma}
@@ -930,243 +954,278 @@ export function SeguridadJornadas({
 
                 {mostrarForm && (
                   <>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      <div>
-                        <label className={labelCls} htmlFor={`ini-${j.fecha}`}>
-                          Hora de inicio
-                        </label>
-                        <input
-                          id={`ini-${j.fecha}`}
-                          type="time"
-                          value={borrador.horaInicio}
-                          onChange={(e) =>
-                            editar(j, { horaInicio: e.target.value })
-                          }
-                          className={inputCls}
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls} htmlFor={`fin-${j.fecha}`}>
-                          Hora de fin
-                        </label>
-                        <input
-                          id={`fin-${j.fecha}`}
-                          type="time"
-                          value={borrador.horaFin}
-                          onChange={(e) =>
-                            editar(j, { horaFin: e.target.value })
-                          }
-                          className={inputCls}
-                        />
-                      </div>
-                      {/* Dos personas distintas: la que lleva el detector y la
+                    <fieldset
+                      disabled={
+                        guardando !== null ||
+                        guardandoAlarma ||
+                        j.registro?.estado === "cerrada"
+                      }
+                      className="contents"
+                    >
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                          <label
+                            className={labelCls}
+                            htmlFor={`ini-${j.fecha}`}
+                          >
+                            Hora de inicio
+                          </label>
+                          <input
+                            id={`ini-${j.fecha}`}
+                            type="time"
+                            value={borrador.horaInicio}
+                            onChange={(e) =>
+                              editar(j, { horaInicio: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            className={labelCls}
+                            htmlFor={`fin-${j.fecha}`}
+                          >
+                            Hora de fin
+                          </label>
+                          <input
+                            id={`fin-${j.fecha}`}
+                            type="time"
+                            value={borrador.horaFin}
+                            onChange={(e) =>
+                              editar(j, { horaFin: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        {/* Dos personas distintas: la que lleva el detector y la
                         que acompaña. En Cerro Verde solo existe la primera:
                         el propio trabajador, no un monitorista aparte. */}
-                      <div>
-                        <label className={labelCls} htmlFor={`moni-${j.fecha}`}>
-                          Trabajador{" "}
-                          <span className="font-normal normal-case tracking-normal opacity-70">
-                            · portador del detector · obligatorio
-                          </span>
-                        </label>
-                        <input
-                          id={`moni-${j.fecha}`}
-                          type="text"
-                          maxLength={200}
-                          placeholder="Nombre de quien lo llevó puesto"
-                          value={borrador.monitorista}
-                          onChange={(e) =>
-                            editar(j, { monitorista: e.target.value })
-                          }
-                          className={inputCls}
-                        />
+                        <div>
+                          <label
+                            className={labelCls}
+                            htmlFor={`moni-${j.fecha}`}
+                          >
+                            Trabajador{" "}
+                            <span className="font-normal normal-case tracking-normal opacity-70">
+                              · portador del detector · obligatorio para cerrar
+                            </span>
+                          </label>
+                          <input
+                            id={`moni-${j.fecha}`}
+                            type="text"
+                            maxLength={200}
+                            placeholder="Nombre de quien lo llevó puesto"
+                            value={borrador.monitorista}
+                            onChange={(e) =>
+                              editar(j, { monitorista: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            className={labelCls}
+                            htmlFor={`acomp-${j.fecha}`}
+                          >
+                            Acompañante{" "}
+                            <span className="font-normal normal-case tracking-normal opacity-70">
+                              · opcional
+                            </span>
+                          </label>
+                          <input
+                            id={`acomp-${j.fecha}`}
+                            type="text"
+                            maxLength={200}
+                            placeholder="Solo si alguien más estuvo con él"
+                            value={borrador.acompanante}
+                            onChange={(e) =>
+                              editar(j, { acompanante: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label
-                          className={labelCls}
-                          htmlFor={`acomp-${j.fecha}`}
-                        >
-                          Acompañante{" "}
-                          <span className="font-normal normal-case tracking-normal opacity-70">
-                            · opcional
-                          </span>
-                        </label>
-                        <input
-                          id={`acomp-${j.fecha}`}
-                          type="text"
-                          maxLength={200}
-                          placeholder="Solo si alguien más estuvo con él"
-                          value={borrador.acompanante}
-                          onChange={(e) =>
-                            editar(j, { acompanante: e.target.value })
-                          }
-                          className={inputCls}
-                        />
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      {/* Un botón con borde y no un enlace dentro del texto
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        {/* Un botón con borde y no un enlace dentro del texto
                         (HU-19, criterio 5): como enlace gris se leía como
                         parte de la frase y no se encontraba. Sirve para
                         empezar desde lo medido y para desandar una
                         corrección sin cerrar la jornada. */}
-                      <button
-                        type="button"
-                        title={`Poner ${j.primeraLectura} como inicio y ${j.ultimaLectura} como fin.`}
-                        onClick={() =>
-                          editar(j, {
-                            horaInicio: j.primeraLectura,
-                            horaFin: j.ultimaLectura,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-2.5 py-1 text-[12px] text-[var(--lg-on-surface)] transition-colors hover:bg-[var(--lg-overlay-medium)]"
-                      >
-                        <IconClockHour4 size={14} />
-                        Copiar estas horas · {j.primeraLectura}–
-                        {j.ultimaLectura}
-                      </button>
-                      <p className="min-w-0 flex-1 text-[12px] text-[var(--lg-on-surface-variant)]">
-                        {horasSinTocar
-                          ? `Son las horas del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo. Cambiarlas no quita ni agrega lecturas: los gráficos, el STEL y el TWA usan siempre todo lo que grabó el detector.`
-                          : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas); los cálculos siguen usando todas.`}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-[var(--lg-overlay-border)] p-3">
-                      <label className="flex items-start gap-2 text-[13px] text-[var(--lg-on-surface)]">
-                        <input
-                          type="checkbox"
-                          checked={borrador.evacuacion}
-                          onChange={(e) =>
-                            editar(j, { evacuacion: e.target.checked })
+                        <button
+                          type="button"
+                          title={`Poner ${j.primeraLectura} como inicio y ${j.ultimaLectura} como fin.`}
+                          onClick={() =>
+                            editar(j, {
+                              horaInicio: j.primeraLectura,
+                              horaFin: j.ultimaLectura,
+                            })
                           }
-                          className="mt-0.5"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-2.5 py-1 text-[12px] text-[var(--lg-on-surface)] transition-colors hover:bg-[var(--lg-overlay-medium)]"
+                        >
+                          <IconClockHour4 size={14} />
+                          Copiar estas horas · {j.primeraLectura}–
+                          {j.ultimaLectura}
+                        </button>
+                        <p className="min-w-0 flex-1 text-[12px] text-[var(--lg-on-surface-variant)]">
+                          {horasSinTocar
+                            ? `Son las horas del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo. Cambiarlas no quita ni agrega lecturas: los gráficos, el STEL y el TWA usan siempre todo lo que grabó el detector.`
+                            : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas); los cálculos siguen usando todas.`}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-[var(--lg-overlay-border)] p-3">
+                        <label className="flex items-start gap-2 text-[13px] text-[var(--lg-on-surface)]">
+                          <input
+                            type="checkbox"
+                            checked={borrador.evacuacion}
+                            onChange={(e) =>
+                              editar(j, { evacuacion: e.target.checked })
+                            }
+                            className="mt-0.5"
+                          />
+                          <span>
+                            Se evacuó el área y se comunicó
+                            {evacuacionPendiente && !borrador.evacuacion && (
+                              <span className="ml-1 text-amber-700 dark:text-amber-300">
+                                — este día cruzó la alarma alta y aún no está
+                                registrado
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                        {borrador.evacuacion && (
+                          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                            <div>
+                              <label
+                                className={labelCls}
+                                htmlFor={`evh-${j.fecha}`}
+                              >
+                                Hora de evacuación{" "}
+                                <span className="font-normal normal-case tracking-normal opacity-70">
+                                  · obligatorio
+                                </span>
+                              </label>
+                              <input
+                                id={`evh-${j.fecha}`}
+                                type="time"
+                                value={borrador.evacuacionHora}
+                                onChange={(e) =>
+                                  editar(j, { evacuacionHora: e.target.value })
+                                }
+                                className={inputCls}
+                              />
+                            </div>
+                            <div>
+                              <label
+                                className={labelCls}
+                                htmlFor={`com-${j.fecha}`}
+                              >
+                                Comunicado a{" "}
+                                <span className="font-normal normal-case tracking-normal opacity-70">
+                                  · obligatorio
+                                </span>
+                              </label>
+                              <input
+                                id={`com-${j.fecha}`}
+                                type="text"
+                                maxLength={200}
+                                placeholder="Supervisor, sala de control…"
+                                value={borrador.comunicadoA}
+                                onChange={(e) =>
+                                  editar(j, { comunicadoA: e.target.value })
+                                }
+                                className={inputCls}
+                              />
+                            </div>
+                            <div>
+                              <label
+                                className={labelCls}
+                                htmlFor={`comh-${j.fecha}`}
+                              >
+                                Hora de la comunicación{" "}
+                                <span className="font-normal normal-case tracking-normal opacity-70">
+                                  · obligatorio
+                                </span>
+                              </label>
+                              <input
+                                id={`comh-${j.fecha}`}
+                                type="time"
+                                value={borrador.comunicacionHora}
+                                onChange={(e) =>
+                                  editar(j, {
+                                    comunicacionHora: e.target.value,
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className={labelCls} htmlFor={`obs-${j.fecha}`}>
+                          Observaciones
+                        </label>
+                        <textarea
+                          id={`obs-${j.fecha}`}
+                          rows={2}
+                          maxLength={2000}
+                          placeholder="Qué se hizo, qué se encontró, qué quedó pendiente."
+                          value={borrador.observaciones}
+                          onChange={(e) =>
+                            editar(j, { observaciones: e.target.value })
+                          }
+                          className={inputCls}
                         />
-                        <span>
-                          Se evacuó el área y se comunicó
-                          {evacuacionPendiente && !borrador.evacuacion && (
-                            <span className="ml-1 text-amber-700 dark:text-amber-300">
-                              — este día cruzó la alarma alta y aún no está
-                              registrado
-                            </span>
-                          )}
-                        </span>
-                      </label>
-                      {borrador.evacuacion && (
-                        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                          <div>
-                            <label
-                              className={labelCls}
-                              htmlFor={`evh-${j.fecha}`}
-                            >
-                              Hora de evacuación{" "}
-                              <span className="font-normal normal-case tracking-normal opacity-70">
-                                · obligatorio
-                              </span>
-                            </label>
-                            <input
-                              id={`evh-${j.fecha}`}
-                              type="time"
-                              value={borrador.evacuacionHora}
-                              onChange={(e) =>
-                                editar(j, { evacuacionHora: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </div>
-                          <div>
-                            <label
-                              className={labelCls}
-                              htmlFor={`com-${j.fecha}`}
-                            >
-                              Comunicado a{" "}
-                              <span className="font-normal normal-case tracking-normal opacity-70">
-                                · obligatorio
-                              </span>
-                            </label>
-                            <input
-                              id={`com-${j.fecha}`}
-                              type="text"
-                              maxLength={200}
-                              placeholder="Supervisor, sala de control…"
-                              value={borrador.comunicadoA}
-                              onChange={(e) =>
-                                editar(j, { comunicadoA: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </div>
-                          <div>
-                            <label
-                              className={labelCls}
-                              htmlFor={`comh-${j.fecha}`}
-                            >
-                              Hora de la comunicación{" "}
-                              <span className="font-normal normal-case tracking-normal opacity-70">
-                                · obligatorio
-                              </span>
-                            </label>
-                            <input
-                              id={`comh-${j.fecha}`}
-                              type="time"
-                              value={borrador.comunicacionHora}
-                              onChange={(e) =>
-                                editar(j, { comunicacionHora: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                      </div>
 
-                    <div>
-                      <label className={labelCls} htmlFor={`obs-${j.fecha}`}>
-                        Observaciones
-                      </label>
-                      <textarea
-                        id={`obs-${j.fecha}`}
-                        rows={2}
-                        maxLength={2000}
-                        placeholder="Qué se hizo, qué se encontró, qué quedó pendiente."
-                        value={borrador.observaciones}
-                        onChange={(e) =>
-                          editar(j, { observaciones: e.target.value })
-                        }
-                        className={inputCls}
-                      />
-                    </div>
-
-                    {errorGuardar?.fecha === j.fecha && (
-                      <Aviso tono="red">{errorGuardar.texto}</Aviso>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => guardar(j)}
-                        disabled={
-                          guardando !== null ||
-                          faltaParaGuardar(borrador) !== null
-                        }
-                        title={faltaParaGuardar(borrador) ?? undefined}
-                        className={btnPrimario}
-                      >
-                        {guardando === j.fecha
-                          ? "Guardando…"
-                          : "Guardar jornada"}
-                      </button>
-                      {faltaParaGuardar(borrador) && (
-                        <span className="text-[12px] text-amber-700 dark:text-amber-300">
-                          {faltaParaGuardar(borrador)}
-                        </span>
+                      {errorGuardar?.fecha === j.fecha && (
+                        <Aviso tono="red">{errorGuardar.texto}</Aviso>
                       )}
-                      {j.registro && (
-                        <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                          Última edición: {fmtDia(j.registro.actualizadoEn)}
-                        </span>
-                      )}
-                    </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => guardar(j, "borrador")}
+                          disabled={guardando !== null}
+                          title="Guarda el avance aunque falten datos para cerrar"
+                          className={btnPrimario}
+                        >
+                          {guardando === j.fecha
+                            ? "Guardando…"
+                            : "Guardar borrador"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => guardar(j, "cerrada")}
+                          disabled={
+                            guardando !== null ||
+                            guardandoAlarma ||
+                            faltaParaCerrar(borrador) !== null ||
+                            j.alarmas.some((a) => !a.justificacion?.trim()) ||
+                            (j.alarmas.some((a) => a.nivel === "alta") &&
+                              !borrador.evacuacion)
+                          }
+                          title="Requiere trabajador, horas, respuesta de evacuacion si aplica y todas las alarmas justificadas"
+                          className={btnPrimario}
+                        >
+                          {j.registro?.estado === "cerrada"
+                            ? "Jornada cerrada"
+                            : "Cerrar jornada"}
+                        </button>
+                        {faltaParaCerrar(borrador) && (
+                          <span className="text-[12px] text-amber-700 dark:text-amber-300">
+                            {faltaParaCerrar(borrador)}
+                          </span>
+                        )}
+                        {j.registro && (
+                          <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
+                            Última edición: {fmtDia(j.registro.actualizadoEn)}
+                          </span>
+                        )}
+                      </div>
+                    </fieldset>
                   </>
                 )}
               </div>
