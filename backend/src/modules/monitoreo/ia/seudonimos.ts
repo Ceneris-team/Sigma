@@ -6,8 +6,8 @@
  * enviar se cambian por `PERSONA-1`, `EQUIPO-1`…, y en la respuesta se
  * deshace el cambio para que la pantalla muestre los nombres reales.
  *
- * No es anonimización perfecta (un texto libre puede traer otros nombres): es
- * el recorte de lo que el sistema sí conoce como dato personal o de cliente.
+ * Los campos libres se omiten por completo antes de usar esta clase: pueden
+ * contener nombres que el sistema no conoce y no se pueden seudonimizar aquí.
  */
 export class Seudonimos {
   private readonly aSeudonimo = new Map<string, string>();

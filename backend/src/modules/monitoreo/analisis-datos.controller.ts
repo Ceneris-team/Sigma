@@ -165,7 +165,7 @@ export class AnalisisDatosController {
    */
   @Get('asistente/estado')
   estadoAsistente() {
-    return this.asistente.estado();
+    return this.asistente.estadoPrograma();
   }
 
   /** Asistente IA: resumen, hallazgos, recomendaciones de comunicación y decisión de la serie. */
@@ -174,7 +174,7 @@ export class AnalisisDatosController {
   asistenteIa(@Body() dto: ConsultarAsistenteGasDto, @CurrentUser() user: JwtPayload | undefined) {
     const params = { equipo: dto.equipo, gas: dto.gas, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined };
     // El análisis se cachea por serie; `refrescar` es el botón "Volver a analizar".
-    return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null });
+    return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null, actor: user });
   }
 
   /**
@@ -184,12 +184,13 @@ export class AnalisisDatosController {
    */
   @Post('asistente/chat')
   @HttpCode(HttpStatus.OK)
-  conversar(@Body() dto: ConversarAsistenteGasDto) {
+  conversar(@Body() dto: ConversarAsistenteGasDto, @CurrentUser() user: JwtPayload | undefined) {
     if (dto.mensajes[dto.mensajes.length - 1]?.rol !== 'usuario')
       throw new BadRequestException('El último mensaje tiene que ser la pregunta.');
     return this.asistente.conversar(
       { equipo: dto.equipo, gas: dto.gas?.trim() || undefined, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined },
       dto.mensajes.map((m) => ({ rol: m.rol, texto: m.texto })),
+      user,
     );
   }
 

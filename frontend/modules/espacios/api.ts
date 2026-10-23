@@ -39,6 +39,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 interface EspacioApi {
   id: string;
+  iaHabilitada: boolean;
   codigo: string;
   nombre: string;
   ubicacion: string | null;
@@ -103,6 +104,7 @@ function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Es
   const id = espacioIdParaPrograma(p.codigo);
   return {
     id,
+    iaHabilitada: p.iaHabilitada,
     nombre: p.nombre,
     codigo: p.codigo,
     icono: p.icono as IconoEspacio,
@@ -426,6 +428,7 @@ export async function actualizarEspacio(
       | 'modulos'
       | 'estado'
       | 'presetFicha'
+      | 'iaHabilitada'
     >
   >,
 ): Promise<Espacio> {
@@ -442,10 +445,12 @@ export async function actualizarEspacio(
 
   const visuales: {
     imagenUrl?: string | null;
+    iaHabilitada?: boolean;
     estado?: EstadoEspacio;
     presetFicha?: string;
   } = {};
   if (cambios.estado !== undefined) visuales.estado = cambios.estado;
+  if (cambios.iaHabilitada !== undefined) visuales.iaHabilitada = cambios.iaHabilitada;
   // Preset: solo el owner; el backend responde 403/422 con el motivo. Al
   // cambiarlo, el backend reemplaza también el catálogo de agentes.
   if (cambios.presetFicha) visuales.presetFicha = cambios.presetFicha;

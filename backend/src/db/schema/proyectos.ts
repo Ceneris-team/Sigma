@@ -122,6 +122,8 @@ export const programas = pgTable("programas", {
 	activo: boolean().default(true).notNull(),
 	/** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo` (0073). */
 	esDemo: boolean("es_demo").default(false).notNull(),
+	/** El envío de datos al proveedor externo requiere habilitación explícita por programa. */
+	iaHabilitada: boolean("ia_habilitada").default(false).notNull(),
 	/** Código del programa del que el demo copió módulos y catálogos. */
 	plantillaCodigo: varchar("plantilla_codigo", { length: 20 }),
 	/**

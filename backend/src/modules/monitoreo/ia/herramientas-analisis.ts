@@ -57,6 +57,14 @@ export interface ContextoHerramientas {
   resumenExposicion: (gas: string) => Promise<unknown>;
 }
 
+function gasSeguro(gas: string): string {
+  return /^(?:O2|H2S|SO2|CO|CO2|NO2|NO|NH3|CH4|LEL|CL2|HCN|VOC)$/i.test(gas) ? gas.toUpperCase() : 'GAS';
+}
+
+function unidadSegura(unidad: string): string {
+  return /^(?:ppm|ppb|%vol|%LEL|mg\/m3)$/i.test(unidad) ? unidad : 'unidad';
+}
+
 /** Ejecuta una herramienta pedida por el modelo. Nunca lanza: un error vuelve como `{ error }` para que el modelo lo explique. */
 export async function ejecutarHerramienta(
   nombre: string,
@@ -70,8 +78,8 @@ export async function ejecutarHerramienta(
         desde: ctx.desde,
         hasta: ctx.hasta,
         gases: ctx.gases.map((g) => ({
-          gas: g.gas,
-          unidad: g.unidad,
+          gas: gasSeguro(g.gas),
+          unidad: unidadSegura(g.unidad),
           horasConDatos: g.horasConDatos,
           horasFuera: g.horasFuera,
           pico: g.pico,
@@ -84,11 +92,11 @@ export async function ejecutarHerramienta(
       const g = ctx.gases.find((x) => x.gas.toUpperCase() === pedido);
       if (!g)
         return {
-          error: `No hay lecturas de "${pedido || '(sin gas)'}". Gases disponibles: ${ctx.gases.map((x) => x.gas).join(', ') || 'ninguno'}.`,
+          error: 'No hay lecturas del gas solicitado en este equipo.',
         };
       return ctx.resumenExposicion(g.gas);
     }
     default:
-      return { error: `La herramienta "${nombre}" no existe.` };
+      return { error: 'La herramienta solicitada no está disponible.' };
   }
 }

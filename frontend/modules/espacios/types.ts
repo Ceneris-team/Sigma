@@ -93,6 +93,7 @@ export interface NotificacionEspacio {
 
 export interface Espacio {
   id: string;
+  iaHabilitada: boolean;
   nombre: string;
   codigo: string;
   icono: IconoEspacio;

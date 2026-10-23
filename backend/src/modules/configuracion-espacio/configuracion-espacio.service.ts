@@ -115,6 +115,7 @@ export interface ModuloCatalogoResponse {
 
 export interface EspacioResponse extends PresetEspacio {
   id: string;
+  iaHabilitada: boolean;
   codigo: string;
   nombre: string;
   ubicacion: string | null;
@@ -161,6 +162,7 @@ export interface OpcionesSiembra {
 
 const SELECT_ESPACIO = {
   id: programas.id,
+  iaHabilitada: programas.iaHabilitada,
   codigo: programas.codigo,
   nombre: programas.nombre,
   ubicacion: programas.ubicacion,
@@ -295,6 +297,7 @@ export class ConfiguracionEspacioService {
     if (dto.colorRgb !== undefined) cambios.colorRgb = dto.colorRgb.replace(/\s+/g, '').split(',').join(', ');
     if (dto.imagenUrl !== undefined) cambios.imagenUrl = dto.imagenUrl;
     if (dto.estado !== undefined) cambios.estado = dto.estado;
+    if (dto.iaHabilitada !== undefined) cambios.iaHabilitada = dto.iaHabilitada;
     const cambiaPreset = dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha;
 
     if (Object.keys(cambios).length || cambiaPreset) {

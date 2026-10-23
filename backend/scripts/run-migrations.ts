@@ -131,6 +131,7 @@ const MIGRATION_FILES = [
   '0111_navegacion_roles_actuales.sql', // los roles creados después de 0094 necesitan su matriz de navegación; sin ella el administrador recibe 404 al configurar límites
   '0112_analisis_datos_solo_minsur.sql', // por ahora solo MINSUR puede entrar al análisis alimentado por archivos importados
   '0113_minsur_referencia_gases_primera_importacion.sql', // completa solo gases importados sin límites, conservando configuraciones manuales
+  '0114_programas_ia_habilitada.sql', // la IA externa se habilita explícitamente por programa; por defecto usa reglas
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
