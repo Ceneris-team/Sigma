@@ -31,13 +31,24 @@ export class Seudonimos {
 
   /** Cambia en un texto libre (p. ej. la pregunta) los valores reales ya conocidos. */
   ocultar(texto: string): string {
-    let salida = texto;
-    // Los más largos primero, para que "Juan Pérez" no quede a medias por "Juan".
-    const conocidos = [...this.aReal.entries()].sort(
-      (a, b) => b[1].length - a[1].length,
+    const alias = new Map<string, string>();
+    for (const [seudonimo, real] of this.aReal) {
+      alias.set(real.toLocaleLowerCase('es'), seudonimo);
+      if (!seudonimo.startsWith('PERSONA-')) continue;
+      const nombre = real.split(/\s+/u)[0];
+      if (nombre.length < 3) continue;
+      const clave = nombre.toLocaleLowerCase('es');
+      // Un nombre de pila compartido no identifica de forma segura a una persona.
+      const anterior = alias.get(clave);
+      alias.set(clave, anterior && anterior !== seudonimo ? 'PERSONA' : seudonimo);
+    }
+    if (!alias.size) return texto;
+    const escapar = (valor: string) => valor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const nombres = [...alias.keys()].sort((a, b) => b.length - a.length);
+    const patron = new RegExp(`(^|[^\\p{L}\\p{N}])(${nombres.map(escapar).join('|')})(?=$|[^\\p{L}\\p{N}])`, 'giu');
+    return texto.replace(patron, (_coincidencia, prefijo: string, nombre: string) =>
+      `${prefijo}${alias.get(nombre.toLocaleLowerCase('es')) ?? nombre}`,
     );
-    for (const [s, real] of conocidos) salida = salida.split(real).join(s);
-    return salida;
   }
 
   /** Devuelve los nombres reales en lo que redactó el modelo. */

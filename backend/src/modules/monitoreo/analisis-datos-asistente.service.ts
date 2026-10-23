@@ -941,12 +941,11 @@ export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
   const equipo = s.de(h.equipo, 'EQUIPO') ?? h.equipo;
   const persona = (v: string | null) => (v ? s.de(v, 'PERSONA') : null);
   const destinatariosUsados = h.comunicacion.destinatariosUsados.map((d) => persona(d) ?? d);
-  const jornadas = h.comunicacion.jornadas.map((j) => ({
-    ...j,
-    comunicadoA: persona(j.comunicadoA),
-    monitorista: null,
-    acompanante: null,
-  }));
+  const jornadas = h.comunicacion.jornadas.map((j) => {
+    persona(j.monitorista);
+    persona(j.acompanante);
+    return { ...j, comunicadoA: persona(j.comunicadoA), monitorista: null, acompanante: null };
+  });
   // Un texto libre puede contener nombres que no están en ninguna columna de
   // personas. Se omite entero: sustituir solo nombres conocidos no basta.
   return {
@@ -1138,24 +1137,25 @@ export class AnalisisDatosAsistenteService {
   }
 
   /** Hechos de una serie: lo que mide el detector más lo que registró la persona. */
-  private async hechosDe(params: ParamsSerie, actor?: ActorAsistente | null): Promise<Hechos> {
+  private async hechosDe(params: ParamsSerie, actor?: ActorAsistente | null, jornadasPrevias?: JornadaSeguridad[]): Promise<Hechos> {
     const contextoSeguridad = puedeConsultarSeguridad(actor);
     const [serie, jornadas] = await Promise.all([
       this.analisisDatos.serie(params),
       // El registro de la jornada es lo único que dice a quién se comunicó y
       // cuándo: sin él, el asistente no puede recomendar nada sobre comunicar.
-      contextoSeguridad
+      jornadasPrevias ?? (contextoSeguridad
         ? this.analisisDatos.seguridad({ equipo: params.equipo, desde: params.desde, hasta: params.hasta })
-        : Promise.resolve([]),
+        : Promise.resolve([])),
     ]);
     return { ...construirHechos(serie, jornadas), contextoSeguridad };
   }
 
   /** Reabrir una serie no debe consumir una llamada ni crear un análisis. */
   async analisisGuardado(params: ParamsSerie, actor?: ActorAsistente | null): Promise<Analisis | null> {
+    if (this.proveedor && !(await this.iaHabilitada())) return null;
     const hechos = await this.hechosDe(params, actor);
     const guardado = await this.leerCache(claveCache(params), huellaHechos(hechos));
-    return guardado?.motor === 'ia' && !(await this.iaHabilitada()) ? null : guardado;
+    return guardado;
   }
 
   /**
@@ -1170,6 +1170,8 @@ export class AnalisisDatosAsistenteService {
     const hechos = await this.hechosDe(params, opciones.actor);
     const proveedor = this.proveedor;
     const iaActiva = proveedor ? await this.iaHabilitada() : false;
+    if (proveedor && !iaActiva)
+      return analisisPorReglas(hechos, 'IA deshabilitada para este programa: análisis por reglas.');
     const clave = claveCache(params);
     const huella = huellaHechos(hechos);
     if (!opciones.refrescar) {
@@ -1184,7 +1186,6 @@ export class AnalisisDatosAsistenteService {
     if (!proveedor) {
       return porReglas('IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.');
     }
-    if (!iaActiva) return porReglas('IA deshabilitada para este programa: análisis por reglas.');
     if (hechos.lecturas.total === 0 || hechos.horas.conDatos === 0 || hechos.calidad?.indicadoresDisponibles === false) {
       return porReglas('Información insuficiente para solicitar una interpretación: análisis por reglas locales.');
     }
@@ -1232,13 +1233,23 @@ export class AnalisisDatosAsistenteService {
 
     const seud = new Seudonimos();
     const equipoSeud = seud.de(equipo, 'EQUIPO') as string;
+    // Registrar las personas antes de procesar preguntas o herramientas, incluso
+    // si el rango no contiene lecturas. Si seguridad falla, no sale texto libre.
+    const jornadas = puedeConsultarSeguridad(actor)
+      ? await this.analisisDatos.seguridad({ equipo, desde: params.desde, hasta: params.hasta }).catch(() => [])
+      : [];
+    for (const jornada of jornadas) {
+      seud.de(jornada.registro?.comunicadoA, 'PERSONA');
+      seud.de(jornada.registro?.monitorista, 'PERSONA');
+      seud.de(jornada.registro?.acompanante, 'PERSONA');
+    }
     // Los hechos de cada gas se piden una vez por pregunta, ya con seudónimos.
     const hechosPorGas = new Map<string, Promise<Hechos>>();
     const resumenExposicion = (gas: string) => {
       if (!hechosPorGas.has(gas))
         hechosPorGas.set(
           gas,
-          this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }, actor).then((h) =>
+          this.hechosDe({ equipo: params.equipo, gas, desde: params.desde, hasta: params.hasta }, actor, jornadas).then((h) =>
             seudonimizarHechos(h, seud),
           ),
         );
@@ -1297,7 +1308,7 @@ export class AnalisisDatosAsistenteService {
               seudonimos: seud,
               resumenExposicion,
             });
-          } catch (e) {
+          } catch {
             resultado = { error: 'No se pudo calcular la consulta.' };
           }
           resultados.push({ id: l.id, nombre: l.nombre, resultado });
