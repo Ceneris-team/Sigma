@@ -623,8 +623,11 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
     { nombre: 'mayor que el máximo', minimo: 26 },
   ])('rechaza un mínimo $nombre y conserva los valores previos', async ({ minimo }) => {
     await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      await expect(servicioDe(tx, programaId).guardarUmbral('CO', { ...base, limiteInferior: minimo }))
-        .rejects.toBeInstanceOf(BadRequestException);
+      const error = await servicioDe(tx, programaId)
+        .guardarUmbral('CO', { ...base, limiteInferior: minimo }).catch((e) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.getStatus()).toBe(400);
+      expect(error.message).toBe('El límite inferior debe ser menor que el límite superior.');
       const [fila] = (await tx.execute(sql`
         SELECT limite_inferior, limite_superior::float8 AS superior
         FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'CO'
@@ -638,15 +641,57 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
     { nombre: 'menor que la acción', evacuacion: 24 },
   ])('rechaza evacuación $nombre', async ({ evacuacion }) => {
     await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      await expect(servicioDe(tx, programaId).guardarUmbral('CO', { ...base, evacuacion }))
-        .rejects.toBeInstanceOf(BadRequestException);
+      const error = await servicioDe(tx, programaId)
+        .guardarUmbral('CO', { ...base, evacuacion }).catch((e) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.getStatus()).toBe(400);
+      expect(error.message).toBe('La alarma baja (acción) debe ser menor que la alarma alta (evacuación).');
     });
   });
 
-  it('requiere alarma de acción cuando se configura evacuación', async () => {
+  it('permite una evacuación sin alarma de acción cuando esta es opcional', async () => {
     await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      await expect(servicioDe(tx, programaId).guardarUmbral('CO', { ...base, limiteSuperior: null }))
-        .rejects.toBeInstanceOf(BadRequestException);
+      const guardado = await servicioDe(tx, programaId).guardarUmbral('CO', {
+        ...base,
+        limiteSuperior: null,
+      });
+      expect(guardado.limiteSuperior).toBeNull();
+      expect(guardado.evacuacion).toBe(50);
+    });
+  });
+
+  it('al guardar una jornada larga conserva el TWA configurado y su fuente', async () => {
+    await enJornada(H2S_NORMA, [
+      ['2026-08-24 05:35:58', 1],
+      ['2026-08-24 18:23:26', 1],
+    ], async (tx, _f, programaId) => {
+      const servicio = servicioDe(tx, programaId);
+      const serie = await servicio.serie({ equipo: EQUIPO, gas: 'H2S' });
+      expect(serie.twaNorma).toBe(10);
+      expect(serie.umbral.twa).not.toBe(serie.twaNorma);
+      const [antes] = (await tx.execute(sql`
+        SELECT updated_at FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'H2S'
+      `)) as unknown as { updated_at: Date }[];
+
+      const guardado = await servicio.guardarUmbral('H2S', {
+        limiteInferior: serie.umbral.limiteInferior,
+        limiteSuperior: serie.umbral.limiteSuperior,
+        evacuacion: serie.umbral.evacuacion,
+        holgura: serie.umbral.holgura,
+        stel: serie.umbral.stel,
+        twa: serie.twaNorma,
+        umbralCambio: serie.umbral.umbralCambio,
+        fuenteNorma: serie.umbral.fuenteNorma,
+      });
+      expect(guardado.twa).toBe(10);
+      expect(guardado.fuenteNorma).toBe(NORMA_CV);
+
+      const [fila] = (await tx.execute(sql`
+        SELECT twa::float8 AS twa, fuente_norma, updated_at,
+          (SELECT count(*)::int FROM auditoria_acciones a WHERE a.registro_id = gas_umbrales.id) AS auditorias
+        FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'H2S'
+      `)) as unknown as { twa: number; fuente_norma: string | null; updated_at: Date; auditorias: number }[];
+      expect(fila).toEqual({ twa: 10, fuente_norma: NORMA_CV, updated_at: antes.updated_at, auditorias: 0 });
     });
   });
 

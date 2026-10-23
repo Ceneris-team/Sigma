@@ -363,7 +363,7 @@ export interface Serie {
   horasReparto: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
-  /** El TWA de la norma, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
+  /** El TWA configurado para el programa, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
   twaNorma: number | null;
   /** Eventos del export (alarma, calibración, encendido) para marcar el gráfico. */
   eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
@@ -2867,9 +2867,6 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     ) {
       throw new BadRequestException('El límite inferior debe ser menor que el límite superior.');
     }
-    if (input.evacuacion !== null && input.limiteSuperior === null) {
-      throw new BadRequestException('Configura la alarma baja (acción) antes de la alarma alta (evacuación).');
-    }
     if (input.evacuacion !== null && input.limiteSuperior !== null && input.limiteSuperior >= input.evacuacion) {
       throw new BadRequestException('La alarma baja (acción) debe ser menor que la alarma alta (evacuación).');
     }
@@ -2897,6 +2894,13 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         throw new BadRequestException('Los límites cambiaron; indica una fuente actualizada o deja la fuente vacía.');
       }
       const antes = valoresUmbral(existente);
+      const fuenteNueva = input.fuenteNorma === undefined
+        ? (limitesCambiaron ? null : existente.fuenteNorma)
+        : fuenteDeclarada;
+      const valoresCambiaron = CAMPOS_UMBRAL_EDITABLES.some((campo) => antes[campo] !== input[campo]);
+      if (!valoresCambiaron && fuenteNueva === existente.fuenteNorma) {
+        return mapUmbral(existente);
+      }
       const [actualizado] = await tx
         .update(gasUmbrales)
         .set({
@@ -2910,15 +2914,13 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           // Al cambiar un valor normativo sin indicar una nueva fuente, la
           // cita anterior deja de ser válida. Los ajustes de pantalla no
           // invalidan los límites configurados.
-          fuenteNorma: input.fuenteNorma === undefined
-            ? (limitesCambiaron ? null : existente.fuenteNorma)
-            : fuenteDeclarada,
+          fuenteNorma: fuenteNueva,
           updatedAt: sql`now()`,
         })
         .where(eq(gasUmbrales.id, existente.id))
         .returning();
       const despues = valoresUmbral(actualizado);
-      if (CAMPOS_UMBRAL_EDITABLES.some((c) => antes[c] !== despues[c]) || existente.fuenteNorma !== actualizado.fuenteNorma) {
+      if (valoresCambiaron || fuenteNueva !== existente.fuenteNorma) {
         await tx.insert(auditoriaAcciones).values({
           usuarioId,
           accion: ACCION_UMBRAL,
@@ -3423,8 +3425,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     };
 
     // El límite de TWA viaja ya ajustado al turno, así que la pantalla compara dos cosas que hablan
-    // de la misma jornada; `twaNorma` conserva el número sin ajustar para
-    // poder decir de dónde sale.
+    // de la misma jornada; `twaNorma` conserva el valor configurado sin ajustar
+    // para mostrarlo y editarlo sin reescribir el límite de la base.
     const jornadaMin = exposicion.periodoMin;
     const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
     const twaNorma = umbral.twa;

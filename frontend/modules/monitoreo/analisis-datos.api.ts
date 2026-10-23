@@ -223,7 +223,7 @@ export interface Serie {
   horasReparto: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
-  /** El TWA de la norma, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
+  /** El TWA configurado para el programa, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
   twaNorma: number | null;
   /** Lo que registró el propio detector: alarmas, calibración, encendido. */
   eventos: Array<{
@@ -307,8 +307,8 @@ export interface ParamsSerie {
 /** Límites y fuente aprobada para el programa activo. */
 export type GuardarUmbralInput = Omit<
   Umbral,
-  "gas" | "unidad" | "equipo" | "norma"
->;
+  "gas" | "unidad" | "equipo" | "norma" | "fuenteNorma"
+> & { fuenteNorma?: string | null };
 
 const BASE = "/monitoreo/analisis-datos";
 

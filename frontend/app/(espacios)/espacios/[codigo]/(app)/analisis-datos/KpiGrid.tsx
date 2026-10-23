@@ -213,6 +213,7 @@ export function KpiGrid({
       </div>
       <PanelLimites
         umbral={u}
+        twaConfigurado={serie.twaNorma}
         origen={origenLimites}
         onOrigen={onOrigenLimites}
         puedeConfigurar={puedeConfigurar}
@@ -277,6 +278,7 @@ function Valores({
  */
 function PanelLimites({
   umbral,
+  twaConfigurado,
   origen,
   onOrigen,
   puedeConfigurar,
@@ -285,6 +287,7 @@ function PanelLimites({
   onGuardado,
 }: {
   umbral: Umbral;
+  twaConfigurado: number | null;
   origen: OrigenLimites;
   onOrigen: (o: OrigenLimites) => void;
   /** Sin `campo:gases_configurar` el panel se lee, no se configura. */
@@ -295,8 +298,10 @@ function PanelLimites({
 }) {
   const { norma, equipo: eq, unidad } = umbral;
   // Los vigentes ya no son la tabla del estándar: alguien los configuró.
-  const editados = norma !== null && (['limiteInferior', 'limiteSuperior', 'evacuacion', 'stel', 'twa'] as const)
-    .some((campo) => umbral[campo] !== norma[campo]);
+  const editados = norma !== null && (
+    (['limiteInferior', 'limiteSuperior', 'evacuacion', 'stel'] as const)
+      .some((campo) => umbral[campo] !== norma[campo]) || twaConfigurado !== norma.twa
+  );
   const cotas = nombresCotas(norma ?? umbral);
 
   return (
@@ -361,7 +366,7 @@ function PanelLimites({
               [cotas.superior, umbral.limiteSuperior],
               ["Alarma alta · evacuación", umbral.evacuacion],
               ["STEL", umbral.stel],
-              ["TWA", umbral.twa],
+              ["TWA configurado", twaConfigurado],
             ]}
           />
           {editados && norma && (
@@ -427,6 +432,7 @@ function PanelLimites({
       {editando && (
         <EditorUmbral
           umbral={umbral}
+          twaConfigurado={twaConfigurado}
           onGuardado={onGuardado}
           onCancelar={() => onEditar(false)}
         />
@@ -629,10 +635,12 @@ function AvisoLimitesEquipo({
 
 function EditorUmbral({
   umbral,
+  twaConfigurado,
   onGuardado,
   onCancelar,
 }: {
   umbral: Umbral;
+  twaConfigurado: number | null;
   onGuardado: (u: Umbral) => void;
   onCancelar: () => void;
 }) {
@@ -648,6 +656,7 @@ function EditorUmbral({
     umbralCambio: "1",
   });
   const [fuenteNorma, setFuenteNorma] = useState(umbral.fuenteNorma ?? "");
+  const [fuenteEditada, setFuenteEditada] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -662,10 +671,11 @@ function EditorUmbral({
       evacuacion: umbral.evacuacion?.toString() ?? "",
       holgura: umbral.holgura?.toString() ?? "",
       stel: umbral.stel?.toString() ?? "",
-      twa: umbral.twa?.toString() ?? "",
+      twa: twaConfigurado?.toString() ?? "",
       umbralCambio: umbral.umbralCambio.toString(),
     });
     setFuenteNorma(umbral.fuenteNorma ?? "");
+    setFuenteEditada(false);
     setError(null);
   }
 
@@ -699,12 +709,9 @@ function EditorUmbral({
           className={inputCls}
           value={valores[clave]}
           placeholder="sin límite"
-          onChange={(e) => {
-            setValores((p) => ({ ...p, [clave]: e.target.value }));
-            if (clave !== "holgura" && clave !== "umbralCambio" && fuenteNorma === umbral.fuenteNorma) {
-              setFuenteNorma("");
-            }
-          }}
+          onChange={(e) =>
+            setValores((p) => ({ ...p, [clave]: e.target.value }))
+          }
         />
         <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
           {ayuda}
@@ -716,10 +723,9 @@ function EditorUmbral({
               <button
                 type="button"
                 className={btnEnlace}
-                onClick={() => {
-                  setValores((p) => ({ ...p, [clave]: String(valorEquipo) }));
-                  if (fuenteNorma === umbral.fuenteNorma) setFuenteNorma("");
-                }}
+                onClick={() =>
+                  setValores((p) => ({ ...p, [clave]: String(valorEquipo) }))
+                }
               >
                 usar
               </button>
@@ -746,6 +752,7 @@ function EditorUmbral({
       twa: txt(n.twa),
     }));
     setFuenteNorma(n.fuente);
+    setFuenteEditada(true);
   };
 
   const guardar = async () => {
@@ -759,7 +766,9 @@ function EditorUmbral({
       stel: num(valores.stel),
       twa: num(valores.twa),
       umbralCambio: num(valores.umbralCambio) ?? 0,
-      fuenteNorma: fuenteNorma.trim() || null,
+      // Sin edición explícita, el backend conserva la fuente si los límites
+      // son iguales y la retira si cambian. Evita perderla al editar y revertir.
+      fuenteNorma: fuenteEditada ? fuenteNorma.trim() || null : undefined,
     };
     if (Object.values(valores).some((v) => v.trim() !== "" && !Number.isFinite(Number(v)))) {
       setError("Revisa los valores: deben ser números.");
@@ -770,10 +779,6 @@ function EditorUmbral({
       input.limiteInferior >= input.limiteSuperior
     ) {
       setError("El límite inferior debe ser menor que el límite superior.");
-      return;
-    }
-    if (input.evacuacion !== null && input.limiteSuperior === null) {
-      setError("Configura la alarma baja (acción) antes de la alarma alta (evacuación).");
       return;
     }
     if (
@@ -858,7 +863,10 @@ function EditorUmbral({
           className={inputCls}
           value={fuenteNorma}
           placeholder="Norma, procedimiento o aprobación aplicable"
-          onChange={(e) => setFuenteNorma(e.target.value)}
+          onChange={(e) => {
+            setFuenteNorma(e.target.value);
+            setFuenteEditada(true);
+          }}
         />
         <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
           Se mostrará junto a los límites y quedará en el historial de cambios.

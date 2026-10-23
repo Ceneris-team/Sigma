@@ -124,6 +124,7 @@ export default function AnalisisDatosPage() {
   const { theme } = useTheme();
 
   const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [revisionUmbrales, setRevisionUmbrales] = useState(0);
   const [cargandoResumen, setCargandoResumen] = useState(true);
   const [errorResumen, setErrorResumen] = useState<string | null>(null);
 
@@ -430,10 +431,11 @@ export default function AnalisisDatosPage() {
         ? { ...r, umbrales: r.umbrales.map((x) => (x.gas === u.gas ? u : x)) }
         : r,
     );
+    setRevisionUmbrales((revision) => revision + 1);
     await cargarSerie();
   };
 
-  const estadosGas = useEstadoGases(equipo, desde, hasta);
+  const estadosGas = useEstadoGases(equipo, desde, hasta, revisionUmbrales);
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 
