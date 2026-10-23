@@ -232,6 +232,42 @@ const servicioDe = (tx: Tx, programaId: string): AnalisisDatosService =>
     Object.create(AnalisisDatosService.prototype) as AnalisisDatosService,
     { db: tx, programaId: () => Promise.resolve(programaId) },
   );
+describeBase('HT-91 · serie con varias jornadas', () => {
+  const dia = (fecha: string, minutos: number, valor = 4): Lectura[] =>
+    Array.from({ length: minutos / 5 + 1 }, (_, i) => [
+      new Date(`${fecha}T06:00:00Z`).getTime() + i * 300000,
+      valor,
+    ] as [number, number]).map(([t, v]) => [new Date(t).toISOString().slice(0, 19).replace('T', ' '), v]);
+
+  it('devuelve tres TWA y elige la referencia con su límite diario, sin sumar la duración del rango', async () => {
+    await enJornada(H2S_NORMA, [
+      ...dia('2026-10-20', 480, 5), ...dia('2026-10-21', 720), ...dia('2026-10-22', 600),
+    ], async (tx, _f, id) => {
+      const servicio = servicioDe(tx, id);
+      const serie = await servicio.serie({ equipo: EQUIPO, gas: 'H2S' });
+      expect(serie.jornadas).toHaveLength(3);
+      expect(serie.jornadas.map((j) => j.jornadaHoras)).toEqual([8, 12, 10]);
+      expect(serie.jornadas.map((j) => j.twa)).toEqual([5, 4, 4]);
+      expect(serie.jornadas.map((j) => j.limiteTwa)).toEqual([10, 5, 7]);
+      expect(serie.exposicion.twa).toMatchObject({ fecha: '2026-10-21', valor: 4 });
+      expect(serie.jornadaHoras).toBe(12);
+      expect(serie.umbral.twa).toBe(5);
+      expect(serie.exposicion.periodoMin).toBeGreaterThan(24 * 60);
+    });
+  });
+
+  it('conserva la jornada insuficiente y no oculta el TWA ni las curvas del día completo', async () => {
+    const serie = await enJornada(H2S_NORMA, [
+      ...dia('2026-10-20', 30), ...dia('2026-10-21', 480),
+    ], (tx, _f, id) => servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }));
+    expect(serie.jornadas[0]).toMatchObject({ twa: null, confiable: false });
+    expect(serie.jornadas[0].motivo).toMatch(/60 min medidos/);
+    expect(serie.jornadas[1]).toMatchObject({ twa: 4, confiable: true });
+    expect(serie.exposicion.twa?.fecha).toBe('2026-10-21');
+    expect(serie.acumulado.length).toBeGreaterThan(0);
+  });
+});
+
 describeBase('HU-14 · calidad en la serie y registro de la jornada', () => {
   const datos = (minutos: number, paso = 5): Lectura[] =>
     Array.from({ length: Math.floor(minutos / paso) + 1 }, (_, i) => [

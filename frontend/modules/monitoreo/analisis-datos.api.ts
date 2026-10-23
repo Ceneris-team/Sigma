@@ -177,7 +177,14 @@ export interface CalidadMedicion {
 
 export interface RevisionCadencia {
   requiereConfirmacion: boolean;
-  advertencias: Array<{ archivo: string; equipo: string; gas: string; fecha: string; cadenciaMin: number; cadenciaMaxMin: number }>;
+  advertencias: Array<{
+    archivo: string;
+    equipo: string;
+    gas: string;
+    fecha: string;
+    cadenciaMin: number;
+    cadenciaMaxMin: number;
+  }>;
 }
 
 /**
@@ -206,6 +213,7 @@ export interface BloqueMalla {
 }
 
 export interface Serie {
+  jornadas?: JornadaExposicion[];
   calidad?: CalidadMedicion;
   equipo: string;
   origen: OrigenLecturas;
@@ -269,6 +277,26 @@ export interface Serie {
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo; `null` si no se pidió comparar. */
   comparacion: CurvaFuente[] | null;
+}
+
+export interface JornadaExposicion {
+  fecha: string;
+  inicio: string;
+  fin: string;
+  lecturas: number;
+  jornadaMin: number;
+  jornadaHoras: number;
+  horasReparto: number;
+  coberturaMin: number;
+  factorJornada: number;
+  limiteTwaBase: number | null;
+  limiteTwa: number | null;
+  twa: number | null;
+  porcentajeDelLimite: number | null;
+  confiable: boolean;
+  aplicaExposicion: boolean;
+  motivo: string | null;
+  calidad: CalidadMedicion;
 }
 
 export interface Hueco {
@@ -467,11 +495,17 @@ export function importarLote(
 }
 
 /** Examina el lote sin persistir archivos ni lecturas. */
-export function revisarCadenciaImportacion(archivos: File[]): Promise<RevisionCadencia> {
+export function revisarCadenciaImportacion(
+  archivos: File[],
+): Promise<RevisionCadencia> {
   const fd = new FormData();
   for (const archivo of archivos) fd.append("archivos", archivo);
   fd.append("previsualizar", "true");
-  return apiFetch(`${BASE}/importar-lote`, { method: "POST", body: fd, isFormData: true });
+  return apiFetch(`${BASE}/importar-lote`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
 }
 
 export function obtenerCobertura(): Promise<Cobertura> {
@@ -549,13 +583,19 @@ export type CampoUmbral = Exclude<keyof GuardarUmbralInput, "fuenteNorma">;
 export interface CambioUmbral {
   fecha: string;
   usuario: string | null;
-  cambios: Array<{ campo: CampoUmbral; antes: number | null; despues: number | null }>;
+  cambios: Array<{
+    campo: CampoUmbral;
+    antes: number | null;
+    despues: number | null;
+  }>;
   cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
 /** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto; el más reciente primero. */
 export function historialUmbral(gas: string): Promise<CambioUmbral[]> {
-  return apiFetch<CambioUmbral[]>(`${BASE}/umbrales/${encodeURIComponent(gas)}/historial`);
+  return apiFetch<CambioUmbral[]>(
+    `${BASE}/umbrales/${encodeURIComponent(gas)}/historial`,
+  );
 }
 
 // ── Seguridad de la jornada ──────────────────────────────────────────────────

@@ -15,6 +15,7 @@ import {
   type UmbralEquipo,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
+import { TwaPorJornada } from "./TwaPorJornada";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosKpi } from "./Glosario";
@@ -141,7 +142,11 @@ export function KpiGrid({
           }
         />
         <Kpi
-          etiqueta={`TWA · ${fmtMinutos(serie.jornadaHoras * 60)}`}
+          etiqueta={
+            (serie.jornadas?.length ?? 0) > 1
+              ? "TWA · jornada de referencia"
+              : `TWA · ${fmtMinutos(serie.jornadaHoras * 60)}`
+          }
           ayuda={ayuda("twa")}
           valor={
             expo.aplicaExposicion ? fmtValor(expo.twa?.valor ?? null) : "n/a"
@@ -221,6 +226,7 @@ export function KpiGrid({
           )}
         </div>
       </div>
+      <TwaPorJornada jornadas={serie.jornadas ?? []} unidad={unidad} />
       <PanelLimites
         umbral={u}
         twaConfigurado={serie.twaNorma}

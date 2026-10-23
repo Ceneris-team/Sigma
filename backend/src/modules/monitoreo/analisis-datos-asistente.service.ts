@@ -121,6 +121,7 @@ interface Hechos {
   periodo: { desde: string | null; hasta: string | null; minutos: number; dias: number };
   /** Jornada calculada por el detector; nunca se supone un turno de 8 h. */
   jornada: { horas: number | null; horasReparto: number | null; factorLimiteTwa: number | null };
+  jornadas: Array<{ fecha: string; horas: number; coberturaMin: number; twa: number | null; limiteTwa: number | null; factor: number; confiable: boolean }>;
   cobertura: { minutos: number; porcentaje: number | null };
   lecturas: { total: number; negativas: number };
   limites: { inferior: number | null; superior: number | null; stel: number | null; twa: number | null };
@@ -421,6 +422,8 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
       horasReparto: serie.horasReparto ?? null,
       factorLimiteTwa: serie.factorJornada ?? null,
     },
+    jornadas: (serie.jornadas ?? []).map((j) => ({ fecha: j.fecha, horas: j.jornadaHoras,
+      coberturaMin: j.coberturaMin, twa: j.twa, limiteTwa: j.limiteTwa, factor: j.factorJornada, confiable: j.confiable })),
     cobertura: {
       minutos: e.coberturaMin,
       porcentaje: e.periodoMin > 0 ? Math.min(100, Math.round((e.coberturaMin / e.periodoMin) * 100)) : null,
@@ -708,6 +711,8 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
   if (sinDatos)
     hallazgos.push('No hay lecturas suficientes en el rango seleccionado para evaluar el resultado de la serie.');
   if (h.calidad) hallazgos.push(...h.calidad.motivos);
+  if (h.jornadas.length > 1)
+    hallazgos.push(`Se evaluaron ${h.jornadas.length} jornadas por día calendario del detector, cada una con su TWA y límite ajustado. El TWA resumido corresponde a la jornada de referencia${h.twa ? ` del ${h.twa.fecha}` : ''}.`);
 
   // Periodo y calidad del dato.
   const periodoTxt =
@@ -847,6 +852,7 @@ Tu trabajo es ayudar a decidir QUÉ SE COMUNICA, A QUIÉN y EN QUÉ MOMENTO. Res
 
 Reglas:
 - Basa todo en los hechos del JSON; no inventes valores ni normas específicas. Si un dato falta (p. ej. límites no configurados) dilo.
+- Si hay varias "jornadas", cada una tiene su propia duración, TWA y límite ajustado. No uses la duración de "periodo" como jornada ni mezcles dosis entre días. "jornada" y "twa" son solo la referencia más exigida del rango; describe los resultados de "jornadas" por separado.
 - Para O2 y LEL la evaluación es instantánea (mín/máx); para el resto, por exposición (TWA/STEL). No cites TWA/STEL cuando no aplican.
 - En "alarmas.detalle", "evento" es una etiqueta genérica de privacidad. Describe la alarma por "sentido": bajo el límite inferior o sobre el superior.
 - Las lecturas negativas indican deriva de cero del sensor, no una condición de la atmósfera. Cuando las haya, una de las recomendaciones tiene que ser avisar de ello con la cifra: cuánto puede estar restando el sensor frente al punto de ajuste, y que por eso una exposición real pudo quedar registrada más baja. Se avisa a quien recibe el dato y a quien administra el equipo; qué se haga con el equipo no lo decides tú.
