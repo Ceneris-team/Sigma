@@ -24,8 +24,9 @@ import { Seudonimos } from './ia/seudonimos';
  * las cifras de la pantalla mediante herramientas de solo lectura.
  * El código calcula; la IA interpreta y redacta.
  *
- * El proveedor (Gemini o Anthropic) llega por `PROVEEDOR_IA`. Sin proveedor,
- * o si la API falla o devuelve 429, el análisis sale de un motor de reglas
+ * Los proveedores (Gemini, Groq o Anthropic) llegan por `PROVEEDOR_IA` y
+ * `IA_RESPALDO`, en cadena. Sin proveedor, o si fallan todos (límite, red,
+ * clave), el análisis sale de un motor de reglas
  * local con la misma forma (`motor: 'reglas'`) y un aviso que dice por qué.
  *
  * Privacidad: lo que sale hacia la IA va con seudónimos (`PERSONA-1`,
