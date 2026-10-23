@@ -40,7 +40,7 @@ Hasta decidirlo, no se escribe ningún caso de EP-02 en esta carpeta.
 
 | Carpeta | Estado |
 |---|---|
-| `01_Plan_de_Pruebas/` | Borrador v1.0 del 21/10: `SIGMA_PlanDePruebas_v1.0.docx` (SIG-30). Datos sintéticos en `backend/fixtures/qa-sigma/`. Playwright y facturación aún no existen en el repo |
+| `01_Plan_de_Pruebas/` | Borrador v1.0 del 21/10: `SIGMA_PlanDePruebas_v1.0.docx` (SIG-30). Datos sintéticos en `backend/fixtures/qa-sigma/` (v1.1, SIG-188: 24 pruebas en `qa-ht07-datos-prueba.spec.ts`, evidencia `03_Evidencias/SIG-188_HT-07-T03_Sprint1_2026-10-23.md`). Playwright y facturación aún no existen en el repo |
 | `02_Casos_de_Prueba/` | CP-001 a CP-007 de HU-16 (SIG-822) y CP-008 a CP-013 de HU-19 (SIG-824); falta el resto del sprint |
 | `03_Evidencias/` | Prueba de estrés del 14/10 con k6: `Informe_Prueba_de_Estres_SIGMA_k6_2026-10-14.html` y sus datos en `estres_k6_2026-10-14/` (`npm run test:estres:k6`) |
 | `04_Defectos/` | `DEF-02` a `DEF-05` (HU-16), `DEF-06` (HU-19, cerrado), `OBS-02` a `OBS-05`; `DEF-01` y `OBS-01` siguen reservados para estos: la prueba de estrés propone `SIG:DEF-01` (login 500 con el pool de conexiones frío) y `SIG:OBS-01` (rechazo de conexiones desde 300 usuarios sin pausa) |
