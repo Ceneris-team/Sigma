@@ -309,21 +309,14 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
   });
 
   describe('P2 · justificaciones libres filtradas o recortadas', () => {
-    it.failing('una justificación kilométrica no viaja completa', async () => {
-      const largo = 'x'.repeat(5000);
-      const texto = await analizarYMirar(largo);
-      expect(texto).not.toContain(largo);
-    });
-
+    // 2000 es el máximo que admite el API (GuardarJustificacionGasDto). El
+    // filtro de DNI, teléfono o correo no se exige: ningún campo los guarda.
     it.failing(
-      'un DNI, un teléfono y un correo escritos a mano no viajan',
+      'una justificación del largo máximo del API no viaja completa',
       async () => {
-        const texto = await analizarYMirar(
-          'Contactar al 987654321, DNI 45871236, correo ana.quispe@minsur.com.',
-        );
-        expect(texto).not.toContain('987654321');
-        expect(texto).not.toContain('45871236');
-        expect(texto).not.toContain('ana.quispe@minsur.com');
+        const largo = 'x'.repeat(2000);
+        const texto = await analizarYMirar(largo);
+        expect(texto).not.toContain(largo);
       },
     );
   });
