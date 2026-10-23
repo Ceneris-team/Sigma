@@ -908,17 +908,15 @@ function AnalisisDatosContenido() {
                 onAlarmas={setAlarmasSeg}
               />
 
-              {horasConDatos.length > 0 && (
-                <AsistenteIA
-                  claveSerie={claveSerie}
-                  params={{
-                    equipo: serie.equipo,
-                    gas: serie.gas,
-                    desde: desde || undefined,
-                    hasta: hasta || undefined,
-                  }}
-                />
-              )}
+              <AsistenteIA
+                key={claveSerie}
+                params={{
+                  equipo: serie.equipo,
+                  gas: serie.gas,
+                  desde: desde || undefined,
+                  hasta: hasta || undefined,
+                }}
+              />
             </>
           )}
         </>

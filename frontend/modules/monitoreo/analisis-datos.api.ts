@@ -780,6 +780,15 @@ export function estadoAsistente(): Promise<EstadoIA> {
 }
 
 /** Resumen, hallazgos, recomendaciones y decisión sugerida de la serie. */
+export function analisisGuardadoAsistente(
+  params: ParamsSerie,
+): Promise<AnalisisAsistente | null> {
+  return apiFetch<AnalisisAsistente | null>(`${BASE}/asistente`, {
+    method: "POST",
+    body: { ...params, soloCache: true },
+  });
+}
+
 export function analizarConAsistente(
   params: ParamsSerie,
   /** Ignora el análisis guardado y paga una llamada nueva a la IA. */

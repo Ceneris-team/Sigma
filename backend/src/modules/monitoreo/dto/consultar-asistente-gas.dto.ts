@@ -30,4 +30,9 @@ export class ConsultarAsistenteGasDto {
   @IsOptional()
   @IsBoolean()
   refrescar?: boolean;
+
+  /** Reabrir la serie: consultar lo guardado sin generar un análisis nuevo. */
+  @IsOptional()
+  @IsBoolean()
+  soloCache?: boolean;
 }

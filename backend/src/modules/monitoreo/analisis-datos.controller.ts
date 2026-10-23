@@ -174,6 +174,7 @@ export class AnalisisDatosController {
   asistenteIa(@Body() dto: ConsultarAsistenteGasDto, @CurrentUser() user: JwtPayload | undefined) {
     const params = { equipo: dto.equipo, gas: dto.gas, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined };
     // El análisis se cachea por serie; `refrescar` es el botón "Volver a analizar".
+    if (dto.soloCache) return this.asistente.analisisGuardado(params, user);
     return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null, actor: user });
   }
 
