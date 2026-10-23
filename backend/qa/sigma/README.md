@@ -13,7 +13,7 @@ completa de 13 actividades y la clave padre de las subtareas.
 | Clave | Historia | Epic | Nota de QA |
 |---|---|---|---|
 | SIG-27 | HU-01 · Calcular el TWA de cada jornada | EP-02 Análisis | Ya hay código: `b2faa92` corrige `MIN:DEF-02`. Hay que decidir si el caso es de aquí o de Minsur (ver abajo). |
-| SIG-31 | HU-02 · Consultar alarmas por rango horario | EP-02 Análisis | |
+| SIG-31 | HU-02 · Consultar alarmas por rango horario (subtareas SIG-190 a SIG-193) | EP-02 Análisis | **Pasa** (23/10): los 8 criterios cumplen; el 8 se validó con el export real de Blackline (OBS-11 cerrada), SIG-193 Listo. `qa-hu02-alarmas-rango.spec.ts` 35/35 y 1 `todo` (CA8, validado a mano). CP-014 a CP-022, RQ-10 a RQ-17. `DEF-07` (fecha inexistente → 500) corregido y cerrado. Evidencia `03_Evidencias/SIG-193_HU-02_Sprint1_2026-10-23.md`. |
 | SIG-33 | HU-04 · Registrar el destinatario de la comunicación de evacuación | EP-02 Análisis | Es el arreglo de `MIN:DEF-04` (CP-025). |
 | SIG-37 | HU-09 · Exportar las alarmas por rango a Excel | EP-02 Análisis | SIG-214/215/216 hechas el 22/10. `qa-cp028-export-alarmas.spec.ts` 14/14 (criterios 1 y 2 y CP-028). Evidencia `03_Evidencias/SIG-37_HU-09-T03_Sprint1_2026-10-22.md`. Falta llevar CP-028 y RQ-18 al libro. |
 | SIG-36 | HU-15 · Bloquear temporalmente los intentos fallidos de acceso | EP-08 Identidad | Plataforma pura. |

@@ -3088,6 +3088,10 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     if (!desde || !hastaExcl) throw new BadRequestException('El rango no es una fecha válida.');
     const msDesde = Date.parse(`${desde}Z`);
     const msHasta = Date.parse(`${hastaExcl}Z`);
+    // 2026-02-30 o las 24:00 pasan el formato, y Postgres las rechazaría con un
+    // 500 al comparar: solo es válida la hora que sobrevive al viaje de ida y vuelta.
+    const existe = (t: string, ms: number) => !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 19) === t;
+    if (!existe(desde, msDesde) || !existe(hastaExcl, msHasta)) throw new BadRequestException('El rango no es una fecha válida.');
     if (msHasta <= msDesde) throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
     if (msHasta - msDesde > MAX_RANGO_ALARMAS_MS) throw new BadRequestException('El rango de alarmas no puede pasar de 31 días.');
     const conMargen = (ms: number) => parseFechaLocal(new Date(ms));
