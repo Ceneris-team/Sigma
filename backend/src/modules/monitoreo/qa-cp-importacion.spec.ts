@@ -971,4 +971,67 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
       expect(cobertura.jornadasIncompletas).toEqual([]);
     });
   });
+  // HT-89 / SIG-758: el aislamiento por programa también vale para los datos,
+  // no solo para el permiso. Dos programas en la misma transacción, con la
+  // misma jornada en el mismo equipo: lo importado en uno no se ve en el otro.
+  describe('HT-89 · lo importado en un programa no se ve en otro', () => {
+    it('la misma jornada en dos programas se guarda aparte y cada resumen ve solo lo suyo', async () => {
+      const codigo = () => `QA-AIS-${randomUUID().slice(0, 8)}`;
+      let salida: {
+        a: number;
+        b: number;
+        resumenA: number;
+        resumenB: number;
+        vacioB: number;
+      } | null = null;
+      try {
+        await db.transaction(async (tx) => {
+          const crear = async () => {
+            const [p] = (await tx.execute(sql`
+              INSERT INTO programas (nombre, codigo) VALUES ('QA aislamiento', ${codigo()})
+              RETURNING id
+            `)) as unknown as { id: string }[];
+            return p.id;
+          };
+          const idA = await crear();
+          const idB = await crear();
+          const svcA = servicioDe(tx, idA);
+          const svcB = servicioDe(tx, idB);
+          const cuenta = async (id: string) => {
+            const [{ n }] = (await tx.execute(sql`
+              SELECT COUNT(*)::int AS n FROM gas_lecturas WHERE programa_id = ${id}
+            `)) as unknown as { n: number }[];
+            return n;
+          };
+
+          await svcA.importarLote(await jornadaCompleta(), null);
+          const a = await cuenta(idA);
+          const vacioB = await cuenta(idB);
+
+          // Mismo hash en otro programa: no es duplicado, es otra jornada.
+          const loteB = await svcB.importarLote(await jornadaCompleta(), null);
+          expect(loteB.archivos.filter((x) => x.error === null)).toHaveLength(5);
+          const b = await cuenta(idB);
+          const resumenA = (await svcA.resumen()).importaciones.length;
+          const resumenB = (await svcB.resumen()).importaciones.length;
+          salida = { a, b, resumenA, resumenB, vacioB };
+          throw new Deshacer(null);
+        });
+      } catch (e) {
+        if (!(e instanceof Deshacer)) throw e;
+      }
+
+      expect(salida).not.toBeNull();
+      const r = salida!;
+      // Importar en A no deja nada en B.
+      expect(r.vacioB).toBe(0);
+      expect(r.a).toBeGreaterThan(0);
+      // B guarda su propia copia completa, sin tomar la de A por duplicada,
+      // y A no cambia al importar en B.
+      expect(r.b).toBe(r.a);
+      // Cada programa lista solo sus cinco importaciones.
+      expect(r.resumenA).toBe(5);
+      expect(r.resumenB).toBe(5);
+    });
+  });
 });

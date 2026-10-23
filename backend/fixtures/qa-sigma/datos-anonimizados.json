@@ -1,10 +1,10 @@
 {
-  "version": "1.0",
-  "fecha": "2026-10-21",
+  "version": "1.1",
+  "fecha": "2026-10-23",
   "descripcion": "Datos sinteticos para las pruebas de aislamiento, offline y facturacion de SIGMA. Ninguno proviene de una persona, empresa o equipo real.",
   "reglas": {
     "correos": "dominio @sigma.test (reservado, no enruta)",
-    "dni": "8 digitos que empiezan en 0000 (el RENIEC no emite ese rango)",
+    "dni": "8 digitos que empiezan en 0000 (rango que este proyecto reserva a datos de prueba; no es una garantia del RENIEC)",
     "programas": "codigos QA-A y QA-B, con es_demo = true",
     "contrasenas": "no se guardan aqui: salen de QA_PASSWORD_CUENTAS en el entorno"
   },
@@ -16,6 +16,8 @@
     { "email": "qa.a.admin@sigma.test", "programa": "QA-A", "rol": "administrador" },
     { "email": "qa.a.supervisor@sigma.test", "programa": "QA-A", "rol": "supervisor" },
     { "email": "qa.a.monitorista@sigma.test", "programa": "QA-A", "rol": "monitorista" },
+    { "email": "qa.a.monitorista2@sigma.test", "programa": "QA-A", "rol": "monitorista" },
+    { "email": "qa.a.monitorista3@sigma.test", "programa": "QA-A", "rol": "monitorista" },
     { "email": "qa.b.admin@sigma.test", "programa": "QA-B", "rol": "administrador" },
     { "email": "qa.b.supervisor@sigma.test", "programa": "QA-B", "rol": "supervisor" }
   ],
