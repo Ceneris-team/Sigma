@@ -24,13 +24,7 @@ import {
   CvEsqueleto,
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
-import {
-  fmtDia,
-  fmtDuracion,
-  fmtEntero,
-  fmtValor,
-  gasLabel,
-} from "./formato";
+import { fmtDia, fmtDuracion, fmtEntero, fmtValor, gasLabel } from "./formato";
 import {
   Aviso,
   Chip,
@@ -739,17 +733,16 @@ export function SeguridadJornadas({
       }
     >
       <p className="mb-3 text-[13px] leading-relaxed text-[var(--lg-on-surface-variant)]">
-        El registro de jornada deja constancia de la hora de inicio y fin
-        del monitoreo, de quién llevó el detector y de quién lo acompañó,
-        si alguien lo hizo; si se cruzó la alarma alta, registra la evacuación
-        y a quién se comunicó. Nada de eso está en el export:
-        el detector graba su número de serie, no el nombre de quien lo lleva.
-        Sus horas de encendido y apagado sí vienen propuestas como jornada —lo
-        lleva puesto el trabajador todo el turno—, pero hay que revisarlas y
-        confirmarlas. Se declara aquí, un día a la vez. Cada día trae además las
-        alarmas que saltaron, con la hora exacta en que empezó y terminó cada
-        una, para escribir al lado por qué se dieron: eso es lo que va al
-        informe.
+        El registro de jornada deja constancia de la hora de inicio y fin del
+        monitoreo, de quién llevó el detector y de quién lo acompañó, si alguien
+        lo hizo; si se cruzó la alarma alta, registra la evacuación y a quién se
+        comunicó. Nada de eso está en el export: el detector graba su número de
+        serie, no el nombre de quien lo lleva. Sus horas de encendido y apagado
+        sí vienen propuestas como jornada —lo lleva puesto el trabajador todo el
+        turno—, pero hay que revisarlas y confirmarlas. Se declara aquí, un día
+        a la vez. Cada día trae además las alarmas que saltaron, con la hora
+        exacta en que empezó y terminó cada una, para escribir al lado por qué
+        se dieron: eso es lo que va al informe.
       </p>
       {gas && (
         <p className="mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
@@ -861,6 +854,13 @@ export function SeguridadJornadas({
                 </span>
               </div>
               <div className="flex flex-col gap-3">
+                {j.calidadPorGas
+                  ?.find((c) => c.gas === gas)
+                  ?.calidad.motivos.map((motivo) => (
+                    <Aviso key={motivo} tono="amber">
+                      {motivo}
+                    </Aviso>
+                  ))}
                 {delGas.length > 0 ? (
                   <div className="flex flex-col gap-2">
                     {/* Cuándo dos cruces son una sola alarma (los 10 minutos

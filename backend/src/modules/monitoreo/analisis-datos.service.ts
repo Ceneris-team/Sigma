@@ -1,4 +1,6 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
+import { evaluarCalidad, revisarCadencia, CalidadMedicion, RevisionCadencia, STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
+export { STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
@@ -316,6 +318,7 @@ export interface Exposicion {
 }
 
 export interface Serie {
+  calidad: CalidadMedicion;
   equipo: string;
   origen: OrigenLecturas;
   gas: string;
@@ -530,6 +533,7 @@ export interface RegistroSeguridad {
 
 /** Un día de monitoreo de un equipo: lo medido, lo registrado y lo que falta. */
 export interface JornadaSeguridad {
+  calidadPorGas: Array<{ gas: string; calidad: CalidadMedicion }>;
   /** `YYYY-MM-DD`. */
   fecha: string;
   gases: string[];
@@ -765,19 +769,11 @@ export const STEL_MIN = 15;
  * repartida sobre la jornada completa siempre sale baja, y baja es la
  * dirección peligrosa en un dato de seguridad.
  *
- * Viven aquí, y no como números sueltos, porque la misma regla se aplica en
+ * Viven en calidad-medicion.ts, porque la misma regla se aplica en
  * dos sitios: el ORDER BY de `sqlExposicion`, que prefiere los tramos bien
  * cubiertos, y la marca `confiable` que llega a la pantalla. Si se separaran,
  * el sistema podría elegir un tramo y luego rotularlo con otro criterio.
  */
-export const STEL_COBERTURA_MIN = 10;
-export const TWA_COBERTURA_MIN = 360;
-
-/** ¿Alcanza la cobertura medida para dar el número por confiable? */
-export const stelConfiable = (coberturaMin: number | null): boolean =>
-  (coberturaMin ?? 0) >= STEL_COBERTURA_MIN;
-export const twaConfiable = (coberturaMin: number | null): boolean =>
-  (coberturaMin ?? 0) >= TWA_COBERTURA_MIN;
 /**
  * La jornada no se elige: sale de lo que midió el detector, que va puesto en
  * el trabajador de la entrada a la salida. Son las horas del día tal cual
@@ -1795,14 +1791,22 @@ export function sqlExposicion(intervalos: SQL): SQL {
       ),
       pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
       minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
+      pasos AS (
+        SELECT EXTRACT(EPOCH FROM (LEAD(t) OVER (PARTITION BY t::date ORDER BY t) - t)) / 60.0 AS minutos FROM lect
+      ),
       totales AS (
         SELECT COUNT(*)::int AS lecturas,
                COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
                (SELECT COUNT(*)::int FROM bins) AS intervalos,
+               (SELECT COALESCE(SUM(dt), 0) / 60.0 FROM dur)::float8 AS cobertura_medida_min,
+               (SELECT COALESCE(
+                 percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos >= 1),
+                 percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos > 0)
+               ) FROM pasos)::float8 AS cadencia_min,
                (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
         FROM lect
       )
-      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min,
+      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min, totales.cobertura_medida_min, totales.cadencia_min,
              pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
              minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
              stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
@@ -1923,10 +1927,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * solo nunca completa el juego obligatorio, así que se rechaza con el mismo
    * mensaje que el lote incompleto.
    */
-  async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null): Promise<ResultadoImportacion> {
+  async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null, confirmarCadencia = false): Promise<ResultadoImportacion> {
     const leido = await this.leerArchivo(buffer, nombreArchivo);
     const faltantes = faltantesBlackline([{ tipo: leido.tipo, equipos: equiposDe(leido) }]);
     if (faltantes.length > 0) throw new BadRequestException(mensajeFaltantes(faltantes));
+    this.exigirConfirmacionCadencia(revisarCadencia([{ nombreArchivo, filas: leido.filas }]), confirmarCadencia);
     return this.guardarArchivo(leido, nombreArchivo, usuarioId);
   }
 
@@ -2209,10 +2214,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * Completo el juego, un archivo que falle —p. ej. un opcional ilegible— no
    * tumba el resto: se anota su error y se sigue.
    */
-  async importarLote(
-    archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
-    usuarioId: string | null,
-  ): Promise<ResultadoLoteImportacion> {
+  private async leerLote(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>) {
     if (archivos.length === 0) throw new BadRequestException('No llegó ningún archivo.');
 
     const leidos: Array<{ nombreArchivo: string; leido: (ResultadoParseo & { esCsv: boolean }) | null; error: string | null }> = [];
@@ -2235,6 +2237,34 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           (ilegibles.length > 0 ? ` Además no se pudo leer: ${ilegibles.map((l) => `${l.nombreArchivo} (${l.error})`).join('; ')}.` : ''),
       );
     }
+
+    if (leidos.every((a) => !a.leido)) throw new BadRequestException(leidos[0]?.error ?? 'No se pudo leer ningún archivo.');
+
+    return leidos;
+  }
+
+  private revisionCadencia(leidos: Awaited<ReturnType<AnalisisDatosService['leerLote']>>): RevisionCadencia {
+    return revisarCadencia(leidos.filter((a) => a.leido && (a.leido.tipo === 'largo' || a.leido.esCsv))
+      .map((a) => ({ nombreArchivo: a.nombreArchivo, filas: a.leido!.filas })));
+  }
+
+  async previsualizarLote(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>): Promise<RevisionCadencia> {
+    return this.revisionCadencia(await this.leerLote(archivos));
+  }
+
+  private exigirConfirmacionCadencia(revision: RevisionCadencia, confirmar: boolean) {
+    if (revision.requiereConfirmacion && !confirmar)
+      throw new ConflictException({ statusCode: 409, code: 'CADENCIA_REQUIERE_CONFIRMACION',
+        message: 'Revisa la cadencia antes de importar y confirma si deseas continuar.', revision });
+  }
+
+  async importarLote(
+    archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
+    usuarioId: string | null,
+    confirmarCadencia = false,
+  ): Promise<ResultadoLoteImportacion> {
+    const leidos = await this.leerLote(archivos);
+    this.exigirConfirmacionCadencia(this.revisionCadencia(leidos), confirmarCadencia);
 
     const resultados: ArchivoLote[] = [];
     const alertas: AlertaImportacion[] = [];
@@ -3022,7 +3052,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
     `;
 
-    const [dias, { alarmas }, registros] = await Promise.all([
+    const [dias, { alarmas }, registros, calidades] = await Promise.all([
       this.db.execute<{ fecha: string; lecturas: number; primera: string; ultima: string; gases: string[] }>(sql`
         SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha,
                COUNT(*)::int AS lecturas,
@@ -3039,6 +3069,20 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         .select()
         .from(gasRegistroSeguridad)
         .where(and(eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo))),
+      this.db.execute<{ fecha: string; gas: string; periodo_min: number; cobertura_min: number; cadencia_min: number | null }>(sql`
+        WITH instantes AS (
+          SELECT DISTINCT l.fecha_local AS t, l.gas FROM gas_lecturas l WHERE ${filtro}
+        ), pasos AS (
+          SELECT t, gas, EXTRACT(EPOCH FROM (LEAD(t) OVER (PARTITION BY t::date, gas ORDER BY t) - t)) / 60.0 AS minutos
+          FROM instantes
+        )
+        SELECT to_char(t::date, 'YYYY-MM-DD') AS fecha, gas,
+          (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min,
+          COALESCE(SUM(LEAST(minutos, ${CADENCIA_MIN})) FILTER (WHERE minutos IS NOT NULL), 0)::float8 AS cobertura_min,
+          COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos >= 1),
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos > 0))::float8 AS cadencia_min
+        FROM pasos GROUP BY t::date, gas ORDER BY t::date, gas
+      `),
     ]);
 
     const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
@@ -3050,6 +3094,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
 
     return dias.map((d) => ({
       fecha: d.fecha,
+      calidadPorGas: calidades.filter((c) => c.fecha === d.fecha).map((c) => ({ gas: c.gas,
+        calidad: evaluarCalidad(Number(c.periodo_min), Number(c.cobertura_min), num(c.cadencia_min)) })),
       gases: d.gases ?? [],
       lecturas: d.lecturas,
       primeraLectura: d.primera,
@@ -3369,6 +3415,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     // Cada métrica reporta cuántos minutos tuvo dato, y el umbral a partir del
     // cual se da por "confiable" lo deciden `stelConfiable` y `twaConfiable`.
     const [expo] = await this.db.execute<{
+      cobertura_medida_min: number | null;
+      cadencia_min: number | null;
       lecturas: number;
       negativas: number;
       intervalos: number | null;
@@ -3396,31 +3444,36 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     // `redondear` (767.5) la pantalla mostraba 12 h 48 min en vez de 12 h 47.
     const twaJornada = num(expo?.twa_jornada);
     const jornadaHoras = horasJornada(twaJornada ?? num(expo?.periodo_min) ?? 0);
+    const calidad = evaluarCalidad(
+      aplicaExposicion ? (twaJornada ?? num(expo?.periodo_min) ?? 0) : (num(expo?.periodo_min) ?? 0),
+      aplicaExposicion ? (num(expo?.twa_cobertura) ?? 0) : (num(expo?.cobertura_medida_min) ?? 0),
+      num(expo?.cadencia_min),
+    );
     const exposicion: Exposicion = {
       pico: num(expo?.pico_valor) === null ? null : { valor: num(expo.pico_valor)!, hora: iso(expo.pico_hora) },
       minimo: num(expo?.min_valor) === null ? null : { valor: num(expo.min_valor)!, hora: iso(expo.min_hora) },
       stel:
-        num(expo?.stel_valor) === null
+        !calidad.indicadoresDisponibles || num(expo?.stel_valor) === null
           ? null
           : {
               valor: num(expo.stel_valor)!,
               inicio: iso(expo.stel_inicio),
               coberturaMin: redondear(num(expo.stel_cobertura)),
-              confiable: stelConfiable(num(expo.stel_cobertura)),
+              confiable: stelConfiable(num(expo.stel_cobertura)) && calidad.cadenciaAdecuada,
             },
       twa:
-        num(expo?.twa_dosis) === null
+        !calidad.indicadoresDisponibles || num(expo?.twa_dosis) === null
           ? null
           : {
               valor: twaDia(num(expo.twa_dosis)!, twaJornada ?? 0),
               fecha: iso(expo.twa_fecha).slice(0, 10),
               coberturaMin: redondear(num(expo.twa_cobertura)),
-              confiable: twaConfiable(num(expo.twa_cobertura)),
+              confiable: twaConfiable(num(expo.twa_cobertura)) && calidad.cadenciaAdecuada,
             },
       aplicaExposicion,
       lecturas: expo?.lecturas ?? 0,
       negativas: expo?.negativas ?? 0,
-      coberturaMin: (expo?.intervalos ?? 0) * CADENCIA_MIN,
+      coberturaMin: redondear(num(expo?.cobertura_medida_min)),
       periodoMin: redondear(num(expo?.periodo_min)),
     };
 
@@ -3713,6 +3766,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     return {
       equipo,
       origen: origenFila?.origen ?? 'blackline',
+      calidad,
       gas,
       unidad: umbral.unidad,
       umbral,
@@ -3733,8 +3787,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       ),
       puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
       puntosTotales,
-      media15: puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
-      acumulado: puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
+      media15: !calidad.indicadoresDisponibles && aplicaExposicion ? [] : puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
+      acumulado: !calidad.indicadoresDisponibles && aplicaExposicion ? [] : puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
       tipoAcumulado: aplicaExposicion ? 'twa' : gas === 'LEL' ? 'maximo' : 'minimo',
       jornadaMin,
       jornadaHoras,

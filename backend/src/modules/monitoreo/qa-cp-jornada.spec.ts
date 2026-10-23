@@ -232,6 +232,44 @@ const servicioDe = (tx: Tx, programaId: string): AnalisisDatosService =>
     Object.create(AnalisisDatosService.prototype) as AnalisisDatosService,
     { db: tx, programaId: () => Promise.resolve(programaId) },
   );
+describeBase('HU-14 · calidad en la serie y registro de la jornada', () => {
+  const datos = (minutos: number, paso = 5): Lectura[] =>
+    Array.from({ length: Math.floor(minutos / paso) + 1 }, (_, i) => [
+      new Date(Date.UTC(2026, 9, 23, 6, i * paso)).toISOString().slice(0, 19).replace('T', ' '), 1,
+    ]);
+
+  it('oculta STEL, TWA y sus curvas con menos de una hora y explica el motivo', async () => {
+    const serie = await enJornada(H2S_NORMA, datos(55), (tx, _f, id) => servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }));
+    expect(serie.calidad.indicadoresDisponibles).toBe(false);
+    expect(serie.calidad.motivos[0]).toMatch(/60 min medidos/);
+    expect(serie.exposicion.stel).toBeNull();
+    expect(serie.exposicion.twa).toBeNull();
+    expect(serie.media15).toEqual([]);
+    expect(serie.acumulado).toEqual([]);
+    expect(serie.exposicion.pico).not.toBeNull();
+    expect(serie.puntos.length).toBeGreaterThan(0);
+  });
+
+  it('marca como no confiable el TWA de dos horas y refleja la calidad por gas en la jornada', async () => {
+    const { serie, jornadas } = await enJornada(H2S_NORMA, datos(120), async (tx, _f, id) => {
+      const servicio = servicioDe(tx, id);
+      return { serie: await servicio.serie({ equipo: EQUIPO, gas: 'H2S' }), jornadas: await servicio.seguridad({ equipo: EQUIPO }) };
+    });
+    expect(serie.calidad.indicadoresDisponibles).toBe(true);
+    expect(serie.exposicion.stel?.confiable).toBe(true);
+    expect(serie.exposicion.twa?.confiable).toBe(false);
+    expect(jornadas[0].calidadPorGas[0]).toMatchObject({ gas: 'H2S', calidad: { coberturaMedidaMin: 120, cadenciaMin: 5 } });
+  });
+
+  it('una cadencia lenta confirmada sigue marcando STEL/TWA como no confiables', async () => {
+    const serie = await enJornada(H2S_NORMA, datos(120, 10), (tx, _f, id) => servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }));
+    expect(serie.calidad.cadenciaMin).toBe(10);
+    expect(serie.calidad.indicadoresDisponibles).toBe(true);
+    expect(serie.exposicion.stel?.confiable).toBe(false);
+    expect(serie.exposicion.twa?.confiable).toBe(false);
+  });
+});
+
 /** Los episodios que vería la pantalla para esa jornada. */
 const alarmasDe = (umbrales: Umbrales, lecturas: Lectura[]) =>
   enJornada(

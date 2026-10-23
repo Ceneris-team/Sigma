@@ -13,6 +13,7 @@ import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
 import { declararHerramientas, ejecutarHerramienta } from './ia/herramientas-analisis';
 import { ErrorProveedorIA, ProveedorIA, ResultadoHerramienta, TurnoIA, avisoDeError } from './ia/proveedor-ia';
 import { Seudonimos } from './ia/seudonimos';
+import type { CalidadMedicion } from './calidad-medicion';
 
 /**
  * Asistente de decisiones de "Análisis de datos": a partir de la
@@ -109,6 +110,7 @@ interface JornadaComunicacion {
 }
 
 interface Hechos {
+  calidad?: CalidadMedicion;
   /** False: el rol solo puede consultar mediciones, sin registro de seguridad. */
   contextoSeguridad: boolean;
   equipo: string;
@@ -408,6 +410,7 @@ export function construirHechos(serie: Serie, jornadas: JornadaSeguridad[] = [])
   return {
     contextoSeguridad: true,
     equipo: serie.equipo,
+    calidad: serie.calidad,
     origen: serie.origen,
     gas: serie.gas,
     unidad: serie.unidad,
@@ -538,6 +541,7 @@ function riesgoDe(h: Hechos): NivelRiesgo {
     h.twa?.porcentajeDelLimite !== null && h.twa?.porcentajeDelLimite !== undefined && h.twa.porcentajeDelLimite >= 50;
   if (twaCerca || h.lecturas.negativas > 0 || (h.cobertura.porcentaje !== null && h.cobertura.porcentaje < 50))
     return 'moderado';
+  if (h.calidad && (!h.calidad.indicadoresDisponibles || !h.calidad.cadenciaAdecuada)) return 'moderado';
   return 'bajo';
 }
 
@@ -623,12 +627,12 @@ function recomendacionesDeComunicacion(h: Hechos, riesgo: NivelRiesgo, gas: stri
         (h.stel?.porcentajeDelLimite ?? 0) >= 100 ? `STEL ${fmt(h.stel!.valor, h.unidad)} (${h.stel!.porcentajeDelLimite} % del límite)` : null,
       ].filter(Boolean).join('; ')}. Adjuntar la cobertura y la jornada calculada por el detector.`,
     });
-  } else if (h.lecturas.total === 0 || h.horas.conDatos === 0 ||
+  } else if (h.calidad?.indicadoresDisponibles === false || h.lecturas.total === 0 || h.horas.conDatos === 0 ||
     (h.limites.inferior === null && h.limites.superior === null)) {
     rec.push({
       prioridad: 'media',
       titulo: 'Comunicar la información insuficiente',
-      detalle: `Informar ${destino}, antes de emitir una conclusión del periodo, que ${h.lecturas.total === 0 || h.horas.conDatos === 0 ? 'no hay lecturas suficientes en el rango seleccionado' : `no hay límites configurados para ${gas}`}. No se puede concluir que el resultado esté dentro de límites. Dejar registrada esta limitación en el reporte.`,
+      detalle: `Informar ${destino}, antes de emitir una conclusión del periodo: ${h.calidad?.indicadoresDisponibles === false ? h.calidad.motivos[0] : h.lecturas.total === 0 || h.horas.conDatos === 0 ? 'no hay lecturas suficientes en el rango seleccionado' : `no hay límites configurados para ${gas}`}. No se puede concluir que el resultado esté dentro de límites. Dejar registrada esta limitación en el reporte.`,
     });
   } else {
     rec.push({
@@ -703,6 +707,7 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
 
   if (sinDatos)
     hallazgos.push('No hay lecturas suficientes en el rango seleccionado para evaluar el resultado de la serie.');
+  if (h.calidad) hallazgos.push(...h.calidad.motivos);
 
   // Periodo y calidad del dato.
   const periodoTxt =
@@ -792,6 +797,8 @@ export function analisisPorReglas(h: Hechos, aviso: string | null = null): Anali
     if (h.alarmas.total > 0 || h.comunicacion.jornadas.some((j) => j.alarmaAlta !== null))
       return `Comunicar ${destino} las alarmas de ${gas} con su hora y valor al revisar el evento, y registrar el destinatario y la hora del aviso.`;
     const exposicionSobre = (h.twa?.porcentajeDelLimite ?? 0) >= 100 || (h.stel?.porcentajeDelLimite ?? 0) >= 100;
+    if (h.calidad?.indicadoresDisponibles === false)
+      return `Informar ${destino} de la cobertura insuficiente antes de emitir una conclusión del periodo. ${h.calidad.motivos[0]}`;
     if (sinDatos || (sinLimites && !exposicionSobre))
       return `Informar ${destino} de la información insuficiente antes de emitir una conclusión del periodo; registrar ${sinDatos ? 'la falta de lecturas' : 'los límites pendientes de configurar'}.`;
     if (exposicionSobre)
@@ -1172,7 +1179,7 @@ export class AnalisisDatosAsistenteService {
       return porReglas('IA no configurada (falta la clave del proveedor principal: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY en el servidor): análisis por reglas.');
     }
     if (!iaActiva) return porReglas('IA deshabilitada para este programa: análisis por reglas.');
-    if (hechos.lecturas.total === 0 || hechos.horas.conDatos === 0) {
+    if (hechos.lecturas.total === 0 || hechos.horas.conDatos === 0 || hechos.calidad?.indicadoresDisponibles === false) {
       return porReglas('Información insuficiente para solicitar una interpretación: análisis por reglas locales.');
     }
 

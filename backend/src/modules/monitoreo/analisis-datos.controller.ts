@@ -198,12 +198,13 @@ export class AnalisisDatosController {
   @Post('importar')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_XLSX_BYTES } }))
-  importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload | undefined) {
+  importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload | undefined,
+    @Body('confirmarCadencia') confirmarCadencia?: string) {
     if (!archivo) throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
     if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
       throw new BadRequestException('Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).');
     }
-    return this.analisisDatosService.importar(archivo.buffer, archivo.originalname, user?.sub ?? null);
+    return this.analisisDatosService.importar(archivo.buffer, archivo.originalname, user?.sub ?? null, confirmarCadencia === 'true');
   }
 
   /**
@@ -214,15 +215,23 @@ export class AnalisisDatosController {
   @Post('importar-lote')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, { limits: { fileSize: MAX_XLSX_BYTES } }))
-  importarLote(@UploadedFiles() archivos: Express.Multer.File[] | undefined, @CurrentUser() user: JwtPayload | undefined) {
+  importarLote(@UploadedFiles() archivos: Express.Multer.File[] | undefined, @CurrentUser() user: JwtPayload | undefined,
+    @Res({ passthrough: true }) res: Response,
+    @Body('previsualizar') previsualizar?: string, @Body('confirmarCadencia') confirmarCadencia?: string) {
     if (!archivos?.length) throw new BadRequestException('No se recibió ningún archivo. Usa el campo "archivos".');
     const invalido = archivos.find((a) => !/\.(xlsx|csv)$/i.test(a.originalname));
     if (invalido) {
       throw new BadRequestException(`"${invalido.originalname}": solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).`);
     }
+    const lote = archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: a.originalname }));
+    if (previsualizar === 'true') {
+      res.status(HttpStatus.OK);
+      return this.analisisDatosService.previsualizarLote(lote);
+    }
     return this.analisisDatosService.importarLote(
-      archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: a.originalname })),
+      lote,
       user?.sub ?? null,
+      confirmarCadencia === 'true',
     );
   }
 

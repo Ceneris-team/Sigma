@@ -9,6 +9,7 @@ import {
 } from './analisis-datos-asistente.service';
 import type { JornadaSeguridad, Serie } from './analisis-datos.service';
 import type { ProveedorIA } from './ia/proveedor-ia';
+import { evaluarCalidad } from './calidad-medicion';
 
 const params = { equipo: 'detector-20', gas: 'SO2' };
 const evento = (hora: string, evento = 'High threshold detected', esPrueba = false) => ({
@@ -136,6 +137,18 @@ describe('HU-20: recomendación de comunicación', () => {
     expect(a.hallazgos.join(' ')).toMatch(/No hay lecturas suficientes/);
     expect(a.decision).toMatch(/falta de lecturas/);
     expect(a.resumen).not.toMatch(/Sin horas fuera/);
+  });
+
+  it('HU-14: comunica cobertura insuficiente sin pedir una interpretación al proveedor', async () => {
+    const { proveedor, generar } = proveedorDePrueba();
+    const e = escenario(proveedor);
+    e.serie.calidad = evaluarCalidad(120, 30, 5);
+    const a = await e.servicio.analizar(params);
+    expect(a.motor).toBe('reglas');
+    expect(a.riesgo).toBe('moderado');
+    expect(a.decision).toMatch(/cobertura insuficiente/);
+    expect(a.decision).not.toMatch(/límites pendientes/);
+    expect(generar).not.toHaveBeenCalled();
   });
 
   it('advierte cobertura insuficiente en el sustento y la decisión', () => {
