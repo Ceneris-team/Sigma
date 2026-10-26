@@ -1,0 +1,18 @@
+{
+  "fecha": "2026-10-26T17:30:57.734Z",
+  "web": "http://localhost:3002",
+  "resultados": [
+    {
+      "usuario": "minsur.higienista@local.test",
+      "botonesConfigurarLimites": 0,
+      "esperado": "0",
+      "resultado": "Aprobado"
+    },
+    {
+      "usuario": "minsur.admin@local.test",
+      "botonesConfigurarLimites": 2,
+      "esperado": "≥1",
+      "resultado": "Aprobado"
+    }
+  ]
+}

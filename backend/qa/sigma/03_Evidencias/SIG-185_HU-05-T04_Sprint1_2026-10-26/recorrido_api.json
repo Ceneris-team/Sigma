@@ -1,0 +1,72 @@
+{
+  "fecha": "2026-10-26T17:17:39.951Z",
+  "api": "http://localhost:3001",
+  "pasos": [
+    {
+      "paso": "Login de Mario (administrador) desde 203.0.113.10",
+      "esperado": "200/201 con cookie de sesión",
+      "obtenido": "200 con cookie",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "Login de Elena (supervisor) desde 198.51.100.20",
+      "esperado": "200/201 con cookie de sesión",
+      "obtenido": "200 con cookie",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "Elena edita el umbral de H2S (CA 2)",
+      "esperado": "403",
+      "obtenido": "403",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "Elena guarda una justificación (CA 2)",
+      "esperado": "403",
+      "obtenido": "403",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "Elena consulta el historial del umbral",
+      "esperado": "200",
+      "obtenido": "200",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "El umbral sigue igual tras los 403",
+      "esperado": "10.0000",
+      "obtenido": "10.0000",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "Mario edita el umbral de H2S: límite superior 10 → 9 (CA 2)",
+      "esperado": "200",
+      "obtenido": "200",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "El historial muestra el cambio con usuario (CA 4)",
+      "esperado": "Mario Administrador, limiteSuperior 10 → 9",
+      "obtenido": "{\"fecha\":\"2026-10-26T17:17:39.632Z\",\"usuario\":\"Mario Administrador\",\"cambios\":[{\"campo\":\"limiteSuperior\",\"antes\":10,\"despues\":9}],\"cambioFuente\":{\"antes\":\"SSOst0026 6.1.5.A\",\"despues\":\"Prueba QA SIG-185 (local)\"}}",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "auditoria_acciones guarda la IP real de quien editó (OBS de la IP)",
+      "esperado": "gas_umbral.actualizar|203.0.113.10|10|9",
+      "obtenido": "gas_umbral.actualizar|203.0.113.10|10|9",
+      "resultado": "Aprobado"
+    },
+    {
+      "paso": "Informativo: dónde queda la IP del inicio de sesión",
+      "esperado": "—",
+      "obtenido": "sesiones: 0 filas, auditoria_acciones (login): 0 filas",
+      "resultado": "Informativo"
+    },
+    {
+      "paso": "Mario devuelve el umbral a 10",
+      "esperado": "200",
+      "obtenido": "200",
+      "resultado": "Aprobado"
+    }
+  ]
+}
