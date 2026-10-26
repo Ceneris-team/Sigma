@@ -17,6 +17,8 @@ export function useEstadoGases(
   equipo: string,
   desde: string,
   hasta: string,
+  /** Súbelo para volver a pedir el estado (p. ej. tras guardar límites nuevos). */
+  version = 0,
 ): EstadoGas[] {
   const [estados, setEstados] = useState<EstadoGas[]>([]);
   const [claveCargada, setClaveCargada] = useState("");
@@ -42,7 +44,7 @@ export function useEstadoGases(
     return () => {
       cancelado = true;
     };
-  }, [equipo, desde, hasta, clave]);
+  }, [equipo, desde, hasta, clave, version]);
 
   // Mientras llega el rango nuevo se conserva el anterior para no parpadear.
   return equipo && (claveCargada === clave || estados.length > 0)

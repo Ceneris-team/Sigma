@@ -38,7 +38,7 @@ módulo, `minsur/` debe citar estos IDs como `SIG:CP-nnn`.
 | Carpeta | Estado |
 |---|---|
 | `01_Plan_de_Pruebas/` | `SIGMA_PlanDePruebas_v1.1.docx` actualizado al cierre del Sprint 1; la v1.0 se conserva. HT-90: 87/87 aserciones en verde, con 12 `it.failing` vinculadas a DEF-08 a DEF-12. |
-| `02_Casos_de_Prueba/` | 32 casos ejecutados: CP-001 a CP-026 y CP-028 a CP-033. CP-027 no fue emitido. Resultado: 24 aprobados y 8 fallidos (4 de HU-16 y 4 de HT-90). |
+| `02_Casos_de_Prueba/` | 32 casos ejecutados: CP-001 a CP-026 y CP-028 a CP-033. CP-027 no fue emitido. Resultado: 24 aprobados y 8 fallidos (4 de HU-16 y 4 de HT-90). Regresión: 29 casos ejecutados el 23/10 con Jest (21 aprobados y 8 fallidos por defectos abiertos). No funcionales: 11 escenarios del estrés SaaS del 15/10 (4 cumplen, 6 no cumplen, 1 informativo). |
 | `03_Evidencias/` | 40 registros EV (EV-001 a EV-040), todos Adjuntada; cada archivo citado existe en esta carpeta. Incluye las evidencias de HU-16, HU-19, HU-02, HT-03, HU-09 y HT-90; el informe de estrés del 14/10 se conserva en la carpeta sin fila EV. |
 | `04_Defectos/` | 11 DEF registrados: DEF-02 a DEF-12 (DEF-06 y DEF-07 cerrados; 9 abiertos, 4 de severidad Alta). OBS-02 a OBS-05, OBS-11 a OBS-14; OBS-06 a OBS-10 corresponden a la revisión del plan y están documentadas en la evidencia SIG-189. |
 | `05_Matriz_Trazabilidad_RTM/` | 25 requisitos, RQ-01 a RQ-25, todos cubiertos y vinculados a casos existentes. HT-90 (RQ-23 a RQ-25) permanece fallido por DEF-08 a DEF-12. |

@@ -12,9 +12,8 @@
  * una transacción que SIEMPRE se deshace (programas de usar y tirar). Las
  * lecturas entran por `importarLote`, como en la pantalla.
  *
- * `it.failing` en verde significa que el defecto sigue ahí: son las pruebas
- * de los criterios que hoy no se cumplen (SIG:DEF-02, SIG:DEF-03). Cuando se
- * corrijan, la prueba pasa a rojo y hay que quitarle el `.failing`.
+ * SIG:DEF-02 y SIG:DEF-03 (límites incoherentes) se corrigieron el 23/10: sus
+ * pruebas pasaron de `it.failing` a `it`.
  *
  * Sin DATABASE_URL las pruebas quedan omitidas, no aprobadas.
  */
@@ -363,8 +362,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
   });
 
   describe('CP-HU16-03 · criterio 2: inferior ≥ superior se impide con un mensaje', () => {
-    // Defecto abierto SIG:DEF-02. El servicio y el DTO no comparan los límites
-    // y la pantalla tampoco: el valor imposible se guarda.
+    // SIG:DEF-02 (corregido): el servicio rechaza con 400 los límites incoherentes.
     const intenta = (valores: Partial<GuardarUmbralInput>) =>
       enDosProgramas(async (e) => {
         const base = await e.umbral(e.programaId, 'O2');
@@ -391,7 +389,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       expect(error).toBeNull();
     });
 
-    it.failing(
+    it(
       'inferior mayor que superior (25 > 22.5) se rechaza con 400 y un mensaje',
       async () => {
         const { error, base, despues } = await intenta({
@@ -403,7 +401,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       },
     );
 
-    it.failing(
+    it(
       'inferior igual a superior (20 = 20) se rechaza con 400',
       async () => {
         const { error } = await intenta({
@@ -414,21 +412,10 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       },
     );
 
-    it('hoy el par imposible 25 > 22.5 se guarda sin aviso (evidencia de SIG:DEF-02)', async () => {
-      const { error, despues } = await intenta({
-        limiteInferior: 25,
-        limiteSuperior: 22.5,
-      });
-      expect(error).toBeNull();
-      expect(despues).toMatchObject({
-        limite_inferior: 25,
-        limite_superior: 22.5,
-      });
-    });
   });
 
   describe('CP-HU16-04 · alarma baja (acción) menor que alarma alta (evacuación)', () => {
-    // Defecto abierto SIG:DEF-03, la segunda regla de coherencia que la
+    // SIG:DEF-03 (corregido), la segunda regla de coherencia que la
     // conversación de la HU deja sin validar (28/09).
     const intenta = (valores: Partial<GuardarUmbralInput>) =>
       enDosProgramas(async (e) => {
@@ -446,7 +433,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       expect(error).toBeNull();
     });
 
-    it.failing(
+    it(
       'acción 20 mayor que evacuación 15 se rechaza con 400',
       async () => {
         const { error } = await intenta({
@@ -457,7 +444,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       },
     );
 
-    it.failing(
+    it(
       'acción igual a evacuación (15 = 15) se rechaza con 400',
       async () => {
         const { error } = await intenta({
@@ -468,14 +455,6 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       },
     );
 
-    it('hoy la acción 20 > evacuación 15 se guarda (evidencia de SIG:DEF-03)', async () => {
-      const { error, fila } = await intenta({
-        limiteSuperior: 20,
-        evacuacion: 15,
-      });
-      expect(error).toBeNull();
-      expect(fila).toMatchObject({ limite_superior: 20, evacuacion: 15 });
-    });
   });
 
   describe('CP-HU16-05 · criterio 3: la primera importación siembra el SSOst0026 con su fuente', () => {

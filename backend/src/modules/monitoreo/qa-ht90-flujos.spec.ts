@@ -135,7 +135,7 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
     expect(todo(pet)).not.toContain(DEST);
     expect(todo(pet)).not.toContain(EQ);
   });
-  it.failing(
+  it(
     'si fallan los hechos (seguridad rechaza) el historial con nombres sale igual',
     async () => {
       const { p, pet } = prov([{ texto: 'ok', llamadas: [], crudo: null }]);
@@ -149,7 +149,7 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
       expect(todo(pet)).not.toContain(DEST);
     },
   );
-  it.failing('sin lecturas en pantalla: historial con nombres', async () => {
+  it('sin lecturas en pantalla: historial con nombres', async () => {
     const { p, pet } = prov([{ texto: 'ok', llamadas: [], crudo: null }]);
     await svc(p, { gases: [] }).conversar({ equipo: EQ }, [
       { rol: 'usuario', texto: 'x' },

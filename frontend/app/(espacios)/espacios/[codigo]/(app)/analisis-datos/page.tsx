@@ -424,16 +424,21 @@ export default function AnalisisDatosPage() {
     }
   };
 
+  // Cada guardado de límites vuelve a pedir el estado por gas: sin esto el
+  // resumen y el selector siguen con las horas fuera de los límites viejos
+  // hasta recargar la página (DEF-05).
+  const [versionLimites, setVersionLimites] = useState(0);
   const onUmbralGuardado = async (u: Umbral) => {
     setResumen((r) =>
       r
         ? { ...r, umbrales: r.umbrales.map((x) => (x.gas === u.gas ? u : x)) }
         : r,
     );
-    await cargarSerie();
+    setVersionLimites((v) => v + 1);
+    await Promise.all([cargarSerie(), traerResumen()]);
   };
 
-  const estadosGas = useEstadoGases(equipo, desde, hasta);
+  const estadosGas = useEstadoGases(equipo, desde, hasta, versionLimites);
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 

@@ -213,6 +213,7 @@ export function KpiGrid({
       </div>
       <PanelLimites
         umbral={u}
+        twaNorma={serie.twaNorma}
         origen={origenLimites}
         onOrigen={onOrigenLimites}
         puedeConfigurar={puedeConfigurar}
@@ -277,6 +278,7 @@ function Valores({
  */
 function PanelLimites({
   umbral,
+  twaNorma,
   origen,
   onOrigen,
   puedeConfigurar,
@@ -285,6 +287,8 @@ function PanelLimites({
   onGuardado,
 }: {
   umbral: Umbral;
+  /** TWA guardado, sin el ajuste al turno: es el que se edita y se vuelve a guardar. */
+  twaNorma: number | null;
   origen: OrigenLimites;
   onOrigen: (o: OrigenLimites) => void;
   /** Sin `campo:gases_configurar` el panel se lee, no se configura. */
@@ -429,6 +433,7 @@ function PanelLimites({
       {editando && (
         <EditorUmbral
           umbral={umbral}
+          twaNorma={twaNorma}
           onGuardado={onGuardado}
           onCancelar={() => onEditar(false)}
         />
@@ -626,10 +631,12 @@ function AvisoLimitesEquipo({
 
 function EditorUmbral({
   umbral,
+  twaNorma,
   onGuardado,
   onCancelar,
 }: {
   umbral: Umbral;
+  twaNorma: number | null;
   onGuardado: (u: Umbral) => void;
   onCancelar: () => void;
 }) {
@@ -658,7 +665,8 @@ function EditorUmbral({
       evacuacion: umbral.evacuacion?.toString() ?? "",
       holgura: umbral.holgura?.toString() ?? "",
       stel: umbral.stel?.toString() ?? "",
-      twa: umbral.twa?.toString() ?? "",
+      // `umbral.twa` ya viene ajustado a la jornada: sembrar con él reescribiría el TWA al guardar (DEF-04).
+      twa: (twaNorma ?? umbral.twa)?.toString() ?? "",
       umbralCambio: umbral.umbralCambio.toString(),
     });
     setError(null);

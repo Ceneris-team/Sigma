@@ -249,7 +249,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
   });
 
   describe('CA1 · casos límite (errores y bordes)', () => {
-    it.failing(
+    it(
       'justificación con el nombre del monitorista (solo figura en el registro)',
       async () => {
         const texto = await analizarYMirar(
@@ -259,14 +259,14 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       },
     );
 
-    it.failing('justificación con el nombre del acompañante', async () => {
+    it('justificación con el nombre del acompañante', async () => {
       const texto = await analizarYMirar(
         `Estaba con ${ACOMPANANTE} en el sector 3.`,
       );
       expect(texto).not.toContain(ACOMPANANTE);
     });
 
-    it.failing(
+    it(
       'justificación con el nombre en minúsculas o mayúsculas',
       async () => {
         const texto = await analizarYMirar(
@@ -276,7 +276,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       },
     );
 
-    it.failing(
+    it(
       'justificación con solo el nombre de pila del destinatario',
       async () => {
         const texto = await analizarYMirar('Se llamó a Juan de inmediato.');
@@ -284,7 +284,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       },
     );
 
-    it.failing(
+    it(
       'chat: la pregunta nombra al monitorista, que no se registró como seudónimo',
       async () => {
         const { proveedor, peticiones } = proveedorGuion([
@@ -311,7 +311,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
   describe('P2 · justificaciones libres filtradas o recortadas', () => {
     // 2000 es el máximo que admite el API (GuardarJustificacionGasDto). El
     // filtro de DNI, teléfono o correo no se exige: ningún campo los guarda.
-    it.failing(
+    it(
       'una justificación del largo máximo del API no viaja completa',
       async () => {
         const largo = 'x'.repeat(2000);

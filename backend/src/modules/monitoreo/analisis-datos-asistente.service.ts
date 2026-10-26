@@ -854,6 +854,13 @@ function huellaHechos(hechos: Hechos): string {
   return createHash('sha256').update(JSON.stringify(hechos)).digest('hex');
 }
 
+/** Tope de un texto libre que sale al proveedor: el API admite 2000, el modelo no necesita tanto (DEF-10). */
+export const MAX_TEXTO_LIBRE_IA = 300;
+
+function recortarTextoLibre(t: string): string {
+  return t.length > MAX_TEXTO_LIBRE_IA ? `${t.slice(0, MAX_TEXTO_LIBRE_IA - 1).trimEnd()}…` : t;
+}
+
 /**
  * Copia de los hechos para enviar fuera: personas y equipo con seudónimo y
  * los textos libres sin los nombres que el sistema conoce. El monitorista y
@@ -862,6 +869,7 @@ function huellaHechos(hechos: Hechos): string {
 export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
   const equipo = s.de(h.equipo, 'EQUIPO') ?? h.equipo;
   const persona = (v: string | null) => (v ? s.de(v, 'PERSONA') : null);
+  const libre = (t: string) => recortarTextoLibre(s.ocultar(t));
   const destinatariosUsados = h.comunicacion.destinatariosUsados.map((d) => persona(d) ?? d);
   const jornadas = h.comunicacion.jornadas.map((j) => ({
     ...j,
@@ -869,12 +877,19 @@ export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
     monitorista: null,
     acompanante: null,
   }));
+  // El monitorista y el acompañante no salen como campo, pero su nombre sí
+  // puede aparecer en un texto libre: se registran (después del destinatario,
+  // para no mover su numeración) y `ocultar` los cambia (DEF-08).
+  for (const j of h.comunicacion.jornadas) {
+    persona(j.monitorista);
+    persona(j.acompanante);
+  }
   // Con todos los nombres ya registrados, se limpian los textos libres.
   return {
     ...h,
     equipo,
-    detalleFuera: h.detalleFuera.map((d) => ({ ...d, justificacion: d.justificacion ? s.ocultar(d.justificacion) : null })),
-    justificaciones: h.justificaciones.map((j) => ({ ...j, texto: s.ocultar(j.texto) })),
+    detalleFuera: h.detalleFuera.map((d) => ({ ...d, justificacion: d.justificacion ? libre(d.justificacion) : null })),
+    justificaciones: h.justificaciones.map((j) => ({ ...j, texto: libre(j.texto) })),
     comunicacion: { ...h.comunicacion, destinatariosUsados, jornadas },
   };
 }
@@ -1054,6 +1069,22 @@ export class AnalisisDatosAsistenteService {
     }
   }
 
+  /** Registra como seudónimo a las personas del registro de jornada del rango. `false` si no se pudo leer. */
+  private async registrarNombres(seud: Seudonimos, params: ParamsChat): Promise<boolean> {
+    try {
+      const jornadas = await this.analisisDatos.seguridad({ equipo: params.equipo.trim(), desde: params.desde, hasta: params.hasta });
+      for (const j of jornadas) seud.de(j.registro?.comunicadoA, 'PERSONA');
+      for (const j of jornadas) {
+        seud.de(j.registro?.monitorista, 'PERSONA');
+        seud.de(j.registro?.acompanante, 'PERSONA');
+      }
+      return true;
+    } catch (e) {
+      this.logger.warn(`No se pudieron leer los nombres del registro: ${(e as Error).message}`);
+      return false;
+    }
+  }
+
   /**
    * Chat sobre el equipo. El modelo pide las cifras de la pantalla —el
    * resultado por gas y la exposición de cada uno— con herramientas de solo
@@ -1074,6 +1105,25 @@ export class AnalisisDatosAsistenteService {
 
     const seud = new Seudonimos();
     const equipoSeud = seud.de(equipo, 'EQUIPO') as string;
+    // Los nombres del registro de jornada se conocen aunque no haya gas abierto
+    // o falle la carga de los hechos: sin ellos el historial saldría con nombres
+    // reales (DEF-12). Si ni siquiera se pueden leer, no se envía nada.
+    const nombresListos = await this.registrarNombres(seud, params);
+    if (!nombresListos) {
+      const aviso = 'No se pudo proteger los datos personales del registro, así que no se envió nada a la IA.';
+      return {
+        motor: 'reglas',
+        modelo: null,
+        texto: `${aviso} Vuelve a preguntar en unos segundos.`,
+        aviso,
+        privacidad: null,
+        herramientas: [],
+        sugerencias: [],
+        reintentable: true,
+        letra: null,
+        ia: this.estado(),
+      };
+    }
     // Los hechos de cada gas se piden una vez por pregunta, ya con seudónimos.
     const hechosPorGas = new Map<string, Promise<Hechos>>();
     const resumenExposicion = (gas: string) => {

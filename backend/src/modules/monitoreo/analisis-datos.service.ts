@@ -1489,6 +1489,22 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * Los límites tienen que ser coherentes entre sí (HU-16, criterio 2): el
+ * inferior va por debajo del superior y la acción (límite superior) por debajo
+ * de la evacuación. Devuelve el mensaje para el usuario, o null si están bien.
+ */
+export function incoherenciaDeLimites(v: Pick<GuardarUmbralInput, 'limiteInferior' | 'limiteSuperior' | 'evacuacion'>): string | null {
+  const { limiteInferior: inf, limiteSuperior: sup, evacuacion: evac } = v;
+  if (inf != null && sup != null && inf >= sup) {
+    return `El límite inferior (${inf}) debe ser menor que el límite superior (${sup}).`;
+  }
+  if (sup != null && evac != null && sup >= evac) {
+    return `La alarma baja o de acción (${sup}) debe ser menor que la alarma alta o de evacuación (${evac}).`;
+  }
+  return null;
+}
+
 /** Número → columna `numeric` de postgres (que drizzle recibe como texto). */
 function texto(v: number | null | undefined): string | null {
   return v === null || v === undefined ? null : String(v);
@@ -2889,6 +2905,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * Guardar sin cambiar nada no deja registro.
    */
   async guardarUmbral(gas: string, input: GuardarUmbralInput, usuarioId: string | null = null, ip: string | null = null): Promise<Umbral> {
+    const incoherencia = incoherenciaDeLimites(input);
+    if (incoherencia) throw new BadRequestException(incoherencia);
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
     return this.db.transaction(async (tx) => {
