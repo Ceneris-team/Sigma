@@ -142,19 +142,7 @@ export class AnalisisDatosController {
   @Put('seguridad')
   guardarRegistroSeguridad(@Body() dto: GuardarRegistroSeguridadGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarRegistroSeguridad(
-      {
-        equipo: dto.equipo,
-        fecha: dto.fecha,
-        horaInicio: dto.horaInicio ?? null,
-        horaFin: dto.horaFin ?? null,
-        monitorista: dto.monitorista ?? null,
-        acompanante: dto.acompanante ?? null,
-        evacuacion: dto.evacuacion ?? false,
-        evacuacionHora: dto.evacuacionHora ?? null,
-        comunicadoA: dto.comunicadoA ?? null,
-        comunicacionHora: dto.comunicacionHora ?? null,
-        observaciones: dto.observaciones ?? null,
-      },
+      dto,
       user?.sub ?? null,
     );
   }

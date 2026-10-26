@@ -174,6 +174,9 @@ const jornadas = [
       },
     ],
     registro: {
+      estado: 'borrador',
+      cerradoEn: null,
+      version: 1,
       horaInicio: '06:00',
       horaFin: '07:00',
       monitorista: MONITORISTA,

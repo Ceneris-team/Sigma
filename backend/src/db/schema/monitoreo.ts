@@ -565,6 +565,9 @@ export const gasAlarmaJustificaciones = pgTable("gas_alarma_justificaciones", {
  * drizzle/0084_gas_registro_seguridad_monitorista.sql.
  */
 export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
+	version: integer().default(1).notNull(),
+	estado: varchar({ length: 10 }).$type<'borrador' | 'cerrada'>().default('borrador').notNull(),
+	cerradoEn: timestamp("cerrado_en", { withTimezone: true, mode: 'string' }),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	equipo: varchar({ length: 60 }).notNull(),
@@ -586,6 +589,7 @@ export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	unique("gas_registro_seguridad_programa_id_equipo_fecha_key").on(table.programaId, table.equipo, table.fecha),
+	check("gas_jornada_cierre_check", sql`(${table.estado} = 'borrador' AND ${table.cerradoEn} IS NULL) OR (${table.estado} = 'cerrada' AND ${table.cerradoEn} IS NOT NULL AND nullif(btrim(${table.monitorista}), '') IS NOT NULL AND ${table.horaInicio} IS NOT NULL AND ${table.horaFin} IS NOT NULL AND ${table.horaInicio} <= ${table.horaFin} AND (NOT ${table.evacuacion} OR (nullif(btrim(${table.comunicadoA}), '') IS NOT NULL AND ${table.evacuacionHora} IS NOT NULL AND ${table.comunicacionHora} IS NOT NULL)))`),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_registro_seguridad_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_registro_seguridad_creado_por_fkey" }).onDelete("set null"),
 ]);

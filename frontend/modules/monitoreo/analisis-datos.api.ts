@@ -647,6 +647,9 @@ export interface EpisodioAlarma {
 }
 
 export interface RegistroSeguridad {
+  version: number;
+  estado: "borrador" | "cerrada";
+  cerradoEn: string | null;
   /** `HH:MM`. La jornada declarada, no la primera lectura del archivo. */
   horaInicio: string | null;
   horaFin: string | null;
@@ -683,10 +686,10 @@ export interface JornadaSeguridad {
   alarmas: EpisodioAlarma[];
 }
 
-export interface GuardarRegistroSeguridadInput extends Omit<
-  RegistroSeguridad,
-  "actualizadoEn"
+export interface GuardarRegistroSeguridadInput extends Partial<
+  Omit<RegistroSeguridad, "cerradoEn" | "actualizadoEn" | "version">
 > {
+  version?: number | null;
   equipo: string;
   fecha: string;
 }
