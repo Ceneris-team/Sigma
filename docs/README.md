@@ -1,0 +1,14 @@
+# Documentación técnica de SIGMA
+
+- [Índice de decisiones de arquitectura](adr/SIGMA_IndiceADR_v1.0.md).
+- [Relevamiento HT-28 y comprobación de sus criterios](adr/SIGMA_RelevamientoArquitectura_v1.0.md).
+- [Registro de deuda técnica](deuda-tecnica/SIGMA_RegistroDeudaTecnica_v1.0.md).
+- [Plantilla local de ADR y convención provisional](01_Plantillas_y_Estandares/SIGMA_PlantillaADR_v1.0.md).
+- [ADR existente: cierre de jornadas de gases](adr/0115-jornada-gases-borrador-y-cierre.md).
+- [Catálogo de detectores HU-22](../backend/docs/hu22-detectores.md).
+- [Vista de flota HU-23](../backend/docs/hu23-flota.md).
+
+Los estados de propuesta, implementación observada y aceptación son diferentes.
+La publicación de un ADR no autoriza ejecutar su propuesta. La conformidad con
+los entregables #69–71 y la plantilla del catálogo externo sigue pendiente de
+recibir y cotejar esos materiales; no se presenta como verificada.
