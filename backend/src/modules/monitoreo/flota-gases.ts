@@ -1,0 +1,88 @@
+import { BadRequestException } from '@nestjs/common';
+import { sql, type SQL } from 'drizzle-orm';
+
+export interface ParamsFlota { desde: string; hasta: string; soloExcepciones?: boolean }
+export type MotivoFlota = 'alarmas' | 'fuera_limite' | 'sin_registro' | 'calibracion_vencida' | 'sin_certificado';
+export interface DetectorFlota {
+  equipo: string;
+  gas: string;
+  gases: string[];
+  alarmas: number;
+  horasFueraLimite: number;
+  jornadasSinRegistrar: number;
+  estadoCalibracion: 'vigente' | 'por_vencer' | 'vencida' | 'sin_certificado';
+  fechaProximaCalibracion: string | null;
+  motivos: MotivoFlota[];
+}
+export interface FlotaGases {
+  desde: string; hasta: string; totalEquipos: number; equiposConExcepciones: number; equipos: DetectorFlota[];
+}
+
+/** Días inclusivos del reloj del detector, igual que los filtros de su serie. */
+export function rangoFlota(desde: string, hasta: string) {
+  const fecha = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '')
+    && !Number.isNaN(Date.parse(v + 'T00:00:00Z'))
+    && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
+  if (!fecha(desde) || !fecha(hasta)) throw new BadRequestException('Selecciona fechas válidas de inicio y fin (YYYY-MM-DD).');
+  const inicio = Date.parse(desde + 'T00:00:00Z');
+  const fin = Date.parse(hasta + 'T00:00:00Z') + 86_400_000;
+  if (fin <= inicio) throw new BadRequestException('La fecha de fin debe ser igual o posterior al inicio.');
+  if (fin - inicio > 31 * 86_400_000) throw new BadRequestException('La vista de flota admite hasta 31 días.');
+  return { inicio: desde + 'T00:00:00', fin: new Date(fin).toISOString().slice(0, 19) };
+}
+
+export function motivosFlota(d: Omit<DetectorFlota, 'motivos'>): MotivoFlota[] {
+  const motivos: MotivoFlota[] = [];
+  if (d.alarmas > 0) motivos.push('alarmas');
+  if (d.horasFueraLimite > 0) motivos.push('fuera_limite');
+  if (d.jornadasSinRegistrar > 0) motivos.push('sin_registro');
+  if (d.estadoCalibracion === 'vencida') motivos.push('calibracion_vencida');
+  if (d.estadoCalibracion === 'sin_certificado') motivos.push('sin_certificado');
+  return motivos;
+}
+
+/** Una consulta para toda la flota; no trae lecturas ni series al navegador. */
+export function sqlFlota(programaId: string, inicio: string, fin: string, hasta: string, alarmas: SQL): SQL {
+  return sql`
+    WITH dias AS (
+      SELECT l.equipo, l.fecha_local::date AS fecha, array_agg(DISTINCT l.gas ORDER BY l.gas) AS gases
+      FROM gas_lecturas l
+      WHERE l.programa_id = ${programaId} AND NOT l.es_prueba
+        AND l.fecha_local >= ${inicio}::timestamp AND l.fecha_local < ${fin}::timestamp
+      GROUP BY l.equipo, l.fecha_local::date
+    ), dispositivos AS (
+      SELECT d.equipo, COUNT(*) FILTER (WHERE r.equipo IS NULL)::int AS sin_registro
+      FROM dias d LEFT JOIN gas_registro_seguridad r
+        ON r.programa_id = ${programaId} AND r.equipo = d.equipo AND r.fecha = d.fecha
+      GROUP BY d.equipo
+    ), episodios AS (${alarmas}), recortados AS (
+      SELECT equipo, gas, GREATEST(inicio::timestamp, ${inicio}::timestamp) AS inicio,
+        LEAST(fin::timestamp, ${fin}::timestamp) AS fin
+      FROM episodios
+      WHERE inicio::timestamp < ${fin}::timestamp
+        AND (fin::timestamp > ${inicio}::timestamp OR inicio::timestamp >= ${inicio}::timestamp)
+    ), previos AS (
+      SELECT *, MAX(fin) OVER (PARTITION BY equipo ORDER BY inicio, fin ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS previo
+      FROM recortados
+    ), grupos AS (
+      SELECT *, SUM(CASE WHEN previo >= inicio THEN 0 ELSE 1 END)
+        OVER (PARTITION BY equipo ORDER BY inicio, fin ROWS UNBOUNDED PRECEDING) AS grupo FROM previos
+    ), unidos AS (
+      SELECT equipo, grupo, MIN(inicio) AS inicio, MAX(fin) AS fin FROM grupos GROUP BY equipo, grupo
+    ), tiempos AS (
+      SELECT equipo, SUM(EXTRACT(EPOCH FROM (fin - inicio)))::float8 / 3600 AS horas FROM unidos GROUP BY equipo
+    )
+    SELECT d.equipo,
+      ARRAY(SELECT DISTINCT unnest(x.gases) FROM dias x WHERE x.equipo = d.equipo ORDER BY 1) AS gases,
+      (SELECT gas FROM recortados a WHERE a.equipo = d.equipo GROUP BY gas ORDER BY COUNT(*) DESC, gas LIMIT 1) AS gas_alarma,
+      (SELECT COUNT(*)::int FROM recortados a WHERE a.equipo = d.equipo) AS alarmas,
+      COALESCE(t.horas, 0)::float8 AS horas, d.sin_registro,
+      CASE WHEN e.id IS NULL THEN 'sin_certificado'
+        WHEN e.fecha_proxima_calibracion < ${hasta}::date THEN 'vencida'
+        ELSE e.estado_calibracion::text END AS calibracion,
+      to_char(e.fecha_proxima_calibracion, 'YYYY-MM-DD') AS proxima
+    FROM dispositivos d LEFT JOIN tiempos t ON t.equipo = d.equipo
+    LEFT JOIN equipos e ON e.programa_id = ${programaId} AND e.numero_serie = d.equipo
+    ORDER BY d.equipo
+  `;
+}

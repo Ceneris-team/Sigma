@@ -1,3 +1,4 @@
+import { rangoFlota, sqlFlota, motivosFlota, type ParamsFlota, type FlotaGases, type DetectorFlota } from './flota-gases';
 import { evaluarCalidad, revisarCadencia, CalidadMedicion, RevisionCadencia, STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
 export { STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
@@ -1045,7 +1046,7 @@ export function sqlAlarmas(filtro: SQL): SQL {
         LIMIT 1
       ) sig ON true
     )
-    SELECT to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
+    SELECT c.equipo, to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
            to_char(c.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
            to_char(f.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
            c.cierre,
@@ -1926,6 +1927,28 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const ctx = programaActual();
     if (!ctx) throw new NotFoundException('No se pudo resolver el espacio de la petición: entra desde un espacio.');
     return ctx.id;
+  }
+
+  /** HU-23: resumen por detector del espacio, sin cargar una serie por equipo. */
+  async flota(params: ParamsFlota): Promise<FlotaGases> {
+    const { inicio, fin } = rangoFlota(params.desde, params.hasta);
+    const programaId = await this.programaId();
+    const filtro = sql`l.programa_id = ${programaId} AND NOT l.es_prueba
+      AND l.fecha_local >= ${inicio}::timestamp - interval '1 day'
+      AND l.fecha_local < ${fin}::timestamp + interval '1 day'`;
+    const filas = await this.db.execute<{ equipo: string; gases: string[]; gas_alarma: string | null;
+      alarmas: number; horas: number; sin_registro: number; calibracion: DetectorFlota['estadoCalibracion']; proxima: string | null }>(
+      sqlFlota(programaId, inicio, fin, params.hasta, sqlAlarmas(filtro)),
+    );
+    const todos = filas.map((f): DetectorFlota => {
+      const d = { equipo: f.equipo, gas: f.gas_alarma ?? f.gases[0], gases: f.gases,
+        alarmas: Number(f.alarmas), horasFueraLimite: Number(f.horas), jornadasSinRegistrar: Number(f.sin_registro),
+        estadoCalibracion: f.calibracion, fechaProximaCalibracion: f.proxima };
+      return { ...d, motivos: motivosFlota(d) };
+    });
+    const excepciones = todos.filter((d) => d.motivos.length > 0);
+    return { desde: params.desde, hasta: params.hasta, totalEquipos: todos.length,
+      equiposConExcepciones: excepciones.length, equipos: params.soloExcepciones ? excepciones : todos };
   }
 
   // ── Resumen ────────────────────────────────────────────────────────────────

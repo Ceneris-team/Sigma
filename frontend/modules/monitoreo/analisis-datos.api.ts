@@ -905,3 +905,40 @@ export function conversarConAsistente(
     body: { ...params, mensajes },
   });
 }
+
+export type MotivoFlota =
+  | "alarmas"
+  | "fuera_limite"
+  | "sin_registro"
+  | "calibracion_vencida"
+  | "sin_certificado";
+export interface DetectorFlota {
+  equipo: string;
+  gas: string;
+  gases: string[];
+  alarmas: number;
+  horasFueraLimite: number;
+  jornadasSinRegistrar: number;
+  estadoCalibracion: "vigente" | "por_vencer" | "vencida" | "sin_certificado";
+  fechaProximaCalibracion: string | null;
+  motivos: MotivoFlota[];
+}
+export interface FlotaGases {
+  desde: string;
+  hasta: string;
+  totalEquipos: number;
+  equiposConExcepciones: number;
+  equipos: DetectorFlota[];
+}
+export function obtenerFlota(params: {
+  desde: string;
+  hasta: string;
+  soloExcepciones: boolean;
+}): Promise<FlotaGases> {
+  const q = new URLSearchParams({
+    desde: params.desde,
+    hasta: params.hasta,
+    soloExcepciones: String(params.soloExcepciones),
+  });
+  return apiFetch<FlotaGases>(BASE + "/flota?" + q);
+}

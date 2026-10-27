@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   IconAlertTriangle,
   IconChartHistogram,
@@ -9,6 +9,9 @@ import {
   IconRefresh,
   IconZoomReset,
 } from "@tabler/icons-react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { rutaEspacio } from "@/lib/rutas-espacio";
 import { getErrorMessage } from "@/lib/api";
 import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
@@ -64,11 +67,7 @@ import {
   type Medicion,
 } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
-import {
-  TablaHoras,
-  claveAlarmaTabla,
-  type EdicionJust,
-} from "./TablaHoras";
+import { TablaHoras, claveAlarmaTabla, type EdicionJust } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 import { ModalSubirArchivos } from "./ModalSubirArchivos";
 import { ResumenLote } from "./ResumenLote";
@@ -122,10 +121,26 @@ const segmentoCls = (activo: boolean) =>
 // ── Página ───────────────────────────────────────────────────────────────────
 
 export default function AnalisisDatosPage() {
-  return <AccesoAnalisisDatos><AnalisisDatosContenido /></AccesoAnalisisDatos>;
+  return (
+    <AccesoAnalisisDatos>
+      <Suspense fallback={<CvEsqueleto />}>
+        <AnalisisDatosEntrada />
+      </Suspense>
+    </AccesoAnalisisDatos>
+  );
 }
 
-function AnalisisDatosContenido() {
+function AnalisisDatosEntrada() {
+  const filtros = useSearchParams();
+  return <AnalisisDatosContenido key={filtros.toString()} filtros={filtros} />;
+}
+
+function AnalisisDatosContenido({
+  filtros,
+}: {
+  filtros: { get: (clave: string) => string | null };
+}) {
+  const { codigo } = useParams<{ codigo: string }>();
   const { theme } = useTheme();
 
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -133,10 +148,10 @@ function AnalisisDatosContenido() {
   const [cargandoResumen, setCargandoResumen] = useState(true);
   const [errorResumen, setErrorResumen] = useState<string | null>(null);
 
-  const [equipo, setEquipo] = useState<string>("");
-  const [gas, setGas] = useState<string>("");
-  const [desde, setDesde] = useState("");
-  const [hasta, setHasta] = useState("");
+  const [equipo, setEquipo] = useState<string>(filtros.get("equipo") ?? "");
+  const [gas, setGas] = useState<string>(filtros.get("gas") ?? "");
+  const [desde, setDesde] = useState(filtros.get("desde") ?? "");
+  const [hasta, setHasta] = useState(filtros.get("hasta") ?? "");
   const [vista, setVista] = useState<Vista>("instantanea");
   // Arranca en "auto": con "limites" fijo el eje de H₂S llega a 18 ppm por la
   // Evacuación y una jornada de 0.67 ppm se ve como una raya en el suelo; con
@@ -562,6 +577,19 @@ function AnalisisDatosContenido() {
         descripcion="Lecturas de detectores Blackline y Crowcon, hora a hora."
         acciones={
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              className={btnSecundario}
+              href={
+                rutaEspacio(codigo, "/analisis-datos/flota") +
+                "?" +
+                new URLSearchParams({
+                  ...(desde ? { desde: desde.slice(0, 10) } : {}),
+                  ...(hasta ? { hasta: hasta.slice(0, 10) } : {}),
+                })
+              }
+            >
+              Vista de flota
+            </Link>
             <button
               type="button"
               onClick={() => void cargarResumen().then(cargarSerie)}
@@ -603,7 +631,9 @@ function AnalisisDatosContenido() {
           error={
             mensajeImport?.tono === "red" ? mensajeImport.texto : undefined
           }
-          onImportar={(archivos, confirmarCadencia) => void importar(archivos, confirmarCadencia)}
+          onImportar={(archivos, confirmarCadencia) =>
+            void importar(archivos, confirmarCadencia)
+          }
           onCerrar={() => {
             setSubirAbierto(false);
             setArchivosSoltados(undefined);

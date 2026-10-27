@@ -55,6 +55,12 @@ export class AnalisisDatosController {
     private readonly reporteService: AnalisisDatosReporteService,
   ) {}
 
+  @Get('flota')
+  flota(@Query('desde') desde: string, @Query('hasta') hasta: string, @Query('soloExcepciones') solo?: string) {
+    if (solo !== undefined && !['true', 'false', '1', '0'].includes(solo)) throw new BadRequestException('soloExcepciones debe ser true o false.');
+    return this.analisisDatosService.flota({ desde, hasta, soloExcepciones: solo === 'true' || solo === '1' });
+  }
+
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
   @Get('resumen')
   resumen() {

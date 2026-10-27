@@ -1,0 +1,287 @@
+"use client";
+
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import {
+  CvError,
+  CvEsqueleto,
+  CvVacio,
+} from "@/components/cerro-verde/CvPanelUi";
+import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import {
+  obtenerFlota,
+  type FlotaGases,
+  type MotivoFlota,
+} from "@/modules/monitoreo/analisis-datos.api";
+import { enlaceSerieFlota } from "@/modules/monitoreo/flota-enlace";
+import { getErrorMessage } from "@/lib/api";
+import { rutaEspacio } from "@/lib/rutas-espacio";
+import { btnSecundario, inputCls } from "../ui";
+
+const MOTIVOS: Record<MotivoFlota, string> = {
+  alarmas: "Alarmas",
+  fuera_limite: "Fuera de límite",
+  sin_registro: "Sin registro de seguridad",
+  calibracion_vencida: "Calibración vencida",
+  sin_certificado: "Sin certificado",
+};
+const CALIBRACION = {
+  vigente: "Vigente",
+  por_vencer: "Por vencer",
+  vencida: "Vencida",
+  sin_certificado: "Sin certificado",
+};
+
+export default function FlotaPage() {
+  return (
+    <AccesoAnalisisDatos>
+      <Suspense fallback={<CvEsqueleto />}>
+        <EntradaFlota />
+      </Suspense>
+    </AccesoAnalisisDatos>
+  );
+}
+function EntradaFlota() {
+  const filtros = useSearchParams();
+  return (
+    <VistaFlota
+      key={filtros.toString()}
+      desdeInicial={filtros.get("desde")}
+      hastaInicial={filtros.get("hasta")}
+      solo={filtros.get("soloExcepciones") !== "false"}
+    />
+  );
+}
+
+function VistaFlota({
+  desdeInicial,
+  hastaInicial,
+  solo,
+}: {
+  desdeInicial: string | null;
+  hastaInicial: string | null;
+  solo: boolean;
+}) {
+  const { codigo } = useParams<{ codigo: string }>();
+  const router = useRouter();
+  const hoy = new Date().toLocaleDateString("sv-SE");
+  const desde = desdeInicial ?? hoy;
+  const hasta = hastaInicial ?? hoy;
+  const [inicio, setInicio] = useState(desde);
+  const [fin, setFin] = useState(hasta);
+  const [datos, setDatos] = useState<FlotaGases | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    let vigente = true;
+    obtenerFlota({ desde, hasta, soloExcepciones: solo })
+      .then((r) => {
+        if (vigente) setDatos(r);
+      })
+      .catch((e) => {
+        if (vigente)
+          setError(
+            getErrorMessage(
+              e,
+              "No se pudo consultar la flota. Intenta nuevamente.",
+            ),
+          );
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [desde, hasta, solo, revision]);
+
+  const consultar = (soloExcepciones = solo) => {
+    if (inicio === desde && fin === hasta && soloExcepciones === solo) {
+      setDatos(null);
+      setError(null);
+      setRevision((r) => r + 1);
+      return;
+    }
+    const q = new URLSearchParams({
+      desde: inicio,
+      hasta: fin,
+      soloExcepciones: String(soloExcepciones),
+    });
+    router.replace(rutaEspacio(codigo, "/analisis-datos/flota") + "?" + q);
+  };
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    consultar();
+  };
+  return (
+    <div className="flex flex-col gap-5 text-[var(--lg-on-surface)]">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Vista de flota</h1>
+          <p className="mt-1 text-sm text-[var(--lg-on-surface-variant)]">
+            Revisa los detectores con mediciones en el periodo y abre solo los
+            que requieren atención.
+          </p>
+        </div>
+        <Link
+          className={btnSecundario}
+          href={rutaEspacio(codigo, "/analisis-datos")}
+        >
+          Volver al análisis
+        </Link>
+      </header>
+      <form onSubmit={enviar} className="flex flex-wrap items-end gap-4">
+        <label className="text-sm">
+          Desde
+          <input
+            required
+            type="date"
+            value={inicio}
+            onChange={(e) => setInicio(e.target.value)}
+            className={inputCls}
+          />
+        </label>
+        <label className="text-sm">
+          Hasta
+          <input
+            required
+            type="date"
+            min={inicio}
+            value={fin}
+            onChange={(e) => setFin(e.target.value)}
+            className={inputCls}
+          />
+        </label>
+        <button className={btnSecundario} type="submit">
+          Consultar flota
+        </button>
+        <label className="flex cursor-pointer items-center gap-2 py-2 text-sm">
+          <input
+            type="checkbox"
+            checked={solo}
+            onChange={(e) => consultar(e.target.checked)}
+          />
+          Solo excepciones
+        </label>
+      </form>
+      <p className="text-xs text-[var(--lg-on-surface-variant)]">
+        Hasta 31 días. Excepciones: alarmas, tiempo fuera de límite, días con
+        mediciones sin registro de seguridad y calibración vencida o sin
+        certificado. La calibración se contrasta con el último día del periodo;
+        los tramos simultáneos cuentan una sola vez.
+      </p>
+      {error && <CvError>{error}</CvError>}
+      {!datos && !error && <CvEsqueleto filas={5} />}
+      {datos && (
+        <>
+          <p className="text-sm" role="status">
+            {datos.equipos.length} de {datos.totalEquipos} detectores ·{" "}
+            {datos.equiposConExcepciones} con excepciones · {datos.desde} a{" "}
+            {datos.hasta}
+          </p>
+          {datos.equipos.length === 0 ? (
+            <CvVacio>
+              {datos.totalEquipos === 0
+                ? "No hay mediciones válidas en este periodo. Selecciona otras fechas."
+                : "Ningún detector requiere atención. Desactiva “Solo excepciones” para ver toda la flota."}
+            </CvVacio>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[var(--lg-overlay-border)]">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">
+                  Flota de detectores del {datos.desde} al {datos.hasta}
+                </caption>
+                <thead className="bg-[var(--lg-surface-container-high)]">
+                  <tr>
+                    {[
+                      "Detector",
+                      "Alarmas",
+                      "Horas fuera de límite",
+                      "Jornadas sin registrar",
+                      "Calibración",
+                      "Motivos de atención",
+                    ].map((c) => (
+                      <th
+                        key={c}
+                        scope="col"
+                        className="whitespace-nowrap px-4 py-3 font-medium"
+                      >
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {datos.equipos.map((d) => (
+                    <tr
+                      key={d.equipo}
+                      className="border-t border-[var(--lg-overlay-border)] hover:bg-[var(--lg-overlay-medium)]"
+                    >
+                      <th
+                        scope="row"
+                        className="whitespace-nowrap px-4 py-3 font-medium"
+                      >
+                        <Link
+                          className="underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+                          href={enlaceSerieFlota(
+                            codigo,
+                            d.equipo,
+                            d.gas,
+                            datos.desde,
+                            datos.hasta,
+                          )}
+                        >
+                          {d.equipo}
+                        </Link>
+                        <span className="mt-1 block text-xs font-normal text-[var(--lg-on-surface-variant)]">
+                          {d.gases.join(", ")}
+                        </span>
+                      </th>
+                      <td className="px-4 py-3 tabular-nums">{d.alarmas}</td>
+                      <td
+                        className="px-4 py-3 tabular-nums"
+                        title={`${Math.round(d.horasFueraLimite * 3600)} segundos`}
+                      >
+                        {d.horasFueraLimite.toLocaleString("es-PE", {
+                          maximumFractionDigits: 3,
+                        })}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">
+                        {d.jornadasSinRegistrar}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {CALIBRACION[d.estadoCalibracion]}
+                        {d.fechaProximaCalibracion && (
+                          <span className="block text-xs text-[var(--lg-on-surface-variant)]">
+                            Vence {d.fechaProximaCalibracion}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          {d.motivos.length ? (
+                            d.motivos.map((m) => (
+                              <span
+                                key={m}
+                                className={`rounded-md px-2 py-1 text-xs ${m === "alarmas" || m === "fuera_limite" ? "bg-red-500/10 text-red-600 dark:text-red-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}
+                              >
+                                {MOTIVOS[m]}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-[var(--lg-on-surface-variant)]">
+                              Sin excepciones
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
