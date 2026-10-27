@@ -657,3 +657,16 @@ export const gasAnalisisIa = pgTable("gas_analisis_ia", {
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_analisis_ia_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_analisis_ia_creado_por_fkey" }).onDelete("set null"),
 ]);
+
+// HU-22: catálogo propio del módulo de gases, independiente del inventario general.
+export const gasDetectores = pgTable('gas_detectores', {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  programaId: uuid('programa_id').notNull().references(() => programas.id, { onDelete: 'cascade' }),
+  serie: varchar({ length: 60 }).notNull(),
+  marca: varchar({ length: 100 }), modelo: varchar({ length: 150 }),
+  fechaCalibracion: date('fecha_calibracion'), fechaVencimiento: date('fecha_vencimiento'),
+  ultimoBump: timestamp('ultimo_bump', { mode: 'string' }),
+  ultimaCalibracionEvento: timestamp('ultima_calibracion_evento', { mode: 'string' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [uniqueIndex('gas_detectores_programa_serie_key').on(table.programaId, sql`lower(btrim(${table.serie}))`)]);

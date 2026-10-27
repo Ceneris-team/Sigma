@@ -77,12 +77,18 @@ export function sqlFlota(programaId: string, inicio: string, fin: string, hasta:
       (SELECT gas FROM recortados a WHERE a.equipo = d.equipo GROUP BY gas ORDER BY COUNT(*) DESC, gas LIMIT 1) AS gas_alarma,
       (SELECT COUNT(*)::int FROM recortados a WHERE a.equipo = d.equipo) AS alarmas,
       COALESCE(t.horas, 0)::float8 AS horas, d.sin_registro,
-      CASE WHEN e.id IS NULL THEN 'sin_certificado'
+      CASE WHEN gd.id IS NOT NULL THEN CASE
+        WHEN gd.fecha_vencimiento IS NULL THEN 'sin_certificado'
+        WHEN gd.fecha_vencimiento < ${hasta}::date THEN 'vencida'
+        WHEN gd.fecha_vencimiento <= ${hasta}::date + 30 THEN 'por_vencer'
+        ELSE 'vigente' END
+        WHEN e.id IS NULL THEN 'sin_certificado'
         WHEN e.fecha_proxima_calibracion < ${hasta}::date THEN 'vencida'
         ELSE e.estado_calibracion::text END AS calibracion,
-      to_char(e.fecha_proxima_calibracion, 'YYYY-MM-DD') AS proxima
+      to_char(CASE WHEN gd.id IS NOT NULL THEN gd.fecha_vencimiento ELSE e.fecha_proxima_calibracion END, 'YYYY-MM-DD') AS proxima
     FROM dispositivos d LEFT JOIN tiempos t ON t.equipo = d.equipo
     LEFT JOIN equipos e ON e.programa_id = ${programaId} AND e.numero_serie = d.equipo
+    LEFT JOIN gas_detectores gd ON gd.programa_id = ${programaId} AND lower(btrim(gd.serie)) = lower(btrim(d.equipo))
     ORDER BY d.equipo
   `;
 }

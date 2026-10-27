@@ -1,3 +1,4 @@
+import { consultarDetectores, guardarDetector, actualizarDetectoresImportados, eventosDetectoresExcel, type EventoDetector, type EntradaDetector, type Detector } from './detectores';
 import { rangoFlota, sqlFlota, motivosFlota, type ParamsFlota, type FlotaGases, type DetectorFlota } from './flota-gases';
 import { evaluarCalidad, revisarCadencia, CalidadMedicion, RevisionCadencia, STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
 export { STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
@@ -344,6 +345,7 @@ export interface FilaJornadaExposicion {
 }
 
 export interface Serie {
+  detector?: Detector | null;
   /** Día calendario local del detector; nunca se suman días para formar un turno. */
   jornadas: JornadaExposicion[];
   calidad: CalidadMedicion;
@@ -1290,6 +1292,7 @@ interface LimitesLeidos {
 }
 
 interface ResultadoParseo {
+  eventosDetectores?: EventoDetector[];
   filas: FilaLectura[];
   total: number;
   omitidas: number;
@@ -1929,6 +1932,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     return ctx.id;
   }
 
+  async detectores() { return consultarDetectores(this.db, await this.programaId()); }
+  async registrarDetector(entrada: EntradaDetector, id?: string) {
+    return guardarDetector(this.db, await this.programaId(), entrada, id);
+  }
+
   /** HU-23: resumen por detector del espacio, sin cargar una serie por equipo. */
   async flota(params: ParamsFlota): Promise<FlotaGases> {
     const { inicio, fin } = rangoFlota(params.desde, params.hasta);
@@ -2031,7 +2039,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const { filas, limites = [] } = r;
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
     // es un error: se registra igual y aporta los límites que declara el equipo.
-    if (filas.length === 0 && limites.length === 0) {
+    if (filas.length === 0 && limites.length === 0 && !(r.eventosDetectores?.length)) {
       throw new BadRequestException(
         esCsv
           ? 'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".'
@@ -2049,7 +2057,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const programaId = await this.programaId();
     const { filas, total, omitidas, limites = [], tipo, nota, esCsv } = leido;
     const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const fechas = filas.map((f) => f.fechaLocal).sort();
+    const fechas = [...filas, ...(leido.eventosDetectores ?? [])].map((f) => f.fechaLocal).sort();
 
     const importacion = await this.db.transaction(async (tx) => {
       const [imp] = await tx
@@ -2203,6 +2211,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           : insercion.onConflictDoNothing({ target: [gasUmbrales.programaId, gasUmbrales.gas] }));
       }
 
+      await actualizarDetectoresImportados(tx, programaId, [...filas, ...(leido.eventosDetectores ?? [])]);
       return final;
     });
 
@@ -2579,6 +2588,16 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     ws.eachRow({ includeEmpty: false }, (row) => {
       filasExcel.push(row);
     });
+    const lecturas = this.parsearLecturasExcel(filasExcel);
+    const eventosDetectores = eventosDetectoresExcel(filasExcel, parseFechaLocal);
+    if (!lecturas.filas.length && !lecturas.limites?.length && eventosDetectores.length) {
+      return { ...lecturas, total: eventosDetectores.length, omitidas: 0, eventosDetectores,
+        nota: 'Se actualizaron los eventos de los detectores. Este archivo no aporta lecturas de exposición.' };
+    }
+    return { ...lecturas, eventosDetectores };
+  }
+
+  private parsearLecturasExcel(filasExcel: ExcelJS.Row[]): ResultadoParseo {
     if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'desconocido' };
 
     // El encabezado puede no estar en la primera fila.
@@ -3892,6 +3911,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       origen: origenFila?.origen ?? 'blackline',
       jornadas,
       calidad,
+      detector: (await consultarDetectores(this.db, programaId, equipo))[0] ?? null,
       gas,
       unidad: umbral.unidad,
       umbral,

@@ -37,6 +37,7 @@ describeBase('HU-23 flota con PostgreSQL y consulta real', () => {
       CREATE TABLE gas_umbrales (programa_id uuid, gas text, limite_inferior numeric, limite_superior numeric, evacuacion numeric);
       CREATE TABLE gas_registro_seguridad (programa_id uuid, equipo text, fecha date);
       CREATE TABLE equipos (id uuid, programa_id uuid, numero_serie text, estado_calibracion text, fecha_proxima_calibracion date);
+      CREATE TABLE gas_detectores (id uuid, programa_id uuid, serie text, fecha_vencimiento date);
       CREATE INDEX ON gas_lecturas (programa_id, equipo, gas, fecha_local);
     `);
     servicio = Object.assign(Object.create(AnalisisDatosService.prototype) as AnalisisDatosService, { db: drizzle(cx), programaId: async () => programa });
@@ -46,7 +47,7 @@ describeBase('HU-23 flota con PostgreSQL y consulta real', () => {
     if (admin) { await admin`DROP SCHEMA IF EXISTS ${admin(esquema)} CASCADE`; await admin.end(); }
   });
   beforeEach(async () => {
-    await cx.unsafe('TRUNCATE gas_lecturas, gas_umbrales, gas_registro_seguridad, equipos');
+    await cx.unsafe('TRUNCATE gas_lecturas, gas_umbrales, gas_registro_seguridad, equipos, gas_detectores');
     await cx`INSERT INTO gas_umbrales VALUES (${programa}, 'H2S', NULL, 10, 15), (${programa}, 'O2', 19.5, 23.5, NULL), (${otro}, 'H2S', NULL, 10, 15)`;
   });
   async function lectura(equipo: string, t: string, valor = 1, gas = 'H2S', p = programa, prueba = false) {
@@ -82,6 +83,12 @@ describeBase('HU-23 flota con PostgreSQL y consulta real', () => {
   it('sin excepciones el filtro devuelve vacío y conserva el total de equipos', async () => {
     await normal('A');
     expect(await consultar(true)).toMatchObject({ totalEquipos: 1, equiposConExcepciones: 0, equipos: [] });
+  });
+  it('usa la calibración del catálogo de detectores antes que el inventario general', async () => {
+    await normal('A');
+    await cx`INSERT INTO gas_detectores VALUES (${randomUUID()},${programa},' a ','2026-09-01')`;
+    const resultado = await consultar(true);
+    expect(resultado.equipos[0]).toMatchObject({ equipo:'A',estadoCalibracion:'vencida',motivos:['calibracion_vencida'] });
   });
   it('no mezcla espacios, no incluye bump ni equipos fuera del periodo', async () => {
     await normal('A');

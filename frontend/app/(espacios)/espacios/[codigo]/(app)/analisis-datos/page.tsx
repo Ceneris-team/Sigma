@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import { getErrorMessage } from "@/lib/api";
+import { AvisoDetector } from "@/modules/monitoreo/AvisoDetector";
 import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   eliminarImportacion,
@@ -579,6 +580,12 @@ function AnalisisDatosContenido({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               className={btnSecundario}
+              href={rutaEspacio(codigo, "/analisis-datos/detectores")}
+            >
+              Catálogo de detectores
+            </Link>
+            <Link
+              className={btnSecundario}
               href={
                 rutaEspacio(codigo, "/analisis-datos/flota") +
                 "?" +
@@ -620,6 +627,7 @@ function AnalisisDatosContenido({
         }
       />
 
+      {serie?.equipo === equipo && <AvisoDetector detector={serie.detector} />}
       {errorResumen && <CvError>{errorResumen}</CvError>}
       {errorReporte && <CvError>{errorReporte}</CvError>}
 
