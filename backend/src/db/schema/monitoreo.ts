@@ -1,3 +1,4 @@
+import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
 import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, primaryKey, unique, uniqueIndex, check, jsonb, bigint, bigserial, char } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
@@ -6,6 +7,7 @@ import { proyectos, agentesMonitoreo, sedesMineras, programas } from "./proyecto
 import { equipos } from "./equipos"
 
 export const fichasMonitoreo = pgTable("fichas_monitoreo", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	personalId: uuid("personal_id"),
@@ -54,6 +56,8 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	completadoPor: uuid("completado_por"),
 	fechaCompletado: timestamp("fecha_completado", { withTimezone: true, mode: 'string' }),
 }, (table) => [
+	...restriccionesTenant('fichas_monitoreo', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.personalId, personal.id, personal.tenantId], [table.equipoId, equipos.id, equipos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId], [table.cadenaCustodiaId, cadenasCustodia.id, cadenasCustodia.tenantId]]),
+	indiceTenant('fichas_monitoreo', table.tenantId),
 	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
 	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops")),
 	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops"), table.agenteId.asc().nullsLast().op("uuid_ops")),
@@ -92,6 +96,7 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 
 // ── Historial de revisión de fichas (aprobar/observar/anular) ─────────────
 export const historialFicha = pgTable("historial_ficha", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	fichaId: uuid("ficha_id").notNull(),
 	accion: varchar({ length: 20 }).notNull(),
@@ -99,6 +104,8 @@ export const historialFicha = pgTable("historial_ficha", {
 	comentario: text(),
 	fecha: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('historial_ficha', table.tenantId, table.id, [[table.fichaId, fichasMonitoreo.id, fichasMonitoreo.tenantId]]),
+	indiceTenant('historial_ficha', table.tenantId),
 	index("idx_historial_ficha_ficha").using("btree", table.fichaId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 		columns: [table.fichaId],
@@ -115,6 +122,7 @@ export const historialFicha = pgTable("historial_ficha", {
 
 // ── Programación de evaluaciones ocupacionales (dashboard de avance) ──────
 export const evaluacionesProgramadas = pgTable("evaluaciones_programadas", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	agenteId: uuid("agente_id").notNull(),
@@ -122,6 +130,8 @@ export const evaluacionesProgramadas = pgTable("evaluaciones_programadas", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('evaluaciones_programadas', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId]]),
+	indiceTenant('evaluaciones_programadas', table.tenantId),
 	unique("evaluaciones_programadas_proyecto_agente_key").on(table.proyectoId, table.agenteId),
 	foreignKey({
 		columns: [table.proyectoId],
@@ -137,6 +147,7 @@ export const evaluacionesProgramadas = pgTable("evaluaciones_programadas", {
 ]);
 
 export const contadoresCodigoFicha = pgTable("contadores_codigo_ficha", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	agenteId: uuid("agente_id").notNull(),
@@ -144,6 +155,8 @@ export const contadoresCodigoFicha = pgTable("contadores_codigo_ficha", {
 	contador: integer().default(0).notNull(),
 	actualizadoEn: timestamp("actualizado_en", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('contadores_codigo_ficha', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId]]),
+	indiceTenant('contadores_codigo_ficha', table.tenantId),
 	unique("contadores_codigo_ficha_unq").on(table.proyectoId, table.agenteId, table.subtipo),
 	foreignKey({
 		columns: [table.proyectoId],
@@ -158,6 +171,7 @@ export const contadoresCodigoFicha = pgTable("contadores_codigo_ficha", {
 ]);
 
 export const fichaArchivosEquipo = pgTable("ficha_archivos_equipo", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	fichaId: uuid("ficha_id").notNull(),
 	equipoId: uuid("equipo_id").notNull(),
@@ -175,6 +189,8 @@ export const fichaArchivosEquipo = pgTable("ficha_archivos_equipo", {
 	subidoPor: uuid("subido_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('ficha_archivos_equipo', table.tenantId, table.id, [[table.fichaId, fichasMonitoreo.id, fichasMonitoreo.tenantId], [table.equipoId, equipos.id, equipos.tenantId]]),
+	indiceTenant('ficha_archivos_equipo', table.tenantId),
 	foreignKey({
 		columns: [table.fichaId],
 		foreignColumns: [fichasMonitoreo.id],
@@ -193,6 +209,7 @@ export const fichaArchivosEquipo = pgTable("ficha_archivos_equipo", {
 ]);
 
 export const fichaFotos = pgTable("ficha_fotos", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	fichaId: uuid("ficha_id").notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
@@ -204,6 +221,8 @@ export const fichaFotos = pgTable("ficha_fotos", {
 	subidoPor: uuid("subido_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('ficha_fotos', table.tenantId, table.id, [[table.fichaId, fichasMonitoreo.id, fichasMonitoreo.tenantId], [table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('ficha_fotos', table.tenantId),
 	foreignKey({
 		columns: [table.fichaId],
 		foreignColumns: [fichasMonitoreo.id],
@@ -222,6 +241,7 @@ export const fichaFotos = pgTable("ficha_fotos", {
 ]);
 
 export const fichaFirmas = pgTable("ficha_firmas", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	fichaId: uuid("ficha_id").notNull(),
 	rolFirmante: rolFirmante("rol_firmante").notNull(),
@@ -232,6 +252,8 @@ export const fichaFirmas = pgTable("ficha_firmas", {
 	firmadoEn: timestamp("firmado_en", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('ficha_firmas', table.tenantId, table.id, [[table.fichaId, fichasMonitoreo.id, fichasMonitoreo.tenantId]]),
+	indiceTenant('ficha_firmas', table.tenantId),
 	foreignKey({
 		columns: [table.fichaId],
 		foreignColumns: [fichasMonitoreo.id],
@@ -242,6 +264,7 @@ export const fichaFirmas = pgTable("ficha_firmas", {
 ]);
 
 export const informes = pgTable("informes", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	tipoInforme: tipoInforme("tipo_informe").notNull(),
@@ -256,6 +279,8 @@ export const informes = pgTable("informes", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('informes', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('informes', table.tenantId),
 	index("idx_informes_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.tipoInforme.asc().nullsLast().op("enum_ops"), table.estado.asc().nullsLast().op("enum_ops")),
 	foreignKey({
 		columns: [table.proyectoId],
@@ -275,6 +300,7 @@ export const informes = pgTable("informes", {
 ]);
 
 export const informeVersiones = pgTable("informe_versiones", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	informeId: uuid("informe_id").notNull(),
 	numeroVersion: smallint("numero_version").notNull(),
@@ -288,6 +314,8 @@ export const informeVersiones = pgTable("informe_versiones", {
 	aprobadoEn: timestamp("aprobado_en", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('informe_versiones', table.tenantId, table.id, [[table.informeId, informes.id, informes.tenantId]]),
+	indiceTenant('informe_versiones', table.tenantId),
 	foreignKey({
 		columns: [table.informeId],
 		foreignColumns: [informes.id],
@@ -311,6 +339,7 @@ export const informeVersiones = pgTable("informe_versiones", {
 // ── CADENAS DE CUSTODIA (Requerimiento #11) ───────────────────────────────────
 
 export const cadenasCustodia = pgTable("cadenas_custodia", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	agenteId: uuid("agente_id").notNull(),
@@ -331,6 +360,8 @@ export const cadenasCustodia = pgTable("cadenas_custodia", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('cadenas_custodia', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId], [table.sedeId, sedesMineras.id, sedesMineras.tenantId]]),
+	indiceTenant('cadenas_custodia', table.tenantId),
 	unique("cadenas_custodia_codigo_key").on(table.codigo),
 	foreignKey({
 		columns: [table.proyectoId],
@@ -361,6 +392,7 @@ export const cadenasCustodia = pgTable("cadenas_custodia", {
 ]);
 
 export const cadenaCustodiaItems = pgTable("cadena_custodia_items", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	cadenaCustodiaId: uuid("cadena_custodia_id").notNull(),
 	fichaId: uuid("ficha_id").notNull(),
@@ -380,6 +412,8 @@ export const cadenaCustodiaItems = pgTable("cadena_custodia_items", {
 	numeroSerieEquipo: varchar("numero_serie_equipo", { length: 100 }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('cadena_custodia_items', table.tenantId, table.id, [[table.cadenaCustodiaId, cadenasCustodia.id, cadenasCustodia.tenantId], [table.fichaId, fichasMonitoreo.id, fichasMonitoreo.tenantId]]),
+	indiceTenant('cadena_custodia_items', table.tenantId),
 	foreignKey({
 		columns: [table.cadenaCustodiaId],
 		foreignColumns: [cadenasCustodia.id],
@@ -400,6 +434,7 @@ export const cadenaCustodiaItems = pgTable("cadena_custodia_items", {
  * proyecto que ve el operario.
  */
 export const equiposFuenteVibracion = pgTable("equipos_fuente_vibracion", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	sede: varchar({ length: 100 }).notNull(),
 	obra: varchar({ length: 100 }),
@@ -418,6 +453,8 @@ export const equiposFuenteVibracion = pgTable("equipos_fuente_vibracion", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('equipos_fuente_vibracion', table.tenantId, table.id, []),
+	indiceTenant('equipos_fuente_vibracion', table.tenantId),
 	index("idx_equipos_fuente_vibracion_sede").using("btree", table.sede.asc().nullsLast().op("text_ops")),
 	index("idx_equipos_fuente_vibracion_codigo").using("btree", table.codigo.asc().nullsLast().op("text_ops")),
 ]);
@@ -426,6 +463,7 @@ export const equiposFuenteVibracion = pgTable("equipos_fuente_vibracion", {
 // Ver drizzle/0074_gas_lecturas.sql.
 
 export const gasImportaciones = pgTable("gas_importaciones", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	nombreArchivo: varchar("nombre_archivo", { length: 300 }).notNull(),
@@ -444,12 +482,15 @@ export const gasImportaciones = pgTable("gas_importaciones", {
 	jornadaHoras: smallint("jornada_horas").default(8).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_importaciones', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('gas_importaciones', table.tenantId),
 	index("idx_gas_importaciones_programa").on(table.programaId, table.createdAt),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_importaciones_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_importaciones_creado_por_fkey" }).onDelete("set null"),
 ]);
 
 export const gasLecturas = pgTable("gas_lecturas", {
+	tenantId: columnaTenant(),
 	id: bigserial({ mode: 'number' }).primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	importacionId: uuid("importacion_id").notNull(),
@@ -481,6 +522,8 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	twaEquipo: numeric("twa_equipo", { precision: 12, scale: 4 }),
 	hash: char({ length: 40 }).notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_lecturas', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId], [table.importacionId, gasImportaciones.id, gasImportaciones.tenantId]]),
+	indiceTenant('gas_lecturas', table.tenantId),
 	uniqueIndex("gas_lecturas_programa_hash_key").on(table.programaId, table.hash),
 	index("idx_gas_lecturas_serie").on(table.programaId, table.equipo, table.gas, table.fechaLocal),
 	index("idx_gas_lecturas_importacion").on(table.importacionId),
@@ -495,9 +538,12 @@ export const gasLecturas = pgTable("gas_lecturas", {
  * comparar orígenes y borrar un archivo sin llevarse lo que otro también trae.
  */
 export const gasLecturaFuentes = pgTable("gas_lectura_fuentes", {
+	tenantId: columnaTenant(),
 	lecturaId: bigint("lectura_id", { mode: 'number' }).notNull(),
 	importacionId: uuid("importacion_id").notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_lectura_fuentes', table.tenantId, undefined, [[table.lecturaId, gasLecturas.id, gasLecturas.tenantId], [table.importacionId, gasImportaciones.id, gasImportaciones.tenantId]]),
+	indiceTenant('gas_lectura_fuentes', table.tenantId),
 	primaryKey({ columns: [table.lecturaId, table.importacionId], name: "gas_lectura_fuentes_pkey" }),
 	index("idx_gas_lectura_fuentes_importacion").on(table.importacionId),
 	foreignKey({ columns: [table.lecturaId], foreignColumns: [gasLecturas.id], name: "gas_lectura_fuentes_lectura_id_fkey" }).onDelete("cascade"),
@@ -506,6 +552,7 @@ export const gasLecturaFuentes = pgTable("gas_lectura_fuentes", {
 
 /** Justificación escrita para una hora de una serie (equipo + gas): por qué se dio un pico / salida de límite. */
 export const gasJustificaciones = pgTable("gas_justificaciones", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	equipo: varchar({ length: 60 }).notNull(),
@@ -516,6 +563,8 @@ export const gasJustificaciones = pgTable("gas_justificaciones", {
 	creadoPor: uuid("creado_por"),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_justificaciones', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('gas_justificaciones', table.tenantId),
 	unique("gas_justificaciones_programa_id_equipo_gas_hora_key").on(table.programaId, table.equipo, table.gas, table.hora),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_justificaciones_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_justificaciones_creado_por_fkey" }).onDelete("set null"),
@@ -535,6 +584,7 @@ export const gasJustificaciones = pgTable("gas_justificaciones", {
  * Migración 0085.
  */
 export const gasAlarmaJustificaciones = pgTable("gas_alarma_justificaciones", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	equipo: varchar({ length: 60 }).notNull(),
@@ -549,6 +599,8 @@ export const gasAlarmaJustificaciones = pgTable("gas_alarma_justificaciones", {
 	creadoPor: uuid("creado_por"),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_alarma_justificaciones', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('gas_alarma_justificaciones', table.tenantId),
 	index("idx_gas_alarma_justificaciones_equipo").on(table.programaId, table.equipo, table.inicio),
 	unique("gas_alarma_justificaciones_unico").on(table.programaId, table.equipo, table.gas, table.nivel, table.sentido, table.inicio),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_alarma_justificaciones_programa_id_fkey" }).onDelete("cascade"),
@@ -565,6 +617,7 @@ export const gasAlarmaJustificaciones = pgTable("gas_alarma_justificaciones", {
  * drizzle/0084_gas_registro_seguridad_monitorista.sql.
  */
 export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
+	tenantId: columnaTenant(),
 	version: integer().default(1).notNull(),
 	estado: varchar({ length: 10 }).$type<'borrador' | 'cerrada'>().default('borrador').notNull(),
 	cerradoEn: timestamp("cerrado_en", { withTimezone: true, mode: 'string' }),
@@ -588,6 +641,8 @@ export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
 	creadoPor: uuid("creado_por"),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_registro_seguridad', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('gas_registro_seguridad', table.tenantId),
 	unique("gas_registro_seguridad_programa_id_equipo_fecha_key").on(table.programaId, table.equipo, table.fecha),
 	check("gas_jornada_cierre_check", sql`(${table.estado} = 'borrador' AND ${table.cerradoEn} IS NULL) OR (${table.estado} = 'cerrada' AND ${table.cerradoEn} IS NOT NULL AND nullif(btrim(${table.monitorista}), '') IS NOT NULL AND ${table.horaInicio} IS NOT NULL AND ${table.horaFin} IS NOT NULL AND ${table.horaInicio} <= ${table.horaFin} AND (NOT ${table.evacuacion} OR (nullif(btrim(${table.comunicadoA}), '') IS NOT NULL AND ${table.evacuacionHora} IS NOT NULL AND ${table.comunicacionHora} IS NOT NULL)))`),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_registro_seguridad_programa_id_fkey" }).onDelete("cascade"),
@@ -595,6 +650,7 @@ export const gasRegistroSeguridad = pgTable("gas_registro_seguridad", {
 ]);
 
 export const gasUmbrales = pgTable("gas_umbrales", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	gas: varchar({ length: 20 }).notNull(),
@@ -623,6 +679,8 @@ export const gasUmbrales = pgTable("gas_umbrales", {
 	equipoVistoEn: timestamp("equipo_visto_en", { withTimezone: true, mode: 'string' }),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_umbrales', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('gas_umbrales', table.tenantId),
 	unique("gas_umbrales_programa_id_gas_key").on(table.programaId, table.gas),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_umbrales_programa_id_fkey" }).onDelete("cascade"),
 ]);
@@ -636,6 +694,7 @@ export const gasUmbrales = pgTable("gas_umbrales", {
  * texto guardado se descarta solo. Ver drizzle/0082_gas_analisis_ia.sql.
  */
 export const gasAnalisisIa = pgTable("gas_analisis_ia", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	equipo: varchar({ length: 60 }).notNull(),
@@ -653,6 +712,8 @@ export const gasAnalisisIa = pgTable("gas_analisis_ia", {
 	creadoPor: uuid("creado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_analisis_ia', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('gas_analisis_ia', table.tenantId),
 	unique("gas_analisis_ia_programa_id_equipo_gas_desde_hasta_jornada_key").on(table.programaId, table.equipo, table.gas, table.desde, table.hasta, table.jornadaHoras),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_analisis_ia_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_analisis_ia_creado_por_fkey" }).onDelete("set null"),
@@ -660,6 +721,7 @@ export const gasAnalisisIa = pgTable("gas_analisis_ia", {
 
 // HU-22: catálogo propio del módulo de gases, independiente del inventario general.
 export const gasDetectores = pgTable('gas_detectores', {
+	tenantId: columnaTenant(),
   id: uuid().defaultRandom().primaryKey().notNull(),
   programaId: uuid('programa_id').notNull().references(() => programas.id, { onDelete: 'cascade' }),
   serie: varchar({ length: 60 }).notNull(),
@@ -669,4 +731,6 @@ export const gasDetectores = pgTable('gas_detectores', {
   ultimaCalibracionEvento: timestamp('ultima_calibracion_evento', { mode: 'string' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [uniqueIndex('gas_detectores_programa_serie_key').on(table.programaId, sql`lower(btrim(${table.serie}))`)]);
+}, (table) => [
+	...restriccionesTenant('gas_detectores', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('gas_detectores', table.tenantId),uniqueIndex('gas_detectores_programa_serie_key').on(table.programaId, sql`lower(btrim(${table.serie}))`)]);

@@ -1,3 +1,4 @@
+import { filtroPrograma } from '../../common/programa-contexto';
 // src/modules/cronograma/cronograma.service.ts
 import {
   BadRequestException,
@@ -1946,7 +1947,7 @@ export class CronogramaService {
         activo: regimenesLaborales.activo,
       })
       .from(regimenesLaborales)
-      .where(eq(regimenesLaborales.activo, true))
+      .where(and(eq(regimenesLaborales.activo, true), filtroPrograma(regimenesLaborales.tenantId)))
       .orderBy(regimenesLaborales.diasTrabajo, regimenesLaborales.diasDescanso);
     return rows.map((r) => ({
       id: r.id,
@@ -2054,7 +2055,7 @@ export class CronogramaService {
       const [reg] = await db
         .select({ id: regimenesLaborales.id })
         .from(regimenesLaborales)
-        .where(eq(regimenesLaborales.id, dto.regimenId))
+        .where(and(eq(regimenesLaborales.id, dto.regimenId), filtroPrograma(regimenesLaborales.tenantId)))
         .limit(1);
       if (!reg) {
         throw new NotFoundException(`Régimen laboral con id ${dto.regimenId} no encontrado.`);

@@ -301,7 +301,7 @@ describePostgres('HU-20: persistencia de caché en PostgreSQL local', () => {
     conexion = await pool.connect();
     // La tabla temporal oculta la tabla real solo en esta conexión. No toca datos de negocio.
     await conexion.query(`CREATE TEMP TABLE gas_analisis_ia (
-      id uuid DEFAULT gen_random_uuid() PRIMARY KEY, programa_id uuid NOT NULL,
+      id uuid DEFAULT gen_random_uuid() PRIMARY KEY, programa_id uuid NOT NULL, tenant_id uuid NOT NULL,
       equipo varchar(60) NOT NULL, gas varchar(20) NOT NULL,
       desde varchar(19) NOT NULL DEFAULT '', hasta varchar(19) NOT NULL DEFAULT '',
       jornada_horas smallint NOT NULL DEFAULT 0, hechos_hash char(64) NOT NULL,

@@ -1,11 +1,11 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
-import { programaActual } from '../../common/programa-contexto';
+import { programaActual, filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
 import { ENCABEZADOS_PLANTILLA_SAP, parsearExcelPersonalSap } from './personal-sap-excel.parser';
 import { parseNombresCompletos } from '../../common/excel/excel-parsing.util';
@@ -107,7 +107,7 @@ export class PersonalSapService {
   async importarExcel(buffer: Buffer): Promise<ResultadoImportacionSap> {
     const filas = await parsearExcelPersonalSap(buffer);
 
-    const existentes = await this.db.select({ codSap: personalSap.codSap }).from(personalSap);
+    const existentes = await this.db.select({ codSap: personalSap.codSap }).from(personalSap).where(filtroPrograma(personalSap.tenantId));
     const existentesSet = new Set(existentes.map((e) => e.codSap));
 
     let creados = 0;
@@ -119,6 +119,7 @@ export class PersonalSapService {
         .insert(personalSap)
         .values(
           lote.map((f) => ({
+            tenantId: programaIdParaNuevo(),
             codSap: f.codSap,
             nombreCompletoSap: f.nombreCompletoSap,
             nombreColaborador: f.nombreColaborador || null,
@@ -129,7 +130,7 @@ export class PersonalSapService {
           })),
         )
         .onConflictDoUpdate({
-          target: personalSap.codSap,
+          target: [personalSap.tenantId, personalSap.codSap],
           set: {
             nombreCompletoSap: sql`excluded.nombre_completo_sap`,
             nombreColaborador: sql`excluded.nombre_colaborador`,
@@ -161,7 +162,7 @@ export class PersonalSapService {
     const existentes = await this.db
       .select({ id: personal.id, codSap: personal.codSap })
       .from(personal)
-      .where(isNotNull(personal.codSap));
+      .where(and(isNotNull(personal.codSap), filtroPrograma(personal.tenantId)));
     const porCodSap = new Map(existentes.filter((p) => p.codSap).map((p) => [p.codSap as string, p.id]));
 
     let creados = 0;
@@ -207,7 +208,7 @@ export class PersonalSapService {
               programaOrigenId: programaDestino.id,
               activo: true,
             })
-            .onConflictDoNothing({ target: personal.dni });
+            .onConflictDoNothing({ target: [personal.tenantId, personal.dni] });
           creados++;
         }
       }
@@ -221,7 +222,7 @@ export class PersonalSapService {
     const cod = codSap.trim();
     if (!cod) return null;
 
-    const [row] = await this.db.select(COLUMNAS_SAP).from(personalSap).where(eq(personalSap.codSap, cod)).limit(1);
+    const [row] = await this.db.select(COLUMNAS_SAP).from(personalSap).where(and(eq(personalSap.codSap, cod), filtroPrograma(personalSap.tenantId))).limit(1);
 
     return row ?? null;
   }
@@ -240,12 +241,12 @@ export class PersonalSapService {
       this.db
         .selectDistinct({ valor: personalSap.puesto })
         .from(personalSap)
-        .where(isNotNull(personalSap.puesto))
+        .where(and(isNotNull(personalSap.puesto), filtroPrograma(personalSap.tenantId)))
         .orderBy(personalSap.puesto),
       this.db
         .selectDistinct({ valor: personalSap.superintendencia })
         .from(personalSap)
-        .where(isNotNull(personalSap.superintendencia))
+        .where(and(isNotNull(personalSap.superintendencia), filtroPrograma(personalSap.tenantId)))
         .orderBy(personalSap.superintendencia),
     ]);
 
@@ -273,12 +274,12 @@ export class PersonalSapService {
     const [{ total }] = await this.db
       .select({ total: sql<number>`count(*)::int` })
       .from(personalSap)
-      .where(condicion);
+      .where(and(condicion, filtroPrograma(personalSap.tenantId)));
 
     const items = await this.db
       .select(COLUMNAS_SAP)
       .from(personalSap)
-      .where(condicion)
+      .where(and(condicion, filtroPrograma(personalSap.tenantId)))
       .orderBy(personalSap.nombreCompletoSap)
       .limit(pageSize)
       .offset((page - 1) * pageSize);
@@ -304,6 +305,7 @@ export class PersonalSapService {
     const filas = await this.db
       .select(COLUMNAS_SAP)
       .from(personalSap)
+      .where(filtroPrograma(personalSap.tenantId))
       .orderBy(personalSap.nombreCompletoSap);
 
     const workbook = new ExcelJS.Workbook();
@@ -370,7 +372,7 @@ export class PersonalSapService {
     const [row] = await this.db
       .update(personalSap)
       .set(set)
-      .where(eq(personalSap.codSap, cod))
+      .where(and(eq(personalSap.codSap, cod), filtroPrograma(personalSap.tenantId)))
       .returning(COLUMNAS_SAP);
 
     if (!row) throw new NotFoundException(`No existe un registro SAP con código ${cod}.`);
@@ -388,7 +390,7 @@ export class PersonalSapService {
       if (datos.gerencia !== undefined || datos.gerenciaGeneral !== undefined) {
         setPersonal.areaNombre = row.gerencia || row.gerenciaGeneral || null;
       }
-      await this.db.update(personal).set(setPersonal).where(eq(personal.codSap, cod));
+      await this.db.update(personal).set(setPersonal).where(and(eq(personal.codSap, cod), filtroPrograma(personal.tenantId)));
     }
 
     return row;
@@ -401,7 +403,7 @@ export class PersonalSapService {
    */
   async eliminar(codSap: string): Promise<void> {
     const cod = codSap.trim();
-    await this.db.delete(personalSap).where(eq(personalSap.codSap, cod));
-    await this.db.update(personal).set({ activo: false, updatedAt: sql`now()` }).where(eq(personal.codSap, cod));
+    await this.db.delete(personalSap).where(and(eq(personalSap.codSap, cod), filtroPrograma(personalSap.tenantId)));
+    await this.db.update(personal).set({ activo: false, updatedAt: sql`now()` }).where(and(eq(personal.codSap, cod), filtroPrograma(personal.tenantId)));
   }
 }

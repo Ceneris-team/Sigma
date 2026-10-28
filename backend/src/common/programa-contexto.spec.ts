@@ -1,22 +1,15 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
-import type { SQL } from 'drizzle-orm';
-
 import { agentesMonitoreo, fichasMonitoreo } from '../db/schema';
 import {
   filtroPrograma,
   programaIdParaNuevo,
   proyectoDelPrograma,
   tenancyEstricta,
+  programaContextoStorage,
   type ProgramaContexto,
 } from './programa-contexto';
 
-/**
- * Las condiciones se comprueban sobre el SQL que generan, no contra la base:
- * no se abre ninguna conexión y los tests corren igual en CI.
- */
 const dialecto = new PgDialect();
-const aSql = (c: SQL) => dialecto.sqlToQuery(c);
-
 const SM: ProgramaContexto = {
   id: '11111111-1111-1111-1111-111111111111',
   codigo: 'SM',
@@ -30,90 +23,66 @@ const CV: ProgramaContexto = {
   plantillaCodigo: null,
 };
 const DEMO: ProgramaContexto = {
+  ...CV,
   id: '33333333-3333-3333-3333-333333333333',
-  codigo: 'DEMO-SM',
+  codigo: 'DEMO-CV',
   esDemo: true,
-  plantillaCodigo: 'SM',
+  plantillaCodigo: 'CV',
 };
 
-describe('programa-contexto · tenancy', () => {
-  const previo = process.env.TENANCY_ESTRICTA;
-  afterEach(() => {
-    if (previo === undefined) delete process.env.TENANCY_ESTRICTA;
-    else process.env.TENANCY_ESTRICTA = previo;
-  });
-
-  describe('bandera apagada (comportamiento histórico)', () => {
+describe.each([undefined, 'false', 'true'])(
+  'HT-20: TENANCY_ESTRICTA=%s no permite compartir datos',
+  (bandera) => {
+    const previo = process.env.TENANCY_ESTRICTA;
     beforeEach(() => {
-      delete process.env.TENANCY_ESTRICTA;
+      if (bandera === undefined) delete process.env.TENANCY_ESTRICTA;
+      else process.env.TENANCY_ESTRICTA = bandera;
+    });
+    afterEach(() => {
+      if (previo === undefined) delete process.env.TENANCY_ESTRICTA;
+      else process.env.TENANCY_ESTRICTA = previo;
     });
 
-    it('no está estricta', () => {
-      expect(tenancyEstricta()).toBe(false);
-    });
-
-    it('SM y CV reciben la MISMA condición: es el problema que la Fase 1 cierra', () => {
-      const deSm = aSql(filtroPrograma(agentesMonitoreo.programaId, SM));
-      const deCv = aSql(filtroPrograma(agentesMonitoreo.programaId, CV));
-      expect(deSm.sql).toBe(deCv.sql);
-      expect(deSm.params).toEqual(deCv.params);
-      expect(deSm.sql).toContain('IS NULL');
-    });
-
-    it('un demo sí queda aislado en su isla', () => {
-      const q = aSql(filtroPrograma(agentesMonitoreo.programaId, DEMO));
-      expect(q.params).toEqual([DEMO.id]);
-      expect(q.sql).not.toContain('IS NULL');
-    });
-
-    it('una fila nueva de SM nace compartida (programa_id NULL)', () => {
-      expect(programaIdParaNuevo(SM)).toBeNull();
-      expect(programaIdParaNuevo(DEMO)).toBe(DEMO.id);
-    });
-  });
-
-  describe('bandera encendida (TENANCY_ESTRICTA=true)', () => {
-    beforeEach(() => {
-      process.env.TENANCY_ESTRICTA = 'true';
-    });
-
-    it('está estricta', () => {
+    it('aísla los dos clientes y el demo por su UUID', () => {
       expect(tenancyEstricta()).toBe(true);
+      for (const ctx of [SM, CV, DEMO]) {
+        const q = dialecto.sqlToQuery(
+          filtroPrograma(agentesMonitoreo.tenantId, ctx),
+        );
+        expect(q.params).toEqual([ctx.id]);
+        expect(q.sql).not.toContain('IS NULL');
+        expect(programaIdParaNuevo(ctx)).toBe(ctx.id);
+      }
     });
-
-    it('SM y CV dejan de compartir condición, y cada uno filtra por su id', () => {
-      const deSm = aSql(filtroPrograma(agentesMonitoreo.programaId, SM));
-      const deCv = aSql(filtroPrograma(agentesMonitoreo.programaId, CV));
-      expect(deSm.params).toEqual([SM.id]);
-      expect(deCv.params).toEqual([CV.id]);
-      expect(deSm.params).not.toEqual(deCv.params);
+    it('sin contexto falla cerrado para lectura y escritura', () => {
+      expect(
+        dialecto.sqlToQuery(filtroPrograma(agentesMonitoreo.tenantId, null))
+          .sql,
+      ).toBe('FALSE');
+      expect(
+        dialecto.sqlToQuery(
+          proyectoDelPrograma(fichasMonitoreo.proyectoId, null),
+        ).sql,
+      ).toBe('FALSE');
+      expect(() => programaIdParaNuevo(null)).toThrow(/organización/);
     });
-
-    it('un demo se filtra igual que cualquier otro programa, sin trato especial', () => {
-      const q = aSql(filtroPrograma(agentesMonitoreo.programaId, DEMO));
-      expect(q.params).toEqual([DEMO.id]);
-      expect(q.sql).not.toContain('es_demo');
-    });
-
-    it('sin contexto no devuelve NADA: falla cerrado', () => {
-      expect(aSql(filtroPrograma(agentesMonitoreo.programaId, null)).sql).toBe('FALSE');
-      expect(aSql(proyectoDelPrograma(fichasMonitoreo.proyectoId, null)).sql).toBe('FALSE');
-    });
-
-    it('proyectoDelPrograma acota a los proyectos del programa del contexto', () => {
-      const q = aSql(proyectoDelPrograma(fichasMonitoreo.proyectoId, CV));
+    it('usa tenant_id para comprobar los proyectos', () => {
+      const q = dialecto.sqlToQuery(
+        proyectoDelPrograma(fichasMonitoreo.proyectoId, CV),
+      );
+      expect(q.sql).toContain('tenant_id =');
       expect(q.params).toEqual([CV.id]);
-      expect(q.sql).toContain('programa_id =');
-      expect(q.sql).not.toContain('es_demo');
     });
-
-    it('una fila nueva nace con el programa del contexto, no compartida', () => {
-      expect(programaIdParaNuevo(SM)).toBe(SM.id);
-      expect(programaIdParaNuevo(CV)).toBe(CV.id);
+    it('conserva separado el contexto de peticiones concurrentes', async () => {
+      const comprobar = (ctx: ProgramaContexto) =>
+        programaContextoStorage.run(ctx, async () => {
+          await Promise.resolve();
+          return programaIdParaNuevo();
+        });
+      expect(await Promise.all([comprobar(SM), comprobar(CV)])).toEqual([
+        SM.id,
+        CV.id,
+      ]);
     });
-
-    it('sin contexto, escribir revienta en vez de dejar una fila sin dueño', () => {
-      expect(() => programaIdParaNuevo(null)).toThrow(/TENANCY_ESTRICTA/);
-    });
-  });
-});
+  },
+);
