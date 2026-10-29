@@ -1,4 +1,5 @@
 'use client';
+import '@/components/espacios/ui/dialog.css';
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -57,7 +58,7 @@ export function HibridoDuracionModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[500] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="glass-panel relative w-full max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-[var(--lg-surface-container)]/90 p-6 shadow-2xl">
+      <div data-tone="info" className="sigma-dialog relative w-full max-w-sm overflow-hidden rounded-2xl border p-6 shadow-2xl">
         <div className="mb-1 flex items-center gap-2">
           <span
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"

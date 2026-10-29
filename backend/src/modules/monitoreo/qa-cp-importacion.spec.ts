@@ -58,6 +58,7 @@ afterAll(async () => {
 
 const EQUIPO = '3571044063';
 const OTRO_EQUIPO = '3571099999';
+const DETECTOR_CROWCON = [{ clave: 'archivo:0', numeroSerie: 'QA-CROWCON-01', registrar: true }];
 
 /** Un libro de una sola hoja: encabezado y filas, como sale de la consola. */
 async function libro(
@@ -252,7 +253,7 @@ async function enProgramaVacio<T>(
   try {
     await db.transaction(async (tx) => {
       const [programa] = (await tx.execute(sql`
-        INSERT INTO programas (nombre, codigo) VALUES ('QA importación', ${codigo})
+        INSERT INTO programas (nombre, codigo, es_demo) VALUES ('QA importación', ${codigo}, TRUE)
         RETURNING id
       `)) as unknown as { id: string }[];
       if (conUmbralAprobado) {
@@ -264,8 +265,14 @@ async function enProgramaVacio<T>(
       }
       throw new Deshacer(
         await programaContextoStorage.run(
-          { id: programa.id, codigo: codigoContexto ?? codigo, esDemo: false, plantillaCodigo: null },
-          () => fn(servicioDe(tx, programa.id), tx, programa.id),
+          { id: programa.id, codigo: codigoContexto ?? codigo, esDemo: true, plantillaCodigo: null },
+          async () => {
+            const [tipo] = await tx.execute(sql`INSERT INTO tipos_equipo (nombre, programa_id)
+              VALUES ('Detector de gases', ${programa.id}) RETURNING id`);
+            await tx.execute(sql`INSERT INTO equipos (tipo_equipo_id, numero_serie, marca, programa_id)
+              VALUES (${tipo.id}, ${EQUIPO}, 'Blackline', ${programa.id})`);
+            return fn(servicioDe(tx, programa.id), tx, programa.id);
+          },
         ),
       );
     });
@@ -563,12 +570,14 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
         'utf8',
       );
 
-    it('entra solo, sin pedirle los obligatorios de Blackline, y toma el equipo del nombre del archivo', async () => {
+    it('entra solo, sin pedirle los obligatorios de Blackline, y registra la serie confirmada', async () => {
       const { lote, equipos } = await enProgramaVacio(
         async (svc, tx, programaId) => {
           const lote = await svc.importarLote(
             [{ buffer: csvCrowcon(), nombreArchivo: 'Bocamina-3.csv' }],
             null,
+            false,
+            DETECTOR_CROWCON,
           );
           const filas = (await tx.execute(sql`
           SELECT DISTINCT equipo FROM gas_lecturas WHERE programa_id = ${programaId}
@@ -580,8 +589,8 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
       expect(lote.archivos).toHaveLength(1);
       expect(lote.archivos[0].error).toBeNull();
       expect(lote.archivos[0].tipoExport).toBe('crowcon');
-      // El CSV no trae identificador: el equipo sale del nombre del archivo.
-      expect(equipos).toEqual(['Crowcon · Bocamina-3']);
+      // El CSV no trae identificador: la persona confirma su serie al importar.
+      expect(equipos).toEqual(['QA-CROWCON-01']);
       // Y no se le reclama el juego de Blackline, que su consola no exporta.
       expect(lote.cobertura.origen).toBe('crowcon');
       expect(lote.cobertura.falta).toEqual([]);
@@ -592,6 +601,8 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
         await svc.importarLote(
           [{ buffer: csvCrowcon(), nombreArchivo: 'Bocamina-3.csv' }],
           null,
+          false,
+          DETECTOR_CROWCON,
         );
         return (await tx.execute(sql`
           SELECT gas, COUNT(*)::int AS n,
@@ -611,9 +622,11 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
         await svc.importarLote(
           [{ buffer: csvCrowcon(), nombreArchivo: 'Bocamina-3.csv' }],
           null,
+          false,
+          DETECTOR_CROWCON,
         );
         return svc.serie({
-          equipo: 'Crowcon · Bocamina-3',
+          equipo: 'QA-CROWCON-01',
           gas: 'O2',
           desde: '2026-08-24',
           hasta: '2026-08-24',
@@ -1021,6 +1034,8 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
             },
           ],
           null,
+          false,
+          DETECTOR_CROWCON,
         );
         return svc.cobertura();
       });

@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
-import { mkdirSync, unlinkSync, writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
+import { randomUUID } from 'crypto';
+import { eliminarArchivoRetenido } from '../retencion/retencion-archivo';
 import { join } from 'path';
 
 const FIRMAS_USUARIO_DIR = join(process.cwd(), 'uploads', 'firmas-usuarios');
@@ -9,8 +11,7 @@ const FIRMA_MIME_EXT: Record<string, string> = {
   'image/jpg': 'jpg',
 };
 
-/** Guarda la firma propia de un usuario (gabinetista, luego administrador de
- *  contrato) con nombre fijo por usuario: subir una nueva la reemplaza. */
+/** Una nueva firma no sobrescribe los bytes usados por documentos anteriores. */
 export function guardarFirmaUsuario(imagenBase64: string, usuarioId: string): string {
   const match = /^data:(image\/png|image\/jpeg|image\/jpg);base64,(.+)$/i.exec(
     imagenBase64.trim(),
@@ -32,17 +33,17 @@ export function guardarFirmaUsuario(imagenBase64: string, usuarioId: string): st
   }
 
   mkdirSync(FIRMAS_USUARIO_DIR, { recursive: true });
-  const filename = `${usuarioId}.${ext}`;
+  const filename = `${usuarioId}_${randomUUID()}.${ext}`;
   writeFileSync(join(FIRMAS_USUARIO_DIR, filename), buffer);
   return `/uploads/firmas-usuarios/${filename}`;
 }
 
 /** Best-effort: si el archivo ya no existe (o el usuario nunca subió una firma
  *  con esa extensión) no revienta el borrado de la referencia en BD. */
-export function eliminarFirmaUsuarioArchivo(firmaImagenUrl: string | null): void {
+export async function eliminarFirmaUsuarioArchivo(firmaImagenUrl: string | null): Promise<void> {
   if (!firmaImagenUrl) return;
   try {
-    unlinkSync(join(process.cwd(), firmaImagenUrl.replace(/^\//, '')));
+    await eliminarArchivoRetenido(firmaImagenUrl);
   } catch {
     /* archivo ya no existe o ruta inesperada: no bloquea el borrado lógico */
   }

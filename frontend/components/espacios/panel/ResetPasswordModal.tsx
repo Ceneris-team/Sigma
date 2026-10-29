@@ -52,7 +52,7 @@ export function ResetPasswordModal({ open, usuario, onClose, onReset }: ResetPas
   }
 
   return (
-    <GlassModal open={open} onClose={handleClose} title="Restablecer contraseña">
+    <GlassModal open={open} onClose={handleClose} title="Restablecer contraseña" tone="warning">
       {usuario && (
         <p className="text-sm text-[var(--lg-on-surface-variant)] mb-6">
           Nueva contraseña para{' '}

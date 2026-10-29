@@ -12,7 +12,7 @@ interface ExitEspacioModalProps {
 
 export function ExitEspacioModal({ open, onClose, onConfirm, nombreEspacio }: ExitEspacioModalProps) {
   return (
-    <GlassModal open={open} onClose={onClose} title="Salir del proyecto">
+    <GlassModal open={open} onClose={onClose} title="Salir del proyecto" tone="warning">
       <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
         Vas a salir de <span className="text-[var(--lg-on-surface)] font-medium">{nombreEspacio}</span> y
         volver al selector de proyectos. Podrás volver a entrar cuando quieras.

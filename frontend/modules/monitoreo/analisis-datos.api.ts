@@ -84,6 +84,9 @@ export interface Importacion {
   desde: string | null;
   hasta: string | null;
   createdAt: string;
+  originalDisponible: boolean;
+  originalSha256: string | null;
+  originalTamanoBytes: number | null;
 }
 
 export interface SerieDisponible {
@@ -483,10 +486,12 @@ export function importarExcel(archivo: File): Promise<ResultadoImportacion> {
 export function importarLote(
   archivos: File[],
   confirmarCadencia = false,
+  detectores: EleccionDetector[] = [],
 ): Promise<ResultadoLoteImportacion> {
   const fd = new FormData();
   for (const a of archivos) fd.append("archivos", a);
   fd.append("confirmarCadencia", String(confirmarCadencia));
+  fd.append("detectores", JSON.stringify(detectores));
   return apiFetch(`${BASE}/importar-lote`, {
     method: "POST",
     body: fd,
@@ -497,11 +502,47 @@ export function importarLote(
 /** Examina el lote sin persistir archivos ni lecturas. */
 export function revisarCadenciaImportacion(
   archivos: File[],
+  detectores: EleccionDetector[] = [],
 ): Promise<RevisionCadencia> {
   const fd = new FormData();
   for (const archivo of archivos) fd.append("archivos", archivo);
   fd.append("previsualizar", "true");
+  fd.append("detectores", JSON.stringify(detectores));
   return apiFetch(`${BASE}/importar-lote`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
+}
+
+export interface EleccionDetector {
+  clave: string;
+  equipoId?: string;
+  numeroSerie?: string;
+  registrar?: boolean;
+}
+export interface DetectorCatalogo {
+  id: string;
+  numeroSerie: string;
+  marca: string | null;
+  nombreModelo: string | null;
+  activo: boolean;
+}
+export interface RevisionDetectores {
+  catalogo: DetectorCatalogo[];
+  pendientes: Array<{
+    clave: string;
+    origen: OrigenLecturas;
+    numeroSerie: string | null;
+    archivos: string[];
+  }>;
+}
+export function revisarDetectoresImportacion(
+  archivos: File[],
+): Promise<RevisionDetectores> {
+  const fd = new FormData();
+  for (const archivo of archivos) fd.append("archivos", archivo);
+  return apiFetch(`${BASE}/revisar-detectores`, {
     method: "POST",
     body: fd,
     isFormData: true,
@@ -514,6 +555,32 @@ export function obtenerCobertura(): Promise<Cobertura> {
 
 export function eliminarImportacion(id: string): Promise<void> {
   return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: "DELETE" });
+}
+
+export interface EliminacionImportacion {
+  id: string;
+  importacionId: string;
+  nombreArchivo: string;
+  fecha: string;
+  usuarioId: string | null;
+  usuario: string | null;
+  originalDisponible: boolean;
+  originalSha256: string | null;
+  originalTamanoBytes: number | null;
+}
+export function obtenerHistorialImportaciones(): Promise<
+  EliminacionImportacion[]
+> {
+  return apiFetch(`${BASE}/importaciones/historial`);
+}
+export function descargarOriginalImportacion(
+  id: string,
+  nombreArchivo: string,
+): Promise<void> {
+  return descargar(
+    `${BASE}/importaciones/${encodeURIComponent(id)}/original`,
+    nombreArchivo,
+  );
 }
 
 /**

@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, primaryKey, unique, uniqueIndex, check, jsonb, bigint, bigserial, char } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, primaryKey, unique, uniqueIndex, check, jsonb, bigint, bigserial, char, customType } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -447,6 +447,29 @@ export const gasImportaciones = pgTable("gas_importaciones", {
 	index("idx_gas_importaciones_programa").on(table.programaId, table.createdAt),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_importaciones_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_importaciones_creado_por_fkey" }).onDelete("set null"),
+]);
+
+const contenidoBinario = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+/** HU-05: sobrevive a la eliminación de la importación, sin caducidad automática. */
+export const gasArchivosOriginales = pgTable("gas_archivos_originales", {
+	id: uuid().primaryKey().notNull(),
+	importacionId: uuid("importacion_id").unique(),
+	programaId: uuid("programa_id").notNull(),
+	nombreArchivo: text("nombre_archivo").notNull(),
+	tipoMime: varchar("tipo_mime", { length: 100 }).notNull(),
+	contenido: contenidoBinario("contenido").notNull(),
+	sha256: char({ length: 64 }).notNull(),
+	tamanoBytes: integer("tamano_bytes").notNull(),
+	creadoPor: uuid("creado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_gas_originales_programa").on(table.programaId, table.createdAt),
+	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_archivos_originales_importacion_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_archivos_originales_programa_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_archivos_originales_creado_por_fkey" }).onDelete("set null"),
+	check("gas_original_tamano_check", sql`tamano_bytes > 0 AND tamano_bytes <= 26214400 AND octet_length(contenido) = tamano_bytes`),
+	check("gas_original_sha256_check", sql`sha256 ~ '^[0-9a-f]{64}$'`),
 ]);
 
 export const gasLecturas = pgTable("gas_lecturas", {

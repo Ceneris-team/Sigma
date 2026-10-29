@@ -18,7 +18,7 @@ export function EliminarUsuarioModal({ open, usuario, onClose, onConfirm }: Elim
   }
 
   return (
-    <GlassModal open={open} onClose={onClose} title="Eliminar usuario">
+    <GlassModal open={open} onClose={onClose} title="Eliminar usuario" tone="danger">
       <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
         ¿Estás seguro de que deseas eliminar a{' '}
         <span className="text-[var(--lg-on-surface)] font-medium">{usuario?.nombre}</span>? Esta

@@ -411,9 +411,10 @@ describeBase('QA · historias del MIN Sprint 2', () => {
           /@(Cron|Interval|Timeout)\(/.test(readFileSync(f, 'utf8')),
         )
         .map((f) => f.slice(src.length + 1).replace(/\\/g, '/'));
-      // El único que queda vence el modo híbrido de cada cuenta: actúa sobre
-      // la cuenta que lo activó, no sobre los datos de un programa.
+      // La retención HU-SA65 se ejecuta por programa y solo con reglas activas;
+      // el otro cron vence el modo híbrido de cada cuenta.
       expect(programados).toEqual([
+        'modules/retencion/retencion.service.ts',
         'modules/usuarios/equipo-trabajo-expiracion.cron.ts',
       ]);
       for (const retirado of [

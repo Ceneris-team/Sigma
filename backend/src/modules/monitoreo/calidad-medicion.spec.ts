@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { AnalisisDatosService, cteIntervalos, sqlExposicion } from './analisis-datos.service';
 import { cadenciaHabitual, evaluarCalidad, politicaCalidad, revisarCadencia, stelConfiable, twaConfiable } from './calidad-medicion';
+import { DetectoresImportacion } from './detectores-importacion';
 
 function archivoCsv(paso = 10) {
   const filas = Array.from({ length: 4 }, (_, i) => `23/10/2026 06:${String(i * paso).padStart(2, '0')}:00,1`);
@@ -80,14 +81,20 @@ describe('HU-14 · revisión de importación sin escrituras', () => {
   });
 
   it('tras confirmar continúa hacia el guardado del mismo archivo', async () => {
+    const catalogo = jest.spyOn(DetectoresImportacion.prototype, 'catalogo').mockResolvedValueOnce([
+      { id: '11111111-1111-4111-8111-111111111111', numeroSerie: 'CW-CADENCIA', marca: 'Crowcon', activo: true, nombreModelo: null },
+    ]);
     const servicio = new AnalisisDatosService(null as never);
     const guardar = jest.spyOn(servicio as unknown as { guardarArchivo: () => Promise<unknown> }, 'guardarArchivo')
       .mockResolvedValue({ importacion: { tipoExport: 'crowcon' }, nota: null, alertas: [], limitesEquipo: [] });
     jest.spyOn(servicio, 'programaId').mockResolvedValue('programa');
     jest.spyOn(servicio as unknown as { seriesDisponibles: () => Promise<unknown[]> }, 'seriesDisponibles').mockResolvedValue([]);
     jest.spyOn(servicio, 'cobertura').mockResolvedValue({ origen: 'crowcon', cubierto: [], falta: [], jornadasIncompletas: [] });
-    await servicio.importarLote([archivoCsv()], null, true);
+    await servicio.importarLote([archivoCsv()], null, true, [
+      { clave: 'archivo:0', equipoId: '11111111-1111-4111-8111-111111111111' },
+    ]);
     expect(guardar).toHaveBeenCalledTimes(1);
+    catalogo.mockRestore();
   });
 
   it('un archivo con cadencia de 5 min no requiere confirmación adicional', async () => {
