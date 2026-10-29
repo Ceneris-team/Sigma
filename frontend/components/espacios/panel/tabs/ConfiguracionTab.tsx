@@ -16,6 +16,7 @@ import { ROL_OWNER } from '@/modules/auth/roles.generated';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
 import { GlassField, GlassInput } from '../../ui/GlassInput';
+import { RetencionPanel } from '../RetencionPanel';
 
 const TOAST_DURATION_MS = 3000;
 
@@ -236,6 +237,8 @@ export function ConfiguracionTab() {
           )}
         </div>
       </GlassCard>}
+
+      <RetencionPanel key={espacio.id} codigo={espacio.id} />
 
       <div
         role="status"

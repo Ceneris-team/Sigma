@@ -40,6 +40,13 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
     await cx.unsafe('CREATE TABLE programas(id uuid PRIMARY KEY, codigo text, plantilla_codigo text); CREATE TABLE usuarios(id uuid PRIMARY KEY);');
     for (const m of ['0074_gas_lecturas.sql','0075_gas_lecturas_origen.sql','0076_gas_justificaciones.sql','0077_gas_lecturas_evento.sql','0078_gas_umbrales_equipo.sql','0079_gas_umbrales_setpoints.sql','0080_gas_lectura_fuentes.sql','0083_gas_importaciones_tipo.sql','0086_gas_lecturas_eventos.sql','0116_catalogo_detectores.sql']) await cx.unsafe(archivo(m));
     await cx.unsafe('ALTER TABLE gas_importaciones ADD COLUMN IF NOT EXISTS jornada_horas smallint NOT NULL DEFAULT 8;');
+    // La fixture histórica ejercita las migraciones del catálogo, mientras el
+    // servicio actual también persiste tenant_id y los originales de HU-05.
+    for (const tabla of ['gas_importaciones', 'gas_lecturas', 'gas_lectura_fuentes', 'gas_umbrales', 'gas_justificaciones']) {
+      await cx.unsafe(`ALTER TABLE ${tabla} ADD COLUMN IF NOT EXISTS tenant_id uuid`);
+    }
+    await cx.unsafe('CREATE TABLE auditoria_acciones (LIKE public.auditoria_acciones INCLUDING ALL)');
+    await cx.unsafe(archivo('0116_gas_archivos_originales.sql'));
     await cx`INSERT INTO programas VALUES (${programa},'QA',NULL),(${otro},'OTRO',NULL)`;
     db = drizzle(cx,{schema});
     svc = new AnalisisDatosService(db);

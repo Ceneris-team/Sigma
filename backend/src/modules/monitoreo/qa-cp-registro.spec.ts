@@ -846,14 +846,16 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
     it('el PDF diferencia un borrador de una jornada cerrada', async () => {
       await enJornada(O2_NORMA, CAIDA_O2, async ({ svc, tx }) => {
         const reporte = Object.assign(Object.create(AnalisisDatosReporteService.prototype) as AnalisisDatosReporteService, { db: tx, analisis: svc });
-        const parsePdf = require('pdf-parse') as (buffer: Buffer) => Promise<{ text: string }>;
+        // Una copia Uint8Array independiente del pool de Buffer evita errores
+        // XRef del lector PDF antiguo en el runner de CI.
+        const parsePdf = require('pdf-parse') as (bytes: Uint8Array) => Promise<{ text: string }>;
         await svc.guardarRegistroSeguridad(registro('Trabajador'), null);
         const borrador = await reporte.generarPdf({ equipo: EQUIPO, desde: DIA, hasta: DIA });
-        expect((await parsePdf(borrador.buffer)).text).toContain('BORRADOR');
+        expect((await parsePdf(Uint8Array.from(borrador.buffer))).text).toContain('BORRADOR');
         await justificarTodas(svc);
         await svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, estado: 'cerrada' }, null);
         const cerrado = await reporte.generarPdf({ equipo: EQUIPO, desde: DIA, hasta: DIA });
-        expect((await parsePdf(cerrado.buffer)).text).toContain('CERRADA');
+        expect((await parsePdf(Uint8Array.from(cerrado.buffer))).text).toContain('CERRADA');
       });
     });
     it('dos sesiones concurrentes no crean ni cierran dos veces la misma jornada', async () => {

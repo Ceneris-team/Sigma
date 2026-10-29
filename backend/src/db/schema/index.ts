@@ -9,6 +9,7 @@ export * from "./monitoreo"
 export * from "./catalogos"
 export * from "./configuracion"
 export * from "./relations"
+export * from "./retencion"
 
 export * from "./organizaciones"
 export * from "./alcance"

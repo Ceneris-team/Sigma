@@ -136,6 +136,8 @@ const MIGRATION_FILES = [
   '0115_gas_jornada_cierre.sql',
   '0116_catalogo_detectores.sql',
   '0117_organizaciones_tenant.sql', // HT-20: organización raíz, backfill y pertenencia obligatoria
+  '0116_gas_archivos_originales.sql', // HU-05: originales binarios y auditoría de eliminación
+  '0117_retencion_legal.sql', // HU-SA65: políticas, purga auditada y legal hold
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -195,7 +197,9 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0012_encargado_proyecto.sql',
     '0013_agentes_dosimetria_sonometria_silice.sql',
     '0115_gas_jornada_cierre.sql',
-  '0116_catalogo_detectores.sql',
+    '0116_gas_archivos_originales.sql',
+    '0117_retencion_legal.sql',
+    '0116_catalogo_detectores.sql',
   ];
   pendingNew.push('0014_proyecto_alcance_servicio.sql', '0117_organizaciones_tenant.sql');
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));

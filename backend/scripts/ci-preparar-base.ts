@@ -19,7 +19,13 @@ import * as path from 'path';
 import postgres from 'postgres';
 import { sembrarRbacBase } from './rbac-sembrar';
 
-const TRIGGERS = ['0110_auditoria_acciones_inmutable.sql', '0117_organizaciones_tenant.sql'];
+const TRIGGERS = [
+  '0110_auditoria_acciones_inmutable.sql',
+  '0115_gas_jornada_cierre.sql',
+  '0117_organizaciones_tenant.sql',
+  '0116_gas_archivos_originales.sql',
+  '0117_retencion_legal.sql',
+];
 
 async function main() {
   const url = process.env.DATABASE_URL;
