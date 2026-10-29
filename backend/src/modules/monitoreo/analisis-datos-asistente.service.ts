@@ -1410,7 +1410,7 @@ export class AnalisisDatosAsistenteService {
       const programaId = await this.analisisDatos.programaId();
       await this.db
         .insert(gasAnalisisIa)
-        .values({ programaId, ...clave, hechosHash: huella, modelo, analisis, creadoPor: usuarioId })
+        .values({ tenantId: programaId, programaId, ...clave, hechosHash: huella, modelo, analisis, creadoPor: usuarioId })
         .onConflictDoUpdate({
           target: [
             gasAnalisisIa.programaId,

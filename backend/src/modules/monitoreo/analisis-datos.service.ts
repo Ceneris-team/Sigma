@@ -1,3 +1,5 @@
+import { consultarDetectores, guardarDetector, actualizarDetectoresImportados, eventosDetectoresExcel, type EventoDetector, type EntradaDetector, type Detector } from './detectores';
+import { rangoFlota, sqlFlota, motivosFlota, type ParamsFlota, type FlotaGases, type DetectorFlota } from './flota-gases';
 import { evaluarCalidad, revisarCadencia, CalidadMedicion, RevisionCadencia, STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
 export { STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
@@ -352,6 +354,7 @@ export interface FilaJornadaExposicion {
 }
 
 export interface Serie {
+  detector?: Detector | null;
   /** Día calendario local del detector; nunca se suman días para formar un turno. */
   jornadas: JornadaExposicion[];
   calidad: CalidadMedicion;
@@ -1054,7 +1057,7 @@ export function sqlAlarmas(filtro: SQL): SQL {
         LIMIT 1
       ) sig ON true
     )
-    SELECT to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
+    SELECT c.equipo, to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
            to_char(c.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
            to_char(f.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
            c.cierre,
@@ -1298,6 +1301,7 @@ interface LimitesLeidos {
 }
 
 interface ResultadoParseo {
+  eventosDetectores?: EventoDetector[];
   filas: FilaLectura[];
   total: number;
   omitidas: number;
@@ -1940,6 +1944,33 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     return ctx.id;
   }
 
+  async detectores() { return consultarDetectores(this.db, await this.programaId()); }
+  async registrarDetector(entrada: EntradaDetector, id?: string) {
+    return guardarDetector(this.db, await this.programaId(), entrada, id);
+  }
+
+  /** HU-23: resumen por detector del espacio, sin cargar una serie por equipo. */
+  async flota(params: ParamsFlota): Promise<FlotaGases> {
+    const { inicio, fin } = rangoFlota(params.desde, params.hasta);
+    const programaId = await this.programaId();
+    const filtro = sql`l.programa_id = ${programaId} AND NOT l.es_prueba
+      AND l.fecha_local >= ${inicio}::timestamp - interval '1 day'
+      AND l.fecha_local < ${fin}::timestamp + interval '1 day'`;
+    const filas = await this.db.execute<{ equipo: string; gases: string[]; gas_alarma: string | null;
+      alarmas: number; horas: number; sin_registro: number; calibracion: DetectorFlota['estadoCalibracion']; proxima: string | null }>(
+      sqlFlota(programaId, inicio, fin, params.hasta, sqlAlarmas(filtro)),
+    );
+    const todos = filas.map((f): DetectorFlota => {
+      const d = { equipo: f.equipo, gas: f.gas_alarma ?? f.gases[0], gases: f.gases,
+        alarmas: Number(f.alarmas), horasFueraLimite: Number(f.horas), jornadasSinRegistrar: Number(f.sin_registro),
+        estadoCalibracion: f.calibracion, fechaProximaCalibracion: f.proxima };
+      return { ...d, motivos: motivosFlota(d) };
+    });
+    const excepciones = todos.filter((d) => d.motivos.length > 0);
+    return { desde: params.desde, hasta: params.hasta, totalEquipos: todos.length,
+      equiposConExcepciones: excepciones.length, equipos: params.soloExcepciones ? excepciones : todos };
+  }
+
   // ── Resumen ────────────────────────────────────────────────────────────────
 
   async resumen(): Promise<Resumen> {
@@ -2026,7 +2057,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const { filas, limites = [] } = r;
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
     // es un error: se registra igual y aporta los límites que declara el equipo.
-    if (filas.length === 0 && limites.length === 0) {
+    if (filas.length === 0 && limites.length === 0 && !(r.eventosDetectores?.length)) {
       throw new BadRequestException(
         esCsv
           ? 'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".'
@@ -2044,7 +2075,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const programaId = await this.programaId();
     const { filas, total, omitidas, limites = [], tipo, nota, esCsv } = leido;
     const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const fechas = filas.map((f) => f.fechaLocal).sort();
+    const fechas = [...filas, ...(leido.eventosDetectores ?? [])].map((f) => f.fechaLocal).sort();
 
     const importacion = await this.db.transaction(async (tx) => {
       await new DetectoresImportacion(this.db).registrar(tx, leido.detectoresNuevos ?? [], usuarioId);
@@ -2202,6 +2233,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           : insercion.onConflictDoNothing({ target: [gasUmbrales.programaId, gasUmbrales.gas] }));
       }
 
+      await actualizarDetectoresImportados(tx, programaId, [...filas, ...(leido.eventosDetectores ?? [])]);
       return final;
     });
 
@@ -2601,6 +2633,16 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     ws.eachRow({ includeEmpty: false }, (row) => {
       filasExcel.push(row);
     });
+    const lecturas = this.parsearLecturasExcel(filasExcel);
+    const eventosDetectores = eventosDetectoresExcel(filasExcel, parseFechaLocal);
+    if (!lecturas.filas.length && !lecturas.limites?.length && eventosDetectores.length) {
+      return { ...lecturas, total: eventosDetectores.length, omitidas: 0, eventosDetectores,
+        nota: 'Se actualizaron los eventos de los detectores. Este archivo no aporta lecturas de exposición.' };
+    }
+    return { ...lecturas, eventosDetectores };
+  }
+
+  private parsearLecturasExcel(filasExcel: ExcelJS.Row[]): ResultadoParseo {
     if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'desconocido' };
 
     // El encabezado puede no estar en la primera fila.
@@ -3041,7 +3083,14 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       const importaciones = await tx.select().from(gasImportaciones)
         .where(eq(gasImportaciones.programaId, programaId)).orderBy(gasImportaciones.id).for('update');
       await this.registrarEliminaciones(tx, importaciones, usuarioId, ip);
-      if (importaciones.length) await tx.delete(gasImportaciones).where(inArray(gasImportaciones.id, importaciones.map((i) => i.id)));
+      if (importaciones.length) {
+        const ids = importaciones.map((i) => i.id);
+        // Las referencias compuestas de tenant también deben quedar resueltas
+        // antes de eliminar los padres, además de sus cascadas individuales.
+        await tx.delete(gasLecturaFuentes).where(inArray(gasLecturaFuentes.importacionId, ids));
+        await tx.delete(gasLecturas).where(eq(gasLecturas.programaId, programaId));
+        await tx.delete(gasImportaciones).where(inArray(gasImportaciones.id, ids));
+      }
       return { eliminadas: importaciones.length };
     });
   }
@@ -3967,6 +4016,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       origen: origenFila?.origen ?? 'blackline',
       jornadas,
       calidad,
+      detector: (await consultarDetectores(this.db, programaId, equipo))[0] ?? null,
       gas,
       unidad: umbral.unidad,
       umbral,

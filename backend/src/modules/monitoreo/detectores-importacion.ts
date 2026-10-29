@@ -97,6 +97,7 @@ export class DetectoresImportacion {
     const claves = new Set(solicitudes.map((s) => s.clave));
     if (new Set(elecciones.map((e) => e.clave)).size !== elecciones.length || elecciones.some((e) => !claves.has(e.clave)))
       throw new BadRequestException('La selección de detectores no corresponde a los archivos del lote.');
+    if (!solicitudes.length) return [];
     const catalogo = await this.catalogo();
     const plan: AsignacionDetector[] = [];
     const marcasNuevas = new Map<string, Origen>();

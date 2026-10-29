@@ -1,3 +1,4 @@
+import { GuardarDetectorDto } from './dto/guardar-detector.dto';
 import {
   BadRequestException,
   Body,
@@ -56,6 +57,26 @@ export class AnalisisDatosController {
     private readonly asistente: AnalisisDatosAsistenteService,
     private readonly reporteService: AnalisisDatosReporteService,
   ) {}
+
+  @Get('detectores')
+  @RequierePermiso('equipos', 'ver')
+  detectores() { return this.analisisDatosService.detectores(); }
+
+  @Post('detectores')
+  @RequierePermiso('equipos', 'crear')
+  registrarDetector(@Body() dto: GuardarDetectorDto) { return this.analisisDatosService.registrarDetector(dto); }
+
+  @Put('detectores/:id')
+  @RequierePermiso('equipos', 'editar')
+  editarDetector(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GuardarDetectorDto) {
+    return this.analisisDatosService.registrarDetector(dto, id);
+  }
+
+  @Get('flota')
+  flota(@Query('desde') desde: string, @Query('hasta') hasta: string, @Query('soloExcepciones') solo?: string) {
+    if (solo !== undefined && !['true', 'false', '1', '0'].includes(solo)) throw new BadRequestException('soloExcepciones debe ser true o false.');
+    return this.analisisDatosService.flota({ desde, hasta, soloExcepciones: solo === 'true' || solo === '1' });
+  }
 
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
   @Get('resumen')

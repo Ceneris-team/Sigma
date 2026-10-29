@@ -341,7 +341,7 @@ export class HeadcountsService {
    */
   async sincronizarConPersonal(proyectoId: string, usuarioId: string | null): Promise<SincronizarPersonalResultado> {
     const [proyecto] = await this.db
-      .select({ id: proyectos.id, sedeMineraId: proyectos.sedeMineraId })
+      .select({ id: proyectos.id, sedeMineraId: proyectos.sedeMineraId, tenantId: proyectos.tenantId })
       .from(proyectos)
       .where(eq(proyectos.id, proyectoId));
     if (!proyecto) {
@@ -369,7 +369,7 @@ export class HeadcountsService {
       const [existente] = await this.db
         .select({ id: personal.id })
         .from(personal)
-        .where(eq(personal.dni, fila.dni));
+        .where(and(eq(personal.dni, fila.dni), eq(personal.tenantId, proyecto.tenantId)));
 
       if (existente) {
         personalId = existente.id;

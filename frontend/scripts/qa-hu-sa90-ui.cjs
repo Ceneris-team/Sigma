@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Script CommonJS de Node. */
 // Ejecutar con Next dev en localhost:3000. API simulada; no modifica datos.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

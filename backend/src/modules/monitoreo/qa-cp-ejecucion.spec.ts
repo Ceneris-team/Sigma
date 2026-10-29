@@ -412,12 +412,13 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 22 endpoints incluyen identificación (HU-03), descarga original e historial (HU-05)', () => {
+  it('los 26 endpoints incluyen identificación, originales, catálogo y flota', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(22);
+    expect(rutas.length).toBe(26);
     expect(rutas).toContain('revisarDetectores');
     expect(rutas).toContain('descargarOriginal');
     expect(rutas).toContain('historialImportaciones');
+    expect(rutas).toEqual(expect.arrayContaining(['detectores', 'registrarDetector', 'editarDetector', 'flota']));
   });
 
   it('JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto', () => {

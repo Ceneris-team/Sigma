@@ -216,6 +216,7 @@ export interface BloqueMalla {
 }
 
 export interface Serie {
+  detector?: Detector | null;
   jornadas?: JornadaExposicion[];
   calidad?: CalidadMedicion;
   equipo: string;
@@ -972,3 +973,68 @@ export function conversarConAsistente(
     body: { ...params, mensajes },
   });
 }
+
+export type MotivoFlota =
+  | "alarmas"
+  | "fuera_limite"
+  | "sin_registro"
+  | "calibracion_vencida"
+  | "sin_certificado";
+export interface DetectorFlota {
+  equipo: string;
+  gas: string;
+  gases: string[];
+  alarmas: number;
+  horasFueraLimite: number;
+  jornadasSinRegistrar: number;
+  estadoCalibracion: "vigente" | "por_vencer" | "vencida" | "sin_certificado";
+  fechaProximaCalibracion: string | null;
+  motivos: MotivoFlota[];
+}
+export interface FlotaGases {
+  desde: string;
+  hasta: string;
+  totalEquipos: number;
+  equiposConExcepciones: number;
+  equipos: DetectorFlota[];
+}
+export function obtenerFlota(params: {
+  desde: string;
+  hasta: string;
+  soloExcepciones: boolean;
+}): Promise<FlotaGases> {
+  const q = new URLSearchParams({
+    desde: params.desde,
+    hasta: params.hasta,
+    soloExcepciones: String(params.soloExcepciones),
+  });
+  return apiFetch<FlotaGases>(BASE + "/flota?" + q);
+}
+
+export interface Detector {
+  id: string;
+  serie: string;
+  marca: string | null;
+  modelo: string | null;
+  fechaCalibracion: string | null;
+  fechaVencimiento: string | null;
+  ultimoBump: string | null;
+  ultimaCalibracionEvento: string | null;
+  estado: "vigente" | "por_vencer" | "vencida" | "sin_certificado";
+  pendienteCompletar: boolean;
+}
+export interface EntradaDetector {
+  serie: string;
+  marca: string;
+  modelo: string;
+  fechaCalibracion: string;
+  fechaVencimiento: string;
+  ultimoBump?: string | null;
+}
+export const obtenerDetectores = () =>
+  apiFetch<Detector[]>(BASE + "/detectores");
+export const guardarDetector = (datos: EntradaDetector, id?: string) =>
+  apiFetch<Detector>(BASE + "/detectores" + (id ? "/" + id : ""), {
+    method: id ? "PUT" : "POST",
+    body: datos,
+  });

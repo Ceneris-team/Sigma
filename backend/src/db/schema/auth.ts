@@ -1,3 +1,4 @@
+import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
 import { pgTable, unique, uniqueIndex, uuid, varchar, text, boolean, timestamp, foreignKey, index, integer, jsonb, smallint, numeric, date } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { disponibilidadPersonal } from "./enums"
@@ -48,6 +49,7 @@ export const rolesPermisos = pgTable("roles_permisos", {
 
 // personal vive aquí para evitar dependencias circulares con usuarios
 export const personal = pgTable("personal", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	dni: varchar({ length: 15 }).notNull(),
 	nombres: varchar({ length: 100 }).notNull(),
@@ -66,7 +68,7 @@ export const personal = pgTable("personal", {
 	grupo2: varchar("grupo_2", { length: 100 }),
 	sedeId: uuid("sede_id"),
 	/** Programa desde cuyo flujo simplificado se registró al trabajador. */
-	programaOrigenId: uuid("programa_origen_id"),
+	programaOrigenId: uuid("programa_origen_id").notNull().$defaultFn(() => sql`NULL::uuid`),
 	disponibilidad: disponibilidadPersonal().default('disponible').notNull(),
 	diasDescansoAcumulados: numeric("dias_descanso_acumulados", { precision: 5, scale: 1 }).default('0').notNull(),
 	saldoVacaciones: numeric("saldo_vacaciones", { precision: 5, scale: 1 }).default('0').notNull(),
@@ -75,9 +77,11 @@ export const personal = pgTable("personal", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('personal', table.tenantId, table.id, [[table.sedeId, sedesMineras.id, sedesMineras.tenantId], [table.programaOrigenId, programas.id, programas.tenantId]]),
+	indiceTenant('personal', table.tenantId),
 	index("idx_personal_disponibilidad").using("btree", table.disponibilidad.asc().nullsLast().op("enum_ops")).where(sql`(activo = true)`),
 	index("idx_personal_sede").using("btree", table.sedeId.asc().nullsLast().op("uuid_ops")),
-	unique("personal_dni_key").on(table.dni),
+	unique("personal_tenant_dni_key").on(table.tenantId, table.dni),
 	foreignKey({
 		columns: [table.sedeId],
 		foreignColumns: [sedesMineras.id],
@@ -181,15 +185,18 @@ export const usuarios = pgTable("usuarios", {
  * resuelva el rol efectivo cae a `usuarios.rol_id` si no encuentra membresía.
  */
 export const usuarioProgramaRol = pgTable("usuario_programa_rol", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	usuarioId: uuid("usuario_id").notNull(),
-	programaId: uuid("programa_id").notNull(),
+	programaId: uuid("programa_id").notNull().$defaultFn(() => sql`NULL::uuid`),
 	rolId: uuid("rol_id").notNull(),
 	/** Membresía vigente. El estado de la cuenta es `usuarios.activo`, aparte. */
 	activo: boolean().default(true).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('usuario_programa_rol', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('usuario_programa_rol', table.tenantId),
 	index("idx_usuario_programa_rol_usuario").using("btree", table.usuarioId.asc().nullsLast().op("uuid_ops")).where(sql`(activo = true)`),
 	// Índice único, no constraint: así lo crea 0090 (CREATE UNIQUE INDEX es
 	// idempotente y un ADD CONSTRAINT no lo sería).

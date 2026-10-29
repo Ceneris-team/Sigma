@@ -9,7 +9,11 @@ import {
   IconRefresh,
   IconZoomReset,
 } from "@tabler/icons-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { rutaEspacio } from "@/lib/rutas-espacio";
 import { getErrorMessage } from "@/lib/api";
+import { AvisoDetector } from "@/modules/monitoreo/AvisoDetector";
 import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   eliminarImportacion,
@@ -67,11 +71,7 @@ import {
   type Medicion,
 } from "./BannerPeligro";
 import { KpiGrid } from "./KpiGrid";
-import {
-  TablaHoras,
-  claveAlarmaTabla,
-  type EdicionJust,
-} from "./TablaHoras";
+import { TablaHoras, claveAlarmaTabla, type EdicionJust } from "./TablaHoras";
 import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 import { ModalSubirArchivos } from "./ModalSubirArchivos";
 import { ResumenLote } from "./ResumenLote";
@@ -137,6 +137,7 @@ export default function AnalisisDatosPage() {
 }
 
 function AnalisisDatosContenido() {
+  const { codigo } = useParams<{ codigo: string }>();
   const { theme } = useTheme();
 
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -564,6 +565,25 @@ function AnalisisDatosContenido() {
         descripcion="Lecturas de detectores Blackline y Crowcon, hora a hora."
         acciones={
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              className={btnSecundario}
+              href={rutaEspacio(codigo, "/analisis-datos/detectores")}
+            >
+              Catálogo de detectores
+            </Link>
+            <Link
+              className={btnSecundario}
+              href={
+                rutaEspacio(codigo, "/analisis-datos/flota") +
+                "?" +
+                new URLSearchParams({
+                  ...(desde ? { desde: desde.slice(0, 10) } : {}),
+                  ...(hasta ? { hasta: hasta.slice(0, 10) } : {}),
+                })
+              }
+            >
+              Vista de flota
+            </Link>
             <button
               type="button"
               onClick={() => void cargarResumen().then(cargarSerie)}
@@ -594,6 +614,7 @@ function AnalisisDatosContenido() {
         }
       />
 
+      {serie?.equipo === equipo && <AvisoDetector detector={serie.detector} />}
       {errorResumen && <CvError>{errorResumen}</CvError>}
       {errorReporte && <CvError>{errorReporte}</CvError>}
 

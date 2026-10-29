@@ -1,3 +1,5 @@
+import { programas } from './proyectos';
+import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
 // src/db/schema/equipos.ts
 // HU-13: Asignar equipos disponibles a un proyecto
 // Incluye columnas de HU-04 (estado_devolucion, observacion_devolucion, registrado_devolucion_por)
@@ -31,23 +33,22 @@ import {
 export const tiposEquipo = pgTable(
   'tipos_equipo',
   {
+	tenantId: columnaTenant(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     nombre: varchar({ length: 100 }).notNull(),
     descripcion: varchar({ length: 300 }),
     activo: boolean().default(true).notNull(),
-    // null = catálogo compartido entre programas reales; con valor = isla de un programa demo (0073).
-    programaId: uuid('programa_id'),
+    programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
   },
   (table) => [
-    uniqueIndex('tipos_equipo_nombre_compartido_key')
-      .on(table.nombre)
-      .where(sql`programa_id IS NULL`),
+	...restriccionesTenant('tipos_equipo', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('tipos_equipo', table.tenantId),
     uniqueIndex('tipos_equipo_nombre_programa_key')
       .on(table.programaId, table.nombre)
-      .where(sql`programa_id IS NOT NULL`),
+      ,
     index('idx_tipos_equipo_programa').on(table.programaId),
   ],
 );
@@ -57,6 +58,7 @@ export const tiposEquipo = pgTable(
 export const equipos = pgTable(
   'equipos',
   {
+	tenantId: columnaTenant(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     tipoEquipoId: uuid('tipo_equipo_id').notNull(),
     numeroSerie: varchar('numero_serie', { length: 100 }).notNull(),
@@ -73,8 +75,7 @@ export const equipos = pgTable(
     proyectoAsignadoId: uuid('proyecto_asignado_id'),
     fechaRetornoEstimada: date('fecha_retorno_estimada'),
     activo: boolean().default(true).notNull(),
-    // null = inventario compartido entre programas reales; con valor = isla de un programa demo (0073).
-    programaId: uuid('programa_id'),
+    programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
@@ -83,6 +84,8 @@ export const equipos = pgTable(
       .notNull(),
   },
   (table) => [
+	...restriccionesTenant('equipos', table.tenantId, table.id, [[table.tipoEquipoId, tiposEquipo.id, tiposEquipo.tenantId], [table.proyectoAsignadoId, proyectos.id, proyectos.tenantId], [table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('equipos', table.tenantId),
     index('idx_equipos_estado')
       .using(
         'btree',
@@ -103,12 +106,9 @@ export const equipos = pgTable(
       foreignColumns: [proyectos.id],
       name: 'equipos_proyecto_asignado_id_fkey',
     }).onDelete('set null'),
-    uniqueIndex('equipos_numero_serie_compartido_key')
-      .on(table.numeroSerie)
-      .where(sql`programa_id IS NULL`),
     uniqueIndex('equipos_numero_serie_programa_key')
       .on(table.programaId, table.numeroSerie)
-      .where(sql`programa_id IS NOT NULL`),
+      ,
     index('idx_equipos_programa').on(table.programaId),
   ],
 );
@@ -119,6 +119,7 @@ export const equipos = pgTable(
 export const proyectoEquipos = pgTable(
   'proyecto_equipos',
   {
+	tenantId: columnaTenant(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     proyectoId: uuid('proyecto_id').notNull(),
     equipoId: uuid('equipo_id').notNull(),
@@ -139,6 +140,8 @@ export const proyectoEquipos = pgTable(
       .notNull(),
   },
   (table) => [
+	...restriccionesTenant('proyecto_equipos', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.equipoId, equipos.id, equipos.tenantId]]),
+	indiceTenant('proyecto_equipos', table.tenantId),
     index('idx_proy_equipos_activo')
       .using('btree', table.proyectoId.asc(), table.equipoId.asc())
       .where(sql`fecha_devolucion IS NULL`),
@@ -170,6 +173,7 @@ export const proyectoEquipos = pgTable(
 export const certificadosCalibracion = pgTable(
   'certificados_calibracion',
   {
+	tenantId: columnaTenant(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     equipoId: uuid('equipo_id').notNull(),
     numeroCertificado: varchar('numero_certificado', { length: 100 }).notNull(),
@@ -188,6 +192,8 @@ export const certificadosCalibracion = pgTable(
       .notNull(),
   },
   (table) => [
+	...restriccionesTenant('certificados_calibracion', table.tenantId, table.id, [[table.equipoId, equipos.id, equipos.tenantId]]),
+	indiceTenant('certificados_calibracion', table.tenantId),
     index('idx_calibracion_equipo').using(
       'btree',
       table.equipoId.asc(),
@@ -214,6 +220,7 @@ export const certificadosCalibracion = pgTable(
 export const equiposHistorialEstado = pgTable(
   'equipos_historial_estado',
   {
+	tenantId: columnaTenant(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     equipoId: uuid('equipo_id').notNull(),
     campoModificado: varchar('campo_modificado', { length: 100 }),
@@ -226,6 +233,8 @@ export const equiposHistorialEstado = pgTable(
       .notNull(),
   },
   (table) => [
+	...restriccionesTenant('equipos_historial_estado', table.tenantId, table.id, [[table.equipoId, equipos.id, equipos.tenantId]]),
+	indiceTenant('equipos_historial_estado', table.tenantId),
     index('idx_historial_equipo').using('btree', table.equipoId.asc()),
     foreignKey({
       columns: [table.equipoId],
@@ -245,6 +254,7 @@ export const equiposHistorialEstado = pgTable(
 export const alertasVencimiento = pgTable(
   'alertas_vencimiento',
   {
+	tenantId: columnaTenant(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     tipoEntidad: varchar('tipo_entidad', { length: 30 }).notNull(),
     entidadId: uuid('entidad_id').notNull(),
@@ -257,6 +267,8 @@ export const alertasVencimiento = pgTable(
     leidaEn: timestamp('leida_en', { withTimezone: true, mode: 'string' }),
   },
   (table) => [
+	...restriccionesTenant('alertas_vencimiento', table.tenantId, table.id, []),
+	indiceTenant('alertas_vencimiento', table.tenantId),
     index('idx_alertas_no_leidas')
       .using('btree', table.tipoEntidad.asc(), table.leida.asc())
       .where(sql`leida = FALSE`),

@@ -31,6 +31,7 @@ type Ejecutor = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 export interface ProgramaResponse {
   id: string;
+  tenantId: string;
   nombre: string;
   codigo: string;
   ubicacion: string | null;
@@ -277,7 +278,7 @@ export class ProgramasService {
     if (agentesOrigen.length) {
       await tx
         .insert(agentesMonitoreo)
-        .values(agentesOrigen.map((a) => ({ ...a, activo: true, programaId: destinoId })));
+        .values(agentesOrigen.map((a) => ({ ...a, activo: true, programaId: destinoId, tenantId: destinoId })));
     }
 
     const tiposOrigen = await tx
@@ -287,7 +288,7 @@ export class ProgramasService {
     if (tiposOrigen.length) {
       await tx
         .insert(tiposEquipo)
-        .values(tiposOrigen.map((t) => ({ ...t, activo: true, programaId: destinoId })));
+        .values(tiposOrigen.map((t) => ({ ...t, activo: true, programaId: destinoId, tenantId: destinoId })));
     }
 
     const opcionesOrigen = await tx
@@ -306,7 +307,7 @@ export class ProgramasService {
     if (opcionesOrigen.length) {
       await tx
         .insert(catalogoOpciones)
-        .values(opcionesOrigen.map((o) => ({ ...o, activo: true, programaId: destinoId })));
+        .values(opcionesOrigen.map((o) => ({ ...o, activo: true, programaId: destinoId, tenantId: destinoId })));
     }
 
     return {
@@ -362,9 +363,7 @@ export class ProgramasService {
       await tx.delete(fichaFotos).where(inArray(fichaFotos.proyectoId, proyectosDemo));
       await tx.delete(proyectos).where(eq(proyectos.programaId, programa.id));
       await tx.delete(usuarios).where(eq(usuarios.programaId, programa.id));
-      // Su personal también (HT-08): la FK es `set null`, y una ficha con
-      // `programa_origen_id` NULL cuenta como del programa de la planilla
-      // histórica, así que el invitado del demo pasaría a ser personal de SM.
+      // El personal tiene dueño obligatorio: se elimina antes de retirar el programa.
       await tx.delete(personal).where(eq(personal.programaOrigenId, programa.id));
       await tx.delete(programas).where(eq(programas.id, programa.id));
     });
@@ -440,6 +439,7 @@ export class ProgramasService {
   }): ProgramaResponse {
     return {
       id: row.id,
+      tenantId: row.id,
       nombre: row.nombre,
       codigo: row.codigo,
       ubicacion: row.ubicacion,

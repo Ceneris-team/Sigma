@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Script CommonJS de Node. */
 // Evidencia textual exclusivamente: no genera imágenes, capturas ni trazas.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
