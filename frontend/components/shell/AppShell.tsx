@@ -327,7 +327,6 @@ export function AppShell({
   const espacio = useEspacioActivo();
   const { theme, toggleTheme } = useTheme();
   const menu = useMemo(() => construirMenu(espacio), [espacio]);
-  const A = acento(espacio.colorRgb, theme === 'light');
 
   const clave = moduloDeRuta(pathname);
   const titulo =
@@ -368,13 +367,6 @@ export function AppShell({
             >
               {theme === 'light' ? <IconMoon size={18} /> : <IconSun size={18} />}
             </button>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
-              style={{ color: A.solido, background: A.alfa(0.1), border: `1px solid ${A.alfa(0.25)}` }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: A.solido }} />
-              {NOMBRE_PROYECTO_PUBLICO}
-            </span>
           </div>
         </header>
 

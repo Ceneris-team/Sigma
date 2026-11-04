@@ -219,6 +219,54 @@ export function Esqueleto() {
 
 // ── Gráficos del avance ───────────────────────────────────────────────────────
 
+const MAX_FILAS = 8;
+
+export interface FilaConteo {
+  nombre: string;
+  valor: number;
+  detalle?: string;
+}
+
+interface TooltipConteoProps {
+  active?: boolean;
+  payload?: Array<{ payload?: FilaConteo }>;
+  unidad: string;
+}
+
+function TooltipConteo({ active, payload, unidad }: TooltipConteoProps) {
+  const f = payload?.[0]?.payload;
+  if (!active || !f) return null;
+  return <CajaTooltip titulo={f.nombre} valor={f.valor} detalle={f.detalle ?? unidad} />;
+}
+
+/** Barras horizontales de un solo color con las filas más altas. */
+export function BarrasConteo({ filas, unidad, altoMinimo = 0 }: { filas: FilaConteo[]; unidad: string; altoMinimo?: number }) {
+  const colores = useColoresGrafico();
+  const visibles = filas.slice(0, MAX_FILAS);
+  return (
+    <div style={{ height: Math.max(altoMinimo, visibles.length * 30 + 8) }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={visibles} layout="vertical" margin={{ top: 4, right: 40, bottom: 4, left: 0 }} barCategoryGap={8}>
+          <XAxis type="number" hide allowDecimals={false} />
+          <YAxis
+            type="category"
+            dataKey="nombre"
+            width={130}
+            axisLine={false}
+            tickLine={false}
+            interval={0}
+            tick={{ fontSize: 11, fill: colores.eje }}
+          />
+          <Tooltip cursor={false} content={<TooltipConteo unidad={unidad} />} />
+          <Bar dataKey="valor" fill={colores.serie} radius={4} maxBarSize={12} isAnimationActive={false}>
+            <LabelList dataKey="valor" position="right" style={{ fontSize: 11, fontWeight: 600, fill: colores.eje }} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 interface FilaAgente {
   nombre: string;
   porcentaje: number;
@@ -319,29 +367,41 @@ interface TooltipTendenciaProps {
   active?: boolean;
   label?: string | number;
   payload?: Array<{ value?: number | string }>;
+  detalle: string;
 }
 
-function TooltipTendencia({ active, label, payload }: TooltipTendenciaProps) {
+function TooltipTendencia({ active, label, payload, detalle }: TooltipTendenciaProps) {
   if (!active || !payload?.length) return null;
-  return <CajaTooltip titulo={fmtFecha(label, 'long')} valor={payload[0].value ?? 0} detalle="aprobadas acum." />;
+  return <CajaTooltip titulo={fmtFecha(label, 'long')} valor={payload[0].value ?? 0} detalle={detalle} />;
 }
 
-function TendenciaAprobadas({ avance }: { avance: AvanceResponse }) {
+/** Curva de un acumulado por fecha; con menos de dos fechas no hay curva que trazar. */
+export function CurvaAcumulada({
+  titulo,
+  subtitulo,
+  puntos,
+  detalle,
+  idRelleno,
+}: {
+  titulo: string;
+  subtitulo: string;
+  puntos: { fecha: string; acumulado: number }[];
+  detalle: string;
+  idRelleno: string;
+}) {
   const colores = useColoresGrafico();
-  // Una ficha sin fecha de campo llega como "null" y no tiene sitio en el eje.
-  const puntos = avance.tendencia.filter((p) => p.fecha !== 'null');
   return (
-    <Tarjeta titulo="Fichas aprobadas en el tiempo" subtitulo="Acumulado por fecha de campo" icono={<IconTrendingUp size={16} />}>
+    <Tarjeta titulo={titulo} subtitulo={subtitulo} icono={<IconTrendingUp size={16} />}>
       {puntos.length < 2 ? (
         <p className="py-6 text-center text-[12px] text-gray-400 dark:text-[#5b7a8e]">
-          La curva aparece cuando haya fichas aprobadas en al menos dos fechas de campo.
+          La curva aparece cuando haya registros en al menos dos fechas de campo.
         </p>
       ) : (
         <div className="h-[200px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={puntos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
               <defs>
-                <linearGradient id="relleno-aprobadas" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id={idRelleno} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={colores.serie} stopOpacity={0.22} />
                   <stop offset="100%" stopColor={colores.serie} stopOpacity={0.02} />
                 </linearGradient>
@@ -355,20 +415,14 @@ function TendenciaAprobadas({ avance }: { avance: AvanceResponse }) {
                 minTickGap={32}
                 tick={{ fontSize: 11, fill: colores.eje }}
               />
-              <YAxis
-                width={32}
-                allowDecimals={false}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 11, fill: colores.eje }}
-              />
-              <Tooltip cursor={{ stroke: colores.eje, strokeWidth: 1 }} content={<TooltipTendencia />} />
+              <YAxis width={32} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: colores.eje }} />
+              <Tooltip cursor={{ stroke: colores.eje, strokeWidth: 1 }} content={<TooltipTendencia detalle={detalle} />} />
               <Area
                 type="monotone"
                 dataKey="acumulado"
                 stroke={colores.serie}
                 strokeWidth={2}
-                fill="url(#relleno-aprobadas)"
+                fill={`url(#${idRelleno})`}
                 activeDot={{ r: 4 }}
                 isAnimationActive={false}
               />
@@ -377,6 +431,18 @@ function TendenciaAprobadas({ avance }: { avance: AvanceResponse }) {
         </div>
       )}
     </Tarjeta>
+  );
+}
+
+function TendenciaAprobadas({ avance }: { avance: AvanceResponse }) {
+  return (
+    <CurvaAcumulada
+      titulo="Fichas aprobadas en el tiempo"
+      subtitulo="Acumulado por fecha de campo"
+      puntos={avance.tendencia}
+      detalle="aprobadas acum."
+      idRelleno="relleno-aprobadas"
+    />
   );
 }
 

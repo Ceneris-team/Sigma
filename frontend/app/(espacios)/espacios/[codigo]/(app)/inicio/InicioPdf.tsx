@@ -12,7 +12,6 @@ import {
 } from '@tabler/icons-react';
 import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
-import { NOMBRE_PROYECTO_PUBLICO } from '@/modules/espacios/constants';
 import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
 import { PanoramaGases } from './PanoramaGases';
@@ -58,40 +57,9 @@ export default function InicioPage() {
   const accesos = ACCESOS.filter((a) => tiene(a.modulo));
   // La alerta de calibración depende del módulo de equipos.
   const alertaCalibracion = tiene('equipos');
-  const descripcion = tiene('campo')
-    ? 'Resumen operativo y accesos rápidos del monitoreo de higiene.'
-    : tiene('analisis_datos')
-      ? 'Detectores, alarmas y calibración de los gases medidos en el proyecto.'
-      : 'Accesos rápidos a los módulos habilitados en el proyecto.';
 
   return (
     <div className="flex flex-col gap-8">
-
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#185FA5]/15 dark:border-white/[0.06] bg-gradient-to-br from-[#EAF2FB] via-white to-[#F4F8FD] dark:from-[#0e1c2f] dark:via-[#0b1626] dark:to-[#0a1420] px-6 py-7 md:px-9 md:py-8">
-        {/* Glow decorativo — solo visual */}
-        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full bg-[#185FA5]/10 dark:bg-[#5ba3d9]/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl" />
-
-        <div className="relative flex items-center gap-4">
-          <div className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[#185FA5] dark:text-[#5ba3d9] ring-1 ring-[#185FA5]/15 dark:ring-[#5ba3d9]/20">
-            <IconDeviceDesktopAnalytics size={28} />
-          </div>
-          <div>
-            {espacio.resuelta && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#185FA5]/10 dark:bg-[#5ba3d9]/15 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#185FA5] dark:text-[#5ba3d9]">
-                {NOMBRE_PROYECTO_PUBLICO}
-              </span>
-            )}
-            <h1 className="mt-2 text-[26px] md:text-[30px] font-bold leading-none tracking-tight text-[#0B2341] dark:text-white">
-              Sitio operativo
-            </h1>
-            <p className="mt-1.5 text-[13px] text-gray-500 dark:text-[#6f90a8]">
-              {descripcion}
-            </p>
-          </div>
-        </div>
-      </section>
 
       {/* Accesos rápidos */}
       {accesos.length > 0 && (

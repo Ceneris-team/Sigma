@@ -69,7 +69,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
   inicio: {
     rutas: ['/inicio'],
     menu: { pdf_descriptor: { href: '/inicio' }, excel_plantilla: { href: '/inicio' } },
-    titulos: [['/inicio', 'Inicio']],
+    titulos: [['/inicio', 'Resumen operativo']],
   },
   cronograma: {
     rutas: ['/cronograma'],
@@ -83,7 +83,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
       },
     },
     titulos: [
-      ['/cronograma', 'Cronograma'],
+      ['/cronograma', 'Planificación de proyectos'],
       ['/cronograma/vista-general', 'Vista general'],
       ['/cronograma/sedes', 'Sedes y headcount'],
       ['/cronograma/sedes/:x', 'Detalle de Sede'],
@@ -107,6 +107,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
       excel_plantilla: { href: '/personal' },
     },
     titulos: [
+      ['/personal', 'Directorio de trabajadores'],
       ['/monitoristas', 'Administrar monitoristas'],
       ['/personal/disponibilidad', 'Disponibilidad por periodo'],
       ['/personal/:x', 'Detalle de Personal'],
@@ -115,6 +116,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
   equipo_trabajo: {
     rutas: ['/equipo'],
     menu: { excel_plantilla: { href: '/equipo' } },
+    titulos: [['/equipo', 'Asignación del equipo de monitoreo']],
   },
   equipos: {
     rutas: ['/equipos'],
@@ -127,25 +129,30 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
         ],
       },
     },
-    titulos: [['/equipos/alertas', 'Alertas de Equipos']],
+    titulos: [
+      ['/equipos', 'Inventario y calibración'],
+      ['/equipos/alertas', 'Vencimientos de calibración'],
+      ['/equipos/:x', 'Detalle del equipo'],
+    ],
   },
   metas_monitoreo: {
     rutas: ['/metas-monitoreo'],
     menu: { pdf_descriptor: { href: '/metas-monitoreo' } },
-    titulos: [['/metas-monitoreo', 'Metas y Monitoreo']],
+    titulos: [['/metas-monitoreo', 'Puntos y metas por agente']],
   },
   campo: {
     rutas: ['/campo'],
     // Con excel_plantilla la captura entra por "Cadenas"; los formularios cuelgan de ahí.
     menu: { pdf_descriptor: { href: '/campo' }, excel_plantilla: null },
     titulos: [
+      ['/campo', 'Registro y seguimiento de fichas'],
       ['/campo/seguimiento', 'Seguimiento de campo'],
       ['/campo/carga-data', 'Carga de datos de equipo'],
       ['/campo/sincronizacion', 'Sincronización'],
       ['/campo/borradores', 'Borradores'],
       ['/campo/observadas', 'Fichas observadas'],
       ['/campo/firmas/:x', 'Firmas de la ficha'],
-      ...RUTAS_FORMULARIOS_PLANTILLA_EXCEL.map((r): [string, string, MotorExport] => [r, 'Cadenas', 'excel_plantilla']),
+      ...RUTAS_FORMULARIOS_PLANTILLA_EXCEL.map((r): [string, string, MotorExport] => [r, 'Registro de la cadena', 'excel_plantilla']),
     ],
   },
   informes: {
@@ -157,30 +164,41 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
   cadenas: {
     rutas: ['/cadenas'],
     menu: { excel_plantilla: { href: '/cadenas' } },
+    titulos: [['/cadenas', 'Cadenas de custodia']],
   },
   cadena_multiple: {
     rutas: ['/cadena-multiple'],
     menu: { excel_plantilla: { href: '/cadena-multiple' } },
+    titulos: [['/cadena-multiple', 'Cadena para varias muestras']],
   },
   cadenas_por_firmar: {
     rutas: ['/firmar-cadenas'],
     menu: { excel_plantilla: { href: '/firmar-cadenas' } },
+    titulos: [['/firmar-cadenas', 'Firma final de cadenas']],
   },
   mi_firma: {
     rutas: ['/mi-firma'],
     menu: { pdf_descriptor: { href: '/mi-firma' }, excel_plantilla: { href: '/mi-firma' } },
+    titulos: [['/mi-firma', 'Firma registrada']],
   },
   base_datos: {
     rutas: ['/base-datos'],
     menu: { excel_plantilla: { href: '/base-datos' } },
+    titulos: [['/base-datos', 'Consolidado de resultados']],
   },
   catalogos: {
     rutas: ['/catalogos'],
     menu: { excel_plantilla: { href: '/catalogos' } },
+    titulos: [['/catalogos', 'Listas administrables']],
   },
   analisis_datos: {
     rutas: ['/analisis-datos'],
     menu: { excel_plantilla: { href: '/analisis-datos' } },
+    titulos: [
+      ['/analisis-datos', 'Concentraciones y alarmas por detector'],
+      ['/analisis-datos/flota', 'Flota de detectores'],
+      ['/analisis-datos/detectores', 'Registro de detectores'],
+    ],
   },
 };
 

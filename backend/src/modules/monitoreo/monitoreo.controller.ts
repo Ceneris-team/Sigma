@@ -1265,6 +1265,12 @@ export class MonitoreoController {
     return this.monitoreoService.listarFichas(proyectoId);
   }
 
+  /** Conteos por estado, agente y fecha: `fichas` solo devuelve las 100 más recientes. */
+  @Get('fichas/resumen')
+  resumenFichas() {
+    return this.monitoreoService.resumenFichas();
+  }
+
   /** Bandeja de borradores del usuario actual (administrador/lider_proyecto ven todos). */
   @Get('fichas/borradores')
   @RequiereAuth()

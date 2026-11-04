@@ -1246,6 +1246,34 @@ export class MonitoreoService {
     return base.where(isla).orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
   }
 
+  async resumenFichas() {
+    const vigentes = and(ne(fichasMonitoreo.estado, 'anulado'), proyectoDelPrograma(fichasMonitoreo.proyectoId));
+    const cantidad = sql<number>`count(*)::int`;
+
+    const [porEstado, porAgente, porFecha] = await Promise.all([
+      this.db
+        .select({ estado: fichasMonitoreo.estado, cantidad })
+        .from(fichasMonitoreo)
+        .where(vigentes)
+        .groupBy(fichasMonitoreo.estado),
+      this.db
+        .select({ agente: agentesMonitoreo.nombre, cantidad })
+        .from(fichasMonitoreo)
+        .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+        .where(vigentes)
+        .groupBy(agentesMonitoreo.nombre)
+        .orderBy(desc(cantidad), asc(agentesMonitoreo.nombre)),
+      this.db
+        .select({ fecha: fichasMonitoreo.fechaCampo, cantidad })
+        .from(fichasMonitoreo)
+        .where(vigentes)
+        .groupBy(fichasMonitoreo.fechaCampo)
+        .orderBy(asc(fichasMonitoreo.fechaCampo)),
+    ]);
+
+    return { porEstado, porAgente, porFecha };
+  }
+
   /** Incluye 'observado' además de 'borrador': una ficha devuelta por el revisor
    *  vuelve a esta misma bandeja para que el monitorista la corrija y reenvíe. */
   /** Cada monitorista ve solo sus propios borradores; administrador y

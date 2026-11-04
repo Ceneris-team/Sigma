@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   IconAlarm,
   IconArrowRight,
@@ -16,7 +15,7 @@ import { ApiError } from '@/lib/api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { obtenerFlota, obtenerResumen, type DetectorFlota, type FlotaGases } from '@/modules/monitoreo/analisis-datos.api';
 import {
-  CajaTooltip,
+  BarrasConteo,
   COLOR,
   DonaEstados,
   Esqueleto,
@@ -42,58 +41,30 @@ function fmtDia(fecha: string): string {
   return new Date(`${fecha}T12:00:00`).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-interface TooltipDetectorProps {
-  active?: boolean;
-  payload?: Array<{ payload?: DetectorFlota }>;
-}
-
-function TooltipDetector({ active, payload }: TooltipDetectorProps) {
-  const d = payload?.[0]?.payload;
-  if (!active || !d) return null;
-  return <CajaTooltip titulo={d.equipo} valor={d.alarmas} detalle={`alarmas · ${d.gases.join(', ')}`} />;
-}
-
 function AlarmasPorDetector({ equipos }: { equipos: DetectorFlota[] }) {
-  const colores = useColoresGrafico();
-  const conAlarmas = useMemo(
-    () => equipos.filter((e) => e.alarmas > 0).sort((a, b) => b.alarmas - a.alarmas || a.equipo.localeCompare(b.equipo)),
+  const filas = useMemo(
+    () =>
+      equipos
+        .filter((e) => e.alarmas > 0)
+        .sort((a, b) => b.alarmas - a.alarmas || a.equipo.localeCompare(b.equipo))
+        .map((e) => ({ nombre: e.equipo, valor: e.alarmas, detalle: `alarmas · ${e.gases.join(', ')}` })),
     [equipos],
   );
-  const visibles = conAlarmas.slice(0, MAX_DETECTORES);
 
   return (
     <Tarjeta
       titulo="Alarmas por detector"
-      subtitulo={conAlarmas.length > MAX_DETECTORES ? `Los ${MAX_DETECTORES} con más alarmas de ${conAlarmas.length}` : 'De mayor a menor'}
+      subtitulo={filas.length > MAX_DETECTORES ? `Los ${MAX_DETECTORES} con más alarmas de ${filas.length}` : 'De mayor a menor'}
       icono={<IconChartBar size={16} />}
       className="h-full"
     >
-      {visibles.length === 0 ? (
+      {filas.length === 0 ? (
         <p className="flex items-center justify-center gap-2 py-6 text-[12px] text-green-600 dark:text-green-400">
           <IconCircleCheck size={16} />
           Sin alarmas en el periodo
         </p>
       ) : (
-        <div style={{ height: Math.max(ALTO_MINIMO, visibles.length * 30 + 8) }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={visibles} layout="vertical" margin={{ top: 4, right: 40, bottom: 4, left: 0 }} barCategoryGap={8}>
-              <XAxis type="number" hide allowDecimals={false} />
-              <YAxis
-                type="category"
-                dataKey="equipo"
-                width={120}
-                axisLine={false}
-                tickLine={false}
-                interval={0}
-                tick={{ fontSize: 11, fill: colores.eje }}
-              />
-              <Tooltip cursor={false} content={<TooltipDetector />} />
-              <Bar dataKey="alarmas" fill={colores.serie} radius={4} maxBarSize={12} isAnimationActive={false}>
-                <LabelList dataKey="alarmas" position="right" style={{ fontSize: 11, fontWeight: 600, fill: colores.eje }} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <BarrasConteo filas={filas} unidad="alarmas" altoMinimo={ALTO_MINIMO} />
       )}
     </Tarjeta>
   );

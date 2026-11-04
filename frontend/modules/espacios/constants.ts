@@ -54,5 +54,8 @@ export const ROL_LABEL: Record<string, string> = {
   aprobador_firmante: 'Aprobador / Firmante',
 };
 
-/** Lo que muestran las pantallas de trabajo en lugar del nombre del cliente. */
+/**
+ * Temporal, para las capturas del brochure: lo que muestra el menú en lugar del
+ * nombre del cliente. Lo definitivo es `Proyecto ${espacio.nombre}`.
+ */
 export const NOMBRE_PROYECTO_PUBLICO = 'Proyecto demo';

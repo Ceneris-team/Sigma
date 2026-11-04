@@ -9,6 +9,7 @@ import { acento } from '@/modules/theme/acento';
 import { useTheme } from '@/modules/theme/ThemeContext';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { PanoramaFichas } from './PanoramaFichas';
 import { PanoramaGases } from './PanoramaGases';
 import { InventarioCalibracion } from './PanoramaProyecto';
 
@@ -53,37 +54,11 @@ export default function InicioExcelPage() {
   return (
     <div className="flex flex-col gap-8">
       {esMonitorista && <PorCompletarWidget />}
-      {/* Hero */}
-      <section
-        className="relative overflow-hidden rounded-3xl border px-7 py-5 md:px-9"
-        style={{
-          borderColor: color.alfa(0.18),
-          background:
-            `radial-gradient(circle at top left, ${color.alfa(0.08)} 0%, transparent 55%), var(--lg-surface-container)`,
-        }}
-      >
-        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full blur-3xl" style={{ background: color.alfa(0.1) }} />
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: ACENTO, background: color.alfa(0.1) }}
-        >
-          Sitio operativo
-        </span>
-        <h2 className="mt-2 text-[24px] md:text-[26px] font-bold leading-none tracking-tight text-[var(--lg-on-surface)]">
-          Resumen operativo
-        </h2>
-        <p className="mt-1.5 text-[13px] text-[var(--lg-on-surface-variant)]">
-          {modulos.length > 0
-            ? 'Accesos rápidos del monitoreo de higiene.'
-            : 'Detectores, alarmas y calibración de los gases medidos en el proyecto.'}
-        </p>
-      </section>
-
       {/* Módulos */}
       {modulos.length > 0 && (
       <section>
         <h3 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
-          Módulos
+          Accesos rápidos
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {modulos.map((m) => (
@@ -125,7 +100,8 @@ export default function InicioExcelPage() {
       )}
 
       {/* Cada resumen depende de su módulo: los endpoints responderían 403 sin él.
-          El avance por evaluaciones programadas es solo de la familia PDF. */}
+          Esta familia trabaja por cadenas: su resumen sale de las fichas, no de Informes. */}
+      {tiene('cadenas') && <PanoramaFichas />}
       {tiene('analisis_datos') && <PanoramaGases />}
       {tiene('equipos') && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
