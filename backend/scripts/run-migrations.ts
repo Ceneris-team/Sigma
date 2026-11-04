@@ -201,6 +201,7 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0116_gas_archivos_originales.sql',
     '0117_retencion_legal.sql',
     '0116_catalogo_detectores.sql',
+    '0118_renombrar_analisis_de_gases.sql',
   ];
   pendingNew.push('0014_proyecto_alcance_servicio.sql', '0117_organizaciones_tenant.sql');
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
