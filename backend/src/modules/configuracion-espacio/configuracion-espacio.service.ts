@@ -25,6 +25,7 @@ import {
   programaRolModulos,
 } from '../../db/schema/configuracion';
 import { DB } from '../../db/tokens';
+import { archivoProtegidoSql } from '../retencion/archivo-protegido';
 import { esMiembroDelPrograma, exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import {
@@ -442,14 +443,12 @@ export class ConfiguracionEspacioService {
     if (!url.startsWith(PREFIJO_PORTADAS)) return; // URL externa: no es nuestra
     const archivo = basename(url);
     if (archivo !== url.slice(PREFIJO_PORTADAS.length)) return; // nada de ../
-    const [enUso] = await this.db
-      .select({ id: programas.id })
-      .from(programas)
-      .where(eq(programas.imagenUrl, url))
-      .limit(1);
-    if (enUso) return;
     try {
-      await unlink(join(process.cwd(), 'uploads', 'portadas', archivo));
+      await this.db.transaction(async tx => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(69365023)`);
+        const [enUso] = await tx.execute(archivoProtegidoSql(url));
+        if (!enUso.protegido) await unlink(join(process.cwd(), 'uploads', 'portadas', archivo));
+      });
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
         this.logger.warn(`No se pudo borrar la portada ${archivo}: ${(e as Error).message}`);

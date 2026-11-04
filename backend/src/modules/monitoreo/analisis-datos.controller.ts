@@ -1,3 +1,4 @@
+import { GuardarDetectorDto } from './dto/guardar-detector.dto';
 import {
   BadRequestException,
   Body,
@@ -22,6 +23,8 @@ import { RequiereModuloEnEspacio } from '../../common/guards/modulo-activo.guard
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
+import { leerEleccionesDetectores } from './detectores-importacion';
+import { disposicionOriginal, nombreOriginalMultipart } from './archivo-original';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
 import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
@@ -54,6 +57,26 @@ export class AnalisisDatosController {
     private readonly asistente: AnalisisDatosAsistenteService,
     private readonly reporteService: AnalisisDatosReporteService,
   ) {}
+
+  @Get('detectores')
+  @RequierePermiso('equipos', 'ver')
+  detectores() { return this.analisisDatosService.detectores(); }
+
+  @Post('detectores')
+  @RequierePermiso('equipos', 'crear')
+  registrarDetector(@Body() dto: GuardarDetectorDto) { return this.analisisDatosService.registrarDetector(dto); }
+
+  @Put('detectores/:id')
+  @RequierePermiso('equipos', 'editar')
+  editarDetector(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GuardarDetectorDto) {
+    return this.analisisDatosService.registrarDetector(dto, id);
+  }
+
+  @Get('flota')
+  flota(@Query('desde') desde: string, @Query('hasta') hasta: string, @Query('soloExcepciones') solo?: string) {
+    if (solo !== undefined && !['true', 'false', '1', '0'].includes(solo)) throw new BadRequestException('soloExcepciones debe ser true o false.');
+    return this.analisisDatosService.flota({ desde, hasta, soloExcepciones: solo === 'true' || solo === '1' });
+  }
 
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
   @Get('resumen')
@@ -187,12 +210,22 @@ export class AnalisisDatosController {
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_XLSX_BYTES } }))
   importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload | undefined,
-    @Body('confirmarCadencia') confirmarCadencia?: string) {
+    @Body('confirmarCadencia') confirmarCadencia?: string, @Body('detectores') detectores?: string) {
     if (!archivo) throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
     if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
       throw new BadRequestException('Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).');
     }
-    return this.analisisDatosService.importar(archivo.buffer, archivo.originalname, user?.sub ?? null, confirmarCadencia === 'true');
+    return this.analisisDatosService.importar(archivo.buffer, nombreOriginalMultipart(archivo.originalname), user?.sub ?? null, confirmarCadencia === 'true', leerEleccionesDetectores(detectores));
+  }
+
+  @Post('revisar-detectores')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, { limits: { fileSize: MAX_XLSX_BYTES } }))
+  revisarDetectores(@UploadedFiles() archivos: Express.Multer.File[] | undefined) {
+    if (!archivos?.length) throw new BadRequestException('No se recibió ningún archivo.');
+    if (archivos.some((a) => !/\.(xlsx|csv)$/i.test(a.originalname)))
+      throw new BadRequestException('Solo se aceptan archivos .xlsx o .csv.');
+    return this.analisisDatosService.revisarDetectores(archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: nombreOriginalMultipart(a.originalname) })));
   }
 
   /**
@@ -205,21 +238,24 @@ export class AnalisisDatosController {
   @UseInterceptors(FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, { limits: { fileSize: MAX_XLSX_BYTES } }))
   importarLote(@UploadedFiles() archivos: Express.Multer.File[] | undefined, @CurrentUser() user: JwtPayload | undefined,
     @Res({ passthrough: true }) res: Response,
-    @Body('previsualizar') previsualizar?: string, @Body('confirmarCadencia') confirmarCadencia?: string) {
+    @Body('previsualizar') previsualizar?: string, @Body('confirmarCadencia') confirmarCadencia?: string,
+    @Body('detectores') detectores?: string) {
     if (!archivos?.length) throw new BadRequestException('No se recibió ningún archivo. Usa el campo "archivos".');
     const invalido = archivos.find((a) => !/\.(xlsx|csv)$/i.test(a.originalname));
     if (invalido) {
       throw new BadRequestException(`"${invalido.originalname}": solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).`);
     }
-    const lote = archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: a.originalname }));
+    const lote = archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: nombreOriginalMultipart(a.originalname) }));
+    const elecciones = leerEleccionesDetectores(detectores);
     if (previsualizar === 'true') {
       res.status(HttpStatus.OK);
-      return this.analisisDatosService.previsualizarLote(lote);
+      return this.analisisDatosService.previsualizarLote(lote, elecciones);
     }
     return this.analisisDatosService.importarLote(
       lote,
       user?.sub ?? null,
       confirmarCadencia === 'true',
+      elecciones,
     );
   }
 
@@ -246,14 +282,31 @@ export class AnalisisDatosController {
 
   /** Vacía el módulo: se van todos los archivos y sus lecturas; los umbrales y las notas se quedan. */
   @Delete('importaciones')
-  limpiarImportaciones() {
-    return this.analisisDatosService.limpiarImportaciones();
+  limpiarImportaciones(@CurrentUser() user: JwtPayload | undefined, @Ip() ip: string) {
+    return this.analisisDatosService.limpiarImportaciones(user?.sub ?? null, ip ?? null);
+  }
+
+  @Get('importaciones/historial')
+  historialImportaciones() {
+    return this.analisisDatosService.historialImportaciones();
+  }
+
+  @Get('importaciones/:id/original')
+  async descargarOriginal(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const original = await this.analisisDatosService.descargarOriginal(id);
+    res.setHeader('Content-Disposition', disposicionOriginal(original.nombreArchivo));
+    res.setHeader('Content-Type', original.tipoMime);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Archivo-SHA256', original.sha256);
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, X-Archivo-SHA256');
+    res.send(original.contenido);
   }
 
   @Delete('importaciones/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async eliminarImportacion(@Param('id', ParseUUIDPipe) id: string) {
-    await this.analisisDatosService.eliminarImportacion(id);
+  async eliminarImportacion(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload | undefined, @Ip() ip: string) {
+    await this.analisisDatosService.eliminarImportacion(id, user?.sub ?? null, ip ?? null);
   }
 
   /**

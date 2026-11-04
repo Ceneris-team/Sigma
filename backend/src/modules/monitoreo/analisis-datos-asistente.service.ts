@@ -994,7 +994,7 @@ function intencionSegura(texto: string): string {
   return temas.filter(([patron]) => patron.test(normalizado)).map(([, tema]) => tema).join(', ') || 'consulta general';
 }
 
-const SYSTEM_CHAT = `Eres el asistente de análisis de datos de monitoreo de gases con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
+const SYSTEM_CHAT = `Eres el asistente de análisis de gases medidos con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
 
 Cómo conversas:
 - Recibes solo el tema normalizado de la pregunta actual y el contexto técnico. No recibes texto libre ni historial de la conversación. Si el tema es ambiguo, pide que elijan un dato concreto.
@@ -1410,7 +1410,7 @@ export class AnalisisDatosAsistenteService {
       const programaId = await this.analisisDatos.programaId();
       await this.db
         .insert(gasAnalisisIa)
-        .values({ programaId, ...clave, hechosHash: huella, modelo, analisis, creadoPor: usuarioId })
+        .values({ tenantId: programaId, programaId, ...clave, hechosHash: huella, modelo, analisis, creadoPor: usuarioId })
         .onConflictDoUpdate({
           target: [
             gasAnalisisIa.programaId,

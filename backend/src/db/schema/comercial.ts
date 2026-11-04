@@ -1,9 +1,11 @@
+import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
 import { pgTable, uuid, varchar, text, smallint, date, timestamp, foreignKey, index, unique } from "drizzle-orm/pg-core"
 import { estadoOportunidadComercial } from "./enums"
 import { usuarios } from "./auth"
 import { clientes, proyectos, sedesMineras } from "./proyectos"
 
 export const oportunidadesComerciales = pgTable("oportunidades_comerciales", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	codigoCotizacion: varchar("codigo_cotizacion", { length: 50 }),
 	nombreCliente: varchar("nombre_cliente", { length: 300 }).notNull(),
@@ -20,6 +22,8 @@ export const oportunidadesComerciales = pgTable("oportunidades_comerciales", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('oportunidades_comerciales', table.tenantId, table.id, [[table.clienteId, clientes.id, clientes.tenantId], [table.sedeMineraId, sedesMineras.id, sedesMineras.tenantId], [table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('oportunidades_comerciales', table.tenantId),
 	index("idx_oportunidades_estado").using("btree", table.estado.asc().nullsLast().op("enum_ops"), table.fechaEjecucionEstimada.desc().nullsLast().op("date_ops")),
 	unique("idx_cotizacion_codigo").on(table.codigoCotizacion),
 	foreignKey({

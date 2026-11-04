@@ -1,13 +1,16 @@
+import { consultarDetectores, guardarDetector, actualizarDetectoresImportados, eventosDetectoresExcel, type EventoDetector, type EntradaDetector, type Detector } from './detectores';
+import { rangoFlota, sqlFlota, motivosFlota, type ParamsFlota, type FlotaGases, type DetectorFlota } from './flota-gases';
 import { evaluarCalidad, revisarCadencia, CalidadMedicion, RevisionCadencia, STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
 export { STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
 import {
   gasAlarmaJustificaciones,
+  gasArchivosOriginales,
   gasImportaciones,
   gasJustificaciones,
   gasLecturaFuentes,
@@ -20,6 +23,12 @@ import { auditoriaAcciones, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { programaActual } from '../../common/programa-contexto';
 import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util';
+import { DetectoresImportacion, serieDetector, type EleccionDetector, type DetectorNuevo } from './detectores-importacion';
+import { prepararOriginal, verificarOriginal } from './archivo-original';
+
+type ArchivoLeido = ResultadoParseo & { esCsv: boolean; detectoresNuevos?: DetectorNuevo[];
+  archivoOriginal: ReturnType<typeof prepararOriginal> };
+const ACCION_ELIMINAR_IMPORTACION = 'gas_importacion.eliminar';
 
 /**
  * Módulo "Análisis de datos" (proyecto Minsur): seguimiento en el tiempo de las
@@ -27,8 +36,7 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
  * - Blackline: Excel largo (una fila por lectura: Sensor Type / Date/Time /
  *   Device ID / Sensor Reading / Units), una lectura cada 5 min.
  * - Crowcon: CSV ancho (Time + una columna por gas "O2 (%vol)", "PID (ppm)"),
- *   una lectura por minuto, sin identificador de equipo (se usa el nombre del
- *   archivo).
+ *   una lectura por minuto; el detector se selecciona del catálogo al importar.
  *
  * La serie se lleva siempre a la malla fija de 5 minutos (12 intervalos por
  * hora): cada intervalo vale el promedio de las lecturas crudas que caen en
@@ -206,6 +214,9 @@ export interface Importacion {
   desde: string | null;
   hasta: string | null;
   createdAt: string;
+  originalDisponible: boolean;
+  originalSha256: string | null;
+  originalTamanoBytes: number | null;
 }
 
 /** Una combinación equipo + gas con datos. */
@@ -343,6 +354,7 @@ export interface FilaJornadaExposicion {
 }
 
 export interface Serie {
+  detector?: Detector | null;
   /** Día calendario local del detector; nunca se suman días para formar un turno. */
   jornadas: JornadaExposicion[];
   calidad: CalidadMedicion;
@@ -1045,7 +1057,7 @@ export function sqlAlarmas(filtro: SQL): SQL {
         LIMIT 1
       ) sig ON true
     )
-    SELECT to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
+    SELECT c.equipo, to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
            to_char(c.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
            to_char(f.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
            c.cierre,
@@ -1289,6 +1301,7 @@ interface LimitesLeidos {
 }
 
 interface ResultadoParseo {
+  eventosDetectores?: EventoDetector[];
   filas: FilaLectura[];
   total: number;
   omitidas: number;
@@ -1686,7 +1699,7 @@ function fusionarLimitesEquipo(limites: LimiteEquipoImportado[]): LimiteEquipoIm
   return [...porGas.values()].sort((x, y) => x.gas.localeCompare(y.gas));
 }
 
-function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
+function mapImportacion(i: typeof gasImportaciones.$inferSelect, original?: { sha256: string; tamanoBytes: number } | null): Importacion {
   return {
     id: i.id,
     nombreArchivo: i.nombreArchivo,
@@ -1699,6 +1712,9 @@ function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
     desde: i.desde ? iso(i.desde) : null,
     hasta: i.hasta ? iso(i.hasta) : null,
     createdAt: i.createdAt,
+    originalDisponible: !!original,
+    originalSha256: original?.sha256 ?? null,
+    originalTamanoBytes: original?.tamanoBytes ?? null,
   };
 }
 
@@ -1928,21 +1944,50 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     return ctx.id;
   }
 
+  async detectores() { return consultarDetectores(this.db, await this.programaId()); }
+  async registrarDetector(entrada: EntradaDetector, id?: string) {
+    return guardarDetector(this.db, await this.programaId(), entrada, id);
+  }
+
+  /** HU-23: resumen por detector del espacio, sin cargar una serie por equipo. */
+  async flota(params: ParamsFlota): Promise<FlotaGases> {
+    const { inicio, fin } = rangoFlota(params.desde, params.hasta);
+    const programaId = await this.programaId();
+    const filtro = sql`l.programa_id = ${programaId} AND NOT l.es_prueba
+      AND l.fecha_local >= ${inicio}::timestamp - interval '1 day'
+      AND l.fecha_local < ${fin}::timestamp + interval '1 day'`;
+    const filas = await this.db.execute<{ equipo: string; gases: string[]; gas_alarma: string | null;
+      alarmas: number; horas: number; sin_registro: number; calibracion: DetectorFlota['estadoCalibracion']; proxima: string | null }>(
+      sqlFlota(programaId, inicio, fin, params.hasta, sqlAlarmas(filtro)),
+    );
+    const todos = filas.map((f): DetectorFlota => {
+      const d = { equipo: f.equipo, gas: f.gas_alarma ?? f.gases[0], gases: f.gases,
+        alarmas: Number(f.alarmas), horasFueraLimite: Number(f.horas), jornadasSinRegistrar: Number(f.sin_registro),
+        estadoCalibracion: f.calibracion, fechaProximaCalibracion: f.proxima };
+      return { ...d, motivos: motivosFlota(d) };
+    });
+    const excepciones = todos.filter((d) => d.motivos.length > 0);
+    return { desde: params.desde, hasta: params.hasta, totalEquipos: todos.length,
+      equiposConExcepciones: excepciones.length, equipos: params.soloExcepciones ? excepciones : todos };
+  }
+
   // ── Resumen ────────────────────────────────────────────────────────────────
 
   async resumen(): Promise<Resumen> {
     const programaId = await this.programaId();
     const [importaciones, series, umbrales] = await Promise.all([
       this.db
-        .select()
+        .select({ importacion: gasImportaciones, sha256: gasArchivosOriginales.sha256, tamanoBytes: gasArchivosOriginales.tamanoBytes })
         .from(gasImportaciones)
+        .leftJoin(gasArchivosOriginales, and(eq(gasArchivosOriginales.importacionId, gasImportaciones.id), eq(gasArchivosOriginales.programaId, programaId)))
         .where(eq(gasImportaciones.programaId, programaId))
         .orderBy(desc(gasImportaciones.createdAt)),
       this.seriesDisponibles(programaId),
       this.db.select().from(gasUmbrales).where(eq(gasUmbrales.programaId, programaId)).orderBy(gasUmbrales.gas),
     ]);
     return {
-      importaciones: importaciones.map(mapImportacion),
+      importaciones: importaciones.map((i) => mapImportacion(i.importacion,
+        i.sha256 !== null && i.tamanoBytes !== null ? { sha256: i.sha256, tamanoBytes: i.tamanoBytes } : null)),
       series,
       umbrales: umbrales.map(mapUmbral),
     };
@@ -1993,42 +2038,47 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * solo nunca completa el juego obligatorio, así que se rechaza con el mismo
    * mensaje que el lote incompleto.
    */
-  async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null, confirmarCadencia = false): Promise<ResultadoImportacion> {
+  async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null, confirmarCadencia = false,
+    detectores: EleccionDetector[] = []): Promise<ResultadoImportacion> {
     const leido = await this.leerArchivo(buffer, nombreArchivo);
     const faltantes = faltantesBlackline([{ tipo: leido.tipo, equipos: equiposDe(leido) }]);
     if (faltantes.length > 0) throw new BadRequestException(mensajeFaltantes(faltantes));
     this.exigirConfirmacionCadencia(revisarCadencia([{ nombreArchivo, filas: leido.filas }]), confirmarCadencia);
+    await this.identificarDetectores([{ nombreArchivo, leido, error: null }], detectores);
     return this.guardarArchivo(leido, nombreArchivo, usuarioId);
   }
 
   /** Parsea sin tocar la base: el lote valida el juego completo antes de guardar. */
-  private async leerArchivo(buffer: Buffer, nombreArchivo: string): Promise<ResultadoParseo & { esCsv: boolean }> {
+  private async leerArchivo(buffer: Buffer, nombreArchivo: string): Promise<ArchivoLeido> {
+    // La copia se obtiene antes de que cualquier parser acceda al contenido.
+    const archivoOriginal = prepararOriginal(Buffer.from(buffer), nombreArchivo);
     const esCsv = /\.csv$/i.test(nombreArchivo);
-    const r = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    const r = esCsv ? this.parsearCsvCrowcon(buffer) : await this.parsearExcel(buffer);
     const { filas, limites = [] } = r;
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
     // es un error: se registra igual y aporta los límites que declara el equipo.
-    if (filas.length === 0 && limites.length === 0) {
+    if (filas.length === 0 && limites.length === 0 && !(r.eventosDetectores?.length)) {
       throw new BadRequestException(
         esCsv
           ? 'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".'
           : 'El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").',
       );
     }
-    return { ...r, esCsv };
+    return { ...r, esCsv, detectoresNuevos: [] as DetectorNuevo[], archivoOriginal };
   }
 
   private async guardarArchivo(
-    leido: ResultadoParseo & { esCsv: boolean },
+    leido: ArchivoLeido,
     nombreArchivo: string,
     usuarioId: string | null,
   ): Promise<ResultadoImportacion> {
     const programaId = await this.programaId();
     const { filas, total, omitidas, limites = [], tipo, nota, esCsv } = leido;
     const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const fechas = filas.map((f) => f.fechaLocal).sort();
+    const fechas = [...filas, ...(leido.eventosDetectores ?? [])].map((f) => f.fechaLocal).sort();
 
     const importacion = await this.db.transaction(async (tx) => {
+      await new DetectoresImportacion(this.db).registrar(tx, leido.detectoresNuevos ?? [], usuarioId);
       const [imp] = await tx
         .insert(gasImportaciones)
         .values({
@@ -2043,6 +2093,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           creadoPor: usuarioId,
         })
         .returning();
+
+      await tx.insert(gasArchivosOriginales).values({ id: imp.id, importacionId: imp.id, programaId,
+        ...leido.archivoOriginal, creadoPor: usuarioId });
 
       let importadas = 0;
       for (let i = 0; i < filas.length; i += LOTE_INSERT) {
@@ -2180,6 +2233,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           : insercion.onConflictDoNothing({ target: [gasUmbrales.programaId, gasUmbrales.gas] }));
       }
 
+      await actualizarDetectoresImportados(tx, programaId, [...filas, ...(leido.eventosDetectores ?? [])]);
       return final;
     });
 
@@ -2190,7 +2244,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
 
     const [series, alertas] = await Promise.all([this.seriesDisponibles(programaId), this.alertasDeImportacion(programaId, filas)]);
     return {
-      importacion: mapImportacion(importacion),
+      importacion: mapImportacion(importacion, leido.archivoOriginal),
       series,
       alertas,
       limitesEquipo: limites.map(({ unidad: _unidad, ...l }) => l),
@@ -2283,7 +2337,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
   private async leerLote(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>) {
     if (archivos.length === 0) throw new BadRequestException('No llegó ningún archivo.');
 
-    const leidos: Array<{ nombreArchivo: string; leido: (ResultadoParseo & { esCsv: boolean }) | null; error: string | null }> = [];
+    const leidos: Array<{ nombreArchivo: string; leido: ArchivoLeido | null; error: string | null }> = [];
     for (const a of archivos) {
       try {
         leidos.push({ nombreArchivo: a.nombreArchivo, leido: await this.leerArchivo(a.buffer, a.nombreArchivo), error: null });
@@ -2314,8 +2368,29 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .map((a) => ({ nombreArchivo: a.nombreArchivo, filas: a.leido!.filas })));
   }
 
-  async previsualizarLote(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>): Promise<RevisionCadencia> {
-    return this.revisionCadencia(await this.leerLote(archivos));
+  async revisarDetectores(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>) {
+    return new DetectoresImportacion(this.db).revisar(await this.leerLote(archivos));
+  }
+
+  private async identificarDetectores(leidos: Awaited<ReturnType<AnalisisDatosService['leerLote']>>, detectores: EleccionDetector[]) {
+    const plan = await new DetectoresImportacion(this.db).planificar(leidos, detectores);
+    leidos.forEach((a, indice) => {
+      if (!a.leido) return;
+      const asignaciones = plan.filter((p) => p.indice === indice);
+      a.leido.filas = a.leido.filas.map((f) => {
+        const asignacion = asignaciones.find((p) => p.anterior === null || p.anterior === f.equipo);
+        if (!asignacion) throw new BadRequestException('No se pudo identificar el detector de todas las lecturas.');
+        return { ...f, equipo: asignacion.numeroSerie,
+          hash: hashLectura(f.gas, asignacion.numeroSerie, f.fechaLocal, f.valor, f.unidad) };
+      });
+      a.leido.detectoresNuevos = asignaciones.flatMap((p) => p.nuevo ? [p.nuevo] : []);
+    });
+  }
+
+  async previsualizarLote(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>, detectores?: EleccionDetector[]): Promise<RevisionCadencia> {
+    const leidos = await this.leerLote(archivos);
+    if (detectores !== undefined) await this.identificarDetectores(leidos, detectores);
+    return this.revisionCadencia(leidos);
   }
 
   private exigirConfirmacionCadencia(revision: RevisionCadencia, confirmar: boolean) {
@@ -2328,9 +2403,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
     usuarioId: string | null,
     confirmarCadencia = false,
+    detectores: EleccionDetector[] = [],
   ): Promise<ResultadoLoteImportacion> {
     const leidos = await this.leerLote(archivos);
     this.exigirConfirmacionCadencia(this.revisionCadencia(leidos), confirmarCadencia);
+    await this.identificarDetectores(leidos, detectores);
 
     const resultados: ArchivoLote[] = [];
     const alertas: AlertaImportacion[] = [];
@@ -2357,7 +2434,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           importacion: null,
           tipoExport: 'desconocido',
           nota: null,
-          error: e instanceof BadRequestException ? e.message : 'No se pudo importar el archivo.',
+          error: e instanceof BadRequestException || e instanceof ConflictException ? e.message : 'No se pudo importar el archivo.',
         });
       }
     }
@@ -2556,6 +2633,16 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     ws.eachRow({ includeEmpty: false }, (row) => {
       filasExcel.push(row);
     });
+    const lecturas = this.parsearLecturasExcel(filasExcel);
+    const eventosDetectores = eventosDetectoresExcel(filasExcel, parseFechaLocal);
+    if (!lecturas.filas.length && !lecturas.limites?.length && eventosDetectores.length) {
+      return { ...lecturas, total: eventosDetectores.length, omitidas: 0, eventosDetectores,
+        nota: 'Se actualizaron los eventos de los detectores. Este archivo no aporta lecturas de exposición.' };
+    }
+    return { ...lecturas, eventosDetectores };
+  }
+
+  private parsearLecturasExcel(filasExcel: ExcelJS.Row[]): ResultadoParseo {
     if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'desconocido' };
 
     // El encabezado puede no estar en la primera fila.
@@ -2649,7 +2736,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const datos = filasExcel.slice(idxEncabezado + 1);
     for (const row of datos) {
       const gas = cellText(celda(row, cGas)).trim().toUpperCase().slice(0, 20);
-      const equipo = cellText(celda(row, cEquipo)).trim().slice(0, 60);
+      const equipoRaw = cellText(celda(row, cEquipo)).trim();
+      const equipo = equipoRaw ? serieDetector(equipoRaw) : '';
       const fechaLocal = parseFechaLocal(celda(row, cFecha));
       const valor = parseNumero(celda(row, cValor));
       const unidad = normalizarUnidad(cellText(celda(row, cUnidad))).slice(0, 20);
@@ -2757,7 +2845,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     let omitidas = 0;
     const datos = filasExcel.slice(idxEncabezado + 1);
     for (const row of datos) {
-      const equipo = cellText(celda(row, cEquipo)).trim().slice(0, 60);
+      const equipoRaw = cellText(celda(row, cEquipo)).trim();
+      const equipo = equipoRaw ? serieDetector(equipoRaw) : '';
       const fechaLocal = parseFechaLocal(celda(row, cFecha)) ?? parseFechaCorta(cellText(celda(row, cFecha)));
       if (!equipo || !fechaLocal) {
         omitidas += 1;
@@ -2817,9 +2906,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
   /**
    * CSV de Crowcon: formato ancho. Primera fila "Time,<gas (unidad)>,…"; cada
    * fila siguiente es una lectura por minuto de todos los gases a la vez. No
-   * trae identificador de equipo, así que el equipo es el nombre del archivo.
+   * trae identificador de equipo: se resuelve contra el catálogo antes de guardar.
    */
-  private parsearCsvCrowcon(buffer: Buffer, nombreArchivo: string): ResultadoParseo {
+  private parsearCsvCrowcon(buffer: Buffer): ResultadoParseo {
     const texto = buffer.toString('utf8').replace(/^\uFEFF/, '');
     const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== '');
     if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'crowcon' };
@@ -2844,7 +2933,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     }
     if (idxEncabezado < 0) return { filas: [], total: lineas.length, omitidas: lineas.length, tipo: 'crowcon' };
 
-    const equipo = `Crowcon · ${nombreArchivo.replace(/\.csv$/i, '').trim()}`.slice(0, 60);
+    // Solo sirve durante el parseo. Antes de guardar se exige la serie del catálogo.
+    const equipo = 'Detector por identificar';
     const filas: FilaLectura[] = [];
     let omitidas = 0;
     const datos = lineas.slice(idxEncabezado + 1);
@@ -2897,15 +2987,63 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * reasignar antes las supervivientes, borrar el archivo que llegó primero
    * se llevaría lecturas que siguen respaldadas por los otros cuatro.
    */
-  async eliminarImportacion(id: string): Promise<void> {
+  async descargarOriginal(id: string) {
+    const programaId = await this.programaId();
+    const [original] = await this.db.select().from(gasArchivosOriginales)
+      .where(and(eq(gasArchivosOriginales.id, id), eq(gasArchivosOriginales.programaId, programaId))).limit(1);
+    if (!original) throw new NotFoundException('No hay archivo original disponible para esta importación.');
+    return { nombreArchivo: original.nombreArchivo, tipoMime: original.tipoMime, sha256: original.sha256,
+      contenido: verificarOriginal(original) };
+  }
+
+  private async registrarEliminaciones(tx: PostgresJsDatabase<typeof schema>, importaciones: Array<typeof gasImportaciones.$inferSelect>,
+    usuarioId: string | null, ip: string | null) {
+    if (!importaciones.length) return;
+    const [actor] = usuarioId ? await tx.select({ nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+      .from(usuarios).where(eq(usuarios.id, usuarioId)).limit(1) : [];
+    const originales = await tx.select({ id: gasArchivosOriginales.id, sha256: gasArchivosOriginales.sha256,
+      tamanoBytes: gasArchivosOriginales.tamanoBytes }).from(gasArchivosOriginales)
+      .where(inArray(gasArchivosOriginales.importacionId, importaciones.map((i) => i.id)));
+    const porId = new Map(originales.map((o) => [o.id, o]));
+    await tx.insert(auditoriaAcciones).values(importaciones.map((i) => ({
+      usuarioId, ipOrigen: ip, accion: ACCION_ELIMINAR_IMPORTACION, tablaAfectada: 'gas_importaciones', registroId: i.id,
+      createdAt: sql`clock_timestamp()`,
+      datosAntes: { programaId: i.programaId, nombreArchivo: i.nombreArchivo, origen: i.origen,
+        filasImportadas: i.filasImportadas, usuarioId,
+        usuarioNombre: actor ? `${actor.nombres ?? ''} ${actor.apellidos ?? ''}`.trim() : null,
+        originalId: porId.get(i.id)?.id ?? null, sha256: porId.get(i.id)?.sha256 ?? null,
+        tamanoBytes: porId.get(i.id)?.tamanoBytes ?? null },
+    })));
+  }
+
+  async historialImportaciones() {
+    const programaId = await this.programaId();
+    const filas = await this.db.select({ id: auditoriaAcciones.id, fecha: auditoriaAcciones.createdAt,
+      importacionId: auditoriaAcciones.registroId, usuarioId: auditoriaAcciones.usuarioId, datos: auditoriaAcciones.datosAntes })
+      .from(auditoriaAcciones).where(and(eq(auditoriaAcciones.accion, ACCION_ELIMINAR_IMPORTACION),
+        sql`${auditoriaAcciones.datosAntes}->>'programaId' = ${programaId}`))
+      .orderBy(desc(auditoriaAcciones.createdAt), desc(auditoriaAcciones.id)).limit(100);
+    return filas.map((f) => {
+      const datos = f.datos as { nombreArchivo: string; usuarioId: string | null; usuarioNombre: string | null;
+        originalId: string | null; sha256: string | null; tamanoBytes: number | null };
+      return { id: f.id, importacionId: f.importacionId!, fecha: new Date(f.fecha).toISOString(),
+        nombreArchivo: datos.nombreArchivo, usuarioId: datos.usuarioId ?? f.usuarioId,
+        usuario: datos.usuarioNombre, originalDisponible: !!datos.originalId,
+        originalSha256: datos.sha256, originalTamanoBytes: datos.tamanoBytes };
+    });
+  }
+
+  async eliminarImportacion(id: string, usuarioId: string | null = null, ip: string | null = null): Promise<void> {
     const programaId = await this.programaId();
     await this.db.transaction(async (tx) => {
       const [existe] = await tx
-        .select({ id: gasImportaciones.id })
+        .select()
         .from(gasImportaciones)
         .where(and(eq(gasImportaciones.id, id), eq(gasImportaciones.programaId, programaId)))
-        .limit(1);
+        .limit(1).for('update');
       if (!existe) throw new NotFoundException('Importación no encontrada.');
+
+      await this.registrarEliminaciones(tx, [existe], usuarioId, ip);
 
       await tx.delete(gasLecturaFuentes).where(eq(gasLecturaFuentes.importacionId, id));
 
@@ -2939,13 +3077,22 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * No hace falta recorrer las lecturas: `gas_lecturas` y `gas_lectura_fuentes`
    * cuelgan de la importación con `on delete cascade`.
    */
-  async limpiarImportaciones(): Promise<{ eliminadas: number }> {
+  async limpiarImportaciones(usuarioId: string | null = null, ip: string | null = null): Promise<{ eliminadas: number }> {
     const programaId = await this.programaId();
-    const borradas = await this.db
-      .delete(gasImportaciones)
-      .where(eq(gasImportaciones.programaId, programaId))
-      .returning({ id: gasImportaciones.id });
-    return { eliminadas: borradas.length };
+    return this.db.transaction(async (tx) => {
+      const importaciones = await tx.select().from(gasImportaciones)
+        .where(eq(gasImportaciones.programaId, programaId)).orderBy(gasImportaciones.id).for('update');
+      await this.registrarEliminaciones(tx, importaciones, usuarioId, ip);
+      if (importaciones.length) {
+        const ids = importaciones.map((i) => i.id);
+        // Las referencias compuestas de tenant también deben quedar resueltas
+        // antes de eliminar los padres, además de sus cascadas individuales.
+        await tx.delete(gasLecturaFuentes).where(inArray(gasLecturaFuentes.importacionId, ids));
+        await tx.delete(gasLecturas).where(eq(gasLecturas.programaId, programaId));
+        await tx.delete(gasImportaciones).where(inArray(gasImportaciones.id, ids));
+      }
+      return { eliminadas: importaciones.length };
+    });
   }
 
   // ── Umbrales ───────────────────────────────────────────────────────────────
@@ -3869,6 +4016,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       origen: origenFila?.origen ?? 'blackline',
       jornadas,
       calidad,
+      detector: (await consultarDetectores(this.db, programaId, equipo))[0] ?? null,
       gas,
       unidad: umbral.unidad,
       umbral,

@@ -26,6 +26,7 @@ const MIGRATION_FILES = [
   '0011_proyecto_sustentos.sql',
   '0012_encargado_proyecto.sql',
   '0013_agentes_dosimetria_sonometria_silice.sql',
+  '0014_proyecto_alcance_servicio.sql',
   '0016_ficha_campo_digital.sql',
   '0017_tipo_referencia_y_puntaje_lider.sql',
   '0018_cadenas_custodia.sql',
@@ -133,6 +134,11 @@ const MIGRATION_FILES = [
   '0113_minsur_referencia_gases_primera_importacion.sql', // completa solo gases importados sin límites, conservando configuraciones manuales
   '0114_programas_ia_habilitada.sql', // la IA externa se habilita explícitamente por programa; por defecto usa reglas
   '0115_gas_jornada_cierre.sql',
+  '0116_catalogo_detectores.sql',
+  '0117_organizaciones_tenant.sql', // HT-20: organización raíz, backfill y pertenencia obligatoria
+  '0116_gas_archivos_originales.sql', // HU-05: originales binarios y auditoría de eliminación
+  '0117_retencion_legal.sql', // HU-SA65: políticas, purga auditada y legal hold
+  '0118_renombrar_analisis_de_gases.sql', // el nombre visible del módulo pasa a "Análisis de gases"; clave, ruta y tablas no cambian
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -192,7 +198,12 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0012_encargado_proyecto.sql',
     '0013_agentes_dosimetria_sonometria_silice.sql',
     '0115_gas_jornada_cierre.sql',
+    '0116_gas_archivos_originales.sql',
+    '0117_retencion_legal.sql',
+    '0116_catalogo_detectores.sql',
+    '0118_renombrar_analisis_de_gases.sql',
   ];
+  pendingNew.push('0014_proyecto_alcance_servicio.sql', '0117_organizaciones_tenant.sql');
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
   for (const file of prior) {
     await markApplied(sql, file);

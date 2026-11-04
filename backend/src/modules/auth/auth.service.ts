@@ -23,6 +23,7 @@ import {
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './jwt-payload.interface';
 import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firma.util';
+import { archivoProtegidoSql } from '../retencion/archivo-protegido';
 import { ROLES_CON_FIRMA_PROPIA } from '../../db/rbac-catalogo';
 import {
   estaBloqueado,
@@ -414,16 +415,22 @@ export class AuthService {
   }
 
   async eliminarFirmaPropia(usuarioId: string) {
-    const [row] = await db
-      .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
-      .from(usuarios)
-      .where(eq(usuarios.id, usuarioId))
-      .limit(1);
-    eliminarFirmaUsuarioArchivo(row?.firmaImagenUrl ?? null);
-    await db
-      .update(usuarios)
-      .set({ firmaImagenUrl: null, updatedAt: new Date().toISOString() })
-      .where(eq(usuarios.id, usuarioId));
+    await db.transaction(async tx => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(69365023)`);
+      const [row] = await tx
+        .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
+        .from(usuarios)
+        .where(eq(usuarios.id, usuarioId))
+        .limit(1);
+      await tx
+        .update(usuarios)
+        .set({ firmaImagenUrl: null, updatedAt: new Date().toISOString() })
+        .where(eq(usuarios.id, usuarioId));
+      if (row?.firmaImagenUrl) {
+        const { rows } = await tx.execute(archivoProtegidoSql(row.firmaImagenUrl));
+        if (!rows[0]?.protegido) await eliminarFirmaUsuarioArchivo(row.firmaImagenUrl);
+      }
+    });
     return { firmaImagenUrl: null };
   }
 

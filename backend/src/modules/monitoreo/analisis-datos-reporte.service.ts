@@ -338,7 +338,7 @@ export class AnalisisDatosReporteService {
     this.campos(doc, [
       ['Periodo', periodo],
       ['Equipos', params.equipo ? params.equipo : `${bloques.length} con lecturas en el periodo`],
-      ['Origen del dato', 'Exports de los detectores importados en Analisis de datos'],
+      ['Origen del dato', 'Exports de los detectores importados en Analisis de gases'],
     ]);
 
     doc.moveDown(0.8);
@@ -759,7 +759,7 @@ export class AnalisisDatosReporteService {
         .fontSize(7.5)
         .fillColor(TEXTO_TENUE)
         .text(
-          `Analisis de datos · ${nombrePrograma} · pagina ${i + 1} de ${rango.count}`,
+          `Analisis de gases · ${nombrePrograma} · pagina ${i + 1} de ${rango.count}`,
           PAGINA.margen,
           PAGINA.alto - PAGINA.margen - 8,
           { width: UTIL, align: 'center', lineBreak: false },

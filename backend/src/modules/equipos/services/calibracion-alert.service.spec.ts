@@ -10,6 +10,7 @@ const dbMock = {
   select: jest.fn(),
   insert: jest.fn(),
   update: jest.fn(),
+  execute: jest.fn(),
 };
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -83,6 +84,19 @@ describe('CalibracionAlertService (HU-05)', () => {
     }).compile();
 
     service = module.get<CalibracionAlertService>(CalibracionAlertService);
+  });
+
+  it('listarAlertasActivas recalcula el estado por fecha antes de sincronizar las alertas', async () => {
+    dbMock.update.mockReturnValue(mkUpdate());
+    dbMock.select
+      .mockReturnValueOnce(mkEquiposAlertables([]))
+      .mockReturnValueOnce(mkEquiposAlertables([]))
+      .mockReturnValueOnce(mkListar([]));
+
+    await service.listarAlertasActivas();
+
+    expect(dbMock.execute).toHaveBeenCalledTimes(1);
+    expect(dbMock.execute.mock.invocationCallOrder[0]).toBeLessThan(dbMock.update.mock.invocationCallOrder[0]);
   });
 
   // ── Test 4 ────────────────────────────────────────────────────────────────

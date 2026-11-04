@@ -1,3 +1,4 @@
+import { filtroPrograma } from '../../common/programa-contexto';
 import {
   BadRequestException,
   Inject,
@@ -79,6 +80,7 @@ export class MonitoreoVibracionCuerpoCompletoService {
       .where(
         and(
           eq(equiposFuenteVibracion.sede, 'TARMA'),
+          filtroPrograma(equiposFuenteVibracion.tenantId),
           eq(equiposFuenteVibracion.activo, true),
         ),
       );

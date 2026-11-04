@@ -357,6 +357,7 @@ export class UsuariosService {
     programaId: string | null,
     excluirUsuarioId?: string,
   ): Promise<string> {
+    if (!programaId) throw new BadRequestException('Selecciona una organización para registrar personal.');
     const dniNorm = dni.trim();
     if (!DNI_REGEX.test(dniNorm)) {
       throw new BadRequestException('El DNI debe ser numérico y tener entre 7 y 15 dígitos.');
@@ -373,7 +374,7 @@ export class UsuariosService {
         programaOrigenId: personal.programaOrigenId,
       })
       .from(personal)
-      .where(eq(personal.dni, dniNorm))
+      .where(and(eq(personal.dni, dniNorm), eq(personal.tenantId, programaId)))
       .limit(1);
 
     if (!ficha) {
@@ -393,7 +394,7 @@ export class UsuariosService {
       return creada.id;
     }
 
-    const duenio = ficha.programaOrigenId ?? (await this._programaDelPersonalHistorico());
+    const duenio = ficha.programaOrigenId;
     if (duenio && duenio !== programaId) {
       throw new ConflictException(
         `El DNI ${dniNorm} es de un trabajador de otro programa: no se puede enlazar a una cuenta de este.`,

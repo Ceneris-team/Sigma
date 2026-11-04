@@ -13,6 +13,7 @@ import { personal, roles, usuarios } from '../../db/schema/auth';
 import { sedesMineras, proyectos, proyectoPersonal, clientes, programas } from '../../db/schema/proyectos';
 import {
   codigoProgramaEfectivo,
+  filtroPrograma,
   programaActual,
   programaIdParaNuevo,
 } from '../../common/programa-contexto';
@@ -1125,7 +1126,7 @@ export class PersonalService {
 
     const existentes = await this.db
       .select({ id: personal.id, dni: personal.dni })
-      .from(personal);
+      .from(personal).where(filtroPrograma(personal.tenantId));
     const porDni = new Map(existentes.map((p) => [p.dni, p.id]));
 
     let creados = 0;
@@ -1194,7 +1195,7 @@ export class PersonalService {
         apellidos: personal.apellidos,
       })
       .from(personal)
-      .where(eq(personal.dni, dni))
+      .where(and(eq(personal.dni, dni), filtroPrograma(personal.tenantId)))
       .limit(1);
 
     if (existente?.activo) {
@@ -1347,7 +1348,7 @@ export class PersonalService {
     const [existente] = await this.db
       .select({ id: personal.id })
       .from(personal)
-      .where(eq(personal.dni, dni))
+      .where(and(eq(personal.dni, dni), filtroPrograma(personal.tenantId)))
       .limit(1);
 
     let personalId: string;

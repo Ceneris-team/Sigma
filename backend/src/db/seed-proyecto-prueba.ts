@@ -6,10 +6,11 @@
  * Ejecutar: npx ts-node src/db/seed-proyecto-prueba.ts
  */
 import 'dotenv/config';
-import { ilike, or, inArray } from 'drizzle-orm';
+import { and, eq, getTableColumns, ilike, or, inArray } from 'drizzle-orm';
 import { db } from './client';
 import {
   clientes,
+  programas,
   sedesMineras,
   proyectos,
   proyectoPersonal,
@@ -20,18 +21,22 @@ import {
 } from './schema';
 
 async function main() {
+  const tenantId = process.env.TENANT_ID?.trim();
+  if (!tenantId) throw new Error('HT-20: define TENANT_ID con la organización de los datos de prueba.');
+  const [organizacion] = await db.select({ id: programas.id }).from(programas).where(eq(programas.id, tenantId)).limit(1);
+  if (!organizacion) throw new Error('TENANT_ID no corresponde a un espacio existente.');
   console.log('🧪 Creando proyecto de prueba...');
 
   // ── 1. Cliente y sede de prueba ──────────────────────────────────────────
   const [cliente] = await db
     .insert(clientes)
-    .values({ razonSocial: 'Cliente de Prueba' })
+    .values({ razonSocial: 'Cliente de Prueba', programaId: tenantId })
     .returning();
 
   const [sede] = await db
     .insert(sedesMineras)
-    .values({ nombre: 'Sede Prueba', ubicacion: 'Zona de pruebas' })
-    .returning();
+    .values({ nombre: 'Sede Prueba', ubicacion: 'Zona de pruebas', programaId: tenantId })
+    .returning({ ...getTableColumns(sedesMineras) });
 
   console.log(`  ✅ Cliente: ${cliente.razonSocial} (${cliente.id})`);
   console.log(`  ✅ Sede: ${sede.nombre} (${sede.id})`);
@@ -47,6 +52,7 @@ async function main() {
     .insert(proyectos)
     .values({
       nombre: 'Monitorista de prueba',
+      programaId: tenantId,
       clienteId: cliente.id,
       sedeMineraId: sede.id,
       tipoServicio: 'Monitoreo ambiental (prueba)',
@@ -63,10 +69,10 @@ async function main() {
     .select()
     .from(personal)
     .where(
-      or(
+      and(eq(personal.tenantId, tenantId), or(
         ilike(personal.cargo, '%monitorista%'),
         ilike(personal.cargo, '%supervisor operativo%'),
-      ),
+      )),
     )
     .limit(3);
 
@@ -93,16 +99,16 @@ async function main() {
     { nombre: 'Calibrador', descripcion: 'Equipo para calibración de campo de instrumentos de medición.' },
   ];
 
-  const tiposExistentes = await db.select().from(tiposEquipo);
+  const tiposExistentes = await db.select().from(tiposEquipo).where(eq(tiposEquipo.tenantId, tenantId));
   const nombresExistentes = new Set(tiposExistentes.map((t) => t.nombre));
 
   const tiposNuevos = tiposRequeridos.filter((t) => !nombresExistentes.has(t.nombre));
   if (tiposNuevos.length > 0) {
-    await db.insert(tiposEquipo).values(tiposNuevos);
+    await db.insert(tiposEquipo).values(tiposNuevos.map(t => ({ ...t, programaId: tenantId })));
     console.log(`  ✅ Tipos de equipo creados: ${tiposNuevos.map((t) => t.nombre).join(', ')}`);
   }
 
-  const todosLosTipos = await db.select().from(tiposEquipo);
+  const todosLosTipos = await db.select().from(tiposEquipo).where(eq(tiposEquipo.tenantId, tenantId));
   const tipoPorNombre = (nombre: string) => todosLosTipos.find((t) => t.nombre === nombre)!;
 
   // ── 5. Equipos de prueba (prefijo VB-Prueba, claramente ficticios) ──────

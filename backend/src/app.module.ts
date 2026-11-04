@@ -30,6 +30,7 @@ import { HeadcountsModule } from './modules/headcounts/headcounts.module';
 import { CatalogosModule } from './modules/catalogos/catalogos.module';
 import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/configuracion-espacio.module';
 import { validarEntorno } from './config/validar-entorno';
+import { RetencionModule } from './modules/retencion/retencion.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { validarEntorno } from './config/validar-entorno';
     HeadcountsModule,
     CatalogosModule,
     ConfiguracionEspacioModule,
+    RetencionModule,
   ],
   controllers: [AppController],
   providers: [
