@@ -15,6 +15,7 @@ import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
+import { InventarioCalibracion, PanoramaAvance } from './PanoramaProyecto';
 
 // ── Accesos rápidos ───────────────────────────────────────────────────────────
 
@@ -118,14 +119,18 @@ export default function InicioPage() {
         </section>
       )}
 
+      {/* El avance sale de los endpoints de Informes: sin ese módulo responderían 403. */}
+      {tiene('informes') && <PanoramaAvance />}
+
       {/* Widgets de alertas */}
       {alertaCalibracion && (
         <section>
           <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
             Alertas
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {alertaCalibracion && <WidgetAlertasCalibracion />}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <WidgetAlertasCalibracion />
+            <InventarioCalibracion />
           </div>
         </section>
       )}

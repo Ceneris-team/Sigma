@@ -224,7 +224,7 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
 
   describe('permisos del usuario sobre el asistente (SIG-761)', () => {
     const guard = new PermisosGuard(new Reflector());
-    const ctx = (handler: () => unknown, user: unknown) =>
+    const ctx = (handler: (...args: never[]) => unknown, user: unknown) =>
       ({
         getHandler: () => handler,
         getClass: () => AnalisisDatosController,

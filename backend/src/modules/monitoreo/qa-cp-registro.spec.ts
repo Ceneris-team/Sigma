@@ -845,7 +845,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
     });
     it('el PDF diferencia un borrador de una jornada cerrada', async () => {
       await enJornada(O2_NORMA, CAIDA_O2, async ({ svc, tx }) => {
-        const reporte = Object.assign(Object.create(AnalisisDatosReporteService.prototype) as AnalisisDatosReporteService, { db: tx, analisis: svc });
+        const reporte = Object.assign(Object.create(AnalisisDatosReporteService.prototype) as object, { db: tx, analisis: svc }) as unknown as AnalisisDatosReporteService;
         // Una copia Uint8Array independiente del pool de Buffer evita errores
         // XRef del lector PDF antiguo en el runner de CI.
         const parsePdf = require('pdf-parse') as (bytes: Uint8Array) => Promise<{ text: string }>;
@@ -865,7 +865,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
         await db.execute(sql`INSERT INTO gas_umbrales (programa_id, gas, unidad, limite_inferior) VALUES (${p.id}, 'O2', '%vol', 19.5)`);
         await db.execute(sql`INSERT INTO gas_lecturas (programa_id, importacion_id, gas, equipo, fecha_local, valor, unidad, es_prueba, hash)
           VALUES (${p.id}, ${imp.id}, 'O2', ${EQUIPO}, ${DIA + ' 06:00:00'}::timestamp, 20.9, '%vol', false, ${randomUUID()})`);
-        const svc = Object.assign(Object.create(AnalisisDatosService.prototype) as AnalisisDatosService, { db, programaId: () => Promise.resolve(p.id as string) });
+        const svc = Object.assign(Object.create(AnalisisDatosService.prototype) as object, { db, programaId: () => Promise.resolve(p.id as string) }) as unknown as AnalisisDatosService;
         const crear = () => svc.guardarRegistroSeguridad({ ...registro('Trabajador'), version: null }, null);
         const creaciones = await Promise.allSettled([crear(), crear()]);
         expect(creaciones.filter((r) => r.status === 'fulfilled')).toHaveLength(1);

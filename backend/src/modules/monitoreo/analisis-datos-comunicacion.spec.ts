@@ -309,7 +309,7 @@ describePostgres('HU-20: persistencia de caché en PostgreSQL local', () => {
       created_at timestamptz NOT NULL DEFAULT now(),
       UNIQUE (programa_id, equipo, gas, desde, hasta, jornada_horas)
     )`);
-    db = drizzle(conexion);
+    db = drizzle(conexion) as unknown as typeof db;
   });
 
   afterAll(async () => {

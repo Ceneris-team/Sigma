@@ -3,6 +3,33 @@ BEGIN;
 -- Requiere la cadena de develop hasta 0116. No elige un dueño para conflictos.
 -- Los catálogos SM/CV ya fueron repartidos por 0087/0089; aquí se completan
 -- descendientes, personal histórico y las dos fuentes legadas sin programa.
+--
+-- QUÉ HACE: da a cada fila de `tablas` un tenant_id, deducido de su programa_id
+-- o de su padre en `relaciones`, y luego instala restricciones y triggers.
+-- Antes de instalarlos valida dos cosas y aborta si alguna falla:
+--   1. "% tiene % filas sin organización": ninguna regla le asignó dueño a esas
+--      filas. Suele ser un fallo de esta migración: falta la tabla en
+--      `relaciones` o un UPDATE propio, como el de alertas_vencimiento, que
+--      llega a equipos por entidad_id sin clave foránea.
+--   2. "%.% cruza organizaciones (% filas)": la fila y su padre son de espacios
+--      distintos. Es un problema de datos: viene de cuando solo existía San
+--      Martín y los catálogos no estaban separados por espacio.
+--
+-- QUÉ HACER SI ABORTA: revierte todo el archivo, así que no deja nada a medias.
+--   - Respaldar la base con pg_dump antes de tocar datos.
+--   - Revisar fila por fila en un script aparte, y corregir aquí solo el caso 1.
+--   - En el caso 2, apuntar la fila al agente equivalente de su espacio. Si no
+--     existe, decidir con el responsable del proyecto antes de borrarla.
+--   - No desactivar estas validaciones ni elegir un dueño automático: una fila
+--     en la organización equivocada expone datos de otro cliente.
+--
+-- Referencia: el 04/11/2026, en la base local, el caso 2 fueron 6 filas: 3 metas
+-- pasaron a "Radiación UV" de San Martín, y se borraron 2 alcances sin
+-- equivalente y 1 contador de códigos sin fichas. Son datos de esa base: en
+-- otra hay que revisar los suyos.
+--
+-- El runner registra por nombre de archivo: editar esto no lo vuelve a ejecutar
+-- en una base donde ya se aplicó.
 DO $migration$
 DECLARE
   tabla text;
@@ -117,6 +144,10 @@ BEGIN
     END LOOP;
     EXIT WHEN cambios = 0;
   END LOOP;
+
+  -- Las alertas apuntan a su equipo con entidad_id, sin clave foránea.
+  UPDATE alertas_vencimiento a SET tenant_id = e.tenant_id
+    FROM equipos e WHERE a.entidad_id = e.id AND a.tipo_entidad = 'equipo_calibracion' AND a.tenant_id IS NULL;
 
   -- Solo cotizaciones históricas SIN vínculos tenían el catálogo general SM.
   UPDATE oportunidades_comerciales SET tenant_id = id_sm

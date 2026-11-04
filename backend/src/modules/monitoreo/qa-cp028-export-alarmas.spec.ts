@@ -37,6 +37,7 @@ import {
   libroHoras,
   type FiltrosExport,
 } from '../../../../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/exportar-horas';
+import type { Serie as SerieFront } from '@/modules/monitoreo/analisis-datos.api';
 import { fmtValor } from '../../../../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/formato';
 
 dotenv.config({ quiet: true });
@@ -64,31 +65,6 @@ afterAll(async () => {
 
 type Lectura = [string, number];
 type Celda = string | number | null;
-
-/**
- * Lo que la prueba lee de la serie que recibe el navegador. Los tipos del
- * frontend importan con su alias `@/`, que el backend no resuelve: se declara
- * aquí lo justo para leerla.
- */
-interface SerieFront {
-  equipo: string;
-  gas: string;
-  unidad: string;
-  intervalos: Array<{
-    t: string;
-    v: number | null;
-    min: number | null;
-    max: number | null;
-    lecturas: number;
-  }>;
-  horas: Array<{
-    hora: string;
-    lecturas: number;
-    minimo: number | null;
-    promedio: number | null;
-    maximo: number | null;
-  }>;
-}
 
 /** Lo que se usa de la librería `xlsx` del frontend. */
 interface LibXlsx {
