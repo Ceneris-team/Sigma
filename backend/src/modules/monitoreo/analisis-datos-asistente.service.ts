@@ -894,7 +894,7 @@ export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
   };
 }
 
-const SYSTEM_CHAT = `Eres el asistente de análisis de datos de monitoreo de gases con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
+const SYSTEM_CHAT = `Eres el asistente de análisis de gases medidos con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
 
 Cómo conversas:
 - Es una conversación, no un formulario. Lee todo el historial antes de responder: si la persona dice "¿y eso es grave?", "¿y el SO2?", "explícalo más simple" o "¿por qué?", se refiere a lo último que se habló. Responde a eso, no repitas el resumen.

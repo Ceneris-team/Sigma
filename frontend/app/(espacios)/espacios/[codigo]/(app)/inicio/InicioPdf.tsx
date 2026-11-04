@@ -48,7 +48,7 @@ const ACCESOS: AccesoRapido[] = [
   {
     href: '/analisis-datos',
     icon: <IconChartHistogram size={22} />,
-    title: 'Análisis de datos',
+    title: 'Análisis de gases',
     subtitle: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline, Crowcon y Hanwei',
     accent: 'blue',
     modulo: 'analisis_datos',

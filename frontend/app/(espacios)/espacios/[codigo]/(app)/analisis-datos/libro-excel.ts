@@ -250,7 +250,7 @@ export async function escribirLibro(
   umbral: Pick<Umbral, "limiteInferior" | "limiteSuperior">,
 ): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "SIGMA · Análisis de datos";
+  wb.creator = "SIGMA · Análisis de gases";
   wb.created = new Date();
   for (const h of libro.hojas) escribirHoja(wb, h, umbral);
   return (await wb.xlsx.writeBuffer()) as ArrayBuffer;

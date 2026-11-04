@@ -36,7 +36,7 @@ const MODULOS: ModuloCard[] = [
   },
   {
     href: '/analisis-datos',
-    titulo: 'Análisis de datos',
+    titulo: 'Análisis de gases',
     descripcion: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline, Crowcon y Hanwei',
     icon: <IconChartHistogram size={24} />,
     modulo: 'analisis_datos',
