@@ -53,3 +53,6 @@ export const ROL_LABEL: Record<string, string> = {
   owner: 'Owner',
   aprobador_firmante: 'Aprobador / Firmante',
 };
+
+/** Lo que muestran las pantallas de trabajo en lugar del nombre del cliente. */
+export const NOMBRE_PROYECTO_PUBLICO = 'Proyecto demo';

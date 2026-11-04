@@ -9,12 +9,13 @@ import {
   IconDeviceDesktopAnalytics,
   IconClipboardList,
   IconTools,
-  IconChartHistogram,
 } from '@tabler/icons-react';
 import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { NOMBRE_PROYECTO_PUBLICO } from '@/modules/espacios/constants';
 import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
+import { PanoramaGases } from './PanoramaGases';
 import { InventarioCalibracion, PanoramaAvance } from './PanoramaProyecto';
 
 // ── Accesos rápidos ───────────────────────────────────────────────────────────
@@ -46,14 +47,6 @@ const ACCESOS: AccesoRapido[] = [
     accent: 'emerald',
     modulo: 'equipos',
   },
-  {
-    href: '/analisis-datos',
-    icon: <IconChartHistogram size={22} />,
-    title: 'Análisis de gases',
-    subtitle: 'Concentración de gases en el tiempo a partir del export de los detectores Blackline, Crowcon y Hanwei',
-    accent: 'blue',
-    modulo: 'analisis_datos',
-  },
 ];
 
 // ── Página de inicio ──────────────────────────────────────────────────────────
@@ -67,7 +60,9 @@ export default function InicioPage() {
   const alertaCalibracion = tiene('equipos');
   const descripcion = tiene('campo')
     ? 'Resumen operativo y accesos rápidos del monitoreo de higiene.'
-    : 'Accesos rápidos a los módulos habilitados en el proyecto.';
+    : tiene('analisis_datos')
+      ? 'Detectores, alarmas y calibración de los gases medidos en el proyecto.'
+      : 'Accesos rápidos a los módulos habilitados en el proyecto.';
 
   return (
     <div className="flex flex-col gap-8">
@@ -85,7 +80,7 @@ export default function InicioPage() {
           <div>
             {espacio.resuelta && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#185FA5]/10 dark:bg-[#5ba3d9]/15 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#185FA5] dark:text-[#5ba3d9]">
-                Proyecto {espacio.nombre}
+                {NOMBRE_PROYECTO_PUBLICO}
               </span>
             )}
             <h1 className="mt-2 text-[26px] md:text-[30px] font-bold leading-none tracking-tight text-[#0B2341] dark:text-white">
@@ -121,6 +116,7 @@ export default function InicioPage() {
 
       {/* El avance sale de los endpoints de Informes: sin ese módulo responderían 403. */}
       {tiene('informes') && <PanoramaAvance />}
+      {tiene('analisis_datos') && <PanoramaGases />}
 
       {/* Widgets de alertas */}
       {alertaCalibracion && (
@@ -173,18 +169,18 @@ function QuickAccessCard({
   return (
     <Link
       href={href}
-      className={`group relative overflow-hidden flex items-center justify-between gap-3 p-5 rounded-2xl border bg-white dark:bg-[#0e1c2f] shadow-[0_1px_2px_rgba(11,35,65,0.04)] hover:shadow-[0_10px_30px_rgba(11,35,65,0.10)] hover:-translate-y-0.5 transition-all duration-200 ${a.border}`}
+      className={`group relative overflow-hidden flex items-center justify-between gap-3 p-6 rounded-2xl border bg-white dark:bg-[#0e1c2f] shadow-[0_1px_2px_rgba(11,35,65,0.04)] hover:shadow-[0_10px_30px_rgba(11,35,65,0.10)] hover:-translate-y-0.5 transition-all duration-200 ${a.border}`}
     >
       <div className={`pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl ${a.glow}`} />
       <div className="relative flex items-center gap-4">
-        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ring-1 ${a.iconWrap}`}>
+        <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl ring-1 ${a.iconWrap}`}>
           {icon}
         </div>
         <div>
-          <p className="text-[14.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <p className="text-[16px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
             {title}
           </p>
-          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[13px] text-gray-500 dark:text-[#6f90a8] mt-0.5">
             {subtitle}
           </p>
         </div>

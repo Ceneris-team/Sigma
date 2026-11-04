@@ -34,7 +34,7 @@ import type { AvanceResponse } from '@/modules/informes/informes.types';
 import { useTheme } from '@/modules/theme/ThemeContext';
 
 // Los colores de estado son los de DashboardAvance; "por iniciar" va en gris porque aún no es un estado.
-const COLOR = {
+export const COLOR = {
   aprobado: '#10b981',
   observado: '#f97316',
   porVencer: '#f59e0b',
@@ -47,7 +47,7 @@ const COLOR = {
 const MAX_AGENTES = 8;
 
 /** Azul de la marca que se lee sobre la superficie del tema activo. */
-function useColoresGrafico() {
+export function useColoresGrafico() {
   const { theme } = useTheme();
   const claro = theme === 'light';
   return {
@@ -72,7 +72,7 @@ function fmtFecha(fecha: string | number | undefined, mes: 'short' | 'long' = 's
 
 // ── Piezas comunes ────────────────────────────────────────────────────────────
 
-function Tarjeta({
+export function Tarjeta({
   titulo,
   subtitulo,
   icono,
@@ -87,7 +87,7 @@ function Tarjeta({
 }) {
   return (
     <div className={`bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${className}`}>
-      <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.06]">
+      <div className="flex items-center gap-2.5 px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.06]">
         <div className="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-[#185FA5] dark:text-[#5ba3d9]">
           {icono}
         </div>
@@ -101,7 +101,7 @@ function Tarjeta({
   );
 }
 
-function CajaTooltip({ titulo, valor, detalle }: { titulo: string; valor: string | number; detalle: string }) {
+export function CajaTooltip({ titulo, valor, detalle }: { titulo: string; valor: string | number; detalle: string }) {
   return (
     <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
       <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#5b7a8e]">{titulo}</p>
@@ -113,7 +113,7 @@ function CajaTooltip({ titulo, valor, detalle }: { titulo: string; valor: string
   );
 }
 
-interface Segmento {
+export interface Segmento {
   nombre: string;
   valor: number;
   color: string;
@@ -132,7 +132,7 @@ function TooltipSegmento({ active, payload, detalle }: TooltipSegmentoProps) {
 }
 
 /** Dona de parte a todo: el total al centro y cada estado con su etiqueta y su cifra al lado. */
-function DonaEstados({ segmentos, total, unidad }: { segmentos: Segmento[]; total: number; unidad: string }) {
+export function DonaEstados({ segmentos, total, unidad }: { segmentos: Segmento[]; total: number; unidad: string }) {
   const visibles = segmentos.filter((s) => s.valor > 0);
   return (
     <div className="flex flex-col sm:flex-row items-center gap-5">
@@ -178,7 +178,7 @@ function DonaEstados({ segmentos, total, unidad }: { segmentos: Segmento[]; tota
   );
 }
 
-function Indicador({
+export function Indicador({
   etiqueta,
   valor,
   icono,
@@ -200,7 +200,7 @@ function Indicador({
   );
 }
 
-function Esqueleto() {
+export function Esqueleto() {
   return (
     <div className="animate-pulse space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

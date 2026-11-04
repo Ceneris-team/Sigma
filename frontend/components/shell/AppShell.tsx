@@ -16,6 +16,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { rutaConfiguracionProyecto } from '@/modules/auth/acceso-espacios';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { colorDeRol } from '@/modules/roles/roles-colores';
+import { NOMBRE_PROYECTO_PUBLICO } from '@/modules/espacios/constants';
 import { useEspacioActivo, type EspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useTheme } from '@/modules/theme/ThemeContext';
@@ -148,7 +149,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
           <span className="material-symbols-outlined">{espacio.icono}</span>
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{espacio.nombre}</p>
+          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{NOMBRE_PROYECTO_PUBLICO}</p>
           <p className="text-[10px] tracking-wider text-[var(--lg-on-surface-variant)] uppercase truncate">
             Gestión operativa
           </p>
@@ -330,7 +331,7 @@ export function AppShell({
 
   const clave = moduloDeRuta(pathname);
   const titulo =
-    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? espacio.nombre;
+    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? NOMBRE_PROYECTO_PUBLICO;
   const conEquipos = espacio.modulos.some((m) => m.clave === 'equipos');
 
   useEffect(() => {
@@ -372,7 +373,7 @@ export function AppShell({
               style={{ color: A.solido, background: A.alfa(0.1), border: `1px solid ${A.alfa(0.25)}` }}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: A.solido }} />
-              Proyecto {espacio.nombre}
+              {NOMBRE_PROYECTO_PUBLICO}
             </span>
           </div>
         </header>
