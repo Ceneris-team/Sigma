@@ -561,7 +561,7 @@ function AnalisisDatosContenido() {
       )}
       <CvPanelHero
         icon={<IconChartHistogram size={28} />}
-        titulo="Análisis de datos"
+        titulo="Análisis de gases"
         descripcion="Lecturas de detectores Blackline y Crowcon, hora a hora."
         acciones={
           <div className="flex flex-wrap items-center gap-2">

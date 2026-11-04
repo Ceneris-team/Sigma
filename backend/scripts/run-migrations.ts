@@ -138,6 +138,7 @@ const MIGRATION_FILES = [
   '0117_organizaciones_tenant.sql', // HT-20: organización raíz, backfill y pertenencia obligatoria
   '0116_gas_archivos_originales.sql', // HU-05: originales binarios y auditoría de eliminación
   '0117_retencion_legal.sql', // HU-SA65: políticas, purga auditada y legal hold
+  '0118_renombrar_analisis_de_gases.sql', // el nombre visible del módulo pasa a "Análisis de gases"; clave, ruta y tablas no cambian
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
