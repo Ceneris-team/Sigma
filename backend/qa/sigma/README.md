@@ -23,6 +23,7 @@ completa de 13 actividades y la clave padre de las subtareas.
 | SIG-824 | HU-19 · Registrar la jornada (SSOst0026) (subtareas SIG-775 a SIG-778) | EP-02 Análisis | **Pasa** (22/10): los 5 criterios en API y pantalla. `qa-hu19-jornada.spec.ts` 34/34, sin `it.failing`. CP-008 a CP-013 aprobados, RQ-05 a RQ-09 aprobados. `DEF-06` (fecha inexistente → 500), `OBS-04` (día sin lecturas) y `OBS-05` (orden de la evacuación) corregidos y cerrados el mismo día. Evidencia `03_Evidencias/SIG-824_HU-19_Evidencia_2026-10-22.pdf`. |
 | SIG-205 | HT-03-T04 · Probar accesos a espacios habilitados y no habilitados | subtarea de SIG-34 | Caso de aislamiento, crítico. Ejecutado el 22/10: 94/94, los 4 criterios del padre cumplen. Evidencia `03_Evidencias/SIG-34_HT-03-T04_Sprint1_2026-10-22.md`. |
 | SIG-34 | HT-03 · Restringir el acceso al módulo de gases por espacio (subtareas SIG-202 a SIG-205, QA SIG-830) | EP-02 Análisis | **Pasa** (23/10): los 4 criterios cumplen, sin defectos. 106/106 (`qa-ht03` + `modulo-activo.guard`); tres mutaciones detectadas; la página comprobada por HTTP real (CV y SM 404, MINSUR 200). CP-023 a CP-026, RQ-19 a RQ-22 aprobados (RQ-18 queda para HU-09). `OBS-12` (el proxy falla abierto) y `OBS-13` (su prueba no corre en CI) abiertas, no bloquean. Evidencia `03_Evidencias/SIG-830_HT-03_Sprint1_2026-10-23.md`. |
+| SIG-744 | HU-23 · Ver vista de flota con solo excepciones (subtareas SIG-803 a SIG-806, QA SIG-815) | SIG-2 | **Apto con observaciones** (06/11): los 3 criterios cumplen, sin defectos. `qa-hu23-flota.spec.ts` 43/43 y Playwright 14/14. CP-034 a CP-046, RQ-26 a RQ-29. `OBS-15` a `OBS-20` abiertas; la regresión con base tiene 18 fallos ajenos (`OBS-19`). Evidencia `03_Evidencias/HU-23/`. |
 
 ### Alcance registrado: Análisis de Datos en SIG
 
@@ -35,10 +36,12 @@ módulo, `minsur/` debe citar estos IDs como `SIG:CP-nnn`.
 
 ## Entregables
 
+Desde el 06/11/2026 los libros usan las plantillas v0.2. Las hojas «Fuente casos» y «Fuente defectos» de la RTM se llenan con `05_Matriz_Trazabilidad_RTM/sincronizar_rtm.py`.
+
 | Carpeta | Estado |
 |---|---|
-| `01_Plan_de_Pruebas/` | `SIGMA_PlanDePruebas_v1.1.docx` actualizado al cierre del Sprint 1; la v1.0 se conserva. HT-90: 87/87 aserciones en verde, con 12 `it.failing` vinculadas a DEF-08 a DEF-12. |
-| `02_Casos_de_Prueba/` | 32 casos ejecutados: CP-001 a CP-026 y CP-028 a CP-033. CP-027 no fue emitido. Resultado: 24 aprobados y 8 fallidos (4 de HU-16 y 4 de HT-90). Regresión: 29 casos ejecutados el 23/10 con Jest (21 aprobados y 8 fallidos por defectos abiertos). No funcionales: 11 escenarios del estrés SaaS del 15/10 (4 cumplen, 6 no cumplen, 1 informativo). |
-| `03_Evidencias/` | 40 registros EV (EV-001 a EV-040), todos Adjuntada; cada archivo citado existe en esta carpeta. Incluye las evidencias de HU-16, HU-19, HU-02, HT-03, HU-09 y HT-90; el informe de estrés del 14/10 se conserva en la carpeta sin fila EV. |
-| `04_Defectos/` | 11 DEF registrados: DEF-02 a DEF-12 (DEF-06 y DEF-07 cerrados; 9 abiertos, 4 de severidad Alta). OBS-02 a OBS-05, OBS-11 a OBS-14; OBS-06 a OBS-10 corresponden a la revisión del plan y están documentadas en la evidencia SIG-189. |
-| `05_Matriz_Trazabilidad_RTM/` | 25 requisitos, RQ-01 a RQ-25, todos cubiertos y vinculados a casos existentes. HT-90 (RQ-23 a RQ-25) permanece fallido por DEF-08 a DEF-12. |
+| `01_Plan_de_Pruebas/` | `SIGMA_PlanDePruebas_v1.2.docx` suma HU-23 y la tabla «Resumen por HU»; se conservan la v1.0 y la v1.1. HT-90: 87/87 aserciones en verde, con 12 `it.failing` vinculadas a DEF-08 a DEF-12. |
+| `02_Casos_de_Prueba/` | 45 casos ejecutados: CP-001 a CP-026 y CP-028 a CP-046. CP-027 no fue emitido. Resultado: 37 aprobados y 8 fallidos (4 de HU-16 y 4 de HT-90). Regresión: 29 casos ejecutados el 23/10 con Jest (21 aprobados y 8 fallidos por defectos abiertos). No funcionales: 11 escenarios del estrés SaaS del 15/10 (4 cumplen, 6 no cumplen, 1 informativo) y NF-12 de HU-23 (informativo). |
+| `03_Evidencias/` | 62 registros EV (EV-001 a EV-040 y los de HU-23), todos Adjuntada; cada archivo citado existe en esta carpeta. Incluye las evidencias de HU-16, HU-19, HU-02, HT-03, HU-09 y HT-90; el informe de estrés del 14/10 se conserva en la carpeta sin fila EV. |
+| `04_Defectos/` | 11 DEF registrados: DEF-02 a DEF-12 (DEF-06 y DEF-07 cerrados; 9 abiertos, 4 de severidad Alta). OBS-02 a OBS-05, OBS-11 a OBS-20; OBS-06 a OBS-10 corresponden a la revisión del plan y están documentadas en la evidencia SIG-189. |
+| `05_Matriz_Trazabilidad_RTM/` | 29 requisitos, RQ-01 a RQ-29, todos cubiertos y vinculados a casos existentes. HT-90 (RQ-23 a RQ-25) permanece fallido por DEF-08 a DEF-12. |
