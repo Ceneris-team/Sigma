@@ -139,6 +139,7 @@ const MIGRATION_FILES = [
   '0116_gas_archivos_originales.sql', // HU-05: originales binarios y auditoría de eliminación
   '0117_retencion_legal.sql', // HU-SA65: políticas, purga auditada y legal hold
   '0118_renombrar_analisis_de_gases.sql', // el nombre visible del módulo pasa a "Análisis de gases"; clave, ruta y tablas no cambian
+  '0119_idempotencia_solicitudes.sql', // HU-27: Idempotency-Key para que el sync offline no duplique fichas ni fotos al reintentar
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -202,6 +203,7 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0117_retencion_legal.sql',
     '0116_catalogo_detectores.sql',
     '0118_renombrar_analisis_de_gases.sql',
+    '0119_idempotencia_solicitudes.sql',
   ];
   pendingNew.push('0014_proyecto_alcance_servicio.sql', '0117_organizaciones_tenant.sql');
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));

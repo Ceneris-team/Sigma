@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  IconAlertTriangle,
+  IconBolt,
   IconCloudCheck,
   IconCloudUpload,
   IconEye,
@@ -15,9 +17,11 @@ import { PrevisionOfflineModal } from '../components/PrevisionOfflineModal';
 import {
   eliminarFichaPendientePorId,
   EVENTO_FICHAS_SINCRONIZADAS,
+  marcarFichaParaEnvio,
   obtenerResumenFichasPendientes,
   sincronizarFichasPendientes,
   subscribeConnectivity,
+  suscribirFichasPendientes,
   type ResumenFichaPendiente,
 } from '../campo-offline';
 
@@ -28,6 +32,10 @@ import {
  *
  * Tras sincronizar, la ficha queda en Borradores: el monitorista la revisa y
  * la envía manualmente a Informes desde ahí.
+ *
+ * HU-27 (opción B): cada ficha está "en revisión" (se sube a mano, desde aquí)
+ * o "lista" (revisada: se sube SOLA al volver la conexión, desde cualquier
+ * pantalla). Las fichas viven cifradas en IndexedDB.
  */
 export default function SincronizacionOfflinePage() {
   const [pendientes, setPendientes] = useState<ResumenFichaPendiente[]>([]);
@@ -38,19 +46,38 @@ export default function SincronizacionOfflinePage() {
   const [error, setError] = useState<string | null>(null);
   const [previsionFichaId, setPrevisionFichaId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [cambiandoEnvioId, setCambiandoEnvioId] = useState<string | null>(null);
+  // Para distinguir una ficha que desapareció porque se subió (también por la
+  // subida automática) de una que el usuario eliminó.
+  const anterioresRef = useRef<ResumenFichaPendiente[]>([]);
+  const eliminadasRef = useRef(new Set<string>());
 
-  const refrescar = useCallback(() => {
-    setPendientes(obtenerResumenFichasPendientes());
+  const refrescar = useCallback(async () => {
+    let actuales: ResumenFichaPendiente[];
+    try {
+      actuales = await obtenerResumenFichasPendientes();
+    } catch {
+      setError('No se pudo leer el almacenamiento de este dispositivo.');
+      return;
+    }
+    const ids = new Set(actuales.map((f) => f.id));
+    const subidas = anterioresRef.current.filter((f) => !ids.has(f.id) && !eliminadasRef.current.has(f.id));
+    if (subidas.length > 0) {
+      setSincronizadas((prev) => [...subidas.filter((f) => !prev.some((p) => p.id === f.id)), ...prev]);
+    }
+    anterioresRef.current = actuales;
+    setPendientes(actuales);
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(refrescar, 0);
-    window.addEventListener(EVENTO_FICHAS_SINCRONIZADAS, refrescar);
-    window.addEventListener('storage', refrescar);
+    const timer = window.setTimeout(() => void refrescar(), 0);
+    const alCambiar = () => void refrescar();
+    window.addEventListener(EVENTO_FICHAS_SINCRONIZADAS, alCambiar);
+    const desuscribir = suscribirFichasPendientes(alCambiar);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener(EVENTO_FICHAS_SINCRONIZADAS, refrescar);
-      window.removeEventListener('storage', refrescar);
+      window.removeEventListener(EVENTO_FICHAS_SINCRONIZADAS, alCambiar);
+      desuscribir();
     };
   }, [refrescar]);
 
@@ -61,16 +88,9 @@ export default function SincronizacionOfflinePage() {
     setSincronizando(true);
     setError(null);
     setMensaje(null);
-    const antes = pendientes;
     try {
       const { sincronizadas: ok, fallidas } = await sincronizarFichasPendientes();
-      const restantes = obtenerResumenFichasPendientes();
-      const idsRestantes = new Set(restantes.map((f) => f.id));
-      setSincronizadas((prev) => [
-        ...antes.filter((f) => !idsRestantes.has(f.id)),
-        ...prev,
-      ]);
-      setPendientes(restantes);
+      await refrescar();
       if (ok > 0) {
         setMensaje(
           `${ok} ficha${ok !== 1 ? 's' : ''} sincronizada${ok !== 1 ? 's' : ''}. ` +
@@ -90,16 +110,26 @@ export default function SincronizacionOfflinePage() {
   };
 
   const handleFichaSincronizada = () => {
-    const item = pendientes.find((p) => p.id === previsionFichaId);
     setPrevisionFichaId(null);
-    refrescar();
-    if (item) setSincronizadas((prev) => [item, ...prev]);
+    void refrescar();
     setMensaje(
       'Ficha sincronizada. La encontrará en Borradores para revisarla y enviarla a Informes.',
     );
   };
 
-  const eliminarLocal = (id: string) => {
+  const cambiarEnvio = async (item: ResumenFichaPendiente) => {
+    setCambiandoEnvioId(item.id);
+    setError(null);
+    try {
+      const ok = await marcarFichaParaEnvio(item.id, item.envio !== 'lista');
+      if (!ok) setError('No se pudo actualizar la ficha en este dispositivo.');
+      await refrescar();
+    } finally {
+      setCambiandoEnvioId(null);
+    }
+  };
+
+  const eliminarLocal = async (id: string) => {
     if (
       !window.confirm(
         '¿Eliminar esta ficha guardada en este dispositivo? Esta acción no se puede deshacer.',
@@ -108,9 +138,10 @@ export default function SincronizacionOfflinePage() {
       return;
     }
     setEliminandoId(id);
+    eliminadasRef.current.add(id);
     try {
-      eliminarFichaPendientePorId(id);
-      refrescar();
+      await eliminarFichaPendientePorId(id);
+      await refrescar();
     } finally {
       setEliminandoId(null);
     }
@@ -130,7 +161,7 @@ export default function SincronizacionOfflinePage() {
                 Sincronización Offline
               </h1>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Fichas llenadas sin conexión y guardadas en este dispositivo.
+                Fichas llenadas sin conexión, guardadas cifradas en este dispositivo.
               </p>
             </div>
           </div>
@@ -138,7 +169,7 @@ export default function SincronizacionOfflinePage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={refrescar}
+              onClick={() => void refrescar()}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5"
             >
               <IconRefresh size={14} /> Actualizar
@@ -194,7 +225,9 @@ export default function SincronizacionOfflinePage() {
           <>
             {pendientes.length > 0 && (
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                Toque una ficha para revisar sus campos y firmas antes de sincronizarla.
+                Toque una ficha para revisar sus campos y firmas. Las marcadas con{' '}
+                <strong>envío automático</strong> se suben solas al volver la conexión; las que están{' '}
+                <strong>en revisión</strong> esperan a que usted las sincronice.
               </p>
             )}
             <div className="space-y-2">
@@ -205,7 +238,7 @@ export default function SincronizacionOfflinePage() {
                 >
                   <button
                     type="button"
-                    onClick={() => eliminarLocal(item.id)}
+                    onClick={() => void eliminarLocal(item.id)}
                     disabled={eliminandoId === item.id}
                     title="Eliminar ficha de este dispositivo"
                     className="absolute right-3 top-3 z-10 p-1.5 rounded-md text-red-500 hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50"
@@ -231,11 +264,45 @@ export default function SincronizacionOfflinePage() {
                           Fecha campo: {item.fechaCampo}
                         </p>
                       )}
+                      {item.ultimoError && (
+                        <p className="mt-1 flex items-start gap-1 text-[11px] text-red-600 dark:text-red-400">
+                          <IconAlertTriangle size={12} className="mt-0.5 shrink-0" />
+                          <span>
+                            {item.creadaEnServidor ? 'Subida incompleta: ' : 'No se pudo subir: '}
+                            {item.ultimoError}
+                          </span>
+                        </p>
+                      )}
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 shrink-0 ring-1 ring-inset ring-amber-600/15 group-hover:bg-amber-200/80 transition-colors">
                       <IconEye size={14} stroke={2.2} /> Ver y sincronizar
                     </span>
                   </button>
+                  <div className="flex flex-wrap items-center gap-2 px-5 pb-3 -mt-1">
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-md ${
+                        item.envio === 'lista'
+                          ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300'
+                          : 'bg-white/70 text-amber-800 ring-1 ring-inset ring-amber-300 dark:bg-transparent dark:text-amber-300'
+                      }`}
+                    >
+                      {item.envio === 'lista' ? (
+                        <>
+                          <IconBolt size={12} /> Envío automático al volver la conexión
+                        </>
+                      ) : (
+                        'En revisión: se sincroniza a mano'
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void cambiarEnvio(item)}
+                      disabled={cambiandoEnvioId === item.id}
+                      className="text-[11px] font-semibold text-[#185FA5] dark:text-sky-400 hover:underline disabled:opacity-50"
+                    >
+                      {item.envio === 'lista' ? 'Volver a revisión' : 'Ya la revisé: enviar sola'}
+                    </button>
+                  </div>
                 </div>
               ))}
 

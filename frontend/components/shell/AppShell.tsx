@@ -13,6 +13,7 @@ import {
   IconSun,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { IndicadorOffline } from '@/components/offline/IndicadorOffline';
 import { rutaConfiguracionProyecto } from '@/modules/auth/acceso-espacios';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { colorDeRol } from '@/modules/roles/roles-colores';
@@ -333,6 +334,7 @@ export function AppShell({
         >
           <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
           <div className="flex items-center gap-4">
+            <IndicadorOffline motor={espacio.resuelta ? espacio.motor : null} />
             {conPendientes && <CampanaPendientes />}
             <button
               type="button"
