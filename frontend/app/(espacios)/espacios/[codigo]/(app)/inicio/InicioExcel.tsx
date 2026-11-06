@@ -11,7 +11,6 @@ import type { ModuloEspacioId } from '@/modules/espacios/types';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { PanoramaFichas } from './PanoramaFichas';
 import { PanoramaGases } from './PanoramaGases';
-import { InventarioCalibracion } from './PanoramaProyecto';
 
 interface ModuloCard {
   href: string;
@@ -103,11 +102,6 @@ export default function InicioExcelPage() {
           Esta familia trabaja por cadenas: su resumen sale de las fichas, no de Informes. */}
       {tiene('cadenas') && <PanoramaFichas />}
       {tiene('analisis_datos') && <PanoramaGases />}
-      {tiene('equipos') && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InventarioCalibracion />
-        </div>
-      )}
     </div>
   );
 }

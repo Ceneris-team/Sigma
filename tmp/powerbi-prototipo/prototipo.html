@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>SIGMA · Prototipo de Salud ocupacional con EMO</title>
+<style>
+@page{size:1360px 820px;margin:0}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"Segoe UI",Arial,sans-serif;color:#1f2937;font-size:17px;line-height:1.5}
+.hoja{position:relative;width:1360px;height:820px;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+.hoja:last-child{page-break-after:auto;break-after:auto}
+.cab{position:absolute;left:40px;right:40px;top:16px;height:36px;display:flex;align-items:baseline;gap:14px}
+.cab .s{font-size:11.5px;font-weight:700;letter-spacing:.05em;color:#0b9e8f;text-transform:uppercase}
+.cab h2{margin:0;font-size:21px;font-weight:600;color:#1f2937}
+.pie-h{position:absolute;left:40px;right:40px;bottom:10px;display:flex;justify-content:space-between;font-size:11px;color:#6b7280}
+.cuerpo{position:absolute;left:40px;right:40px;top:62px;bottom:34px}
+.tag{display:inline-block;padding:2px 9px;border-radius:4px;font-size:13px;font-weight:600}
+.pb{background:#e3f1ff;color:#0b5cad}.si{background:#efe7f8;color:#5b2f8f}.no{background:#fde8e4;color:#a4262c}
+table.d{width:100%;border-collapse:collapse;font-size:15px}
+table.d th{text-align:left;font-weight:600;color:#fff;background:#0b2341;padding:9px 10px}
+table.d td{padding:9px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}
+table.d tr:nth-child(even) td{background:#f7f9fb}
+h3{margin:0 0 7px;font-size:19px;font-weight:600;color:#0b7d72}
+p{margin:0 0 9px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.caja{border:1px solid #d9e2e8;border-radius:6px;padding:16px 18px;background:#f8fafb}
+ul{margin:4px 0 0;padding-left:20px}li{margin-bottom:7px}
+pre{margin:0;font:13.4px/1.42 Consolas,monospace;color:#1f2937;white-space:pre-wrap}
+
+/* Lienzo de Power BI a tamaño real */
+.lienzo{position:absolute;left:0;top:0;width:1280px;height:720px;background:#F3F2F1;color:#252423;font-family:"Segoe UI",Tahoma,Arial,sans-serif;overflow:hidden}
+.banda{position:absolute;left:0;top:0;width:1280px;height:44px;display:flex;align-items:center;gap:11px;padding:0 10px 0 13px;background:#0B2341;color:#fff}
+.banda .tt{font-family:"Segoe UI Semibold","Segoe UI";font-size:16px}.banda .st{font-size:10.5px;color:#B9C6D6;margin-top:3px}
+.pags{margin-left:auto;display:flex;height:27px;border:1px solid #5D7390}
+.pags span{display:flex;align-items:center;padding:0 12px;font-size:11.5px;color:#DBE3EC;border-left:1px solid #5D7390}
+.pags span:first-child{border-left:0}.pags span.on{background:#fff;color:#0B2341;font-family:"Segoe UI Semibold","Segoe UI"}
+.v{position:absolute;background:#fff;overflow:hidden}
+.vt{padding:7px 10px 0;font-family:"Segoe UI Semibold","Segoe UI";font-size:13px;line-height:1.25;color:#252423}
+.ley{display:flex;align-items:center;gap:11px;padding:3px 10px 0;font-size:10.5px;color:#605E5C;height:18px}
+.ley b{font-weight:400;font-family:"Segoe UI Semibold","Segoe UI"}.ley i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.kpi{position:relative;padding:6px 10px;overflow:hidden}.kpi svg{position:absolute;left:0;right:0;bottom:0}
+.kpi .e{position:relative;font-size:11px;color:#605E5C}.kpi .n{position:relative;font-family:"Segoe UI Semibold","Segoe UI";font-size:29px;line-height:1.1;text-align:center}
+.kpi .o{position:relative;text-align:center;font-size:10.5px}
+.tar{display:flex;flex-direction:column;justify-content:center;align-items:center}.tar .n{font-family:"Segoe UI Semibold","Segoe UI";font-size:30px;line-height:1.1}.tar .e{font-size:12px;color:#605E5C}
+table.mx{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}
+.mx th{font-family:"Segoe UI Semibold","Segoe UI";font-weight:400;text-align:right;padding:3px 5px;border-bottom:1px solid #A19F9D;vertical-align:bottom;line-height:1.15}
+.mx th:first-child,.mx td:first-child{text-align:left}.mx td{text-align:right;padding:0 5px;height:25px;white-space:nowrap}
+.mx .h td:first-child{padding-left:21px;color:#605E5C}.mx .g td,.mx .tot td{font-family:"Segoe UI Semibold","Segoe UI"}.mx .tot td{border-top:1px solid #A19F9D}
+.exp{display:inline-flex;width:9px;height:9px;margin-right:6px;border:1px solid #605E5C;align-items:center;justify-content:center;vertical-align:-1px}.exp:before{content:"";width:5px;height:1px;background:#605E5C}
+.sem{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px}
+.tri{display:inline-block;width:0;height:0;margin-left:5px;border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-bottom:8px solid #E8A33D}
+.multi{display:grid;grid-template-columns:repeat(5,1fr);align-items:center}.multi div{text-align:center}.multi b{display:block;font-family:"Segoe UI Semibold","Segoe UI";font-weight:400;font-size:20px;line-height:1.15}.multi span{font-size:11.5px;color:#605E5C}
+.mini{font-size:11px;text-align:center;color:#252423;font-family:"Segoe UI Semibold","Segoe UI"}
+.nota-v{margin:8px 2px 0;font-size:10.5px;line-height:1.3;color:#605E5C}
+.aviso{padding:14px 16px;font-size:12.5px;line-height:1.42;color:#252423;border-left:4px solid #118DFF;height:100%}.aviso b{display:block;margin-bottom:7px;font-family:"Segoe UI Semibold","Segoe UI";font-weight:400;font-size:14px}.aviso p{margin:0 0 7px}
+</style>
+<script src="graficos.js"></script><script src="paginas.js"></script></head><body><div id="doc"></div>
+<script>
+let num=0;const paginas=[];
+const hoja=(sec,tit,html,extra='')=>{num++;return `<section class="hoja" ${extra}><div class="cab"><span class="s">${sec}</span><h2>${tit}</h2></div>${html}<div class="pie-h"><span>SIGMA · Salud ocupacional · Prototipo con datos ficticios</span><span>${num}</span></div></section>`;};
+const cuerpo=h=>`<div class="cuerpo">${h}</div>`;
+const lienzo=(p,clave)=>{const orden=['resumen','vigencia','sede','lab','expo'];
+ return `<div style="position:absolute;left:40px;top:58px;width:1280px;height:720px"><div class="lienzo"><div class="banda"><div class="tt">Informe de salud ocupacional</div><div class="st">${p.sub}</div><div class="pags">${orden.map(k=>`<span class="${k===clave?'on':''}">${PAG[k].n}</span>`).join('')}</div></div>`+
+ p.vis.map(v=>{const conT=v.t?26:0,conL=v.ley?18:0;return `<div class="v" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px">${v.t?`<div class="vt">${v.t}</div>`:''}${v.ley?ley(v.ley,v.lt):''}${v.r(v.w,v.h-conT-conL)}</div>`;}).join('')+`</div></div>`;};
+const ficha=(p)=>cuerpo(`<p style="margin-bottom:8px">Lienzo de <b>1280 × 720 px</b>, fondo #F3F2F1, banda superior #0B2341 de 44 px. Posición en píxeles del lienzo. Tema y medidas en la sección C.</p><table class="d"><thead><tr><th style="width:188px">Objeto</th><th style="width:150px">Tipo en Power BI</th><th style="width:92px">X, Y</th><th style="width:84px">Tamaño</th><th>Campos</th><th style="width:262px">Formato</th></tr></thead><tbody>${p.vis.map(v=>`<tr><td>${v.t||v.ti}</td><td>${v.tipo}</td><td>${v.x}, ${v.y}</td><td>${v.w} × ${v.h}</td><td>${v.c}</td><td>${v.f}</td></tr>`).join('')}</tbody></table>`);
+
+paginas.push(`<section class="hoja" style="background:#fff"><div style="position:absolute;left:64px;top:62px"><img src="../powerbi-mockup/sigma-logo.png" style="height:64px;display:block"></div>
+<div style="position:absolute;left:64px;top:190px;width:600px"><div style="font-size:13px;font-weight:700;letter-spacing:.05em;color:#0b9e8f">CENERIS | PROTOTIPO DE LA SIGUIENTE VERSIÓN</div><h1 style="margin:12px 0 14px;font-size:50px;line-height:1.08;font-weight:600;color:#0b2341">Salud ocupacional<br>con EMO</h1><p style="font-size:21px;color:#374151;margin-bottom:22px">Qué se construye en Power BI, qué se programa en SIGMA y cómo dejarlo igual al prototipo.</p>
+<p style="font-size:14px;color:#6b7280">5 de noviembre de 2026 · Datos ficticios. No constituye una evaluación médica ni establece causalidad entre exposición y salud.</p></div>
+<img src="pantalla.png" style="position:absolute;left:700px;top:150px;width:610px;border:1px solid #d9e2e8;box-shadow:0 10px 30px rgba(11,35,65,.16)"></section>`);num=1;
+
+paginas.push(hoja('Respuesta','Sí: con los EMO se puede usar Salud ocupacional',cuerpo(`<div class="dos" style="grid-template-columns:1.05fr 1fr"><div>
+<p style="font-size:17px">Los EMO siguen registrándose en su plataforma. SIGMA solo recibe los datos autorizados, los valida y alimenta el informe. No vuelve a existir un módulo para capturar EMO.</p>
+<h3 style="margin-top:14px">Qué se obtiene</h3><ul><li><b>Control de vigencia:</b> vencidos, por vencer y al día.</li><li><b>Aptitud agregada:</b> por sede, turno, área y periodo.</li><li><b>Cumplimiento:</b> EMO programados frente a realizados.</li><li><b>Laboratorio agregado:</b> si el origen entrega resultados.</li><li><b>Cobertura con exposición:</b> quién tiene exposición registrada y su EMO al día.</li></ul>
+<h3 style="margin-top:14px">Qué no hace</h3><ul><li>No diagnostica ni interpreta resultados clínicos.</li><li>No concluye que una exposición causó un resultado.</li><li>No muestra datos médicos individuales a roles no autorizados.</li></ul></div>
+<div><div class="caja" style="margin-bottom:14px"><h3>Recorrido de los datos</h3>${svg(560,170,(()=>{const b=(x,t,s,c)=>`<rect x="${x}" y="30" width="150" height="86" rx="6" fill="#fff" stroke="${c}" stroke-width="1.5"/><text x="${x+75}" y="65" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2937">${t}</text><text x="${x+75}" y="86" text-anchor="middle" font-size="11.5" fill="#4b5563">${s}</text>`,fl=x=>`<path d="M${x} 73h28m-7-6 7 6-7 6" fill="none" stroke="#6b7280" stroke-width="1.5"/>`;return b(0,'Plataforma EMO','Archivo o API','#6b7280')+fl(154)+b(190,'Centro de datos','Valida y seudonimiza','#7c4dae')+fl(344)+b(378,'Informe','Power BI o SIGMA','#118dff')+'<text x="265" y="146" text-anchor="middle" font-size="11.5" fill="#5b2f8f">Se programa en SIGMA en ambos casos</text>';})())}</div>
+<div class="caja"><h3>Antes de construirlo</h3><ul><li>Confirmar qué campos entrega la plataforma de EMO.</li><li>Tener autorización para recibir esos datos.</li><li>Definir con el médico ocupacional y el área legal qué ve cada rol.</li></ul></div></div></div><h3 style="margin:22px 0 8px">Cómo está organizado este documento</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px"><div class="caja"><span class="tag pb">Sección A · páginas 5 a 16</span><p style="margin:8px 0 0">Cinco páginas de informe en Power BI, cada una con su ficha para construirla, más el catálogo y sus límites.</p></div><div class="caja"><span class="tag si">Sección B · páginas 17 y 18</span><p style="margin:8px 0 0">Gráficos que Power BI no trae, si SIGMA puede generarlos y cómo decidir entre ambos caminos.</p></div><div class="caja"><span class="tag" style="background:#e3f5f2;color:#0b7d72">Sección C · páginas 19 y 20</span><p style="margin:8px 0 0">Modelo de datos, medidas y tema para que quede igual en Power BI o programado.</p></div></div>`)));
+
+paginas.push(hoja('Respuesta','Datos que debe enviar la plataforma de EMO',cuerpo(`<table class="d"><thead><tr><th style="width:310px">Campo</th><th style="width:280px">Contenido</th><th style="width:120px">¿Obligatorio?</th><th>Qué habilita</th></tr></thead><tbody>${CAMPOS.map(c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<div class="dos" style="margin-top:14px"><div class="caja"><h3>Si el origen solo entrega aptitud</h3><p style="margin:0">Funcionan A1 (sin laboratorio), A2, A3 y A5. La página A4 Laboratorio no se publica.</p></div><div class="caja"><h3>Protección de grupos pequeños</h3><p style="margin:0">Los filtros pueden aislar a pocas personas. Por eso los resultados clínicos y de aptitud se ocultan con menos de 5 casos.</p></div></div>`)));
+
+paginas.push(hoja('Pantalla completa','Cómo se ve dentro de SIGMA',`<img src="pantalla.png" style="position:absolute;left:40px;top:60px;height:722px;border:1px solid #d9e2e8"><div style="position:absolute;left:1002px;top:62px;width:318px;font-size:14.5px">
+<h3>Lo que es SIGMA</h3><p><span class="tag si">Morado</span> Menú, barra superior, selector, importación, tabla y botones.</p><h3 style="margin-top:14px">Lo que es Power BI</h3><p><span class="tag pb">Azul</span> Banda, pestañas, gráficos y panel de filtros.</p>
+<h3 style="margin-top:14px">Cambios frente al brochure</h3><ul><li>Se retiró la barra inferior de Power BI: no aparece igual en un informe embebido de solo lectura.</li><li>Las pestañas pasan de 3 a 5.</li></ul>
+<h3 style="margin-top:14px">Punto por validar</h3><p>La tabla muestra hemoglobina y leucocitos por trabajador. Debería verlo solo un rol médico autorizado; para el resto, ocultar esas dos columnas.</p></div>`));
+
+['resumen','vigencia','sede','lab','expo'].forEach(k=>{const p=PAG[k];paginas.push(hoja('Sección A · Power BI',p.t,lienzo(p,k)));paginas.push(hoja('Sección A · Ficha de construcción',p.t,ficha(p)));});
+
+const filasCat=CATALOGO;const col=(a)=>`<table class="d"><thead><tr><th style="width:42%">Objeto nativo</th><th style="width:16%">Dónde</th><th>Uso con EMO</th></tr></thead><tbody>${a.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`;
+paginas.push(hoja('Sección A · Catálogo','Objetos nativos de Power BI y su uso con EMO',cuerpo(`<div class="dos" style="gap:20px">${col(filasCat.slice(0,12))}${col(filasCat.slice(12))}</div>`)));
+paginas.push(hoja('Sección A · Funciones','Funciones de Power BI y sus límites',cuerpo(`<div class="dos"><div><h3>Funciones que se aprovechan</h3><table class="d"><tbody>${CAPAC.map(r=>`<tr><td style="width:215px"><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div><div>
+<div class="caja" style="margin-bottom:14px"><h3>Requisitos para embeberlo en SIGMA</h3><ul><li>Capacidad de Microsoft (F o A). Los usuarios de SIGMA no necesitan licencia.</li><li>Una cuenta Pro para publicar y mantener el informe.</li><li>Backend que genere el acceso y aplique la seguridad por filas.</li><li>Conexión a los datos: puerta de enlace o exportación intermedia.</li></ul></div>
+<div class="caja"><h3>Lo que no se debe prometer</h3><ul><li><b>Publicar en la web:</b> deja el informe abierto; no sirve para EMO.</li><li><b>Copia al píxel:</b> mismas posiciones y tamaños, pero el motor de cada gráfico dibuja a su manera.</li><li><b>Datos al instante:</b> el informe cambia al refrescarse, no al importar.</li></ul></div></div></div>`)));
+
+paginas.push(hoja('Sección B · Otros gráficos','Gráficos que Power BI no trae de forma nativa',cuerpo(`<p style="margin-bottom:10px"><span class="tag no">Power BI: no nativo</span> Requieren un visual de terceros o una solución indirecta. <span class="tag si">SIGMA: sí</span> ECharts ya está instalado y los soporta; falta programarlos con estos datos.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${NONAT.map(n=>`<div style="border:1px solid #e1dfdd;padding:8px 12px 7px"><div style="font-weight:600;font-size:14px;margin-bottom:3px">${n.t}</div>${n.r(606,236)}<div style="font-size:13px;color:#4b5563;margin-top:3px;line-height:1.3">${n.d}</div></div>`).join('')}</div>`)));
+
+paginas.push(hoja('Sección B · Decisión','Power BI o programado en SIGMA: ¿queda igual?',cuerpo(`<table class="d"><thead><tr><th style="width:380px">Elemento</th><th style="width:150px">Power BI</th><th style="width:290px">Si se programa en SIGMA</th><th>Parecido con el prototipo</th></tr></thead><tbody>${COMPARA.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<div class="dos" style="margin-top:12px"><div class="caja"><h3>Power BI</h3><p style="margin:0">Más rápido para los gráficos y el filtro cruzado. Suma costo mensual de capacidad y depende de Microsoft.</p></div><div class="caja"><h3>Programado</h3><p style="margin:0">Sin capacidad mensual y con control total del diseño. Requiere más desarrollo, sobre todo árbol, cintas y filtros.</p></div></div>
+<p style="margin:10px 0 0"><b>Recomendación:</b> construir primero el Centro de datos, que sirve para ambos caminos. Usar Power BI cuando el cliente ya lo tenga como estándar corporativo, y programado cuando se quiera vender como parte de SIGMA.</p>`)));
+
+const mod=()=>{const b=(x,y,w,t,c,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${f?78:54}" rx="4" fill="${f?'#e3f1ff':'#fff'}" stroke="${f?'#118dff':'#9ca3af'}"/><text x="${x+w/2}" y="${y+22}" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2937">${t}</text><text x="${x+w/2}" y="${y+40}" text-anchor="middle" font-size="11" fill="#4b5563">${c}</text>`,l=(a,b2,c,d)=>`<line x1="${a}" y1="${b2}" x2="${c}" y2="${d}" stroke="#9ca3af"/>`;
+ return svg(1280,330,l(320,120,500,150)+l(320,262,500,185)+l(960,120,780,150)+l(960,190,780,165)+l(960,262,780,185)+l(735,297,960,270)+l(640,120,640,72)+l(1110,119,1130,119)+
+ b(170,92,150,'Calendario','Fecha, Mes, InicioMes')+b(170,164,150,'MesesEje','Sin relación')+b(170,236,150,'Dim_Sede','Sede, Turno')+b(960,92,150,'Dim_Trabajador','Seudónimo, Área, Edad')+b(960,164,150,'Dim_Tipo','Tipo de EMO, Aptitud')+b(960,236,150,'Dim_Fuente','Fuente, Archivo')+
+ b(500,120,280,'Hecho_EMO','Una fila por EMO: fechas, estado, validación',1)+b(545,18,190,'Hecho_Laboratorio','Analito, valor, marca')+b(545,270,190,'Hecho_Carga','Etapa y registros')+
+ b(1130,92,150,'Hecho_Exposicion','Trabajador y agente'));};
+paginas.push(hoja('Sección C · Construcción','Modelo de datos',cuerpo(`${mod()}<div class="dos" style="margin-top:12px"><div class="caja"><h3>Filtro de periodo y gráfico de cintas</h3><p style="margin:0">El panel filtra octubre, pero las cintas muestran julio a octubre. Por eso su eje usa <b>MesesEje</b>, una tabla sin relación, y la medida <b>[EMO últimos 4 meses]</b>.</p></div><div class="caja"><h3>Orden de construcción</h3><p style="margin:0">Datos de prueba → modelo → tema → medidas → A1 → resto de páginas → seguridad por filas → embebido en SIGMA.</p></div></div>`)));
+paginas.push(hoja('Sección C · Construcción','Medidas DAX principales y tema',cuerpo(`<div class="dos" style="grid-template-columns:1.35fr 1fr;gap:22px"><div class="caja" style="height:722px;overflow:hidden"><pre>${DAX.replace(/</g,'&lt;')}</pre></div><div><div class="caja" style="margin-bottom:12px"><h3>Tema para importar</h3><pre>${TEMA}</pre></div><div class="caja"><h3>Si se programa en SIGMA</h3><p style="margin:0">Usar los mismos colores, Segoe UI con Arial de respaldo, las posiciones de cada ficha y las mismas medidas en la API del Centro de datos.</p></div></div></div>`)));
+document.getElementById('doc').innerHTML=paginas.join('');
+</script></body></html>

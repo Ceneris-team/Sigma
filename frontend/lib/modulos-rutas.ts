@@ -27,13 +27,9 @@ export type MotorExport = 'pdf_descriptor' | 'excel_plantilla';
 /** Motor de las pantallas cuando el espacio aún no se conoce o no tiene preset. */
 export const MOTOR_POR_DEFECTO: MotorExport = 'pdf_descriptor';
 
-/** Contadores que el shell sabe pintar junto a un ítem. */
-export type BadgeNav = 'alertas-calibracion';
-
 export interface SubItemNav {
   label: string;
   href: string;
-  badge?: BadgeNav;
   /** Solo estos roles ven el subítem (el módulo es de todos, esta pantalla no). */
   roles?: string[];
 }
@@ -42,7 +38,6 @@ export interface EntradaMenu {
   href: string;
   /** Subítems colapsables (los conserva el shell de la familia pdf_descriptor). */
   subItems?: SubItemNav[];
-  badge?: BadgeNav;
 }
 
 interface DefinicionModulo {
@@ -125,7 +120,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
         href: '/equipos',
         subItems: [
           { label: 'Ver equipos', href: '/equipos' },
-          { label: 'Alertas de calibración', href: '/equipos/alertas', badge: 'alertas-calibracion' },
+          { label: 'Alertas de calibración', href: '/equipos/alertas' },
         ],
       },
     },

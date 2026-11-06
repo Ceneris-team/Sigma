@@ -1,0 +1,10 @@
+SIGMA · Mockup de acceso v4
+
+Abre index.html en tu navegador. No requiere instalación ni conexión a internet.
+La entrada muestra SIGMA y da paso al formulario; puedes saltarla con un clic.
+El fondo celeste tiene movimiento suave y respeta la preferencia de movimiento reducido.
+El formulario permite mostrar/ocultar la contraseña y valida los campos.
+Es una demostración visual: no autentica, no guarda ni envía credenciales.
+
+Adaptado del diseño HTML entregado por el usuario. Conserva el fondo de haz diagonal,
+con acentos cian, campos transparentes y cuatro beneficios a los lados.

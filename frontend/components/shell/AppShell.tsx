@@ -21,13 +21,12 @@ import { useEspacioActivo, type EspacioActivo } from '@/modules/espacios/useEspa
 import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useTheme } from '@/modules/theme/ThemeContext';
 import { acento, variablesAcento } from '@/modules/theme/acento';
-import { useAlertasCalibracion } from '@/modules/equipos/hooks';
+import { construirPendientes, useResumenProyecto } from '@/modules/informes/resumen-proyecto';
 import {
   entradaMenu,
   moduloDeRuta,
   subItemActivo,
   tituloDeRuta,
-  type BadgeNav,
   type SubItemNav,
 } from '@/lib/modulos-rutas';
 
@@ -38,7 +37,7 @@ import {
  * El menú lo decide el API (módulos encendidos en el programa y visibles para
  * el rol: GET /configuracion-espacio/:codigo/navegacion); a dónde lleva cada
  * módulo, sus subítems y los títulos de página salen de lib/modulos-rutas.
- * De San Martín se conservan los subítems colapsables y los contadores.
+ * De San Martín se conservan los subítems colapsables.
  */
 
 interface ItemMenu {
@@ -48,7 +47,6 @@ interface ItemMenu {
   /** Relativo al espacio, como en lib/modulos-rutas; se completa al pintar el enlace. */
   href: string;
   subItems?: SubItemNav[];
-  badge?: BadgeNav;
 }
 
 function construirMenu(espacio: EspacioActivo): ItemMenu[] {
@@ -62,41 +60,22 @@ function construirMenu(espacio: EspacioActivo): ItemMenu[] {
         icono: m.icono ?? 'apps',
         href: entrada.href,
         subItems: entrada.subItems,
-        badge: entrada.badge,
       },
     ];
   });
 }
 
-function BadgeAlertas() {
-  const { noLeidas } = useAlertasCalibracion();
-  return <Contador n={noLeidas.length} />;
-}
-
-function Contador({ n }: { n: number }) {
-  if (n <= 0) return null;
-  return (
-    <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center leading-none">
-      {n > 99 ? '99+' : n}
-    </span>
-  );
-}
-
-function Badge({ tipo }: { tipo?: BadgeNav }) {
-  if (tipo === 'alertas-calibracion') return <BadgeAlertas />;
-  return null;
-}
-
-/** Campana de la barra superior: alertas de calibración. Solo con el módulo Equipos visible. */
-function CampanaAlertas() {
-  const { noLeidas } = useAlertasCalibracion();
+/** Campana de la barra superior: los mismos pendientes de "Requiere atención" en Inicio. */
+function CampanaPendientes() {
+  const pathname = usePathname();
   const ruta = useRutaEspacio();
-  const n = noLeidas.length;
+  const { avance, monitoristas } = useResumenProyecto(true, pathname);
+  const n = useMemo(() => (avance ? construirPendientes(avance, monitoristas).length : 0), [avance, monitoristas]);
   return (
     <Link
-      href={ruta('/equipos/alertas')}
+      href={ruta('/inicio#atencion')}
       className="relative flex items-center justify-center h-10 w-10 rounded-lg border border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
-      aria-label={n > 0 ? `${n} alertas pendientes` : 'Notificaciones'}
+      aria-label={n > 0 ? `${n} pendientes` : 'Sin pendientes'}
     >
       <IconBell size={18} />
       {n > 0 && (
@@ -193,12 +172,8 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
                   {marcaActiva}
                   {icono}
                   <span className="flex-1 truncate">{item.label}</span>
-                  {item.badge ? (
-                    <Badge tipo={item.badge} />
-                  ) : (
-                    activo && (
-                      <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot" style={{ background: A.solido }} />
-                    )
+                  {activo && (
+                    <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot" style={{ background: A.solido }} />
                   )}
                 </Link>
               );
@@ -240,7 +215,6 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
                           style={esActivo ? { color: A.solido, background: A.alfa(0.08) } : undefined}
                         >
                           <span className="flex-1 truncate">{sub.label}</span>
-                          <Badge tipo={sub.badge} />
                         </Link>
                       );
                     })}
@@ -331,7 +305,8 @@ export function AppShell({
   const clave = moduloDeRuta(pathname);
   const titulo =
     tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? NOMBRE_PROYECTO_PUBLICO;
-  const conEquipos = espacio.modulos.some((m) => m.clave === 'equipos');
+  // Los pendientes salen de Informes y solo esta familia tiene el panel al que lleva la campana.
+  const conPendientes = espacio.motor === 'pdf_descriptor' && espacio.modulos.some((m) => m.clave === 'informes');
 
   useEffect(() => {
     if (titulo) document.title = `${titulo} | SIGMA`;
@@ -358,7 +333,7 @@ export function AppShell({
         >
           <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
           <div className="flex items-center gap-4">
-            {conEquipos && <CampanaAlertas />}
+            {conPendientes && <CampanaPendientes />}
             <button
               type="button"
               onClick={toggleTheme}

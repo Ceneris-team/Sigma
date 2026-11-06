@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import {
   Area,
@@ -22,16 +22,24 @@ import {
   IconArrowRight,
   IconChartBar,
   IconChartDonut,
-  IconCircleCheck,
   IconClipboardList,
   IconClockHour4,
   IconTrendingUp,
 } from '@tabler/icons-react';
-import { useResumenCalibracion } from '@/modules/equipos/hooks';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
-import { informesService } from '@/modules/informes/informes.service';
 import type { AvanceResponse } from '@/modules/informes/informes.types';
+import {
+  avanceDeMonitoristas,
+  calcularPlazo,
+  completadasDe,
+  construirPendientes,
+  diasTranscurridos,
+  fmtDiaMes,
+  proyectarCierre,
+  type ResumenProyecto,
+} from '@/modules/informes/resumen-proyecto';
 import { useTheme } from '@/modules/theme/ThemeContext';
+import { EquipoEnCampo, PanelAtencion, PlanFrenteReal } from './PanelesSeguimiento';
 
 // Los colores de estado son los de DashboardAvance; "por iniciar" va en gris porque aún no es un estado.
 export const COLOR = {
@@ -52,15 +60,12 @@ export function useColoresGrafico() {
   const claro = theme === 'light';
   return {
     serie: claro ? '#185FA5' : '#5ba3d9',
+    serieClara: claro ? '#5ba3d9' : '#8cc4ec',
     pista: claro ? '#EEF2F7' : 'rgba(255,255,255,0.06)',
     rejilla: claro ? '#EDF0F4' : 'rgba(255,255,255,0.06)',
     eje: claro ? '#6B7280' : '#7a9ab5',
     neutro: claro ? COLOR.neutro : COLOR.neutroOscuro,
   };
-}
-
-function getErrorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : 'Error inesperado';
 }
 
 function fmtFecha(fecha: string | number | undefined, mes: 'short' | 'long' = 'short'): string {
@@ -73,30 +78,39 @@ function fmtFecha(fecha: string | number | undefined, mes: 'short' | 'long' = 's
 // ── Piezas comunes ────────────────────────────────────────────────────────────
 
 export function Tarjeta({
+  id,
   titulo,
   subtitulo,
   icono,
+  accion,
   children,
   className = '',
+  sinRelleno = false,
 }: {
+  id?: string;
   titulo: string;
   subtitulo?: string;
   icono: React.ReactNode;
+  /** Enlace a la derecha del título. */
+  accion?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  /** Sin márgenes interiores, para listas con filas de borde a borde. */
+  sinRelleno?: boolean;
 }) {
   return (
-    <div className={`bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${className}`}>
+    <div id={id} className={`flex flex-col bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${className}`}>
       <div className="flex items-center gap-2.5 px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.06]">
         <div className="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-[#185FA5] dark:text-[#5ba3d9]">
           {icono}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold text-gray-700 dark:text-[#7a9ab5]">{titulo}</p>
-          {subtitulo && <p className="text-[11px] text-gray-400 dark:text-[#5b7a8e]">{subtitulo}</p>}
+          {subtitulo && <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e]">{subtitulo}</p>}
         </div>
+        {accion}
       </div>
-      <div className="px-5 py-4">{children}</div>
+      <div className={sinRelleno ? 'flex flex-1 flex-col' : 'flex-1 px-5 py-4'}>{children}</div>
     </div>
   );
 }
@@ -117,6 +131,8 @@ export interface Segmento {
   nombre: string;
   valor: number;
   color: string;
+  /** Aviso corto junto al nombre. */
+  nota?: string;
 }
 
 interface TooltipSegmentoProps {
@@ -132,7 +148,18 @@ function TooltipSegmento({ active, payload, detalle }: TooltipSegmentoProps) {
 }
 
 /** Dona de parte a todo: el total al centro y cada estado con su etiqueta y su cifra al lado. */
-export function DonaEstados({ segmentos, total, unidad }: { segmentos: Segmento[]; total: number; unidad: string }) {
+export function DonaEstados({
+  segmentos,
+  total,
+  unidad,
+  pie,
+}: {
+  segmentos: Segmento[];
+  total: number;
+  unidad: string;
+  /** Línea aclaratoria bajo la leyenda. */
+  pie?: string;
+}) {
   const visibles = segmentos.filter((s) => s.valor > 0);
   return (
     <div className="flex flex-col sm:flex-row items-center gap-5">
@@ -163,17 +190,25 @@ export function DonaEstados({ segmentos, total, unidad }: { segmentos: Segmento[
           <span className="mt-1 text-[10.5px] text-gray-400 dark:text-[#5b7a8e]">{unidad}</span>
         </div>
       </div>
-      <ul className="w-full flex-1 space-y-2">
-        {segmentos.map((s) => (
-          <li key={s.nombre} className="flex items-center justify-between gap-3 text-[12px]">
-            <span className="flex items-center gap-2 text-gray-600 dark:text-[#7a9ab5]">
-              <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: s.color }} />
-              {s.nombre}
-            </span>
-            <span className="font-semibold text-gray-800 dark:text-[#8ab4cc] tabular-nums">{s.valor}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="w-full flex-1">
+        <ul className="space-y-2">
+          {segmentos.map((s) => (
+            <li key={s.nombre} className="flex items-center justify-between gap-3 text-[12px]">
+              <span className="flex items-center gap-2 text-gray-600 dark:text-[#7a9ab5]">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: s.color }} />
+                {s.nombre}
+                {s.nota && <span className="text-[10px] font-semibold text-orange-700 dark:text-orange-300">{s.nota}</span>}
+              </span>
+              <span className="font-semibold text-gray-800 dark:text-[#8ab4cc] tabular-nums">{s.valor}</span>
+            </li>
+          ))}
+        </ul>
+        {pie && (
+          <p className="mt-2.5 border-t border-black/[0.06] dark:border-white/[0.06] pt-2 text-[11px] text-gray-500 dark:text-[#7a9ab5]">
+            {pie}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -182,19 +217,38 @@ export function Indicador({
   etiqueta,
   valor,
   icono,
+  detalle,
+  alerta = false,
+  children,
 }: {
   etiqueta: string;
   valor: number | string;
   icono: React.ReactNode;
+  /** Línea bajo la etiqueta que da contexto a la cifra. */
+  detalle?: string;
+  /** Pinta el detalle como aviso. */
+  alerta?: boolean;
+  /** Gráfico pequeño entre la etiqueta y el detalle. */
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] px-4 py-3.5 shadow-[0_1px_2px_rgba(11,35,65,0.04)]">
+    <div
+      className={`flex gap-3 rounded-2xl border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] px-4 py-3.5 shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${
+        detalle ? 'items-start' : 'items-center'
+      }`}
+    >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[#185FA5] dark:text-[#5ba3d9]">
         {icono}
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-[22px] font-bold leading-none text-[#0B2341] dark:text-white tabular-nums">{valor}</p>
         <p className="mt-1 text-[11px] text-gray-500 dark:text-[#5b7a8e]">{etiqueta}</p>
+        {children}
+        {detalle && (
+          <p className={`mt-1 text-[11px] font-semibold ${alerta ? 'text-orange-700 dark:text-orange-300' : 'text-gray-500 dark:text-[#7a9ab5]'}`}>
+            {detalle}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -268,21 +322,12 @@ export function BarrasConteo({ filas, unidad, altoMinimo = 0 }: { filas: FilaCon
 }
 
 interface FilaAgente {
+  id: string;
   nombre: string;
-  porcentaje: number;
   programado: number;
-  conAvance: number;
-}
-
-interface TooltipAgenteProps {
-  active?: boolean;
-  payload?: Array<{ payload?: FilaAgente }>;
-}
-
-function TooltipAgente({ active, payload }: TooltipAgenteProps) {
-  const f = payload?.[0]?.payload;
-  if (!active || !f) return null;
-  return <CajaTooltip titulo={f.nombre} valor={`${f.porcentaje}%`} detalle={`${f.conAvance} de ${f.programado} programadas`} />;
+  completadas: number;
+  porcentaje: number;
+  etapas: { titulo: string; valor: number; color: string }[];
 }
 
 function AvancePorAgente({ avance }: { avance: AvanceResponse }) {
@@ -291,74 +336,110 @@ function AvancePorAgente({ avance }: { avance: AvanceResponse }) {
   const filas = useMemo<FilaAgente[]>(
     () =>
       avance.agentes
-        .map((a) => ({
-          nombre: a.agenteNombre,
-          porcentaje: a.porcentajeCumplimiento,
-          programado: a.programado,
-          conAvance: a.enBorrador + a.observadas + a.completadas,
-        }))
+        .map((a) => {
+          const { aprobadas, porRevisar, enBorrador, observadas, porIniciar } = a.evaluaciones;
+          const completadas = aprobadas + porRevisar;
+          return {
+            id: a.agenteId,
+            nombre: a.agenteNombre,
+            programado: a.programado,
+            completadas,
+            porcentaje: Math.round((completadas / a.programado) * 100),
+            etapas: [
+              { titulo: 'completadas', valor: completadas, color: COLOR.aprobado },
+              { titulo: 'en borrador', valor: enBorrador, color: colores.serie },
+              { titulo: 'observadas', valor: observadas, color: COLOR.observado },
+              { titulo: 'por iniciar', valor: porIniciar, color: colores.neutro },
+            ].filter((e) => e.valor > 0),
+          };
+        })
         .sort((a, b) => a.porcentaje - b.porcentaje || a.nombre.localeCompare(b.nombre)),
-    [avance],
+    [avance, colores.serie, colores.neutro],
   );
   const visibles = filas.slice(0, MAX_AGENTES);
   const ocultos = filas.length - visibles.length;
+  const leyenda = [
+    { nombre: 'Completadas', color: COLOR.aprobado },
+    { nombre: 'Borrador', color: colores.serie },
+    { nombre: 'Observadas', color: COLOR.observado },
+    { nombre: 'Por iniciar', color: colores.neutro },
+  ];
 
   return (
     <Tarjeta
       titulo="Avance por agente"
       subtitulo={ocultos > 0 ? `Los ${MAX_AGENTES} más atrasados de ${filas.length}` : 'Del más atrasado al más avanzado'}
       icono={<IconChartBar size={16} />}
+      className="h-full"
     >
-      <div style={{ height: visibles.length * 30 + 8 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={visibles} layout="vertical" margin={{ top: 4, right: 40, bottom: 4, left: 0 }} barCategoryGap={8}>
-            <XAxis type="number" domain={[0, 100]} hide />
-            <YAxis
-              type="category"
-              dataKey="nombre"
-              width={150}
-              axisLine={false}
-              tickLine={false}
-              interval={0}
-              tick={{ fontSize: 11, fill: colores.eje }}
-            />
-            <Tooltip cursor={false} content={<TooltipAgente />} />
-            <Bar
-              dataKey="porcentaje"
-              fill={colores.serie}
-              radius={4}
-              maxBarSize={12}
-              minPointSize={3}
-              background={{ fill: colores.pista, radius: 4 }}
-              isAnimationActive={false}
+      <div className="space-y-3">
+        {visibles.map((f) => (
+          <div key={f.id} className="flex items-center gap-2.5">
+            <span className="w-[130px] shrink-0 truncate text-right text-[11px] text-gray-500 dark:text-[#7a9ab5]" title={f.nombre}>
+              {f.nombre}
+            </span>
+            <div className="flex h-3 min-w-0 flex-1 gap-0.5 overflow-hidden rounded">
+              {f.etapas.map((e) => (
+                <div key={e.titulo} title={`${e.valor} ${e.titulo}`} style={{ flex: `${e.valor} 1 0`, background: e.color }} />
+              ))}
+            </div>
+            <span
+              className={`w-12 shrink-0 text-right text-[11px] font-semibold tabular-nums ${
+                f.completadas === 0
+                  ? 'text-red-700 dark:text-red-300'
+                  : f.porcentaje >= 100
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-gray-600 dark:text-[#8ab4cc]'
+              }`}
             >
-              <LabelList
-                dataKey="porcentaje"
-                position="right"
-                formatter={(v) => `${String(v)}%`}
-                style={{ fontSize: 11, fontWeight: 600, fill: colores.eje }}
-              />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+              {f.completadas} de {f.programado}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-x-3.5 gap-y-1 text-[11px] text-gray-500 dark:text-[#7a9ab5]">
+        {leyenda.map((l) => (
+          <span key={l.nombre} className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-sm" style={{ background: l.color }} />
+            {l.nombre}
+          </span>
+        ))}
       </div>
     </Tarjeta>
   );
 }
 
-function EstadoFichas({ avance }: { avance: AvanceResponse }) {
+function EstadoEvaluaciones({ avance }: { avance: AvanceResponse }) {
   const colores = useColoresGrafico();
-  const { totales } = avance;
+  const { programado, evaluaciones } = avance.totales;
+  const { porRevisar } = avance.pendientes;
+  const espera = porRevisar.cantidad > 0 && porRevisar.desde ? diasTranscurridos(porRevisar.desde) : 0;
   const segmentos: Segmento[] = [
-    { nombre: 'Completadas', valor: totales.completadas, color: COLOR.aprobado },
-    { nombre: 'En borrador', valor: totales.enBorrador, color: colores.serie },
-    { nombre: 'Observadas', valor: totales.observadas, color: COLOR.observado },
-    { nombre: 'Por iniciar', valor: totales.restante, color: colores.neutro },
+    { nombre: 'Aprobadas', valor: evaluaciones.aprobadas, color: COLOR.aprobado },
+    {
+      nombre: 'Por revisar',
+      valor: evaluaciones.porRevisar,
+      color: colores.serieClara,
+      nota: espera > 0 ? `mayor espera: ${espera} ${espera === 1 ? 'día' : 'días'}` : undefined,
+    },
+    { nombre: 'En borrador', valor: evaluaciones.enBorrador, color: colores.serie },
+    { nombre: 'Observadas', valor: evaluaciones.observadas, color: COLOR.observado },
+    { nombre: 'Por iniciar', valor: evaluaciones.porIniciar, color: colores.neutro },
   ];
-  const total = segmentos.reduce((acc, s) => acc + s.valor, 0);
+  const extras = evaluaciones.fueraDePrograma;
   return (
-    <Tarjeta titulo="Estado de las fichas" subtitulo="Fichas registradas y evaluaciones por iniciar" icono={<IconChartDonut size={16} />}>
-      <DonaEstados segmentos={segmentos} total={total} unidad="evaluaciones" />
+    <Tarjeta
+      titulo="Estado de las evaluaciones"
+      subtitulo="Dónde está cada evaluación programada"
+      icono={<IconChartDonut size={16} />}
+      className="h-full"
+    >
+      <DonaEstados
+        segmentos={segmentos}
+        total={programado}
+        unidad="evaluaciones"
+        pie={extras > 0 ? `Además, ${extras} ${extras === 1 ? 'ficha' : 'fichas'} fuera de lo programado` : undefined}
+      />
     </Tarjeta>
   );
 }
@@ -434,88 +515,78 @@ export function CurvaAcumulada({
   );
 }
 
-function TendenciaAprobadas({ avance }: { avance: AvanceResponse }) {
+// ── Sección de avance ─────────────────────────────────────────────────────────
+
+/** Compara el avance completado con el que corresponde a la fecha. */
+function EstadoFrenteAlPlan({ completado, esperado }: { completado: number; esperado: number }) {
+  const diferencia = esperado - completado;
+  const atrasado = diferencia > 0;
+  const texto = atrasado ? `${diferencia} ${diferencia === 1 ? 'punto' : 'puntos'} bajo el plan` : 'Al día con el plan';
   return (
-    <CurvaAcumulada
-      titulo="Fichas aprobadas en el tiempo"
-      subtitulo="Acumulado por fecha de campo"
-      puntos={avance.tendencia}
-      detalle="aprobadas acum."
-      idRelleno="relleno-aprobadas"
-    />
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+        atrasado
+          ? 'bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300'
+          : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400'
+      }`}
+    >
+      {atrasado ? <IconAlertTriangle size={13} /> : <IconTrendingUp size={13} />}
+      {texto}
+    </span>
   );
 }
 
-// ── Sección de avance ─────────────────────────────────────────────────────────
+/** Texto del indicador de plazo: el cierre puede estar por venir o ya haber pasado. */
+function textoCierre(diasRestantes: number): string {
+  if (diasRestantes === 0) return 'Cierra hoy';
+  if (diasRestantes > 0) return `${diasRestantes} ${diasRestantes === 1 ? 'día' : 'días'}`;
+  const vencidos = -diasRestantes;
+  return `-${vencidos} ${vencidos === 1 ? 'día' : 'días'}`;
+}
 
-/** Avance del monitoreo de un proyecto: los mismos datos que el tablero de Informes. */
-export function PanoramaAvance() {
-  const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
-  const [proyectoId, setProyectoId] = useState('');
-  const [avance, setAvance] = useState<AvanceResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelado = false;
-    informesService
-      .listarProyectos()
-      .then((lista) => {
-        if (cancelado) return;
-        setProyectos(lista);
-        if (lista.length > 0) setProyectoId(lista[0].id);
-        else setLoading(false);
-      })
-      .catch((e) => {
-        if (cancelado) return;
-        setError(getErrorMessage(e));
-        setLoading(false);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!proyectoId) return;
-    let cancelado = false;
-    informesService
-      .obtenerAvance(proyectoId)
-      .then((res) => {
-        if (cancelado) return;
-        setAvance(res);
-        setError(null);
-      })
-      .catch((e) => {
-        if (!cancelado) setError(getErrorMessage(e));
-      })
-      .finally(() => {
-        if (!cancelado) setLoading(false);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, [proyectoId]);
+/** Avance del monitoreo de un proyecto frente a su plan, con lo que hay que atender. */
+export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto; conCampo: boolean }) {
+  const { proyectos, proyectoId, elegirProyecto, avance, monitoristas, loading, error } = resumen;
 
   const totales = avance?.totales;
   const sinProgramacion = !totales || totales.programado === 0;
   const hrefInformes = enEspacio(proyectoId ? `/informes?proyecto_id=${proyectoId}` : '/informes');
 
+  const proyecto = avance?.proyecto;
+  const plazo = useMemo(() => (proyecto ? calcularPlazo(proyecto.fechaInicio, proyecto.fechaFin) : null), [proyecto]);
+  const completadas = avance ? completadasDe(avance) : 0;
+  const proyeccion = useMemo(
+    () => (plazo && totales ? proyectarCierre(plazo, completadas, totales.programado) : null),
+    [plazo, completadas, totales],
+  );
+  const pendientes = useMemo(() => (avance ? construirPendientes(avance, monitoristas) : []), [avance, monitoristas]);
+  const equipo = useMemo(
+    () => (plazo ? avanceDeMonitoristas(monitoristas, plazo.esperado) : []),
+    [monitoristas, plazo],
+  );
+  const conDatos = !loading && !error && !sinProgramacion && avance !== null && plazo !== null;
+
   return (
+    <>
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
-          Avance del monitoreo
-        </h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
+            Avance del monitoreo
+          </h2>
+          {conDatos && (
+            <span className="text-[12px] text-gray-500 dark:text-[#7a9ab5]">
+              Día {plazo.diaActual} de {plazo.diasTotales}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {conDatos && <EstadoFrenteAlPlan completado={totales.porcentajeCompletado} esperado={plazo.esperado} />}
           {proyectos.length > 1 && (
             <select
               aria-label="Proyecto"
               value={proyectoId}
-              onChange={(e) => {
-                setLoading(true);
-                setProyectoId(e.target.value);
-              }}
+              onChange={(e) => elegirProyecto(e.target.value)}
               className="max-w-[260px] rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] px-2.5 py-1.5 text-[12px] text-gray-700 dark:text-[#8ab4cc]"
             >
               {proyectos.map((p) => (
@@ -540,7 +611,7 @@ export function PanoramaAvance() {
         <div className="rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-950/20 px-4 py-4 text-[12px] text-red-700 dark:text-red-400">
           {error}
         </div>
-      ) : sinProgramacion || !avance ? (
+      ) : !conDatos ? (
         <div className="rounded-2xl border border-dashed border-black/[0.12] dark:border-white/[0.1] px-5 py-8 text-center text-[12.5px] text-gray-500 dark:text-[#5b7a8e]">
           {proyectos.length === 0
             ? 'Aún no hay proyectos en este espacio.'
@@ -549,45 +620,51 @@ export function PanoramaAvance() {
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Indicador etiqueta="Avance general" valor={`${avance.totales.porcentajeAvanceGeneral}%`} icono={<IconTrendingUp size={18} />} />
-            <Indicador etiqueta="Evaluaciones programadas" valor={avance.totales.programado} icono={<IconClipboardList size={18} />} />
-            <Indicador etiqueta="Observadas" valor={avance.totales.observadas} icono={<IconAlertTriangle size={18} />} />
-            <Indicador etiqueta="Por iniciar" valor={avance.totales.restante} icono={<IconClockHour4 size={18} />} />
+            <Indicador
+              etiqueta="Avance completado"
+              valor={`${totales.porcentajeCompletado}%`}
+              icono={<IconTrendingUp size={18} />}
+              detalle={`Plan a hoy: ${plazo.esperado}%`}
+              alerta={totales.porcentajeCompletado < plazo.esperado}
+            >
+              <div className="relative mt-2 h-1.5 rounded-full bg-[#EEF2F7] dark:bg-white/[0.08]">
+                <div className="h-full rounded-full" style={{ width: `${totales.porcentajeCompletado}%`, background: COLOR.aprobado }} />
+                <div className="absolute -top-[3px] h-3 w-0.5 bg-[#0B2341] dark:bg-white" style={{ left: `${plazo.esperado}%` }} />
+              </div>
+            </Indicador>
+            <Indicador
+              etiqueta="Evaluaciones completadas"
+              valor={`${completadas} de ${totales.programado}`}
+              icono={<IconClipboardList size={18} />}
+              detalle={`${totales.programado - totales.evaluaciones.porIniciar} iniciadas · ${totales.evaluaciones.porIniciar} por iniciar`}
+            />
+            <Indicador
+              etiqueta="Observadas"
+              valor={avance.pendientes.observadas.length}
+              icono={<IconAlertTriangle size={18} />}
+              detalle={avance.pendientes.observadas.length > 0 ? 'Sin corregir' : 'Ninguna por corregir'}
+              alerta={avance.pendientes.observadas.length > 0}
+            />
+            <Indicador
+              etiqueta={`Para el cierre, ${fmtDiaMes(plazo.fin)}`}
+              valor={textoCierre(plazo.diasRestantes)}
+              icono={<IconClockHour4 size={18} />}
+              detalle={proyeccion ? `Al ritmo actual: ${fmtDiaMes(proyeccion.fecha)}` : 'Sin proyección aún'}
+              alerta={proyeccion !== null && proyeccion.desvio > 0}
+            />
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-4">
+            <PanelAtencion pendientes={pendientes} hrefTodo={hrefInformes} conCampo={conCampo} />
+            <PlanFrenteReal avance={avance} plazo={plazo} proyeccion={proyeccion} />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <AvancePorAgente avance={avance} />
-            <EstadoFichas avance={avance} />
+            <EstadoEvaluaciones avance={avance} />
           </div>
-          <TendenciaAprobadas avance={avance} />
         </div>
       )}
     </section>
-  );
-}
-
-// ── Inventario de equipos ─────────────────────────────────────────────────────
-
-/** Inventario activo por estado de calibración, junto al aviso de alertas sin leer. */
-export function InventarioCalibracion() {
-  const { resumen, loading } = useResumenCalibracion();
-  const colores = useColoresGrafico();
-
-  const segmentos: Segmento[] = [
-    { nombre: 'Vigentes', valor: resumen?.vigente ?? 0, color: COLOR.aprobado },
-    { nombre: 'Por vencer', valor: resumen?.por_vencer ?? 0, color: COLOR.porVencer },
-    { nombre: 'Vencidos', valor: resumen?.vencida ?? 0, color: COLOR.vencido },
-    { nombre: 'Sin certificado', valor: resumen?.sin_certificado ?? 0, color: colores.neutro },
-  ];
-
-  return (
-    <Tarjeta titulo="Inventario de equipos" subtitulo="Equipos activos por estado de calibración" icono={<IconCircleCheck size={16} />}>
-      {loading ? (
-        <div className="h-[168px] animate-pulse rounded-xl bg-gray-100 dark:bg-white/[0.05]" />
-      ) : !resumen || resumen.total === 0 ? (
-        <p className="py-6 text-center text-[12px] text-gray-400 dark:text-[#5b7a8e]">Aún no hay equipos registrados.</p>
-      ) : (
-        <DonaEstados segmentos={segmentos} total={resumen.total} unidad="equipos" />
-      )}
-    </Tarjeta>
+    {conDatos && equipo.length > 0 && <EquipoEnCampo monitoristas={equipo} esperado={plazo.esperado} conCampo={conCampo} />}
+    </>
   );
 }
