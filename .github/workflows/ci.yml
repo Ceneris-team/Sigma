@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancela una ejecución obsoleta del mismo PR para conservar minutos de CI.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, tipos, pruebas y build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sigma_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_ci
+      JWT_SECRET: ci-solo-pruebas
+      NODE_ENV: test
+      TZ: America/Lima
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # El lint se compara contra la base del PR: la deuda histórica no
+          # impide adoptar CI, pero ningún cambio nuevo puede añadir errores.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Lint de archivos modificados
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" -- 'backend/**/*.ts' \
+            | sed 's#^backend/##' \
+            | xargs -r npx eslint
+      - run: npm run typecheck
+      - name: Preparar PostgreSQL para las pruebas
+        run: |
+          npx drizzle-kit push --force
+          npx ts-node scripts/ci-preparar-base.ts
+      - run: npm run test:ci
+      - run: npm run build
+
+  frontend:
+    name: Frontend (lint, tipos, pruebas y build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint de archivos modificados
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" -- 'frontend/**' \
+            | grep -E '\.(js|jsx|ts|tsx)$' \
+            | sed 's#^frontend/##' \
+            | xargs -r npx eslint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build

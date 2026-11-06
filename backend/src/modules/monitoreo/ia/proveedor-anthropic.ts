@@ -1,13 +1,15 @@
 import {
   ErrorProveedorIA,
+  alcanceDelLimite,
   FetchIA,
   PeticionIA,
   ProveedorIA,
   RespuestaIA,
-  TIMEOUT_IA_MS,
+  tiempoRestante,
   TurnoIA,
   segundosRetryAfter,
 } from './proveedor-ia';
+import { MedidorCuota, medir } from './medidor-cuota';
 
 /**
  * Anthropic por la Messages API (fetch nativo, sin SDK). Es la llamada que
@@ -63,6 +65,8 @@ export class ProveedorAnthropic implements ProveedorIA {
   readonly nombre = 'anthropic' as const;
   /** Por contrato comercial de la API, lo enviado no se usa para entrenar. */
   readonly usaDatosParaMejorar = false;
+  /** Anthropic cobra por tokens: no hay cupo de peticiones contra el que contar. */
+  readonly medidor = new MedidorCuota(null, 'UTC');
 
   constructor(
     private readonly apiKey: string,
@@ -70,7 +74,11 @@ export class ProveedorAnthropic implements ProveedorIA {
     private readonly fetchImpl: FetchIA = (url, init) => fetch(url, init),
   ) {}
 
-  async generar(p: PeticionIA): Promise<RespuestaIA> {
+  generar(p: PeticionIA): Promise<RespuestaIA> {
+    return medir(this.medidor, () => this.generarUna(p));
+  }
+
+  private async generarUna(p: PeticionIA): Promise<RespuestaIA> {
     const cuerpo: Record<string, unknown> = {
       model: this.modelo,
       max_tokens: p.maxTokens ?? 1500,
@@ -95,7 +103,7 @@ export class ProveedorAnthropic implements ProveedorIA {
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify(cuerpo),
-        signal: AbortSignal.timeout(TIMEOUT_IA_MS),
+        signal: AbortSignal.timeout(Math.max(1, tiempoRestante(p.plazo))),
       });
     } catch (e) {
       throw new ErrorProveedorIA(
@@ -104,12 +112,14 @@ export class ProveedorAnthropic implements ProveedorIA {
       );
     }
     if (!res.ok) {
-      const detalle = `Anthropic ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`;
+      const crudo = await res.text().catch(() => '');
+      const detalle = `Anthropic ${res.status}: ${crudo.slice(0, 300)}`;
       if (res.status === 429)
         throw new ErrorProveedorIA(
           detalle,
           'limite',
           segundosRetryAfter(res.headers.get('retry-after')),
+          alcanceDelLimite(crudo),
         );
       if (res.status === 401 || res.status === 403)
         throw new ErrorProveedorIA(detalle, 'autenticacion');

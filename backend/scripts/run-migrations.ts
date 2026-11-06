@@ -26,6 +26,7 @@ const MIGRATION_FILES = [
   '0011_proyecto_sustentos.sql',
   '0012_encargado_proyecto.sql',
   '0013_agentes_dosimetria_sonometria_silice.sql',
+  '0014_proyecto_alcance_servicio.sql',
   '0016_ficha_campo_digital.sql',
   '0017_tipo_referencia_y_puntaje_lider.sql',
   '0018_cadenas_custodia.sql',
@@ -126,6 +127,18 @@ const MIGRATION_FILES = [
   '0106_permiso_umbrales_editar.sql', // editar un límite de gas deja de heredar el permiso de consulta: campo.umbrales_editar, para administrador y líder (DEF-01)
   '0107_presets_ficha_san_martin_cerro_verde.sql', // los presets se llaman San Martín (PDF) y Cerro Verde (Excel), en ese orden
   '0108_quitar_emos.sql', // los EMOs son de otra plataforma: fuera sus tablas, tipos, función y permisos (irreversible: borra datos)
+  '0109_permiso_gases_configurar.sql', // SIG-29: permiso de configuración para umbrales y justificaciones
+  '0110_auditoria_acciones_inmutable.sql', // el trigger que impide corregir o borrar la auditoría existía en las bases, pero no en el repo
+  '0111_navegacion_roles_actuales.sql', // los roles creados después de 0094 necesitan su matriz de navegación; sin ella el administrador recibe 404 al configurar límites
+  '0112_analisis_datos_solo_minsur.sql', // por ahora solo MINSUR puede entrar al análisis alimentado por archivos importados
+  '0113_minsur_referencia_gases_primera_importacion.sql', // completa solo gases importados sin límites, conservando configuraciones manuales
+  '0114_programas_ia_habilitada.sql', // la IA externa se habilita explícitamente por programa; por defecto usa reglas
+  '0115_gas_jornada_cierre.sql',
+  '0116_catalogo_detectores.sql',
+  '0117_organizaciones_tenant.sql', // HT-20: organización raíz, backfill y pertenencia obligatoria
+  '0116_gas_archivos_originales.sql', // HU-05: originales binarios y auditoría de eliminación
+  '0117_retencion_legal.sql', // HU-SA65: políticas, purga auditada y legal hold
+  '0118_renombrar_analisis_de_gases.sql', // el nombre visible del módulo pasa a "Análisis de gases"; clave, ruta y tablas no cambian
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -184,7 +197,13 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0011_proyecto_sustentos.sql',
     '0012_encargado_proyecto.sql',
     '0013_agentes_dosimetria_sonometria_silice.sql',
+    '0115_gas_jornada_cierre.sql',
+    '0116_gas_archivos_originales.sql',
+    '0117_retencion_legal.sql',
+    '0116_catalogo_detectores.sql',
+    '0118_renombrar_analisis_de_gases.sql',
   ];
+  pendingNew.push('0014_proyecto_alcance_servicio.sql', '0117_organizaciones_tenant.sql');
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
   for (const file of prior) {
     await markApplied(sql, file);
@@ -240,12 +259,15 @@ async function main() {
     }
 
     for (const file of files) {
+      // 0094 pudo correr antes de la siembra RBAC. Asegurar los roles antes
+      // del backfill de navegación, también en una base recién creada.
+      if (file === '0111_navegacion_roles_actuales.sql') await sembrarRbacBase(sql);
       await runFile(sql, path.join(drizzleDir, file), file);
     }
     console.log('\nMigraciones completadas.');
 
-    // Solo en la corrida completa: con `-- <archivo>` se pidió una migración
-    // puntual y no corresponde tocar el RBAC.
+    // Solo en la corrida completa se repone todo el RBAC al final. La 0111 es
+    // la excepción puntual: necesita esos roles antes de completar su menú.
     if (!onlyFile) {
       const r = await sembrarRbacBase(sql);
       console.log(

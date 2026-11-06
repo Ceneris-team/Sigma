@@ -77,6 +77,8 @@ export function codigoProgramaDeSesion(): string | null {
 const CLAVE_STORAGE = 'sigma:navegacion:';
 const cache = new Map<string, EspacioActivo>();
 const enCurso = new Map<string, Promise<EspacioActivo>>();
+/** Cada montaje de useEspacioActivo: si uno falla, la respuesta de otro también lo corrige. */
+const suscriptores = new Map<string, Set<(e: EspacioActivo) => void>>();
 
 /** Solo la pestaña (sessionStorage): evita el parpadeo de un F5; la verdad es el API. */
 function almacen(): Storage | null {
@@ -141,6 +143,7 @@ function pedir(codigo: string): Promise<EspacioActivo> {
       .then((n) => {
         const e = desdeApi(n);
         cache.set(codigo, e);
+        suscriptores.get(codigo)?.forEach((avisar) => avisar(e));
         try {
           almacen()?.setItem(CLAVE_STORAGE + codigo, JSON.stringify(e));
         } catch {
@@ -201,6 +204,10 @@ export function useEspacioActivo(): EspacioActivo {
     if (guardado) setEspacio(guardado);
     let cancelado = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const aplicar = (e: EspacioActivo) => setEspacio(e);
+    const delCodigo = suscriptores.get(codigo) ?? new Set();
+    delCodigo.add(aplicar);
+    suscriptores.set(codigo, delCodigo);
     // Recién recargada la página la sesión puede no estar lista y la primera
     // petición falla: se reintenta. Con algo guardado se refresca en segundo plano.
     const cargar = (intento: number) => {
@@ -210,9 +217,11 @@ export function useEspacioActivo(): EspacioActivo {
         })
         .catch((err: unknown) => {
           if (cancelado || guardado) return;
-          // 403/404 no se arreglan reintentando; un 401 o un fallo de red sí.
-          const definitivo = err instanceof ApiError && [403, 404].includes(err.status);
-          if (!definitivo && intento < 3) {
+          // Un 403 también puede ser pasajero: al cambiar de espacio, el token se
+          // reemite a la vez que esta petición. Por eso se reintenta, menos que un
+          // 401 o un fallo de red, antes de pintar el espacio sin menú.
+          const denegado = err instanceof ApiError && [403, 404].includes(err.status);
+          if (intento < (denegado ? 2 : 3)) {
             timer = setTimeout(() => cargar(intento + 1), 700 * (intento + 1));
             return;
           }
@@ -223,6 +232,7 @@ export function useEspacioActivo(): EspacioActivo {
     return () => {
       cancelado = true;
       if (timer) clearTimeout(timer);
+      delCodigo.delete(aplicar);
     };
   }, [codigoUrl]);
 

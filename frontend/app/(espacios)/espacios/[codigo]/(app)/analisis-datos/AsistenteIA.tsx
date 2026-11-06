@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { IconSend, IconSparkles } from "@tabler/icons-react";
+import { useEffect, useState } from "react";
+import { IconRefresh, IconSend, IconSparkles } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   analizarConAsistente,
+  analisisGuardadoAsistente,
   conversarConAsistente,
+  estadoAsistente,
   type AnalisisAsistente,
+  type EstadoIA,
   type MensajeChat,
   type ParamsSerie,
   type RespuestaChat,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { gasLabel } from "./formato";
 import { MensajeAnalisis, textoDeAnalisis } from "./MensajeAnalisis";
+import { CargaAsistente, RutaModelos } from "./ModelosIA";
 import {
   Aviso,
   Chip,
@@ -27,7 +31,7 @@ import {
  * Asistente de la serie: una sola conversación. Se le puede pedir el resumen
  * con recomendaciones de qué comunicar (endpoint `asistente`, guardado en BD)
  * o hacerle preguntas libres (endpoint `asistente/chat`, con herramientas de
- * solo lectura sobre el motor estadístico). Los dos caen en el mismo hilo, y
+ * solo lectura sobre lo que muestra la pantalla). Los dos caen en el mismo hilo, y
  * las preguntas que siguen a un resumen lo tienen como contexto.
  *
  * El código calcula y la IA interpreta: a la IA solo le llegan cifras ya
@@ -39,14 +43,8 @@ import {
 const MAX_HISTORIAL = 11;
 
 const NOMBRE_HERRAMIENTA: Record<string, string> = {
-  inventario: "inventario",
+  inventario: "resultado por gas",
   resumen_exposicion: "exposición",
-  perfil_horario: "perfil por hora",
-  anomalias: "anomalías",
-  correlacion_gases: "correlación",
-  calidad_sensor: "calidad del sensor",
-  puntos_calientes: "puntos calientes",
-  comparativos: "comparativos",
 };
 
 type Entrada =
@@ -56,55 +54,83 @@ type Entrada =
 
 /** El hilo, como lo entiende el chat del backend: preguntas y respuestas en texto. */
 function historial(hilo: Entrada[]): MensajeChat[] {
-  const mensajes = hilo.map(
-    (e): MensajeChat =>
-      e.tipo === "pregunta"
-        ? { rol: "usuario", texto: e.texto }
-        : {
-            rol: "asistente",
-            texto:
-              e.tipo === "analisis" ? textoDeAnalisis(e.analisis) : e.texto,
-          },
+  const mensajes = hilo.map((e): MensajeChat =>
+    e.tipo === "pregunta"
+      ? { rol: "usuario", texto: e.texto }
+      : {
+          rol: "asistente",
+          texto: e.tipo === "analisis" ? textoDeAnalisis(e.analisis) : e.texto,
+        },
   );
   const recortado = mensajes.slice(-MAX_HISTORIAL);
-  // El historial recortado tiene que empezar por una pregunta.
-  while (recortado.length > 1 && recortado[0].rol !== "usuario")
-    recortado.shift();
+  // Al reabrir puede empezar por el análisis guardado. Se conserva como
+  // contexto y se respeta el máximo de 12 mensajes del backend.
+  if (recortado[0]?.rol === "asistente")
+    recortado.unshift({
+      rol: "usuario",
+      texto: "Considera este análisis previo de la serie para responder mi siguiente pregunta.",
+    });
   return recortado;
 }
 
-export function AsistenteIA({
-  params,
-  claveSerie,
-}: {
-  params: ParamsSerie;
-  /** Identifica la serie cargada; al cambiar se descarta el hilo. */
-  claveSerie: string;
-}) {
+export function AsistenteIA({ params }: { params: ParamsSerie }) {
   const [hilo, setHilo] = useState<Entrada[]>([]);
   const [pregunta, setPregunta] = useState("");
   const [ocupado, setOcupado] = useState<"resumen" | "chat" | null>(null);
   const [rehaciendo, setRehaciendo] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Quién atiende y cuánto le queda; cada respuesta del chat lo trae al día. */
+  const [estadoIA, setEstadoIA] = useState<EstadoIA | null>(null);
+  const refrescarEstado = () =>
+    estadoAsistente()
+      .then(setEstadoIA)
+      .catch(() => {});
+  useEffect(() => {
+    refrescarEstado();
+  }, []);
 
-  // Otra serie: el hilo anterior no habla de ella (ajuste de estado durante
-  // el render, sin efecto).
-  const [claveVista, setClaveVista] = useState(claveSerie);
-  if (claveVista !== claveSerie) {
-    setClaveVista(claveSerie);
-    setHilo([]);
-    setPregunta("");
-    setError(null);
-  }
+  const { equipo, gas: gasCodigo, desde, hasta } = params;
+  useEffect(() => {
+    let vigente = true;
+    analisisGuardadoAsistente({ equipo, gas: gasCodigo, desde, hasta })
+      .then((analisis) => {
+        if (vigente && analisis)
+          setHilo((h) =>
+            h.length === 0 ? [{ tipo: "analisis", analisis }] : h,
+          );
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [equipo, gasCodigo, desde, hasta]);
 
   const gas = gasLabel(params.gas);
+  // Preguntas que se responden con lo que está en la pantalla: el asistente
+  // ya no tiene perfil horario, anomalías ni correlaciones.
   const sugerencias = [
-    `¿A qué hora del día sube más el ${gas}?`,
-    "¿Hubo anomalías fuera de lo habitual de la serie?",
-    "¿El sensor muestra deriva o lecturas negativas?",
-    "¿Se relacionan los gases entre sí?",
+    `¿Cuál fue el pico del ${gas} y a qué hora?`,
+    `¿Cuántas alarmas tuvo el ${gas} y cuánto duraron?`,
+    `¿El ${gas} pasó el TWA o el STEL?`,
+    "¿Qué gases salieron de su límite?",
   ];
   const yaResumido = hilo.some((e) => e.tipo === "analisis");
+  const ultima = hilo[hilo.length - 1];
+  /**
+   * Respuestas rápidas para seguir el hilo: tras una respuesta, las que
+   * propuso la IA; tras el resumen, las preguntas que suele dejar abiertas.
+   * Siempre se puede escribir otra cosa.
+   */
+  const respuestasRapidas =
+    ultima?.tipo === "respuesta"
+      ? ultima.sugerencias
+      : ultima?.tipo === "analisis"
+        ? [
+            `¿Por qué el riesgo sale ${ultima.analisis.riesgo === "critico" ? "crítico" : ultima.analisis.riesgo}?`,
+            "Redacta el mensaje para comunicarlo",
+            "¿Qué pasó en la hora del pico?",
+          ]
+        : [];
   const privacidad =
     [...hilo]
       .reverse()
@@ -116,6 +142,30 @@ export function AsistenteIA({
             : null,
       )
       .find((p) => p) ?? null;
+
+  /** "Modelo A · Gemini" para la respuesta, con el nombre del estado actual. */
+  const etiquetaModelo = (letra: string | null) => {
+    const m = estadoIA?.modelos.find((x) => x.letra === letra);
+    return letra ? `Modelo ${letra}${m ? ` · ${m.nombre}` : ""}` : "IA";
+  };
+
+  /**
+   * Aviso en el hilo cuando responde otro modelo que el de la respuesta
+   * anterior: la persona ve que pasó de A a B (o que volvió a A).
+   */
+  const cambioDeModelo = (i: number): string | null => {
+    const e = hilo[i];
+    if (e.tipo !== "respuesta" || !e.letra) return null;
+    const previa = hilo
+      .slice(0, i)
+      .reverse()
+      .find((x) => x.tipo === "respuesta" && x.letra);
+    const antes = previa?.tipo === "respuesta" ? previa.letra : null;
+    if (!antes || antes === e.letra) return null;
+    return e.letra > antes
+      ? `El Modelo ${antes} no estaba disponible; ahora responde el ${etiquetaModelo(e.letra)}.`
+      : `Vuelve a responder el ${etiquetaModelo(e.letra)}.`;
+  };
 
   /**
    * Sin `refrescar`, el backend devuelve el resumen que ya tenía guardado para
@@ -133,11 +183,16 @@ export function AsistenteIA({
     setOcupado("resumen");
     setError(null);
     analizarConAsistente(params)
-      .then((analisis) => setHilo((h) => [...h, { tipo: "analisis", analisis }]))
+      .then((analisis) =>
+        setHilo((h) => [...h, { tipo: "analisis", analisis }]),
+      )
       .catch((e) =>
         setError(getErrorMessage(e, "No se pudo generar el resumen.")),
       )
-      .finally(() => setOcupado(null));
+      .finally(() => {
+        setOcupado(null);
+        refrescarEstado();
+      });
   };
 
   /** "Volver a redactar": descarta lo guardado y reemplaza ese mensaje. */
@@ -153,15 +208,28 @@ export function AsistenteIA({
       .catch((e) =>
         setError(getErrorMessage(e, "No se pudo volver a redactar.")),
       )
-      .finally(() => setRehaciendo(null));
+      .finally(() => {
+        setRehaciendo(null);
+        refrescarEstado();
+      });
   };
 
   const preguntar = (texto: string) => {
     const limpio = texto.trim();
     if (!limpio || ocupado) return;
-    const conPregunta: Entrada[] = [...hilo, { tipo: "pregunta", texto: limpio }];
-    setHilo(conPregunta);
+    enviar([...hilo, { tipo: "pregunta", texto: limpio }]);
     setPregunta("");
+  };
+
+  /** Quita la respuesta fallida y vuelve a mandar la misma pregunta. */
+  const reintentar = () => {
+    if (ocupado || hilo[hilo.length - 1]?.tipo !== "respuesta") return;
+    enviar(hilo.slice(0, -1));
+  };
+
+  /** Manda el hilo, que ya termina en la pregunta de la persona. */
+  const enviar = (conPregunta: Entrada[]) => {
+    setHilo(conPregunta);
     setOcupado("chat");
     setError(null);
     conversarConAsistente(
@@ -173,7 +241,10 @@ export function AsistenteIA({
       },
       historial(conPregunta),
     )
-      .then((r) => setHilo((h) => [...h, { tipo: "respuesta", ...r }]))
+      .then((r) => {
+        setHilo((h) => [...h, { tipo: "respuesta", ...r }]);
+        setEstadoIA(r.ia);
+      })
       .catch((e) =>
         setError(getErrorMessage(e, "No se pudo consultar al asistente.")),
       )
@@ -188,6 +259,7 @@ export function AsistenteIA({
           Asistente
         </span>
       }
+      extra={<RutaModelos estado={estadoIA} />}
     >
       <div className="flex flex-col gap-4">
         {hilo.length === 0 && (
@@ -220,6 +292,11 @@ export function AsistenteIA({
                 </li>
               ) : (
                 <li key={i} className="flex max-w-[92%] flex-col gap-1.5">
+                  {cambioDeModelo(i) && (
+                    <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
+                      {cambioDeModelo(i)}
+                    </p>
+                  )}
                   {e.aviso && <Aviso tono="amber">{e.aviso}</Aviso>}
                   <p className="whitespace-pre-line text-[13px] leading-relaxed text-[var(--lg-on-surface)]">
                     {e.texto}
@@ -229,13 +306,15 @@ export function AsistenteIA({
                       tono="gris"
                       title={e.modelo ? `Modelo: ${e.modelo}` : undefined}
                     >
-                      {e.motor === "ia" ? "IA" : "Reglas locales"}
+                      {e.motor === "ia"
+                        ? etiquetaModelo(e.letra)
+                        : "Sin IA · resumen automático"}
                     </Chip>
                     {[...new Set(e.herramientas)].map((h) => (
                       <Chip
                         key={h}
                         tono="gris"
-                        title="Herramienta del motor estadístico que consultó el asistente"
+                        title="Dato de la pantalla que consultó el asistente"
                       >
                         {NOMBRE_HERRAMIENTA[h] ?? h}
                       </Chip>
@@ -245,16 +324,44 @@ export function AsistenteIA({
               ),
             )}
             {ocupado && (
-              <li className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                {ocupado === "resumen"
-                  ? "Redactando el resumen…"
-                  : "Consultando el motor estadístico…"}
+              <li>
+                <CargaAsistente tarea={ocupado} estado={estadoIA} />
               </li>
             )}
           </ol>
         )}
 
         {error && <Aviso tono="red">{error}</Aviso>}
+
+        {!ocupado &&
+          (respuestasRapidas.length > 0 ||
+            (ultima?.tipo === "respuesta" && ultima.reintentable)) && (
+            <div
+              className="flex flex-wrap items-center gap-2"
+              aria-label="Respuestas rápidas"
+            >
+              {ultima?.tipo === "respuesta" && ultima.reintentable && (
+                <button
+                  type="button"
+                  className={btnSecundario}
+                  onClick={reintentar}
+                >
+                  <IconRefresh size={15} />
+                  Reintentar con la IA
+                </button>
+              )}
+              {respuestasRapidas.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`${btnEnlace} border border-[var(--lg-overlay-border)]`}
+                  onClick={() => preguntar(s)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
 
         {/* Atajos: el resumen hasta que esté en el hilo; las preguntas de
             ejemplo solo con el hilo vacío. */}
@@ -271,7 +378,7 @@ export function AsistenteIA({
                   size={16}
                   className={ocupado === "resumen" ? "animate-pulse" : ""}
                 />
-                Resumir y recomendar qué comunicar
+                Analizar con IA
               </button>
             )}
             {hilo.length === 0 &&
@@ -302,7 +409,11 @@ export function AsistenteIA({
           <input
             id="pregunta-asistente"
             className={`${inputCls} mt-0`}
-            placeholder={`Pregunta sobre el equipo ${params.equipo}…`}
+            placeholder={
+              hilo.length
+                ? "Responde o pregunta otra cosa…"
+                : `Pregunta sobre el equipo ${params.equipo}…`
+            }
             value={pregunta}
             maxLength={2000}
             onChange={(ev) => setPregunta(ev.target.value)}
@@ -319,8 +430,9 @@ export function AsistenteIA({
         </form>
 
         <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
-          Las cifras salen del motor estadístico de la plataforma; la IA las
-          interpreta. La decisión final es del responsable del área.
+          Las cifras son las de esta pantalla (resultado por gas, exposición y
+          alarmas); la IA las interpreta. La decisión final es del responsable
+          del área.
         </p>
       </div>
     </Tarjeta>

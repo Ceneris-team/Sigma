@@ -1,3 +1,4 @@
+import { optionalUploadPath } from '../../common/upload-path';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -257,9 +258,9 @@ export class VibracionCvExportService {
       ruta: string,
       ancla: { tl: { col: number; row: number }; br: { col: number; row: number } },
     ) => {
-      const abs = join(process.cwd(), ruta.replace(/^[/\\]/, ''));
+      const abs = optionalUploadPath(ruta);
       if (!existsSync(abs)) {
-        this.logger.warn(`Foto no encontrada en disco: ${abs}`);
+        this.logger.warn(`Foto no disponible en almacenamiento: ${ruta}`);
         return false;
       }
       const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';

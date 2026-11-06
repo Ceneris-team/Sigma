@@ -1,0 +1,43 @@
+{
+  "historia": "HT-20",
+  "fecha": "2026-10-28",
+  "base": "0cd641b0",
+  "rama": "codex/ht-20-organizaciones-tenant",
+  "postgres": "18 (temporal aislado)",
+  "build": "npm run build: aprobado",
+  "esquema": "drizzle-kit push --force: aprobado desde base vacía",
+  "integracion": {
+    "comando": "npm run test:ht20",
+    "grupos": 14,
+    "resultado": "aprobado"
+  },
+  "pertenencia": {
+    "tablas": 61,
+    "relaciones": 88,
+    "comando": "npm run db:verificar:organizaciones",
+    "resultado": "aprobado"
+  },
+  "regresion": {
+    "suites": 12,
+    "pruebas": 144,
+    "fallos": 0,
+    "patron": "programa-contexto|muro-programa|proyecto-del-programa|programas.service|usuarios.service|analisis-datos|qa-cp-importacion"
+  },
+  "runner": "0117 aplicada y repetida mediante scripts/run-migrations.ts en base temporal",
+  "limites": [
+    "Migración no aplicada a una base compartida o de producción",
+    "Workflow agregado; no ejecutado en GitHub desde esta sesión"
+  ],
+  "baseLocal": {
+    "estadoOriginal": "0072, sin modificar",
+    "respaldoPrivado": "backend/local-backups/antes-ht20-2026-10-28.dump",
+    "ensayo": "Copia restaurada; migraciones de develop hasta 0116 y restauración de tablas legadas ausentes",
+    "bloqueo": "Dosímetro 21609 de SM referenciado por 2 fichas de CV; decisión de pertenencia pendiente",
+    "backfillPersonal": "Origen por referencias inequívocas a proyectos antes del respaldo histórico"
+  },
+  "publicacion": {
+    "destino": "origin/develop",
+    "autorizacion": "Solicitud del usuario: subelo a dev",
+    "validacion": "Las comprobaciones preceden al commit y al push."
+  }
+}

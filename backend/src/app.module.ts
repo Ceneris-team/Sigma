@@ -29,12 +29,16 @@ import { PushNotificationsModule } from './modules/push-notifications/push-notif
 import { HeadcountsModule } from './modules/headcounts/headcounts.module';
 import { CatalogosModule } from './modules/catalogos/catalogos.module';
 import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/configuracion-espacio.module';
+import { validarEntorno } from './config/validar-entorno';
+import { RetencionModule } from './modules/retencion/retencion.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: join(__dirname, '..', '.env'),
+      // En producción no arranca sin DATABASE_URL ni con un JWT_SECRET débil (HT-16).
+      validate: validarEntorno,
     }),
     DrizzleModule,
     AuthModule,
@@ -56,6 +60,7 @@ import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/conf
     HeadcountsModule,
     CatalogosModule,
     ConfiguracionEspacioModule,
+    RetencionModule,
   ],
   controllers: [AppController],
   providers: [

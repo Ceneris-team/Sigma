@@ -1,0 +1,134 @@
+     ✗ respuesta 200
+      ↳  99% — ✓ 6091 / ✗ 8
+     ✗ respuesta 201
+      ↳  99% — ✓ 357 / ✗ 3
+
+     checks....................................................: 99.82% ✓ 6448     ✗ 11    
+     data_received.............................................: 1.0 GB 1.5 MB/s
+     data_sent.................................................: 19 MB  29 kB/s
+     http_req_blocked..........................................: avg=12.49ms  min=0s       med=0s       max=1.45s    p(90)=0s       p(95)=173.62ms p(99)=273.66ms
+     http_req_connecting.......................................: avg=6.17ms   min=0s       med=0s       max=1.27s    p(90)=0s       p(95)=84.52ms  p(99)=123.13ms
+     http_req_duration.........................................: avg=1.23s    min=87.77ms  med=197.8ms  max=1m0s     p(90)=1.71s    p(95)=4.55s    p(99)=24.88s  
+       { expected_response:true }..............................: avg=1.17s    min=87.77ms  med=197.54ms max=56.35s   p(90)=1.7s     p(95)=4.34s    p(99)=22.28s  
+     ✓ { scenario:mix_0010,name:ficha_crear }..................: avg=236.54ms min=126.88ms med=215.52ms max=499.79ms p(90)=332.16ms p(95)=429.47ms p(99)=485.73ms
+     ✓ { scenario:mix_0010,name:ficha_excel }..................: avg=276.38ms min=276.38ms med=276.38ms max=276.38ms p(90)=276.38ms p(95)=276.38ms p(99)=276.38ms
+     ✓ { scenario:mix_0010,name:ficha_pdf }....................: avg=498.81ms min=448.93ms med=471.32ms max=603.65ms p(90)=568.51ms p(95)=586.08ms p(99)=600.14ms
+     ✓ { scenario:mix_0010,name:importar }.....................: avg=48.02s   min=48.02s   med=48.02s   max=48.02s   p(90)=48.02s   p(95)=48.02s   p(99)=48.02s  
+     ✓ { scenario:mix_0010,name:reporte_pdf }..................: avg=146.92ms min=146.92ms med=146.92ms max=146.92ms p(90)=146.92ms p(95)=146.92ms p(99)=146.92ms
+     ✓ { scenario:mix_0010,programa:CV,tipo:navegacion }.......: avg=163.16ms min=88.93ms  med=99.11ms  max=727.9ms  p(90)=299.08ms p(95)=586.14ms p(99)=717.48ms
+     ✓ { scenario:mix_0010,programa:MINSUR,tipo:navegacion }...: avg=169.26ms min=88.97ms  med=98.85ms  max=717.49ms p(90)=312.94ms p(95)=613.22ms p(99)=683.27ms
+     ✓ { scenario:mix_0010,programa:SM,tipo:navegacion }.......: avg=159.45ms min=88.82ms  med=98.28ms  max=717.56ms p(90)=260.43ms p(95)=608.99ms p(99)=688.01ms
+     ✓ { scenario:mix_0010,tipo:navegacion }...................: avg=164.42ms min=88.82ms  med=99.04ms  max=727.9ms  p(90)=312.88ms p(95)=605.77ms p(99)=715.9ms 
+     ✓ { scenario:mix_0025,name:ficha_crear }..................: avg=234.77ms min=119.77ms med=217.08ms max=463.56ms p(90)=389.43ms p(95)=446.72ms p(99)=461.21ms
+     ✓ { scenario:mix_0025,name:ficha_excel }..................: avg=286.55ms min=286.55ms med=286.55ms max=286.55ms p(90)=286.55ms p(95)=286.55ms p(99)=286.55ms
+     ✓ { scenario:mix_0025,name:ficha_pdf }....................: avg=557.44ms min=436.24ms med=489.08ms max=975.45ms p(90)=698.47ms p(95)=797.69ms p(99)=939.9ms 
+     ✓ { scenario:mix_0025,name:importar }.....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0025,name:reporte_pdf }..................: avg=262.99ms min=125.61ms med=148.06ms max=630.21ms p(90)=487.45ms p(95)=558.83ms p(99)=615.94ms
+     ✓ { scenario:mix_0025,programa:CV,tipo:navegacion }.......: avg=245.32ms min=88.68ms  med=99.31ms  max=2.57s    p(90)=684.5ms  p(95)=1.16s    p(99)=1.88s   
+     ✓ { scenario:mix_0025,programa:MINSUR,tipo:navegacion }...: avg=209.4ms  min=88.59ms  med=98.9ms   max=4.24s    p(90)=317.13ms p(95)=816.97ms p(99)=1.29s   
+     ✓ { scenario:mix_0025,programa:SM,tipo:navegacion }.......: avg=257.71ms min=88.31ms  med=101.03ms max=5.23s    p(90)=490.4ms  p(95)=920.23ms p(99)=2.87s   
+     ✓ { scenario:mix_0025,tipo:navegacion }...................: avg=236.58ms min=88.31ms  med=99.44ms  max=5.23s    p(90)=442.11ms p(95)=950.93ms p(99)=2.11s   
+     ✓ { scenario:mix_0050,name:ficha_crear }..................: avg=238.57ms min=128.49ms med=215.1ms  max=622.36ms p(90)=330.84ms p(95)=431.97ms p(99)=541.39ms
+     ✓ { scenario:mix_0050,name:ficha_excel }..................: avg=810.63ms min=473.5ms  med=743.4ms  max=1.31s    p(90)=1.15s    p(95)=1.23s    p(99)=1.29s   
+     ✓ { scenario:mix_0050,name:ficha_pdf }....................: avg=619.61ms min=459.95ms med=558.96ms max=1.42s    p(90)=810.63ms p(95)=857.09ms p(99)=1.33s   
+     ✗ { scenario:mix_0050,name:importar }.....................: avg=1m0s     min=1m0s     med=1m0s     max=1m0s     p(90)=1m0s     p(95)=1m0s     p(99)=1m0s    
+     ✓ { scenario:mix_0050,name:reporte_pdf }..................: avg=188.39ms min=147.25ms med=166.1ms  max=310.55ms p(90)=259.12ms p(95)=284.84ms p(99)=305.41ms
+     ✓ { scenario:mix_0050,programa:CV,tipo:navegacion }.......: avg=304.39ms min=87.77ms  med=102.04ms max=8.32s    p(90)=469ms    p(95)=1.36s    p(99)=3.27s   
+     ✓ { scenario:mix_0050,programa:MINSUR,tipo:navegacion }...: avg=310.94ms min=88.01ms  med=123.47ms max=7.99s    p(90)=443.99ms p(95)=1.14s    p(99)=3.5s    
+     ✓ { scenario:mix_0050,programa:SM,tipo:navegacion }.......: avg=358.93ms min=88.44ms  med=103.58ms max=9.42s    p(90)=481.81ms p(95)=1.39s    p(99)=5.97s   
+     ✓ { scenario:mix_0050,tipo:navegacion }...................: avg=323.55ms min=87.77ms  med=109.82ms max=9.42s    p(90)=471.32ms p(95)=1.3s     p(99)=5.01s   
+     ✓ { scenario:mix_0100,name:ficha_crear }..................: avg=1.75s    min=244ms    med=681.98ms max=11.68s   p(90)=4.95s    p(95)=6.38s    p(99)=10.15s  
+     ✓ { scenario:mix_0100,name:ficha_excel }..................: avg=2.5s     min=1s       med=1.95s    max=5.35s    p(90)=5.2s     p(95)=5.28s    p(99)=5.33s   
+     ✓ { scenario:mix_0100,name:ficha_pdf }....................: avg=1.74s    min=514.97ms med=772.17ms max=8.61s    p(90)=5.62s    p(95)=7.15s    p(99)=8.29s   
+     ✗ { scenario:mix_0100,name:importar }.....................: avg=1m0s     min=1m0s     med=1m0s     max=1m0s     p(90)=1m0s     p(95)=1m0s     p(99)=1m0s    
+     ✓ { scenario:mix_0100,name:reporte_pdf }..................: avg=1.32s    min=210.89ms med=555.95ms max=6.86s    p(90)=2.41s    p(95)=4.63s    p(99)=6.41s   
+     ✓ { scenario:mix_0100,programa:CV,tipo:navegacion }.......: avg=983.9ms  min=90.3ms   med=160.04ms max=21.33s   p(90)=1.79s    p(95)=4.19s    p(99)=15.38s  
+     ✓ { scenario:mix_0100,programa:MINSUR,tipo:navegacion }...: avg=977.41ms min=89.91ms  med=230.93ms max=22.08s   p(90)=1.73s    p(95)=4.05s    p(99)=14.05s  
+     ✓ { scenario:mix_0100,programa:SM,tipo:navegacion }.......: avg=1.12s    min=89.91ms  med=198.36ms max=22.4s    p(90)=1.84s    p(95)=6.94s    p(99)=16.14s  
+     ✓ { scenario:mix_0100,tipo:navegacion }...................: avg=1.02s    min=89.91ms  med=197.41ms max=22.4s    p(90)=1.78s    p(95)=5.18s    p(99)=15.44s  
+     ✓ { scenario:mix_0150,name:ficha_crear }..................: avg=1.88s    min=236.13ms med=1.21s    max=6.84s    p(90)=3.66s    p(95)=5.18s    p(99)=6.54s   
+     ✓ { scenario:mix_0150,name:ficha_excel }..................: avg=2.73s    min=1.85s    med=2.91s    max=3.25s    p(90)=3.23s    p(95)=3.24s    p(99)=3.25s   
+     ✓ { scenario:mix_0150,name:ficha_pdf }....................: avg=2.87s    min=585.76ms med=2.13s    max=10.98s   p(90)=5.83s    p(95)=5.93s    p(99)=9.97s   
+     ✓ { scenario:mix_0150,name:importar }.....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0150,name:reporte_pdf }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0150,programa:CV,tipo:navegacion }.......: avg=2.98s    min=92.96ms  med=384.8ms  max=1m0s     p(90)=3.47s    p(95)=24.84s   p(99)=47.7s   
+     ✓ { scenario:mix_0150,programa:MINSUR,tipo:navegacion }...: avg=2.33s    min=91.22ms  med=470.07ms max=1m0s     p(90)=3.96s    p(95)=9.56s    p(99)=42.76s  
+     ✓ { scenario:mix_0150,programa:SM,tipo:navegacion }.......: avg=2.46s    min=90.67ms  med=449.24ms max=1m0s     p(90)=4.96s    p(95)=9.2s     p(99)=44.06s  
+     ✗ { scenario:mix_0150,tipo:navegacion }...................: avg=2.59s    min=90.67ms  med=438.16ms max=1m0s     p(90)=3.98s    p(95)=11.19s   p(99)=45.87s  
+     ✓ { scenario:mix_0200,name:ficha_crear }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,name:ficha_excel }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,name:ficha_pdf }....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,name:importar }.....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,name:reporte_pdf }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,programa:CV,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,programa:MINSUR,tipo:navegacion }...: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,programa:SM,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0200,tipo:navegacion }...................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,name:ficha_crear }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,name:ficha_excel }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,name:ficha_pdf }....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,name:importar }.....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,name:reporte_pdf }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,programa:CV,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,programa:MINSUR,tipo:navegacion }...: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,programa:SM,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0300,tipo:navegacion }...................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,name:ficha_crear }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,name:ficha_excel }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,name:ficha_pdf }....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,name:importar }.....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,name:reporte_pdf }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,programa:CV,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,programa:MINSUR,tipo:navegacion }...: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,programa:SM,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0400,tipo:navegacion }...................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,name:ficha_crear }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,name:ficha_excel }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,name:ficha_pdf }....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,name:importar }.....................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,name:reporte_pdf }..................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,programa:CV,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,programa:MINSUR,tipo:navegacion }...: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,programa:SM,tipo:navegacion }.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     ✓ { scenario:mix_0600,tipo:navegacion }...................: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s       p(99)=0s      
+     http_req_failed...........................................: 0.19%  ✓ 13       ✗ 6504  
+     ✓ { scenario:mix_0010 }...................................: 0.00%  ✓ 0        ✗ 275   
+     ✓ { scenario:mix_0025 }...................................: 0.00%  ✓ 0        ✗ 677   
+     ✓ { scenario:mix_0050 }...................................: 0.07%  ✓ 1        ✗ 1325  
+     ✓ { scenario:mix_0100 }...................................: 0.04%  ✓ 1        ✗ 2412  
+     ✓ { scenario:mix_0150 }...................................: 0.50%  ✓ 9        ✗ 1760  
+     ✓ { scenario:mix_0200 }...................................: 0.00%  ✓ 0        ✗ 0     
+     ✓ { scenario:mix_0300 }...................................: 0.00%  ✓ 0        ✗ 0     
+     ✓ { scenario:mix_0400 }...................................: 0.00%  ✓ 0        ✗ 0     
+     ✓ { scenario:mix_0600 }...................................: 0.00%  ✓ 0        ✗ 0     
+     http_req_receiving........................................: avg=634.07ms min=0s       med=29.6µs   max=57.61s   p(90)=148.24ms p(95)=1.19s    p(99)=19.71s  
+     http_req_sending..........................................: avg=162.21µs min=0s       med=0s       max=105.4ms  p(90)=70.78µs  p(95)=527.57µs p(99)=1.29ms  
+     http_req_tls_handshaking..................................: avg=6.25ms   min=0s       med=0s       max=984.31ms p(90)=0s       p(95)=87.77ms  p(99)=136.02ms
+     http_req_waiting..........................................: avg=604.78ms min=87.66ms  med=196.15ms max=1m0s     p(90)=1.33s    p(95)=2.2s     p(99)=6.31s   
+     http_reqs.................................................: 6517   9.706032/s
+     ✓ { scenario:mix_0010 }...................................: 275    0.409569/s
+     ✓ { scenario:mix_0025 }...................................: 677    1.008284/s
+     ✓ { scenario:mix_0050 }...................................: 1326   1.974866/s
+     ✓ { scenario:mix_0100 }...................................: 2413   3.593779/s
+     ✓ { scenario:mix_0150 }...................................: 1769   2.634643/s
+     ✓ { scenario:mix_0200 }...................................: 0      0/s
+     ✓ { scenario:mix_0300 }...................................: 0      0/s
+     ✓ { scenario:mix_0400 }...................................: 0      0/s
+     ✓ { scenario:mix_0600 }...................................: 0      0/s
+     iteration_duration........................................: avg=1m20s    min=45.18s   med=1m19s    max=2m7s     p(90)=1m41s    p(95)=1m50s    p(99)=2m3s    
+     iterations................................................: 250    0.372335/s
+   ✗ sin_respuesta.............................................: 5      0.007447/s
+     vus.......................................................: 150    min=0      max=246 
+     vus_max...................................................: 1000   min=367    max=1000
+
+SIGMA COMO SAAS · MINSUR + SM + CV · https://sigma.ceneris.com/api
+Lectura entre pantallas 10 s (±50 %): 1 usuario virtual ≈ 3.0 usuarios reales (que leen ~30 s)
+
+virtuales  reales   pet/s   errores  p95 naveg      MINSUR         SM         CV ficha_crear   ficha_pdf ficha_excel reporte_pdf    importar
+       10      30     2.3    0.00 %  0.61 s       0.61 s     0.61 s     0.59 s      0.43 s      0.59 s      0.28 s      0.15 s     48.03 s
+       25      75     5.6    0.00 %  0.95 s       0.82 s     0.92 s     1.17 s      0.45 s      0.80 s      0.29 s      0.56 s      0.00 s
+       50     150    11.1    0.08 %  1.31 s       1.15 s     1.39 s     1.36 s      0.43 s      0.86 s      1.24 s      0.28 s     60.21 s
+      100     300    20.1    0.04 %  5.19 s       4.06 s     6.95 s     4.20 s      6.38 s      7.16 s      5.28 s      4.64 s     60.44 s
+      150     450    14.7    0.51 % 11.20 s       9.56 s     9.20 s    24.84 s      5.18 s      5.93 s      3.24 s      0.00 s      0.00 s
+
+Dentro del acuerdo (p95 de navegacion ≤ 2 s y < 1 % de errores): hasta 50 usuarios virtuales ≈ 150 usuarios reales a la vez, repartidos entre MINSUR, SM, CV.

@@ -1,0 +1,5 @@
+time="2026-10-15T09:31:58-05:00" level=warning msg="The test run was short, report generation was skipped (not enough data)"
+time="2026-10-15T09:31:58-05:00" level=error msg="test aborted: Programas que no existen: SAN_MARTIN, CERRO_VERDE. Programas: SM, CV, MINSUR"
+time="2026-10-15T09:36:53-05:00" level=info msg="MINSUR: entrada → proyectos → catalogos → analisis | pesadas: guardar ficha, PDF de ficha, Excel, reporte PDF, importar" source=console
+time="2026-10-15T09:36:55-05:00" level=info msg="SM: entrada → proyectos → catalogos | pesadas: guardar ficha, PDF de ficha, Excel | omitido: analisis de gases (sin datos o modulo apagado)" source=console
+time="2026-10-15T09:36:57-05:00" level=info msg="CV: entrada → proyectos → catalogos | pesadas: guardar ficha, PDF de ficha, Excel | omitido: analisis de gases (sin datos o modulo apagado)" source=console

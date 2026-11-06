@@ -202,9 +202,16 @@ export class UsuariosService {
     await this._exigirGestionable(id, actor);
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
 
+    // Con la contraseña nueva la cuenta también queda desbloqueada (HU-15):
+    // es la forma de sacar a alguien del bloqueo antes de que venza.
     await this.db
       .update(usuarios)
-      .set({ passwordHash, updatedAt: new Date().toISOString() })
+      .set({
+        passwordHash,
+        intentosFallidos: 0,
+        bloqueadoHasta: null,
+        updatedAt: new Date().toISOString(),
+      })
       .where(eq(usuarios.id, id));
 
     return this._obtenerPorId(id);
@@ -350,6 +357,7 @@ export class UsuariosService {
     programaId: string | null,
     excluirUsuarioId?: string,
   ): Promise<string> {
+    if (!programaId) throw new BadRequestException('Selecciona una organización para registrar personal.');
     const dniNorm = dni.trim();
     if (!DNI_REGEX.test(dniNorm)) {
       throw new BadRequestException('El DNI debe ser numérico y tener entre 7 y 15 dígitos.');
@@ -366,7 +374,7 @@ export class UsuariosService {
         programaOrigenId: personal.programaOrigenId,
       })
       .from(personal)
-      .where(eq(personal.dni, dniNorm))
+      .where(and(eq(personal.dni, dniNorm), eq(personal.tenantId, programaId)))
       .limit(1);
 
     if (!ficha) {
@@ -386,7 +394,7 @@ export class UsuariosService {
       return creada.id;
     }
 
-    const duenio = ficha.programaOrigenId ?? (await this._programaDelPersonalHistorico());
+    const duenio = ficha.programaOrigenId;
     if (duenio && duenio !== programaId) {
       throw new ConflictException(
         `El DNI ${dniNorm} es de un trabajador de otro programa: no se puede enlazar a una cuenta de este.`,

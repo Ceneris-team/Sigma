@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login SIGMA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #04070f;
+  --ink: #f1f6fc;
+  --soft: #9fb2c8;
+  --cyan: #2ee6d6;
+  --blue: #2f86ff;
+  --line: rgba(255, 255, 255, .12);
+  --glass: rgba(11, 20, 36, .62);
+  --error: #ff9d92;
+  --font: 'Geist', 'Segoe UI', system-ui, sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+.fondo { position: fixed; inset: 0; overflow: hidden; }
+.fondo::before, .fondo::after { content: ''; position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
+.fondo::before { width: 760px; height: 520px; left: 8%; top: 34%; background: #0a4f7a; opacity: .5; }
+.fondo::after { width: 520px; height: 420px; right: -6%; top: -8%; background: #0f6a72; opacity: .32; }
+#terreno { position: absolute; inset: 0; width: 100%; height: 100%; }
+.velo { position: absolute; inset: 0 0 auto; height: 40%; background: linear-gradient(180deg, var(--bg) 42%, transparent); }
+
+.pagina {
+  position: relative; min-height: 100%; display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; padding: 36px 56px;
+}
+.izquierda { display: flex; flex-direction: column; min-width: 0; }
+.marca { display: flex; align-items: center; gap: 12px; animation: subir .8s var(--ease) both; }
+.marca img { width: 56px; height: auto; display: block; }
+.marca span { font-size: 21px; font-weight: 600; letter-spacing: .14em; }
+h1 {
+  margin: 48px 0 0; font-size: clamp(38px, 4.5vw, 66px); font-weight: 500; line-height: 1.03; letter-spacing: -.04em;
+  max-width: 13em; animation: subir .9s var(--ease) .08s both;
+}
+h1 em { font-style: normal; background: linear-gradient(95deg, var(--cyan), #6db8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.flujo { margin-top: auto; display: flex; align-items: center; gap: 0; width: min(640px, 100%); animation: subir .9s var(--ease) .3s both; }
+.etapa { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.etapa i { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+.tramo { position: relative; flex: 1; height: 2px; margin: 0 12px; background: rgba(46, 230, 214, .22); overflow: hidden; border-radius: 2px; min-width: 18px; }
+.tramo::after {
+  content: ''; position: absolute; inset: 0 auto 0 -40%; width: 40%;
+  background: linear-gradient(90deg, transparent, var(--cyan)); animation: pulso 2.4s linear infinite;
+}
+.tramo:nth-of-type(4)::after { animation-delay: .8s; }
+.tramo:nth-of-type(6)::after { animation-delay: 1.6s; }
+
+.tarjeta {
+  align-self: center; padding: 34px 32px 30px; border-radius: 24px; background: var(--glass);
+  border: 1px solid var(--line); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+  animation: subir 1s var(--ease) .16s both;
+}
+h2 { margin: 0; font-size: 27px; font-weight: 500; letter-spacing: -.025em; }
+.sub { margin: 7px 0 26px; font-size: 15px; color: var(--soft); }
+form { display: grid; gap: 16px; }
+.campo { display: grid; gap: 7px; }
+label { font-size: 14px; font-weight: 500; color: #d5e0ec; }
+.caja { position: relative; }
+input {
+  width: 100%; height: 52px; padding: 0 15px; border-radius: 13px; border: 1px solid var(--line);
+  background: rgba(3, 8, 18, .6); color: var(--ink); font: 400 16px var(--font); outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+input::placeholder { color: #71849b; }
+input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(46, 230, 214, .15); }
+#clave { padding-right: 84px; }
+.ver {
+  position: absolute; right: 7px; top: 8px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none;
+  color: var(--soft); font: 500 14px var(--font); cursor: pointer; transition: color .2s, background .2s;
+}
+.ver:hover { color: var(--ink); background: rgba(255, 255, 255, .08); }
+.entrar {
+  position: relative; height: 54px; margin-top: 6px; border: 0; border-radius: 13px; cursor: pointer; overflow: hidden;
+  background: linear-gradient(100deg, var(--cyan), #39a7ff 62%, var(--blue)); color: #03121c; font: 600 16px var(--font);
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  box-shadow: 0 10px 34px rgba(46, 200, 230, .32); transition: transform .2s var(--ease), box-shadow .2s;
+}
+.entrar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 44px rgba(46, 200, 230, .5); }
+.entrar:active:not(:disabled) { transform: translateY(0); }
+.entrar:disabled { opacity: .7; cursor: progress; }
+.entrar svg { transition: transform .2s var(--ease); }
+.entrar:hover svg { transform: translateX(3px); }
+.ver:focus-visible, .entrar:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.aviso { margin: 0; font-size: 14px; color: var(--error); }
+.sacude { animation: sacude .38s ease; }
+
+/* Sensores sobre el tajo */
+.sensor { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.sensor .nodo {
+  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 3px rgba(46, 230, 214, .35), 0 0 18px 4px var(--cyan);
+}
+.sensor .nodo::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1px solid var(--cyan); animation: onda 2.8s ease-out infinite;
+}
+.sensor .asta { position: absolute; left: -.5px; bottom: 0; width: 1px; height: 46px; background: linear-gradient(0deg, var(--cyan), rgba(46, 230, 214, .15)); }
+.sensor .dato {
+  position: absolute; left: 0; bottom: 46px; transform: translateX(-14px); white-space: nowrap;
+  padding: 6px 11px 7px; border-radius: 10px; background: rgba(8, 18, 32, .78); border: 1px solid rgba(46, 230, 214, .32);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 13px; line-height: 1.25; color: var(--soft);
+}
+.sensor .dato b { display: block; font-size: 16px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+@keyframes subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes pulso { to { left: 100%; } }
+@keyframes onda { from { transform: scale(1); opacity: .9; } to { transform: scale(3.6); opacity: 0; } }
+@keyframes sacude { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+
+@media (max-width: 1080px) {
+  .pagina { grid-template-columns: minmax(0, 1fr); padding: 22px 20px 28px; gap: 0; }
+  h1 { margin-top: 24px; font-size: clamp(32px, 8vw, 54px); }
+  .izquierda { min-height: 58svh; }
+  .flujo { margin-bottom: 22px; }
+  .tarjeta { width: 100%; max-width: 480px; justify-self: center; padding: 26px 22px; }
+  .sensor.extra { display: none; }
+}
+@media (max-width: 460px) {
+  .etapa { font-size: 12.5px; gap: 5px; }
+  .etapa i { width: 7px; height: 7px; }
+  .tramo { margin: 0 4px; min-width: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="fondo" aria-hidden="true">
+  <canvas id="terreno"></canvas>
+  <div class="velo"></div>
+  <div id="sensores"></div>
+</div>
+
+<main class="pagina">
+  <section class="izquierda">
+    <div class="marca"><img src="sigma-claro.png" width="56" height="35" alt=""><span>SIGMA</span></div>
+    <h1>Cada medición<br>llega <em>al informe</em></h1>
+    <div class="flujo" aria-label="Campo, gabinete, firma e informe">
+      <span class="etapa"><i></i>Campo</span><span class="tramo"></span>
+      <span class="etapa"><i></i>Gabinete</span><span class="tramo"></span>
+      <span class="etapa"><i></i>Firma</span><span class="tramo"></span>
+      <span class="etapa"><i></i>Informe</span>
+    </div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="titulo-acceso">
+    <h2 id="titulo-acceso">Iniciar sesión</h2>
+    <p class="sub">Ingresa con tu cuenta de proyecto</p>
+    <form id="formulario" novalidate>
+      <div class="campo">
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" type="email" autocomplete="email" placeholder="usuario@empresa.pe">
+      </div>
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <div class="caja">
+          <input id="clave" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+          <button type="button" class="ver" id="ver" aria-pressed="false">Mostrar</button>
+        </div>
+      </div>
+      <p class="aviso" id="aviso" role="alert" hidden></p>
+      <button class="entrar" id="entrar" type="submit">
+        <span id="entrar-texto">Ingresar al sistema</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+  </section>
+</main>
+
+<script>
+(function () {
+  var cv = document.getElementById('terreno');
+  var gl = cv.getContext('webgl', { antialias: false, alpha: true, preserveDrawingBuffer: true });
+  var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function ruido(x, y) {
+    function h(i, j) { var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+    var i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j;
+    var u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+    return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
+  }
+  function fbm(x, y) { return ruido(x, y) * .55 + ruido(x * 2.1, y * 2.1) * .28 + ruido(x * 4.3, y * 4.3) * .17; }
+
+  var R0 = .86, BANCOS = 11, PROF = .62;
+  function radio(x, z) {
+    var t = Math.atan2(z, x), r = Math.sqrt(x * x + z * z * 1.28);
+    return r * (1 + .1 * Math.sin(3 * t + 1) + .05 * Math.sin(5 * t + 2.2));
+  }
+  function suelo(x, z) {
+    var r = radio(x, z), f = Math.min(1, Math.max(0, (r - R0) / .55));
+    var e = f * f * (3 - 2 * f);
+    return (fbm(x * 2 + 5, z * 2 + 3) - .36) * .62 * e;
+  }
+  function altura(x, z) {
+    var r = radio(x, z);
+    if (r >= R0) return suelo(x, z);
+    var p = 1 - r / R0, q = Math.pow(p, .78) * BANCOS, b = Math.floor(q), k = q - b;
+    var d = (b + Math.min(1, k * 2.4)) / BANCOS;
+    return -PROF * d;
+  }
+  function tono(x, z, y) {
+    var r = radio(x, z), t;
+    if (r < R0) {
+      var q = Math.pow(1 - r / R0, .78) * BANCOS, k = q - Math.floor(q);
+      t = .1 + .9 * (1 - Math.min(1, k / .2)) ;
+    } else {
+      var c = y * 17; c = c - Math.floor(c);
+      t = .05 + .55 * (1 - Math.min(1, c / .12));
+    }
+    var far = Math.sqrt(x * x + z * z), s = Math.min(1, Math.max(0, (far - 1.1) / .85));
+    return t * (1 - s * s * (3 - 2 * s));
+  }
+
+  var SENSORES = [
+    { n: 'Ruido', v: '87,4 dB(A)', a: 2.5, f: .74 },
+    { n: 'Polvo respirable', v: '1,8 mg/m³', a: 1.3, f: .86 },
+    { n: 'Gases', v: 'SO₂ 0,6 ppm', a: 5.6, f: .72, extra: 1 },
+    { n: 'Vibración', v: '0,74 m/s²', a: 4.1, f: .9, extra: 1 },
+    { n: 'Iluminación', v: '412 lux', a: .3, f: .3 }
+  ];
+  var capa = document.getElementById('sensores');
+  SENSORES.forEach(function (s) {
+    var x = Math.cos(s.a), z = Math.sin(s.a), r = radio(x, z);
+    var e = s.f * R0 / r; s.x = x * e; s.z = z * e; s.y = altura(s.x, s.z) + .01;
+    var d = document.createElement('div');
+    d.className = 'sensor' + (s.extra ? ' extra' : '');
+    d.innerHTML = '<span class="nodo"></span><span class="asta"></span><span class="dato">' + s.n + '<b>' + s.v + '</b></span>';
+    capa.appendChild(d); s.el = d; s.dato = d.querySelector('.dato');
+  });
+
+  function mul(a, b) {
+    var o = new Float32Array(16);
+    for (var c = 0; c < 4; c++) for (var f = 0; f < 4; f++) o[c * 4 + f] = a[f] * b[c * 4] + a[f + 4] * b[c * 4 + 1] + a[f + 8] * b[c * 4 + 2] + a[f + 12] * b[c * 4 + 3];
+    return o;
+  }
+  function perspectiva(fov, asp, n, l) {
+    var t = 1 / Math.tan(fov / 2);
+    return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (l + n) / (n - l), -1, 0, 0, 2 * l * n / (n - l), 0]);
+  }
+  function mirar(e, c) {
+    var z = norm([e[0] - c[0], e[1] - c[1], e[2] - c[2]]), x = norm(cruz([0, 1, 0], z)), y = cruz(z, x);
+    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -pto(x, e), -pto(y, e), -pto(z, e), 1]);
+  }
+  function norm(a) { var l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; }
+  function cruz(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function pto(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+  var M, W = 0, H = 0, oX = 0, oY = 0, dpr = 1, escala = 1;
+  function ubicar() {
+    SENSORES.forEach(function (s) {
+      var x = M[0] * s.x + M[4] * s.y + M[8] * s.z + M[12], y = M[1] * s.x + M[5] * s.y + M[9] * s.z + M[13], w = M[3] * s.x + M[7] * s.y + M[11] * s.z + M[15];
+      var sx = (x / w + oX + 1) / 2 * W, sy = (1 - (y / w + oY)) / 2 * H;
+      s.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)';
+      s.dato.style.marginLeft = Math.max(0, 28 - sx).toFixed(0) + 'px';
+    });
+  }
+  function camara(t) {
+    var a = .55 + t * .035, ang = a, rad = 2.62 * escala;
+    var ojo = [Math.cos(ang) * rad, 2.05 * escala, Math.sin(ang) * rad];
+    M = mul(perspectiva(.62, W / H, .1, 20), mirar(ojo, [0, -.28, 0]));
+  }
+  function medir() {
+    W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    var angosto = W <= 1080;
+    oX = angosto ? 0 : -.34; oY = angosto ? .3 : -.2; escala = angosto ? 1.3 : 1;
+    if (gl) { cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height); }
+  }
+
+  medir(); camara(0); ubicar();
+  addEventListener('resize', function () { medir(); camara(0); ubicar(); if (quieto && gl) dibujar(0); });
+
+  var dibujar = function () {};
+  if (gl) {
+    var N = W < 700 ? 200 : 300, L = 2.1, P = [];
+    var agrega = function (x, y, z, t) { P.push(x, y, z, t); };
+    for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) {
+      var j1 = ruido(a * 7.3, b * 3.1) - .5, j2 = ruido(b * 5.7 + 9, a * 2.9) - .5;
+      var x = ((a + j1) / (N - 1) * 2 - 1) * L, z = ((b + j2) / (N - 1) * 2 - 1) * L;
+      if (radio(x, z) < R0 * .985) continue;
+      var y = altura(x, z); agrega(x, y, z, tono(x, z, y) * .8);
+    }
+    var denso = W < 700 ? .55 : 1;
+    for (var k = 0; k <= BANCOS; k++) {
+      var d0 = k / BANCOS, r0 = R0 * (1 - Math.pow(d0, 1 / .78)), r1 = R0 * (1 - Math.pow((k + 1) / BANCOS, 1 / .78));
+      var m = Math.round((700 + 6200 * r0) * denso);
+      for (var q = 0; q < m; q++) {
+        var th = q / m * Math.PI * 2, cx = Math.cos(th), cz = Math.sin(th), e = 1 / radio(cx, cz);
+        var yy = -PROF * d0, sal = 1 + (ruido(q * .9, k * 3.1) - .5) * .012;
+        agrega(cx * e * r0 * sal, yy, cz * e * r0 * sal, 1);
+        var u = ruido(q * 1.7, k * 7.3);
+        var ru = r0 + (r1 - r0) * u, yu = yy - (PROF / BANCOS) * Math.min(1, u * 2.4);
+        if (k < BANCOS && q % 2 === 0) agrega(cx * e * ru, yu, cz * e * ru, .2 + .22 * (1 - u));
+      }
+    }
+    var pasos = Math.round(5200 * denso);
+    for (var w = 0; w < pasos; w++) {
+      var g = w / pasos, ang = 3.4 + g * Math.PI * 4.6, rr = R0 * (1 - Math.pow(g, 1 / .78)) * .985;
+      var ex = Math.cos(ang), ez = Math.sin(ang), e2 = rr / radio(ex, ez), an = (ruido(w * 1.3, 2) - .5) * .022;
+      agrega(ex * (e2 + an), -PROF * g + .012, ez * (e2 + an), 1.25);
+    }
+    var datos = new Float32Array(P), cuenta = P.length / 4;
+    var vs = 'attribute vec4 p;uniform mat4 M;uniform float T,S;uniform vec2 O;varying vec3 c;varying float al;' +
+      'void main(){vec3 q=p.xyz;vec4 v=M*vec4(q,1.);v.xy+=O*v.w;gl_Position=v;' +
+      'float d=length(q.xz),o=mod(T*.34,3.4)-.3,w=exp(-pow((o-d)*8.,2.));float t=p.w;' +
+      'vec3 hondo=vec3(.05,.24,.5),cian=vec3(.14,.95,.9),alto=vec3(.3,.6,1.);' +
+      'c=mix(mix(hondo,alto,clamp(q.y*2.+.5,0.,1.)),cian,min(t,1.))+vec3(.5,1.,1.)*w;if(t>1.1)c=vec3(1.,.82,.32);' +
+      'al=(.1+.9*min(t,1.))+w*.8;gl_PointSize=S*(1.+t*.55+w)/v.w;}';
+    var fs = 'precision mediump float;varying vec3 c;varying float al;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;float f=smoothstep(.5,.08,r);gl_FragColor=vec4(c*al*f,f*al);}';
+    var sh = function (t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, datos, gl.STATIC_DRAW);
+    var ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 4, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    var uM = gl.getUniformLocation(pr, 'M'), uT = gl.getUniformLocation(pr, 'T'), uS = gl.getUniformLocation(pr, 'S'), uO = gl.getUniformLocation(pr, 'O');
+    dibujar = function (t) {
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniformMatrix4fv(uM, false, M); gl.uniform1f(uT, t); gl.uniform1f(uS, 2.7 * dpr * (H / 900)); gl.uniform2f(uO, oX, oY);
+      gl.drawArrays(gl.POINTS, 0, cuenta);
+    };
+    var inicio = performance.now();
+    var cuadro = function (now) {
+      var t = (now - inicio) / 1000 + 3;
+      camara(t); ubicar(); dibujar(t);
+      if (!quieto) requestAnimationFrame(cuadro);
+    };
+    requestAnimationFrame(cuadro);
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  $('ver').addEventListener('click', function () {
+    var c = $('clave'), v = c.type === 'password';
+    c.type = v ? 'text' : 'password'; this.textContent = v ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-pressed', v);
+  });
+  $('formulario').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var aviso = $('aviso'), f = this;
+    function error(t) { aviso.textContent = t; aviso.hidden = false; f.classList.remove('sacude'); void f.offsetWidth; f.classList.add('sacude'); }
+    if (!$('correo').value.trim() || $('clave').value.length < 6) { error('Escribe tu correo y una contraseña de al menos 6 caracteres.'); return; }
+    aviso.hidden = true; $('entrar').disabled = true; $('entrar-texto').textContent = 'Ingresando...';
+    setTimeout(function () { $('entrar').disabled = false; $('entrar-texto').textContent = 'Ingresar al sistema'; error('Este mockup no inicia sesión. Así se vería un error de acceso.'); }, 900);
+  });
+})();
+</script>
+</body>
+</html>

@@ -78,6 +78,7 @@ export const ROLES_BASE: RolBase[] = [
 ];
 
 export const PERMISOS_BASE: PermisoBase[] = [
+  { modulo: 'campo', accion: 'gases_configurar', descripcion: 'Configurar umbrales y justificaciones de gases' },
   // Usuarios
   { modulo: 'usuarios',    accion: 'ver',               descripcion: 'Ver listado y detalle de usuarios' },
   { modulo: 'usuarios',    accion: 'crear',             descripcion: 'Crear nuevos usuarios' },
@@ -122,6 +123,7 @@ const p = (modulo: string, accion: string): PermisoRef => ({ modulo, accion });
  *  se derivan del catálogo completo (ver `permisosDeRol`). */
 const PERMISOS_EXPLICITOS: Record<string, PermisoRef[]> = {
   lider_proyecto: [
+    p('campo','gases_configurar'),
     p('personal','ver'),
     p('ausencias','ver'), p('ausencias','registrar'), p('ausencias','aprobar'),
     p('equipos','ver'),
@@ -177,6 +179,8 @@ export const PERMISOS_DE_MIGRACIONES: { modulo: string; accion: string; roles: s
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['supervisor'] },
   // 0106_permiso_umbrales_editar.sql
   { modulo: 'campo',          accion: 'umbrales_editar', roles: ['administrador', 'lider_proyecto'] },
+  // 0109_permiso_gases_configurar.sql (SIG-29)
+  { modulo: 'campo',          accion: 'gases_configurar', roles: ['administrador', 'lider_proyecto'] },
 ];
 
 /** Permisos que corresponden a un rol base. Devuelve [] para roles ajenos al

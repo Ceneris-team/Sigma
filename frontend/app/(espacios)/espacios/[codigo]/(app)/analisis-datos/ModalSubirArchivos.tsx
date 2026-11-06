@@ -1,7 +1,16 @@
 "use client";
+import "@/components/espacios/ui/dialog.css";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { createPortal } from "react-dom";
+import { getErrorMessage } from "@/lib/api";
+import {
+  revisarCadenciaImportacion,
+  revisarDetectoresImportacion,
+  type EleccionDetector,
+  type RevisionDetectores,
+  type RevisionCadencia,
+} from "@/modules/monitoreo/analisis-datos.api";
 import {
   IconAlertTriangle,
   IconCheck,
@@ -18,6 +27,7 @@ import type {
 import { EXPORTS_CONSOLA, ORIGEN, type CasillaExport } from "./formato";
 import { detectarExport } from "./detectar-export";
 import { SelectorMarca } from "./SelectorMarca";
+import { IdentificarDetectores } from "./IdentificarDetectores";
 import { btnEnlace, btnPrimario, btnSecundario } from "./ui";
 
 /**
@@ -59,7 +69,11 @@ export function ModalSubirArchivos({
   iniciales?: File[];
   /** Rechazo del servidor (p. ej. lote incompleto): se ve aquí, no detrás. */
   error?: React.ReactNode;
-  onImportar: (archivos: File[]) => void;
+  onImportar: (
+    archivos: File[],
+    confirmarCadencia?: boolean,
+    detectores?: EleccionDetector[],
+  ) => void;
   onCerrar: () => void;
 }) {
   const [origen, setOrigen] = useState<OrigenLecturas | null>(
@@ -67,11 +81,26 @@ export function ModalSubirArchivos({
   );
   const [casillas, setCasillas] = useState<Casillas>({});
   const [notas, setNotas] = useState<string[]>([]);
+  const [revision, setRevision] = useState<RevisionCadencia | null>(null);
+  const [detectores, setDetectores] = useState<RevisionDetectores | null>(null);
+  const [elecciones, setElecciones] = useState<
+    Record<string, EleccionDetector>
+  >({});
+  const [errorRevision, setErrorRevision] = useState<string | null>(null);
+  const [verificandoCadencia, setVerificandoCadencia] = useState(false);
   const [revisando, setRevisando] = useState(0);
   const [sobre, setSobre] = useState<TipoExport | "todo" | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const destino = useRef<TipoExport | undefined>(undefined);
   const inicialesUsados = useRef(false);
+  const abierto = useRef(true);
+
+  useEffect(() => {
+    abierto.current = true;
+    return () => {
+      abierto.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -100,6 +129,10 @@ export function ModalSubirArchivos({
     preferida?: TipoExport,
   ) => {
     if (nuevos.length === 0) return;
+    setDetectores(null);
+    setElecciones({});
+    setRevision(null);
+    setErrorRevision(null);
     const casillasConsola = EXPORTS_CONSOLA[consola];
     setRevisando((n) => n + nuevos.length);
     const avisos: string[] = [];
@@ -157,11 +190,15 @@ export function ModalSubirArchivos({
     // Solo al abrir: el ref evita repartirlos dos veces.
   }, [iniciales, origenInicial]);
 
-  const quitar = (tipo: TipoExport, nombre: string) =>
+  const quitar = (tipo: TipoExport, nombre: string) => {
+    setDetectores(null);
+    setElecciones({});
+    setRevision(null);
     setCasillas((prev) => ({
       ...prev,
       [tipo]: (prev[tipo] ?? []).filter((f) => f.name !== nombre),
     }));
+  };
 
   const elegir = (tipo?: TipoExport) => {
     destino.current = tipo;
@@ -172,18 +209,71 @@ export function ModalSubirArchivos({
     e.preventDefault();
     e.stopPropagation();
     setSobre(null);
-    if (!importando && origen)
+    if (!importando && !verificandoCadencia && origen)
       void agregar([...(e.dataTransfer.files ?? [])], origen, tipo);
   };
 
   const cambiarConsola = () => {
+    setDetectores(null);
+    setElecciones({});
+    setRevision(null);
     setOrigen(null);
     setCasillas({});
     setNotas([]);
   };
 
   const puedeEnviar =
-    origen !== null && faltan.length === 0 && revisando === 0 && !importando;
+    origen !== null &&
+    todos.length > 0 &&
+    faltan.length === 0 &&
+    revisando === 0 &&
+    !importando &&
+    !verificandoCadencia;
+
+  const identificando = !!detectores?.pendientes.length;
+  const identidadCompleta =
+    !detectores ||
+    detectores.pendientes.every((p) => {
+      const e = elecciones[p.clave];
+      return p.origen === "crowcon"
+        ? !!(e?.equipoId || (e?.registrar && e.numeroSerie?.trim()))
+        : !!e?.registrar;
+    });
+  const volverAArchivos = () => {
+    setDetectores(null);
+    setElecciones({});
+    setRevision(null);
+    setErrorRevision(null);
+  };
+
+  const comprobar = async () => {
+    if (!puedeEnviar) return;
+    setVerificandoCadencia(true);
+    setErrorRevision(null);
+    try {
+      if (!detectores) {
+        const identificacion = await revisarDetectoresImportacion(todos);
+        if (!abierto.current) return;
+        setDetectores(identificacion);
+        if (identificacion.pendientes.length) return;
+      }
+      if (!identidadCompleta) return;
+      const seleccion = Object.values(elecciones);
+      const resultado = await revisarCadenciaImportacion(todos, seleccion);
+      if (!abierto.current) return;
+      if (resultado.requiereConfirmacion) setRevision(resultado);
+      else onImportar(todos, false, seleccion);
+    } catch (e) {
+      setErrorRevision(
+        getErrorMessage(
+          e,
+          "No se pudo revisar la importación. No se importó ningún archivo.",
+        ),
+      );
+    } finally {
+      setVerificandoCadencia(false);
+    }
+  };
 
   return createPortal(
     <div
@@ -195,7 +285,8 @@ export function ModalSubirArchivos({
         aria-modal="true"
         aria-labelledby="subir-archivos-titulo"
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--lg-overlay-border-strong)] bg-[var(--lg-surface-container)]/95 p-6 shadow-2xl"
+        data-tone={revision ? "warning" : "info"}
+        className="sigma-dialog relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border p-6 shadow-2xl"
       >
         <button
           type="button"
@@ -211,10 +302,41 @@ export function ModalSubirArchivos({
           id="subir-archivos-titulo"
           className="pr-8 text-[15px] font-semibold text-[var(--lg-on-surface)]"
         >
-          Importar lecturas de detector
+          {revision
+            ? "Revisa la cadencia antes de importar"
+            : identificando
+              ? "Identifica los detectores"
+              : "Importar lecturas de detector"}
         </h2>
 
-        {origen === null ? (
+        {revision ? (
+          <div role="alert" className="mt-4 overflow-y-auto text-[13px]">
+            <ul className="flex flex-col gap-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+              {revision.advertencias.map((aviso, i) => (
+                <li key={i}>
+                  {aviso.archivo} · {aviso.equipo} · {aviso.gas} · {aviso.fecha}
+                  : una lectura cada {Number(aviso.cadenciaMin.toFixed(2))} min.
+                  El máximo aceptable configurado es {aviso.cadenciaMaxMin} min.
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[var(--lg-on-surface-variant)]">
+              Pueden perderse eventos cortos entre lecturas. No se ha guardado
+              ningún archivo. Puedes cancelar o importar de todos modos; los
+              indicadores conservarán sus advertencias de calidad.
+            </p>
+          </div>
+        ) : identificando && detectores ? (
+          <IdentificarDetectores
+            revision={detectores}
+            elecciones={elecciones}
+            deshabilitado={importando || verificandoCadencia}
+            onCambiar={(e) => {
+              setElecciones((prev) => ({ ...prev, [e.clave]: e }));
+              setErrorRevision(null);
+            }}
+          />
+        ) : origen === null ? (
           <>
             <p className="mt-1 text-[13px] text-[var(--lg-on-surface-variant)]">
               ¿De qué marca es el detector?
@@ -246,7 +368,7 @@ export function ModalSubirArchivos({
               <button
                 type="button"
                 onClick={cambiarConsola}
-                disabled={importando}
+                disabled={importando || verificandoCadencia}
                 className="text-[12px] underline underline-offset-2 hover:text-[var(--lg-on-surface)] disabled:opacity-40"
               >
                 cambiar
@@ -278,7 +400,7 @@ export function ModalSubirArchivos({
                   casilla={c}
                   archivos={casillas[c.tipo] ?? []}
                   resaltada={sobre === c.tipo}
-                  deshabilitada={importando}
+                  deshabilitada={importando || verificandoCadencia}
                   onAdjuntar={() => elegir(c.tipo)}
                   onQuitar={(n) => quitar(c.tipo, n)}
                   onSobre={(v) => setSobre(v ? c.tipo : "todo")}
@@ -312,7 +434,7 @@ export function ModalSubirArchivos({
             )}
 
             {notas.length > 0 && (
-              <ul className="mt-3 grid gap-1 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[12px] leading-relaxed text-[var(--lg-on-surface)]">
+              <ul className="mt-3 grid gap-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[12px] leading-relaxed text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
                 {notas.map((n, i) => (
                   <li key={i} className="flex gap-1.5">
                     <IconAlertTriangle
@@ -323,16 +445,6 @@ export function ModalSubirArchivos({
                   </li>
                 ))}
               </ul>
-            )}
-
-            {error && !importando && (
-              <p className="mt-3 flex gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-[12px] leading-relaxed text-[var(--lg-on-surface)]">
-                <IconAlertTriangle
-                  size={14}
-                  className="mt-0.5 shrink-0 text-red-600 dark:text-red-400"
-                />
-                <span>{error}</span>
-              </p>
             )}
 
             {desparejo && (
@@ -350,6 +462,25 @@ export function ModalSubirArchivos({
           </div>
         )}
 
+        {(errorRevision || (error && !importando)) && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-[12px] text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+          >
+            {errorRevision || error}
+          </p>
+        )}
+        {(identificando || revision) && (
+          <button
+            type="button"
+            onClick={volverAArchivos}
+            disabled={importando || verificandoCadencia}
+            className={`${btnEnlace} mt-3 self-start`}
+          >
+            Volver a los archivos
+          </button>
+        )}
+
         <div className="mt-5 flex shrink-0 items-center gap-3">
           <p className="min-w-0 flex-1 text-[12px] leading-snug text-[var(--lg-on-surface-variant)]">
             {origen === null
@@ -361,15 +492,19 @@ export function ModalSubirArchivos({
           <button
             type="button"
             onClick={onCerrar}
-            disabled={importando}
+            disabled={importando || verificandoCadencia}
             className={btnSecundario}
           >
             Cancelar
           </button>
           <button
             type="button"
-            onClick={() => onImportar(todos)}
-            disabled={!puedeEnviar}
+            onClick={() =>
+              revision
+                ? onImportar(todos, true, Object.values(elecciones))
+                : void comprobar()
+            }
+            disabled={!puedeEnviar || !identidadCompleta}
             title={
               faltan.length > 0
                 ? `Adjunta primero: ${faltan.map((c) => c.nombre).join(", ")}`
@@ -377,12 +512,18 @@ export function ModalSubirArchivos({
             }
             className={btnPrimario}
           >
-            {importando ? (
+            {importando || verificandoCadencia ? (
               <IconLoader2 size={16} className="animate-spin" />
             ) : (
               <IconSend size={16} />
             )}
-            {importando ? "Enviando…" : "Enviar"}
+            {importando
+              ? "Enviando…"
+              : verificandoCadencia
+                ? "Revisando…"
+                : revision
+                  ? "Importar de todos modos"
+                  : "Enviar"}
           </button>
         </div>
       </div>

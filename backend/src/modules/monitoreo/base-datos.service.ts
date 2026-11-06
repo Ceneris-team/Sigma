@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { esProgramaDeLaPeticion } from '../../common/programa-contexto';
+import { esProgramaDeLaPeticion, filtroPrograma } from '../../common/programa-contexto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
@@ -155,7 +155,7 @@ export class BaseDatosService {
       const filas = await this.db
         .select({ codSap: personalSap.codSap, gerenciaGeneral: personalSap.gerenciaGeneral, gerencia: personalSap.gerencia })
         .from(personalSap)
-        .where(inArray(personalSap.codSap, codSaps));
+        .where(and(inArray(personalSap.codSap, codSaps), filtroPrograma(personalSap.tenantId)));
       for (const r of filas) sapPorCodigo.set(r.codSap, r);
     }
 

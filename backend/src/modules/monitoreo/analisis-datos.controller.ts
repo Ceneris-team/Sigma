@@ -1,3 +1,4 @@
+import { GuardarDetectorDto } from './dto/guardar-detector.dto';
 import {
   BadRequestException,
   Body,
@@ -18,13 +19,14 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
+import { RequiereModuloEnEspacio } from '../../common/guards/modulo-activo.guard';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
+import { leerEleccionesDetectores } from './detectores-importacion';
+import { disposicionOriginal, nombreOriginalMultipart } from './archivo-original';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
-import { AnalisisDatosEstadisticaService } from './analisis-datos-estadistica.service';
 import { ConsultarAsistenteGasDto } from './dto/consultar-asistente-gas.dto';
 import { ConversarAsistenteGasDto } from './dto/conversar-asistente-gas.dto';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
@@ -41,21 +43,40 @@ const MAX_XLSX_BYTES = 25 * 1024 * 1024;
 const MAX_ARCHIVOS_LOTE = 12;
 
 /**
- * "Análisis de datos" (Cerro Verde): importación del export de Blackline y
+ * "Análisis de datos" (proyecto Minsur): importación del export de Blackline y
  * series horarias de concentración por equipo y gas. Todo el análisis se
  * calcula en `AnalisisDatosService` (SQL); aquí solo se validan entradas.
  */
 @UseGuards(JwtAuthGuard, PermisosGuard)
 @RequierePermiso('campo', 'fichas_revisar')
-@RequiereModulo('analisis_datos')
+@RequiereModuloEnEspacio('analisis_datos')
 @Controller('monitoreo/analisis-datos')
 export class AnalisisDatosController {
   constructor(
     private readonly analisisDatosService: AnalisisDatosService,
     private readonly asistente: AnalisisDatosAsistenteService,
     private readonly reporteService: AnalisisDatosReporteService,
-    private readonly estadisticaService: AnalisisDatosEstadisticaService,
   ) {}
+
+  @Get('detectores')
+  @RequierePermiso('equipos', 'ver')
+  detectores() { return this.analisisDatosService.detectores(); }
+
+  @Post('detectores')
+  @RequierePermiso('equipos', 'crear')
+  registrarDetector(@Body() dto: GuardarDetectorDto) { return this.analisisDatosService.registrarDetector(dto); }
+
+  @Put('detectores/:id')
+  @RequierePermiso('equipos', 'editar')
+  editarDetector(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GuardarDetectorDto) {
+    return this.analisisDatosService.registrarDetector(dto, id);
+  }
+
+  @Get('flota')
+  flota(@Query('desde') desde: string, @Query('hasta') hasta: string, @Query('soloExcepciones') solo?: string) {
+    if (solo !== undefined && !['true', 'false', '1', '0'].includes(solo)) throw new BadRequestException('soloExcepciones debe ser true o false.');
+    return this.analisisDatosService.flota({ desde, hasta, soloExcepciones: solo === 'true' || solo === '1' });
+  }
 
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
   @Get('resumen')
@@ -123,25 +144,39 @@ export class AnalisisDatosController {
     return this.analisisDatosService.seguridad({ equipo, desde: desde?.trim() || undefined, hasta: hasta?.trim() || undefined });
   }
 
+  /**
+   * Alarmas de un rango horario (HU-02): cada tramo continuo fuera de límite
+   * que pasa por `[desde, hasta)`, con sus horas al segundo y los límites
+   * vigentes de cada gas.
+   */
+  @Get('alarmas')
+  alarmasRango(
+    @Query('equipo') equipo: string | undefined,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+    @Query('gas') gas: string | undefined,
+  ) {
+    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
+    if (!desde?.trim() || !hasta?.trim()) throw new BadRequestException('Indica la hora de inicio y de fin del rango.');
+    return this.analisisDatosService.alarmasRango({ equipo, desde, hasta, gas: gas?.trim() || undefined });
+  }
+
   /** Crea o reemplaza el registro de una jornada (equipo + día). */
   @Put('seguridad')
   guardarRegistroSeguridad(@Body() dto: GuardarRegistroSeguridadGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarRegistroSeguridad(
-      {
-        equipo: dto.equipo,
-        fecha: dto.fecha,
-        horaInicio: dto.horaInicio ?? null,
-        horaFin: dto.horaFin ?? null,
-        monitorista: dto.monitorista ?? null,
-        acompanante: dto.acompanante ?? null,
-        evacuacion: dto.evacuacion ?? false,
-        evacuacionHora: dto.evacuacionHora ?? null,
-        comunicadoA: dto.comunicadoA ?? null,
-        comunicacionHora: dto.comunicacionHora ?? null,
-        observaciones: dto.observaciones ?? null,
-      },
+      dto,
       user?.sub ?? null,
     );
+  }
+
+  /**
+   * Qué modelo atiende la próxima pregunta (A, B… o el motor de reglas) y
+   * cuántas consultas le quedan hoy. No llama a la IA: no gasta cuota.
+   */
+  @Get('asistente/estado')
+  estadoAsistente() {
+    return this.asistente.estadoPrograma();
   }
 
   /** Asistente IA: resumen, hallazgos, recomendaciones de comunicación y decisión de la serie. */
@@ -150,49 +185,47 @@ export class AnalisisDatosController {
   asistenteIa(@Body() dto: ConsultarAsistenteGasDto, @CurrentUser() user: JwtPayload | undefined) {
     const params = { equipo: dto.equipo, gas: dto.gas, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined };
     // El análisis se cachea por serie; `refrescar` es el botón "Volver a analizar".
-    return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null });
+    if (dto.soloCache) return this.asistente.analisisGuardado(params, user);
+    return this.asistente.analizar(params, { refrescar: dto.refrescar ?? false, usuarioId: user?.sub ?? null, actor: user });
   }
 
   /**
-   * Chat sobre el equipo: el modelo pide las cifras al motor estadístico con
+   * Chat sobre el equipo: el modelo pide las cifras de la pantalla con
    * herramientas de solo lectura, acotadas al equipo y rango del cuerpo y al
    * programa de la sesión. La última pregunta tiene que ser de la persona.
    */
   @Post('asistente/chat')
   @HttpCode(HttpStatus.OK)
-  conversar(@Body() dto: ConversarAsistenteGasDto) {
+  conversar(@Body() dto: ConversarAsistenteGasDto, @CurrentUser() user: JwtPayload | undefined) {
     if (dto.mensajes[dto.mensajes.length - 1]?.rol !== 'usuario')
       throw new BadRequestException('El último mensaje tiene que ser la pregunta.');
     return this.asistente.conversar(
       { equipo: dto.equipo, gas: dto.gas?.trim() || undefined, desde: dto.desde?.trim() || undefined, hasta: dto.hasta?.trim() || undefined },
       dto.mensajes.map((m) => ({ rol: m.rol, texto: m.texto })),
+      user,
     );
-  }
-
-  /**
-   * Motor estadístico del equipo: perfil por hora, anomalías, correlación
-   * entre gases, calidad del sensor, puntos calientes GPS y comparativos que
-   * se activan solo con datos suficientes. Sin calibraciones.
-   */
-  @Get('estadistica')
-  estadisticaEquipo(
-    @Query('equipo') equipo: string | undefined,
-    @Query('desde') desde: string | undefined,
-    @Query('hasta') hasta: string | undefined,
-  ) {
-    if (!equipo?.trim()) throw new BadRequestException('Indica el equipo.');
-    return this.estadisticaService.estadistica({ equipo, desde: desde?.trim() || undefined, hasta: hasta?.trim() || undefined });
   }
 
   @Post('importar')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_XLSX_BYTES } }))
-  importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload | undefined) {
+  importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload | undefined,
+    @Body('confirmarCadencia') confirmarCadencia?: string, @Body('detectores') detectores?: string) {
     if (!archivo) throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
     if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
       throw new BadRequestException('Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).');
     }
-    return this.analisisDatosService.importar(archivo.buffer, archivo.originalname, user?.sub ?? null);
+    return this.analisisDatosService.importar(archivo.buffer, nombreOriginalMultipart(archivo.originalname), user?.sub ?? null, confirmarCadencia === 'true', leerEleccionesDetectores(detectores));
+  }
+
+  @Post('revisar-detectores')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, { limits: { fileSize: MAX_XLSX_BYTES } }))
+  revisarDetectores(@UploadedFiles() archivos: Express.Multer.File[] | undefined) {
+    if (!archivos?.length) throw new BadRequestException('No se recibió ningún archivo.');
+    if (archivos.some((a) => !/\.(xlsx|csv)$/i.test(a.originalname)))
+      throw new BadRequestException('Solo se aceptan archivos .xlsx o .csv.');
+    return this.analisisDatosService.revisarDetectores(archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: nombreOriginalMultipart(a.originalname) })));
   }
 
   /**
@@ -203,15 +236,26 @@ export class AnalisisDatosController {
   @Post('importar-lote')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, { limits: { fileSize: MAX_XLSX_BYTES } }))
-  importarLote(@UploadedFiles() archivos: Express.Multer.File[] | undefined, @CurrentUser() user: JwtPayload | undefined) {
+  importarLote(@UploadedFiles() archivos: Express.Multer.File[] | undefined, @CurrentUser() user: JwtPayload | undefined,
+    @Res({ passthrough: true }) res: Response,
+    @Body('previsualizar') previsualizar?: string, @Body('confirmarCadencia') confirmarCadencia?: string,
+    @Body('detectores') detectores?: string) {
     if (!archivos?.length) throw new BadRequestException('No se recibió ningún archivo. Usa el campo "archivos".');
     const invalido = archivos.find((a) => !/\.(xlsx|csv)$/i.test(a.originalname));
     if (invalido) {
       throw new BadRequestException(`"${invalido.originalname}": solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).`);
     }
+    const lote = archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: nombreOriginalMultipart(a.originalname) }));
+    const elecciones = leerEleccionesDetectores(detectores);
+    if (previsualizar === 'true') {
+      res.status(HttpStatus.OK);
+      return this.analisisDatosService.previsualizarLote(lote, elecciones);
+    }
     return this.analisisDatosService.importarLote(
-      archivos.map((a) => ({ buffer: a.buffer, nombreArchivo: a.originalname })),
+      lote,
       user?.sub ?? null,
+      confirmarCadencia === 'true',
+      elecciones,
     );
   }
 
@@ -238,14 +282,31 @@ export class AnalisisDatosController {
 
   /** Vacía el módulo: se van todos los archivos y sus lecturas; los umbrales y las notas se quedan. */
   @Delete('importaciones')
-  limpiarImportaciones() {
-    return this.analisisDatosService.limpiarImportaciones();
+  limpiarImportaciones(@CurrentUser() user: JwtPayload | undefined, @Ip() ip: string) {
+    return this.analisisDatosService.limpiarImportaciones(user?.sub ?? null, ip ?? null);
+  }
+
+  @Get('importaciones/historial')
+  historialImportaciones() {
+    return this.analisisDatosService.historialImportaciones();
+  }
+
+  @Get('importaciones/:id/original')
+  async descargarOriginal(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const original = await this.analisisDatosService.descargarOriginal(id);
+    res.setHeader('Content-Disposition', disposicionOriginal(original.nombreArchivo));
+    res.setHeader('Content-Type', original.tipoMime);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Archivo-SHA256', original.sha256);
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, X-Archivo-SHA256');
+    res.send(original.contenido);
   }
 
   @Delete('importaciones/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async eliminarImportacion(@Param('id', ParseUUIDPipe) id: string) {
-    await this.analisisDatosService.eliminarImportacion(id);
+  async eliminarImportacion(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload | undefined, @Ip() ip: string) {
+    await this.analisisDatosService.eliminarImportacion(id, user?.sub ?? null, ip ?? null);
   }
 
   /**
@@ -256,7 +317,7 @@ export class AnalisisDatosController {
    * Editar exige su propio permiso, no el de consulta de la clase: mirar la
    * pantalla no autoriza a mover un setpoint del estándar (DEF-01, CP-035).
    */
-  @RequierePermiso('campo', 'umbrales_editar')
+  @RequierePermiso('campo', 'gases_configurar')
   @Put('umbrales/:gas')
   guardarUmbral(
     @Param('gas') gas: string,
@@ -274,6 +335,7 @@ export class AnalisisDatosController {
   }
 
   /** Justificación de una hora (texto vacío la borra). */
+  @RequierePermiso('campo', 'gases_configurar')
   @Put('justificaciones')
   guardarJustificacion(@Body() dto: GuardarJustificacionGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarJustificacion(dto, user?.sub ?? null);
@@ -284,6 +346,7 @@ export class AnalisisDatosController {
    * la de la hora: la hora es una ventana de la pantalla y la alarma es el
    * hecho que el informe tiene que sustentar.
    */
+  @RequierePermiso('campo', 'gases_configurar')
   @Put('alarmas/justificaciones')
   guardarJustificacionAlarma(@Body() dto: GuardarJustificacionAlarmaGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarJustificacionAlarma(dto, user?.sub ?? null);

@@ -1129,7 +1129,7 @@ function SonometriaForm() {
                     <YAxis tick={{ fontSize: 10 }} width={50} label={{ value: 'Frecuencia', angle: -90, position: 'insideLeft', fontSize: 10 }} />
                     <Tooltip
                       formatter={(v) => [`${v} eventos`, 'Frecuencia']}
-                      labelFormatter={(n) => `${n.toFixed(1)} dB(A)`}
+                      labelFormatter={(n) => typeof n === 'number' && Number.isFinite(n) ? `${n.toFixed(1)} dB(A)` : '—'}
                       contentStyle={{ backgroundColor: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 11 }}
                     />
                     <Area type="monotone" dataKey="frecuencia" fill="#22d3ee" stroke="#06b6d4" strokeWidth={2} dot={false} isAnimationActive={false} />

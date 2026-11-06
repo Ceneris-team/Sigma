@@ -1,0 +1,7 @@
+time="2026-10-15T10:54:24-05:00" level=warning msg="Sondeo lento en MINSUR: importar (subida de prueba) tardo 51.0 s (201)" source=console
+time="2026-10-15T10:54:24-05:00" level=info msg="MINSUR: GET /monitoreo/fichas trae 2 fichas, 16 KB (compresion: ninguna, Content-Length: 16863)" source=console
+time="2026-10-15T10:54:26-05:00" level=info msg="MINSUR: entrada > proyectos > catalogos > analisis | pesadas: guardar ficha, PDF de ficha, Excel, reporte PDF, importar" source=console
+time="2026-10-15T10:54:27-05:00" level=info msg="SM: GET /monitoreo/fichas trae 3 fichas, 20 KB (compresion: ninguna, Content-Length: 20809)" source=console
+time="2026-10-15T10:54:27-05:00" level=info msg="SM: entrada > proyectos > catalogos | pesadas: guardar ficha, PDF de ficha, Excel | omitido: analisis de gases (sin datos o modulo apagado)" source=console
+time="2026-10-15T10:54:28-05:00" level=info msg="CV: GET /monitoreo/fichas trae 4 fichas, 24 KB (compresion: ninguna, Content-Length: 24784)" source=console
+time="2026-10-15T10:54:29-05:00" level=info msg="CV: entrada > proyectos > catalogos | pesadas: guardar ficha, PDF de ficha, Excel | omitido: analisis de gases (sin datos o modulo apagado)" source=console

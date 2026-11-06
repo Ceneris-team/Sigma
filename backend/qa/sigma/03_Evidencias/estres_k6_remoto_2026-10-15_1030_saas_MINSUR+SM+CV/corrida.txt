@@ -1,0 +1,7 @@
+﻿Fase: saas
+Destino: https://sigma.ceneris.com/api
+Programa: MINSUR
+Cuenta: owner@sigma.pe
+Inicio: 2026-10-15 10:30:48
+Fin: 2026-10-15 10:39:25
+Codigo de salida de k6: 99

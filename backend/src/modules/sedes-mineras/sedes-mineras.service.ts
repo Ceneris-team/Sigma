@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { db } from '../../db/client';
 import { sedesConfigMensual, sedesMineras } from '../../db/schema/proyectos';
@@ -170,7 +170,7 @@ export class SedesMinérasService {
         diasInduccion: dto.dias_induccion ?? 0,
         activa: true,
       })
-      .returning();
+      .returning({ ...getTableColumns(sedesMineras) });
 
     return this.mapSede(creada);
   }
