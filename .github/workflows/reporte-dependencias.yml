@@ -73,13 +73,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          numero=$(gh issue list --state open --search "\"$ISSUE_TITULO\" in:title" --json number,title \
+          # Si el repositorio tiene los Issues desactivados, el reporte ya quedó
+          # en el resumen y en el artifact: se avisa y no se marca como fallo.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_issues')" != "true" ]; then
+            echo "::warning::Issues desactivados en el repositorio; el reporte queda en el resumen de la ejecución y en el artifact."
+            exit 0
+          fi
+          # Sin --search: el índice de búsqueda tarda en ver un issue recién creado.
+          numero=$(gh issue list --state open --limit 200 --json number,title \
             --jq ".[] | select(.title == \"$ISSUE_TITULO\") | .number" | head -n1)
           if [ -z "$numero" ]; then
-            gh issue create --title "$ISSUE_TITULO" \
-              --body "Historial del reporte semanal de dependencias (HT-31). Cada lunes se agrega un comentario con el reporte de la semana."
-            numero=$(gh issue list --state open --search "\"$ISSUE_TITULO\" in:title" --json number,title \
-              --jq ".[] | select(.title == \"$ISSUE_TITULO\") | .number" | head -n1)
+            url=$(gh issue create --title "$ISSUE_TITULO" \
+              --body "Historial del reporte semanal de dependencias (HT-31). Cada lunes se agrega un comentario con el reporte de la semana.")
+            numero="${url##*/}"
           fi
           ejecucion="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           { cat reporte-dependencias.md; echo; echo "---"; echo "Ejecución: $ejecucion"; } > comentario.md
