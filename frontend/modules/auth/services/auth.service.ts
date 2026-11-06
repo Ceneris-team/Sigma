@@ -6,6 +6,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { rolCanonico } from '@/modules/auth/roles.generated';
 import type { LoginDto, LoginResponse, PermisosMap, UsuarioAuth } from '@/types/auth.types';
 import { cachearCredencialOffline, verificarCredencialOffline } from '../offline-login';
+import { limpiarPantallasGuardadas } from '@/lib/offline/service-worker';
 
 const USER_KEY     = 'sigma_user';
 const PERMISOS_KEY = 'sigma_permisos';
@@ -245,6 +246,9 @@ export const authService = {
   async logout(): Promise<void> {
     await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
     clearStorage();
+    // HU-27: las pantallas que el Service Worker guardó para abrir sin red no
+    // deben quedar para el siguiente usuario del dispositivo.
+    limpiarPantallasGuardadas();
   },
 
   // Limpieza local sin backend — para 401/expirado.
