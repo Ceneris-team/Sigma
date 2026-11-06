@@ -96,3 +96,65 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+
+  # HT-31: dependencias con vulnerabilidades críticas (SCA). Trivy revisa los
+  # tres package-lock.json y falla si alguna dependencia de producción tiene
+  # una vulnerabilidad CRITICAL. Las HIGH se listan en el log pero no bloquean.
+  # Se instala el binario oficial con versión fija y checksum verificado, igual
+  # que gitleaks (HT-16). Excepciones aceptadas: .trivyignore, con motivo.
+  dependencias:
+    name: Seguridad (dependencias críticas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TRIVY_VERSION: 0.76.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Trivy
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          archivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfL -o "$archivo" "$base/$archivo"
+          curl -sSfL -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " $archivo\$" checksums.txt | sha256sum -c -
+          tar -xzf "$archivo" trivy
+          sudo mv trivy /usr/local/bin/trivy
+          rm -f "$archivo" checksums.txt
+      - name: Listar vulnerabilidades HIGH y CRITICAL (informativo)
+        run: trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 0 .
+      - name: Fallar ante vulnerabilidades CRITICAL
+        run: trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --ignorefile .trivyignore .
+
+  # HT-31: análisis estático (SAST) con Semgrep CE. CodeQL no se usa porque en
+  # un repositorio privado requiere GitHub Code Security (de pago). En un PR
+  # solo bloquean los hallazgos de severidad ERROR que el PR introduce
+  # (--baseline-commit); los existentes quedan en el SARIF como deuda.
+  sast:
+    name: Seguridad (análisis estático)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: semgrep/semgrep:1.184.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Semgrep
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
+                 --metrics off --sarif-output=semgrep.sarif
+          if [ -n "$BASE_SHA" ]; then
+            semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
+          else
+            semgrep scan "$@"
+          fi
+      - name: Guardar resultados (SARIF)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          retention-days: 30
