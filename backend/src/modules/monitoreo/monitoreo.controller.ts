@@ -29,6 +29,10 @@ import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { FormatoExport } from '../configuracion-espacio/preset-export.guard';
 import { ROLES_BASE_DATOS, ROLES_FIRMA_FINAL } from '../../db/rbac-catalogo';
 import { programaActual } from '../../common/programa-contexto';
+import {
+  Idempotente,
+  IdempotenciaInterceptor,
+} from '../../common/idempotencia/idempotencia.interceptor';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
@@ -784,6 +788,7 @@ export class MonitoreoController {
   // sin esto req.user siempre es undefined y `creadoPor` queda null, lo que
   // rompe "solo yo veo/borro mis propios borradores" en Cerro Verde.
   @Post('fichas/dosimetria')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -835,6 +840,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/silice')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -844,6 +850,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/particulas-respirables')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -853,6 +860,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/particulas-inhalables')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -876,6 +884,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/humos-metalicos')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -900,6 +909,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/gases')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -917,6 +927,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/biologicos')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -934,6 +945,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/estres-termico-calor')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -959,6 +971,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/estres-termico-frio')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -984,6 +997,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/disergonomicos')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1001,6 +1015,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/uso-pantallas')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1023,6 +1038,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/psicosocial')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1045,6 +1061,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/iluminacion')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1076,6 +1093,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/radiacion-uv')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1093,6 +1111,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/sonometria')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1115,6 +1134,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/vibracion-mano-brazo')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1153,6 +1173,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/vibracion-cuerpo-completo')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1166,6 +1187,7 @@ export class MonitoreoController {
 
   /** Ficha de VibraciÃ³n para Cerro Verde (borrador/generar, sin equipo por FK). */
   @Post('fichas/vibracion-cv')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1180,6 +1202,7 @@ export class MonitoreoController {
   /** Ficha de Polvo/ArsÃ©nico/H.MetÃ¡licos/Plomo/Metales Pesados para Cerro
    *  Verde (comparten este endpoint genÃ©rico, borrador/generar, sin equipo por FK). */
   @Post('fichas/polvo')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1252,6 +1275,7 @@ export class MonitoreoController {
   // el "3 borradores" con todos los monitoristas en "Sin borradores". Desde el
   // cierre de los endpoints públicos lo garantiza el `JwtAuthGuard` global.
   @Post('fichas')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -1698,6 +1722,8 @@ export class MonitoreoController {
   @Post('fichas/:id/fotos')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(
+    // Primero la idempotencia: una repetición no vuelve a escribir el archivo.
+    IdempotenciaInterceptor,
     FileInterceptor('foto', {
       storage: diskStorage({
         destination: (_req, _file, callback) => {
@@ -1814,6 +1840,7 @@ export class MonitoreoController {
   }
 
   @Post('fichas/:id/firmas')
+  @Idempotente()
   @HttpCode(HttpStatus.OK)
   guardarFirmas(
     @Param('id', ParseUUIDPipe) id: string,
@@ -1860,6 +1887,7 @@ export class MonitoreoController {
   // (`credentials: 'include'` en campo-offline.ts), igual que los endpoints
   // especializados que ya exigen auth, así que el flujo offline no se rompe.
   @Post('fichas/sync')
+  @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)

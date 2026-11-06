@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   actualizarFichaPendiente,
   buscarFichaPendientePorId,
+  marcarFichaParaEnvio,
   sincronizarFichaPendientePorId,
   type FirmaOfflineCapturada,
   type FotoOfflineCapturada,
@@ -87,6 +88,31 @@ function campoEsEditable(campo: string, valor: unknown): boolean {
 
 const PREFIJO_DATOS_AGENTE = '__datosAgente__';
 
+/** Valores iniciales del formulario de edición a partir de la ficha guardada. */
+function camposIniciales(f: Record<string, unknown> | null): Record<string, string> {
+  const iniciales: Record<string, string> = {};
+  if (!f) return iniciales;
+  for (const [k, v] of Object.entries(f)) {
+    if (CAMPOS_OCULTOS.has(k)) continue;
+    if (campoEsEditable(k, v)) iniciales[k] = String(v);
+  }
+  const datos = (f.datosAgente as Record<string, unknown> | undefined) ?? {};
+  for (const [k, v] of Object.entries(datos)) {
+    if (SUBCAMPOS_DATOS_AGENTE_ESPECIALES.has(k)) continue;
+    if (campoEsEditable(k, v)) iniciales[`${PREFIJO_DATOS_AGENTE}${k}`] = String(v);
+  }
+  // Campos técnicos conocidos que el backend puede exigir para "generar":
+  // se incluyen vacíos si faltan, para que el usuario pueda completarlos
+  // aquí antes de reintentar la sincronización.
+  for (const k of Object.keys(LABEL_DATOS_AGENTE)) {
+    const clave = `${PREFIJO_DATOS_AGENTE}${k}`;
+    if (!(clave in iniciales) && !SUBCAMPOS_DATOS_AGENTE_ESPECIALES.has(k)) {
+      iniciales[clave] = '';
+    }
+  }
+  return iniciales;
+}
+
 export function PrevisionOfflineModal({
   fichaId,
   onClose,
@@ -102,38 +128,29 @@ export function PrevisionOfflineModal({
   const [sincronizando, setSincronizando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fichaIdCargado, setFichaIdCargado] = useState<string | null>(null);
+  const [cambiandoEnvio, setCambiandoEnvio] = useState(false);
 
-  if (fichaId && fichaId !== fichaIdCargado) {
-    setFichaIdCargado(fichaId);
-    const f = buscarFichaPendientePorId(fichaId);
-    setFicha(f);
-    setEditando(false);
-    setError(null);
-    const iniciales: Record<string, string> = {};
-    if (f) {
-      for (const [k, v] of Object.entries(f)) {
-        if (CAMPOS_OCULTOS.has(k)) continue;
-        if (campoEsEditable(k, v)) iniciales[k] = String(v);
-      }
-      const datos = (f.datosAgente as Record<string, unknown> | undefined) ?? {};
-      for (const [k, v] of Object.entries(datos)) {
-        if (SUBCAMPOS_DATOS_AGENTE_ESPECIALES.has(k)) continue;
-        if (campoEsEditable(k, v)) iniciales[`${PREFIJO_DATOS_AGENTE}${k}`] = String(v);
-      }
-      // Campos técnicos conocidos que el backend puede exigir para "generar":
-      // se incluyen vacíos si faltan, para que el usuario pueda completarlos
-      // aquí antes de reintentar la sincronización.
-      for (const k of Object.keys(LABEL_DATOS_AGENTE)) {
-        const clave = `${PREFIJO_DATOS_AGENTE}${k}`;
-        if (!(clave in iniciales) && !SUBCAMPOS_DATOS_AGENTE_ESPECIALES.has(k)) {
-          iniciales[clave] = '';
-        }
-      }
-    }
-    setCampos(iniciales);
-  }
+  // La ficha vive cifrada en IndexedDB: se lee de forma asíncrona.
+  useEffect(() => {
+    if (!fichaId) return;
+    let vivo = true;
+    void buscarFichaPendientePorId(fichaId)
+      .catch(() => null)
+      .then((f) => {
+        if (!vivo) return;
+        setFicha(f);
+        setCampos(camposIniciales(f));
+        setEditando(false);
+        setError(null);
+        setFichaIdCargado(fichaId);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [fichaId]);
 
   if (!fichaId) return null;
+  const cargando = fichaId !== fichaIdCargado;
 
   const sync =
     (ficha?._sync as {
@@ -141,7 +158,10 @@ export function PrevisionOfflineModal({
       resumen?: string;
       firmas?: FirmaOfflineCapturada[];
       fotos?: FotoOfflineCapturada[];
+      envio?: 'revision' | 'lista';
+      ultimoError?: string | null;
     }) ?? {};
+  const envioAutomatico = sync.envio === 'lista';
   const firmas = sync.firmas ?? [];
   const fotos = sync.fotos ?? [];
   const datosAgente = (ficha?.datosAgente as Record<string, unknown>) ?? {};
@@ -151,14 +171,27 @@ export function PrevisionOfflineModal({
   const incluirGraficaPdf = datosAgente.incluirGraficaPdf === true;
   const graficaBase64 = typeof datosAgente.graficaBase64 === 'string' ? datosAgente.graficaBase64 : null;
 
-  const handleToggleIncluirGrafica = (checked: boolean) => {
+  const handleToggleIncluirGrafica = async (checked: boolean) => {
     if (!ficha) return;
     const nuevoDatosAgente = { ...datosAgente, incluirGraficaPdf: checked };
-    const ok = actualizarFichaPendiente(fichaId, { datosAgente: nuevoDatosAgente });
+    const ok = await actualizarFichaPendiente(fichaId, { datosAgente: nuevoDatosAgente });
     if (ok) setFicha({ ...ficha, datosAgente: nuevoDatosAgente });
   };
 
-  const handleGuardarEdicion = () => {
+  const handleCambiarEnvio = async () => {
+    if (!ficha) return;
+    setCambiandoEnvio(true);
+    setError(null);
+    const ok = await marcarFichaParaEnvio(fichaId, !envioAutomatico);
+    setCambiandoEnvio(false);
+    if (!ok) {
+      setError('No se pudo actualizar la ficha en este dispositivo.');
+      return;
+    }
+    setFicha({ ...ficha, _sync: { ...sync, envio: envioAutomatico ? 'revision' : 'lista' } });
+  };
+
+  const handleGuardarEdicion = async () => {
     if (!ficha) return;
     const cambios: Record<string, unknown> = {};
     const cambiosDatosAgente: Record<string, unknown> = {};
@@ -177,7 +210,7 @@ export function PrevisionOfflineModal({
     if (Object.keys(cambiosDatosAgente).length > 0) {
       cambios.datosAgente = { ...datosAgente, ...cambiosDatosAgente };
     }
-    const ok = actualizarFichaPendiente(fichaId, cambios);
+    const ok = await actualizarFichaPendiente(fichaId, cambios);
     if (!ok) {
       setError('No se pudieron guardar los cambios en este dispositivo.');
       return;
@@ -225,7 +258,9 @@ export function PrevisionOfflineModal({
           </div>
         )}
 
-        {!ficha ? (
+        {cargando ? (
+          <p className="text-sm text-gray-500 py-8 text-center">Cargando ficha…</p>
+        ) : !ficha ? (
           <p className="text-sm text-gray-500 py-8 text-center">
             Esta ficha ya no está pendiente en este dispositivo.
           </p>
@@ -281,7 +316,7 @@ export function PrevisionOfflineModal({
                     </button>
                     <button
                       type="button"
-                      onClick={handleGuardarEdicion}
+                      onClick={() => void handleGuardarEdicion()}
                       className="text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-600 text-white"
                     >
                       Guardar cambios
@@ -333,7 +368,7 @@ export function PrevisionOfflineModal({
                     <input
                       type="checkbox"
                       checked={incluirGraficaPdf}
-                      onChange={(e) => handleToggleIncluirGrafica(e.target.checked)}
+                      onChange={(e) => void handleToggleIncluirGrafica(e.target.checked)}
                     />
                     Incluir en el PDF
                   </label>
@@ -403,7 +438,20 @@ export function PrevisionOfflineModal({
             )}
 
             {!editando && (
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                <button
+                  type="button"
+                  disabled={cambiandoEnvio}
+                  onClick={() => void handleCambiarEnvio()}
+                  title={
+                    envioAutomatico
+                      ? 'Dejará de subirse sola: tendrá que sincronizarla a mano.'
+                      : 'Se subirá sola en cuanto vuelva la conexión, desde cualquier pantalla.'
+                  }
+                  className="mr-auto text-xs font-semibold px-4 py-2 rounded-full border border-sky-300 text-sky-700 dark:border-sky-700/60 dark:text-sky-300 disabled:opacity-50"
+                >
+                  {envioAutomatico ? '↺ Volver a revisión' : '✓ Ya la revisé: enviar sola'}
+                </button>
                 <button
                   type="button"
                   onClick={onClose}
