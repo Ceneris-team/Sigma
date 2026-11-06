@@ -2,7 +2,7 @@
 
 import { Injectable, Inject } from '@nestjs/common';
 import { filtroPrograma } from '../../../common/programa-contexto';
-import { and, eq, inArray, ne, notInArray, or } from 'drizzle-orm';
+import { and, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../../db/schema';
 import { equipos, certificadosCalibracion, alertasVencimiento } from '../../../db/schema/equipos';
@@ -38,6 +38,7 @@ export class CalibracionAlertService {
   // ─── Listar alertas activas (endpoint in-app) ─────────────────────────────
 
   async listarAlertasActivas() {
+    await this.sincronizarEstadoPorFecha();
     await this.sincronizarAlertasDesdeEstadoEquipos();
 
     return this.db
@@ -75,6 +76,29 @@ export class CalibracionAlertService {
   }
 
   /**
+   * equipos.estado_calibracion no cambia solo al pasar la fecha ni al cargar un
+   * certificado, y desde HT-11 no hay cron diario. Se recalcula aquí desde el
+   * certificado vigente, con la regla de detectores.ts (30 días = por vencer),
+   * para que alertas, inventario, listados y bloqueos de asignación digan lo
+   * mismo. Un equipo sin certificado vigente conserva su estado.
+   */
+  async sincronizarEstadoPorFecha(): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE equipos e
+      SET estado_calibracion = c.estado::estado_calibracion, updated_at = now()
+      FROM (
+        SELECT equipo_id, CASE
+          WHEN max(fecha_vencimiento) < (now() AT TIME ZONE 'America/Lima')::date THEN 'vencida'
+          WHEN max(fecha_vencimiento) <= (now() AT TIME ZONE 'America/Lima')::date + 30 THEN 'por_vencer'
+          ELSE 'vigente' END AS estado
+        FROM certificados_calibracion
+        WHERE vigente AND fecha_vencimiento IS NOT NULL
+        GROUP BY equipo_id
+      ) c
+      WHERE c.equipo_id = e.id AND e.activo AND e.estado_calibracion::text <> c.estado`);
+  }
+
+  /**
    * Alinea alertas_vencimiento con equipos.estado_calibracion (por_vencer / vencida).
    * Crea filas faltantes y cierra las obsoletas. Es la única alerta de
    * calibración: se ve en la app, por programa, y no se envía por correo
@@ -108,6 +132,7 @@ export class CalibracionAlertService {
     const equiposAlertables = await this.db
       .select({
         equipoId:            equipos.id,
+        tenantId:            equipos.tenantId,
         estadoCalibracion:   equipos.estadoCalibracion,
       })
       .from(equipos)
@@ -149,6 +174,8 @@ export class CalibracionAlertService {
       if (yaExiste.length > 0) continue;
 
       await this.db.insert(alertasVencimiento).values({
+        // La tabla no tiene referencia verificable: la organización la da el equipo.
+        tenantId:     fila.tenantId,
         tipoEntidad:  'equipo_calibracion',
         entidadId:    fila.equipoId,
         tipoAlerta,

@@ -144,11 +144,11 @@ export function TablaHoras(props: PropsTabla) {
     serie.horas.filter((h) => h.lecturas > 0).map((h) => h.hora),
   );
   return (
-    <Tarjeta titulo="Detalle hora a hora">
+    <Tarjeta titulo="Alarmas por rango">
       <p className="-mt-2 mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
-        Análisis técnico: cada bloque se evalúa contra los límites del SSOst0026
+        Análisis técnico: cada bloque se evalúa contra los límites vigentes del programa
         para identificar exactamente cuándo y por cuánto se excedió el umbral.
-        El registro de la jornada (al final de esta página) es el sustento
+        La pestaña Registro de la jornada contiene el sustento
         operativo; esta tabla es el respaldo técnico que lo fundamenta.
       </p>
       {!inicial ? (

@@ -11,6 +11,7 @@ import {
   type FilaBloque,
 } from "./bloques-alarmas";
 import { explicarUnidad, fmtDuracion, fmtMinutos, gasLabel } from "./formato";
+import { escribirLibro } from "./libro-excel";
 
 /**
  * Exporta a Excel la tabla «Detalle hora a hora» tal como la pinta la
@@ -411,10 +412,7 @@ export async function descargarHorasExcel(
   serie: Serie,
   filtros: FiltrosExport,
 ): Promise<void> {
-  const [mod, { escribirLibro }] = await Promise.all([
-    import("exceljs"),
-    import("./libro-excel"),
-  ]);
+  const mod = await import("exceljs");
   const ExcelJS = "default" in mod ? mod.default : mod;
   const libro = libroHoras(contenido, serie, filtros);
   const datos = await escribirLibro(ExcelJS, libro, serie.umbral);

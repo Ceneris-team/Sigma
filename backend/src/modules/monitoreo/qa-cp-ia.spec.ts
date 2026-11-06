@@ -11,9 +11,14 @@
  * de la API v1beta (ver `ia/proveedor-gemini.ts`). Si Google lo cambia, estas
  * pruebas no lo detectan: para eso está la prueba en local con la clave.
  */
-import { Logger } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
+import { createHash } from 'crypto';
+import { Reflector } from '@nestjs/core';
+import { PermisosGuard } from '../../common/guards/permisos.guard';
+import { AnalisisDatosController } from './analisis-datos.controller';
 import {
   AnalisisDatosAsistenteService,
+  puedeConsultarSeguridad,
   seudonimizarHechos,
   construirHechos,
   separarSugerencias,
@@ -169,6 +174,9 @@ const jornadas = [
       },
     ],
     registro: {
+      estado: 'borrador',
+      cerradoEn: null,
+      version: 1,
       horaInicio: '06:00',
       horaFin: '07:00',
       monitorista: MONITORISTA,
@@ -195,21 +203,23 @@ const gases: EstadoGas[] = [
   },
 ];
 
-function asistente(proveedor: ProveedorIA | null) {
+function asistente(proveedor: ProveedorIA | null, iaHabilitada = true) {
   const analisisDatos = {
     serie: () => Promise.resolve(serie),
-    seguridad: () => Promise.resolve(jornadas),
+    seguridad: jest.fn(() => Promise.resolve(jornadas)),
     estadoGases: jest.fn(() => Promise.resolve(gases)),
     programaId: () => Promise.resolve('programa-qa'),
   };
   const svc = new AnalisisDatosAsistenteService(
     analisisDatos as never,
-    // Sin base: leer y guardar la caché fallan y el servicio sigue (lo registra y no corta).
-    null as never,
+    // Solo el interruptor por programa se simula; caché sin conexión en esta suite.
+    { select: () => ({ from: () => ({ where: () => ({ limit: () => Promise.resolve([{ iaHabilitada }]) }) }) }) } as never,
     proveedor,
   );
   return { svc, analisisDatos };
 }
+
+const actorSeguridad = { rolNombre: 'administrador', permisos: ['campo:gases_configurar'] };
 
 const respuestaGemini = (parts: unknown[]) => ({
   candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }],
@@ -218,6 +228,23 @@ const respuestaGemini = (parts: unknown[]) => ({
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
+  describe('SIG-761 · acceso al asistente según permisos', () => {
+    const guard = new PermisosGuard(new Reflector());
+    const contexto = (rolNombre: string, permisos: string[]) => ({
+      getHandler: () => AnalisisDatosController.prototype.conversar,
+      getClass: () => AnalisisDatosController,
+      switchToHttp: () => ({ getRequest: () => ({ user: { rolNombre, permisos } }) }),
+    }) as unknown as ExecutionContext;
+
+    it('rechaza al usuario sin permiso de consulta antes de invocar el servicio', async () => {
+      await expect(guard.canActivate(contexto('solo_lectura', []))).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('permite consultar métricas a quien tiene fichas_revisar', async () => {
+      await expect(guard.canActivate(contexto('administrador', ['campo:fichas_revisar']))).resolves.toBe(true);
+    });
+  });
+
   describe('CP-053 · la petición a Gemini tiene el formato de generateContent', () => {
     it('modelo en la ruta, clave en la cabecera (nunca en la URL), instrucciones de sistema y JSON pedido', async () => {
       const { fn, pedidos } = fetchFalso([
@@ -559,6 +586,116 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
   });
 
   describe('CP-056 · a la IA no salen nombres, número de equipo ni coordenadas', () => {
+    it('el permiso del usuario define el contexto de seguridad, con ausencia de actor cerrada', () => {
+      expect(puedeConsultarSeguridad(null)).toBe(false);
+      expect(puedeConsultarSeguridad({ rolNombre: 'gabinete', permisos: ['campo:fichas_revisar'] })).toBe(false);
+      expect(puedeConsultarSeguridad(actorSeguridad)).toBe(true);
+      expect(puedeConsultarSeguridad({ rolNombre: 'owner', permisos: [] })).toBe(true);
+    });
+
+    it('un lector no consulta jornadas ni recibe destinatarios en el análisis', async () => {
+      const { proveedor, peticiones } = proveedorGuion([{ texto: '{"riesgo":"bajo","resumen":"Solo sensor.","hallazgos":[],"recomendaciones":[{"prioridad":"baja","titulo":"Informar","detalle":"Informar."}],"decision":"Informar."}', llamadas: [], crudo: null }]);
+      const { svc, analisisDatos } = asistente(proveedor);
+      await svc.analizar({ equipo: EQUIPO, gas: 'SO2' }, {
+        refrescar: true,
+        actor: { rolNombre: 'gabinete', permisos: ['campo:fichas_revisar'] },
+      });
+      expect(analisisDatos.seguridad).not.toHaveBeenCalled();
+      const enviado = JSON.stringify(peticiones);
+      expect((peticiones[0].turnos[0] as { texto: string }).texto).toContain('"contextoSeguridad":false');
+      expect((peticiones[0].turnos[0] as { texto: string }).texto).not.toContain('PERSONA-1');
+      expect(enviado).not.toContain(DESTINATARIO);
+    });
+
+    it('la caché con contexto operativo no se sirve a un lector', async () => {
+      const huellaPrivilegiada = createHash('sha256')
+        .update('comunicacion-v2:')
+        .update(JSON.stringify(construirHechos(serie, jornadas)))
+        .digest('hex');
+      const fila = {
+        hechosHash: huellaPrivilegiada,
+        modelo: 'qa-gemini',
+        createdAt: '2026-10-23T00:00:00Z',
+        analisis: { motor: 'ia', modelo: 'qa-gemini', riesgo: 'bajo', resumen: `Avisar a ${DESTINATARIO}.`, hallazgos: [], recomendaciones: [], decision: 'Avisar.', aviso: null, cacheado: false, generadoEn: null },
+      };
+      const { proveedor, peticiones } = proveedorGuion([{
+        texto: '{"riesgo":"bajo","resumen":"Solo sensor.","hallazgos":[],"recomendaciones":[{"prioridad":"baja","titulo":"Informar","detalle":"Informar."}],"decision":"Informar."}',
+        llamadas: [], crudo: null,
+      }]);
+      const { analisisDatos } = asistente(proveedor);
+      const db = {
+        select: (columnas?: unknown) => ({ from: () => ({ where: () => ({ limit: () => Promise.resolve(columnas ? [{ iaHabilitada: true }] : [fila]) }) }) }),
+      };
+      const svc = new AnalisisDatosAsistenteService(analisisDatos as never, db as never, proveedor);
+      const admin = await svc.analizar({ equipo: EQUIPO, gas: 'SO2' }, { actor: actorSeguridad });
+      expect(admin.cacheado).toBe(true);
+      expect(peticiones).toHaveLength(0);
+      const lector = await svc.analizar({ equipo: EQUIPO, gas: 'SO2' }, {
+        actor: { rolNombre: 'gabinete', permisos: ['campo:fichas_revisar'] },
+      });
+      expect(lector.cacheado).toBe(false);
+      expect(JSON.stringify(lector)).not.toContain(DESTINATARIO);
+      expect(peticiones).toHaveLength(1);
+    });
+
+    it('un lector tampoco consulta jornadas en el chat ni en la caída a reglas', async () => {
+      const { proveedor, peticiones } = proveedorGuion([
+        { texto: '', llamadas: [{ id: 'c1', nombre: 'resumen_exposicion', argumentos: { gas: 'SO2' } }], crudo: null },
+        { texto: 'El pico se midió.', llamadas: [], crudo: null },
+      ]);
+      const actor = { rolNombre: 'gabinete', permisos: ['campo:fichas_revisar'] };
+      const { svc, analisisDatos } = asistente(proveedor);
+      await svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [{ rol: 'usuario', texto: '¿Pico?' }], actor);
+      expect(analisisDatos.seguridad).not.toHaveBeenCalled();
+      expect(JSON.stringify(peticiones)).toContain('contextoSeguridad');
+      expect(JSON.stringify(peticiones)).not.toContain(DESTINATARIO);
+
+      const sinIa = asistente(null);
+      const respuesta = await sinIa.svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [{ rol: 'usuario', texto: '¿Pico?' }], actor);
+      expect(respuesta.motor).toBe('reglas');
+      expect(JSON.stringify(respuesta)).not.toContain(DESTINATARIO);
+      expect(sinIa.analisisDatos.seguridad).not.toHaveBeenCalled();
+    });
+
+    it('un programa deshabilitado usa reglas y no consulta al proveedor ni la caché', async () => {
+      const { proveedor, peticiones } = proveedorGuion([]);
+      const { svc } = asistente(proveedor, false);
+      const estado = await svc.estadoPrograma();
+      expect(estado.activo).toBeNull();
+      expect(estado.modelos).toEqual([]);
+      const analisis = await svc.analizar({ equipo: EQUIPO, gas: 'SO2' });
+      const chat = await svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [{ rol: 'usuario', texto: '¿Y el pico?' }]);
+      expect(analisis.motor).toBe('reglas');
+      expect(chat.motor).toBe('reglas');
+      expect(chat.ia.activo).toBeNull();
+      expect(peticiones).toHaveLength(0);
+    });
+
+    it('si no puede verificar el interruptor del programa, cierra el acceso a IA', async () => {
+      const { proveedor, peticiones } = proveedorGuion([]);
+      const { analisisDatos } = asistente(proveedor);
+      const svc = new AnalisisDatosAsistenteService(
+        analisisDatos as never,
+        { select: () => { throw new Error('base no disponible'); } } as never,
+        proveedor,
+      );
+      const respuesta = await svc.analizar({ equipo: EQUIPO, gas: 'SO2' });
+      expect(respuesta.motor).toBe('reglas');
+      expect((await svc.estadoPrograma()).activo).toBeNull();
+      expect(peticiones).toHaveLength(0);
+    });
+
+    it('el chat elimina nombres desconocidos escritos por la persona', async () => {
+      const { proveedor, peticiones } = proveedorGuion([{ texto: 'Respuesta.', llamadas: [], crudo: null }]);
+      await asistente(proveedor).svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [
+        { rol: 'usuario', texto: 'María Quispe y José Torres: ¿cuál fue el pico?' },
+      ]);
+      const enviado = JSON.stringify(peticiones);
+      expect(enviado).not.toContain('María Quispe');
+      expect(enviado).not.toContain('José Torres');
+      expect(enviado).toContain('pico');
+    });
+
     it('el análisis viaja con seudónimos y vuelve con los nombres reales', async () => {
       const { proveedor, peticiones } = proveedorGuion([
         {
@@ -581,7 +718,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       ]);
       const a = await asistente(proveedor).svc.analizar(
         { equipo: EQUIPO, gas: 'SO2' },
-        { refrescar: true },
+        { refrescar: true, actor: actorSeguridad },
       );
 
       const enviado = JSON.stringify(peticiones[0]);
@@ -598,13 +735,37 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       expect(a.privacidad).toMatch(/solo con datos de prueba/);
     });
 
-    it('la justificación escrita a mano también pierde los nombres conocidos', () => {
+    it('ninguna justificación libre sale al proveedor, incluso con nombres desconocidos', () => {
       const s = new Seudonimos();
-      const h = seudonimizarHechos(construirHechos(serie, jornadas), s);
+      const original = construirHechos(serie, jornadas);
+      original.justificaciones.push({ hora: '2026-08-24T06:39:00', texto: 'María Quispe llamó a José Torres' });
+      const h = seudonimizarHechos(original, s);
       expect(JSON.stringify(h)).not.toContain(DESTINATARIO);
-      expect(h.justificaciones[0].texto).toBe(
-        'Fuga en la línea; avisó PERSONA-1.',
-      );
+      expect(JSON.stringify(h)).not.toContain('María Quispe');
+      expect(h.justificaciones).toEqual([]);
+      expect(h.detalleFuera.every((d) => d.justificacion === null)).toBe(true);
+    });
+
+    it('también elimina texto sensible de etiquetas importadas y errores de herramientas', async () => {
+      const contaminada = {
+        ...serie,
+        gas: 'María Quispe',
+        unidad: 'José Torres',
+        eventos: [{ t: '2026-08-24T06:39:14', evento: 'High threshold detected María Quispe', valor: 6.6, esPrueba: false }],
+      } as unknown as Serie;
+      const limpio = seudonimizarHechos(construirHechos(contaminada), new Seudonimos());
+      expect(JSON.stringify(limpio)).not.toMatch(/María Quispe|José Torres/);
+      expect(limpio.gas).toBe('GAS');
+      expect(limpio.unidad).toBe('unidad');
+      const error = await ejecutarHerramienta('resumen_exposicion', { gas: 'María Quispe' }, {
+        equipo: EQUIPO,
+        desde: null,
+        hasta: null,
+        gases,
+        seudonimos: new Seudonimos(),
+        resumenExposicion: () => Promise.resolve(null),
+      });
+      expect(JSON.stringify(error)).not.toContain('María Quispe');
     });
 
     it('ninguna herramienta entrega coordenadas: el recorrido GPS ya no sale del servidor', async () => {
@@ -693,6 +854,9 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       expect(resultado.rol).toBe('herramientas');
       expect(resultado.resultados[0].resultado.gas).toBe('SO2');
       expect(resultado.resultados[0].resultado.equipo).toBe('EQUIPO-1');
+      expect(JSON.stringify(peticiones)).not.toContain(DESTINATARIO);
+      expect(JSON.stringify(peticiones)).not.toContain(MONITORISTA);
+      expect(JSON.stringify(peticiones)).not.toContain('Fuga en la línea');
     });
 
     it('solo ofrece las herramientas de lo que está en pantalla', () => {
@@ -716,13 +880,13 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         { gas: 'CO' },
         ctx,
       )) as { error: string };
-      expect(sinGas.error).toMatch(/SO2/);
+      expect(sinGas.error).toMatch(/No hay lecturas/);
       // Una herramienta del motor retirado ya no existe.
       for (const nombre of ['perfil_horario', 'borrar_lecturas']) {
         const r = (await ejecutarHerramienta(nombre, {}, ctx)) as {
           error: string;
         };
-        expect(r.error).toMatch(/no existe/);
+        expect(r.error).toMatch(/no está disponible/);
       }
     });
 
@@ -782,6 +946,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       const r = await asistente(proveedor).svc.conversar(
         { equipo: EQUIPO, gas: 'SO2' },
         [{ rol: 'usuario', texto: '¿el equipo es estable?' }],
+        actorSeguridad,
       );
       expect(r.texto).toBe(`Sí, ${EQUIPO} se mantuvo estable.`);
       expect(r.sugerencias).toEqual([
@@ -839,9 +1004,11 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
         { rol: 'usuario', texto: 'Dame una receta de ceviche' },
       ]);
       expect(peticiones[0].sistema).toMatch(/FUERA DE TEMA/);
-      expect(peticiones[0].sistema).toMatch(/historial/);
-      // Viaja todo el hilo, no solo la última pregunta.
-      expect(peticiones[0].turnos).toHaveLength(3);
+      expect(peticiones[0].sistema).toMatch(/No recibes texto libre ni historial/);
+      // El texto libre y las respuestas anteriores nunca viajan al proveedor.
+      expect(peticiones[0].turnos).toHaveLength(1);
+      expect(JSON.stringify(peticiones[0])).not.toContain('ceviche');
+      expect(JSON.stringify(peticiones[0])).not.toContain('Sí.');
     });
   });
 

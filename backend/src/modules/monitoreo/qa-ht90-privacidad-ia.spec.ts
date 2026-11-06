@@ -38,6 +38,10 @@ const EQUIPO = '3571044063';
 const DESTINATARIO = 'Juan Pérez';
 const MONITORISTA = 'Ana Quispe';
 const ACOMPANANTE = 'Luis Mamani';
+const actorSeguridad = { rolNombre: 'administrador', permisos: ['campo:gases_configurar'] };
+const dbPrograma = (iaHabilitada: boolean) => ({
+  select: () => ({ from: () => ({ where: () => ({ limit: () => Promise.resolve([{ iaHabilitada }]) }) }) }),
+});
 
 function proveedorGuion(guion: Array<RespuestaIA | Error>) {
   const peticiones: PeticionIA[] = [];
@@ -170,7 +174,7 @@ function asistente(
   };
   return new AnalisisDatosAsistenteService(
     analisisDatos as never,
-    null as never,
+    dbPrograma(true) as never,
     proveedor,
   );
 }
@@ -182,7 +186,7 @@ async function analizarYMirar(justificacion: string | null, registro = {}) {
   const { proveedor, peticiones } = proveedorGuion([respuestaAnalisis()]);
   await asistente(proveedor, justificacion, registro).analizar(
     { equipo: EQUIPO, gas: 'SO2' },
-    { refrescar: true },
+    { refrescar: true, actor: actorSeguridad },
   );
   return enviado(peticiones);
 }
@@ -215,6 +219,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       expect(h.comunicacion.jornadas[0].comunicadoA).toBe('PERSONA-1');
       expect(h.comunicacion.jornadas[0].monitorista).toBeNull();
       expect(h.comunicacion.jornadas[0].acompanante).toBeNull();
+      expect(s.ocultar(`ANA QUISPE, Ana y Luis`)).toBe('PERSONA-2, PERSONA-2 y PERSONA-3');
     });
 
     it('chat: hechos de la herramienta y contexto salen con seudónimos', async () => {
@@ -230,6 +235,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       const r = await asistente(proveedor).conversar(
         { equipo: EQUIPO, gas: 'SO2' },
         [{ rol: 'usuario', texto: '¿A quién se comunicó?' }],
+        actorSeguridad,
       );
       const texto = enviado(peticiones);
       for (const nombre of [DESTINATARIO, MONITORISTA, ACOMPANANTE, EQUIPO])
@@ -306,6 +312,16 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       const b = s.de('  juan pérez ', 'PERSONA');
       expect(a).toBe(b);
     });
+
+    it('oculta nombres completos y de pila sin distinguir mayúsculas', () => {
+      const s = new Seudonimos();
+      s.de(DESTINATARIO, 'PERSONA');
+      s.de(MONITORISTA, 'PERSONA');
+      s.de(ACOMPANANTE, 'PERSONA');
+      expect(s.ocultar('JUAN PÉREZ, juan pérez, Juan; ANA QUISPE, ana; LUIS MAMANI, Luis.'))
+        .toBe('PERSONA-1, PERSONA-1, PERSONA-1; PERSONA-2, PERSONA-2; PERSONA-3, PERSONA-3.');
+      expect(s.ocultar('Juanita y Análisis')).toBe('Juanita y Análisis');
+    });
   });
 
   describe('P2 · justificaciones libres filtradas o recortadas', () => {
@@ -331,7 +347,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       expect(a.privacidad).toBeNull();
     });
 
-    it.failing(
+    it(
       'existe una configuración por programa para habilitar o deshabilitar la IA',
       () => {
         const raiz = join(__dirname, '..', '..');
@@ -344,7 +360,7 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       },
     );
 
-    it.failing(
+    it(
       'el asistente consulta esa configuración antes de llamar al proveedor',
       () => {
         const codigo = readFileSync(
@@ -355,8 +371,8 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       },
     );
 
-    it.failing(
-      'apagar la IA de un programa no deja la llamada al proveedor (el espacio no tiene cómo pedirlo)',
+    it(
+      'apagar la IA de un programa evita la llamada al proveedor',
       async () => {
         const { proveedor, peticiones } = proveedorGuion([respuestaAnalisis()]);
         const analisisDatos = {
@@ -364,13 +380,10 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
           seguridad: () => Promise.resolve(jornadasCon()),
           estadoGases: () => Promise.resolve(gases),
           programaId: () => Promise.resolve('programa-sin-ia'),
-          // Todas las formas razonables de preguntar «¿IA apagada?».
-          iaHabilitada: () => Promise.resolve(false),
-          configuracionIa: () => Promise.resolve({ habilitada: false }),
         };
         const svc = new AnalisisDatosAsistenteService(
           analisisDatos as never,
-          null as never,
+          dbPrograma(false) as never,
           proveedor,
         );
         const a = await svc.analizar(
@@ -382,8 +395,25 @@ describe('QA · HT-90 privacidad en el asistente IA', () => {
       },
     );
 
-    it.failing(
-      'no hay migración que agregue la configuración de IA por programa',
+    it('un programa con IA apagada no lee ni escribe la caché de análisis', async () => {
+      const { proveedor, peticiones } = proveedorGuion([respuestaAnalisis()]);
+      const select = jest.fn(() => ({ from: () => ({ where: () => ({ limit: () => Promise.resolve([{ iaHabilitada: false }]) }) }) }));
+      const insert = jest.fn();
+      const servicio = new AnalisisDatosAsistenteService(
+        { serie: () => Promise.resolve(serieCon(null)), seguridad: () => Promise.resolve([]), programaId: () => Promise.resolve('programa-sin-ia') } as never,
+        { select, insert } as never,
+        proveedor,
+      );
+      const resultado = await servicio.analizar({ equipo: EQUIPO, gas: 'SO2' });
+      expect(resultado.motor).toBe('reglas');
+      expect(await servicio.analisisGuardado({ equipo: EQUIPO, gas: 'SO2' })).toBeNull();
+      expect(select).toHaveBeenCalledTimes(2); // solo lee la configuración del programa
+      expect(insert).not.toHaveBeenCalled();
+      expect(peticiones).toHaveLength(0);
+    });
+
+    it(
+      'hay una migración que agrega la configuración de IA por programa',
       () => {
         const dir = join(__dirname, '..', '..', '..', 'drizzle');
         let archivos: string[] = [];

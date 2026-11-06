@@ -55,6 +55,9 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
     await cx.unsafe(
       base.slice(base.indexOf('CREATE TABLE IF NOT EXISTS gas_umbrales')),
     );
+    // La fixture conserva el DDL histórico; el esquema Drizzle actual de
+    // HT-20 incluye esta columna también al seleccionar y devolver umbrales.
+    await cx.unsafe('ALTER TABLE gas_umbrales ADD COLUMN tenant_id uuid');
     for (const nombre of [
       '0078_gas_umbrales_equipo.sql',
       '0079_gas_umbrales_setpoints.sql',
@@ -116,8 +119,8 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
     expect(a.tabla_afectada).toBe('gas_umbrales');
     expect(new Date(a.created_at).getTime()).toBeGreaterThanOrEqual(inicio - 1000);
     expect(new Date(a.created_at).getTime()).toBeLessThanOrEqual(Date.now() + 1000);
-    expect(a.datos_antes).toEqual({ programaId, gas: 'H2S', ...input });
-    expect(a.datos_despues).toEqual({ programaId, gas: 'H2S', ...cambiado });
+    expect(a.datos_antes).toEqual({ programaId, gas: 'H2S', fuenteNorma: null, ...input });
+    expect(a.datos_despues).toEqual({ programaId, gas: 'H2S', fuenteNorma: null, ...cambiado });
     const [umbral] =
       await cx`SELECT id, limite_superior_equipo FROM gas_umbrales WHERE programa_id = ${programaId}`;
     expect(a.registro_id).toBe(umbral.id);

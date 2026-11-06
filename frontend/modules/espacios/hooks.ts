@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { getErrorMessage } from '@/lib/api';
 import * as api from './api';
 import { invalidarEspacioActivo } from './useEspacioActivo';
 import type {
@@ -16,12 +17,19 @@ import type {
 export function useEspacios() {
   const [espacios, setEspacios] = useState<Espacio[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const recargar = useCallback(async () => {
     setLoading(true);
-    const data = await api.fetchEspacios();
-    setEspacios(data);
-    setLoading(false);
+    setError(null);
+    try {
+      const data = await api.fetchEspacios();
+      setEspacios(data);
+    } catch (err) {
+      setError(getErrorMessage(err, 'No se pudieron cargar los proyectos.'));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -41,7 +49,7 @@ export function useEspacios() {
     setEspacios((prev) => prev.filter((e) => e.id !== id));
   }, []);
 
-  return { espacios, loading, crear, eliminar, recargar };
+  return { espacios, loading, error, crear, eliminar, recargar };
 }
 
 export function useEspacio(id: string) {

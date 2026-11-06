@@ -70,4 +70,4 @@ jobs:
         run: npx ts-node scripts/ci-preparar-base.ts
 
       - name: Pruebas
-        run: npx jest --ci "(analisis-datos|qa-cp|qa-hu05|qa-ht03|qa-ht07|proyecto-del-programa|modulo-activo|acceso-programa|programa-contexto|medidor-cuota).*\.spec\.ts$"
+        run: npx jest --ci "(analisis-datos|qa-cp|qa-hu05|qa-ht03|qa-ht07|proyecto-del-programa|modulo-activo|acceso-programa|programa-contexto|medidor-cuota|qa-ht90|archivo-original|detectores|calidad-medicion|flota|retencion|avance-evaluaciones).*\.spec\.ts$"

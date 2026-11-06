@@ -1,0 +1,7 @@
+SIGMA · Mockup de acceso v5
+
+Abre index.html en tu navegador. No requiere instalación ni conexión.
+SIGMA aparece primero; después se muestra el acceso.
+SIGMA arriba a la izquierda y CerveSoft a la derecha. Los cuatro beneficios se agrupan a la izquierda del formulario en escritorio.
+Fondo original del login, con movimiento más suave. Campos transparentes.
+Mockup visual: no autentica, no guarda ni envía credenciales.

@@ -5,10 +5,14 @@ import {
   IconTrash,
   IconUpload,
 } from "@tabler/icons-react";
-import type { Cobertura, Resumen } from "@/modules/monitoreo/analisis-datos.api";
+import type {
+  Cobertura,
+  Resumen,
+} from "@/modules/monitoreo/analisis-datos.api";
 import { CoberturaExports } from "./CoberturaExports";
 import { ORIGEN, TIPO_EXPORT, fmtDia, fmtEntero } from "./formato";
 import { Aviso, Colapsable, btnEnlace, btnSecundario } from "./ui";
+import { DescargarOriginal } from "./DescargarOriginal";
 
 type Importacion = Resumen["importaciones"][number];
 
@@ -58,7 +62,7 @@ export function ListaImportaciones({
               onClick={onLimpiarTodo}
               disabled={importando}
               className={`${btnSecundario} hover:text-red-600 dark:hover:text-red-300`}
-              title="Quita todos los archivos y sus lecturas, y devuelve el módulo a la pantalla de subida. Los límites configurados y las notas de las horas se conservan."
+              title="Elimina las importaciones y sus lecturas. Los originales y el historial se conservan, junto con los límites configurados y las notas."
             >
               <IconTrash size={16} />
               Limpiar todo
@@ -80,7 +84,7 @@ export function ListaImportaciones({
           {importaciones.map((i) => (
             <li
               key={i.id}
-              className="flex items-center gap-3 py-2 text-[13px] text-[var(--lg-on-surface-variant)]"
+              className="flex flex-wrap items-center gap-3 py-2 text-[13px] text-[var(--lg-on-surface-variant)]"
             >
               <IconFileSpreadsheet size={16} className="shrink-0" />
               <span className="min-w-0 flex-1 truncate">
@@ -102,9 +106,16 @@ export function ListaImportaciones({
               <span className="whitespace-nowrap tabular-nums">
                 {fmtEntero(i.filasImportadas)} lect.
               </span>
+              <DescargarOriginal
+                id={i.id}
+                nombreArchivo={i.nombreArchivo}
+                disponible={i.originalDisponible}
+                sha256={i.originalSha256}
+              />
               <button
                 type="button"
                 onClick={() => onLimpiar(i.id, i.nombreArchivo)}
+                disabled={importando}
                 title="Quita solo este archivo. Las lecturas que también traiga otro se quedan."
                 className={`${btnEnlace} hover:text-red-600 dark:hover:text-red-300`}
               >

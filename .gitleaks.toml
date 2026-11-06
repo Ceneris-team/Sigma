@@ -1,0 +1,47 @@
+# Configuración de gitleaks para SIGMA (HT-16-T03).
+# La usan el workflow .github/workflows/secretos.yml y el hook de pre-commit.
+# Reglas por defecto de gitleaks + una propia para URLs de Postgres con clave.
+
+title = "SIGMA · escaneo de secretos"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "postgres-url-con-clave"
+description = "URL de PostgreSQL con usuario y contraseña"
+regex = '''postgres(?:ql)?://[^:@/\s'"]+:([^@/\s'"<>]{4,})@'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://"]
+
+[rules.allowlist]
+description = "Base efímera del CI (usuario y clave 'postgres' en localhost): no es un secreto"
+regexTarget = "line"
+regexes = ['''postgres(?:ql)?://postgres:postgres@(?:localhost|127\.0\.0\.1)''']
+
+[allowlist]
+description = "Hallazgos históricos ya inventariados y falsos positivos conocidos"
+# Commits que versionaron credenciales reales en backend/.env.example
+# (JWT_SECRET, SMTP, CENERIS_DB_URL). Están en el historial para siempre: lo
+# que las neutraliza es ROTARLAS, no ocultarlas. Están inventariadas con su
+# checklist de rotación en docs/seguridad/inventario-secretos.md.
+# NO agregar aquí commits nuevos: un secreto nuevo se rota y se quita.
+commits = [
+  "3950539c2736e8b1614b10a9f1f3f211472d0dad",
+  "33de769ff88aae00bf4dd6357f5e00e8a3a01044",
+  "fa3f62ddff948f02cd8d75ec8b59a45232d0f679",
+  "dc06f7742b35bbf798f7b93b0de11a34e1a2e4f6",
+  "e5f05e89315f8cf5ec1f3dab422c12cc3115fe6e",
+  "6e094801c7a5c7c398f84c53361d75555ab67643",
+]
+# Marcadores de posición de las plantillas, que no son valores.
+regexes = [
+  '''<CAMBIAR>''',
+  '''<CONTRASENA>''',
+  '''<CLAVE[A-Z_]*>''',
+  '''sk-ant-\.\.\.''',
+  '''gsk_\.\.\.''',
+]
+paths = [
+  '''(^|/)package-lock\.json$''',
+]

@@ -23,7 +23,14 @@ import {
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './jwt-payload.interface';
 import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firma.util';
+import { archivoProtegidoSql } from '../retencion/archivo-protegido';
 import { ROLES_CON_FIRMA_PROPIA } from '../../db/rbac-catalogo';
+import {
+  estaBloqueado,
+  mensajeCuentaBloqueada,
+  registrarFalloLogin,
+  registrarLoginExitoso,
+} from './bloqueo-login';
 
 @Injectable()
 export class AuthService {
@@ -143,31 +150,25 @@ export class AuthService {
       throw new ForbiddenException('Cuenta desactivada. Contacta al administrador.');
     }
 
-    // 4. Validar bloqueo por intentos fallidos
-    if (usuario.bloqueadoHasta && new Date(usuario.bloqueadoHasta) > new Date()) {
-      const minutos = Math.ceil(
-        (new Date(usuario.bloqueadoHasta).getTime() - Date.now()) / 60000,
-      );
-      throw new ForbiddenException(
-        `Cuenta bloqueada. Intenta nuevamente en ${minutos} minuto(s).`,
-      );
+    // 4. Bloqueo por intentos fallidos (HU-15, ver bloqueo-login.ts): mientras
+    // dure no se mira la contraseña.
+    if (usuario.bloqueadoHasta && estaBloqueado(usuario.bloqueadoHasta)) {
+      throw new ForbiddenException(mensajeCuentaBloqueada(usuario.bloqueadoHasta));
     }
 
-    // 5. Validar contraseña
+    // 5. Validar contraseña. El fallo se cuenta de forma atómica en la base y,
+    // si con él se llega al máximo, la cuenta queda bloqueada desde ya.
     const passwordOk = await compare(dto.password, usuario.passwordHash);
     if (!passwordOk) {
-      await db
-        .update(usuarios)
-        .set({ intentosFallidos: (usuario.intentosFallidos ?? 0) + 1 })
-        .where(eq(usuarios.id, usuario.id));
+      const estado = await registrarFalloLogin(db, usuario.id);
+      if (estado.bloqueadoHasta && estaBloqueado(estado.bloqueadoHasta)) {
+        throw new ForbiddenException(mensajeCuentaBloqueada(estado.bloqueadoHasta));
+      }
       throw new UnauthorizedException('Credenciales incorrectas');
     }
 
-    // 6. Login exitoso — resetear intentos y registrar último acceso
-    await db
-      .update(usuarios)
-      .set({ intentosFallidos: 0, ultimoAcceso: new Date().toISOString() })
-      .where(eq(usuarios.id, usuario.id));
+    // 6. Login exitoso — contador a 0, sin bloqueo y último acceso
+    await registrarLoginExitoso(db, usuario.id);
 
     // 7. Rol del programa activo (Fase 1): si el usuario tiene membresía en su
     // programa manda esa, no el `rol_id` global. Para el owner, que no tiene
@@ -414,16 +415,22 @@ export class AuthService {
   }
 
   async eliminarFirmaPropia(usuarioId: string) {
-    const [row] = await db
-      .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
-      .from(usuarios)
-      .where(eq(usuarios.id, usuarioId))
-      .limit(1);
-    eliminarFirmaUsuarioArchivo(row?.firmaImagenUrl ?? null);
-    await db
-      .update(usuarios)
-      .set({ firmaImagenUrl: null, updatedAt: new Date().toISOString() })
-      .where(eq(usuarios.id, usuarioId));
+    await db.transaction(async tx => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(69365023)`);
+      const [row] = await tx
+        .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
+        .from(usuarios)
+        .where(eq(usuarios.id, usuarioId))
+        .limit(1);
+      await tx
+        .update(usuarios)
+        .set({ firmaImagenUrl: null, updatedAt: new Date().toISOString() })
+        .where(eq(usuarios.id, usuarioId));
+      if (row?.firmaImagenUrl) {
+        const { rows } = await tx.execute(archivoProtegidoSql(row.firmaImagenUrl));
+        if (!rows[0]?.protegido) await eliminarFirmaUsuarioArchivo(row.firmaImagenUrl);
+      }
+    });
     return { firmaImagenUrl: null };
   }
 

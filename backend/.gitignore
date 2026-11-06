@@ -46,6 +46,9 @@ lerna-debug.log*
 .temp
 .tmp
 
+# Respaldos locales de desarrollo; contienen datos y nunca se versionan.
+/local-backups/
+
 # Runtime data
 pids
 *.pid

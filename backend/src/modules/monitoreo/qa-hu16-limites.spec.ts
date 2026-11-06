@@ -24,6 +24,7 @@ import * as ExcelJS from 'exceljs';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { sql } from 'drizzle-orm';
+import { programaContextoStorage } from '../../common/programa-contexto';
 import {
   AnalisisDatosService,
   type GuardarUmbralInput,
@@ -53,6 +54,18 @@ afterAll(async () => {
 // ── Un export largo con tres gases ──────────────────────────────────────────
 
 const EQUIPO = '3571044063';
+const detectores = [{ clave: `blackline:${EQUIPO}`, registrar: true }];
+
+function importarEnPrograma(
+  svc: AnalisisDatosService,
+  programaId: string,
+  archivos: Awaited<ReturnType<typeof exportLargo>>,
+) {
+  return programaContextoStorage.run(
+    { id: programaId, codigo: 'MINSUR', esDemo: false, plantillaCodigo: null },
+    () => svc.importarLote(archivos, null, false, detectores),
+  );
+}
 const GASES: Array<[string, string, number]> = [
   ['O2', '%vol', 20.9],
   ['H2S', 'ppm', 0.4],
@@ -188,8 +201,8 @@ async function enDosProgramas<T>(
       const svc = servicioDe(tx, programaId);
       const otro = servicioDe(tx, otroId);
       if (importar) {
-        await svc.importarLote(await exportLargo(), null);
-        await otro.importarLote(await exportLargo(), null);
+        await importarEnPrograma(svc, programaId, await exportLargo());
+        await importarEnPrograma(otro, otroId, await exportLargo());
       }
       const umbral = async (programa: string, gas: string) => {
         const [f] = (await tx.execute(sql`
@@ -500,35 +513,31 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
     it('volver a importar no pisa lo que la persona editó', async () => {
       const fila = await enDosProgramas(async (e) => {
         await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 });
-        await e.svc.importarLote(await exportLargo(), null);
+        await importarEnPrograma(e.svc, e.programaId, await exportLargo());
         return e.umbral(e.programaId, 'H2S');
       });
       expect(fila.twa).toBe(5);
     });
 
-    it('editar un valor retira la cita del estándar; volver a los del estándar la restituye', async () => {
+    it('editar un valor retira la cita y copiar el estándar permite declararla de nuevo', async () => {
       const { editado, restituido } = await enDosProgramas(async (e) => {
         await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 });
         const editado = await e.umbral(e.programaId, 'H2S');
-        await e.svc.guardarUmbral('H2S', H2S_NORMA);
+        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, fuenteNorma: 'SSOst0026 6.1.5.A' });
         return { editado, restituido: await e.umbral(e.programaId, 'H2S') };
       });
       expect(editado.fuente_norma).toBeNull();
       expect(restituido.fuente_norma).toBe('SSOst0026 6.1.5.A');
     });
 
-    it('la tabla del estándar viaja en la respuesta para el botón «copiar» aunque se hayan editado los valores', async () => {
+    it('la respuesta distingue una fuente propia de la referencia SSOst0026', async () => {
       const respuesta = await enDosProgramas((e) =>
-        e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5, evacuacion: 30 }),
+        e.svc.guardarUmbral('H2S', {
+          ...H2S_NORMA, twa: 5, evacuacion: 30, fuenteNorma: 'Procedimiento interno',
+        }),
       );
-      expect(respuesta.fuenteNorma).toBeNull();
-      expect(respuesta.norma).toMatchObject({
-        limiteSuperior: 10,
-        evacuacion: 15,
-        stel: 15,
-        twa: 10,
-        fuente: 'SSOst0026 6.1.5.A',
-      });
+      expect(respuesta.fuenteNorma).toBe('Procedimiento interno');
+      expect(respuesta.norma).toBeNull();
     });
   });
 
@@ -551,8 +560,8 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
     };
     const conJornada = <T>(fn: (e: Entorno) => Promise<T>) =>
       enDosProgramas(async (e) => {
-        await e.svc.importarLote(await exportLargo(H2S), null);
-        await e.otro.importarLote(await exportLargo(H2S), null);
+        await importarEnPrograma(e.svc, e.programaId, await exportLargo(H2S));
+        await importarEnPrograma(e.otro, e.otroId, await exportLargo(H2S));
         return fn(e);
       }, false);
 

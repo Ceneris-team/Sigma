@@ -66,7 +66,8 @@ export class EquiposController {
   // GET /equipos/calibracion/resumen
   // IMPORTANTE: debe ir ANTES de `:id` para que NestJS no lo interprete como UUID
   @Get('calibracion/resumen')
-  getResumenCalibracion() {
+  async getResumenCalibracion() {
+    await this.calibracionAlertService.sincronizarEstadoPorFecha();
     return this.equiposService.getResumenCalibracion();
   }
 

@@ -28,8 +28,8 @@ export function FormatosAceptados() {
           </dt>
           <dd>
             Columna Time y una columna por gas, p. ej. &quot;O2 (%vol)&quot;. El
-            equipo toma el nombre del archivo; las lecturas por minuto se
-            promedian en intervalos de 5 min.
+            detector se selecciona del catálogo o se registra por su serie; las
+            lecturas por minuto se promedian en intervalos de 5 min.
           </dd>
         </div>
         <div>

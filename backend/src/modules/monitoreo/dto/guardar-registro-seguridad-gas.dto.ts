@@ -1,15 +1,16 @@
-import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, Min, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
-/**
- * Registro de una jornada de monitoreo (equipo + día) en "Análisis de datos"
- * (CV): lo que pide SSOst0026 y el export del detector no trae. Se puede
- * llenar por partes, salvo lo que el servicio exige al guardar: el
- * trabajador que llevó el detector; si hubo evacuación, a quién se comunicó y
- * las horas de evacuación y de comunicación, en orden y dentro de la jornada;
- * un inicio que no sea posterior al fin; y una fecha que exista y en la que el
- * equipo tenga lecturas (CP-024, CP-025 y HU-19; SIG:DEF-06, OBS-04, OBS-05).
- */
+/** Guardado parcial por defecto; cierre validado en el servicio. */
 export class GuardarRegistroSeguridadGasDto {
+  @IsOptional()
+  @IsIn(['borrador', 'cerrada'])
+  estado?: 'borrador' | 'cerrada';
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  version?: number | null;
+
   @IsString()
   @MinLength(1)
   @MaxLength(60)

@@ -6,7 +6,7 @@
 // BD: tabla `programas` y tablas `programa_*`, servidas por
 // GET/PATCH/PUT /configuracion-espacio. Las notificaciones del panel también
 // (tabla `notificaciones_espacio`, 0096). En localStorage no queda nada.
-import { apiFetch, getErrorMessage } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
 import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
 import { espacioIdParaPrograma, type DemoCreado } from './programa-api';
@@ -39,6 +39,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 interface EspacioApi {
   id: string;
+  iaHabilitada: boolean;
   codigo: string;
   nombre: string;
   ubicacion: string | null;
@@ -103,6 +104,7 @@ function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Es
   const id = espacioIdParaPrograma(p.codigo);
   return {
     id,
+    iaHabilitada: p.iaHabilitada,
     nombre: p.nombre,
     codigo: p.codigo,
     icono: p.icono as IconoEspacio,
@@ -227,21 +229,12 @@ export async function crearSubproyectoEspacio(
 
 // ── Espacios ──────────────────────────────────────────────────────────────
 
-/**
- * Todos los programas activos como espacios. Si el API falla devuelve lista
- * vacía, como hacía el mock cuando no había programas: el selector muestra su
- * estado vacío en vez de romperse.
- */
+/** Todos los programas activos como espacios. Un fallo del API no equivale a una lista vacía. */
 export async function fetchEspacios(): Promise<Espacio[]> {
   limpiarMockLocal();
-  try {
-    const programas = await apiFetch<EspacioApi[]>('/configuracion-espacio');
-    // El selector no muestra notificaciones: se cargan al abrir el panel.
-    return programas.map((p) => aEspacio(p));
-  } catch (err) {
-    console.error('[espacios] No se pudieron cargar los espacios:', getErrorMessage(err, 'error desconocido'));
-    return [];
-  }
+  const programas = await apiFetch<EspacioApi[]>('/configuracion-espacio');
+  // El selector no muestra notificaciones: se cargan al abrir el panel.
+  return programas.map((p) => aEspacio(p));
 }
 
 export async function fetchEspacio(id: string): Promise<Espacio | null> {
@@ -426,6 +419,7 @@ export async function actualizarEspacio(
       | 'modulos'
       | 'estado'
       | 'presetFicha'
+      | 'iaHabilitada'
     >
   >,
 ): Promise<Espacio> {
@@ -442,10 +436,12 @@ export async function actualizarEspacio(
 
   const visuales: {
     imagenUrl?: string | null;
+    iaHabilitada?: boolean;
     estado?: EstadoEspacio;
     presetFicha?: string;
   } = {};
   if (cambios.estado !== undefined) visuales.estado = cambios.estado;
+  if (cambios.iaHabilitada !== undefined) visuales.iaHabilitada = cambios.iaHabilitada;
   // Preset: solo el owner; el backend responde 403/422 con el motivo. Al
   // cambiarlo, el backend reemplaza también el catálogo de agentes.
   if (cambios.presetFicha) visuales.presetFicha = cambios.presetFicha;

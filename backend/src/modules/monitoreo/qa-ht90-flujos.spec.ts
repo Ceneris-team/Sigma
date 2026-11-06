@@ -12,6 +12,8 @@ beforeAll(() => {
 const EQ = '3571044063',
   DEST = 'Juan Pérez',
   MON = 'Ana Quispe';
+const dbPrograma = { select: () => ({ from: () => ({ where: () => ({ limit: () => Promise.resolve([{ iaHabilitada: true }]) }) }) }) };
+const actorSeguridad = { rolNombre: 'administrador', permisos: ['campo:gases_configurar'] };
 function prov(guion: RespuestaIA[]) {
   const pet: PeticionIA[] = [];
   const p: ProveedorIA = {
@@ -119,7 +121,7 @@ function svc(
       estadoGases: () => Promise.resolve(opts.gases ?? gases),
       programaId: () => Promise.resolve('p'),
     } as never,
-    null as never,
+    dbPrograma as never,
     p,
   );
 }
@@ -131,12 +133,12 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
       { rol: 'usuario', texto: 'a quién avisaron' },
       { rol: 'asistente', texto: `Se avisó a ${DEST} del equipo ${EQ}.` },
       { rol: 'usuario', texto: `¿y ${DEST} cuándo?` },
-    ]);
+    ], actorSeguridad);
     expect(todo(pet)).not.toContain(DEST);
     expect(todo(pet)).not.toContain(EQ);
   });
   it(
-    'si fallan los hechos (seguridad rechaza) el historial con nombres sale igual',
+    'si falla seguridad, el historial con nombres no llega al proveedor',
     async () => {
       const { p, pet } = prov([{ texto: 'ok', llamadas: [], crudo: null }]);
       await svc(p, {
@@ -145,7 +147,7 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
         { rol: 'usuario', texto: 'x' },
         { rol: 'asistente', texto: `Se avisó a ${DEST}.` },
         { rol: 'usuario', texto: 'y' },
-      ]);
+      ], actorSeguridad);
       expect(todo(pet)).not.toContain(DEST);
     },
   );
@@ -155,7 +157,7 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
       { rol: 'usuario', texto: 'x' },
       { rol: 'asistente', texto: `Se avisó a ${DEST}.` },
       { rol: 'usuario', texto: 'y' },
-    ]);
+    ], actorSeguridad);
     expect(todo(pet)).not.toContain(DEST);
   });
   it('justificación de la alarma (otra tabla) no viaja', async () => {
@@ -208,7 +210,7 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
         estadoGases: () => Promise.resolve(gases),
         programaId: () => Promise.resolve('p'),
       } as never,
-      null as never,
+      dbPrograma as never,
       p,
     );
     await s.conversar({ equipo: EQ, gas: 'SO2' }, [
@@ -222,7 +224,7 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
 
   describe('permisos del usuario sobre el asistente (SIG-761)', () => {
     const guard = new PermisosGuard(new Reflector());
-    const ctx = (handler: () => unknown, user: unknown) =>
+    const ctx = (handler: (...args: never[]) => unknown, user: unknown) =>
       ({
         getHandler: () => handler,
         getClass: () => AnalisisDatosController,

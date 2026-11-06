@@ -84,6 +84,9 @@ export interface Importacion {
   desde: string | null;
   hasta: string | null;
   createdAt: string;
+  originalDisponible: boolean;
+  originalSha256: string | null;
+  originalTamanoBytes: number | null;
 }
 
 export interface SerieDisponible {
@@ -164,6 +167,29 @@ export interface Exposicion {
   periodoMin: number;
 }
 
+export interface CalidadMedicion {
+  indicadoresDisponibles: boolean;
+  intervaloMin: number;
+  periodoMin: number;
+  coberturaMedidaMin: number;
+  cadenciaMin: number | null;
+  cadenciaMaxMin: number;
+  cadenciaAdecuada: boolean;
+  motivos: string[];
+}
+
+export interface RevisionCadencia {
+  requiereConfirmacion: boolean;
+  advertencias: Array<{
+    archivo: string;
+    equipo: string;
+    gas: string;
+    fecha: string;
+    cadenciaMin: number;
+    cadenciaMaxMin: number;
+  }>;
+}
+
 /**
  * Un bloque de la malla de análisis de `cadenciaMin`.
  *
@@ -190,6 +216,9 @@ export interface BloqueMalla {
 }
 
 export interface Serie {
+  detector?: Detector | null;
+  jornadas?: JornadaExposicion[];
+  calidad?: CalidadMedicion;
   equipo: string;
   origen: OrigenLecturas;
   gas: string;
@@ -223,7 +252,7 @@ export interface Serie {
   horasReparto: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
-  /** El TWA de la norma, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
+  /** El TWA configurado para el programa, antes de ajustarlo al turno; `umbral.twa` ya va ajustado. */
   twaNorma: number | null;
   /** Lo que registró el propio detector: alarmas, calibración, encendido. */
   eventos: Array<{
@@ -252,6 +281,26 @@ export interface Serie {
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo; `null` si no se pidió comparar. */
   comparacion: CurvaFuente[] | null;
+}
+
+export interface JornadaExposicion {
+  fecha: string;
+  inicio: string;
+  fin: string;
+  lecturas: number;
+  jornadaMin: number;
+  jornadaHoras: number;
+  horasReparto: number;
+  coberturaMin: number;
+  factorJornada: number;
+  limiteTwaBase: number | null;
+  limiteTwa: number | null;
+  twa: number | null;
+  porcentajeDelLimite: number | null;
+  confiable: boolean;
+  aplicaExposicion: boolean;
+  motivo: string | null;
+  calidad: CalidadMedicion;
 }
 
 export interface Hueco {
@@ -304,11 +353,11 @@ export interface ParamsSerie {
   comparar?: boolean;
 }
 
-/** `fuenteNorma` no se envía: el backend la deduce de si los valores siguen siendo los del estándar. */
+/** Límites y fuente aprobada para el programa activo. */
 export type GuardarUmbralInput = Omit<
   Umbral,
-  "gas" | "unidad" | "equipo" | "fuenteNorma" | "norma"
->;
+  "gas" | "unidad" | "equipo" | "norma" | "fuenteNorma"
+> & { fuenteNorma?: string | null };
 
 const BASE = "/monitoreo/analisis-datos";
 
@@ -437,10 +486,64 @@ export function importarExcel(archivo: File): Promise<ResultadoImportacion> {
  */
 export function importarLote(
   archivos: File[],
+  confirmarCadencia = false,
+  detectores: EleccionDetector[] = [],
 ): Promise<ResultadoLoteImportacion> {
   const fd = new FormData();
   for (const a of archivos) fd.append("archivos", a);
+  fd.append("confirmarCadencia", String(confirmarCadencia));
+  fd.append("detectores", JSON.stringify(detectores));
   return apiFetch(`${BASE}/importar-lote`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
+}
+
+/** Examina el lote sin persistir archivos ni lecturas. */
+export function revisarCadenciaImportacion(
+  archivos: File[],
+  detectores: EleccionDetector[] = [],
+): Promise<RevisionCadencia> {
+  const fd = new FormData();
+  for (const archivo of archivos) fd.append("archivos", archivo);
+  fd.append("previsualizar", "true");
+  fd.append("detectores", JSON.stringify(detectores));
+  return apiFetch(`${BASE}/importar-lote`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
+}
+
+export interface EleccionDetector {
+  clave: string;
+  equipoId?: string;
+  numeroSerie?: string;
+  registrar?: boolean;
+}
+export interface DetectorCatalogo {
+  id: string;
+  numeroSerie: string;
+  marca: string | null;
+  nombreModelo: string | null;
+  activo: boolean;
+}
+export interface RevisionDetectores {
+  catalogo: DetectorCatalogo[];
+  pendientes: Array<{
+    clave: string;
+    origen: OrigenLecturas;
+    numeroSerie: string | null;
+    archivos: string[];
+  }>;
+}
+export function revisarDetectoresImportacion(
+  archivos: File[],
+): Promise<RevisionDetectores> {
+  const fd = new FormData();
+  for (const archivo of archivos) fd.append("archivos", archivo);
+  return apiFetch(`${BASE}/revisar-detectores`, {
     method: "POST",
     body: fd,
     isFormData: true,
@@ -453,6 +556,32 @@ export function obtenerCobertura(): Promise<Cobertura> {
 
 export function eliminarImportacion(id: string): Promise<void> {
   return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: "DELETE" });
+}
+
+export interface EliminacionImportacion {
+  id: string;
+  importacionId: string;
+  nombreArchivo: string;
+  fecha: string;
+  usuarioId: string | null;
+  usuario: string | null;
+  originalDisponible: boolean;
+  originalSha256: string | null;
+  originalTamanoBytes: number | null;
+}
+export function obtenerHistorialImportaciones(): Promise<
+  EliminacionImportacion[]
+> {
+  return apiFetch(`${BASE}/importaciones/historial`);
+}
+export function descargarOriginalImportacion(
+  id: string,
+  nombreArchivo: string,
+): Promise<void> {
+  return descargar(
+    `${BASE}/importaciones/${encodeURIComponent(id)}/original`,
+    nombreArchivo,
+  );
 }
 
 /**
@@ -516,18 +645,25 @@ export function guardarUmbral(
 }
 
 /** Campo editable de los límites vigentes (los del equipo no se editan). */
-export type CampoUmbral = keyof GuardarUmbralInput;
+export type CampoUmbral = Exclude<keyof GuardarUmbralInput, "fuenteNorma">;
 
 /** Un cambio de los límites vigentes de un gas (HU-17). */
 export interface CambioUmbral {
   fecha: string;
   usuario: string | null;
-  cambios: Array<{ campo: CampoUmbral; antes: number | null; despues: number | null }>;
+  cambios: Array<{
+    campo: CampoUmbral;
+    antes: number | null;
+    despues: number | null;
+  }>;
+  cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
 /** Quién cambió los límites vigentes de un gas, cuándo y de cuánto a cuánto; el más reciente primero. */
 export function historialUmbral(gas: string): Promise<CambioUmbral[]> {
-  return apiFetch<CambioUmbral[]>(`${BASE}/umbrales/${encodeURIComponent(gas)}/historial`);
+  return apiFetch<CambioUmbral[]>(
+    `${BASE}/umbrales/${encodeURIComponent(gas)}/historial`,
+  );
 }
 
 // ── Seguridad de la jornada ──────────────────────────────────────────────────
@@ -579,6 +715,9 @@ export interface EpisodioAlarma {
 }
 
 export interface RegistroSeguridad {
+  version: number;
+  estado: "borrador" | "cerrada";
+  cerradoEn: string | null;
   /** `HH:MM`. La jornada declarada, no la primera lectura del archivo. */
   horaInicio: string | null;
   horaFin: string | null;
@@ -598,6 +737,7 @@ export interface RegistroSeguridad {
 }
 
 export interface JornadaSeguridad {
+  calidadPorGas?: Array<{ gas: string; calidad: CalidadMedicion }>;
   /** `YYYY-MM-DD`. */
   fecha: string;
   gases: string[];
@@ -614,10 +754,10 @@ export interface JornadaSeguridad {
   alarmas: EpisodioAlarma[];
 }
 
-export interface GuardarRegistroSeguridadInput extends Omit<
-  RegistroSeguridad,
-  "actualizadoEn"
+export interface GuardarRegistroSeguridadInput extends Partial<
+  Omit<RegistroSeguridad, "cerradoEn" | "actualizadoEn" | "version">
 > {
+  version?: number | null;
   equipo: string;
   fecha: string;
 }
@@ -779,6 +919,15 @@ export function estadoAsistente(): Promise<EstadoIA> {
 }
 
 /** Resumen, hallazgos, recomendaciones y decisión sugerida de la serie. */
+export function analisisGuardadoAsistente(
+  params: ParamsSerie,
+): Promise<AnalisisAsistente | null> {
+  return apiFetch<AnalisisAsistente | null>(`${BASE}/asistente`, {
+    method: "POST",
+    body: { ...params, soloCache: true },
+  });
+}
+
 export function analizarConAsistente(
   params: ParamsSerie,
   /** Ignora el análisis guardado y paga una llamada nueva a la IA. */
@@ -824,3 +973,68 @@ export function conversarConAsistente(
     body: { ...params, mensajes },
   });
 }
+
+export type MotivoFlota =
+  | "alarmas"
+  | "fuera_limite"
+  | "sin_registro"
+  | "calibracion_vencida"
+  | "sin_certificado";
+export interface DetectorFlota {
+  equipo: string;
+  gas: string;
+  gases: string[];
+  alarmas: number;
+  horasFueraLimite: number;
+  jornadasSinRegistrar: number;
+  estadoCalibracion: "vigente" | "por_vencer" | "vencida" | "sin_certificado";
+  fechaProximaCalibracion: string | null;
+  motivos: MotivoFlota[];
+}
+export interface FlotaGases {
+  desde: string;
+  hasta: string;
+  totalEquipos: number;
+  equiposConExcepciones: number;
+  equipos: DetectorFlota[];
+}
+export function obtenerFlota(params: {
+  desde: string;
+  hasta: string;
+  soloExcepciones: boolean;
+}): Promise<FlotaGases> {
+  const q = new URLSearchParams({
+    desde: params.desde,
+    hasta: params.hasta,
+    soloExcepciones: String(params.soloExcepciones),
+  });
+  return apiFetch<FlotaGases>(BASE + "/flota?" + q);
+}
+
+export interface Detector {
+  id: string;
+  serie: string;
+  marca: string | null;
+  modelo: string | null;
+  fechaCalibracion: string | null;
+  fechaVencimiento: string | null;
+  ultimoBump: string | null;
+  ultimaCalibracionEvento: string | null;
+  estado: "vigente" | "por_vencer" | "vencida" | "sin_certificado";
+  pendienteCompletar: boolean;
+}
+export interface EntradaDetector {
+  serie: string;
+  marca: string;
+  modelo: string;
+  fechaCalibracion: string;
+  fechaVencimiento: string;
+  ultimoBump?: string | null;
+}
+export const obtenerDetectores = () =>
+  apiFetch<Detector[]>(BASE + "/detectores");
+export const guardarDetector = (datos: EntradaDetector, id?: string) =>
+  apiFetch<Detector>(BASE + "/detectores" + (id ? "/" + id : ""), {
+    method: id ? "PUT" : "POST",
+    body: datos,
+  });

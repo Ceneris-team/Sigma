@@ -4,9 +4,22 @@ import { Pool } from 'pg';
 import { CenerisTrabajadorRaw, CenerisTrabajador } from './ceneris.interface';
 
 /**
- * Lectura de la base de RRHH de Ceneris: trabajadores y áreas, para el módulo
- * de Personal. Antes vivía dentro de `emos-sync`, que se retiró porque los EMOs
- * son de otra plataforma; esto es lo único que SIGMA seguía usando de ahí.
+ * SSL hacia la BD de Ceneris. Por defecto va cifrado (la BD estuvo en Render,
+ * fuera del servidor). `?sslmode=disable` en la URL lo apaga: es el caso de la
+ * BD de la plataforma Ceneris en el mismo Lightsail (`127.0.0.1:5433`), que no
+ * habla SSL y con el cifrado forzado rechazaría la conexión.
+ */
+export function sslCenerisDb(url: URL): false | { rejectUnauthorized: false } {
+  return url.searchParams.get('sslmode') === 'disable'
+    ? false
+    : { rejectUnauthorized: false };
+}
+
+/**
+ * Lectura de la BD de la plataforma Ceneris (Django: tablas `recursoshumanos_*`):
+ * trabajadores y áreas, para el módulo de Personal. Antes vivía dentro de
+ * `emos-sync`, que se retiró porque los EMOs son de otra plataforma; esto es
+ * lo único que SIGMA seguía usando de ahí. Ver docs/seguridad/inventario-secretos.md.
  */
 @Injectable()
 export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
@@ -33,7 +46,7 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
       user: decodeURIComponent(parsed.username),
       password: decodeURIComponent(parsed.password),
       max: 3,
-      ssl: { rejectUnauthorized: false },
+      ssl: sslCenerisDb(parsed),
       connectionTimeoutMillis: 10000,
       idleTimeoutMillis: 30000,
     });

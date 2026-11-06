@@ -374,10 +374,10 @@ export class AnalisisDatosReporteService {
     doc.moveDown(0.8);
     this.nota(
       doc,
-      'Los niveles de alarma son los del estandar SSOst0026 seccion 6.1.5.A: la alarma baja es el punto de ajuste ' +
-        'donde hay que actuar y la alarma alta es el nivel de evacuacion del personal sin EPP para permanecer en el ' +
-        'area. Los limites que declara el propio detector en su export no se aplican: vienen mal ajustados de fabrica ' +
-        'y se conservan aparte solo para consulta.',
+      'Los niveles de alarma se calculan con los limites vigentes configurados para este programa. ' +
+        'La alarma baja indica el primer cruce y la alarma alta el nivel de evacuacion configurado. ' +
+        'Los limites declarados en el export del detector se conservan aparte para comparar y no reemplazan los del programa. ' +
+        'Verifique la fuente de cada limite antes de usar este reporte para decisiones operativas.',
     );
     doc.moveDown(0.4);
     this.nota(
@@ -452,15 +452,16 @@ export class AnalisisDatosReporteService {
 
     doc.moveDown(0.6);
     this.franja(doc, 'JORNADAS');
-    const anchoJor = [0.16, 0.16, 0.16, 0.24, 0.28].map((p) => p * UTIL);
+    const anchoJor = [0.13, 0.12, 0.15, 0.15, 0.20, 0.25].map((p) => p * UTIL);
     this.tabla(
       doc,
       [
         { titulo: 'Fecha', ancho: anchoJor[0] },
-        { titulo: 'Jornada', ancho: anchoJor[1] },
-        { titulo: 'Medido', ancho: anchoJor[2] },
-        { titulo: 'Trabajador', ancho: anchoJor[3] },
-        { titulo: 'Evacuacion', ancho: anchoJor[4] },
+        { titulo: 'Estado', ancho: anchoJor[1] },
+        { titulo: 'Jornada', ancho: anchoJor[2] },
+        { titulo: 'Medido', ancho: anchoJor[3] },
+        { titulo: 'Trabajador', ancho: anchoJor[4] },
+        { titulo: 'Evacuacion', ancho: anchoJor[5] },
       ],
       jornadas.map((j) => {
         const r = j.registro;
@@ -481,6 +482,7 @@ export class AnalisisDatosReporteService {
         return {
           celdas: [
             fechaCorta(j.fecha),
+            r?.estado === 'cerrada' ? 'CERRADA' : 'BORRADOR',
             r?.horaInicio && r?.horaFin ? `${r.horaInicio}-${r.horaFin}` : 'sin declarar',
             `${j.primeraLectura}-${j.ultimaLectura}`,
             personas,
@@ -511,7 +513,7 @@ export class AnalisisDatosReporteService {
     doc.moveDown(0.3);
     this.nota(
       doc,
-      '"Jornada" es lo declarado por quien monitoreo (SSOst0026 6.1.4.C.e y 6.1.4.D); "Medido" es la primera y la ' +
+      '"Jornada" es el horario declarado por quien monitoreo; "Medido" es la primera y la ' +
         'ultima lectura del detector, que no son lo mismo: se enciende antes de empezar y se apaga despues de terminar. ' +
         '"Monitorista" es quien llevo puesto el detector; si ademas hubo acompanante, va entre parentesis.',
     );

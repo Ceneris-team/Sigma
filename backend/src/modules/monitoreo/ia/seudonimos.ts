@@ -6,8 +6,8 @@
  * enviar se cambian por `PERSONA-1`, `EQUIPO-1`…, y en la respuesta se
  * deshace el cambio para que la pantalla muestre los nombres reales.
  *
- * No es anonimización perfecta (un texto libre puede traer otros nombres): es
- * el recorte de lo que el sistema sí conoce como dato personal o de cliente.
+ * Los campos libres se omiten por completo antes de usar esta clase: pueden
+ * contener nombres que el sistema no conoce y no se pueden seudonimizar aquí.
  */
 /** Partículas de un nombre compuesto: solas no identifican a nadie. */
 const PARTICULAS = new Set(['del', 'las', 'los', 'van', 'von', 'san', 'santa']);
@@ -37,7 +37,9 @@ export class Seudonimos {
     if (categoria === 'PERSONA') {
       for (const parte of limpio.split(/\s+/)) {
         const p = parte.toLowerCase();
-        if (p.length >= 3 && !PARTICULAS.has(p) && !this.alias.has(p)) this.alias.set(p, s);
+        if (p.length < 3 || PARTICULAS.has(p)) continue;
+        const anterior = this.alias.get(p);
+        this.alias.set(p, anterior && anterior !== s ? 'PERSONA' : s);
       }
     }
     return s;
@@ -49,17 +51,13 @@ export class Seudonimos {
    * apellido sueltos.
    */
   ocultar(texto: string): string {
-    let salida = texto;
-    // Los más largos primero, para que "Juan Pérez" no quede a medias por "Juan".
-    const conocidos = [...this.alias.entries()].sort(
-      (a, b) => b[0].length - a[0].length,
+    if (!this.alias.size) return texto;
+    const escapar = (valor: string) => valor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const nombres = [...this.alias.keys()].sort((a, b) => b.length - a.length);
+    const patron = new RegExp(`(^|[^\\p{L}\\p{N}])(${nombres.map(escapar).join('|')})(?=$|[^\\p{L}\\p{N}])`, 'giu');
+    return texto.replace(patron, (_coincidencia, prefijo: string, nombre: string) =>
+      `${prefijo}${this.alias.get(nombre.toLocaleLowerCase('es')) ?? nombre}`,
     );
-    for (const [forma, s] of conocidos) {
-      const escapada = forma.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const patron = new RegExp(`(?<![\\p{L}\\p{N}])${escapada}(?![\\p{L}\\p{N}])`, 'giu');
-      salida = salida.replace(patron, s);
-    }
-    return salida;
   }
 
   /** Devuelve los nombres reales en lo que redactó el modelo. */

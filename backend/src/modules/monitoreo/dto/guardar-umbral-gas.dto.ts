@@ -1,4 +1,4 @@
-import { IsNumber, IsOptional, Min } from 'class-validator';
+import { IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 /** Límites editables de un gas en "Análisis de datos" (CV). `null` = sin límite. */
 export class GuardarUmbralGasDto {
@@ -31,4 +31,10 @@ export class GuardarUmbralGasDto {
   @IsNumber()
   @Min(0)
   umbralCambio: number;
+
+  /** Fuente aprobada para los límites vigentes de este programa. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  fuenteNorma?: string | null;
 }
