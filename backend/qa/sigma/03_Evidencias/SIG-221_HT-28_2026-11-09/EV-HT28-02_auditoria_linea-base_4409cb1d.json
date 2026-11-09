@@ -1,0 +1,58 @@
+{
+  "proyecto": "SIGMA",
+  "versionDocumento": "1.0",
+  "fechaRelevamiento": "2026-11-09",
+  "commit": "4409cb1d542d1a27a7dc9ed3e089ff1d9c61ada8",
+  "alcance": "Fuentes versionadas de backend/src y backend/drizzle; dependencias de backend/package.json. No acredita producción.",
+  "metrica": "Líneas físicas de *.service.ts, incluidos comentarios y líneas vacías; no se cuenta un segmento vacío tras el salto final.",
+  "serviciosSobre4000Lineas": [
+    {
+      "ruta": "backend/src/modules/cadenas-custodia/cadenas-custodia-pdf.service.ts",
+      "lineasFisicas": 10687
+    },
+    {
+      "ruta": "backend/src/modules/monitoreo/monitoreo.service.ts",
+      "lineasFisicas": 4627
+    },
+    {
+      "ruta": "backend/src/modules/cadenas-custodia/cadenas-custodia.service.ts",
+      "lineasFisicas": 4084
+    }
+  ],
+  "servicioAnalisisDatos": {
+    "ruta": "backend/src/modules/monitoreo/analisis-datos.service.ts",
+    "lineasFisicas": 3960
+  },
+  "sentenciasRlsEncontradas": [],
+  "dependenciasColasRedis": [],
+  "dependenciasProgramacion": [
+    "@nestjs/schedule"
+  ],
+  "dependenciasPasarela": [],
+  "fuentesConPdfKit": [
+    "backend/src/modules/cadenas-custodia/cadenas-custodia-pdf.service.ts",
+    "backend/src/modules/informes/services/pdf-generator.service.ts",
+    "backend/src/modules/monitoreo/analisis-datos-reporte.service.ts",
+    "backend/src/modules/monitoreo/hoja-excel-pdf.service.ts"
+  ],
+  "adaptadoresQueReutilizanHojaPdf": [
+    "backend/src/modules/monitoreo/acido-inorganico-volatil-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/arsenico-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/dosimetria-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/gases-so2-h2s-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/gases-voc-blackline-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/gases-voc-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/humos-metalicos-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/iluminacion-cv-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/metales-pesados-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/neblina-acida-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/plomo-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/polvo-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/sonometria-cv-pdf-export.service.ts",
+    "backend/src/modules/monitoreo/vibracion-cv-pdf-export.service.ts"
+  ],
+  "limites": [
+    "Una búsqueda textual no demuestra ausencia de una integración externa.",
+    "Compartir PDFKit o un motor no demuestra duplicación de documentos."
+  ]
+}
