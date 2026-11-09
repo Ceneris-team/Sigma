@@ -1,6 +1,17 @@
 import { precachearFirmasMonitoristas } from './firmas-predefinidas';
 import { nuevoId } from '@/lib/uuid';
 import { getProgramaActivo } from '@/lib/programa-activo';
+import {
+  eliminarOffline,
+  guardarOffline,
+  listarMetaOffline,
+  listarOffline,
+  migrarDesdeLocalStorage,
+  obtenerOffline,
+  solicitarPersistenciaOffline,
+  suscribirCambiosOffline,
+  type MetaRegistro,
+} from '@/lib/offline/almacen-offline';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -12,6 +23,8 @@ export const CACHE_KEYS = {
   equiposProyecto: 'campo_cache_v1_equipos_proyecto',
   personal: 'campo_cache_v1_personal',
   rosterProyecto: 'campo_cache_v1_roster_proyecto',
+  /** Cola vieja en localStorage (texto plano). Solo se lee para migrarla al
+   *  almacén cifrado (ver `asegurarMigracion`); ya no se escribe. */
   pendientes: 'fichas_pendientes',
   firmasListado: 'campo_cache_v1_firmas_listado',
   equiposFuenteVibracion: 'campo_cache_v1_equipos_fuente_vibracion',
@@ -330,30 +343,122 @@ function espacioActivoOffline(): EspacioFichaOffline {
   return { programa: activo?.codigo ?? null, programaEsDemo: activo?.esDemo ?? false };
 }
 
-function espacioDeFicha(ficha: Record<string, unknown>): EspacioFichaOffline {
-  const sync = ficha._sync as Partial<EspacioFichaOffline> | undefined;
-  return { programa: sync?.programa ?? null, programaEsDemo: sync?.programaEsDemo ?? false };
-}
-
 /** El almacén offline es por dispositivo, pero cada espacio solo ve lo suyo:
  *  un demo, únicamente las fichas guardadas dentro de ese demo; SM/CV (o sin
  *  espacio activo), todo lo que no sea de un demo. */
-function esDelEspacioActivo(ficha: Record<string, unknown>): boolean {
+function esDelEspacioActivo(propio: EspacioFichaOffline): boolean {
   const activo = espacioActivoOffline();
-  const propio = espacioDeFicha(ficha);
   if (activo.programaEsDemo) return propio.programa === activo.programa;
   return !propio.programaEsDemo;
 }
 
-/** TODAS las fichas pendientes del dispositivo, de todos los espacios. Solo
- *  para escribir de vuelta al almacén sin perder las de otros espacios. */
-function leerPendientesTodas(): Record<string, unknown>[] {
-  return readJson<Record<string, unknown>[]>(CACHE_KEYS.pendientes) ?? [];
+/**
+ * HU-27 — opción B del criterio 2 (sync en segundo plano):
+ *  - `revision`: el monitorista aún tiene que revisarla. NO se sube sola; se
+ *    sincroniza a mano desde "Sincronización Offline" (comportamiento previo).
+ *  - `lista`: el monitorista la dio por revisada. Se sube SOLA en cuanto vuelve
+ *    la conexión, desde cualquier pantalla de la app.
+ * En ambos casos llega al servidor como borrador (o con la acción original).
+ */
+export type EstadoEnvioFicha = 'revision' | 'lista';
+
+/** Metadatos de sincronización que viajan con la ficha en el dispositivo. */
+interface InfoSync {
+  id: string;
+  programa?: string | null;
+  programaEsDemo?: boolean;
+  endpoint?: string | null;
+  tipoAgente?: string;
+  resumen?: string;
+  fechaCampo?: string | null;
+  guardadoEn?: string;
+  accion?: string;
+  firmas?: FirmaOfflineCapturada[];
+  fotos?: FotoOfflineCapturada[];
+  // HU-27
+  envio?: EstadoEnvioFicha;
+  ultimoError?: string | null;
+  /** Id de la ficha ya creada en el servidor: si la subida se cortó después de
+   *  crearla, el reintento solo completa firmas/fotos en vez de recrearla. */
+  fichaIdServidor?: string | null;
+  firmasSubidas?: boolean;
+  /** Índices de `fotos` que ya se subieron. */
+  fotosSubidas?: number[];
+}
+
+type FichaOffline = Record<string, unknown> & { _sync: InfoSync };
+
+/** Colección cifrada (IndexedDB) de las fichas de San Martín. Distinta de la
+ *  de Cerro Verde (`modules/cerro-verde/cv-offline.ts`). */
+const COLECCION = 'campo-sm-fichas';
+
+function metaDe(sync: InfoSync): MetaRegistro {
+  return {
+    programa: sync.programa ?? null,
+    programaEsDemo: sync.programaEsDemo ?? false,
+    envio: sync.envio ?? 'revision',
+    conError: !!sync.ultimoError,
+  };
+}
+
+function espacioDeMeta(meta: MetaRegistro): EspacioFichaOffline {
+  return {
+    programa: typeof meta.programa === 'string' ? meta.programa : null,
+    programaEsDemo: meta.programaEsDemo === true,
+  };
+}
+
+/** Pasa la cola vieja de localStorage (texto plano) al almacén cifrado. */
+function asegurarMigracion(): Promise<void> {
+  return migrarDesdeLocalStorage<Record<string, unknown>>(CACHE_KEYS.pendientes, COLECCION, (ficha) => {
+    const previo = (ficha._sync as Partial<InfoSync> | undefined) ?? {};
+    const sync: InfoSync = { ...previo, id: previo.id ?? nuevoId(), envio: 'revision' };
+    return { id: sync.id, valor: { ...ficha, _sync: sync }, meta: metaDe(sync) };
+  });
+}
+
+async function leerEntradasDelEspacio(): Promise<FichaOffline[]> {
+  await asegurarMigracion();
+  const entradas = await listarOffline<FichaOffline>(COLECCION);
+  return entradas.filter((e) => esDelEspacioActivo(espacioDeMeta(e.meta))).map((e) => e.valor);
+}
+
+async function leerFicha(id: string): Promise<FichaOffline | null> {
+  await asegurarMigracion();
+  const entrada = await obtenerOffline<FichaOffline>(COLECCION, id);
+  if (!entrada || !esDelEspacioActivo(espacioDeMeta(entrada.meta))) return null;
+  return entrada.valor;
+}
+
+function escribirFicha(ficha: FichaOffline): Promise<void> {
+  return guardarOffline(COLECCION, ficha._sync.id, ficha, metaDe(ficha._sync));
 }
 
 /** Fichas pendientes del espacio activo (ver `esDelEspacioActivo`). */
-export function getFichasPendientes(): Record<string, unknown>[] {
-  return leerPendientesTodas().filter(esDelEspacioActivo);
+export async function getFichasPendientes(): Promise<Record<string, unknown>[]> {
+  return leerEntradasDelEspacio();
+}
+
+export interface ConteoPendientes {
+  total: number;
+  listas: number;
+  conError: number;
+}
+
+/** Conteo sin descifrar (solo lee la parte en claro): para badges. */
+export async function contarFichasPendientes(): Promise<ConteoPendientes> {
+  await asegurarMigracion();
+  const metas = (await listarMetaOffline(COLECCION)).filter((m) => esDelEspacioActivo(espacioDeMeta(m.meta)));
+  return {
+    total: metas.length,
+    listas: metas.filter((m) => m.meta.envio === 'lista').length,
+    conError: metas.filter((m) => m.meta.conError === true).length,
+  };
+}
+
+/** Suscribe a cualquier cambio de la cola (en esta y en otras pestañas). */
+export function suscribirFichasPendientes(alCambiar: () => void): () => void {
+  return suscribirCambiosOffline(COLECCION, alCambiar);
 }
 
 /**
@@ -394,13 +499,34 @@ export function prepararFichasParaSync(
   });
 }
 
-/** Guarda la ficha en localStorage. Devuelve `false` si la escritura falló
- *  (p. ej. cuota de almacenamiento excedida por firmas/fotos en base64), para
- *  que el caller pueda avisar al usuario en vez de asumir que se guardó. */
-export function guardarFichaPendiente(ficha: Record<string, unknown>): boolean {
-  const pendientes = leerPendientesTodas();
-  pendientes.push(ficha);
-  return writeJson(CACHE_KEYS.pendientes, pendientes);
+export type ResultadoGuardadoOffline = { ok: true; id: string } | { ok: false; error: string };
+
+/**
+ * Guarda la ficha cifrada en el dispositivo (IndexedDB). Si no se pudo, devuelve
+ * el motivo para que el formulario avise: la ficha NO quedó guardada.
+ *
+ * `envioAutomatico`: el monitorista ya la revisó y quiere que se suba sola al
+ * volver la conexión (estado `lista`). Por defecto queda `revision`.
+ */
+export async function guardarFichaPendiente(
+  ficha: Record<string, unknown>,
+  opciones: { envioAutomatico?: boolean } = {},
+): Promise<ResultadoGuardadoOffline> {
+  const base = (ficha._sync as InfoSync | undefined)?.id ? ficha : construirFichaOfflinePendiente(ficha);
+  const sync: InfoSync = {
+    ...(base._sync as InfoSync),
+    envio: opciones.envioAutomatico ? 'lista' : 'revision',
+  };
+  const lista: FichaOffline = { ...base, _sync: sync };
+  try {
+    await escribirFicha(lista);
+    void solicitarPersistenciaOffline();
+    // Lista para envío y hay red (la API solo estaba caída un momento): subirla ya.
+    if (sync.envio === 'lista') void sincronizarFichasListas().catch(() => {});
+    return { ok: true, id: sync.id };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'No se pudo guardar la ficha en este dispositivo.' };
+  }
 }
 
 /** Campos usados solo en el payload de guardado online que la API de creación
@@ -473,7 +599,7 @@ export interface FotoOfflineCapturada {
 }
 
 /** Convierte un File de input[type=file] a data URL base64, para poder
- *  guardarlo en localStorage (los File no son serializables a JSON). */
+ *  guardarlo en el almacén offline (los File no son serializables a JSON). */
 export function fileABase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -491,7 +617,14 @@ export function construirFichaOfflinePendiente(
 ): Record<string, unknown> {
   const ficha: Record<string, unknown> = { ...datos, pendienteOffline: true };
   const accionOriginal = typeof ficha.accion === 'string' ? ficha.accion : undefined;
-  for (const campo of CAMPOS_FICHA_NO_PERMITIDOS) delete ficha[campo];
+  // `accion` se guarda aparte (en `_sync`) y se repone al subir. `fichaId` y
+  // `codigoCadena` solo se quitan para el sync genérico (CrearFichaDto no los
+  // acepta): los endpoints especializados SÍ, y con `fichaId` un borrador del
+  // servidor editado sin conexión se ACTUALIZA en vez de duplicarse.
+  delete ficha.accion;
+  if (!endpoint) for (const campo of CAMPOS_FICHA_NO_PERMITIDOS) delete ficha[campo];
+  if (!ficha.fichaId) delete ficha.fichaId;
+  if (!ficha.codigoCadena) delete ficha.codigoCadena;
   if (!ficha.personalId) delete ficha.personalId;
 
   // Mover campos top-level que solo aceptan endpoints especializados al
@@ -514,7 +647,7 @@ export function construirFichaOfflinePendiente(
     }
   }
 
-  ficha._sync = {
+  const sync: InfoSync = {
     id: nuevoId(),
     // Espacio en el que se guardó: un demo solo ve sus propias fichas offline.
     ...espacioActivoOffline(),
@@ -526,7 +659,9 @@ export function construirFichaOfflinePendiente(
     accion: accionOriginal,
     firmas: firmas && firmas.length > 0 ? firmas : undefined,
     fotos: fotos && fotos.length > 0 ? fotos : undefined,
+    envio: 'revision',
   };
+  ficha._sync = sync;
 
   return ficha;
 }
@@ -537,33 +672,31 @@ export interface ResumenFichaPendiente {
   resumen: string;
   fechaCampo: string | null;
   guardadoEn: string;
+  envio: EstadoEnvioFicha;
+  ultimoError: string | null;
+  /** La ficha ya existe en el servidor; solo faltan firmas o fotos. */
+  creadaEnServidor: boolean;
 }
 
-/** Lista liviana de fichas guardadas solo en localStorage, para mostrar en UI
+/** Lista liviana de fichas guardadas en el dispositivo, para mostrar en UI
  *  (p. ej. tarjeta "Pendiente de sincronizar" en Firmas Pendientes). */
-export function obtenerResumenFichasPendientes(): ResumenFichaPendiente[] {
-  return getFichasPendientes().map((ficha, idx) => {
-    const sync = (ficha._sync as Partial<ResumenFichaPendiente> & { id?: string }) ?? {};
+export async function obtenerResumenFichasPendientes(): Promise<ResumenFichaPendiente[]> {
+  return (await leerEntradasDelEspacio()).map((ficha) => {
+    const sync = ficha._sync;
     return {
-      id: sync.id ?? `local-${idx}`,
+      id: sync.id,
       tipoAgente: sync.tipoAgente ?? 'Ficha de campo',
       resumen: sync.resumen ?? resumenDeFicha(ficha),
       fechaCampo: sync.fechaCampo ?? (ficha.fechaCampo as string | null) ?? null,
       guardadoEn: sync.guardadoEn ?? new Date().toISOString(),
+      envio: sync.envio ?? 'revision',
+      ultimoError: sync.ultimoError ?? null,
+      creadaEnServidor: !!sync.fichaIdServidor,
     };
   });
 }
 
 export const EVENTO_FICHAS_SINCRONIZADAS = 'campo:fichas-sincronizadas';
-
-let sincronizandoEnCurso = false;
-
-type InfoSyncFicha = {
-  endpoint?: string | null;
-  accion?: string;
-  firmas?: FirmaOfflineCapturada[];
-  fotos?: FotoOfflineCapturada[];
-};
 
 /** Extrae un mensaje legible del cuerpo de error de la API (NestJS suele
  *  devolver `{ message: string | string[] }`); si no puede, usa el status. */
@@ -587,216 +720,306 @@ function dataUrlABlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
-/** Envía una ficha de endpoint especializado (sonometría, dosimetría, etc.) y,
- *  si se creó con éxito, marca su origen offline + sube firmas y fotos
- *  capturadas sin conexión. No lanza si esos pasos secundarios fallan: la
- *  ficha ya quedó guardada en BD, lo demás es best-effort. */
-async function sincronizarFichaEspecializada(
-  ficha: Record<string, unknown>,
-  sync: InfoSyncFicha & { endpoint: string },
-): Promise<void> {
-  const payload = { ...ficha };
-  delete payload._sync;
-  payload.accion = sync.accion ?? 'borrador';
-  delete payload.pendienteOffline;
+/** Nombre de archivo con la extensión de su tipo real. El backend decide el
+ *  formato por la extensión (`Formato no permitido. Usa JPG, PNG o PDF.`) y la
+ *  cola guarda la etiqueta del campo ("Foto 1"), que no la trae. */
+function nombreArchivoFoto(nombre: string, blob: Blob): string {
+  if (/\.(jpe?g|png|pdf)$/i.test(nombre)) return nombre;
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'application/pdf' ? 'pdf' : 'jpg';
+  return `${nombre.replace(/[^\w.-]+/g, '_') || 'foto'}.${ext}`;
+}
 
-  const res = await fetch(`${API_URL}${sync.endpoint}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error(await mensajeDeRespuestaError(res));
+/** Campos que algunos formularios agregaban SOLO al guardar offline y que el
+ *  DTO estricto del endpoint rechaza (400 "property X should not exist"). Se
+ *  quitan al subir para que las fichas ya guardadas así en los dispositivos
+ *  (migradas tal cual desde localStorage) también se puedan sincronizar. */
+const CAMPOS_RECHAZADOS_POR_ENDPOINT: Record<string, readonly string[]> = {
+  '/monitoreo/fichas/iluminacion': ['areaEvaluado'],
+};
 
-  let fichaIdCreada: string | undefined;
-  try {
-    const creada = await res.json();
-    fichaIdCreada = creada?.fichaId;
-  } catch {
-    /* respuesta sin body json */
+/** Fallo al subir una ficha. `permanente` = el servidor la rechazó por sus
+ *  datos (400, 422…): reintentar sola no sirve, el monitorista tiene que
+ *  corregirla. Si no, es un corte de red/servidor y se reintenta sola. */
+class ErrorSubida extends Error {
+  constructor(
+    mensaje: string,
+    readonly permanente: boolean,
+  ) {
+    super(mensaje);
   }
-  if (!fichaIdCreada) return;
+}
 
+function esRechazoPermanente(status: number): boolean {
+  // 401: sesión vencida (se arregla iniciando sesión); 408/429: pasajeros;
+  // 409: la misma subida sigue en curso en el servidor (Idempotency-Key).
+  return status >= 400 && status < 500 && ![401, 408, 409, 429].includes(status);
+}
+
+/** POST con `Idempotency-Key`: si el corte llegó después de que el servidor
+ *  procesara la petición, el reintento recibe la misma respuesta en vez de
+ *  crear otra ficha u otra foto. */
+async function postIdempotente(path: string, clave: string, body: BodyInit, json: boolean): Promise<unknown> {
+  let res: Response;
   try {
-    await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/marcar-origen-offline`, {
-      method: 'PATCH',
+    res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
       credentials: 'include',
+      headers: { 'Idempotency-Key': clave, ...(json ? { 'Content-Type': 'application/json' } : {}) },
+      body,
     });
   } catch {
-    /* no crítico: el origen offline es solo informativo en la UI */
+    throw new ErrorSubida('Sin conexión con el servidor.', false);
   }
+  if (!res.ok) {
+    const mensaje =
+      res.status === 401 ? 'La sesión venció: inicie sesión de nuevo para sincronizar.' : await mensajeDeRespuestaError(res);
+    throw new ErrorSubida(mensaje, esRechazoPermanente(res.status));
+  }
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
 
-  if (sync.firmas?.length) {
-    try {
-      await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/firmas`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firmas: sync.firmas }),
-      });
-    } catch {
-      /* la ficha ya se guardó; las firmas quedarán pendientes de captura manual en Firmas Pendientes */
+/**
+ * Sube UNA ficha completa, por pasos, guardando el avance en el dispositivo
+ * tras cada uno: (1) la ficha, (2) sus firmas, (3) cada foto. Si se corta a la
+ * mitad, el siguiente intento retoma donde quedó. La ficha sale del dispositivo
+ * SOLO cuando todo lo suyo está en el servidor: ya no se pierden fotos/firmas
+ * por un fallo silencioso después de crear la ficha.
+ */
+async function subirFicha(ficha: FichaOffline): Promise<void> {
+  const sync = ficha._sync;
+  const id = sync.id;
+  let fichaId = sync.fichaIdServidor ?? null;
+
+  if (!fichaId) {
+    if (sync.endpoint) {
+      const payload: Record<string, unknown> = { ...ficha, accion: sync.accion ?? 'borrador' };
+      delete payload._sync;
+      delete payload.pendienteOffline;
+      for (const campo of CAMPOS_RECHAZADOS_POR_ENDPOINT[sync.endpoint] ?? []) delete payload[campo];
+      const creada = (await postIdempotente(sync.endpoint, `${id}:ficha`, JSON.stringify(payload), true)) as {
+        fichaId?: string;
+        id?: string;
+      } | null;
+      fichaId = creada?.fichaId ?? creada?.id ?? null;
+    } else {
+      const res = (await postIdempotente(
+        '/monitoreo/fichas/sync',
+        `${id}:ficha`,
+        JSON.stringify({ fichas: prepararFichasParaSync([ficha]) }),
+        true,
+      )) as { fichas?: { id?: string }[] } | null;
+      fichaId = res?.fichas?.[0]?.id ?? null;
     }
-  }
 
-  if (sync.fotos?.length) {
-    for (const foto of sync.fotos) {
+    if (!fichaId) {
+      // El servidor la aceptó pero no devolvió id: no hay dónde colgar firmas
+      // ni fotos. Se da por subida (comportamiento previo).
+      if (sync.firmas?.length || sync.fotos?.length) {
+        console.warn('[offline] Ficha subida sin id de respuesta; firmas/fotos no se pudieron adjuntar', id);
+      }
+      await eliminarOffline(COLECCION, id);
+      return;
+    }
+    sync.fichaIdServidor = fichaId;
+    await escribirFicha(ficha);
+
+    if (sync.endpoint) {
       try {
-        const form = new FormData();
-        form.append('foto', dataUrlABlob(foto.base64), foto.nombre);
-        await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/fotos`, {
-          method: 'POST',
+        await fetch(`${API_URL}/monitoreo/fichas/${fichaId}/marcar-origen-offline`, {
+          method: 'PATCH',
           credentials: 'include',
-          body: form,
         });
       } catch {
-        /* la ficha ya se guardó; la imagen deberá subirse manualmente desde el formulario */
+        /* no crítico: el origen offline es solo informativo en la UI */
       }
     }
   }
+
+  if (sync.firmas?.length && !sync.firmasSubidas) {
+    await postIdempotente(`/monitoreo/fichas/${fichaId}/firmas`, `${id}:firmas`, JSON.stringify({ firmas: sync.firmas }), true);
+    sync.firmasSubidas = true;
+    await escribirFicha(ficha);
+  }
+
+  const fotos = sync.fotos ?? [];
+  const subidas = new Set(sync.fotosSubidas ?? []);
+  for (const [i, foto] of fotos.entries()) {
+    if (subidas.has(i)) continue;
+    const form = new FormData();
+    const blob = dataUrlABlob(foto.base64);
+    form.append('foto', blob, nombreArchivoFoto(foto.nombre, blob));
+    try {
+      await postIdempotente(`/monitoreo/fichas/${fichaId}/fotos`, `${id}:foto:${i}`, form, false);
+    } catch (e) {
+      if (e instanceof ErrorSubida) {
+        throw new ErrorSubida(`La ficha ya está en el servidor, pero falló la foto "${foto.nombre}": ${e.message}`, e.permanente);
+      }
+      throw e;
+    }
+    subidas.add(i);
+    sync.fotosSubidas = [...subidas];
+    await escribirFicha(ficha);
+  }
+
+  await eliminarOffline(COLECCION, id);
 }
 
-function idSyncDe(ficha: Record<string, unknown>): string | undefined {
-  const sync = ficha._sync as { id?: string } | undefined;
-  return sync?.id;
+/** Intenta subir una ficha y deja anotado el resultado en el dispositivo. */
+async function intentarSubida(ficha: FichaOffline): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await subirFicha(ficha);
+    return { ok: true };
+  } catch (e) {
+    const error = e instanceof Error ? e.message : 'Error al sincronizar la ficha.';
+    const permanente = e instanceof ErrorSubida && e.permanente;
+    // Un rechazo por datos vuelve a "revisión": la subida automática no lo
+    // reintentaría con éxito y el monitorista tiene que corregir la ficha.
+    ficha._sync.ultimoError = error;
+    if (permanente) ficha._sync.envio = 'revision';
+    try {
+      await escribirFicha(ficha);
+    } catch {
+      /* el error se informa igual; la ficha sigue guardada con su estado previo */
+    }
+    return { ok: false, error };
+  }
 }
 
-/** Busca, en localStorage, la ficha pendiente con este `_sync.id` (el mismo
- *  id mostrado en "Pendientes de sincronizar"). */
-export function buscarFichaPendientePorId(id: string): Record<string, unknown> | null {
-  return getFichasPendientes().find((f) => idSyncDe(f) === id) ?? null;
+function avisarSincronizadas(sincronizadas: number, fallidas: number): void {
+  if (sincronizadas > 0 && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas, fallidas } }));
+  }
 }
 
-/** Aplica cambios a los campos de una ficha aún guardada solo en localStorage
+/** Busca la ficha pendiente con este `_sync.id` (el mismo id mostrado en
+ *  "Pendientes de sincronizar"). */
+export async function buscarFichaPendientePorId(id: string): Promise<Record<string, unknown> | null> {
+  return leerFicha(id);
+}
+
+/** Aplica cambios a los campos de una ficha aún guardada solo en el dispositivo
  *  (revisión/edición antes de sincronizar). No toca `_sync` ni `pendienteOffline`. */
-export function actualizarFichaPendiente(id: string, cambios: Record<string, unknown>): boolean {
-  const pendientes = leerPendientesTodas();
-  const idx = pendientes.findIndex((f) => idSyncDe(f) === id && esDelEspacioActivo(f));
-  if (idx === -1) return false;
-  pendientes[idx] = { ...pendientes[idx], ...cambios };
-  return writeJson(CACHE_KEYS.pendientes, pendientes);
+export async function actualizarFichaPendiente(id: string, cambios: Record<string, unknown>): Promise<boolean> {
+  const ficha = await leerFicha(id);
+  if (!ficha) return false;
+  const { _sync: _ignorado, ...resto } = cambios;
+  void _ignorado;
+  try {
+    await escribirFicha({ ...ficha, ...resto, _sync: { ...ficha._sync, ultimoError: null } });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-/** Elimina, del localStorage, la ficha pendiente con este `_sync.id` (sin
+/** Opción B: marca la ficha como revisada (se subirá sola al volver la
+ *  conexión) o la devuelve a revisión (solo se sube a mano). */
+export async function marcarFichaParaEnvio(id: string, envioAutomatico: boolean): Promise<boolean> {
+  const ficha = await leerFicha(id);
+  if (!ficha) return false;
+  try {
+    await escribirFicha({
+      ...ficha,
+      _sync: { ...ficha._sync, envio: envioAutomatico ? 'lista' : 'revision', ultimoError: envioAutomatico ? null : ficha._sync.ultimoError },
+    });
+  } catch {
+    return false;
+  }
+  if (envioAutomatico) void sincronizarFichasListas();
+  return true;
+}
+
+/** Elimina del dispositivo la ficha pendiente con este `_sync.id` (sin
  *  intentar sincronizarla). Se usa cuando el usuario decide descartarla desde
  *  "Pendientes de sincronizar". Devuelve `false` si no se encontró. */
-export function eliminarFichaPendientePorId(id: string): boolean {
-  const pendientes = leerPendientesTodas();
-  const restantes = pendientes.filter((f) => idSyncDe(f) !== id || !esDelEspacioActivo(f));
-  if (restantes.length === pendientes.length) return false;
-  return writeJson(CACHE_KEYS.pendientes, restantes);
+export async function eliminarFichaPendientePorId(id: string): Promise<boolean> {
+  const ficha = await leerFicha(id);
+  if (!ficha) return false;
+  await eliminarOffline(COLECCION, id);
+  return true;
+}
+
+/** Ejecuta `tarea` con un candado compartido entre pestañas: dos pestañas
+ *  abiertas no suben la misma ficha a la vez. Si otra ya está sincronizando,
+ *  esta no hace nada. */
+let sincronizandoEnEstaPestana = false;
+async function conCandado<T>(tarea: () => Promise<T>, siOcupado: T): Promise<T> {
+  if (sincronizandoEnEstaPestana) return siOcupado;
+  sincronizandoEnEstaPestana = true;
+  try {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (!locks) return await tarea();
+    return await locks.request('sigma-sync-campo-sm', { ifAvailable: true }, async (lock) =>
+      lock ? tarea() : siOcupado,
+    );
+  } finally {
+    sincronizandoEnEstaPestana = false;
+  }
 }
 
 /**
  * Sincroniza UNA sola ficha pendiente (identificada por su `_sync.id`), tras
  * la revisión manual del usuario en el modal de "Pendientes de sincronizar".
- * A diferencia de antes, el guardado offline ya NO se sincroniza solo al
- * recuperar conexión: requiere esta confirmación explícita por ficha.
+ * Funciona con la ficha en cualquier estado (revisión o lista).
  */
-export async function sincronizarFichaPendientePorId(
-  id: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const pendientes = leerPendientesTodas();
-  const idx = pendientes.findIndex((f) => idSyncDe(f) === id && esDelEspacioActivo(f));
-  if (idx === -1) return { ok: false, error: 'Esta ficha ya no está pendiente en este dispositivo.' };
-  const ficha = pendientes[idx];
-
+export async function sincronizarFichaPendientePorId(id: string): Promise<{ ok: boolean; error?: string }> {
   const online = await pingApi();
   if (!online) return { ok: false, error: 'Sin conexión con el servidor. Inténtelo de nuevo en unos segundos.' };
-
-  const sync = ficha._sync as InfoSyncFicha | undefined;
-  try {
-    if (sync?.endpoint) {
-      await sincronizarFichaEspecializada(ficha, { ...sync, endpoint: sync.endpoint });
-    } else {
-      const res = await fetch(`${API_URL}/monitoreo/fichas/sync`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fichas: prepararFichasParaSync([ficha]) }),
-      });
-      if (!res.ok) throw new Error(await mensajeDeRespuestaError(res));
-    }
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'Error al sincronizar la ficha.' };
-  }
-
-  const restantes = pendientes.filter((_, i) => i !== idx);
-  writeJson(CACHE_KEYS.pendientes, restantes);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas: 1, fallidas: 0 } }),
-    );
-  }
-  return { ok: true };
+  const resultado = await conCandado(
+    async () => {
+      const ficha = await leerFicha(id);
+      if (!ficha) return { ok: false as const, error: 'Esta ficha ya no está pendiente en este dispositivo.' };
+      return intentarSubida(ficha);
+    },
+    { ok: false as const, error: 'Ya hay una sincronización en curso. Espere unos segundos.' },
+  );
+  if (resultado.ok) avisarSincronizadas(1, 0);
+  return resultado;
 }
 
 /**
- * Sincroniza todas las fichas pendientes guardadas offline de una vez (uso:
- * reintento masivo manual, no automático). Mantiene el comportamiento previo
- * de agrupar las genéricas en el endpoint batch. Las especializadas también
- * quedan marcadas con su origen offline.
+ * Sincroniza las fichas pendientes del espacio activo, una por una
+ * (secuencial: el backend asigna códigos por orden de llegada).
+ *  - `soloListas: true` (subida automática): solo las marcadas `lista`.
+ *  - sin opciones (botón "Sincronizar todas"): todas.
+ * Las que fallan se quedan en el dispositivo con su error, así que es seguro
+ * llamarla de más.
  */
-export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: number; fallidas: number }> {
-  if (sincronizandoEnCurso) return { sincronizadas: 0, fallidas: 0 };
-  // Solo se sincroniza lo del espacio activo; lo de otros espacios se conserva
-  // tal cual en el almacén.
-  const todas = leerPendientesTodas();
-  const pendientes = todas.filter(esDelEspacioActivo);
-  if (!pendientes.length) return { sincronizadas: 0, fallidas: 0 };
+export async function sincronizarFichasPendientes(
+  opciones: { soloListas?: boolean } = {},
+): Promise<{ sincronizadas: number; fallidas: number }> {
+  const vacio = { sincronizadas: 0, fallidas: 0 };
+  await asegurarMigracion();
+  const conteo = await contarFichasPendientes();
+  if ((opciones.soloListas ? conteo.listas : conteo.total) === 0) return vacio;
+  if (!(await pingApi())) return vacio;
 
-  const ok = await pingApi();
-  if (!ok) return { sincronizadas: 0, fallidas: 0 };
-
-  sincronizandoEnCurso = true;
-  let sincronizadas = 0;
-  const otrosEspacios = todas.filter((f) => !esDelEspacioActivo(f));
-  const restantes: Record<string, unknown>[] = [...otrosEspacios];
-  const genericas: Record<string, unknown>[] = [];
-
-  try {
-    for (const ficha of pendientes) {
-      const sync = ficha._sync as InfoSyncFicha | undefined;
-      if (!sync?.endpoint) {
-        genericas.push(ficha);
-        continue;
-      }
-      try {
-        await sincronizarFichaEspecializada(ficha, { ...sync, endpoint: sync.endpoint });
-        sincronizadas++;
-      } catch {
-        restantes.push(ficha);
-      }
-    }
-
-    if (genericas.length > 0) {
-      try {
-        const res = await fetch(`${API_URL}/monitoreo/fichas/sync`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fichas: prepararFichasParaSync(genericas) }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        sincronizadas += genericas.length;
-      } catch {
-        restantes.push(...genericas);
-      }
-    }
-
-    writeJson(CACHE_KEYS.pendientes, restantes);
-  } finally {
-    sincronizandoEnCurso = false;
-  }
-
-  const fallidas = restantes.length - otrosEspacios.length;
-  if (sincronizadas > 0 && typeof window !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas, fallidas } }),
+  const resultado = await conCandado(async () => {
+    const pendientes = (await leerEntradasDelEspacio()).filter(
+      (f) => !opciones.soloListas || f._sync.envio === 'lista',
     );
-  }
+    let sincronizadas = 0;
+    let fallidas = 0;
+    for (const ficha of pendientes) {
+      const r = await intentarSubida(ficha);
+      if (r.ok) sincronizadas++;
+      else fallidas++;
+    }
+    return { sincronizadas, fallidas };
+  }, vacio);
 
-  return { sincronizadas, fallidas };
+  avisarSincronizadas(resultado.sincronizadas, resultado.fallidas);
+  return resultado;
+}
+
+/** Subida automática (opción B): solo las fichas que el monitorista marcó
+ *  como revisadas. */
+export function sincronizarFichasListas(): Promise<{ sincronizadas: number; fallidas: number }> {
+  return sincronizarFichasPendientes({ soloListas: true });
 }
 
 /**
@@ -826,11 +1049,6 @@ export async function cargarCatalogosCampo<P, A>(
     }
     throw e;
   }
-}
-
-export function limpiarFichasPendientes(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(CACHE_KEYS.pendientes);
 }
 
 /** Comprueba conectividad real con la API (navigator.onLine no basta). */
@@ -882,31 +1100,34 @@ export function subscribeConnectivity(listener: ConnectivityListener): () => voi
 }
 
 /**
- * Inicia la sincronización automática global de fichas pendientes.
- * Devuelve una función de limpieza para cancelar el listener cuando no se necesite.
+ * Sincronización automática global (HU-27, opción B): al recuperar la conexión
+ * —y al abrir la app con conexión— sube SOLAS las fichas marcadas `lista`. Las
+ * que siguen en revisión esperan a que el monitorista las sincronice a mano.
+ * La monta `SincronizadorOffline` en el layout de la app, así corre en
+ * cualquier pantalla. Devuelve la función de limpieza.
  */
 export function iniciarSincronizacionAutomaticaGlobal(): () => void {
   if (typeof window === 'undefined') return () => {};
 
-  const onConnectivityChange = (online: boolean) => {
-    if (!online) return;
-    void sincronizarFichasPendientes().catch(() => {
-      // Silenciar errores; reintentos posteriores por conectividad
+  // Con conexión, si una subida falló por el servidor (5xx, corte a mitad),
+  // se reintenta como mucho cada REINTENTO_MS — no en cada sondeo de 12 s.
+  const REINTENTO_MS = 2 * 60 * 1000;
+  let estabaOnline = false;
+  let ultimoIntento = 0;
+
+  const intentar = () => {
+    ultimoIntento = Date.now();
+    void sincronizarFichasListas().catch(() => {
+      /* se reintenta en la próxima reconexión o tras REINTENTO_MS */
     });
   };
 
-  const unsubscribe = subscribeConnectivity(onConnectivityChange);
-
-  // Intento inmediato si ya hay conexión
-  void (async () => {
-    try {
-      if (await pingApi()) {
-        await sincronizarFichasPendientes();
-      }
-    } catch {
-      /* no crítico */
-    }
-  })();
+  const unsubscribe = subscribeConnectivity((online) => {
+    // Flanco offline→online (y primer sondeo con red): subir ya.
+    if (online && !estabaOnline) intentar();
+    else if (online && Date.now() - ultimoIntento > REINTENTO_MS) intentar();
+    estabaOnline = online;
+  });
 
   return unsubscribe;
 }

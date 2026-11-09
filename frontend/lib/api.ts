@@ -21,6 +21,8 @@ interface FetchOptions {
    * setear Content-Type — el navegador agrega el boundary.
    */
   isFormData?: boolean;
+  /** Cabeceras extra (p. ej. `Idempotency-Key` en la subida offline). */
+  headers?: Record<string, string>;
 }
 
 function formatApiMessage(message: unknown): string {
@@ -58,10 +60,10 @@ export async function apiFetch<T>(
   path: string,
   options: FetchOptions = {},
 ): Promise<T> {
-  const { method = 'GET', body, token, isFormData } = options;
+  const { method = 'GET', body, token, isFormData, headers: extra } = options;
 
   // Espacio activo (owner en un demo): el backend aísla por este header.
-  const headers: Record<string, string> = { ...headersPrograma() };
+  const headers: Record<string, string> = { ...headersPrograma(), ...extra };
   if (!isFormData) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconCloudCheck,
   IconCloudUpload,
@@ -12,12 +12,12 @@ import {
   IconWifiOff,
 } from '@tabler/icons-react';
 import {
-  EVENTO_PENDIENTES_CV,
   eliminarPendienteCv,
   listarPendientesCv,
   resumenPendienteCv,
   sincronizarPendienteCv,
   sincronizarPendientesCv,
+  suscribirPendientesCv,
   type FichaPendienteCv,
 } from '@/modules/cerro-verde/cv-offline';
 import { fmtFechaHoraCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
@@ -42,18 +42,37 @@ export function SincronizacionPanel() {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const refrescar = useCallback(() => setPendientes(listarPendientesCv()), []);
+  // La cola vive cifrada en IndexedDB (HU-27): se lee de forma asíncrona. Las
+  // fichas que desaparecen sin que el usuario las descarte se subieron (también
+  // por la subida automática en segundo plano) y pasan a "sincronizadas".
+  const anterioresRef = useRef<FichaPendienteCv[]>([]);
+  const descartadasRef = useRef(new Set<string>());
+  const refrescar = useCallback(async () => {
+    let actuales: FichaPendienteCv[];
+    try {
+      actuales = await listarPendientesCv();
+    } catch {
+      setError('No se pudo leer el almacenamiento de este dispositivo.');
+      return;
+    }
+    const ids = new Set(actuales.map((f) => f.idLocal));
+    const subidas = anterioresRef.current.filter(
+      (f) => !ids.has(f.idLocal) && !descartadasRef.current.has(f.idLocal),
+    );
+    if (subidas.length > 0) {
+      setSincronizadas((prev) => [...subidas.filter((f) => !prev.some((p) => p.idLocal === f.idLocal)), ...prev]);
+    }
+    anterioresRef.current = actuales;
+    setPendientes(actuales);
+  }, []);
 
   useEffect(() => {
-    // El primer conteo se difiere un tick: `localStorage` no existe en el
-    // render del servidor y leerlo en el cuerpo provocaría hydration mismatch.
-    const timer = window.setTimeout(refrescar, 0);
-    window.addEventListener(EVENTO_PENDIENTES_CV, refrescar);
-    window.addEventListener('storage', refrescar);
+    const alCambiar = () => void refrescar();
+    const timer = window.setTimeout(alCambiar, 0);
+    const desuscribir = suscribirPendientesCv(alCambiar);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener(EVENTO_PENDIENTES_CV, refrescar);
-      window.removeEventListener('storage', refrescar);
+      desuscribir();
     };
   }, [refrescar]);
 
@@ -62,13 +81,9 @@ export function SincronizacionPanel() {
     setSincronizando(true);
     setError(null);
     setMensaje(null);
-    const antes = pendientes;
     try {
       const { subidas, fallidas } = await sincronizarPendientesCv();
-      const restantes = listarPendientesCv();
-      const idsRestantes = new Set(restantes.map((f) => f.idLocal));
-      setSincronizadas((prev) => [...antes.filter((f) => !idsRestantes.has(f.idLocal)), ...prev]);
-      setPendientes(restantes);
+      await refrescar();
       if (subidas > 0) {
         setMensaje(
           `${subidas} ficha${subidas === 1 ? '' : 's'} sincronizada${subidas === 1 ? '' : 's'}. ` +
@@ -93,16 +108,15 @@ export function SincronizacionPanel() {
     setMensaje(null);
     const res = await sincronizarPendienteCv(item.idLocal);
     if (res.ok) {
-      setSincronizadas((prev) => [item, ...prev]);
       setMensaje('Ficha sincronizada. La encontrarás en Borradores para revisarla.');
     } else {
       setError(res.error);
     }
-    refrescar();
+    await refrescar();
     setSubiendoId(null);
   };
 
-  const descartar = (item: FichaPendienteCv) => {
+  const descartar = async (item: FichaPendienteCv) => {
     if (
       !window.confirm(
         '¿Eliminar esta ficha guardada en este dispositivo? No está en el servidor todavía: se perderá.',
@@ -110,8 +124,9 @@ export function SincronizacionPanel() {
     ) {
       return;
     }
-    eliminarPendienteCv(item.idLocal);
-    refrescar();
+    descartadasRef.current.add(item.idLocal);
+    await eliminarPendienteCv(item.idLocal);
+    await refrescar();
   };
 
   return (
@@ -211,7 +226,7 @@ export function SincronizacionPanel() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => descartar(item)}
+                    onClick={() => void descartar(item)}
                     aria-label="Eliminar de este dispositivo"
                     title="Eliminar de este dispositivo"
                     className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-9 h-9 text-[var(--lg-on-surface-variant)] hover:text-red-400 hover:border-red-400/40 transition-colors"
