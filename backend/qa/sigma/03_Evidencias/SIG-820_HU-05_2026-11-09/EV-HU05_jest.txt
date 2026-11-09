@@ -1,0 +1,42 @@
+PASS src/modules/monitoreo/archivo-original.integration.spec.ts (10.143 s)
+  HU-05 · originales y auditoría en PostgreSQL (rollback)
+    √ guarda el CSV exacto, asociado a la importación y con huella verificable (573 ms)
+    √ conserva cada XLSX del lote, incluso el export que solo aporta límites (391 ms)
+    √ eliminar registra usuario, IP y hora, conserva el original y la identidad del actor (161 ms)
+    √ Limpiar todo registra cada importación y conserva todos sus originales (130 ms)
+    √ previsualizar o rechazar un archivo no persiste importaciones ni originales (28 ms)
+    √ otro espacio no puede descargar, borrar ni consultar el historial del original (84 ms)
+    √ si falla la auditoría no se elimina la importación ni se desasocia el original (116 ms)
+    √ si falla el guardado del original se deshacen importación, lecturas y alta del detector (45 ms)
+    √ las importaciones antiguas se identifican sin original y su eliminación también queda auditada (38 ms)
+
+  console.log
+    ◇ injected env (6) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/archivo-original.spec.ts (14.552 s)
+  HU-05 · conservación binaria del original
+    √ conserva BOM, CRLF, bytes y nombre, sin volver a exportar el CSV (2 ms)
+    √ preserva bytes binarios que no son texto UTF-8 (1 ms)
+    √ rechaza archivos vacíos o que superan 25 MB (8 ms)
+    √ detecta una alteración de un solo byte aunque el tamaño no cambie (1 ms)
+    √ detecta un tamaño o una huella incoherente (2 ms)
+  HU-05 · descarga HTTP y autor de eliminación
+    √ envía el Buffer exacto, nombre UTF-8, tamaño y huella, sin caché pública (37 ms)
+    √ sin sesión rechaza la descarga y la consulta de historial (16 ms)
+    √ valida el UUID antes de buscar el archivo (7 ms)
+    √ transmite al servicio el usuario autenticado y su IP, en borrado individual y masivo (14 ms)
+    √ recibe el nombre UTF-8 y los bytes exactos en la importación individual (27 ms)
+    √ recibe nombres UTF-8 y bytes independientes para cada archivo del lote (10 ms)
+
+Test Suites: 2 passed, 2 total
+Tests:       20 passed, 20 total
+Snapshots:   0 total
+Time:        26.136 s
+Ran all test suites matching src/modules/monitoreo/archivo-original.
+npm notice
+npm notice New major version of npm available! 11.12.1 -> 12.2.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+npm notice To update run: npm install -g npm@12.2.2
+npm notice

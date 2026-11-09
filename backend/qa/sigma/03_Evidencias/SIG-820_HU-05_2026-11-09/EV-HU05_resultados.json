@@ -1,0 +1,85 @@
+{
+  "archivo": {
+    "nombre": "QA_SIG-820_medición_crowcon.csv",
+    "bytes": 1519,
+    "sha256": "e0000fbadae696eaf712d7e32d9f1421bd9a233c4cdc69becf2380cac2542a8b",
+    "bomUtf8": true,
+    "finDeLineaCRLF": true
+  },
+  "auditoriaInmutable": "La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.",
+  "avisoImportacion": "QA_SIG-820_medición_crowcon.csv — 60 lecturas nuevas de 60 filas.",
+  "ca1": {
+    "importacionId": "363b6dc5-f91c-40aa-8108-c2f9eec6adbb",
+    "espacio": "MINSUR",
+    "lecturasImportadas": 60,
+    "originalAsociado": true,
+    "sha256Guardado": "e0000fbadae696eaf712d7e32d9f1421bd9a233c4cdc69becf2380cac2542a8b",
+    "tamanoGuardado": 1519,
+    "tipoMime": "text/csv",
+    "creadoPor": "minsur.higienista@local.test",
+    "bytesIdenticos": true,
+    "tooltip": "Archivo original sin modificaciones · SHA-256: e0000fbadae696eaf712d7e32d9f1421bd9a233c4cdc69becf2380cac2542a8b"
+  },
+  "ca2": {
+    "nombreSugerido": "QA_SIG-820_medición_crowcon.csv",
+    "bytes": 1519,
+    "sha256": "e0000fbadae696eaf712d7e32d9f1421bd9a233c4cdc69becf2380cac2542a8b",
+    "identico": true,
+    "cabeceras": {
+      "content-type": "text/csv",
+      "content-disposition": "attachment; filename=\"QA_SIG-820_medici_n_crowcon.csv\"; filename*=UTF-8''QA_SIG-820_medici%C3%B3n_crowcon.csv",
+      "cache-control": "private, no-store",
+      "x-archivo-sha256": "e0000fbadae696eaf712d7e32d9f1421bd9a233c4cdc69becf2380cac2542a8b",
+      "x-content-type-options": "nosniff"
+    }
+  },
+  "importacionAnterior": {
+    "deshabilitado": true,
+    "tooltip": "Esta importación es anterior a la conservación de originales. Vuelve a importar el archivo para conservarlo."
+  },
+  "ca3Modal": "¿Quitar esta importación? QA_SIG-820_medición_crowcon.csv Se quitarán las lecturas que solo pertenecen a este archivo. Las compartidas con otros archivos se conservarán. El original seguirá disponible en el historial, junto con quién eliminó la importación y cuándo. Cancelar Sí, quitar importación",
+  "ca3": {
+    "auditoria": {
+      "quien": "minsur.higienista@local.test",
+      "nombre": "Elena Higienista",
+      "cuando": "2026-11-09T22:43:18.924Z",
+      "ip": "203.0.113.122",
+      "archivo": "QA_SIG-820_medición_crowcon.csv",
+      "sha256": "e0000fbadae696eaf712d7e32d9f1421bd9a233c4cdc69becf2380cac2542a8b"
+    },
+    "dentroDeLaVentanaDelClic": true,
+    "importacionBorrada": true,
+    "originalConservado": true,
+    "originalDesasociado": true,
+    "originalIntacto": true
+  },
+  "ca3Historial": "QA_SIG-820_medición_crowcon.csv Elena Higienista 9/11/26, 5:43:18 p. m. Descargar original",
+  "ca3DescargaDesdeHistorial": {
+    "nombre": "QA_SIG-820_medición_crowcon.csv",
+    "identico": true
+  },
+  "permisos": {
+    "sinSesion": {
+      "descargar": 401,
+      "historial": 401
+    },
+    "otroEspacio_SM_Pablo": {
+      "descargar": 403,
+      "historialIncluyeElArchivo": false
+    },
+    "soporte_MINSUR_Sofia": {
+      "descargar": 403,
+      "historial": 403
+    },
+    "admin_MINSUR_Mario": {
+      "descargar": 200
+    },
+    "idNoUuid": 400,
+    "idInexistente": 404
+  },
+  "integridad": {
+    "conUnByteAlterado": 409,
+    "mensaje": "No se pudo verificar la integridad del archivo original. Contacta al administrador.",
+    "restaurado": 200
+  }
+}
