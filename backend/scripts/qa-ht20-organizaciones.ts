@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return -- script de QA: las filas de `postgres` y las tablas de Drizzle llegan como `any` al lint con tipos. */
 /**
  * Integración real con PostgreSQL. SOLO para una base desechable vacía creada
  * desde el schema actual (drizzle-kit push). Reconstruye las columnas legadas,
@@ -12,7 +13,10 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { eq } from 'drizzle-orm';
 import * as schema from '../src/db/schema';
-import { TABLAS_NEGOCIO } from '../src/db/tenant-manifest';
+import {
+  TABLAS_NEGOCIO,
+  TABLAS_TENANT_POSTERIORES_A_0117,
+} from '../src/db/tenant-manifest';
 import { verificarOrganizaciones } from './verificar-organizaciones';
 import { programaContextoStorage } from '../src/common/programa-contexto';
 import { PersonalSapService } from '../src/modules/personal/personal-sap.service';
@@ -61,6 +65,10 @@ async function main() {
       assert.equal(r.n, 0, `La base debe estar vacía: ${tabla}`);
     }
     await sql`BEGIN`;
+    // La base anterior a HT-20 no tenía las tablas nacidas después de 0117.
+    for (const tabla of TABLAS_TENANT_POSTERIORES_A_0117) {
+      await sql.unsafe(`DROP TABLE IF EXISTS "${tabla}" CASCADE`);
+    }
     for (const tabla of TABLAS_NEGOCIO) {
       await sql.unsafe(
         `DROP TRIGGER IF EXISTS ht20_tenant ON "${tabla}"; DROP TRIGGER IF EXISTS ht20_organizacion ON "${tabla}"; ALTER TABLE "${tabla}" DROP COLUMN tenant_id CASCADE`,
