@@ -14,12 +14,12 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 /** Migraciones manuales idempotentes (fuera del journal de drizzle-kit). */
 const MIGRATION_FILES = [
-  '0004_hu11_alertas_emo.sql',            // tabla alertas_emo (HU-11)
+  '0004_hu11_alertas_emo.sql', // tabla alertas_emo (HU-11)
   '0005_migrate_alertas_vencimiento.sql',
-  '0005_hu09_trigger_descanso.sql',       // jornadas_campo.notas + trigger descanso
+  '0005_hu09_trigger_descanso.sql', // jornadas_campo.notas + trigger descanso
   '0006_puntos_totales_monitoreo.sql',
   '0006_hu10_ref_externa_rrhh.sql',
-  '0007_historial_estado_equipos.sql',    // enum ubicacion + trigger (omite historial legacy)
+  '0007_historial_estado_equipos.sql', // enum ubicacion + trigger (omite historial legacy)
   '0008_seed_tipos_habilitacion.sql',
   '0009_fix_trigger_ubicacion_equipo.sql',
   '0010_jornadas_campo_notas.sql',
@@ -140,6 +140,7 @@ const MIGRATION_FILES = [
   '0117_retencion_legal.sql', // HU-SA65: políticas, purga auditada y legal hold
   '0118_renombrar_analisis_de_gases.sql', // el nombre visible del módulo pasa a "Análisis de gases"; clave, ruta y tablas no cambian
   '0119_idempotencia_solicitudes.sql', // HU-27: Idempotency-Key para que el sync offline no duplique fichas ni fotos al reintentar
+  '0120_exportacion_excel_por_agente.sql', // HU-35: columnas por agente y cola de exportaciones Excel asíncronas
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -162,7 +163,10 @@ async function ensureMigrationTable(sql: postgres.Sql) {
   `);
 }
 
-async function isApplied(sql: postgres.Sql, filename: string): Promise<boolean> {
+async function isApplied(
+  sql: postgres.Sql,
+  filename: string,
+): Promise<boolean> {
   const rows = await sql<{ exists: boolean }[]>`
     SELECT EXISTS (
       SELECT 1 FROM ${sql(TRACKING_TABLE)} WHERE filename = ${filename}
@@ -204,13 +208,19 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0116_catalogo_detectores.sql',
     '0118_renombrar_analisis_de_gases.sql',
     '0119_idempotencia_solicitudes.sql',
+    '0120_exportacion_excel_por_agente.sql',
   ];
-  pendingNew.push('0014_proyecto_alcance_servicio.sql', '0117_organizaciones_tenant.sql');
+  pendingNew.push(
+    '0014_proyecto_alcance_servicio.sql',
+    '0117_organizaciones_tenant.sql',
+  );
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
   for (const file of prior) {
     await markApplied(sql, file);
   }
-  console.log(`\n◆ Bootstrap: ${prior.length} migraciones previas marcadas como ya aplicadas.`);
+  console.log(
+    `\n◆ Bootstrap: ${prior.length} migraciones previas marcadas como ya aplicadas.`,
+  );
 }
 
 async function runFile(sql: postgres.Sql, filePath: string, filename: string) {
@@ -263,7 +273,8 @@ async function main() {
     for (const file of files) {
       // 0094 pudo correr antes de la siembra RBAC. Asegurar los roles antes
       // del backfill de navegación, también en una base recién creada.
-      if (file === '0111_navegacion_roles_actuales.sql') await sembrarRbacBase(sql);
+      if (file === '0111_navegacion_roles_actuales.sql')
+        await sembrarRbacBase(sql);
       await runFile(sql, path.join(drizzleDir, file), file);
     }
     console.log('\nMigraciones completadas.');
