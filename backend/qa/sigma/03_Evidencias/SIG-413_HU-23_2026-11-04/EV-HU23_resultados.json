@@ -1,0 +1,27 @@
+{
+  "vivosAntes": "QA-HU23-FICHA-A-VIEJA, QA-HU23-FICHA-B-RECIENTE, QA-HU23-FICHA-B-VIEJA, QA-HU23-FOTO-A-VIEJA, QA-HU23-FOTO-B-VIEJA",
+  "previo": null,
+  "vivosDespues": "QA-HU23-FICHA-A-VIEJA, QA-HU23-FICHA-B-RECIENTE, QA-HU23-FOTO-A-VIEJA",
+  "ejecucion": "{\"origen\":\"manual\",\"candidatos\":4,\"bloqueados\":2,\"eliminados\":2,\"errores\":0,\"actor\":true}",
+  "auditoria": "[{\"accion\":\"retencion.archivo.eliminar\",\"tabla_afectada\":\"retencion_politicas\",\"origen\":null,\"nombre\":null,\"tipo\":null}, \r\n {\"accion\":\"retencion.eliminar\",\"tabla_afectada\":\"fichas_monitoreo\",\"origen\":\"manual\",\"nombre\":null,\"tipo\":\"fichas\"}, \r\n {\"accion\":\"retencion.eliminar\",\"tabla_afectada\":\"ficha_fotos\",\"origen\":\"manual\",\"nombre\":null,\"tipo\":\"fotos\"}, \r\n {\"accion\":\"retencion.bloquear\",\"tabla_afectada\":\"retencion_politicas\",\"origen\":null,\"nombre\":null,\"tipo\":null}, \r\n {\"accion\":\"retencion.politica\",\"tabla_afectada\":\"retencion_politicas\",\"origen\":null,\"nombre\":null,\"tipo\":null}, \r\n {\"accion\":\"retencion.politica\",\"tabla_afectada\":\"retencion_politicas\",\"origen\":null,\"nombre\":null,\"tipo\":null}]",
+  "deleteFotoProtegida": "ERROR:  RETENCION_LEGAL: El recurso o sus documentos están protegidos por una retención legal.\r",
+  "deleteFichaProtegida": "ERROR:  RETENCION_LEGAL: El recurso o sus documentos están protegidos por una retención legal.\r",
+  "deleteProyectoProtegido": "ERROR:  RETENCION_LEGAL: El recurso o sus documentos están protegidos por una retención legal.\r",
+  "liberarSinMotivo": 400,
+  "liberar": 201,
+  "ejecucionTrasLiberar": {
+    "eliminados": 2,
+    "bloqueados": 0,
+    "errores": 0,
+    "origen": "manual"
+  },
+  "vivosFinal": "QA-HU23-FICHA-B-RECIENTE",
+  "permisos": {
+    "sinSesion": 401,
+    "supervisor": 403,
+    "soporte": 403,
+    "adminDeOtraOrganizacion": 403,
+    "supervisorEjecutar": 403,
+    "adminPropia": 200
+  }
+}

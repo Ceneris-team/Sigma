@@ -1,0 +1,24 @@
+PASS src/modules/retencion/retencion.spec.ts (8.388 s)
+  ● Console
+
+    console.log
+      ◇ injected env (6) from .env // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/retencion/retencion.integration.spec.ts (9.793 s)
+PASS src/modules/retencion/retencion.http.spec.ts (10.179 s)
+  ● Console
+
+    console.log
+      ◇ injected env (6) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+[32mjest-html-reporter >> Report generated (reportes/reporte-jest.html)[0m
+
+Test Suites: 3 passed, 3 total
+Tests:       42 passed, 42 total
+Snapshots:   0 total
+Time:        12.497 s
+Ran all test suites matching src/modules/retencion.

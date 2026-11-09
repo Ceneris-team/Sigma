@@ -1,0 +1,41 @@
+{
+  "politicas": [
+    {
+      "programa_id": "be693524-66db-4d6a-b003-4207339cd023",
+      "tipo": "fichas",
+      "dias": 30,
+      "activa": true,
+      "version": 1,
+      "actualizado_por": "e8ec2bff-7823-4cb4-ba02-0b624524834a",
+      "actualizado_en": "2026-11-04 17:43:45.250824-05"
+    },
+    {
+      "programa_id": "be693524-66db-4d6a-b003-4207339cd023",
+      "tipo": "fotos",
+      "dias": 90,
+      "activa": true,
+      "version": 1,
+      "actualizado_por": "e8ec2bff-7823-4cb4-ba02-0b624524834a",
+      "actualizado_en": "2026-11-04 17:43:45.827127-05"
+    },
+    {
+      "tipo": "documentos",
+      "dias": null,
+      "activa": false,
+      "version": 0
+    }
+  ],
+  "claves": [
+    "politicas",
+    "bloqueos",
+    "ejecuciones",
+    "archivos",
+    "proyectos",
+    "vistaPrevia"
+  ],
+  "dias0": "400 {\"message\":[\"dias must not be less than 1\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+  "dias36501": "400 {\"message\":[\"dias must not be greater than 36500\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+  "tipoInvalido": "400 {\"message\":\"Tipo de dato no válido\",\"error\":\"Bad Request\",\"statusCode\":400}",
+  "versionVieja": "409 {\"message\":\"La regla cambió. Actualiza antes de guardar.\",\"error\":\"Conflict\",\"statusCode\":409}",
+  "bloqueoMotivoCorto": "400 {\"message\":[\"motivo must be longer than or equal to 3 characters\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+}

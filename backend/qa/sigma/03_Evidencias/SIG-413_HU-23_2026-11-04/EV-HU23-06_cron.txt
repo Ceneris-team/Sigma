@@ -1,0 +1,4 @@
+18:18:36
+{"origen":"cron","inicio":"2026-11-04T18:18:28.605831-05:00","fin":"2026-11-04T18:18:31.200208-05:00","candidatos":1,"bloqueados":0,"eliminados":1,"errores":0,"usuario_id":null}
+retencion.eliminar|fichas_monitoreo|cron||t
+
