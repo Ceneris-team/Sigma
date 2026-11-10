@@ -440,7 +440,7 @@ describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () 
 describe('CP-035 · editar un umbral sin permiso de configuración debe dar 403', () => {
   /**
    * DEF-01, corregido el 2026-10-09. `PUT umbrales/:gas` declara su propio
-   * permiso, `campo:umbrales_editar` (migración 0106), y deja de heredar el
+   * permiso, `campo:gases_configurar` (migración 0109, SIG-29), y deja de heredar el
    * `campo:fichas_revisar` de la clase, que es el de consultar la serie.
    */
   it('editar un umbral exige un permiso distinto al de solo mirar', () => {
@@ -449,7 +449,7 @@ describe('CP-035 · editar un umbral sin permiso de configuración debe dar 403'
     const escritura = permisoDe(proto.guardarUmbral) ?? deClase;
     console.log('    CP-035 · permiso para LEER la serie   :', JSON.stringify(lectura));
     console.log('    CP-035 · permiso para EDITAR el umbral:', JSON.stringify(escritura));
-    expect(escritura).toEqual({ modulo: 'campo', accion: 'umbrales_editar' });
+    expect(escritura).toEqual({ modulo: 'campo', accion: 'gases_configurar' });
     expect(escritura).not.toEqual(lectura);
   });
 
@@ -479,8 +479,8 @@ describe('CP-035 · editar un umbral sin permiso de configuración debe dar 403'
     await expect(guard.canActivate(contexto(proto.serie, soloMirar))).resolves.toBe(true);
   });
 
-  it('con campo:umbrales_editar la edición pasa el guard', async () => {
-    const configura = usuarioCon(['campo:fichas_revisar', 'campo:umbrales_editar']);
+  it('con campo:gases_configurar la edición pasa el guard', async () => {
+    const configura = usuarioCon(['campo:fichas_revisar', 'campo:gases_configurar']);
     await expect(guard.canActivate(contexto(proto.guardarUmbral, configura))).resolves.toBe(true);
   });
 

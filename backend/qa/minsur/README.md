@@ -22,7 +22,7 @@ tienen y están aprobadas. Evidencias:
 
 | Defecto | Qué se cambió |
 |---|---|
-| DEF-01 | Permiso `campo:umbrales_editar` (migración `0106`) en `PUT umbrales/:gas` y en el botón «Configurar límites». |
+| DEF-01 | SIG-29: permiso `campo:gases_configurar` (migración `0109`) en umbrales, justificaciones y sus controles de edición; reemplaza `campo:umbrales_editar` de `0106`. |
 | DEF-02 | `b2faa92`: el TWA de cada día se reparte sobre su propia jornada. |
 | DEF-03 | La API y el formulario exigen el trabajador portador. |
 | DEF-04 | La API y el formulario exigen «comunicado a» cuando hubo evacuación. |

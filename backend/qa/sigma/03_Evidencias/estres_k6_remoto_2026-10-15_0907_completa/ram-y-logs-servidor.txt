@@ -1,0 +1,9 @@
+Registro de RAM (consola SSH, cada 5 s, hora UTC)
+Primera: 13:58:19 api_mb=91 libre_mb=2012
+Ultima:  14:28:04 api_mb=132 libre_mb=1862
+Pico del API: 14:24:33 api_mb=353
+Minimo libre del servidor: 14:21:32 libre_mb=1511
+
+nginx error.log 14:22:51: "768 worker_connections are not enough while connecting to upstream"
+apache2 error.log 14:19:02 y 14:20:27: "AH01102: error reading status line from remote server localhost:3000 (104) Connection reset by peer"
+pm2: sigma-backend online, uptime 16h (sin reinicios durante la prueba)

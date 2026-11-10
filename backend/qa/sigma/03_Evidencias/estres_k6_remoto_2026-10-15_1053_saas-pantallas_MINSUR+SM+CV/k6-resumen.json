@@ -1,0 +1,6252 @@
+{
+  "parametros": {
+    "base": "https://sigma.ceneris.com/api",
+    "programas": [
+      {
+        "codigo": "MINSUR",
+        "peso": 1
+      },
+      {
+        "codigo": "SM",
+        "peso": 1
+      },
+      {
+        "codigo": "CV",
+        "peso": 1
+      }
+    ],
+    "escalones": [
+      5,
+      25,
+      50
+    ],
+    "segundos": 120,
+    "pensar": 10,
+    "lecturaReal": 30,
+    "prob": {
+      "pdf": 0.5,
+      "excel": 0.1,
+      "reporte": 0.3,
+      "importar": 0.1
+    }
+  },
+  "programas": {
+    "MINSUR": {
+      "pantallas": [
+        {
+          "rutas": [
+            "/auth/me",
+            "/auth/permisos",
+            "/programas",
+            "/configuracion-espacio/modulos"
+          ],
+          "pantalla": "entrada"
+        },
+        {
+          "pantalla": "proyectos",
+          "rutas": [
+            "/proyectos",
+            "/usuarios"
+          ]
+        },
+        {
+          "pantalla": "catalogos",
+          "rutas": [
+            "/monitoreo/agentes",
+            "/equipos/tipos",
+            "/monitoreo/equipos"
+          ]
+        },
+        {
+          "pantalla": "analisis",
+          "rutas": [
+            "/monitoreo/analisis-datos/resumen",
+            "/monitoreo/analisis-datos/estado-gases?equipo=3571044063",
+            "/monitoreo/analisis-datos/serie?equipo=3571044063&gas=H2S",
+            "/monitoreo/analisis-datos/cobertura"
+          ]
+        }
+      ],
+      "omitido": [],
+      "fichaCrear": {
+          "ruta": "/monitoreo/fichas",
+          "agente": ""
+        },
+      "fichaPdf": "1e53b86e-d4f4-45b4-9c15-684cebe58f35",
+      "excel": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+      "reporte": "/monitoreo/analisis-datos/reporte?equipo=3571044063",
+      "importar": true
+    },
+    "SM": {
+      "pantallas": [
+        {
+          "pantalla": "entrada",
+          "rutas": [
+            "/auth/me",
+            "/auth/permisos",
+            "/programas",
+            "/configuracion-espacio/modulos"
+          ]
+        },
+        {
+          "rutas": [
+            "/proyectos",
+            "/usuarios"
+          ],
+          "pantalla": "proyectos"
+        },
+        {
+          "pantalla": "catalogos",
+          "rutas": [
+            "/monitoreo/agentes",
+            "/equipos/tipos",
+            "/monitoreo/equipos"
+          ]
+        }
+      ],
+      "omitido": [
+        "analisis de gases (sin datos o modulo apagado)"
+      ],
+      "fichaCrear": {
+        "ruta": "/monitoreo/fichas",
+        "agente": ""
+      },
+      "fichaPdf": "2585d16c-e038-45ba-b268-62780e4b346f",
+      "excel": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+      "importar": false
+    },
+    "CV": {
+      "pantallas": [
+        {
+          "pantalla": "entrada",
+          "rutas": [
+            "/auth/me",
+            "/auth/permisos",
+            "/programas",
+            "/configuracion-espacio/modulos"
+          ]
+        },
+        {
+          "pantalla": "proyectos",
+          "rutas": [
+            "/proyectos",
+            "/usuarios"
+          ]
+        },
+        {
+          "pantalla": "catalogos",
+          "rutas": [
+            "/monitoreo/agentes",
+            "/equipos/tipos",
+            "/monitoreo/equipos"
+          ]
+        }
+      ],
+      "omitido": [
+        "analisis de gases (sin datos o modulo apagado)"
+      ],
+      "fichaCrear": {
+        "ruta": "/monitoreo/fichas",
+        "agente": "Dosimetría"
+      },
+      "fichaPdf": "3dfff10a-5515-46ac-bbe3-2865b7be080b",
+      "excel": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+      "importar": false
+    }
+  },
+  "filas": [
+    {
+      "virtuales": 5,
+      "reales": 15,
+      "petSeg": 1.1166666666666667,
+      "erroresPct": 0,
+      "p95Navegacion": 366.0713999999978,
+      "porPrograma": {
+        "MINSUR": 321.6419849999999,
+        "SM": 534.9188200000003,
+        "CV": 270.836315
+      },
+      "pesadas": {
+        "ficha_crear": 223.71627499999994,
+        "ficha_pdf": 1161.99335,
+        "ficha_excel": 0,
+        "reporte_pdf": 0,
+        "importar": 0
+      },
+      "porPantalla": [
+        {
+          "nombre": "ficha_pdf",
+          "total": 1161.99335,
+          "servidor": 471.7381,
+          "descarga": 712.2510500000001,
+          "kbProm": 702.34716796875,
+          "kbMax": 1805.78515625
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/serie",
+          "total": 327.39426499999996,
+          "servidor": 239.700915,
+          "descarga": 90.91723,
+          "kbProm": 47.4140625,
+          "kbMax": 47.4140625
+        },
+        {
+          "nombre": "/monitoreo/fichas",
+          "total": 546.2933499999995,
+          "servidor": 465.2568099999995,
+          "descarga": 90.7593,
+          "kbProm": 39.69140625,
+          "kbMax": 51.2861328125
+        },
+        {
+          "nombre": "/proyectos",
+          "total": 384.76252499999947,
+          "servidor": 380.25527999999946,
+          "descarga": 4.828724999999992,
+          "kbProm": 0.478515625,
+          "kbMax": 0.478515625
+        },
+        {
+          "nombre": "/monitoreo/equipos",
+          "total": 197.641325,
+          "servidor": 197.641325,
+          "descarga": 4.379069999999999,
+          "kbProm": 25.64453125,
+          "kbMax": 25.64453125
+        },
+        {
+          "nombre": "/monitoreo/agentes",
+          "total": 414.93757999999957,
+          "servidor": 414.8918599999996,
+          "descarga": 1.0282149999999999,
+          "kbProm": 2.991796875,
+          "kbMax": 3.212890625
+        },
+        {
+          "nombre": "/auth/me",
+          "total": 117.77411,
+          "servidor": 117.226805,
+          "descarga": 0.996035,
+          "kbProm": 0.869140625,
+          "kbMax": 0.869140625
+        },
+        {
+          "nombre": "ficha_crear",
+          "total": 223.71627499999994,
+          "servidor": 223.13141999999993,
+          "descarga": 0.8874749999999998,
+          "kbProm": 3.830078125,
+          "kbMax": 3.83984375
+        },
+        {
+          "nombre": "/equipos/tipos",
+          "total": 96.327775,
+          "servidor": 95.898175,
+          "descarga": 0.8356649999999997,
+          "kbProm": 1.037109375,
+          "kbMax": 1.037109375
+        },
+        {
+          "nombre": "/auth/permisos",
+          "total": 122.70706499999996,
+          "servidor": 122.29951499999996,
+          "descarga": 0.772295,
+          "kbProm": 0.5009765625,
+          "kbMax": 0.5009765625
+        },
+        {
+          "nombre": "/programas",
+          "total": 99.1605,
+          "servidor": 99.1605,
+          "descarga": 0.6821999999999997,
+          "kbProm": 0.6005859375,
+          "kbMax": 0.6005859375
+        },
+        {
+          "nombre": "/monitoreo/fichas/:id",
+          "total": 388.30444499999953,
+          "servidor": 388.30444499999953,
+          "descarga": 0.6779899999999999,
+          "kbProm": 6.7244140625,
+          "kbMax": 8.81640625
+        },
+        {
+          "nombre": "/configuracion-espacio/modulos",
+          "total": 587.40221,
+          "servidor": 587.2118899999999,
+          "descarga": 0.3627649999999997,
+          "kbProm": 3.23046875,
+          "kbMax": 3.23046875
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/estado-gases",
+          "total": 107.32625,
+          "servidor": 107.312945,
+          "descarga": 0.252795,
+          "kbProm": 0.4814453125,
+          "kbMax": 0.4814453125
+        },
+        {
+          "nombre": "/usuarios",
+          "total": 145.06739499999992,
+          "servidor": 144.96956499999993,
+          "descarga": 0.23732499999999998,
+          "kbProm": 5.205078125,
+          "kbMax": 5.205078125
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/resumen",
+          "total": 118.04898,
+          "servidor": 117.86337499999999,
+          "descarga": 0.185605,
+          "kbProm": 3.916015625,
+          "kbMax": 3.916015625
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/cobertura",
+          "total": 222.25792,
+          "servidor": 222.17807,
+          "descarga": 0.16434999999999997,
+          "kbProm": 0.1123046875,
+          "kbMax": 0.1123046875
+        }
+      ]
+    },
+    {
+      "virtuales": 25,
+      "reales": 75,
+      "petSeg": 5.575,
+      "erroresPct": 0,
+      "p95Navegacion": 408.974729999999,
+      "porPrograma": {
+        "MINSUR": 465.64361999999966,
+        "SM": 374.731625,
+        "CV": 404.8216999999999
+      },
+      "pesadas": {
+        "ficha_crear": 189.94889999999998,
+        "ficha_pdf": 1449.845459999999,
+        "ficha_excel": 293.215645,
+        "reporte_pdf": 214.13725,
+        "importar": 51905.8756
+      },
+      "porPantalla": [
+        {
+          "nombre": "ficha_pdf",
+          "total": 1449.845459999999,
+          "servidor": 540.3003799999998,
+          "descarga": 1090.5235399999992,
+          "kbProm": 564.4182942708334,
+          "kbMax": 1805.78515625
+        },
+        {
+          "nombre": "/monitoreo/fichas",
+          "total": 1461.4425799999985,
+          "servidor": 285.83484,
+          "descarga": 1017.0006799999987,
+          "kbProm": 117.70318478954081,
+          "kbMax": 213.6279296875
+        },
+        {
+          "nombre": "/monitoreo/equipos",
+          "total": 675.4995799999995,
+          "servidor": 261.11081999999993,
+          "descarga": 300.00457999999804,
+          "kbProm": 25.64453125,
+          "kbMax": 25.64453125
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/serie",
+          "total": 472.326395,
+          "servidor": 354.18116499999996,
+          "descarga": 168.23452499999988,
+          "kbProm": 47.4140625,
+          "kbMax": 47.4140625
+        },
+        {
+          "nombre": "/auth/permisos",
+          "total": 150.61937999999998,
+          "servidor": 150.61937999999998,
+          "descarga": 0.9626599999999995,
+          "kbProm": 0.5009765625,
+          "kbMax": 0.5009765625
+        },
+        {
+          "nombre": "/monitoreo/agentes",
+          "total": 146.28639999999976,
+          "servidor": 146.19391999999976,
+          "descarga": 0.8908199999999998,
+          "kbProm": 3.054966517857143,
+          "kbMax": 3.212890625
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/cobertura",
+          "total": 180.87848499999998,
+          "servidor": 180.80226999999996,
+          "descarga": 0.8444749999999999,
+          "kbProm": 0.1123046875,
+          "kbMax": 0.1123046875
+        },
+        {
+          "nombre": "/programas",
+          "total": 355.8616399999995,
+          "servidor": 355.8616399999995,
+          "descarga": 0.7338799999999999,
+          "kbProm": 0.6005859375,
+          "kbMax": 0.6005859375
+        },
+        {
+          "nombre": "/usuarios",
+          "total": 164.34713999999994,
+          "servidor": 164.09253999999993,
+          "descarga": 0.71972,
+          "kbProm": 5.205078125,
+          "kbMax": 5.205078125
+        },
+        {
+          "nombre": "/proyectos",
+          "total": 206.29283999999973,
+          "servidor": 206.29283999999973,
+          "descarga": 0.7171799999999997,
+          "kbProm": 0.478515625,
+          "kbMax": 0.478515625
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/resumen",
+          "total": 242.7230049999999,
+          "servidor": 241.95089999999988,
+          "descarga": 0.7040649999999998,
+          "kbProm": 5.131591796875,
+          "kbMax": 6.16015625
+        },
+        {
+          "nombre": "ficha_crear",
+          "total": 189.94889999999998,
+          "servidor": 189.24106,
+          "descarga": 0.6760699999999994,
+          "kbProm": 3.8267008463541665,
+          "kbMax": 3.83984375
+        },
+        {
+          "nombre": "/monitoreo/fichas/:id",
+          "total": 173.16005999999993,
+          "servidor": 173.16005999999993,
+          "descarga": 0.6711799999999994,
+          "kbProm": 7.040118781887755,
+          "kbMax": 8.81640625
+        },
+        {
+          "nombre": "ficha_excel",
+          "total": 293.215645,
+          "servidor": 293.025075,
+          "descarga": 0.6119249999999997,
+          "kbProm": 16.0751953125,
+          "kbMax": 19.458984375
+        },
+        {
+          "nombre": "/configuracion-espacio/modulos",
+          "total": 151.47045999999983,
+          "servidor": 151.39621999999983,
+          "descarga": 0.5944599999999998,
+          "kbProm": 3.23046875,
+          "kbMax": 3.23046875
+        },
+        {
+          "nombre": "/equipos/tipos",
+          "total": 131.77935999999997,
+          "servidor": 131.47227999999996,
+          "descarga": 0.5665599999999995,
+          "kbProm": 1.037109375,
+          "kbMax": 1.037109375
+        },
+        {
+          "nombre": "/auth/me",
+          "total": 181.14593999999983,
+          "servidor": 180.97985999999983,
+          "descarga": 0.5280399999999998,
+          "kbProm": 0.869140625,
+          "kbMax": 0.869140625
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/estado-gases",
+          "total": 125.421345,
+          "servidor": 125.36738,
+          "descarga": 0.49927,
+          "kbProm": 0.4814453125,
+          "kbMax": 0.4814453125
+        },
+        {
+          "nombre": "importar",
+          "total": 51905.8756,
+          "servidor": 51810.143,
+          "descarga": 0.2727,
+          "kbProm": 2.5341796875,
+          "kbMax": 2.5341796875
+        },
+        {
+          "nombre": "reporte_pdf",
+          "total": 214.13725,
+          "servidor": 214.10019999999997,
+          "descarga": 0.24481,
+          "kbProm": 6.00390625,
+          "kbMax": 6.00390625
+        }
+      ]
+    },
+    {
+      "virtuales": 50,
+      "reales": 150,
+      "petSeg": 11.175,
+      "erroresPct": 0.07457121551081282,
+      "p95Navegacion": 502.54647999999986,
+      "porPrograma": {
+        "MINSUR": 517.9749799999997,
+        "SM": 505.044935,
+        "CV": 485.1589
+      },
+      "pesadas": {
+        "ficha_crear": 238.47016999999983,
+        "ficha_pdf": 2384.667495,
+        "ficha_excel": 874.0595399999996,
+        "reporte_pdf": 1627.095925,
+        "importar": 60226.8942
+      },
+      "porPantalla": [
+        {
+          "nombre": "ficha_pdf",
+          "total": 2384.667495,
+          "servidor": 1660.58834,
+          "descarga": 1481.049860000001,
+          "kbProm": 602.0361993963069,
+          "kbMax": 1805.7861328125
+        },
+        {
+          "nombre": "/monitoreo/fichas",
+          "total": 1092.3292,
+          "servidor": 386.1939,
+          "descarga": 473.6966,
+          "kbProm": 320.5395942914604,
+          "kbMax": 386.6455078125
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/serie",
+          "total": 844.6563050000001,
+          "servidor": 759.2887250000001,
+          "descarga": 110.60602,
+          "kbProm": 47.4140625,
+          "kbMax": 47.4140625
+        },
+        {
+          "nombre": "/monitoreo/equipos",
+          "total": 421.1811,
+          "servidor": 420.8752,
+          "descarga": 8.3455,
+          "kbProm": 25.64453125,
+          "kbMax": 25.64453125
+        },
+        {
+          "nombre": "ficha_excel",
+          "total": 874.0595399999996,
+          "servidor": 871.7469899999996,
+          "descarga": 6.961879999999999,
+          "kbProm": 34.571010044642854,
+          "kbMax": 37.7451171875
+        },
+        {
+          "nombre": "/auth/permisos",
+          "total": 258.7105,
+          "servidor": 258.7105,
+          "descarga": 0.999,
+          "kbProm": 0.5009765625,
+          "kbMax": 0.5009765625
+        },
+        {
+          "nombre": "/proyectos",
+          "total": 312.0365,
+          "servidor": 312.0365,
+          "descarga": 0.9227,
+          "kbProm": 0.478515625,
+          "kbMax": 0.478515625
+        },
+        {
+          "nombre": "/usuarios",
+          "total": 306.7113,
+          "servidor": 306.1187,
+          "descarga": 0.9064,
+          "kbProm": 5.205078125,
+          "kbMax": 5.205078125
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/cobertura",
+          "total": 423.9093300000003,
+          "servidor": 423.5934550000003,
+          "descarga": 0.8836750000000001,
+          "kbProm": 0.1123046875,
+          "kbMax": 0.1123046875
+        },
+        {
+          "nombre": "ficha_crear",
+          "total": 238.47016999999983,
+          "servidor": 237.87022499999983,
+          "descarga": 0.845055,
+          "kbProm": 3.829060006648936,
+          "kbMax": 3.83984375
+        },
+        {
+          "nombre": "/configuracion-espacio/modulos",
+          "total": 291.0155,
+          "servidor": 291.0155,
+          "descarga": 0.7889,
+          "kbProm": 3.23046875,
+          "kbMax": 3.23046875
+        },
+        {
+          "nombre": "/monitoreo/fichas/:id",
+          "total": 155.38377999999994,
+          "servidor": 155.36357999999993,
+          "descarga": 0.6868299999999999,
+          "kbProm": 7.003748421717172,
+          "kbMax": 8.81640625
+        },
+        {
+          "nombre": "/monitoreo/agentes",
+          "total": 268.9445,
+          "servidor": 268.6617,
+          "descarga": 0.623,
+          "kbProm": 3.0104037747524752,
+          "kbMax": 3.212890625
+        },
+        {
+          "nombre": "reporte_pdf",
+          "total": 1627.095925,
+          "servidor": 1626.59255,
+          "descarga": 0.592425,
+          "kbProm": 6.00390625,
+          "kbMax": 6.00390625
+        },
+        {
+          "nombre": "/equipos/tipos",
+          "total": 229.8457,
+          "servidor": 229.5547,
+          "descarga": 0.5754,
+          "kbProm": 1.037109375,
+          "kbMax": 1.037109375
+        },
+        {
+          "nombre": "/auth/me",
+          "total": 445.9189,
+          "servidor": 445.6039,
+          "descarga": 0.567,
+          "kbProm": 0.869140625,
+          "kbMax": 0.869140625
+        },
+        {
+          "nombre": "/programas",
+          "total": 301.8997,
+          "servidor": 301.3852,
+          "descarga": 0.5422,
+          "kbProm": 0.6005859375,
+          "kbMax": 0.6005859375
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/resumen",
+          "total": 675.2155000000007,
+          "servidor": 675.2119250000006,
+          "descarga": 0.5415350000000001,
+          "kbProm": 5.37470703125,
+          "kbMax": 6.16015625
+        },
+        {
+          "nombre": "/monitoreo/analisis-datos/estado-gases",
+          "total": 328.38688000000036,
+          "servidor": 328.06474500000036,
+          "descarga": 0.5354800000000001,
+          "kbProm": 0.4814453125,
+          "kbMax": 0.4814453125
+        },
+        {
+          "nombre": "importar",
+          "total": 60226.8942,
+          "servidor": 60117.2395,
+          "descarga": 0.3993,
+          "kbProm": 0.171875,
+          "kbMax": 0.171875
+        }
+      ]
+    }
+  ],
+  "capacidad": {
+    "virtuales": 50,
+    "reales": 150,
+    "petSeg": 11.175,
+    "erroresPct": 0.07457121551081282,
+    "p95Navegacion": 502.54647999999986,
+    "porPrograma": {
+      "MINSUR": 517.9749799999997,
+      "SM": 505.044935,
+      "CV": 485.1589
+    },
+    "pesadas": {
+      "ficha_crear": 238.47016999999983,
+      "ficha_pdf": 2384.667495,
+      "ficha_excel": 874.0595399999996,
+      "reporte_pdf": 1627.095925,
+      "importar": 60226.8942
+    },
+    "porPantalla": [
+      {
+        "nombre": "ficha_pdf",
+        "total": 2384.667495,
+        "servidor": 1660.58834,
+        "descarga": 1481.049860000001,
+        "kbProm": 602.0361993963069,
+        "kbMax": 1805.7861328125
+      },
+      {
+        "nombre": "/monitoreo/fichas",
+        "total": 1092.3292,
+        "servidor": 386.1939,
+        "descarga": 473.6966,
+        "kbProm": 320.5395942914604,
+        "kbMax": 386.6455078125
+      },
+      {
+        "nombre": "/monitoreo/analisis-datos/serie",
+        "total": 844.6563050000001,
+        "servidor": 759.2887250000001,
+        "descarga": 110.60602,
+        "kbProm": 47.4140625,
+        "kbMax": 47.4140625
+      },
+      {
+        "nombre": "/monitoreo/equipos",
+        "total": 421.1811,
+        "servidor": 420.8752,
+        "descarga": 8.3455,
+        "kbProm": 25.64453125,
+        "kbMax": 25.64453125
+      },
+      {
+        "nombre": "ficha_excel",
+        "total": 874.0595399999996,
+        "servidor": 871.7469899999996,
+        "descarga": 6.961879999999999,
+        "kbProm": 34.571010044642854,
+        "kbMax": 37.7451171875
+      },
+      {
+        "nombre": "/auth/permisos",
+        "total": 258.7105,
+        "servidor": 258.7105,
+        "descarga": 0.999,
+        "kbProm": 0.5009765625,
+        "kbMax": 0.5009765625
+      },
+      {
+        "nombre": "/proyectos",
+        "total": 312.0365,
+        "servidor": 312.0365,
+        "descarga": 0.9227,
+        "kbProm": 0.478515625,
+        "kbMax": 0.478515625
+      },
+      {
+        "nombre": "/usuarios",
+        "total": 306.7113,
+        "servidor": 306.1187,
+        "descarga": 0.9064,
+        "kbProm": 5.205078125,
+        "kbMax": 5.205078125
+      },
+      {
+        "nombre": "/monitoreo/analisis-datos/cobertura",
+        "total": 423.9093300000003,
+        "servidor": 423.5934550000003,
+        "descarga": 0.8836750000000001,
+        "kbProm": 0.1123046875,
+        "kbMax": 0.1123046875
+      },
+      {
+        "nombre": "ficha_crear",
+        "total": 238.47016999999983,
+        "servidor": 237.87022499999983,
+        "descarga": 0.845055,
+        "kbProm": 3.829060006648936,
+        "kbMax": 3.83984375
+      },
+      {
+        "nombre": "/configuracion-espacio/modulos",
+        "total": 291.0155,
+        "servidor": 291.0155,
+        "descarga": 0.7889,
+        "kbProm": 3.23046875,
+        "kbMax": 3.23046875
+      },
+      {
+        "nombre": "/monitoreo/fichas/:id",
+        "total": 155.38377999999994,
+        "servidor": 155.36357999999993,
+        "descarga": 0.6868299999999999,
+        "kbProm": 7.003748421717172,
+        "kbMax": 8.81640625
+      },
+      {
+        "nombre": "/monitoreo/agentes",
+        "total": 268.9445,
+        "servidor": 268.6617,
+        "descarga": 0.623,
+        "kbProm": 3.0104037747524752,
+        "kbMax": 3.212890625
+      },
+      {
+        "nombre": "reporte_pdf",
+        "total": 1627.095925,
+        "servidor": 1626.59255,
+        "descarga": 0.592425,
+        "kbProm": 6.00390625,
+        "kbMax": 6.00390625
+      },
+      {
+        "nombre": "/equipos/tipos",
+        "total": 229.8457,
+        "servidor": 229.5547,
+        "descarga": 0.5754,
+        "kbProm": 1.037109375,
+        "kbMax": 1.037109375
+      },
+      {
+        "nombre": "/auth/me",
+        "total": 445.9189,
+        "servidor": 445.6039,
+        "descarga": 0.567,
+        "kbProm": 0.869140625,
+        "kbMax": 0.869140625
+      },
+      {
+        "nombre": "/programas",
+        "total": 301.8997,
+        "servidor": 301.3852,
+        "descarga": 0.5422,
+        "kbProm": 0.6005859375,
+        "kbMax": 0.6005859375
+      },
+      {
+        "nombre": "/monitoreo/analisis-datos/resumen",
+        "total": 675.2155000000007,
+        "servidor": 675.2119250000006,
+        "descarga": 0.5415350000000001,
+        "kbProm": 5.37470703125,
+        "kbMax": 6.16015625
+      },
+      {
+        "nombre": "/monitoreo/analisis-datos/estado-gases",
+        "total": 328.38688000000036,
+        "servidor": 328.06474500000036,
+        "descarga": 0.5354800000000001,
+        "kbProm": 0.4814453125,
+        "kbMax": 0.4814453125
+      },
+      {
+        "nombre": "importar",
+        "total": 60226.8942,
+        "servidor": 60117.2395,
+        "descarga": 0.3993,
+        "kbProm": 0.171875,
+        "kbMax": 0.171875
+      }
+    ]
+  },
+  "k6": {
+    "root_group": {
+      "name": "",
+      "path": "",
+      "id": "d41d8cd98f00b204e9800998ecf8427e",
+      "groups": [],
+      "checks": [
+          {
+            "name": "respuesta 200",
+            "path": "::respuesta 200",
+            "id": "b304736d6fbf81af5836a4c1d2b9d46c",
+            "passes": 1989,
+            "fails": 0
+          },
+          {
+            "name": "respuesta 201",
+            "path": "::respuesta 201",
+            "id": "581f64bd2a0ff7ccee70b824dbe498b5",
+            "passes": 153,
+            "fails": 1
+          }
+        ]
+    },
+    "options": {
+      "summaryTrendStats": [
+        "avg",
+        "min",
+        "med",
+        "max",
+        "p(90)",
+        "p(95)",
+        "p(99)"
+      ],
+      "summaryTimeUnit": "",
+      "noColor": false
+    },
+    "state": {
+      "isStdOutTTY": true,
+      "isStdErrTTY": true,
+      "testRunDurationMs": 469676.2577
+    },
+    "metrics": {
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/equipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 421.1811,
+          "p(99)": 499.4653,
+          "avg": 221.94897722772276,
+          "min": 177.7655,
+          "med": 189.3771,
+          "max": 633.3955,
+          "p(90)": 321.3659
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:ficha_crear}": {
+        "values": {
+          "p(99)": 849.3279749999989,
+          "avg": 145.73117659574467,
+          "min": 98.2885,
+          "med": 111.20599999999999,
+          "max": 998.3349,
+          "p(90)": 185.11112000000003,
+          "p(95)": 238.47016999999983
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "respuesta_kb{scenario:mix_0025,name:reporte_pdf}": {
+        "values": {
+          "avg": 6.00390625,
+          "min": 6.00390625,
+          "med": 6.00390625,
+          "max": 6.00390625,
+          "p(90)": 6.00390625,
+          "p(95)": 6.00390625,
+          "p(99)": 6.00390625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/analisis-datos/serie}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "med": 47.4140625,
+          "max": 47.4140625,
+          "p(90)": 47.4140625,
+          "p(95)": 47.4140625,
+          "p(99)": 47.4140625,
+          "avg": 47.4140625,
+          "min": 47.4140625
+        }
+      },
+      "http_req_duration{scenario:mix_0050,programa:MINSUR,tipo:navegacion}": {
+        "contains": "time",
+        "values": {
+          "p(95)": 517.9749799999997,
+          "p(99)": 893.5908139999995,
+          "avg": 191.23531278195483,
+          "min": 88.6187,
+          "med": 104.3691,
+          "max": 1514.1092,
+          "p(90)": 463.5096199999999
+        },
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0025,name:/equipos/tipos}": {
+        "values": {
+          "med": 93.863,
+          "max": 226.098,
+          "p(90)": 119.19272000000004,
+          "p(95)": 131.77935999999997,
+          "p(99)": 209.59084799999988,
+          "avg": 102.85503265306124,
+          "min": 88.6479
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_reqs": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 2202,
+          "rate": 4.688335771501784
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/programas}": {
+        "values": {
+          "p(99)": 0.6005859375,
+          "avg": 0.6005859375,
+          "min": 0.6005859375,
+          "med": 0.6005859375,
+          "max": 0.6005859375,
+          "p(90)": 0.6005859375,
+          "p(95)": 0.6005859375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/agentes}": {
+        "contains": "time",
+        "values": {
+          "p(95)": 268.9445,
+          "p(99)": 442.3866,
+          "avg": 120.61872673267325,
+          "min": 89.5417,
+          "med": 97.6435,
+          "max": 453.6478,
+          "p(90)": 153.6045
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0050,name:/auth/me}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 0.869140625,
+          "min": 0.869140625,
+          "med": 0.869140625,
+          "max": 0.869140625,
+          "p(90)": 0.869140625,
+          "p(95)": 0.869140625,
+          "p(99)": 0.869140625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:importar}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0.2727,
+          "avg": 0.2727,
+          "min": 0.2727,
+          "med": 0.2727,
+          "max": 0.2727,
+          "p(90)": 0.2727,
+          "p(95)": 0.2727
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_sending": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0.43900999999999785,
+          "p(99)": 1.0935219999999874,
+          "avg": 0.20489414168937323,
+          "min": 0,
+          "med": 0,
+          "max": 125.9224,
+          "p(90)": 0.07547000000000002
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:ficha_excel}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 471.13784285714286,
+          "min": 270.1565,
+          "med": 377.9434,
+          "max": 1032.993,
+          "p(90)": 715.1260800000002,
+          "p(95)": 874.0595399999996,
+          "p(99)": 1001.2063079999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/auth/permisos}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 0.5009765625,
+          "min": 0.5009765625,
+          "med": 0.5009765625,
+          "max": 0.5009765625,
+          "p(90)": 0.5009765625,
+          "p(95)": 0.5009765625,
+          "p(99)": 0.5009765625
+        }
+      },
+      "http_req_duration{scenario:mix_0025,tipo:navegacion}": {
+        "contains": "time",
+        "values": {
+          "avg": 166.88097001703582,
+          "min": 88.4654,
+          "med": 100.4432,
+          "max": 1675.0625,
+          "p(90)": 297.89945999999986,
+          "p(95)": 408.974729999999,
+          "p(99)": 1060.7718019999995
+        },
+        "thresholds": {
+          "p(95)<10000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0025,name:/programas}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 132.82126530612246,
+          "min": 89.2019,
+          "med": 93.6807,
+          "max": 955.6106,
+          "p(90)": 164.9613800000001,
+          "p(95)": 355.8616399999995,
+          "p(99)": 688.3987759999977
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:importar}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 51810.143,
+          "p(95)": 51810.143,
+          "p(99)": 51810.143,
+          "avg": 51810.143,
+          "min": 51810.143,
+          "med": 51810.143,
+          "max": 51810.143
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb": {
+        "contains": "default",
+        "values": {
+          "avg": 43.46643960715119,
+          "min": 0.1123046875,
+          "med": 3.23046875,
+          "max": 1805.7861328125,
+          "p(90)": 66.7685546875,
+          "p(95)": 252.2314453125,
+          "p(99)": 386.6435546875
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0005,name:ficha_crear}": {
+        "values": {
+          "p(90)": 3.83984375,
+          "p(95)": 3.83984375,
+          "p(99)": 3.83984375,
+          "avg": 3.830078125,
+          "min": 3.81640625,
+          "med": 3.828125,
+          "max": 3.83984375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_waiting{scenario:mix_0050,name:/auth/me}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 329.1603,
+          "p(95)": 445.6039,
+          "p(99)": 501.5719,
+          "avg": 143.89122277227722,
+          "min": 90.1521,
+          "med": 102.0008,
+          "max": 776.8507
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/auth/permisos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.2117732673267327,
+          "min": 0,
+          "med": 0.0811,
+          "max": 1.0238,
+          "p(90)": 0.5697,
+          "p(95)": 0.999,
+          "p(99)": 1.0187
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/analisis-datos/serie}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 84.6715,
+          "med": 86.7333,
+          "max": 111.6077,
+          "p(90)": 107.35371,
+          "p(95)": 110.60602,
+          "p(99)": 111.40736399999999,
+          "avg": 92.053055
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/analisis-datos/resumen}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0.185605,
+          "p(99)": 0.186961,
+          "avg": 0.17035,
+          "min": 0.1534,
+          "med": 0.17035,
+          "max": 0.1873,
+          "p(90)": 0.18391
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/fichas}": {
+        "contains": "time",
+        "values": {
+          "avg": 45.04896,
+          "min": 0,
+          "med": 45.500299999999996,
+          "max": 90.933,
+          "p(90)": 90.5856,
+          "p(95)": 90.7593,
+          "p(99)": 90.89826000000001
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0025,name:/auth/permisos}": {
+        "contains": "time",
+        "values": {
+          "p(99)": 189.9061679999998,
+          "avg": 101.90269387755102,
+          "min": 88.4654,
+          "med": 93.1185,
+          "max": 214.737,
+          "p(90)": 127.18374000000007,
+          "p(95)": 150.61937999999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_waiting{scenario:mix_0025,name:/equipos/tipos}": {
+        "contains": "time",
+        "values": {
+          "med": 93.7909,
+          "max": 226.098,
+          "p(90)": 118.74012000000003,
+          "p(95)": 131.47227999999996,
+          "p(99)": 209.45879999999985,
+          "avg": 102.62032244897962,
+          "min": 88.6479
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_waiting{scenario:mix_0005,name:/usuarios}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 115.48182999999997,
+          "p(95)": 144.96956499999993,
+          "p(99)": 168.559753,
+          "avg": 101.71947,
+          "min": 89.5539,
+          "med": 91.71100000000001,
+          "max": 174.4573
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/programas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 93.6807,
+          "max": 955.6106,
+          "p(90)": 164.83820000000014,
+          "p(95)": 355.8616399999995,
+          "p(99)": 688.3987759999977,
+          "avg": 132.59154693877556,
+          "min": 88.9297
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/auth/me}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 107.32169795918368,
+          "min": 89.9336,
+          "med": 95.9316,
+          "max": 307.1903,
+          "p(90)": 120.79554,
+          "p(95)": 181.14593999999983,
+          "p(99)": 253.14498799999956
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/proyectos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 431.8154,
+          "avg": 139.63207722772276,
+          "min": 88.6187,
+          "med": 103.0409,
+          "max": 555.6245,
+          "p(90)": 266.324,
+          "p(95)": 312.0365
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:importar}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "data_sent": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 4439892,
+          "rate": 9453.090138603358
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/equipos}": {
+        "contains": "time",
+        "values": {
+          "min": 178.6268,
+          "med": 196.2821,
+          "max": 871.5784,
+          "p(90)": 297.72610000000003,
+          "p(95)": 675.4995799999995,
+          "p(99)": 819.5654559999996,
+          "avg": 251.81293265306113
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0025,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 5439.9803,
+          "p(90)": 1094.67026,
+          "p(95)": 1449.845459999999,
+          "p(99)": 4536.407727999998,
+          "avg": 958.9361833333332,
+          "min": 429.6291,
+          "med": 791.19155
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:ficha_crear}": {
+        "contains": "time",
+        "values": {
+          "p(90)": 0.5394800000000001,
+          "p(95)": 0.845055,
+          "p(99)": 1.003556,
+          "avg": 0.2228521276595744,
+          "min": 0,
+          "med": 0.1941,
+          "max": 1.0136
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/analisis-datos/estado-gases}": {
+        "values": {
+          "p(99)": 128.14322900000002,
+          "avg": 107.11215833333335,
+          "min": 97.4652,
+          "med": 102.0289,
+          "max": 128.8237,
+          "p(90)": 122.04673000000001,
+          "p(95)": 125.421345
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/analisis-datos/resumen}": {
+        "contains": "time",
+        "values": {
+          "avg": 109.08365,
+          "min": 99.3284,
+          "med": 109.08365,
+          "max": 118.8389,
+          "p(90)": 116.88785,
+          "p(95)": 117.86337499999999,
+          "p(99)": 118.643795
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_receiving{scenario:mix_0050,name:ficha_excel}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 7.5767,
+          "p(90)": 6.347060000000001,
+          "p(95)": 6.961879999999999,
+          "p(99)": 7.453735999999999,
+          "avg": 3.0557000000000003,
+          "min": 0.1942,
+          "med": 1.4521
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 549.972716,
+          "avg": 155.69549,
+          "min": 91.5777,
+          "med": 94.60125,
+          "max": 583.7315,
+          "p(90)": 246.14365999999987,
+          "p(95)": 414.93757999999957
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/auth/me}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 144.11765940594063,
+          "min": 90.1521,
+          "med": 102.0672,
+          "max": 776.9155,
+          "p(90)": 329.2311,
+          "p(95)": 445.9189,
+          "p(99)": 501.8854
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/proyectos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 206.29283999999973,
+          "p(99)": 386.02720799999986,
+          "avg": 119.3143408163265,
+          "min": 89.7423,
+          "med": 99.3038,
+          "max": 397.5882,
+          "p(90)": 159.32902
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,programa:SM,tipo:navegacion}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 686.2979270000001,
+          "avg": 151.77379545454548,
+          "min": 88.6043,
+          "med": 94.9873,
+          "max": 763.6726,
+          "p(90)": 205.36468000000005,
+          "p(95)": 534.9188200000003
+        },
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/usuarios}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 5.205078125,
+          "min": 5.205078125,
+          "med": 5.205078125,
+          "max": 5.205078125,
+          "p(90)": 5.205078125,
+          "p(95)": 5.205078125,
+          "p(99)": 5.205078125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/equipos/tipos}": {
+        "contains": "time",
+        "values": {
+          "p(95)": 0.5665599999999995,
+          "p(99)": 0.7593959999999994,
+          "avg": 0.20978979591836738,
+          "min": 0,
+          "med": 0.156,
+          "max": 0.8373,
+          "p(90)": 0.49794
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0025,name:/usuarios}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 101.4283,
+          "max": 605.7675,
+          "p(90)": 147.86478000000002,
+          "p(95)": 164.34713999999994,
+          "p(99)": 396.7171319999983,
+          "avg": 120.23514897959183,
+          "min": 89.242
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/equipos}": {
+        "values": {
+          "p(99)": 25.64453125,
+          "avg": 25.64453125,
+          "min": 25.64453125,
+          "med": 25.64453125,
+          "max": 25.64453125,
+          "p(90)": 25.64453125,
+          "p(95)": 25.64453125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/equipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 514.9174399999984,
+          "avg": 206.70339591836736,
+          "min": 178.4716,
+          "med": 188.3135,
+          "max": 714.4064,
+          "p(90)": 224.87836000000004,
+          "p(95)": 261.11081999999993
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/fichas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 236.72474999999997,
+          "max": 763.6726,
+          "p(90)": 328.91409999999985,
+          "p(95)": 546.2933499999995,
+          "p(99)": 720.1967500000001,
+          "avg": 281.40794,
+          "min": 182.6597
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/analisis-datos/estado-gases}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0.6704559999999998,
+          "avg": 0.20985,
+          "min": 0,
+          "med": 0.15444999999999998,
+          "max": 0.7042,
+          "p(90)": 0.5059,
+          "p(95)": 0.5354800000000001
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/analisis-datos/estado-gases}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 757.1274,
+          "p(90)": 300.81203999999997,
+          "p(95)": 328.06474500000036,
+          "p(99)": 671.3148689999994,
+          "avg": 191.05063,
+          "min": 95.763,
+          "med": 119.07065
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/fichas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 633.8909620000001,
+          "avg": 236.35898000000003,
+          "min": 178.1302,
+          "med": 186.69885,
+          "max": 676.0495,
+          "p(90)": 254.4641199999998,
+          "p(95)": 465.2568099999995
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:ficha_excel}": {
+        "contains": "time",
+        "values": {
+          "avg": 468.0821428571429,
+          "min": 268.7044,
+          "med": 376.6764,
+          "max": 1032.0582,
+          "p(90)": 711.4357800000001,
+          "p(95)": 871.7469899999996,
+          "p(99)": 999.9959579999997
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0050,name:ficha_excel}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 37.73328125,
+          "avg": 34.571010044642854,
+          "min": 29.2080078125,
+          "med": 35.1689453125,
+          "max": 37.7451171875,
+          "p(90)": 37.6267578125,
+          "p(95)": 37.6859375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/configuracion-espacio/modulos}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 291.0155,
+          "p(99)": 638.9483,
+          "avg": 139.65997821782176,
+          "min": 89.6911,
+          "med": 99.854,
+          "max": 1086.3992,
+          "p(90)": 175.737
+        }
+      },
+      "http_req_duration{scenario:mix_0025,programa:MINSUR,tipo:navegacion}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 465.64361999999966,
+          "p(99)": 1051.6276879999998,
+          "avg": 172.35783463035028,
+          "min": 88.9288,
+          "med": 103.2362,
+          "max": 1298.3081,
+          "p(90)": 306.82777999999996
+        },
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 222.6316,
+          "med": 231.61545,
+          "max": 240.5993,
+          "p(90)": 238.80253,
+          "p(95)": 239.700915,
+          "p(99)": 240.419623,
+          "avg": 231.61545
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 471.7381,
+          "p(99)": 480.53642,
+          "avg": 376.3159666666667,
+          "min": 289.5561,
+          "med": 371.38285,
+          "max": 482.736,
+          "p(90)": 460.74019999999996
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:reporte_pdf}": {
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0.7507500000000001,
+          "p(95)": 0.8444749999999999,
+          "p(99)": 0.909375,
+          "avg": 0.27331666666666665,
+          "min": 0,
+          "med": 0.1043,
+          "max": 0.9256
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:ficha_crear}": {
+        "contains": "time",
+        "values": {
+          "p(95)": 237.87022499999983,
+          "p(99)": 849.0165459999989,
+          "avg": 144.924670212766,
+          "min": 97.9468,
+          "med": 110.03375,
+          "max": 998.0749,
+          "p(90)": 184.95766000000003
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "iteration_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 89777.85198,
+          "p(95)": 95419.45902,
+          "p(99)": 109730.78216199999,
+          "avg": 74315.1958547826,
+          "min": 55391.9386,
+          "med": 72470.3791,
+          "max": 113592.5631
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/equipos/tipos}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0.944493,
+          "avg": 0.25411,
+          "min": 0,
+          "med": 0.21645,
+          "max": 0.9717,
+          "p(90)": 0.6996299999999999,
+          "p(95)": 0.8356649999999997
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/analisis-datos/resumen}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "max": 6.16015625,
+          "p(90)": 6.16015625,
+          "p(95)": 6.16015625,
+          "p(99)": 6.16015625,
+          "avg": 5.37470703125,
+          "min": 5.0380859375,
+          "med": 5.0380859375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 387.2019449999998,
+          "p(99)": 837.1876359999867,
+          "avg": 234.02160799273395,
+          "min": 88.3419,
+          "med": 104.83500000000001,
+          "max": 60117.2395,
+          "p(90)": 267.90704000000017
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/equipos/tipos}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 1.037109375,
+          "min": 1.037109375,
+          "med": 1.037109375,
+          "max": 1.037109375,
+          "p(90)": 1.037109375,
+          "p(95)": 1.037109375,
+          "p(99)": 1.037109375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/fichas/:id}": {
+        "values": {
+          "max": 593.3235,
+          "p(90)": 183.28538999999984,
+          "p(95)": 388.30444499999953,
+          "p(99)": 552.319689,
+          "avg": 154.92458000000002,
+          "min": 91.8569,
+          "med": 97.4179
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "respuesta_kb{scenario:mix_0005,name:/auth/me}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 0.869140625,
+          "min": 0.869140625,
+          "med": 0.869140625,
+          "max": 0.869140625,
+          "p(90)": 0.869140625,
+          "p(95)": 0.869140625,
+          "p(99)": 0.869140625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 117.34924000000005,
+          "p(95)": 151.47045999999983,
+          "p(99)": 407.27000799999814,
+          "avg": 111.43756326530612,
+          "min": 88.5845,
+          "med": 94.7656,
+          "max": 630.2386
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/analisis-datos/resumen}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 169.96925,
+          "max": 1514.1092,
+          "p(90)": 491.0718000000002,
+          "p(95)": 675.2155000000007,
+          "p(99)": 1346.330459999999,
+          "avg": 288.93451500000003,
+          "min": 107.7391
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:ficha_crear}": {
+        "contains": "default",
+        "values": {
+          "p(90)": 3.83984375,
+          "p(95)": 3.83984375,
+          "p(99)": 3.83984375,
+          "avg": 3.8267008463541665,
+          "min": 3.814453125,
+          "med": 3.828125,
+          "max": 3.83984375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0050,name:/equipos/tipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 113.65694059405938,
+          "min": 88.9666,
+          "med": 95.2392,
+          "max": 410.7759,
+          "p(90)": 147.6882,
+          "p(95)": 229.8457,
+          "p(99)": 398.5125
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:importar}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(95)": 2.5341796875,
+          "p(99)": 2.5341796875,
+          "avg": 2.5341796875,
+          "min": 2.5341796875,
+          "med": 2.5341796875,
+          "max": 2.5341796875,
+          "p(90)": 2.5341796875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:ficha_excel}": {
+        "values": {
+          "avg": 0.192825,
+          "min": 0,
+          "med": 0.0312,
+          "max": 0.7089,
+          "p(90)": 0.51495,
+          "p(95)": 0.6119249999999997,
+          "p(99)": 0.6895049999999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "respuesta_kb{scenario:mix_0005,name:ficha_pdf}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(95)": 1805.78515625,
+          "p(99)": 1805.78515625,
+          "avg": 702.34716796875,
+          "min": 150.626953125,
+          "med": 150.62939453125,
+          "max": 1805.78515625,
+          "p(90)": 1805.78515625
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 1660.58834,
+          "p(99)": 2087.5238090000003,
+          "avg": 582.0114022727271,
+          "min": 247.4081,
+          "med": 324.3289,
+          "max": 2271.9481,
+          "p(90)": 1516.0069600000002
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/proyectos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.9942299999999997,
+          "min": 0,
+          "med": 0.15725,
+          "max": 7.9704,
+          "p(90)": 1.6870499999999975,
+          "p(95)": 4.828724999999992,
+          "p(99)": 7.342065000000001
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/usuarios}": {
+        "contains": "time",
+        "values": {
+          "p(99)": 0.250105,
+          "avg": 0.06885,
+          "min": 0,
+          "med": 0,
+          "max": 0.2533,
+          "p(90)": 0.22135,
+          "p(95)": 0.23732499999999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0025,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "min": 3.23046875,
+          "med": 3.23046875,
+          "max": 3.23046875,
+          "p(90)": 3.23046875,
+          "p(95)": 3.23046875,
+          "p(99)": 3.23046875,
+          "avg": 3.23046875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 96.9143,
+          "med": 162.8426,
+          "max": 228.7709,
+          "p(90)": 215.58524,
+          "p(95)": 222.17807,
+          "p(99)": 227.452334,
+          "avg": 162.8426
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/equipos}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 1.0101,
+          "min": 0,
+          "med": 0,
+          "max": 5.1123,
+          "p(90)": 3.6458399999999993,
+          "p(95)": 4.379069999999999,
+          "p(99)": 4.965654000000001
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/analisis-datos/cobertura}": {
+        "values": {
+          "min": 0.1123046875,
+          "med": 0.1123046875,
+          "max": 0.1123046875,
+          "p(90)": 0.1123046875,
+          "p(95)": 0.1123046875,
+          "p(99)": 0.1123046875,
+          "avg": 0.1123046875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_receiving{scenario:mix_0025,name:ficha_pdf}": {
+        "values": {
+          "p(90)": 773.2344199999999,
+          "p(95)": 1090.5235399999992,
+          "p(99)": 4207.311164999998,
+          "avg": 616.1041833333334,
+          "min": 174.4532,
+          "med": 433.0864,
+          "max": 5122.795
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/fichas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 538.3914326530611,
+          "min": 271.9903,
+          "med": 371.1655,
+          "max": 1675.0625,
+          "p(90)": 1086.93128,
+          "p(95)": 1461.4425799999985,
+          "p(99)": 1672.202996
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/analisis-datos/estado-gases}": {
+        "values": {
+          "p(95)": 107.32625,
+          "p(99)": 107.71021,
+          "avg": 103.0067,
+          "min": 98.2072,
+          "med": 103.0067,
+          "max": 107.8062,
+          "p(90)": 106.8463
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0025,name:ficha_excel}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 260.880025,
+          "min": 226.6235,
+          "med": 260.00149999999996,
+          "max": 296.8936,
+          "p(90)": 289.53769,
+          "p(95)": 293.215645,
+          "p(99)": 296.158009
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,programa:MINSUR,tipo:navegacion}": {
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 153.16675666666663,
+          "min": 89.4352,
+          "med": 105.66325,
+          "max": 593.3235,
+          "p(90)": 283.92010000000005,
+          "p(95)": 321.6419849999999,
+          "p(99)": 516.4125420000003
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/analisis-datos/estado-gases}": {
+        "values": {
+          "min": 97.1166,
+          "med": 101.92255,
+          "max": 128.7853,
+          "p(90)": 121.96879,
+          "p(95)": 125.36738,
+          "p(99)": 128.101716,
+          "avg": 106.95182499999999
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_receiving{scenario:mix_0005,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0.0855,
+          "max": 0.4844,
+          "p(90)": 0.2411299999999999,
+          "p(95)": 0.3627649999999997,
+          "p(99)": 0.46007300000000007,
+          "avg": 0.12488999999999999
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 348.9229083333333,
+          "min": 295.1026,
+          "med": 317.27045,
+          "max": 487.0285,
+          "p(90)": 457.67086,
+          "p(95)": 472.326395,
+          "p(99)": 484.088079
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/analisis-datos/serie}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 246.20591666666664,
+          "min": 211.006,
+          "med": 226.37914999999998,
+          "max": 368.2148,
+          "p(90)": 332.84193000000005,
+          "p(95)": 354.18116499999996,
+          "p(99)": 365.40807300000006
+        }
+      },
+      "http_req_duration{scenario:mix_0005,programa:CV,tipo:navegacion}": {
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 142.53486363636364,
+          "min": 88.5719,
+          "med": 96.91810000000001,
+          "max": 608.9262,
+          "p(90)": 204.59241000000003,
+          "p(95)": 270.836315,
+          "p(99)": 601.8644390000001
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/analisis-datos/estado-gases}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 0.4814453125,
+          "avg": 0.4814453125,
+          "min": 0.4814453125,
+          "med": 0.4814453125,
+          "max": 0.4814453125,
+          "p(90)": 0.4814453125,
+          "p(95)": 0.4814453125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/auth/permisos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0.0654,
+          "max": 1.0052,
+          "p(90)": 0.5613800000000002,
+          "p(95)": 0.9626599999999995,
+          "p(99)": 1.0021280000000001,
+          "avg": 0.20689795918367346
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/auth/permisos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 197.4842,
+          "p(95)": 258.7105,
+          "p(99)": 423.5355,
+          "avg": 124.61439009900994,
+          "min": 88.9465,
+          "med": 96.5506,
+          "max": 478.2191
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 320.92295,
+          "min": 313.7326,
+          "med": 320.92295,
+          "max": 328.1133,
+          "p(90)": 326.67523,
+          "p(95)": 327.39426499999996,
+          "p(99)": 327.969493
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,programa:CV,tipo:navegacion}": {
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 404.8216999999999,
+          "p(99)": 1051.572395,
+          "avg": 169.5687344155844,
+          "min": 88.5845,
+          "med": 100.38175,
+          "max": 1675.0625,
+          "p(90)": 289.1726800000001
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/auth/permisos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0.792779,
+          "avg": 0.17185999999999998,
+          "min": 0,
+          "med": 0,
+          "max": 0.7979,
+          "p(90)": 0.74669,
+          "p(95)": 0.772295
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_reqs{scenario:mix_0005}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 134,
+          "rate": 0.28530290344288783
+        },
+        "thresholds": {
+          "count>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/analisis-datos/estado-gases}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0.0658,
+          "max": 0.5161,
+          "p(90)": 0.46899,
+          "p(95)": 0.49927,
+          "p(99)": 0.512734,
+          "avg": 0.15034166666666668
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/programas}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 0.7929,
+          "p(90)": 0.5055,
+          "p(95)": 0.5422,
+          "p(99)": 0.6096,
+          "avg": 0.1574425742574257,
+          "min": 0,
+          "med": 0.0448
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/analisis-datos/estado-gases}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 107.312945,
+          "p(99)": 107.707549,
+          "avg": 102.87365,
+          "min": 97.9411,
+          "med": 102.87365,
+          "max": 107.8062,
+          "p(90)": 106.81969000000001
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/proyectos}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 0.478515625,
+          "min": 0.478515625,
+          "med": 0.478515625,
+          "max": 0.478515625,
+          "p(90)": 0.478515625,
+          "p(95)": 0.478515625,
+          "p(99)": 0.478515625
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 828.2938,
+          "p(95)": 844.6563050000001,
+          "p(99)": 956.0875809999998,
+          "avg": 479.23750500000006,
+          "min": 297.5027,
+          "med": 352.2346,
+          "max": 983.9454
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/usuarios}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 174.4573,
+          "p(90)": 115.67748999999998,
+          "p(95)": 145.06739499999992,
+          "p(99)": 168.579319,
+          "avg": 101.78831999999998,
+          "min": 89.5539,
+          "med": 91.83765
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,tipo:navegacion}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 148.68291271186442,
+          "min": 88.5719,
+          "med": 98.21635,
+          "max": 763.6726,
+          "p(90)": 239.8880899999999,
+          "p(95)": 366.0713999999978,
+          "p(99)": 606.273741
+        },
+        "thresholds": {
+          "p(95)<10000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/analisis-datos/resumen}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.1756,
+          "min": 0,
+          "med": 0.1588,
+          "max": 0.7284,
+          "p(90)": 0.36583000000000027,
+          "p(95)": 0.5415350000000001,
+          "p(99)": 0.6910269999999998
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/analisis-datos/resumen}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "max": 6.16015625,
+          "p(90)": 5.0380859375,
+          "p(95)": 5.543017578124999,
+          "p(99)": 6.036728515625001,
+          "avg": 5.131591796875,
+          "min": 5.0380859375,
+          "med": 5.0380859375
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/usuarios}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0.9064,
+          "p(99)": 1.0333,
+          "avg": 0.27907623762376227,
+          "min": 0,
+          "med": 0.2079,
+          "max": 3.517,
+          "p(90)": 0.5872
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(95)": 0.1123046875,
+          "p(99)": 0.1123046875,
+          "avg": 0.1123046875,
+          "min": 0.1123046875,
+          "med": 0.1123046875,
+          "max": 0.1123046875,
+          "p(90)": 0.1123046875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 205.80661500000002,
+          "min": 103.4327,
+          "med": 147.5113,
+          "max": 769.5009,
+          "p(90)": 390.29628,
+          "p(95)": 423.9093300000003,
+          "p(99)": 700.3825859999995
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/programas}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 99.1605,
+          "p(90)": 99.1605,
+          "p(95)": 99.1605,
+          "p(99)": 99.1605,
+          "avg": 94.22710999999998,
+          "min": 89.9657,
+          "med": 93.41045
+        }
+      },
+      "vus_max": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "value": 75,
+          "min": 75,
+          "max": 75
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/equipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 0.5956,
+          "max": 663.3023,
+          "p(90)": 89.25568000000001,
+          "p(95)": 300.00457999999804,
+          "p(99)": 620.3938999999996,
+          "avg": 45.071840816326535,
+          "min": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/agentes}": {
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0.1071,
+          "max": 0.9765,
+          "p(90)": 0.5503,
+          "p(95)": 0.623,
+          "p(99)": 0.9486,
+          "avg": 0.18930396039603958
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "data_received": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 100833173,
+          "rate": 214686.544927306
+        }
+      },
+      "vus": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "value": 28,
+          "min": 0,
+          "max": 74
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:ficha_pdf}": {
+        "values": {
+          "med": 428.70550000000003,
+          "max": 737.9039,
+          "p(90)": 686.5982,
+          "p(95)": 712.2510500000001,
+          "p(99)": 732.77333,
+          "avg": 434.54850000000005,
+          "min": 180.0738
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0005,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 810.8644666666668,
+          "min": 489.6104,
+          "med": 741.2499499999999,
+          "max": 1176.6483,
+          "p(90)": 1147.3384,
+          "p(95)": 1161.99335,
+          "p(99)": 1173.71731
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/analisis-datos/serie}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 47.4140625,
+          "avg": 47.4140625,
+          "min": 47.4140625,
+          "med": 47.4140625,
+          "max": 47.4140625,
+          "p(90)": 47.4140625,
+          "p(95)": 47.4140625
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/usuarios}": {
+        "values": {
+          "p(95)": 0.71972,
+          "p(99)": 0.9057279999999992,
+          "avg": 0.20862040816326535,
+          "min": 0,
+          "med": 0.0666,
+          "max": 0.9964,
+          "p(90)": 0.6065400000000002
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_waiting{scenario:mix_0050,name:/usuarios}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 101.6447,
+          "max": 995.1348,
+          "p(90)": 198.5973,
+          "p(95)": 306.1187,
+          "p(99)": 465.1795,
+          "avg": 136.15152277227727,
+          "min": 89.9659
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/proyectos}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 385.7597719999999,
+          "avg": 119.09242857142854,
+          "min": 89.4372,
+          "med": 99.0378,
+          "max": 397.0739,
+          "p(90)": 159.20342,
+          "p(95)": 206.29283999999973
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/analisis-datos/resumen}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 242.7230049999999,
+          "p(99)": 321.5203610000001,
+          "avg": 140.21563333333333,
+          "min": 105.2014,
+          "med": 119.38155,
+          "max": 341.2197,
+          "p(90)": 159.92485000000002
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 795.7992979999872,
+          "avg": 42.51534999999994,
+          "min": 0,
+          "med": 0.2031,
+          "max": 5122.795,
+          "p(90)": 93.74408000000007,
+          "p(95)": 279.1928699999998
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/programas}": {
+        "values": {
+          "min": 88.8296,
+          "med": 99.4253,
+          "max": 1011.6492,
+          "p(90)": 183.0306,
+          "p(95)": 301.3852,
+          "p(99)": 449.249,
+          "avg": 130.352792079208
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0005,name:/auth/me}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 91.8753,
+          "med": 102.8792,
+          "max": 118.8236,
+          "p(90)": 116.72462,
+          "p(95)": 117.77411,
+          "p(99)": 118.613702,
+          "avg": 104.64692
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration": {
+        "contains": "time",
+        "values": {
+          "p(90)": 465.6332100000002,
+          "p(95)": 592.4698699999999,
+          "p(99)": 1510.0905629999713,
+          "avg": 276.7418521344231,
+          "min": 88.4654,
+          "med": 105.1323,
+          "max": 60226.8942
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0025,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(95)": 1805.78515625,
+          "p(99)": 1805.78515625,
+          "avg": 564.4182942708334,
+          "min": 150.626953125,
+          "med": 150.630859375,
+          "max": 1805.78515625,
+          "p(90)": 1805.78515625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 96.1106,
+          "max": 617.9887,
+          "p(90)": 112.67784000000002,
+          "p(95)": 146.19391999999976,
+          "p(99)": 417.26661999999834,
+          "avg": 111.30715510204081,
+          "min": 90.1186
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 216.94995999999998,
+          "avg": 186.0131,
+          "min": 150.9543,
+          "med": 187.71785,
+          "max": 217.6624,
+          "p(90)": 210.538,
+          "p(95)": 214.10019999999997
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/analisis-datos/estado-gases}": {
+        "contains": "default",
+        "values": {
+          "p(90)": 0.4814453125,
+          "p(95)": 0.4814453125,
+          "p(99)": 0.4814453125,
+          "avg": 0.4814453125,
+          "min": 0.4814453125,
+          "med": 0.4814453125,
+          "max": 0.4814453125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/analisis-datos/estado-gases}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 0.13305,
+          "max": 0.2661,
+          "p(90)": 0.23949,
+          "p(95)": 0.252795,
+          "p(99)": 0.263439,
+          "avg": 0.13305,
+          "min": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/equipos}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 25.64453125,
+          "avg": 25.64453125,
+          "min": 25.64453125,
+          "med": 25.64453125,
+          "max": 25.64453125,
+          "p(90)": 25.64453125,
+          "p(95)": 25.64453125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 102.6198,
+          "med": 106.62725,
+          "max": 195.3842,
+          "p(90)": 164.02777000000003,
+          "p(95)": 180.80226999999996,
+          "p(99)": 192.467814,
+          "avg": 120.01471666666664
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/proyectos}": {
+        "values": {
+          "p(99)": 564.093465,
+          "avg": 148.55983,
+          "min": 90.3454,
+          "med": 95.43135,
+          "max": 608.9262,
+          "p(90)": 160.59884999999983,
+          "p(95)": 384.76252499999947
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0050,programa:CV,tipo:navegacion}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 459.5697,
+          "p(95)": 485.1589,
+          "p(99)": 648.9268649999999,
+          "avg": 180.5349751231528,
+          "min": 88.9465,
+          "med": 103.2714,
+          "max": 1917.9346
+        },
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/auth/permisos}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 124.38174158415845,
+          "min": 88.5591,
+          "med": 96.4584,
+          "max": 478.0722,
+          "p(90)": 197.4842,
+          "p(95)": 258.7105,
+          "p(99)": 423.4682
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.16218979591836732,
+          "min": 0,
+          "med": 0,
+          "max": 0.8207,
+          "p(90)": 0.5399200000000001,
+          "p(95)": 0.5944599999999998,
+          "p(99)": 0.8169559999999999
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(90)": 3.212890625,
+          "p(95)": 3.212890625,
+          "p(99)": 3.212890625,
+          "avg": 3.054966517857143,
+          "min": 2.66015625,
+          "med": 3.212890625,
+          "max": 3.212890625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0.1381,
+          "max": 1.1268,
+          "p(90)": 0.5893,
+          "p(95)": 0.7889,
+          "p(99)": 1.0745,
+          "avg": 0.21110099009900976
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0,
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/programas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0.7338799999999999,
+          "p(99)": 0.8589799999999995,
+          "avg": 0.2061510204081633,
+          "min": 0,
+          "med": 0.1089,
+          "max": 0.9185,
+          "p(90)": 0.6936000000000001
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/fichas/:id}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 286.8448279999976,
+          "avg": 114.37189191919191,
+          "min": 91.3623,
+          "med": 100.5868,
+          "max": 879.0504,
+          "p(90)": 122.26456,
+          "p(95)": 155.38377999999994
+        }
+      },
+      "checks": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0.9995333644423705,
+          "passes": 2142,
+          "fails": 1
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 1481.049860000001,
+          "p(99)": 2299.539493,
+          "avg": 426.9309772727272,
+          "min": 174.2611,
+          "med": 202.3734,
+          "max": 2681.7256,
+          "p(90)": 903.5024000000003
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:importar}": {
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_waiting{scenario:mix_0005,name:/equipos/tipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 93.10794999999999,
+          "p(95)": 95.898175,
+          "p(99)": 98.13035500000001,
+          "avg": 90.58752,
+          "min": 88.3419,
+          "med": 89.52475,
+          "max": 98.6884
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:ficha_excel}": {
+        "values": {
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "avg": 0,
+          "min": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_receiving{scenario:mix_0050,name:/equipos/tipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 1.0062,
+          "avg": 0.22453168316831681,
+          "min": 0,
+          "med": 0.1419,
+          "max": 1.0326,
+          "p(90)": 0.5046,
+          "p(95)": 0.5754
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/fichas}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "max": 213.6279296875,
+          "p(90)": 175.7197265625,
+          "p(95)": 183.45957031249995,
+          "p(99)": 208.06761718749996,
+          "avg": 117.70318478954081,
+          "min": 66.7685546875,
+          "med": 70.6220703125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 387.17620000000005,
+          "min": 205.1869,
+          "med": 259.919,
+          "max": 898.563,
+          "p(90)": 741.226,
+          "p(95)": 759.2887250000001,
+          "p(99)": 870.7081449999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "max": 47.4140625,
+          "p(90)": 47.4140625,
+          "p(95)": 47.4140625,
+          "p(99)": 47.4140625,
+          "avg": 47.4140625,
+          "min": 47.4140625,
+          "med": 47.4140625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:importar}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 0.171875,
+          "min": 0.171875,
+          "med": 0.171875,
+          "max": 0.171875,
+          "p(90)": 0.171875,
+          "p(95)": 0.171875,
+          "p(99)": 0.171875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/analisis-datos/resumen}": {
+        "values": {
+          "max": 3.916015625,
+          "p(90)": 3.916015625,
+          "p(95)": 3.916015625,
+          "p(99)": 3.916015625,
+          "avg": 3.916015625,
+          "min": 3.916015625,
+          "med": 3.916015625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_receiving{scenario:mix_0025,name:ficha_crear}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0,
+          "max": 0.9961,
+          "p(90)": 0.36507000000000017,
+          "p(95)": 0.6760699999999994,
+          "p(99)": 0.9210880000000001,
+          "avg": 0.14872916666666666
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 193.43058000000002,
+          "min": 90.3536,
+          "med": 94.19145,
+          "max": 592.3076,
+          "p(90)": 582.11618,
+          "p(95)": 587.2118899999999,
+          "p(99)": 591.288458
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/auth/me}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0.996035,
+          "p(99)": 0.9966470000000001,
+          "avg": 0.45214,
+          "min": 0,
+          "med": 0.46125,
+          "max": 0.9968,
+          "p(90)": 0.99527
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/auth/me}": {
+        "contains": "time",
+        "values": {
+          "p(95)": 117.226805,
+          "p(99)": 117.708161,
+          "avg": 104.19478,
+          "min": 91.7975,
+          "med": 102.11855,
+          "max": 117.8285,
+          "p(90)": 116.62510999999999
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0050,name:/programas}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(95)": 0.6005859375,
+          "p(99)": 0.6005859375,
+          "avg": 0.6005859375,
+          "min": 0.6005859375,
+          "med": 0.6005859375,
+          "max": 0.6005859375,
+          "p(90)": 0.6005859375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/fichas/:id}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 97.96215000000001,
+          "max": 593.3235,
+          "p(90)": 183.28538999999984,
+          "p(95)": 388.30444499999953,
+          "p(99)": 552.319689,
+          "avg": 155.14342,
+          "min": 92.4877
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:ficha_excel}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "min": 14.947265625,
+          "med": 14.947265625,
+          "max": 19.458984375,
+          "p(90)": 18.10546875,
+          "p(95)": 18.7822265625,
+          "p(99)": 19.323632812499998,
+          "avg": 16.0751953125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/analisis-datos/resumen}": {
+        "values": {
+          "min": 99.4818,
+          "med": 109.254,
+          "max": 119.0262,
+          "p(90)": 117.07176000000001,
+          "p(95)": 118.04898,
+          "p(99)": 118.83075600000001,
+          "avg": 109.254
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0050,name:/usuarios}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 101.9015,
+          "max": 995.3314,
+          "p(90)": 199.5689,
+          "p(95)": 306.7113,
+          "p(99)": 465.8554,
+          "avg": 136.48928514851485,
+          "min": 90.6813
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/proyectos}": {
+        "contains": "time",
+        "values": {
+          "avg": 139.89782376237628,
+          "min": 88.6187,
+          "med": 103.2176,
+          "max": 556.1169,
+          "p(90)": 266.324,
+          "p(95)": 312.0365,
+          "p(99)": 431.9741
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/fichas/:id}": {
+        "contains": "time",
+        "values": {
+          "avg": 0.18730408163265308,
+          "min": 0,
+          "med": 0.1373,
+          "max": 1.1149,
+          "p(90)": 0.4234200000000003,
+          "p(95)": 0.6711799999999994,
+          "p(99)": 1.0679079999999996
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0050,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 1601.87385,
+          "p(95)": 1627.095925,
+          "p(99)": 1647.273585,
+          "avg": 650.8780333333333,
+          "min": 146.3337,
+          "med": 193.24025,
+          "max": 1652.318
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/configuracion-espacio/modulos}": {
+        "values": {
+          "p(90)": 175.8323,
+          "p(95)": 291.0155,
+          "p(99)": 638.9483,
+          "avg": 139.88767326732676,
+          "min": 89.6911,
+          "med": 100.1486,
+          "max": 1086.6111
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 103.0627,
+          "med": 147.36055,
+          "max": 769.5009,
+          "p(90)": 390.12866,
+          "p(95)": 423.5934550000003,
+          "p(99)": 700.3194109999995,
+          "avg": 205.53083999999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/fichas/:id}": {
+        "values": {
+          "p(99)": 580.8082919999999,
+          "avg": 126.02549387755097,
+          "min": 92.3136,
+          "med": 100.7931,
+          "max": 584.6709,
+          "p(90)": 146.01374000000004,
+          "p(95)": 173.16005999999993
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/fichas/:id}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 8.81640625,
+          "avg": 7.003748421717172,
+          "min": 3.8642578125,
+          "med": 7.681640625,
+          "max": 8.81640625,
+          "p(90)": 8.81640625,
+          "p(95)": 8.81640625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:ficha_crear}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 3.83984375,
+          "avg": 3.829060006648936,
+          "min": 3.8125,
+          "med": 3.828125,
+          "max": 3.83984375,
+          "p(90)": 3.83984375,
+          "p(95)": 3.83984375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:ficha_crear}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 153.19999,
+          "min": 98.8733,
+          "med": 138.80985,
+          "max": 248.579,
+          "p(90)": 198.85354999999998,
+          "p(95)": 223.71627499999994,
+          "p(99)": 243.606455
+        }
+      },
+      "http_req_connecting": {
+        "values": {
+          "min": 0,
+          "med": 0,
+          "max": 167.1035,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 90.67127699999998,
+          "avg": 3.3134360581289726
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_receiving{scenario:mix_0050,name:/auth/me}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0.097,
+          "max": 1.003,
+          "p(90)": 0.4531,
+          "p(95)": 0.567,
+          "p(99)": 0.9723,
+          "avg": 0.1854554455445544
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "sin_respuesta": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "count": 0
+        },
+        "thresholds": {
+          "count==0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/auth/me}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 120.29666,
+          "p(95)": 180.97985999999983,
+          "p(99)": 252.79507999999956,
+          "avg": 107.1672163265306,
+          "min": 89.8031,
+          "med": 95.9198,
+          "max": 307.0766
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/usuarios}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 147.69626000000002,
+          "p(95)": 164.09253999999993,
+          "p(99)": 396.0447439999982,
+          "avg": 120.01754081632654,
+          "min": 89.1,
+          "med": 101.4283,
+          "max": 605.3942
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 193.55546999999999,
+          "min": 90.838,
+          "med": 94.19145,
+          "max": 592.5035,
+          "p(90)": 582.3009199999999,
+          "p(95)": 587.40221,
+          "p(99)": 591.483242
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/fichas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 1205.2134,
+          "avg": 560.7416178217823,
+          "min": 452.0784,
+          "med": 487.1952,
+          "max": 1917.9346,
+          "p(90)": 719.4826,
+          "p(95)": 1092.3292
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_failed{scenario:mix_0050}": {
+        "thresholds": {
+          "rate<0.01": {
+            "ok": true
+          }
+        },
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0.0007457121551081282,
+          "passes": 1,
+          "fails": 1340
+        }
+      },
+      "http_req_failed{scenario:mix_0025}": {
+        "thresholds": {
+          "rate<0.01": {
+            "ok": true
+          }
+        },
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 669
+        }
+      },
+      "http_req_blocked": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 0,
+          "max": 370.7148,
+          "p(90)": 0,
+          "p(95)": 0.07616499999999951,
+          "p(99)": 188.22993499999995,
+          "avg": 6.980240599455039,
+          "min": 0
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(95)": 3.23046875,
+          "p(99)": 3.23046875,
+          "avg": 3.23046875,
+          "min": 3.23046875,
+          "med": 3.23046875,
+          "max": 3.23046875,
+          "p(90)": 3.23046875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:importar}": {
+        "contains": "time",
+        "values": {
+          "p(95)": 0,
+          "p(99)": 0,
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0050,tipo:navegacion}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 1917.9346,
+          "p(90)": 461.68208000000004,
+          "p(95)": 502.54647999999986,
+          "p(99)": 896.6373839999967,
+          "avg": 184.7887612279226,
+          "min": 88.6187,
+          "med": 103.8624
+        },
+        "thresholds": {
+          "p(95)<10000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/analisis-datos/resumen}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 139.9054166666667,
+          "min": 105.2014,
+          "med": 119.33070000000001,
+          "max": 340.2777,
+          "p(90)": 159.32886000000002,
+          "p(95)": 241.95089999999988,
+          "p(99)": 320.6123400000001
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/auth/permisos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 101.66412040816326,
+          "min": 88.4654,
+          "med": 93.1066,
+          "max": 214.6739,
+          "p(90)": 126.69278000000007,
+          "p(95)": 150.61937999999998,
+          "p(99)": 189.8733559999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:reporte_pdf}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0.1931,
+          "med": 0.27585000000000004,
+          "max": 0.5981,
+          "p(90)": 0.58675,
+          "p(95)": 0.592425,
+          "p(99)": 0.596965,
+          "avg": 0.35624999999999996
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/fichas}": {
+        "contains": "time",
+        "values": {
+          "max": 686.4477,
+          "p(90)": 271.93420000000003,
+          "p(95)": 285.83484,
+          "p(99)": 506.88113999999854,
+          "avg": 213.8501959183673,
+          "min": 181.9265,
+          "med": 191.3717
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0025,name:/auth/me}": {
+        "values": {
+          "min": 0.869140625,
+          "med": 0.869140625,
+          "max": 0.869140625,
+          "p(90)": 0.869140625,
+          "p(95)": 0.869140625,
+          "p(99)": 0.869140625,
+          "avg": 0.869140625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_duration{scenario:mix_0050,name:/programas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 130.56083069306936,
+          "min": 89.1451,
+          "med": 100.0149,
+          "max": 1012.2187,
+          "p(90)": 183.0306,
+          "p(95)": 301.8997,
+          "p(99)": 449.7835
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/configuracion-espacio/modulos}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(95)": 3.23046875,
+          "p(99)": 3.23046875,
+          "avg": 3.23046875,
+          "min": 3.23046875,
+          "med": 3.23046875,
+          "max": 3.23046875,
+          "p(90)": 3.23046875
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 268.6617,
+          "p(99)": 442.3866,
+          "avg": 120.42666633663367,
+          "min": 89.5417,
+          "med": 97.5875,
+          "max": 453.6478,
+          "p(90)": 153.326
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 650.5217833333332,
+          "min": 146.0551,
+          "med": 192.856,
+          "max": 1651.7199,
+          "p(90)": 1601.4652,
+          "p(95)": 1626.59255,
+          "p(99)": 1646.69443
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/programas}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 0.6005859375,
+          "avg": 0.6005859375,
+          "min": 0.6005859375,
+          "med": 0.6005859375,
+          "max": 0.6005859375,
+          "p(90)": 0.6005859375,
+          "p(95)": 0.6005859375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/fichas}": {
+        "values": {
+          "avg": 224.9252475247525,
+          "min": 183.5476,
+          "med": 198.7553,
+          "max": 726.457,
+          "p(90)": 234.3536,
+          "p(95)": 386.1939,
+          "p(99)": 703.5674
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/analisis-datos/estado-gases}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 0.4814453125,
+          "avg": 0.4814453125,
+          "min": 0.4814453125,
+          "med": 0.4814453125,
+          "max": 0.4814453125,
+          "p(90)": 0.4814453125,
+          "p(95)": 0.4814453125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:importar}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 60117.2395,
+          "med": 60117.2395,
+          "max": 60117.2395,
+          "p(90)": 60117.2395,
+          "p(95)": 60117.2395,
+          "p(99)": 60117.2395,
+          "avg": 60117.2395
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "p(99)": 6.00390625,
+          "avg": 6.00390625,
+          "min": 6.00390625,
+          "med": 6.00390625,
+          "max": 6.00390625,
+          "p(90)": 6.00390625,
+          "p(95)": 6.00390625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 342.8172,
+          "min": 254.6762,
+          "med": 316.23215,
+          "max": 575.7582,
+          "p(90)": 421.05974,
+          "p(95)": 540.3003799999998,
+          "p(99)": 572.006164
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:ficha_crear}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 125.16946666666672,
+          "min": 99.8695,
+          "med": 115.01075,
+          "max": 224.8401,
+          "p(90)": 162.55809000000002,
+          "p(95)": 189.94889999999998,
+          "p(99)": 211.02858600000005
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:ficha_pdf}": {
+        "contains": "default",
+        "values": {
+          "avg": 602.0361993963069,
+          "min": 150.626953125,
+          "med": 150.6318359375,
+          "max": 1805.7861328125,
+          "p(90)": 1805.7861328125,
+          "p(95)": 1805.7861328125,
+          "p(99)": 1805.7861328125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_waiting{scenario:mix_0005,name:/programas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 93.2914,
+          "max": 99.1605,
+          "p(90)": 99.1605,
+          "p(95)": 99.1605,
+          "p(99)": 99.1605,
+          "avg": 94.09276999999999,
+          "min": 89.9657
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 2.991796875,
+          "min": 2.66015625,
+          "med": 3.212890625,
+          "max": 3.212890625,
+          "p(90)": 3.212890625,
+          "p(95)": 3.212890625,
+          "p(99)": 3.212890625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:ficha_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 619.0075999999999,
+          "max": 3006.4066,
+          "p(90)": 2053.73035,
+          "p(95)": 2384.667495,
+          "p(99)": 2767.789366,
+          "avg": 1008.9430181818182,
+          "min": 427.6899
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "iterations": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 115,
+          "rate": 0.24484950668606045
+        }
+      },
+      "http_reqs{scenario:mix_0050}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 1341,
+          "rate": 2.8551581605739744
+        },
+        "thresholds": {
+          "count>=0": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/equipos}": {
+        "values": {
+          "p(99)": 25.64453125,
+          "avg": 25.64453125,
+          "min": 25.64453125,
+          "med": 25.64453125,
+          "max": 25.64453125,
+          "p(90)": 25.64453125,
+          "p(95)": 25.64453125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "respuesta_kb{scenario:mix_0005,name:ficha_excel}": {
+        "values": {
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "avg": 0,
+          "min": 0,
+          "med": 0
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 583.7315,
+          "p(90)": 246.05221999999986,
+          "p(95)": 414.8918599999996,
+          "p(99)": 549.9635720000001,
+          "avg": 155.29290999999998,
+          "min": 90.521,
+          "med": 94.03065000000001
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/fichas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 85.3177,
+          "med": 179.7238,
+          "max": 1487.6999,
+          "p(90)": 864.9669600000001,
+          "p(95)": 1017.0006799999987,
+          "p(99)": 1485.531308,
+          "avg": 324.52327142857143
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 1.0371,
+          "p(90)": 0.6147800000000004,
+          "p(95)": 0.8836750000000001,
+          "p(99)": 1.0064149999999996,
+          "avg": 0.25343,
+          "min": 0,
+          "med": 0.17015
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.0865,
+          "min": 0,
+          "med": 0.0865,
+          "max": 0.173,
+          "p(90)": 0.1557,
+          "p(95)": 0.16434999999999997,
+          "p(99)": 0.17126999999999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/auth/permisos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 100.34752999999999,
+          "min": 91.4923,
+          "med": 97.05045000000001,
+          "max": 139.275,
+          "p(90)": 105.32402999999998,
+          "p(95)": 122.29951499999996,
+          "p(99)": 135.879903
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/fichas}": {
+        "contains": "default",
+        "values": {
+          "max": 51.2861328125,
+          "p(90)": 51.2861328125,
+          "p(95)": 51.2861328125,
+          "p(99)": 51.2861328125,
+          "avg": 39.69140625,
+          "min": 28.0966796875,
+          "med": 39.69140625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_waiting{scenario:mix_0050,name:/equipos/tipos}": {
+        "contains": "time",
+        "values": {
+          "avg": 113.39317920792081,
+          "min": 88.9666,
+          "med": 95.0219,
+          "max": 410.7759,
+          "p(90)": 147.3408,
+          "p(95)": 229.5547,
+          "p(99)": 398.2138
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0025,name:/auth/permisos}": {
+        "contains": "default",
+        "values": {
+          "max": 0.5009765625,
+          "p(90)": 0.5009765625,
+          "p(95)": 0.5009765625,
+          "p(99)": 0.5009765625,
+          "avg": 0.5009765625,
+          "min": 0.5009765625,
+          "med": 0.5009765625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_receiving{scenario:mix_0050,name:importar}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0.3993,
+          "p(99)": 0.3993,
+          "avg": 0.3993,
+          "min": 0.3993,
+          "med": 0.3993,
+          "max": 0.3993,
+          "p(90)": 0.3993
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0.9997299999999999,
+          "p(95)": 1.0282149999999999,
+          "p(99)": 1.051003,
+          "avg": 0.39459,
+          "min": 0,
+          "med": 0.29335,
+          "max": 1.0567
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/proyectos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 147.55885999999998,
+          "min": 89.9514,
+          "med": 95.36125,
+          "max": 600.9558,
+          "p(90)": 159.55475999999982,
+          "p(95)": 380.25527999999946,
+          "p(99)": 556.815696
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/equipos/tipos}": {
+        "contains": "default",
+        "values": {
+          "p(95)": 1.037109375,
+          "p(99)": 1.037109375,
+          "avg": 1.037109375,
+          "min": 1.037109375,
+          "med": 1.037109375,
+          "max": 1.037109375,
+          "p(90)": 1.037109375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "respuesta_kb{scenario:mix_0005,name:/monitoreo/fichas/:id}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "max": 8.81640625,
+          "p(90)": 8.81640625,
+          "p(95)": 8.81640625,
+          "p(99)": 8.81640625,
+          "avg": 6.7244140625,
+          "min": 3.8642578125,
+          "med": 8.2490234375
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0.24262,
+          "p(95)": 0.24481,
+          "p(99)": 0.246562,
+          "avg": 0.16835,
+          "min": 0,
+          "med": 0.2132,
+          "max": 0.247
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 89.2633,
+          "max": 91.101,
+          "p(90)": 90.73346,
+          "p(95)": 90.91723,
+          "p(99)": 91.064246,
+          "avg": 89.2633,
+          "min": 87.4256
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/analisis-datos/cobertura}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "med": 0.1123046875,
+          "max": 0.1123046875,
+          "p(90)": 0.1123046875,
+          "p(95)": 0.1123046875,
+          "p(99)": 0.1123046875,
+          "avg": 0.1123046875,
+          "min": 0.1123046875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:reporte_pdf}": {
+        "contains": "time",
+        "values": {
+          "min": 151.1867,
+          "med": 187.93835,
+          "max": 217.6624,
+          "p(90)": 210.6121,
+          "p(95)": 214.13725,
+          "p(99)": 216.95737,
+          "avg": 186.18144999999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/fichas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 335.81176831683166,
+          "min": 261.1486,
+          "med": 287.8246,
+          "max": 1683.581,
+          "p(90)": 391.5737,
+          "p(95)": 473.6966,
+          "p(99)": 1005.4325
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:ficha_excel}": {
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/analisis-datos/cobertura}": {
+        "contains": "time",
+        "values": {
+          "med": 107.0003,
+          "max": 195.4773,
+          "p(90)": 164.08393,
+          "p(95)": 180.87848499999998,
+          "p(99)": 192.55753700000002,
+          "avg": 120.29579166666666,
+          "min": 102.6198
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_receiving{scenario:mix_0005,name:ficha_crear}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0.944535,
+          "avg": 0.34716,
+          "min": 0,
+          "med": 0.24459999999999998,
+          "max": 0.9588,
+          "p(90)": 0.8161499999999999,
+          "p(95)": 0.8874749999999998
+        }
+      },
+      "http_req_failed{scenario:mix_0005}": {
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 134
+        },
+        "thresholds": {
+          "rate<0.01": {
+            "ok": true
+          }
+        },
+        "type": "rate"
+      },
+      "http_req_waiting{scenario:mix_0005,name:ficha_crear}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 248.3001,
+          "p(90)": 197.96273999999997,
+          "p(95)": 223.13141999999993,
+          "p(99)": 243.266364,
+          "avg": 152.56862,
+          "min": 98.5105,
+          "med": 138.74155000000002
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/proyectos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0.5711400000000002,
+          "p(95)": 0.7171799999999997,
+          "p(99)": 0.9143359999999994,
+          "avg": 0.22191224489795913,
+          "min": 0,
+          "med": 0.1502,
+          "max": 0.992
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/fichas/:id}": {
+        "contains": "time",
+        "values": {
+          "avg": 0.2139979797979798,
+          "min": 0,
+          "med": 0.1926,
+          "max": 1.0018,
+          "p(90)": 0.4916400000000001,
+          "p(95)": 0.6868299999999999,
+          "p(99)": 0.9426079999999998
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0050,name:importar}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 60226.8942,
+          "min": 60226.8942,
+          "med": 60226.8942,
+          "max": 60226.8942,
+          "p(90)": 60226.8942,
+          "p(95)": 60226.8942,
+          "p(99)": 60226.8942
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/analisis-datos/resumen}": {
+        "values": {
+          "p(90)": 0.61511,
+          "p(95)": 0.7040649999999998,
+          "p(99)": 0.7734530000000001,
+          "avg": 0.2976166666666667,
+          "min": 0,
+          "med": 0.27055,
+          "max": 0.7908
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{scenario:mix_0025,name:importar}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 51905.8756,
+          "p(99)": 51905.8756,
+          "avg": 51905.8756,
+          "min": 51905.8756,
+          "med": 51905.8756,
+          "max": 51905.8756,
+          "p(90)": 51905.8756
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/analisis-datos/serie}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 87.9998,
+          "max": 260.5875,
+          "p(90)": 92.61396,
+          "p(95)": 168.23452499999988,
+          "p(99)": 242.1169050000001,
+          "avg": 102.71699166666667,
+          "min": 84.0966
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/equipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 197.641325,
+          "p(99)": 197.717465,
+          "avg": 188.70790000000002,
+          "min": 178.6092,
+          "med": 190.05995000000001,
+          "max": 197.7365,
+          "p(90)": 197.54615
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/usuarios}": {
+        "values": {
+          "p(99)": 5.205078125,
+          "avg": 5.205078125,
+          "min": 5.205078125,
+          "med": 5.205078125,
+          "max": 5.205078125,
+          "p(90)": 5.205078125,
+          "p(95)": 5.205078125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_receiving{scenario:mix_0050,name:/monitoreo/equipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 121.5628,
+          "p(90)": 3.6342,
+          "p(95)": 8.3455,
+          "p(99)": 31.2938,
+          "avg": 2.8729900990099,
+          "min": 0,
+          "med": 0.3603
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0025,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 0.1796,
+          "max": 1.0472,
+          "p(90)": 0.7050400000000001,
+          "p(95)": 0.8908199999999998,
+          "p(99)": 1.034768,
+          "avg": 0.2603755102040816,
+          "min": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:/configuracion-espacio/modulos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 151.39621999999983,
+          "p(99)": 406.6870039999982,
+          "avg": 111.25258163265303,
+          "min": 88.5845,
+          "med": 94.7146,
+          "max": 629.6267,
+          "p(90)": 117.14124000000005
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/fichas}": {
+        "values": {
+          "avg": 320.5395942914604,
+          "min": 252.2314453125,
+          "med": 386.4873046875,
+          "max": 386.6455078125,
+          "p(90)": 386.5751953125,
+          "p(95)": 386.6259765625,
+          "p(99)": 386.6435546875
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_tls_handshaking": {
+        "values": {
+          "p(99)": 99.407483,
+          "avg": 3.5756232061762034,
+          "min": 0,
+          "med": 0,
+          "max": 149.6248,
+          "p(90)": 0,
+          "p(95)": 0
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "respuesta_kb{scenario:mix_0050,name:/proyectos}": {
+        "values": {
+          "p(95)": 0.478515625,
+          "p(99)": 0.478515625,
+          "avg": 0.478515625,
+          "min": 0.478515625,
+          "med": 0.478515625,
+          "max": 0.478515625,
+          "p(90)": 0.478515625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "respuesta_kb{scenario:mix_0005,name:importar}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/fichas/:id}": {
+        "contains": "time",
+        "values": {
+          "max": 878.7528,
+          "p(90)": 122.11048000000001,
+          "p(95)": 155.36357999999993,
+          "p(99)": 286.8388759999976,
+          "avg": 114.14851212121208,
+          "min": 91.0486,
+          "med": 100.2968
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_duration{scenario:mix_0005,name:/auth/permisos}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 140.016,
+          "p(90)": 105.39812999999998,
+          "p(95)": 122.70706499999996,
+          "p(99)": 136.554213,
+          "avg": 100.51938999999999,
+          "min": 91.672,
+          "med": 97.05045000000001
+        }
+      },
+      "http_req_duration{scenario:mix_0050,programa:SM,tipo:navegacion}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 1024.8654080000013,
+          "avg": 182.58788385416673,
+          "min": 89.1451,
+          "med": 104.931,
+          "max": 1205.2134,
+          "p(90)": 462.12226,
+          "p(95)": 505.044935
+        },
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_failed": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0.0018165304268846503,
+          "passes": 4,
+          "fails": 2198
+        }
+      },
+      "http_req_duration{scenario:mix_0050,name:/monitoreo/analisis-datos/estado-gases}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 119.47309999999999,
+          "max": 757.4483,
+          "p(90)": 300.84426,
+          "p(95)": 328.38688000000036,
+          "p(99)": 671.6360159999995,
+          "avg": 191.276035,
+          "min": 96.3563
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:/programas}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0,
+          "med": 0,
+          "max": 0.7767,
+          "p(90)": 0.5876999999999999,
+          "p(95)": 0.6821999999999997,
+          "p(99)": 0.7578,
+          "avg": 0.13434
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/monitoreo/analisis-datos/cobertura}": {
+        "values": {
+          "p(99)": 227.46830400000002,
+          "avg": 163.6411,
+          "min": 98.5113,
+          "med": 163.6411,
+          "max": 228.7709,
+          "p(90)": 215.74494,
+          "p(95)": 222.25792
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_duration{expected_response:true}": {
+        "values": {
+          "max": 51905.8756,
+          "p(90)": 464.3000699999999,
+          "p(95)": 591.9317900000001,
+          "p(99)": 1384.0102110000264,
+          "avg": 249.7195527752501,
+          "min": 88.4654,
+          "med": 105.15039999999999
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/equipos}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 177.5661,
+          "med": 188.5514,
+          "max": 633.0352,
+          "p(90)": 321.3659,
+          "p(95)": 420.8752,
+          "p(99)": 494.5007,
+          "avg": 219.054005940594
+        }
+      },
+      "respuesta_kb{scenario:mix_0050,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "min": 2.66015625,
+          "med": 3.212890625,
+          "max": 3.212890625,
+          "p(90)": 3.212890625,
+          "p(95)": 3.212890625,
+          "p(99)": 3.212890625,
+          "avg": 3.0104037747524752
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0025,name:/monitoreo/agentes}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 112.71940000000002,
+          "p(95)": 146.28639999999976,
+          "p(99)": 417.5963119999983,
+          "avg": 111.56753061224491,
+          "min": 90.2898,
+          "med": 96.2893,
+          "max": 618.4214
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/monitoreo/fichas/:id}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "max": 8.81640625,
+          "p(90)": 8.81640625,
+          "p(95)": 8.81640625,
+          "p(99)": 8.81640625,
+          "avg": 7.040118781887755,
+          "min": 3.8642578125,
+          "med": 7.681640625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/proyectos}": {
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "min": 0.478515625,
+          "med": 0.478515625,
+          "max": 0.478515625,
+          "p(90)": 0.478515625,
+          "p(95)": 0.478515625,
+          "p(99)": 0.478515625,
+          "avg": 0.478515625
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:ficha_crear}": {
+        "values": {
+          "min": 99.5527,
+          "med": 114.4437,
+          "max": 224.4005,
+          "p(90)": 162.24705,
+          "p(95)": 189.24106,
+          "p(99)": 210.28353300000003,
+          "avg": 124.61143958333336
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "respuesta_kb{scenario:mix_0025,name:/equipos/tipos}": {
+        "values": {
+          "min": 1.037109375,
+          "med": 1.037109375,
+          "max": 1.037109375,
+          "p(90)": 1.037109375,
+          "p(95)": 1.037109375,
+          "p(99)": 1.037109375,
+          "avg": 1.037109375
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_req_receiving{scenario:mix_0025,name:/auth/me}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0.7874519999999987,
+          "avg": 0.12674285714285713,
+          "min": 0,
+          "med": 0,
+          "max": 0.9387,
+          "p(90)": 0.4315600000000001,
+          "p(95)": 0.5280399999999998
+        }
+      },
+      "http_req_duration{scenario:mix_0025,programa:SM,tipo:navegacion}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 156.53170909090903,
+          "min": 88.4654,
+          "med": 97.4277,
+          "max": 1669.1052,
+          "p(90)": 277.8592,
+          "p(95)": 374.731625,
+          "p(99)": 1046.233525
+        },
+        "thresholds": {
+          "p(95)<60000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving{scenario:mix_0005,name:ficha_excel}": {
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0
+        }
+      },
+      "respuesta_kb{scenario:mix_0005,name:/auth/permisos}": {
+        "values": {
+          "avg": 0.5009765625,
+          "min": 0.5009765625,
+          "med": 0.5009765625,
+          "max": 0.5009765625,
+          "p(90)": 0.5009765625,
+          "p(95)": 0.5009765625,
+          "p(99)": 0.5009765625
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "default"
+      },
+      "http_reqs{scenario:mix_0025}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "rate": 1.424385391069343,
+          "count": 669
+        },
+        "thresholds": {
+          "count>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0050,name:/monitoreo/analisis-datos/resumen}": {
+        "values": {
+          "avg": 288.75381000000004,
+          "min": 107.7391,
+          "med": 169.81380000000001,
+          "max": 1514.0377,
+          "p(90)": 491.0718000000002,
+          "p(95)": 675.2119250000006,
+          "p(99)": 1346.272544999999
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_waiting{scenario:mix_0025,name:/monitoreo/fichas/:id}": {
+        "values": {
+          "p(99)": 580.8082919999999,
+          "avg": 125.82951428571427,
+          "min": 92.2644,
+          "med": 100.5626,
+          "max": 584.6709,
+          "p(90)": 145.91280000000003,
+          "p(95)": 173.16005999999993
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_req_receiving{scenario:mix_0050,name:/proyectos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 1.0545,
+          "p(90)": 0.6925,
+          "p(95)": 0.9227,
+          "p(99)": 0.9979,
+          "avg": 0.2619237623762376,
+          "min": 0,
+          "med": 0.1791
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0025,name:ficha_excel}": {
+        "contains": "time",
+        "values": {
+          "med": 259.64705,
+          "max": 296.6694,
+          "p(90)": 289.38075,
+          "p(95)": 293.025075,
+          "p(99)": 295.940535,
+          "avg": 260.63115,
+          "min": 226.5611
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "http_req_receiving{scenario:mix_0005,name:/monitoreo/fichas/:id}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0.63938,
+          "p(95)": 0.6779899999999999,
+          "p(99)": 0.708878,
+          "avg": 0.21884,
+          "min": 0,
+          "med": 0.10485,
+          "max": 0.7166
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "respuesta_kb{scenario:mix_0025,name:/usuarios}": {
+        "type": "trend",
+        "contains": "default",
+        "values": {
+          "med": 5.205078125,
+          "max": 5.205078125,
+          "p(90)": 5.205078125,
+          "p(95)": 5.205078125,
+          "p(99)": 5.205078125,
+          "avg": 5.205078125,
+          "min": 5.205078125
+        },
+        "thresholds": {
+          "avg>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:/equipos/tipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 98.402995,
+          "avg": 90.84162999999998,
+          "min": 88.5719,
+          "med": 89.68135,
+          "max": 98.9218,
+          "p(90)": 93.73375,
+          "p(95)": 96.327775
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting{scenario:mix_0005,name:/monitoreo/equipos}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 197.641325,
+          "p(99)": 197.717465,
+          "avg": 187.6978,
+          "min": 178.0374,
+          "med": 190.05995000000001,
+          "max": 197.7365,
+          "p(90)": 197.54615
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{scenario:mix_0005,name:reporte_pdf}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "thresholds": {
+          "p(95)<600000": {
+            "ok": true
+          }
+        }
+      }
+    },
+    "setup_data": {
+      "cookie": "sigma_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhNTNlNzlhOS1mNTkxLTQwZDktYjA0NC1hZmQxMDNkMTRhMWMiLCJlbWFpbCI6Im93bmVyQHNpZ21hLnBlIiwicm9sTm9tYnJlIjoib3duZXIiLCJyb2xJZCI6IjlhMjlkOTlhLWJkMTUtNDcyZi04MDYyLTk1ODIxYmMwMjMyNCIsInBlcm1pc29zIjpbInVzdWFyaW9zOnZlciIsInVzdWFyaW9zOmNyZWFyIiwidXN1YXJpb3M6ZWRpdGFyIiwidXN1YXJpb3M6ZGVzYWN0aXZhciIsInJvbGVzOmdlc3Rpb25hciIsInBlcnNvbmFsOnZlciIsInBlcnNvbmFsOmNyZWFyIiwicGVyc29uYWw6ZWRpdGFyIiwiZW1vczp2ZXIiLCJlbW9zOnNpbmNyb25pemFyIiwiYXVzZW5jaWFzOnZlciIsImF1c2VuY2lhczpyZWdpc3RyYXIiLCJhdXNlbmNpYXM6YXByb2JhciIsImVxdWlwb3M6dmVyIiwiZXF1aXBvczpjcmVhciIsImVxdWlwb3M6ZWRpdGFyIiwiZXF1aXBvczpjYWxpYnJhY2lvbl9jYXJnYXIiLCJwcm95ZWN0b3M6dmVyIiwicHJveWVjdG9zOmNyZWFyIiwicHJveWVjdG9zOmVkaXRhciIsInByb3llY3Rvczphc2lnbmFyX3JlY3Vyc29zIiwicHJveWVjdG9zOnJlcHJvZ3JhbWFyIiwiY3Jvbm9ncmFtYTpyZWdpc3RyYXJfZGlhcyIsImNhbXBvOmZpY2hhc19jb21wbGV0YXIiLCJjYW1wbzpmaWNoYXNfdmVyIiwiY2FtcG86Zm90b3NfYWRqdW50YXIiLCJjYW1wbzpmaXJtYXNfY2FwdHVyYXIiLCJjYW1wbzpkYXRhX2NhcmdhciIsImluZm9ybWVzOnZlciIsImluZm9ybWVzOmdlbmVyYXIiLCJpbmZvcm1lczphcHJvYmFyIiwiaW5mb3JtZXM6ZXhwb3J0YXIiLCJjYW1wbzpmaWNoYXNfcmV2aXNhciIsImNhbXBvOnVtYnJhbGVzX2VkaXRhciJdLCJwcm9ncmFtYUlkIjoiY2UxYTE1YjgtYjE3OC00MDg5LWFmNTEtZGRkNTBmMGM0MzNlIiwicHJvZ3JhbWFDb2RpZ28iOiJTTSIsInBlcm1pc29zVmVyc2lvbiI6MSwiaWF0IjoxNzkyMDc5NjA5LCJleHAiOjE3OTIxMDg0MDl9.Qh8PSjdMyMl9_3TowimpITebvrIff90yNx8EuBZpbUw",
+      "programas": {
+        "CV": {
+          "fichaCrear": {
+            "agente": "Dosimetría",
+            "cuerpo": {
+              "personalId": "3154915e-823b-4b46-9a8e-c54105fe88d5",
+              "fechaCampo": "2026-08-26",
+              "notasCampo": "[QA-ESTRES] [QA-ESTRES] [QA-ESTRES]",
+              "proyectoId": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+              "puestoEvaluado": "Tecnico III Mto Mecanico Procesos",
+              "valorPico": 32323,
+              "datosAgente": {
+                "superintendencia": "Pta Confiable Chancado Sec/Terc. C2",
+                "tareasMonitoreo": [
+                  {
+                    "descripcion": "qweqwew",
+                    "fuente": "",
+                    "hora": "12:12",
+                    "ubicacion": "14:20"
+                  }
+                ],
+                "twa12DbA": 23,
+                "lpAeqT": 232,
+                "otrasFuentesRuido": "todo ok",
+                "periodoEvaluacion": "Tiempo Completo",
+                "ponderacion": "A",
+                "seg": "Operario Almacen",
+                "supervisorResponsable": "Diego Zegarra",
+                "tiempoTotal": 540,
+                "zonasTrabajoEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "fuentesExposicionAsociadas": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "lmp": 9.7,
+                "protTaponesModelo": "1110",
+                "supervisor": "Washington Palomino",
+                "estadoEquipo": [
+                  {
+                    "detalles": "todo oktodo oktodo oktodo ok",
+                    "bueno": true,
+                    "campo": "Presurizador de aire",
+                    "deficiente": false
+                  },
+                  {
+                    "bueno": true,
+                    "campo": "Aspersores de Agua en Dump Pocket",
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo oktodo ok"
+                  },
+                  {
+                    "bueno": true,
+                    "campo": "Uso de reactivo tenso activo, FC-1100 que puede...",
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo ok"
+                  },
+                  {
+                    "bueno": true,
+                    "campo": "Colectores de Polvo",
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo oktodo oktodo ok"
+                  }
+                ],
+                "estrategiaMuestreo": "Peor de los casos",
+                "fuentesRuido": [
+                  {
+                    "comentario": "23",
+                    "fuente": "Radio de comunicación motorola Base. Cantidad: 1"
+                  }
+                ],
+                "modeloCalibrador": "23",
+                "protTaponesDescripcion": "",
+                "responsableEvaluacion": "Kevin Ccorahua",
+                "zonasTrabajo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "numeroSerieDosimetro": "23",
+                "protOrejerasDescripcion": "",
+                "protOrejerasMarca": "3M",
+                "protOrejerasModelo": "Peltor X4P5",
+                "protOrejerasUsoConstante": false,
+                "regimen": "14x7",
+                "responsableRevision": "Christopher Begazo",
+                "tasaCambio": "23",
+                "comentariosAdicionalesEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "jornadaLaboral": "12 Horas",
+                "numeroEquipo": "231",
+                "protOrejerasNrr": 22,
+                "respuesta": "SLOW",
+                "numeroSerieCalibrador": "6447",
+                "obsEpp": "El trabajador, solo utiliza protección auditiva cuando realiza actividad en campo.",
+                "otrosEstadoEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "precalibracionDb": 23,
+                "registroFotografico": [
+                  {
+                    "descripcion": ""
+                  },
+                  {
+                    "descripcion": ""
+                  },
+                  {
+                    "descripcion": ""
+                  }
+                ],
+                "actividadMayorInfluencia": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "calibradorEquipoId": null,
+                "cantidadImagenesRegistro": 2,
+                "codigoCadena": "26.08_DOS-01_Pta Confiable Chancado Sec/Terc. C2_Operario Almacen_32948",
+                "condicionesAmbientales": {
+                  "clima": "Parcialmente nublado",
+                  "humedad": 23,
+                  "presion": 23,
+                  "temperatura": 23
+                },
+                "modeloDosimetro": "23",
+                "protTaponesNrr": 21.7,
+                "protTaponesUsoConstante": false,
+                "dosisPorcentaje": 322,
+                "estatusOperacion": "Mantenimiento",
+                "operaEquipo": true,
+                "postcalibracionDb": 23,
+                "protTaponesMarca": "3M"
+              },
+              "dniEvaluado": "32948",
+              "equipoId": "6999d2ce-451c-4e6d-a884-3b0e66bbb0b1",
+              "horaFin": "17:00",
+              "limitePermisible": 9.7,
+              "valorMin": 232,
+              "valorTwa": 323,
+              "horaInicio": "08:00",
+              "valorMax": 23,
+              "superaLimite": true,
+              "agenteId": "2bac4787-5b31-4029-b597-00a1551b0ae8",
+              "nombreEvaluado": "SANCHEZ AGUILAR PEDRO ROBERTO"
+            },
+            "ruta": "/monitoreo/fichas"
+          },
+          "fichaPdf": "3dfff10a-5515-46ac-bbe3-2865b7be080b",
+          "fichas": [
+            "3dfff10a-5515-46ac-bbe3-2865b7be080b",
+            "2585d16c-e038-45ba-b268-62780e4b346f",
+            "1e53b86e-d4f4-45b4-9c15-684cebe58f35",
+            "2cbece31-7212-4e9a-9939-e8407d8c6dfa"
+          ],
+          "omitido": [
+            "analisis de gases (sin datos o modulo apagado)"
+          ],
+          "pantallas": [
+            {
+              "pantalla": "entrada",
+              "rutas": [
+                "/auth/me",
+                "/auth/permisos",
+                "/programas",
+                "/configuracion-espacio/modulos"
+              ]
+            },
+            {
+              "rutas": [
+                "/proyectos",
+                "/usuarios"
+              ],
+              "pantalla": "proyectos"
+            },
+            {
+              "pantalla": "catalogos",
+              "rutas": [
+                "/monitoreo/agentes",
+                "/equipos/tipos",
+                "/monitoreo/equipos"
+              ]
+            }
+          ],
+          "codigo": "CV",
+          "excel": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7"
+        },
+        "MINSUR": {
+          "codigo": "MINSUR",
+          "excel": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+          "fichaCrear": {
+            "agente": "",
+            "cuerpo": {
+              "agenteId": "2bac4787-5b31-4029-b597-00a1551b0ae8",
+              "notasCampo": "[QA-ESTRES]",
+              "puestoEvaluado": "Tecnico III Mto Mecanico Procesos",
+              "dniEvaluado": "32948",
+              "nombreEvaluado": "SANCHEZ AGUILAR PEDRO ROBERTO",
+              "proyectoId": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+              "valorMin": 232,
+              "valorTwa": 323,
+              "datosAgente": {
+                "protTaponesUsoConstante": false,
+                "tareasMonitoreo": [
+                  {
+                    "descripcion": "qweqwew",
+                    "fuente": "",
+                    "hora": "12:12",
+                    "ubicacion": "14:20"
+                  }
+                ],
+                "precalibracionDb": 23,
+                "cantidadImagenesRegistro": 2,
+                "comentariosAdicionalesEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "obsEpp": "El trabajador, solo utiliza protección auditiva cuando realiza actividad en campo.",
+                "protTaponesDescripcion": "",
+                "regimen": "14x7",
+                "superintendencia": "Pta Confiable Chancado Sec/Terc. C2",
+                "twa12DbA": 23,
+                "estadoEquipo": [
+                  {
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo oktodo ok",
+                    "bueno": true,
+                    "campo": "Presurizador de aire"
+                  },
+                  {
+                    "bueno": true,
+                    "campo": "Aspersores de Agua en Dump Pocket",
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo oktodo ok"
+                  },
+                  {
+                    "detalles": "todo oktodo oktodo ok",
+                    "bueno": true,
+                    "campo": "Uso de reactivo tenso activo, FC-1100 que puede...",
+                    "deficiente": false
+                  },
+                  {
+                    "detalles": "todo oktodo oktodo oktodo oktodo ok",
+                    "bueno": true,
+                    "campo": "Colectores de Polvo",
+                    "deficiente": false
+                  }
+                ],
+                "estatusOperacion": "Mantenimiento",
+                "numeroEquipo": "231",
+                "otrosEstadoEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "periodoEvaluacion": "Tiempo Completo",
+                "seg": "Operario Almacen",
+                "supervisor": "Washington Palomino",
+                "zonasTrabajo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "calibradorEquipoId": null,
+                "protOrejerasUsoConstante": false,
+                "zonasTrabajoEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "actividadMayorInfluencia": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "fuentesRuido": [
+                  {
+                    "comentario": "23",
+                    "fuente": "Radio de comunicación motorola Base. Cantidad: 1"
+                  }
+                ],
+                "lmp": 9.7,
+                "lpAeqT": 232,
+                "modeloCalibrador": "23",
+                "modeloDosimetro": "23",
+                "numeroSerieCalibrador": "6447",
+                "ponderacion": "A",
+                "codigoCadena": "26.08_DOS-01_Pta Confiable Chancado Sec/Terc. C2_Operario Almacen_32948",
+                "fuentesExposicionAsociadas": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "jornadaLaboral": "12 Horas",
+                "protTaponesMarca": "3M",
+                "tasaCambio": "23",
+                "condicionesAmbientales": {
+                  "humedad": 23,
+                  "presion": 23,
+                  "temperatura": 23,
+                  "clima": "Parcialmente nublado"
+                },
+                "numeroSerieDosimetro": "23",
+                "protOrejerasDescripcion": "",
+                "protOrejerasNrr": 22,
+                "protTaponesModelo": "1110",
+                "registroFotografico": [
+                  {
+                    "descripcion": ""
+                  },
+                  {
+                    "descripcion": ""
+                  },
+                  {
+                    "descripcion": ""
+                  }
+                ],
+                "responsableEvaluacion": "Kevin Ccorahua",
+                "respuesta": "SLOW",
+                "estrategiaMuestreo": "Peor de los casos",
+                "operaEquipo": true,
+                "protOrejerasModelo": "Peltor X4P5",
+                "protTaponesNrr": 21.7,
+                "responsableRevision": "Christopher Begazo",
+                "supervisorResponsable": "Diego Zegarra",
+                "tiempoTotal": 540,
+                "postcalibracionDb": 23,
+                "dosisPorcentaje": 322,
+                "otrasFuentesRuido": "todo ok",
+                "protOrejerasMarca": "3M"
+              },
+              "limitePermisible": 9.7,
+              "personalId": "3154915e-823b-4b46-9a8e-c54105fe88d5",
+              "superaLimite": true,
+              "valorMax": 23,
+              "valorPico": 32323,
+              "fechaCampo": "2026-08-26",
+              "horaFin": "17:00",
+              "horaInicio": "08:00"
+            },
+            "ruta": "/monitoreo/fichas"
+          },
+          "fichaPdf": "1e53b86e-d4f4-45b4-9c15-684cebe58f35",
+          "fichas": [
+            "1e53b86e-d4f4-45b4-9c15-684cebe58f35",
+            "2cbece31-7212-4e9a-9939-e8407d8c6dfa"
+          ],
+          "importar": true,
+          "reporte": "/monitoreo/analisis-datos/reporte?equipo=3571044063",
+          "omitido": [],
+          "pantallas": [
+              {
+                "pantalla": "entrada",
+                "rutas": [
+                  "/auth/me",
+                  "/auth/permisos",
+                  "/programas",
+                  "/configuracion-espacio/modulos"
+                ]
+              },
+              {
+                "pantalla": "proyectos",
+                "rutas": [
+                  "/proyectos",
+                  "/usuarios"
+                ]
+              },
+              {
+                "pantalla": "catalogos",
+                "rutas": [
+                  "/monitoreo/agentes",
+                  "/equipos/tipos",
+                  "/monitoreo/equipos"
+                ]
+              },
+              {
+                "pantalla": "analisis",
+                "rutas": [
+                  "/monitoreo/analisis-datos/resumen",
+                  "/monitoreo/analisis-datos/estado-gases?equipo=3571044063",
+                  "/monitoreo/analisis-datos/serie?equipo=3571044063&gas=H2S",
+                  "/monitoreo/analisis-datos/cobertura"
+                ]
+              }
+            ]
+        },
+        "SM": {
+          "pantallas": [
+            {
+              "pantalla": "entrada",
+              "rutas": [
+                "/auth/me",
+                "/auth/permisos",
+                "/programas",
+                "/configuracion-espacio/modulos"
+              ]
+            },
+            {
+              "rutas": [
+                "/proyectos",
+                "/usuarios"
+              ],
+              "pantalla": "proyectos"
+            },
+            {
+              "pantalla": "catalogos",
+              "rutas": [
+                "/monitoreo/agentes",
+                "/equipos/tipos",
+                "/monitoreo/equipos"
+              ]
+            }
+          ],
+          "codigo": "SM",
+          "excel": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+          "fichaCrear": {
+            "ruta": "/monitoreo/fichas",
+            "agente": "",
+            "cuerpo": {
+              "personalId": "3154915e-823b-4b46-9a8e-c54105fe88d5",
+              "proyectoId": "45d09f93-81f5-48f5-b6a0-4210b36f3ad7",
+              "puestoEvaluado": "Tecnico III Mto Mecanico Procesos",
+              "valorMax": 23,
+              "valorMin": 232,
+              "dniEvaluado": "32948",
+              "fechaCampo": "2026-08-26",
+              "horaFin": "17:00",
+              "horaInicio": "08:00",
+              "valorPico": 32323,
+              "valorTwa": 323,
+              "agenteId": "2bac4787-5b31-4029-b597-00a1551b0ae8",
+              "nombreEvaluado": "SANCHEZ AGUILAR PEDRO ROBERTO",
+              "notasCampo": "[QA-ESTRES] [QA-ESTRES]",
+              "superaLimite": true,
+              "datosAgente": {
+                "responsableEvaluacion": "Kevin Ccorahua",
+                "precalibracionDb": 23,
+                "fuentesExposicionAsociadas": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "modeloCalibrador": "23",
+                "obsEpp": "El trabajador, solo utiliza protección auditiva cuando realiza actividad en campo.",
+                "otrosEstadoEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "protOrejerasMarca": "3M",
+                "supervisor": "Washington Palomino",
+                "tareasMonitoreo": [
+                  {
+                    "descripcion": "qweqwew",
+                    "fuente": "",
+                    "hora": "12:12",
+                    "ubicacion": "14:20"
+                  }
+                ],
+                "postcalibracionDb": 23,
+                "actividadMayorInfluencia": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "calibradorEquipoId": null,
+                "numeroSerieCalibrador": "6447",
+                "numeroSerieDosimetro": "23",
+                "otrasFuentesRuido": "todo ok",
+                "ponderacion": "A",
+                "protTaponesMarca": "3M",
+                "condicionesAmbientales": {
+                  "presion": 23,
+                  "temperatura": 23,
+                  "clima": "Parcialmente nublado",
+                  "humedad": 23
+                },
+                "estadoEquipo": [
+                  {
+                    "bueno": true,
+                    "campo": "Presurizador de aire",
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo oktodo ok"
+                  },
+                  {
+                    "campo": "Aspersores de Agua en Dump Pocket",
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo oktodo ok",
+                    "bueno": true
+                  },
+                  {
+                    "bueno": true,
+                    "campo": "Uso de reactivo tenso activo, FC-1100 que puede...",
+                    "deficiente": false,
+                    "detalles": "todo oktodo oktodo ok"
+                  },
+                  {
+                    "detalles": "todo oktodo oktodo oktodo oktodo ok",
+                    "bueno": true,
+                    "campo": "Colectores de Polvo",
+                    "deficiente": false
+                  }
+                ],
+                "jornadaLaboral": "12 Horas",
+                "protTaponesDescripcion": "",
+                "protTaponesNrr": 21.7,
+                "protTaponesUsoConstante": false,
+                "responsableRevision": "Christopher Begazo",
+                "supervisorResponsable": "Diego Zegarra",
+                "fuentesRuido": [
+                  {
+                    "comentario": "23",
+                    "fuente": "Radio de comunicación motorola Base. Cantidad: 1"
+                  }
+                ],
+                "lmp": 9.7,
+                "protOrejerasNrr": 22,
+                "protOrejerasUsoConstante": false,
+                "regimen": "14x7",
+                "twa12DbA": 23,
+                "zonasTrabajoEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "lpAeqT": 232,
+                "numeroEquipo": "231",
+                "operaEquipo": true,
+                "protOrejerasModelo": "Peltor X4P5",
+                "protTaponesModelo": "1110",
+                "tiempoTotal": 540,
+                "zonasTrabajo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "codigoCadena": "26.08_DOS-01_Pta Confiable Chancado Sec/Terc. C2_Operario Almacen_32948",
+                "comentariosAdicionalesEquipo": "todo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo oktodo ok",
+                "modeloDosimetro": "23",
+                "periodoEvaluacion": "Tiempo Completo",
+                "protOrejerasDescripcion": "",
+                "tasaCambio": "23",
+                "cantidadImagenesRegistro": 2,
+                "dosisPorcentaje": 322,
+                "estrategiaMuestreo": "Peor de los casos",
+                "respuesta": "SLOW",
+                "seg": "Operario Almacen",
+                "superintendencia": "Pta Confiable Chancado Sec/Terc. C2",
+                "estatusOperacion": "Mantenimiento",
+                "registroFotografico": [
+                  {
+                    "descripcion": ""
+                  },
+                  {
+                    "descripcion": ""
+                  },
+                  {
+                    "descripcion": ""
+                  }
+                ]
+              },
+              "equipoId": "6999d2ce-451c-4e6d-a884-3b0e66bbb0b1",
+              "limitePermisible": 9.7
+            }
+          },
+          "fichaPdf": "2585d16c-e038-45ba-b268-62780e4b346f",
+          "fichas": [
+            "2585d16c-e038-45ba-b268-62780e4b346f",
+            "1e53b86e-d4f4-45b4-9c15-684cebe58f35",
+            "2cbece31-7212-4e9a-9939-e8407d8c6dfa"
+          ],
+          "omitido": [
+            "analisis de gases (sin datos o modulo apagado)"
+          ]
+        }
+      },
+      "t0": 1792079669854
+    }
+  }
+}

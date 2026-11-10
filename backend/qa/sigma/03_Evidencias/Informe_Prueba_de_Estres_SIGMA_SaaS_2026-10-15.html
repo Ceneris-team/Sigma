@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de estrés SaaS · SIGMA</title>
+<style>
+  :root { --tinta:#14181d; --suave:#5b6673; --linea:#dfe4ea; --fondo:#fff;
+          --ok:#0f7b45; --okf:#e4f5eb; --pend:#8a6100; --pendf:#fdf3dc;
+          --mal:#a3261d; --malf:#fdeceb; --caja:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:#eef1f4; color:var(--tinta);
+         font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:980px; margin:0 auto; background:var(--fondo); padding:40px 44px 48px;
+         border:1px solid var(--linea); border-radius:10px; min-width:0; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:16px; margin:36px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  h3 { font-size:14.5px; margin:22px 0 6px; }
+  .sub { color:var(--suave); margin:0 0 24px; }
+  dl.meta { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 18px; margin:0 0 8px;
+            font-size:13.5px; background:var(--caja); padding:16px 18px; border-radius:8px; }
+  dl.meta dt { color:var(--suave); }
+  dl.meta dd { margin:0; overflow-wrap:anywhere; }
+  p, li { overflow-wrap:anywhere; }
+  .tabla { overflow-x:auto; margin:10px 0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  td.suave { color:var(--suave); }
+  td.id { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; white-space:nowrap; }
+  tr.ok td { background:#f4fbf6; } tr.borde td { background:#fdf9ec; } tr.mal td { background:#fdf1f0; }
+  .estado { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .estado.ok { background:var(--okf); color:var(--ok); }
+  .estado.pend { background:var(--pendf); color:var(--pend); }
+  .estado.mal { background:var(--malf); color:var(--mal); }
+  pre { background:#11161c; color:#dde3ea; padding:16px 18px; border-radius:8px; overflow-x:auto;
+        font:11.5px/1.45 ui-monospace,Consolas,monospace; }
+  ul, ol { margin:8px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .cifras { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 4px; }
+  .cifra { flex:1 1 170px; background:var(--caja); border:1px solid var(--linea);
+           border-radius:8px; padding:12px 14px; }
+  .cifra b { display:block; font-size:24px; line-height:1.2; }
+  .cifra span { font-size:12.5px; color:var(--suave); }
+  .aviso { border-left:4px solid #c9a227; background:#fdf9ec; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  .grave { border-left:4px solid var(--mal); background:var(--malf); padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  .nota { border-left:4px solid #1f5fa8; background:#eef4fb; padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0; }
+  code { background:var(--caja); padding:1px 5px; border-radius:4px;
+         font:13px ui-monospace,Consolas,monospace; }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--linea);
+           font-size:12.5px; color:var(--suave); }
+  @media (max-width:640px) { main { padding:24px 16px; } }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Informe de prueba de estrés · SIGMA como SaaS</h1>
+  <p class="sub">Sigma – Pangea · los programas MINSUR, San Martín (SM) y Cerro Verde (CV) usando SIGMA a la vez, en producción · 15/10/2026</p>
+
+  <dl class="meta">
+    <dt>Objetivos</dt>
+    <dd>1) Rendimiento en estado base. 2) Con cuántas personas se rompe, y con qué RAM y CPU. 3) Cuántas personas son viables en un solo servidor.</dd>
+    <dt>Fecha</dt><dd>15/10/2026, de 9:00 a 11:05 a. m. (hora de Lima) · 8 corridas</dd>
+    <dt>Destino</dt>
+    <dd><code>https://sigma.ceneris.com/api</code>, producción, sin usuarios conectados y aún no entregada (autorizado por el responsable del proyecto).
+        Servidor AWS Lightsail de <b>2 vCPU y 4 GB</b>, compartido con otras 5 aplicaciones (almacén, mindease-bot, monitoreo, ruleta y el frontend de SIGMA).
+        Cadena: nginx :443 → Apache :80 → API Node :3000 (un proceso pm2) → PostgreSQL en el mismo servidor.</dd>
+    <dt>Herramienta</dt><dd><b>Grafana k6</b> v2.2.0 desde la PC de QA (Lima, 60.8 Mbps de bajada). RAM y CPU, desde una consola SSH del servidor cada 5 s. CPU de 5 min, de las gráficas de Lightsail.</dd>
+    <dt>Cuenta</dt><dd>Una sola cuenta propietaria (<code>owner@sigma.pe</code>) compartida por todos los usuarios virtuales: no se crearon cuentas.</dd>
+    <dt>Antecedente</dt><dd>Continúa el <a href="Informe_Prueba_de_Estres_SIGMA_k6_2026-10-14.html">informe del 14/10</a>. Aquel medía navegación sin pausa en un programa; este agrega el <b>uso real mixto</b> de los tres programas.</dd>
+    <dt>Responsable</dt><dd>Jorge · QA</dd>
+  </dl>
+
+  <h2>Resumen ejecutivo</h2>
+  <div class="cifras">
+    <div class="cifra"><b>201 MB</b><span>RAM del API de SIGMA en reposo (CPU del servidor ~1 %)</span></div>
+    <div class="cifra"><b>~75</b><span>personas a la vez dentro del acuerdo de 2 s en todas las corridas: la cifra a comprometer</span></div>
+    <div class="cifra"><b>~150</b><span>personas: el borde. Cumplió en 2 de 3 corridas, con la CPU en picos de 100 %</span></div>
+    <div class="cifra"><b>~300–450</b><span>personas: punto de quiebre (p95 de 5 s y 11 s, CPU ~99 %)</span></div>
+    <div class="cifra"><b>0.48 GB</b><span>RAM máxima del API; el servidor nunca bajó de 1.36 GB libres</span></div>
+  </div>
+  <ul>
+    <li><b>Estado base: bueno.</b> Con ~15 personas mezcladas entre los tres programas, la navegación responde en 0.37–0.48 s (p95).
+        Cada pantalla tarda ~0.1 s de mediana: casi todo es la distancia de Lima al servidor en Virginia.</li>
+    <li><b>Capacidad en uso real:</b> <b>~75 personas a la vez</b> cumplen el acuerdo (p95 de navegación ≤ 2 s, menos de 1 % de errores) en todas las corridas.
+        <b>~150</b> cumplió en dos corridas y falló en una. A <b>~300</b> ya va en 5 s, y a <b>~450</b> se rompe (11 s; k6 corta la prueba).</li>
+    <li><b>Lo que rompe al servidor es la CPU, no la RAM.</b> El API pasa de 201 MB en reposo a 440–476 MB en el quiebre, y la memoria vuelve sola al terminar.
+        La CPU de los 2 vCPU, en cambio, llega al 100 % en cuanto coinciden una importación, PDFs y reportes.</li>
+    <li><b>La operación más cara es importar un export de Crowcon</b> (un turno de 8 h): tarda <b>48–52 s</b>, y bajo carga <b>60 s</b>, momento en que el proxy la corta
+        aunque el servidor sigue procesándola. Mientras dura, PostgreSQL ocupa un núcleo entero.</li>
+    <li><b>SIGMA no comprime sus respuestas.</b> La bandeja de fichas trae hasta 100 fichas completas, ~8 KB cada una (hasta ~800 KB por apertura),
+        y el PDF de una ficha pesa hasta 1.8 MB. Activar gzip en nginx es la mejora más barata.</li>
+    <li><b>Navegación sola (sin pausa, solo lectura):</b> aguanta hasta 75 usuarios sin pausa (≈ 1,200 personas activas con margen) y se rompe en 1,000
+        por un límite de configuración de nginx (<code>768 worker_connections</code>), no del API.</li>
+  </ul>
+
+  <h2>1. Qué se midió y cómo</h2>
+  <h3>Prueba de uso real (SaaS mixto)</h3>
+  <p>Cada usuario virtual pertenece a un programa (MINSUR, SM, CV, MINSUR, … por turnos) y recorre una sesión de trabajo real de ese programa, con
+     <b>10 s de lectura (±50 %)</b> entre pantallas:</p>
+  <div class="tabla"><table>
+    <tr><th>Programa</th><th>Sesión de cada usuario</th></tr>
+    <tr><td>Todos</td><td>Entrada (sesión, permisos, programas, módulos) → proyectos y usuarios → catálogos (agentes, tipos de equipo, equipos)</td></tr>
+    <tr><td>Fichas de campo (SM, CV y MINSUR)</td><td>Bandeja de fichas → abrir una → <b>guardar una ficha nueva</b> → PDF de la ficha (50 % de las veces) → Excel del proyecto (10 %)</td></tr>
+    <tr><td>Análisis de gases (MINSUR)</td><td>Resumen, estado de gases, serie y cobertura → reporte PDF (30 %) → <b>importar un turno de Crowcon</b> (10 %: 2,880 filas × 4 gases, y se borra al terminar)</td></tr>
+  </table></div>
+  <p><b>Conversión a personas:</b> una persona real lee una pantalla ~30 s antes de pasar a otra. Con 10 s de lectura, cada usuario virtual genera la
+     carga de <b>3 personas</b>: 5 virtuales ≈ 15 personas, 25 ≈ 75, 50 ≈ 150, 100 ≈ 300 y 150 ≈ 450.
+     Es el peor caso razonable: todas esas personas trabajando a la vez, guardando fichas e importando, no solo conectadas.</p>
+  <p>La carga sube por escalones de 2 minutos (<code>constant-vus</code>). k6 corta la prueba si la navegación pasa de 10 s de p95, que es el criterio de quiebre.</p>
+
+  <h3>Corridas del 15/10</h3>
+  <div class="tabla"><table>
+    <tr><th>Hora (Lima)</th><th>Corrida</th><th>Escalones</th><th>Uso en el informe</th></tr>
+    <tr><td class="id">09:00</td><td>Ensayo de navegación</td><td>10 usuarios</td><td class="suave">Comprobación de rutas y credenciales</td></tr>
+    <tr><td class="id">09:07</td><td>Navegación sin pausa (MINSUR, 13 pantallas) + logins simultáneos</td><td>10 → 1,000</td><td>Sección 4</td></tr>
+    <tr><td class="id">09:35</td><td>Ensayo SaaS</td><td>6 virtuales</td><td class="suave">Comprobación de los 3 programas</td></tr>
+    <tr><td class="id">09:46</td><td><b>SaaS mixto</b> con importaciones</td><td>10 → 150 (quiebre)</td><td>Secciones 2 y 3</td></tr>
+    <tr><td class="id">10:05</td><td>SaaS sin importaciones</td><td>10 → …</td><td class="suave">Descartada: la base tenía 690 fichas de las corridas anteriores (sección 5.3)</td></tr>
+    <tr><td class="id">10:30</td><td><b>SaaS mixto</b>, base limpia, RAM y CPU cada 5 s</td><td>5 → 50 (cortada)</td><td>Secciones 2 y 3</td></tr>
+    <tr><td class="id">10:53</td><td><b>SaaS por pantalla</b>: tiempo de servidor, de descarga y peso de cada respuesta</td><td>5, 25, 50</td><td>Secciones 2, 3 y 5</td></tr>
+  </table></div>
+
+  <h2>2. Personas → RAM → CPU → tiempos (uso real mixto)</h2>
+  <p>La tabla principal del informe. RAM = memoria del proceso del API de SIGMA. CPU del servidor = las 2 vCPU juntas (100 % = las dos llenas).
+     p95 = el 95 % de las pantallas respondió en ese tiempo o menos.</p>
+  <div class="tabla"><table>
+    <tr><th class="num">Virtuales</th><th class="num">Personas</th><th class="num">Navegación p95</th><th class="num">Errores</th><th>RAM del API</th><th>CPU del servidor</th><th>Resultado</th></tr>
+    <tr><td class="num">0</td><td class="num">reposo</td><td class="num">—</td><td class="num">—</td><td><b>201–204 MB</b></td><td>~1 %</td><td class="suave">Línea base del servidor</td></tr>
+    <tr class="ok"><td class="num">5</td><td class="num">~15</td><td class="num">0.37–0.48 s</td><td class="num">0 %</td><td>335–366 MB</td><td>15–21 % prom. (máx. 81 %)</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr class="ok"><td class="num">10</td><td class="num">~30</td><td class="num">0.61–0.65 s</td><td class="num">0 %</td><td>336–362 MB</td><td>27 % prom. (máx. 73 %)</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr class="ok"><td class="num">25</td><td class="num">~75</td><td class="num">0.41–0.95 s</td><td class="num">0 %</td><td>333–408 MB</td><td>15–48 % prom.; 100 % en picos mientras alguien importa</td><td><span class="estado ok">Cumple (3 de 3)</span></td></tr>
+    <tr class="borde"><td class="num">50</td><td class="num">~150</td><td class="num">0.50 s · 1.31 s · <b>15.2 s</b></td><td class="num">0–0.08 %</td><td>356–440 MB</td><td>24–56 % prom.; 100 % durante 15 s</td><td><span class="estado pend">Borde (2 de 3)</span></td></tr>
+    <tr class="mal"><td class="num">100</td><td class="num">~300</td><td class="num"><b>5.19 s</b></td><td class="num">0.04 %</td><td>sin registro por tramo</td><td>~99 % (Lightsail, 5 min)</td><td><span class="estado mal">Fuera del acuerdo</span></td></tr>
+    <tr class="mal"><td class="num">150</td><td class="num">~450</td><td class="num"><b>11.2 s</b></td><td class="num">0.51 %</td><td><b>476 MB</b> (pico) · 1,362 MB libres</td><td>~99 % (Lightsail, 5 min)</td><td><span class="estado mal">Quiebre</span></td></tr>
+  </table></div>
+  <p class="suave" style="font-size:13px">Cuando hay un rango, cada valor es de una corrida: 09:46, 10:30 y 10:53. Las cifras de 100 y 150 virtuales son solo de la corrida de las 09:46,
+     cuando el registro del servidor guardaba la RAM pero no la CPU cada 5 s.</p>
+
+  <h3>Tiempos por programa y de las operaciones pesadas (p95)</h3>
+  <div class="tabla"><table>
+    <tr><th class="num">Personas</th><th class="num">MINSUR</th><th class="num">SM</th><th class="num">CV</th><th class="num">Guardar ficha</th><th class="num">PDF de ficha</th><th class="num">Excel</th><th class="num">Reporte PDF</th><th class="num">Importar</th></tr>
+    <tr><td class="num">~15</td><td class="num">0.32 s</td><td class="num">0.53 s</td><td class="num">0.27 s</td><td class="num">0.22 s</td><td class="num">1.16 s</td><td class="num">—</td><td class="num">—</td><td class="num">51 s (sondeo)</td></tr>
+    <tr><td class="num">~30</td><td class="num">0.61 s</td><td class="num">0.61 s</td><td class="num">0.59 s</td><td class="num">0.43 s</td><td class="num">0.59 s</td><td class="num">0.28 s</td><td class="num">0.15 s</td><td class="num">48.0 s</td></tr>
+    <tr><td class="num">~75</td><td class="num">0.47 s</td><td class="num">0.37 s</td><td class="num">0.40 s</td><td class="num">0.19 s</td><td class="num">1.45 s</td><td class="num">0.29 s</td><td class="num">0.21 s</td><td class="num">51.9 s</td></tr>
+    <tr><td class="num">~150</td><td class="num">0.52 s</td><td class="num">0.51 s</td><td class="num">0.49 s</td><td class="num">0.24 s</td><td class="num">2.38 s</td><td class="num">0.87 s</td><td class="num">1.63 s</td><td class="num"><b>60.2 s</b> (cortada)</td></tr>
+    <tr><td class="num">~300</td><td class="num">4.06 s</td><td class="num">6.95 s</td><td class="num">4.20 s</td><td class="num">6.38 s</td><td class="num">7.16 s</td><td class="num">5.28 s</td><td class="num">4.64 s</td><td class="num">60.4 s (cortada)</td></tr>
+    <tr><td class="num">~450</td><td class="num">9.56 s</td><td class="num">9.20 s</td><td class="num">24.8 s</td><td class="num">5.18 s</td><td class="num">5.93 s</td><td class="num">3.24 s</td><td class="num">—</td><td class="num">—</td></tr>
+  </table></div>
+  <p class="suave" style="font-size:13px">~15, ~75 y ~150: corrida de las 10:53. ~30, ~300 y ~450: corrida de las 09:46. Los tres programas se comportan igual hasta el quiebre: ninguno se degrada antes que los otros.</p>
+
+  <h2>3. Quiebre, RAM y CPU: reposo frente a carga</h2>
+  <div class="tabla"><table>
+    <tr><th></th><th>Reposo</th><th>~75 personas</th><th>~150 personas</th><th>Quiebre (~450)</th></tr>
+    <tr><td>RAM del API de SIGMA</td><td class="num">0.20 GB</td><td class="num">0.33–0.41 GB</td><td class="num">0.36–0.44 GB</td><td class="num"><b>0.48 GB</b></td></tr>
+    <tr><td>Memoria libre del servidor (de 4 GB)</td><td class="num">~1.86 GB</td><td class="num">≥ 1.55 GB</td><td class="num">≥ 1.55 GB</td><td class="num">1.36 GB</td></tr>
+    <tr><td>CPU del servidor (2 vCPU)</td><td class="num">~1 %</td><td class="num">15–48 %</td><td class="num">24–56 %, picos de 100 %</td><td class="num"><b>~99 %</b></td></tr>
+    <tr><td>Navegación p95</td><td class="num">—</td><td class="num">≤ 0.95 s</td><td class="num">0.5 s a 15 s</td><td class="num">11.2 s</td></tr>
+  </table></div>
+  <ul>
+    <li><b>RAM: no es el límite.</b> En el peor momento, el API usó menos de medio GB y quedaron 1.36 GB libres. Al terminar cada prueba volvió solo a ~200 MB, sin reiniciarse
+        (mismo proceso, pm2 sin reinicios): no hay fuga de memoria.</li>
+    <li><b>CPU: es el límite.</b> El API es un solo proceso Node, y PDF, Excel e importaciones se hacen en ese mismo proceso o en PostgreSQL, en el mismo servidor.
+        En el registro se ve que una importación sola deja el servidor en <b>~51 %</b> durante ~50 s, con el API en 0 %: es PostgreSQL ocupando un núcleo entero.
+        Con ~150 personas, la coincidencia de una importación con PDFs y reportes llevó el servidor al 100 % durante 15 s. Con ~300–450 personas, ese 100 % pasa a ser constante.</li>
+    <li><b>Créditos de CPU de Lightsail:</b> el plan es de CPU <em>burstable</em>. Durante todas las pruebas los créditos se mantuvieron en ~97 %, así que no hubo limitación por créditos.
+        En uso real sostenido sobre la línea base del plan, sí podrían agotarse (ver recomendaciones).</li>
+    <li><b>¿Cuánta memoria usa SIGMA?</b> Solo el API: 0.2 GB en reposo y hasta 0.48 GB en el quiebre. El frontend de SIGMA y PostgreSQL corren en el mismo servidor,
+        pero no se midieron por separado; la memoria libre del servidor (nunca menos de 1.36 GB) los incluye a todos.</li>
+  </ul>
+
+  <h3>Qué carga había en cada punto de la gráfica de CPU de Lightsail</h3>
+  <p>Cada punto de Lightsail es el promedio de los 5 minutos que empiezan a esa hora (hora de Lima).</p>
+  <div class="tabla"><table>
+    <tr><th>Punto</th><th>Carga</th></tr>
+    <tr><td class="id">09:05–09:10</td><td>Navegación sin pausa: 10 a 75 usuarios, y logins simultáneos</td></tr>
+    <tr><td class="id">09:15</td><td>Navegación sin pausa: 100 a 400 usuarios</td></tr>
+    <tr><td class="id">09:20</td><td>Navegación sin pausa: 500 a 1,000 usuarios (quiebre por nginx). CPU 66 / 86 / 66 % en esos puntos</td></tr>
+    <tr><td class="id">09:35</td><td>Ensayo SaaS: 6 virtuales (~18 personas) y 1 importación</td></tr>
+    <tr><td class="id">09:45</td><td>Sondeo y 10 virtuales (~30 personas)</td></tr>
+    <tr><td class="id">09:50</td><td>25 y 50 virtuales (~75 y ~150 personas)</td></tr>
+    <tr><td class="id">09:55</td><td>100 y 150 virtuales (~300 y ~450 personas): quiebre, CPU ~99 %</td></tr>
+    <tr><td class="id">10:00</td><td>Sin usuarios: el servidor seguía procesando importaciones cortadas por el proxy (37 % de CPU)</td></tr>
+    <tr><td class="id">10:05</td><td>Corrida descartada (base con 690 fichas de prueba)</td></tr>
+    <tr><td class="id">10:30–10:35</td><td>Corrida de las 10:30: 5 a 50 virtuales (~17–22 % en la gráfica)</td></tr>
+    <tr><td class="id">10:50–11:00</td><td>Corrida por pantalla: 5, 25 y 50 virtuales</td></tr>
+  </table></div>
+
+  <h3>La corrida que falló con ~150 personas (10:30)</h3>
+  <div class="aviso">
+    En la corrida de las 10:30, el escalón de ~150 personas llegó a 15.2 s de p95 (SM y CV 23 s), y k6 la cortó. Pero ahí la CPU <b>no</b> estaba llena
+    (servidor 24 % de promedio, API por debajo del 46 %), y el servidor empezaba a responder rápido (p95 0.62 s hasta el primer byte).
+    Lo lento fue la <b>descarga</b> de las respuestas (p99 de 23.5 s). La misma carga, 23 minutos después, pasó con 0.50 s.
+    Lo más probable es una congestión momentánea de la red entre la PC de QA y el servidor, sumada a respuestas grandes sin comprimir (sección 5.1).
+    Se reporta igual, porque un usuario real en una red peor viviría lo mismo: por eso ~150 se trata como el borde, y ~75 como la cifra a comprometer.
+  </div>
+
+  <h2>4. Navegación sola, sin pausa (corrida de las 09:07)</h2>
+  <p>La misma prueba del 14/10, ahora con las 13 pantallas de MINSUR: cada usuario virtual navega sin parar, solo lectura y sin operaciones pesadas.</p>
+  <div class="tabla"><table>
+    <tr><th class="num">Usuarios sin pausa</th><th class="num">pet/s</th><th class="num">p50</th><th class="num">p95</th><th class="num">Errores</th><th>Resultado</th></tr>
+    <tr class="ok"><td class="num">10</td><td class="num">52.5</td><td class="num">0.11 s</td><td class="num">0.59 s</td><td class="num">0 %</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr class="ok"><td class="num">25</td><td class="num">162.0</td><td class="num">0.12 s</td><td class="num">0.39 s</td><td class="num">0 %</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr class="ok"><td class="num">50</td><td class="num">184.8</td><td class="num">0.18 s</td><td class="num">0.96 s</td><td class="num">0 %</td><td><span class="estado ok">Cumple</span></td></tr>
+    <tr class="ok"><td class="num">75</td><td class="num">187.6</td><td class="num">0.24 s</td><td class="num">1.92 s</td><td class="num">0 %</td><td><span class="estado ok">Cumple (último)</span></td></tr>
+    <tr class="borde"><td class="num">100</td><td class="num">193.5</td><td class="num">0.31 s</td><td class="num">2.38 s</td><td class="num">0 %</td><td><span class="estado pend">Fuera del acuerdo</span></td></tr>
+    <tr class="borde"><td class="num">150</td><td class="num">198.6</td><td class="num">0.44 s</td><td class="num">4.23 s</td><td class="num">0 %</td><td><span class="estado pend">Fuera del acuerdo</span></td></tr>
+    <tr class="borde"><td class="num">200</td><td class="num">172.0</td><td class="num">0.64 s</td><td class="num">5.28 s</td><td class="num">0 %</td><td><span class="estado pend">Fuera del acuerdo</span></td></tr>
+    <tr class="borde"><td class="num">300</td><td class="num">203.4</td><td class="num">1.07 s</td><td class="num">5.92 s</td><td class="num">0 %</td><td><span class="estado pend">Fuera del acuerdo</span></td></tr>
+    <tr class="borde"><td class="num">400</td><td class="num">169.7</td><td class="num">1.62 s</td><td class="num">6.96 s</td><td class="num">0.11 % (502)</td><td><span class="estado pend">Fuera del acuerdo</span></td></tr>
+    <tr class="borde"><td class="num">500</td><td class="num">176.2</td><td class="num">1.98 s</td><td class="num">9.05 s</td><td class="num">0.06 % (502)</td><td><span class="estado pend">Fuera del acuerdo</span></td></tr>
+    <tr class="borde"><td class="num">750</td><td class="num">211.1</td><td class="num">3.11 s</td><td class="num">7.94 s</td><td class="num">0 %</td><td><span class="estado pend">Fuera del acuerdo</span></td></tr>
+    <tr class="mal"><td class="num">1,000</td><td class="num">268.1</td><td class="num">3.46 s</td><td class="num">8.72 s</td><td class="num"><b>35.4 %</b></td><td><span class="estado mal">Quiebre</span></td></tr>
+  </table></div>
+  <ul>
+    <li><b>Techo de ~170–210 peticiones por segundo</b> desde 50 usuarios: a partir de ahí, más usuarios solo alargan la espera.</li>
+    <li><b>Quiebre en 1,000:</b> 5,078 peticiones sin respuesta y 620 errores 500. Los da <b>nginx</b>, no el API: su registro dice
+        <code>768 worker_connections are not enough</code>. El API no registró errores ni se reinició. RAM pico del API: <b>353 MB</b>, con 1.5 GB libres.</li>
+    <li><b>Los 502 de 400 y 500 usuarios:</b> Apache registró <code>AH01102 … Connection reset by peer</code> al leer del API. Es la carrera conocida entre el
+        <em>keep-alive</em> de Apache y el de Node (5 s): Node cierra una conexión justo cuando Apache la reutiliza.</li>
+    <li><b>Conversión:</b> 75 usuarios sin pausa = 187.6 pet/s ≈ <b>1,730 personas navegando</b> con 30 s de lectura; <b>~1,200 con margen</b>.
+        Esta cifra vale solo para consultar: en cuanto hay fichas, PDFs e importaciones, manda la sección 2.</li>
+    <li><b>Login simultáneo:</b> 50 de 50 logins correctos (10, 25 y 50 a la vez; p95 de 7.5 s con 50). <code>SIG:DEF-01</code> no se repitió este día,
+        pero su corrección (commit <code>ca527cf</code>) aún no está desplegada.</li>
+  </ul>
+
+  <h2>5. Hallazgos</h2>
+
+  <h3>5.1 Las respuestas viajan sin comprimir, y la bandeja de fichas crece con el uso</h3>
+  <p>La corrida de las 10:53 separó, por pantalla, el tiempo del servidor (hasta el primer byte) del tiempo de descarga, y midió el peso de cada respuesta:</p>
+  <div class="tabla"><table>
+    <tr><th>Respuesta</th><th class="num">Peso</th><th class="num">p95 con ~150 personas</th><th class="num">del servidor</th><th class="num">de descarga</th></tr>
+    <tr><td>PDF de una ficha</td><td class="num">promedio 600 KB, hasta <b>1.8 MB</b></td><td class="num">2.38 s</td><td class="num">1.66 s</td><td class="num">1.48 s</td></tr>
+    <tr><td>Bandeja de fichas (<code>GET /monitoreo/fichas</code>)</td><td class="num">40 → 118 → <b>321 KB</b> (máx. 387)</td><td class="num">1.09 s</td><td class="num">0.39 s</td><td class="num">0.47 s</td></tr>
+    <tr><td>Serie de un gas</td><td class="num">47 KB</td><td class="num">0.84 s</td><td class="num">0.76 s</td><td class="num">0.11 s</td></tr>
+    <tr><td>Resto de pantallas</td><td class="num">menos de 30 KB</td><td class="num">0.2–0.7 s</td><td class="num">casi todo</td><td class="num">~0 s</td></tr>
+  </table></div>
+  <ul>
+    <li>Ninguna respuesta viaja comprimida (<code>Content-Encoding</code> vacío en los tres programas).</li>
+    <li>La bandeja devuelve hasta <b>100 fichas completas</b>, con todos sus datos de agente, a <b>~8 KB por ficha</b>. Durante la prueba creció de 40 KB a 387 KB
+        a medida que se guardaban fichas. Con 100 fichas reales, cada apertura de la bandeja descarga <b>~800 KB</b>.</li>
+    <li>El PDF de la ficha se vuelve a generar en cada descarga: 0.5 s de servidor con ~15 personas y 1.7 s con ~150.</li>
+  </ul>
+
+  <h3>5.2 Importar un turno de Crowcon tarda 48–60 s y el proxy lo corta</h3>
+  <ul>
+    <li>Un export de un turno (2,880 filas × 4 gases) tarda <b>48–52 s</b> sin carga. Con ~150 personas llega a <b>60 s</b>, y nginx/Apache cortan la petición:
+        el usuario ve un error aunque la importación sigue en el servidor. A las 10:00, sin usuarios, el servidor seguía al 37 % de CPU terminando importaciones cortadas.</li>
+    <li>El costo está en PostgreSQL: ~1 núcleo completo durante toda la importación. Dos importaciones a la vez ocupan los 2 vCPU del servidor.</li>
+  </ul>
+
+  <h3>5.3 El Excel de fichas crece con los datos</h3>
+  <ul>
+    <li>El Excel exporta todas las fichas del proyecto (hasta 5,000) en el mismo proceso del API. La corrida de las 10:05, con 690 fichas de prueba acumuladas,
+        cumplió el acuerdo solo hasta ~30 personas. Con base limpia, el Excel tardó 0.3–0.9 s.</li>
+    <li>Con el uso real, el costo del Excel y de la bandeja va a subir a medida que crezca la cantidad de fichas.</li>
+  </ul>
+
+  <h3>5.4 Configuración del servidor</h3>
+  <ul>
+    <li><code>worker_connections 768</code> en nginx: es el quiebre de la navegación pesada (sección 4). Cada petición usa 2 conexiones (cliente y upstream).</li>
+    <li>Doble proxy (nginx → Apache → Node) con <em>keep-alive</em> desalineado: origen de los 502 esporádicos.</li>
+  </ul>
+
+  <h3>Defectos y observaciones propuestos (para registrar en 04_Defectos)</h3>
+  <div class="tabla"><table>
+    <tr><th>Clave</th><th>Título propuesto</th><th>Severidad sugerida</th><th>Estado</th></tr>
+    <tr><td class="id">SIG:DEF-01</td><td>Login responde 500 con el pool de PostgreSQL frío (timeout de 5 s)</td><td>Alta</td><td>Corregido en <code>ca527cf</code>, pendiente de desplegar y repetir la fase <code>login</code></td></tr>
+    <tr><td class="id">SIG:OBS-01</td><td>Rechazo de conexiones bajo sobrecarga: causa confirmada en producción, <code>768 worker_connections</code> de nginx</td><td>Media</td><td>Propuesto</td></tr>
+    <tr><td class="id">SIG:DEF-02</td><td>Importar un turno de Crowcon tarda ~50 s, el proxy lo corta a los 60 s y el usuario ve error aunque la importación continúa</td><td>Alta</td><td>Propuesto</td></tr>
+    <tr><td class="id">SIG:OBS-02</td><td>Las respuestas del API no se comprimen, y la bandeja de fichas devuelve 100 fichas completas (~800 KB)</td><td>Media</td><td>Propuesto</td></tr>
+    <tr><td class="id">SIG:OBS-03</td><td>PDF, Excel e importación se procesan en el único proceso del API y compiten con la navegación de todos los usuarios</td><td>Media</td><td>Propuesto</td></tr>
+    <tr><td class="id">SIG:OBS-04</td><td>502 esporádicos por <em>keep-alive</em> entre Apache y Node (AH01102)</td><td>Baja</td><td>Propuesto</td></tr>
+  </table></div>
+
+  <h2>6. Capacidad viable en un solo servidor</h2>
+  <div class="nota">
+    <b>Con el servidor actual (2 vCPU, 4 GB, compartido), SIGMA atiende con holgura a ~75 personas trabajando a la vez</b> entre los tres programas,
+    guardando fichas, generando PDFs e importando. <b>~150</b> es el borde. Entre <b>~300 y ~450</b> se rompe.
+  </div>
+  <div class="tabla"><table>
+    <tr><th>Uso</th><th class="num">Personas a la vez</th><th class="num">Cuentas estimadas*</th></tr>
+    <tr><td>Uso real mixto, con margen (cifra a comprometer)</td><td class="num"><b>~75</b></td><td class="num">300–375</td></tr>
+    <tr><td>Uso real mixto, al borde</td><td class="num">~150</td><td class="num">600–750</td></tr>
+    <tr><td>Solo consulta, sin operaciones pesadas (con margen)</td><td class="num">~1,200</td><td class="num">—</td></tr>
+  </table></div>
+  <p class="suave" style="font-size:13px">* Si en la hora punta se conecta entre el 20 y el 25 % de las cuentas. Es una suposición de QA: la confirma el PO con el uso esperado de cada cliente.</p>
+  <ul>
+    <li>Lo que define la capacidad es <b>cuántas operaciones pesadas coinciden</b>, sobre todo importaciones, más que cuántas personas navegan.</li>
+    <li>La RAM alcanza con holgura. Agregar memoria no aumenta la capacidad; agregar CPU o sacar el trabajo pesado del proceso principal, sí.</li>
+  </ul>
+
+  <h2>7. Recomendaciones (de la más barata a la más cara)</h2>
+  <ol>
+    <li><b>Activar gzip en nginx</b> para <code>application/json</code>: unas líneas de configuración. Suele reducir el JSON a ~1/5.</li>
+    <li><b>Subir <code>worker_connections</code></b> de nginx (por ejemplo a 4,096), y alinear el <em>keep-alive</em>: el de Node (<code>server.keepAliveTimeout</code>) mayor que el de Apache, o quitar Apache del medio.</li>
+    <li><b>Bandeja de fichas liviana:</b> solo las columnas de la lista, con paginación; el detalle completo se pide al abrir una ficha.</li>
+    <li><b>Importación en segundo plano:</b> responder enseguida, procesar aparte y avisar al terminar. Elimina el corte a los 60 s y el error falso.</li>
+    <li><b>Guardar el PDF de la ficha</b> una vez generado, en lugar de rehacerlo en cada descarga.</li>
+    <li><b>Sacar PDF y Excel del proceso principal</b> (cola o <em>worker</em>), o correr el API en modo <em>cluster</em> de pm2: así una operación pesada no frena la navegación de los demás.</li>
+    <li><b>Más CPU cuando haya clientes reales:</b> 4 vCPU, o separar PostgreSQL y SIGMA de las otras 5 aplicaciones. Vigilar los créditos de CPU de Lightsail con uso sostenido.</li>
+  </ol>
+
+  <h2>8. Limitaciones</h2>
+  <ul>
+    <li>La carga sale de una sola PC en Lima hacia un servidor en Virginia: la red de la PC forma parte de lo medido (sección 3, corrida de las 10:30).</li>
+    <li>La conversión de 1 virtual a 3 personas supone 30 s de lectura por pantalla, y que todos trabajan a la vez: es un peor caso.</li>
+    <li>Una sola cuenta para todos los usuarios virtuales: no se midió el costo de muchas sesiones distintas (por ejemplo, permisos por usuario en caché).</li>
+    <li>Con 75 virtuales (~225 personas) no se midió el uso mixto, y en 100 y 150 la CPU solo se tiene en promedios de 5 min de Lightsail.</li>
+    <li>El frontend de SIGMA y PostgreSQL no se midieron por separado; las otras 5 aplicaciones del servidor estaban encendidas, sin carga.</li>
+    <li>Las metas (2 s de p95, menos de 1 % de errores) las propuso QA y siguen pendientes de firma del PO.</li>
+  </ul>
+
+  <h2>9. Datos de prueba y limpieza</h2>
+  <p>Las corridas SaaS escriben en producción: fichas en borrador marcadas con <code>[QA-ESTRES]</code> en las notas de campo, e importaciones
+     <code>QA-ESTRES-*.csv</code> que se borran al terminar cada una. La API no borra fichas (solo las anula), así que la limpieza se hace por SQL en el servidor,
+     desde <code>/var/www/sigma/backend</code>, después de cada corrida:</p>
+  <pre>psql -v ON_ERROR_STOP=1 "$(grep '^DATABASE_URL' .env | cut -d= -f2- | tr -d '\"')" -c "BEGIN; DELETE FROM fichas_monitoreo WHERE notas_campo LIKE '[QA-ESTRES]%'; DELETE FROM gas_importaciones WHERE nombre_archivo LIKE 'QA-ESTRES-%'; COMMIT;"</pre>
+  <p>Las fichas borran en cascada su historial, archivos, fotos, firmas e ítems de cadena de custodia; las importaciones borran sus lecturas.
+     Borrados del día: 690 fichas y 9 importaciones (tras las corridas de las 09:46 y 10:05), y 84 fichas tras la de las 10:30.</p>
+
+  <h2>10. Cómo repetir la prueba</h2>
+  <p>Desde la PC de QA, en <code>backend</code> (pide el correo y la contraseña, y solo los guarda en la sesión de PowerShell):</p>
+  <pre>powershell -ExecutionPolicy Bypass -File scripts\qa-estres-produccion.ps1 -Fase saas -Programas MINSUR,SM,CV
+powershell -ExecutionPolicy Bypass -File scripts\qa-estres-produccion.ps1 -Fase saas-pantallas -Programas MINSUR,SM,CV
+powershell -ExecutionPolicy Bypass -File scripts\qa-estres-produccion.ps1 -Fase completa</pre>
+  <p>Scripts: <code>scripts/k6/saas-mixto.k6.js</code> (uso real mixto), <code>scripts/k6/estres-plataforma.k6.js</code> (navegación sin pausa)
+     y <code>scripts/k6/operaciones-pesadas.k6.js</code> (cada operación pesada aislada). Las variables <code>ESCALONES</code>, <code>PENSAR</code> y <code>PROB_*</code> ajustan la mezcla.</p>
+
+  <h2>11. Evidencias</h2>
+  <div class="tabla"><table>
+    <tr><th>Carpeta</th><th>Contenido</th></tr>
+    <tr><td class="id">estres_k6_remoto_2026-10-15_0907_completa</td><td>Resumen k6, reporte Aprobado/Fallido, panel de k6, CPU de Lightsail (1 h), RAM y registros de nginx, Apache y pm2</td></tr>
+    <tr><td class="id">estres_k6_remoto_2026-10-15_0946_saas_MINSUR+SM+CV</td><td>Resumen k6, panel, avisos, CPU y créditos de Lightsail, RAM del servidor (pico y mínimo)</td></tr>
+    <tr><td class="id">estres_k6_remoto_2026-10-15_1005_saas_MINSUR+SM+CV</td><td>Corrida descartada (base con datos de prueba acumulados)</td></tr>
+    <tr><td class="id">estres_k6_remoto_2026-10-15_1030_saas_MINSUR+SM+CV</td><td>Resumen k6, panel, avisos, RAM y CPU cada 5 s, CPU y red de Lightsail, speedtest de la PC de QA</td></tr>
+    <tr><td class="id">estres_k6_remoto_2026-10-15_1053_saas-pantallas_MINSUR+SM+CV</td><td>Resumen k6 con tablas por pantalla, panel, avisos, RAM y CPU cada 5 s</td></tr>
+    <tr><td class="id">estres_k6_remoto_2026-10-15_0900_ensayo, _0935_saas-ensayo</td><td>Ensayos previos</td></tr>
+  </table></div>
+
+  <footer>Informe de QA · Sigma – Pangea · prueba de estrés SaaS en producción · 15/10/2026 · Jorge (QA)</footer>
+</main>
+</body>
+</html>

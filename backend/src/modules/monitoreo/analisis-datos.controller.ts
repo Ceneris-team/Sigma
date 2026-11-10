@@ -256,7 +256,7 @@ export class AnalisisDatosController {
    * Editar exige su propio permiso, no el de consulta de la clase: mirar la
    * pantalla no autoriza a mover un setpoint del estándar (DEF-01, CP-035).
    */
-  @RequierePermiso('campo', 'umbrales_editar')
+  @RequierePermiso('campo', 'gases_configurar')
   @Put('umbrales/:gas')
   guardarUmbral(
     @Param('gas') gas: string,
@@ -274,6 +274,7 @@ export class AnalisisDatosController {
   }
 
   /** Justificación de una hora (texto vacío la borra). */
+  @RequierePermiso('campo', 'gases_configurar')
   @Put('justificaciones')
   guardarJustificacion(@Body() dto: GuardarJustificacionGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarJustificacion(dto, user?.sub ?? null);
@@ -284,6 +285,7 @@ export class AnalisisDatosController {
    * la de la hora: la hora es una ventana de la pantalla y la alarma es el
    * hecho que el informe tiene que sustentar.
    */
+  @RequierePermiso('campo', 'gases_configurar')
   @Put('alarmas/justificaciones')
   guardarJustificacionAlarma(@Body() dto: GuardarJustificacionAlarmaGasDto, @CurrentUser() user: JwtPayload | undefined) {
     return this.analisisDatosService.guardarJustificacionAlarma(dto, user?.sub ?? null);
