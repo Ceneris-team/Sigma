@@ -21,6 +21,11 @@ import {
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { ReportesCampoService } from '../reportes-campo/reportes-campo.service';
+import {
+  distribuirEvaluaciones,
+  porcentajeCompletado,
+  sumarDistribuciones,
+} from './avance-evaluaciones.util';
 
 ChartJsInstance.register(...chartJsRegisterables);
 const chartCanvas = new ChartJSNodeCanvas({ width: 640, height: 360, backgroundColour: 'white' });
@@ -38,6 +43,7 @@ const {
   fichasMonitoreo,
   fichaArchivosEquipo,
   fichaFotos,
+  historialFicha,
   certificadosCalibracion,
   proyectos,
   agentesMonitoreo,
@@ -1436,7 +1442,13 @@ table.resultados th {
 
   async obtenerAvance(proyectoId: string) {
     const [proy] = await this.db
-      .select({ id: proyectos.id, nombre: proyectos.nombre, codigo: proyectos.codigo })
+      .select({
+        id: proyectos.id,
+        nombre: proyectos.nombre,
+        codigo: proyectos.codigo,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
       .from(proyectos)
       .where(eq(proyectos.id, proyectoId))
       .limit(1);
@@ -1482,14 +1494,17 @@ table.resultados th {
       )
       .groupBy(fichasMonitoreo.agenteId, fichasMonitoreo.estado);
 
-    const desgloseAgente = new Map<string, { borradores: number; observadas: number; completadas: number }>();
+    const desgloseAgente = new Map<string, { borradores: number; observadas: number; completadas: number; aprobadas: number }>();
     for (const row of fichasConAvance) {
       if (!row.agenteId) continue;
-      const d = desgloseAgente.get(row.agenteId) ?? { borradores: 0, observadas: 0, completadas: 0 };
+      const d = desgloseAgente.get(row.agenteId) ?? { borradores: 0, observadas: 0, completadas: 0, aprobadas: 0 };
       const est = row.estado as string;
       if (est === 'borrador') d.borradores += row.cantidad;
       else if (est === 'observado') d.observadas += row.cantidad;
-      else d.completadas += row.cantidad;
+      else {
+        d.completadas += row.cantidad;
+        if (est === 'aprobada') d.aprobadas += row.cantidad;
+      }
       desgloseAgente.set(row.agenteId, d);
     }
 
@@ -1497,7 +1512,13 @@ table.resultados th {
       .map((ag) => {
         const programado = programadoPorAgente.get(ag.id) ?? 0;
         const evaluado = evaluadoPorAgente.get(ag.id) ?? 0;
-        const desglose = desgloseAgente.get(ag.id) ?? { borradores: 0, observadas: 0, completadas: 0 };
+        const desglose = desgloseAgente.get(ag.id) ?? { borradores: 0, observadas: 0, completadas: 0, aprobadas: 0 };
+        const evaluaciones = distribuirEvaluaciones(programado, {
+          aprobadas: desglose.aprobadas,
+          porRevisar: desglose.completadas - desglose.aprobadas,
+          observadas: desglose.observadas,
+          borradores: desglose.borradores,
+        });
         const totalConAvance = desglose.borradores + desglose.observadas + desglose.completadas;
         const restante = Math.max(0, programado - totalConAvance);
         const superaProgramado = totalConAvance > programado && programado > 0;
@@ -1513,6 +1534,7 @@ table.resultados th {
           restante,
           superaProgramado,
           porcentajeCumplimiento: porcentaje,
+          evaluaciones,
         };
       })
       .filter((f) => f.programado > 0);
@@ -1545,6 +1567,73 @@ table.resultados th {
       return { fecha: String(t.fecha), cantidad: t.cantidad, acumulado };
     });
 
+    // A diferencia de `tendencia` (aprobación en Informes), sigue el mismo criterio que `completadas`.
+    const completadasPorFecha = await this.db
+      .select({
+        fecha: fichasMonitoreo.fechaCampo,
+        cantidad: sql<number>`count(*)::int`,
+      })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'aprobada']),
+        ),
+      )
+      .groupBy(fichasMonitoreo.fechaCampo)
+      .orderBy(fichasMonitoreo.fechaCampo);
+
+    let completadasAcumuladas = 0;
+    const tendenciaCompletadas = completadasPorFecha.map((t) => {
+      completadasAcumuladas = Math.min(totalProgramado, completadasAcumuladas + t.cantidad);
+      return { fecha: String(t.fecha), cantidad: t.cantidad, acumulado: completadasAcumuladas };
+    });
+
+    const fichasPendientes = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        updatedAt: fichasMonitoreo.updatedAt,
+      })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          inArray(fichasMonitoreo.estado, ['observado', 'completa', 'sincronizada']),
+        ),
+      );
+
+    const fichasObservadas = fichasPendientes.filter((f) => f.estado === 'observado');
+    const observadasHistorial = fichasObservadas.length
+      ? await this.db
+          .select({ fichaId: historialFicha.fichaId, fecha: sql<string>`max(${historialFicha.fecha})` })
+          .from(historialFicha)
+          .where(
+            and(
+              inArray(historialFicha.fichaId, fichasObservadas.map((f) => f.id)),
+              eq(historialFicha.accion, 'observada'),
+            ),
+          )
+          .groupBy(historialFicha.fichaId)
+      : [];
+    const observadaDesde = new Map(observadasHistorial.map((h) => [h.fichaId, h.fecha]));
+    const nombreAgente = new Map(agentes.map((a) => [a.id, a.nombre]));
+
+    // El driver entrega el timestamp tal como lo escribe Postgres, que no todos los navegadores leen.
+    const aIso = (fecha: string) => new Date(fecha).toISOString();
+    const porRevisar = fichasPendientes.filter((f) => f.estado !== 'observado').map((f) => aIso(f.updatedAt)).sort();
+    const pendientes = {
+      observadas: fichasObservadas
+        .map((f) => ({
+          fichaId: f.id,
+          agenteNombre: nombreAgente.get(f.agenteId) ?? 'Agente',
+          desde: aIso(observadaDesde.get(f.id) ?? f.updatedAt),
+        }))
+        .sort((a, b) => a.desde.localeCompare(b.desde)),
+      porRevisar: { cantidad: porRevisar.length, desde: porRevisar[0] ?? null },
+    };
+
     const alertas: { tipo: 'bajo_avance' | 'sin_evaluaciones' | 'completo' | 'superado'; agenteNombre: string; mensaje: string }[] = [];
     for (const f of filas) {
       if (f.programado > 0 && f.evaluado === 0) {
@@ -1574,8 +1663,10 @@ table.resultados th {
       }
     }
 
+    const evaluaciones = sumarDistribuciones(filas.map((f) => f.evaluaciones));
+
     return {
-      proyecto: { id: proy.id, nombre: proy.nombre, codigo: proy.codigo },
+      proyecto: proy,
       agentes: filas,
       totales: {
         programado: totalProgramado,
@@ -1585,8 +1676,12 @@ table.resultados th {
         completadas: totalCompletadas,
         restante: totalRestante,
         porcentajeAvanceGeneral,
+        evaluaciones,
+        porcentajeCompletado: porcentajeCompletado(totalProgramado, evaluaciones),
       },
       tendencia,
+      tendenciaCompletadas,
+      pendientes,
       alertas,
     };
   }

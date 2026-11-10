@@ -1,0 +1,92 @@
+# Reporte semanal de dependencias (HT-31).
+#
+# Cada lunes a las 08:30 (Lima) lista las dependencias desactualizadas de la
+# raíz, el backend y el frontend, y las vulnerabilidades HIGH/CRITICAL de los
+# lockfiles. El reporte queda en tres lugares:
+#   - el resumen de la ejecución (pestaña Actions);
+#   - el artifact "reporte-dependencias" (90 días);
+#   - el issue "Reporte semanal de dependencias", que se actualiza cada semana
+#     con un comentario nuevo, para tener el historial en un solo enlace.
+name: Reporte semanal de dependencias
+
+on:
+  schedule:
+    - cron: '30 13 * * 1' # lunes 13:30 UTC = 08:30 America/Lima
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TRIVY_VERSION: 0.76.2
+      ISSUE_TITULO: Reporte semanal de dependencias
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Dependencias desactualizadas
+        run: |
+          mkdir -p entrada
+          # npm outdated sale con código 1 cuando hay desactualizadas: no es error.
+          # --package-lock-only evita instalar node_modules.
+          for p in raiz:. backend:backend frontend:frontend; do
+            nombre="${p%%:*}"; carpeta="${p#*:}"
+            (cd "$carpeta" && npm outdated --json --package-lock-only > "$GITHUB_WORKSPACE/entrada/outdated-$nombre.json" || true)
+          done
+
+      - name: Instalar Trivy
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          archivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfL -o "$archivo" "$base/$archivo"
+          curl -sSfL -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " $archivo\$" checksums.txt | sha256sum -c -
+          tar -xzf "$archivo" trivy
+          sudo mv trivy /usr/local/bin/trivy
+          rm -f "$archivo" checksums.txt
+
+      - name: Vulnerabilidades
+        run: trivy fs --scanners vuln --severity HIGH,CRITICAL --format json --output entrada/trivy.json --skip-dirs entrada .
+
+      - name: Generar reporte
+        run: |
+          node scripts/reporte-dependencias.mjs entrada > reporte-dependencias.md
+          cat reporte-dependencias.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reporte-dependencias
+          path: |
+            reporte-dependencias.md
+            entrada/
+          retention-days: 90
+
+      - name: Publicar en el issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Si el repositorio tiene los Issues desactivados, el reporte ya quedó
+          # en el resumen y en el artifact: se avisa y no se marca como fallo.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_issues')" != "true" ]; then
+            echo "::warning::Issues desactivados en el repositorio; el reporte queda en el resumen de la ejecución y en el artifact."
+            exit 0
+          fi
+          # Sin --search: el índice de búsqueda tarda en ver un issue recién creado.
+          numero=$(gh issue list --state open --limit 200 --json number,title \
+            --jq ".[] | select(.title == \"$ISSUE_TITULO\") | .number" | head -n1)
+          if [ -z "$numero" ]; then
+            url=$(gh issue create --title "$ISSUE_TITULO" \
+              --body "Historial del reporte semanal de dependencias (HT-31). Cada lunes se agrega un comentario con el reporte de la semana.")
+            numero="${url##*/}"
+          fi
+          ejecucion="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          { cat reporte-dependencias.md; echo; echo "---"; echo "Ejecución: $ejecucion"; } > comentario.md
+          gh issue comment "$numero" --body-file comentario.md

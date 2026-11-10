@@ -405,8 +405,8 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
   const c = COLORES[tema];
   const u = serie.unidad;
   const { umbral, tipoAcumulado } = serie;
-  // La jornada con la que se reparte la dosis: lo que midió el detector,
-  // acotado por el backend. Se nombra en los rótulos porque un TWA sin su
+  // La jornada con la que se reparte la dosis: las horas del Excel importado,
+  // de la primera a la última lectura. Se nombra en los rótulos porque un TWA sin su
   // jornada no se puede comparar con nada.
   const jornada = fmtMinutos(serie.jornadaHoras * 60);
   const porExposicion = tipoAcumulado === "twa";
@@ -501,7 +501,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
           ? "Peor valor de la jornada"
           : "Máximo de la jornada",
       descripcion: porExposicion
-        ? `Dosis acumulada desde el inicio, repartida sobre la jornada de ${jornada} que midió el detector. Es el número que se compara con el límite legal: sube según cuánto tiempo se estuvo expuesto, no según lo alto que fue el pico. El valor de la jornada es el último de la línea.`
+        ? `Dosis acumulada desde el inicio, repartida sobre ${serie.horasReparto > serie.jornadaHoras ? `8 h (la jornada de ${jornada} del Excel es más corta que la de la norma)` : `la jornada de ${jornada} del Excel`}. Es el número que se compara con el límite legal: sube según cuánto tiempo se estuvo expuesto, no según lo alto que fue el pico. El valor de la jornada es el último de la línea.`
         : `El ${tipoAcumulado === "minimo" ? "valor más bajo" : "valor más alto"} registrado hasta ese momento. En ${gasLabel(serie.gas)} no importa la media sino si en algún instante se cruzó el límite, y esta línea no lo olvida.`,
       limite: porExposicion
         ? umbral.twa
@@ -646,6 +646,20 @@ function areasHueco(serie: Serie, tema: Tema) {
     },
     { xAxis: aFecha(h.fin).getTime() },
   ]);
+}
+
+/** Intervalos reales de lectura rápida; no se ensanchan al bloque de 5 min. */
+function areasRafaga(serie: Serie, tema: Tema) {
+  return serie.rafagas
+    .filter((r) => r.inicio < r.fin)
+    .map((r) => [
+      {
+        xAxis: aFecha(r.inicio).getTime(),
+        itemStyle: { color: COLORES[tema].rafaga },
+        label: { show: false },
+      },
+      { xAxis: aFecha(r.fin).getTime() },
+    ]);
 }
 
 /** El hueco que contiene el instante, para el tooltip sobre el corte. */
@@ -1619,7 +1633,7 @@ export function opcionTrazo({
         },
         markArea: {
           silent: true,
-          data: areasHueco(serie, tema),
+          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
         },
         markPoint: {
           symbol: "diamond",
@@ -1865,7 +1879,7 @@ export function opcionCombinada({
         tooltip: { show: false },
         markArea: {
           silent: true,
-          data: areasHueco(serie, tema),
+          data: [...areasRafaga(serie, tema), ...areasHueco(serie, tema)],
         },
         markLine: {
           silent: true,

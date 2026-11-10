@@ -34,7 +34,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       .select({
         id:              usuarios.id,
         activo:          usuarios.activo,
-        bloqueadoHasta:  usuarios.bloqueadoHasta,
         permisosVersion: usuarios.permisosVersion,
       })
       .from(usuarios)
@@ -47,9 +46,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!usuario[0].activo) {
       throw new UnauthorizedException('Cuenta desactivada');
     }
-    if (usuario[0].bloqueadoHasta && new Date(usuario[0].bloqueadoHasta) > new Date()) {
-      throw new UnauthorizedException('Cuenta bloqueada temporalmente');
-    }
+    // El bloqueo por intentos fallidos (HU-15) NO se mira aquí: frena nuevos
+    // inicios de sesión, no las sesiones ya abiertas. Si las cortara, bastaría
+    // fallar 5 veces con el correo de alguien para sacarlo de su sesión.
 
     // Permisos caducados (Fase 1, tarea 5). La consulta de arriba ya se hacía
     // para comprobar que la cuenta sigue activa, así que comparar la versión no

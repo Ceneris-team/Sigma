@@ -1,3 +1,4 @@
+import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
 import { pgTable, uuid, varchar, text, boolean, smallint, numeric, date, timestamp, foreignKey, index, unique, check, pgEnum } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { disponibilidadPersonal, tipoAusencia, estadoAusencia, estadoHabilitacion, fuenteAusencia } from "./enums"
@@ -14,6 +15,7 @@ export const estadoHorasExtra = pgEnum("estado_horas_extra", [
 ]);
 
 export const horasExtraSolicitudes = pgTable("horas_extra_solicitudes", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
@@ -38,6 +40,8 @@ export const horasExtraSolicitudes = pgTable("horas_extra_solicitudes", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('horas_extra_solicitudes', table.tenantId, table.id, [[table.personalId, personal.id, personal.tenantId], [table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('horas_extra_solicitudes', table.tenantId),
 	index("idx_horas_extra_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaTrabajo.desc().nullsFirst().op("date_ops")),
 	index("idx_horas_extra_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.estado.asc().nullsLast().op("enum_ops"), table.fechaTrabajo.asc().nullsLast().op("date_ops")),
 	index("idx_horas_extra_estado").using("btree", table.estado.asc().nullsLast().op("enum_ops"), table.solicitadoEn.desc().nullsFirst().op("timestamptz_ops")),
@@ -75,6 +79,7 @@ export const horasExtraSolicitudes = pgTable("horas_extra_solicitudes", {
 ]);
 
 export const personalHistorialDisponibilidad = pgTable("personal_historial_disponibilidad", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),
 	disponibilidadAnterior: disponibilidadPersonal("disponibilidad_anterior"),
@@ -83,6 +88,8 @@ export const personalHistorialDisponibilidad = pgTable("personal_historial_dispo
 	registradoPor: uuid("registrado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('personal_historial_disponibilidad', table.tenantId, table.id, [[table.personalId, personal.id, personal.tenantId]]),
+	indiceTenant('personal_historial_disponibilidad', table.tenantId),
 	foreignKey({
 		columns: [table.personalId],
 		foreignColumns: [personal.id],
@@ -96,6 +103,7 @@ export const personalHistorialDisponibilidad = pgTable("personal_historial_dispo
 ]);
 
 export const ausencias = pgTable("ausencias", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),
 	tipo: tipoAusencia().notNull(),
@@ -119,6 +127,8 @@ export const ausencias = pgTable("ausencias", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('ausencias', table.tenantId, table.id, [[table.personalId, personal.id, personal.tenantId]]),
+	indiceTenant('ausencias', table.tenantId),
 	index("idx_ausencias_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaInicio.asc().nullsLast().op("date_ops"), table.fechaFin.asc().nullsLast().op("date_ops")),
 	index("idx_ausencias_estado").using("btree", table.estado.asc().nullsLast().op("enum_ops"), table.personalId.asc().nullsLast().op("uuid_ops")).where(sql`(estado IN ('pendiente', 'aprobado_lider', 'pendiente_rrhh'))`),
 	foreignKey({
@@ -150,6 +160,7 @@ export const ausencias = pgTable("ausencias", {
 ]);
 
 export const tiposHabilitacion = pgTable("tipos_habilitacion", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	sedeMineraId: uuid("sede_minera_id").notNull(),
 	nombre: varchar({ length: 200 }).notNull(),
@@ -160,6 +171,8 @@ export const tiposHabilitacion = pgTable("tipos_habilitacion", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('tipos_habilitacion', table.tenantId, table.id, [[table.sedeMineraId, sedesMineras.id, sedesMineras.tenantId]]),
+	indiceTenant('tipos_habilitacion', table.tenantId),
 	unique("tipos_habilitacion_sede_minera_id_nombre_key").on(table.sedeMineraId, table.nombre),
 	index("idx_tipos_hab_sede").using("btree", table.sedeMineraId.asc().nullsLast().op("uuid_ops")).where(sql`(activo = true)`),
 	foreignKey({
@@ -170,6 +183,7 @@ export const tiposHabilitacion = pgTable("tipos_habilitacion", {
 ]);
 
 export const personalHabilitaciones = pgTable("personal_habilitaciones", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),
 	tipoHabilitacionId: uuid("tipo_habilitacion_id").notNull(),
@@ -183,6 +197,8 @@ export const personalHabilitaciones = pgTable("personal_habilitaciones", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('personal_habilitaciones', table.tenantId, table.id, [[table.personalId, personal.id, personal.tenantId], [table.tipoHabilitacionId, tiposHabilitacion.id, tiposHabilitacion.tenantId]]),
+	indiceTenant('personal_habilitaciones', table.tenantId),
 	index("idx_hab_personal_vigente").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.vigente.asc().nullsLast().op("bool_ops")).where(sql`(vigente = true)`),
 	index("idx_hab_tipo").using("btree", table.tipoHabilitacionId.asc().nullsLast().op("uuid_ops"), table.estado.asc().nullsLast().op("enum_ops")),
 	foreignKey({
@@ -204,6 +220,7 @@ export const personalHabilitaciones = pgTable("personal_habilitaciones", {
 ]);
 
 export const jornadasCampo = pgTable("jornadas_campo", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
@@ -214,6 +231,8 @@ export const jornadasCampo = pgTable("jornadas_campo", {
 	registradoPor: uuid("registrado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('jornadas_campo', table.tenantId, table.id, [[table.personalId, personal.id, personal.tenantId], [table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('jornadas_campo', table.tenantId),
 	unique("jornadas_campo_personal_id_fecha_key").on(table.personalId, table.fecha),
 	index("idx_jornadas_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.personalId.asc().nullsLast().op("uuid_ops"), table.fecha.asc().nullsLast().op("date_ops")),
 	index("idx_jornadas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fecha.desc().nullsFirst().op("date_ops")).where(sql`(genera_descanso = true)`),
@@ -242,6 +261,7 @@ export const jornadasCampo = pgTable("jornadas_campo", {
  * a mano en la cadena, nunca para autocompletarla.
  */
 export const personalSap = pgTable("personal_sap", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	codSap: varchar("cod_sap", { length: 50 }).notNull(),
 	nombreCompletoSap: varchar("nombre_completo_sap", { length: 200 }).notNull(),
@@ -253,10 +273,13 @@ export const personalSap = pgTable("personal_sap", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	unique("personal_sap_cod_sap_key").on(table.codSap),
+	...restriccionesTenant('personal_sap', table.tenantId, table.id, []),
+	indiceTenant('personal_sap', table.tenantId),
+	unique("personal_sap_tenant_cod_sap_key").on(table.tenantId, table.codSap),
 ]);
 
 export const ajustesDescanso = pgTable("ajustes_descanso", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),
 	diasAjuste: numeric("dias_ajuste", { precision: 5, scale: 1 }).notNull(),
@@ -264,6 +287,8 @@ export const ajustesDescanso = pgTable("ajustes_descanso", {
 	registradoPor: uuid("registrado_por").notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('ajustes_descanso', table.tenantId, table.id, [[table.personalId, personal.id, personal.tenantId]]),
+	indiceTenant('ajustes_descanso', table.tenantId),
 	foreignKey({
 		columns: [table.personalId],
 		foreignColumns: [personal.id],

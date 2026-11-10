@@ -1,9 +1,11 @@
+import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
 import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, uniqueIndex, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma, motorExport, estadoEspacio } from "./enums"
 import { personal, usuarios } from "./auth"
 
 export const clientes = pgTable("clientes", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	razonSocial: varchar("razon_social", { length: 300 }).notNull(),
 	ruc: varchar({ length: 20 }),
@@ -11,19 +13,19 @@ export const clientes = pgTable("clientes", {
 	email: varchar({ length: 150 }),
 	telefono: varchar({ length: 30 }),
 	activo: boolean().default(true).notNull(),
-	// null = catálogo compartido entre programas reales; con valor = isla de un programa demo.
-	// Ver 0073_programas_demo_tenancy.sql y common/programa-contexto.ts.
-	programaId: uuid("programa_id"),
+	programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	// UNIQUE por programa (0073): índices parciales, no un constraint simple.
-	uniqueIndex("clientes_ruc_compartido_key").on(table.ruc).where(sql`programa_id IS NULL`),
-	uniqueIndex("clientes_ruc_programa_key").on(table.programaId, table.ruc).where(sql`programa_id IS NOT NULL`),
+	...restriccionesTenant('clientes', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('clientes', table.tenantId),
+	// HT-20: unicidad por dueño; el caso compartido ya no existe.
+	uniqueIndex("clientes_ruc_programa_key").on(table.programaId, table.ruc),
 	index("idx_clientes_programa").on(table.programaId),
 ]);
 
 export const sedesMineras = pgTable("sedes_mineras", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	nombre: varchar({ length: 200 }).notNull(),
 	ubicacion: varchar({ length: 300 }),
@@ -31,18 +33,19 @@ export const sedesMineras = pgTable("sedes_mineras", {
 	diasTraslado: smallint("dias_traslado").default(0).notNull(),
 	diasInduccion: smallint("dias_induccion").default(0).notNull(),
 	activa: boolean().default(true).notNull(),
-	// null = compartida entre programas reales; con valor = isla de un programa demo (0073).
-	programaId: uuid("programa_id"),
+	programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("sedes_mineras_nombre_compartido_key").on(table.nombre).where(sql`programa_id IS NULL`),
-	uniqueIndex("sedes_mineras_nombre_programa_key").on(table.programaId, table.nombre).where(sql`programa_id IS NOT NULL`),
+	...restriccionesTenant('sedes_mineras', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('sedes_mineras', table.tenantId),
+	uniqueIndex("sedes_mineras_nombre_programa_key").on(table.programaId, table.nombre),
 	index("idx_sedes_mineras_programa").on(table.programaId),
 	check("sedes_mineras_headcount_check", sql`headcount >= 0`),
 ]);
 
 export const sedesConfigMensual = pgTable("sedes_config_mensual", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	sedeMineraId: uuid("sede_minera_id").notNull(),
 	anioMes: char("anio_mes", { length: 7 }).notNull(),
@@ -52,6 +55,8 @@ export const sedesConfigMensual = pgTable("sedes_config_mensual", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('sedes_config_mensual', table.tenantId, table.id, [[table.sedeMineraId, sedesMineras.id, sedesMineras.tenantId]]),
+	indiceTenant('sedes_config_mensual', table.tenantId),
 	foreignKey({
 		columns: [table.sedeMineraId],
 		foreignColumns: [sedesMineras.id],
@@ -68,6 +73,7 @@ export const sedesConfigMensual = pgTable("sedes_config_mensual", {
 export const tipoReferenciaAgente = pgEnum("tipo_referencia_agente", ['puesto', 'area', 'fuente']);
 
 export const agentesMonitoreo = pgTable("agentes_monitoreo", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	nombre: varchar({ length: 150 }).notNull(),
 	descripcion: text(),
@@ -102,9 +108,11 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	 * agente pertenece a SM, a CV o a un demo. Antes, null significaba "catálogo
 	 * compartido SM/CV", que es justo lo que la Fase 1 vino a eliminar.
 	 */
-	programaId: uuid("programa_id"),
+	programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('agentes_monitoreo', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
+	indiceTenant('agentes_monitoreo', table.tenantId),
 	// 0088 dejó atrás los dos índices parciales de 0073: existían porque
 	// `programa_id` podía ser NULL y Postgres trata los NULL como distintos en
 	// un UNIQUE compuesto. Sin NULL, el compuesto normal basta.
@@ -114,6 +122,7 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 ]);
 
 export const programas = pgTable("programas", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	nombre: varchar({ length: 200 }).notNull(),
 	codigo: varchar({ length: 20 }).notNull(),
@@ -122,6 +131,8 @@ export const programas = pgTable("programas", {
 	activo: boolean().default(true).notNull(),
 	/** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo` (0073). */
 	esDemo: boolean("es_demo").default(false).notNull(),
+	/** El envío de datos al proveedor externo requiere habilitación explícita por programa. */
+	iaHabilitada: boolean("ia_habilitada").default(false).notNull(),
 	/** Código del programa del que el demo copió módulos y catálogos. */
 	plantillaCodigo: varchar("plantilla_codigo", { length: 20 }),
 	/**
@@ -149,6 +160,9 @@ export const programas = pgTable("programas", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('programas', table.tenantId, table.id, []),
+	indiceTenant('programas', table.tenantId),
+	check('programas_tenant_identidad_check', sql`tenant_id = id`),
 	foreignKey({
 		columns: [table.responsableUsuarioId],
 		foreignColumns: [usuarios.id],
@@ -180,18 +194,21 @@ export const presetsFicha = pgTable("presets_ficha", {
 
 /** Último correlativo de código de subproyecto usado por cada programa (0099). */
 export const contadoresCodigoProyecto = pgTable("contadores_codigo_proyecto", {
+	tenantId: columnaTenant(),
 	programaId: uuid("programa_id").primaryKey().notNull().references(() => programas.id, { onDelete: 'cascade' }),
 	ultimo: integer().default(0).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-});
+}, (table) => [
+	...restriccionesTenant('contadores_codigo_proyecto', table.tenantId, undefined, [[table.programaId, programas.id, programas.tenantId]]),indiceTenant('contadores_codigo_proyecto', table.tenantId)]);
 
 export const proyectos = pgTable("proyectos", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	codigo: varchar({ length: 50 }),
 	nombre: varchar({ length: 300 }).notNull(),
 	clienteId: uuid("cliente_id").notNull(),
 	sedeMineraId: uuid("sede_minera_id").notNull(),
-	programaId: uuid("programa_id"),
+	programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
 	tipoServicio: varchar("tipo_servicio", { length: 150 }),
 	fechaInicio: date("fecha_inicio").notNull(),
 	fechaFin: date("fecha_fin").notNull(),
@@ -213,6 +230,8 @@ export const proyectos = pgTable("proyectos", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('proyectos', table.tenantId, table.id, [[table.clienteId, clientes.id, clientes.tenantId], [table.sedeMineraId, sedesMineras.id, sedesMineras.tenantId], [table.programaId, programas.id, programas.tenantId], [table.encargadoPersonalId, personal.id, personal.tenantId]]),
+	indiceTenant('proyectos', table.tenantId),
 	index("idx_proyectos_estado").using("btree", table.estado.asc().nullsLast().op("enum_ops")).where(sql`(estado <> ALL (ARRAY['completado'::estado_proyecto, 'cerrado'::estado_proyecto]))`),
 	index("idx_proyectos_fechas").using("btree", table.fechaInicio.asc().nullsLast().op("date_ops"), table.fechaFin.asc().nullsLast().op("date_ops")),
 	foreignKey({
@@ -252,6 +271,7 @@ export const proyectos = pgTable("proyectos", {
 ]);
 
 export const proyectoPersonal = pgTable("proyecto_personal", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	personalId: uuid("personal_id").notNull(),
@@ -262,6 +282,8 @@ export const proyectoPersonal = pgTable("proyecto_personal", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('proyecto_personal', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.personalId, personal.id, personal.tenantId]]),
+	indiceTenant('proyecto_personal', table.tenantId),
 	index("idx_proy_personal_activo").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.personalId.asc().nullsLast().op("uuid_ops")).where(sql`(fecha_desasignacion IS NULL)`),
 	foreignKey({
 		columns: [table.proyectoId],
@@ -281,6 +303,7 @@ export const proyectoPersonal = pgTable("proyecto_personal", {
 ]);
 
 export const proyectosHistorial = pgTable("proyectos_historial", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	tipoCambio: tipoCambioProyecto("tipo_cambio").notNull(),
@@ -296,6 +319,8 @@ export const proyectosHistorial = pgTable("proyectos_historial", {
 	registradoPor: uuid("registrado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('proyectos_historial', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('proyectos_historial', table.tenantId),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -309,6 +334,7 @@ export const proyectosHistorial = pgTable("proyectos_historial", {
 ]);
 
 export const proyectoMetasMonitoreo = pgTable("proyecto_metas_monitoreo", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	agenteId: uuid("agente_id").notNull(),
@@ -318,6 +344,8 @@ export const proyectoMetasMonitoreo = pgTable("proyecto_metas_monitoreo", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('proyecto_metas_monitoreo', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId]]),
+	indiceTenant('proyecto_metas_monitoreo', table.tenantId),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -333,6 +361,7 @@ export const proyectoMetasMonitoreo = pgTable("proyecto_metas_monitoreo", {
 ]);
 
 export const cronogramaBloques = pgTable("cronograma_bloques", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	tipoBloque: tipoBloqueCronograma("tipo_bloque").notNull(),
@@ -343,6 +372,8 @@ export const cronogramaBloques = pgTable("cronograma_bloques", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('cronograma_bloques', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('cronograma_bloques', table.tenantId),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -352,6 +383,7 @@ export const cronogramaBloques = pgTable("cronograma_bloques", {
 ]);
 
 export const cronogramaDias = pgTable("cronograma_dias", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	fecha: date().notNull(),
@@ -362,6 +394,8 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('cronograma_dias', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.regimenId, regimenesLaborales.id, regimenesLaborales.tenantId]]),
+	indiceTenant('cronograma_dias', table.tenantId),
 	index("idx_cronograma_dias_proy").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.tipoDia.asc().nullsLast().op("enum_ops"), table.fecha.asc().nullsLast().op("date_ops")),
 	foreignKey({
 			columns: [table.proyectoId],
@@ -377,6 +411,7 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 ]);
 
 export const proyectoSustentos = pgTable("proyecto_sustentos", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	docUrl: varchar("doc_url", { length: 500 }).notNull(),
@@ -384,6 +419,8 @@ export const proyectoSustentos = pgTable("proyecto_sustentos", {
 	registradoPor: uuid("registrado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('proyecto_sustentos', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('proyecto_sustentos', table.tenantId),
 	index("idx_proyecto_sustentos_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsLast()),
 	foreignKey({
 		columns: [table.proyectoId],
@@ -399,6 +436,7 @@ export const proyectoSustentos = pgTable("proyecto_sustentos", {
 
 // ─── HU-19: Catálogo de regimenes laborales (14x7, 21x7, etc.) ────────
 export const regimenesLaborales = pgTable("regimenes_laborales", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	codigo: varchar({ length: 20 }).notNull(),
 	nombre: varchar({ length: 100 }).notNull(),
@@ -409,5 +447,7 @@ export const regimenesLaborales = pgTable("regimenes_laborales", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	unique("regimenes_laborales_codigo_key").on(table.codigo),
+	...restriccionesTenant('regimenes_laborales', table.tenantId, table.id, []),
+	indiceTenant('regimenes_laborales', table.tenantId),
+	unique("regimenes_laborales_tenant_codigo_key").on(table.tenantId, table.codigo),
 ]);

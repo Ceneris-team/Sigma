@@ -1,0 +1,85 @@
+/* Los portales se montan en body, fuera de .lumina-glass. Cada diálogo
+   define su propia paleta para conservar fondo y contraste en ambos temas. */
+.sigma-dialog {
+  --lg-surface: #ffffff;
+  --lg-surface-container: #ffffff;
+  --lg-surface-container-high: #f8fafc;
+  --lg-surface-container-highest: #f1f5f9;
+  --lg-on-surface: #0f172a;
+  --lg-on-surface-variant: #475569;
+  --lg-overlay-soft: #f1f5f9;
+  --lg-overlay-medium: #e2e8f0;
+  --lg-overlay-border: #cbd5e1;
+  --lg-overlay-border-strong: #94a3b8;
+  --lg-primary: #1d4ed8;
+  --lg-primary-fixed-dim: #2563eb;
+  --lg-on-primary: #ffffff;
+  --lg-outline-variant: #cbd5e1;
+  --dialog-background: #ffffff;
+  --dialog-border: #cbd5e1;
+  background-color: var(--dialog-background);
+  border-color: var(--dialog-border);
+  color: var(--lg-on-surface);
+  color-scheme: light;
+}
+
+.sigma-dialog[data-tone="danger"] {
+  --dialog-background: #fff1f2;
+  --dialog-border: #fda4af;
+  --lg-overlay-soft: #ffffff;
+}
+
+.sigma-dialog[data-tone="warning"] {
+  --dialog-background: #fffbeb;
+  --dialog-border: #fcd34d;
+}
+
+.sigma-dialog[data-tone="info"] {
+  --dialog-background: #eff6ff;
+  --dialog-border: #93c5fd;
+}
+
+.sigma-dialog[data-tone="success"] {
+  --dialog-background: #ecfdf5;
+  --dialog-border: #6ee7b7;
+}
+
+.dark .sigma-dialog {
+  --lg-surface: #172033;
+  --lg-surface-container: #172033;
+  --lg-surface-container-high: #1e293b;
+  --lg-surface-container-highest: #334155;
+  --lg-on-surface: #f8fafc;
+  --lg-on-surface-variant: #cbd5e1;
+  --lg-overlay-soft: #1e293b;
+  --lg-overlay-medium: #334155;
+  --lg-overlay-border: #475569;
+  --lg-overlay-border-strong: #64748b;
+  --lg-primary: #bfdbfe;
+  --lg-primary-fixed-dim: #93c5fd;
+  --lg-on-primary: #172033;
+  --lg-outline-variant: #475569;
+  --dialog-background: #172033;
+  --dialog-border: #475569;
+  color-scheme: dark;
+}
+
+.dark .sigma-dialog[data-tone="danger"] {
+  --dialog-background: #311b27;
+  --dialog-border: #9f3455;
+}
+
+.dark .sigma-dialog[data-tone="warning"] {
+  --dialog-background: #302719;
+  --dialog-border: #a16207;
+}
+
+.dark .sigma-dialog[data-tone="info"] {
+  --dialog-background: #172b46;
+  --dialog-border: #2563a4;
+}
+
+.dark .sigma-dialog[data-tone="success"] {
+  --dialog-background: #15332c;
+  --dialog-border: #047857;
+}

@@ -1,11 +1,16 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { consultarDetectores, guardarDetector, actualizarDetectoresImportados, eventosDetectoresExcel, type EventoDetector, type EntradaDetector, type Detector } from './detectores';
+import { rangoFlota, sqlFlota, motivosFlota, type ParamsFlota, type FlotaGases, type DetectorFlota } from './flota-gases';
+import { evaluarCalidad, revisarCadencia, CalidadMedicion, RevisionCadencia, STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
+export { STEL_COBERTURA_MIN, TWA_COBERTURA_MIN, stelConfiable, twaConfiable } from './calidad-medicion';
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from '@nestjs/common';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { createHash } from 'crypto';
 import * as schema from '../../db/schema';
 import {
   gasAlarmaJustificaciones,
+  gasArchivosOriginales,
   gasImportaciones,
   gasJustificaciones,
   gasLecturaFuentes,
@@ -18,15 +23,20 @@ import { auditoriaAcciones, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { programaActual } from '../../common/programa-contexto';
 import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util';
+import { DetectoresImportacion, serieDetector, type EleccionDetector, type DetectorNuevo } from './detectores-importacion';
+import { prepararOriginal, verificarOriginal } from './archivo-original';
+
+type ArchivoLeido = ResultadoParseo & { esCsv: boolean; detectoresNuevos?: DetectorNuevo[];
+  archivoOriginal: ReturnType<typeof prepararOriginal> };
+const ACCION_ELIMINAR_IMPORTACION = 'gas_importacion.eliminar';
 
 /**
- * Módulo "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las
+ * Módulo "Análisis de datos" (proyecto Minsur): seguimiento en el tiempo de las
  * lecturas de detectores de gases. Dos orígenes:
  * - Blackline: Excel largo (una fila por lectura: Sensor Type / Date/Time /
  *   Device ID / Sensor Reading / Units), una lectura cada 5 min.
  * - Crowcon: CSV ancho (Time + una columna por gas "O2 (%vol)", "PID (ppm)"),
- *   una lectura por minuto, sin identificador de equipo (se usa el nombre del
- *   archivo).
+ *   una lectura por minuto; el detector se selecciona del catálogo al importar.
  *
  * La serie se lleva siempre a la malla fija de 5 minutos (12 intervalos por
  * hora): cada intervalo vale el promedio de las lecturas crudas que caen en
@@ -36,6 +46,12 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
  * (día). El STEL es la media móvil de 15 min ponderada por tiempo sobre las
  * lecturas crudas (`movil`). Todo se resuelve en PostgreSQL con funciones
  * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
+ *
+ * Cadencia de Crowcon (HT-87): la malla de 5 min se mantiene también para
+ * Crowcon a propósito, para que las horas de los dos orígenes se comparen. Lo
+ * que depende de la cadencia real —STEL, TWA, dosis— ya va sobre las lecturas
+ * crudas, así que el minuto de Crowcon cuenta entero. Queda por revisar cuando
+ * llegue la primera data real de Crowcon de Minsur (al 2026-10-19 no hay).
  *
  * Aislamiento: cada fila lleva el `programa_id` real del espacio activo
  * (el programa de la petición, o el demo que se tenga abierto).
@@ -198,6 +214,9 @@ export interface Importacion {
   desde: string | null;
   hasta: string | null;
   createdAt: string;
+  originalDisponible: boolean;
+  originalSha256: string | null;
+  originalTamanoBytes: number | null;
 }
 
 /** Una combinación equipo + gas con datos. */
@@ -309,7 +328,36 @@ export interface Exposicion {
   periodoMin: number;
 }
 
+export interface JornadaExposicion {
+  fecha: string;
+  inicio: string;
+  fin: string;
+  lecturas: number;
+  jornadaMin: number;
+  jornadaHoras: number;
+  horasReparto: number;
+  coberturaMin: number;
+  factorJornada: number;
+  limiteTwaBase: number | null;
+  limiteTwa: number | null;
+  twa: number | null;
+  porcentajeDelLimite: number | null;
+  confiable: boolean;
+  aplicaExposicion: boolean;
+  motivo: string | null;
+  calidad: CalidadMedicion;
+}
+
+export interface FilaJornadaExposicion {
+  fecha: string; inicio: string; fin: string; lecturas: number;
+  dosis: number; jornada_min: number; cobertura_min: number; cadencia_min: number | null;
+}
+
 export interface Serie {
+  detector?: Detector | null;
+  /** Día calendario local del detector; nunca se suman días para formar un turno. */
+  jornadas: JornadaExposicion[];
+  calidad: CalidadMedicion;
   equipo: string;
   origen: OrigenLecturas;
   gas: string;
@@ -351,11 +399,13 @@ export interface Serie {
   tipoAcumulado: 'twa' | 'minimo' | 'maximo';
   /** Lo que de verdad duró el periodo medido, en minutos y sin redondear. */
   jornadaMin: number;
-  /** Horas sobre las que se repartió la dosis: lo medido el día del TWA, acotado a 8–16 h. */
+  /** Horas de la jornada del TWA tal cual vienen en el Excel, de la primera a la última lectura. */
   jornadaHoras: number;
+  /** Horas entre las que se dividió la dosis: `jornadaHoras`, pero nunca menos de 8 (`horasReparto`). */
+  horasReparto: number;
   /** Factor de Brief & Scala aplicado al límite de TWA; 1 = sin ajustar. */
   factorJornada: number;
-  /** El TWA de la norma, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
+  /** El TWA configurado para el programa, antes de ajustarlo al turno. `umbral.twa` ya va ajustado. */
   twaNorma: number | null;
   /** Eventos del export (alarma, calibración, encendido) para marcar el gráfico. */
   eventos: Array<{ t: string; evento: string; valor: number; esPrueba: boolean }>;
@@ -435,8 +485,8 @@ export interface ParamsSerie {
  * horas exactas y no con una sola. Antes esta pantalla agrupaba por día: si el
  * detector alarmaba a las 06:39 y otra vez a las 14:10, se veía una sola línea
  * con la hora de la primera, y la segunda no existía para quien leía el
- * informe. Dos tramos del mismo gas separados por más de
- * `CORTE_ALARMA_MIN` son dos alarmas distintas, no una que duró todo el turno.
+ * informe. Si el gas vuelve a rango y sale de nuevo son dos alarmas (HU-02),
+ * aunque entre una y otra pasen segundos.
  */
 export interface EpisodioAlarma {
   gas: string;
@@ -501,6 +551,9 @@ export interface BloqueMalla {
 
 /** Lo registrado a mano para una jornada (equipo + día). */
 export interface RegistroSeguridad {
+  version: number;
+  estado: 'borrador' | 'cerrada';
+  cerradoEn: string | null;
   /** `HH:MM`; el archivo da la primera lectura, esto es la jornada declarada. */
   horaInicio: string | null;
   horaFin: string | null;
@@ -522,6 +575,7 @@ export interface RegistroSeguridad {
 
 /** Un día de monitoreo de un equipo: lo medido, lo registrado y lo que falta. */
 export interface JornadaSeguridad {
+  calidadPorGas: Array<{ gas: string; calidad: CalidadMedicion }>;
   /** `YYYY-MM-DD`. */
   fecha: string;
   gases: string[];
@@ -546,19 +600,54 @@ export interface ParamsSeguridad {
   hasta?: string;
 }
 
-export interface GuardarRegistroSeguridadInput {
+/**
+ * Rango de la consulta de alarmas de HU-02. Los dos extremos son obligatorios
+ * y llevan hora (`YYYY-MM-DDTHH:mm[:ss]`): el bloque lo elige la persona —15
+ * min, 30 min, 1 h o el que escriba— y un día entero no es un bloque.
+ * `hasta` es el fin del bloque y no se incluye: 10:00–11:00 va de las
+ * 10:00:00 a las 10:59:59.
+ */
+export interface ParamsAlarmasRango {
   equipo: string;
-  /** `YYYY-MM-DD`. */
+  desde: string;
+  hasta: string;
+  /** Un solo gas; sin él, todos los del equipo. */
+  gas?: string;
+}
+
+/** Los niveles contra los que se decide cada alarma, para nombrar el límite violado. */
+export type LimitesAlarmaGas = Pick<Umbral, 'gas' | 'unidad' | 'limiteInferior' | 'limiteSuperior' | 'evacuacion' | 'fuenteNorma'>;
+
+/**
+ * Las alarmas que tocan un rango horario (HU-02): cada tramo continuo fuera de
+ * límite, con sus horas al segundo, su pico y el límite que cruzó. Son los
+ * mismos episodios que el Registro de la jornada y el PDF (`sqlAlarmas`), solo
+ * que recortados al rango en lugar de agrupados por día.
+ */
+export interface AlarmasRango {
+  /** El rango ya normalizado, `YYYY-MM-DDTHH:mm:ss`; `hasta` es excluyente (fin del bloque). */
+  desde: string;
+  hasta: string;
+  /** Límites vigentes de los gases con lecturas en el rango. */
+  limites: LimitesAlarmaGas[];
+  /**
+   * En orden de inicio. Entra toda alarma que pase por el rango aunque haya
+   * empezado antes o termine después, con sus horas reales y no cortadas al
+   * borde: quien cuente por bloque debe hacerlo por `inicio`, igual que la
+   * jornada cuenta la alarma en el día en que empezó.
+   */
+  alarmas: EpisodioAlarma[];
+  /** `true` si se alcanzó `MAX_ALARMAS_RANGO` y faltan alarmas en la lista. */
+  truncado: boolean;
+}
+
+export interface GuardarRegistroSeguridadInput extends Partial<Pick<RegistroSeguridad,
+  'horaInicio' | 'horaFin' | 'monitorista' | 'acompanante' | 'evacuacion' |
+  'evacuacionHora' | 'comunicadoA' | 'comunicacionHora' | 'observaciones'>> {
+  equipo: string;
   fecha: string;
-  horaInicio: string | null;
-  horaFin: string | null;
-  monitorista: string | null;
-  acompanante: string | null;
-  evacuacion: boolean;
-  evacuacionHora: string | null;
-  comunicadoA: string | null;
-  comunicacionHora: string | null;
-  observaciones: string | null;
+  estado?: 'borrador' | 'cerrada';
+  version?: number | null;
 }
 
 /** Acción con la que se audita un cambio de los límites vigentes (HU-17). */
@@ -574,6 +663,7 @@ export interface CambioUmbral {
   fecha: string;
   usuario: string | null;
   cambios: Array<{ campo: CampoUmbralEditable; antes: number | null; despues: number | null }>;
+  cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
 export interface GuardarUmbralInput {
@@ -584,6 +674,7 @@ export interface GuardarUmbralInput {
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  fuenteNorma?: string | null;
 }
 
 /**
@@ -714,47 +805,50 @@ export const STEL_MIN = 15;
  * repartida sobre la jornada completa siempre sale baja, y baja es la
  * dirección peligrosa en un dato de seguridad.
  *
- * Viven aquí, y no como números sueltos, porque la misma regla se aplica en
+ * Viven en calidad-medicion.ts, porque la misma regla se aplica en
  * dos sitios: el ORDER BY de `sqlExposicion`, que prefiere los tramos bien
  * cubiertos, y la marca `confiable` que llega a la pantalla. Si se separaran,
  * el sistema podría elegir un tramo y luego rotularlo con otro criterio.
  */
-export const STEL_COBERTURA_MIN = 10;
-export const TWA_COBERTURA_MIN = 360;
-
-/** ¿Alcanza la cobertura medida para dar el número por confiable? */
-export const stelConfiable = (coberturaMin: number | null): boolean =>
-  (coberturaMin ?? 0) >= STEL_COBERTURA_MIN;
-export const twaConfiable = (coberturaMin: number | null): boolean =>
-  (coberturaMin ?? 0) >= TWA_COBERTURA_MIN;
 /**
  * La jornada no se elige: sale de lo que midió el detector, que va puesto en
- * el trabajador de la entrada a la salida. Se acota por los dos lados.
- *
- * Por abajo a 8 h porque el límite de TWA está escrito sobre una jornada de
- * 8 h: repartir la dosis sobre menos horas la haría salir peor de lo que la
- * norma castiga. Por arriba a 16 h porque más que eso ya no es un turno sino
- * un rango de varios días, y ahí el TWA de jornada no significa nada.
+ * el trabajador de la entrada a la salida. Son las horas del día tal cual
+ * están en el Excel importado, de la primera lectura a la última (HT-87), y
+ * son las que muestra la pantalla: 5 h importadas se rotulan "5 h". Un hueco
+ * con el equipo apagado no la acorta; eso lo marca la cobertura.
  */
-export const JORNADA_MIN_H = 8;
-export const JORNADA_MAX_H = 16;
+export function horasJornada(jornadaMin: number): number {
+  const h = jornadaMin / 60;
+  return Number.isFinite(h) && h > 0 ? h : 0;
+}
 
-/** Horas de jornada con las que se reparte la dosis, a partir de lo medido. */
-export function horasJornada(periodoMin: number): number {
-  const h = periodoMin / 60;
-  if (!Number.isFinite(h) || h <= 0) return JORNADA_MIN_H;
-  return Math.min(Math.max(h, JORNADA_MIN_H), JORNADA_MAX_H);
+/** Jornada sobre la que la norma escribe el límite de TWA. */
+export const JORNADA_NORMA_H = 8;
+
+/**
+ * Horas entre las que se divide la dosis: las del Excel, pero nunca menos de
+ * 8 (criterio de HT-87, pendiente de validar con la Ing. Jenny).
+ *
+ * El límite de TWA es un promedio de 8 h. Si el trabajador pasó 5 h a 8 ppm y
+ * el resto del turno sin gas, su TWA de 8 h es 5 ppm; dividir entre 5 daría
+ * 8 ppm, una sobreexposición que la norma no mide. Que esas 5 h no basten
+ * para afirmar nada lo dice `twaConfiable`. Por encima de 8 h se usan las
+ * horas reales: dividir 12 h entre 8 inventaría una concentración que nunca
+ * hubo, y el turno largo ya se castiga bajando el límite (`factorJornada`).
+ */
+export function horasReparto(jornadaMin: number): number {
+  return Math.max(horasJornada(jornadaMin), JORNADA_NORMA_H);
 }
 
 /**
- * TWA de un día: su dosis repartida sobre su propia jornada, que son los
- * minutos que ese día tuvo dato (`twa_cobertura` de `sqlExposicion`). Antes se
- * repartía sobre el lapso de toda la consulta, y en cuanto el rango abarcaba
- * dos días el divisor saltaba a las 16 h del tope: el mismo día pasaba de
- * 4.375 a 2.1875 ppm y una jornada sobreexpuesta podía salir conforme (DEF-02).
+ * TWA de un día: su dosis repartida sobre su propia jornada (`twa_jornada` de
+ * `sqlExposicion`) con el mínimo de `horasReparto`. Antes se repartía sobre el
+ * lapso de toda la consulta, y en cuanto el rango abarcaba dos días el divisor
+ * saltaba al tope: el mismo día pasaba de 4.375 a 2.1875 ppm y una jornada
+ * sobreexpuesta podía salir conforme (DEF-02).
  */
-export function twaDia(dosis: number, coberturaMin: number): number {
-  return dosis / (horasJornada(coberturaMin) * 3600);
+export function twaDia(dosis: number, jornadaMin: number): number {
+  return dosis / (horasReparto(jornadaMin) * 3600);
 }
 
 /**
@@ -772,14 +866,38 @@ export function factorJornada(horas: number): number {
   return Math.max(0.1, (8 / horas) * ((24 - horas) / 16));
 }
 
+/** Cada fila usa únicamente la dosis, duración y límite de su día. */
+export function mapJornadaExposicion(fila: FilaJornadaExposicion, limiteBase: number | null, aplicaExposicion = true): JornadaExposicion {
+  const jornadaMin = Number(fila.jornada_min);
+  const coberturaMin = Number(fila.cobertura_min);
+  const jornadaHoras = horasJornada(jornadaMin);
+  const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
+  const calidad = evaluarCalidad(jornadaMin, coberturaMin, fila.cadencia_min === null ? null : Number(fila.cadencia_min));
+  const twa = aplicaExposicion && calidad.indicadoresDisponibles ? twaDia(Number(fila.dosis), jornadaMin) : null;
+  const limiteTwa = aplicaExposicion && limiteBase !== null ? Math.round(limiteBase * factor * 1000) / 1000 : null;
+  const confiable = twa !== null && twaConfiable(coberturaMin) && calidad.cadenciaAdecuada;
+  return {
+    fecha: fila.fecha, inicio: fila.inicio, fin: fila.fin, lecturas: Number(fila.lecturas),
+    jornadaMin, jornadaHoras, horasReparto: horasReparto(jornadaMin), coberturaMin,
+    factorJornada: factor, limiteTwaBase: limiteBase, limiteTwa, twa,
+    porcentajeDelLimite: twa !== null && limiteTwa !== null && limiteTwa > 0 ? (twa / limiteTwa) * 100 : null,
+    confiable, aplicaExposicion, calidad,
+    motivo: !aplicaExposicion ? 'No aplica TWA: evaluación por valores instantáneos.'
+      : !calidad.indicadoresDisponibles ? calidad.motivos[0]
+      : !confiable ? 'No confiable: se requieren al menos 6 h medidas y cadencia adecuada.' : null,
+  };
+}
+
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
 
 /**
- * Minutos de silencio que separan dos alarmas del mismo gas y nivel. Por
- * debajo de eso es la misma alarma con el gas oscilando alrededor del punto de
- * ajuste; por encima son dos hechos distintos, cada uno con su hora y su
- * justificación. Lo usan igual la pantalla y el reporte en PDF: si no
+ * Minutos sin ninguna lectura que separan dos alarmas del mismo gas y nivel.
+ * Si en ese hueco no se grabó nada no se sabe si el gas volvió, así que hasta
+ * este tope se da por la misma alarma y por encima por dos hechos distintos.
+ * Una lectura ya dentro del límite corta siempre, esté a la distancia que esté
+ * (HU-02; reemplaza la fusión de RQ-09). Lo usan igual la pantalla y el
+ * reporte en PDF: si no
  * coincidieran, el informe contaría otras alarmas que la pantalla.
  */
 export const CORTE_ALARMA_MIN = 10;
@@ -790,6 +908,16 @@ export const CORTE_ALARMA_MIN = 10;
  * rebote no deje la pantalla sin responder.
  */
 const MAX_ALARMAS_RANGO = 500;
+
+/**
+ * Lecturas que se piden a cada lado del rango de HU-02 para que una alarma que
+ * cruza el borde conserve sus horas reales. Una alarma más larga que esto
+ * saldría con el inicio o el fin cortados en el margen.
+ */
+const MARGEN_RANGO_ALARMAS_MS = 86_400_000;
+
+/** Lo más largo que puede ser el rango de la consulta de alarmas. */
+const MAX_RANGO_ALARMAS_MS = 31 * 86_400_000;
 
 /**
  * Segundos que puede haber entre la última lectura fuera y la primera que ya
@@ -847,8 +975,9 @@ export type FilaAlarma = {
  *   `CierreAlarma`). Cortarla en la última lectura fuera dejaba la del
  *   2026-08-24 en 10 s (06:39:14 → 06:39:24), cuando el propio detector anotó
  *   el fin a las 06:39:28: son 14 s.
- * - Dos cruces del mismo gas y nivel separados por más de `CORTE_ALARMA_MIN`
- *   son dos alarmas; por debajo, el gas oscilando alrededor del límite.
+ * - Es un tramo continuo: si entre dos cruces del mismo gas y nivel hay una
+ *   lectura ya dentro del límite, son dos alarmas (HU-02). Sin ninguna lectura
+ *   entre ellos, también lo son si el hueco pasa de `CORTE_ALARMA_MIN`.
  * - Cuenta en el día en que empezó, aunque termine pasada la medianoche.
  */
 export function sqlAlarmas(filtro: SQL): SQL {
@@ -871,15 +1000,28 @@ export function sqlAlarmas(filtro: SQL): SQL {
           OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
         )
     ),
-    -- Islas y huecos: empieza una alarma nueva cada vez que el salto contra el
-    -- cruce anterior del mismo gas y nivel pasa de CORTE_ALARMA_MIN.
-    marcada AS (
-      SELECT c.*,
-             CASE
-               WHEN t - LAG(t) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t)
-                    <= make_interval(mins => ${CORTE_ALARMA_MIN}) THEN 0 ELSE 1
-             END AS corte
+    -- Islas y huecos: empieza una alarma nueva cuando entre este cruce y el
+    -- anterior del mismo gas y nivel hay una lectura ya dentro del límite
+    -- (sea del archivo que sea), o cuando el detector calló más de
+    -- CORTE_ALARMA_MIN. Dos lecturas en el mismo instante no cortan: si una
+    -- sigue fuera, ese instante ya es un cruce y queda en los extremos.
+    previos AS (
+      SELECT c.*, LAG(t) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t) AS t_previo
       FROM cruces c
+    ),
+    marcada AS (
+      SELECT p.*,
+             CASE
+               WHEN p.t - p.t_previo <= make_interval(mins => ${CORTE_ALARMA_MIN})
+                    AND NOT EXISTS (
+                      SELECT 1 FROM gas_lecturas l3
+                      WHERE l3.programa_id = p.programa_id AND l3.equipo = p.equipo AND l3.gas = p.gas
+                        AND NOT l3.es_prueba AND l3.fecha_local > p.t_previo AND l3.fecha_local < p.t
+                        AND CASE WHEN p.sentido = 'bajo' THEN l3.valor::float8 > p.umbral ELSE l3.valor::float8 < p.umbral END
+                    ) THEN 0
+               ELSE 1
+             END AS corte
+      FROM previos p
     ),
     islas AS (
       SELECT m.*, SUM(corte) OVER (PARTITION BY equipo, gas, nivel, sentido ORDER BY t) AS ep FROM marcada m
@@ -915,7 +1057,7 @@ export function sqlAlarmas(filtro: SQL): SQL {
         LIMIT 1
       ) sig ON true
     )
-    SELECT to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
+    SELECT c.equipo, to_char(c.inicio::date, 'YYYY-MM-DD') AS fecha, c.gas, c.unidad, c.nivel, c.sentido, c.umbral,
            to_char(c.inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
            to_char(f.fin, 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
            c.cierre,
@@ -945,33 +1087,30 @@ export function sqlAlarmas(filtro: SQL): SQL {
 
 type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
 
-/** Etiqueta de procedencia de los valores que trae el estándar de la mina. */
-const NORMA_CV = 'SSOst0026 6.1.5.A';
+/** Referencia usada al iniciar los límites de MINSUR por primera vez. */
+const REFERENCIA_SSO = 'SSOst0026 6.1.5.A';
 
 /**
- * Valores con los que se siembra `gas_umbrales` la primera vez que aparece un
- * gas. Son la tabla de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**, el
- * estándar de Cerro Verde: alarma baja (punto de ajuste) y alarma alta
- * (evacuación), válidas igual para detectores personales y sensores fijos.
+ * Valores de referencia de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**.
+ * Se aplican a los gases cubiertos al importarlos por primera vez en MINSUR.
  * El STEL y el TWA de H2S y SO2 vienen del D.S. 024-2016-EM.
  *
  * El LEL no está en el estándar: sus valores son los que tienen configurados
  * los detectores del turno C1 (`1: COMB_ALARMA_BAJA (>= 10 %LEL)`).
  *
- * Son el punto de partida: la tabla es la que manda y el ingeniero la edita
- * desde la pantalla. Esto se mantiene a mano en paralelo con la migración
- * 0079, que siembra lo mismo en la base.
+ * La tabla vigente del programa manda. Esta copia sirve para comprobar una
+ * cita SSOst0026 declarada en una fila existente.
  */
 const UMBRALES_REFERENCIA: Record<string, UmbralSembrado> = {
-  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, evacuacion: null, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
-  H2S: { limiteInferior: null, limiteSuperior: 10, evacuacion: 15, holgura: null, stel: 15, twa: 10, umbralCambio: 1, fuenteNorma: NORMA_CV },
-  SO2: { limiteInferior: null, limiteSuperior: 2, evacuacion: 5, holgura: null, stel: 5, twa: 2, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
-  CO: { limiteInferior: null, limiteSuperior: 25, evacuacion: 50, holgura: null, stel: null, twa: 25, umbralCambio: 5, fuenteNorma: NORMA_CV },
-  CO2: { limiteInferior: null, limiteSuperior: 5000, evacuacion: 30000, holgura: null, stel: null, twa: null, umbralCambio: 250, fuenteNorma: NORMA_CV },
-  CL2: { limiteInferior: null, limiteSuperior: 0.5, evacuacion: 1, holgura: null, stel: null, twa: null, umbralCambio: 0.1, fuenteNorma: NORMA_CV },
-  NH3: { limiteInferior: null, limiteSuperior: 25, evacuacion: 35, holgura: null, stel: null, twa: null, umbralCambio: 5, fuenteNorma: NORMA_CV },
-  NOX: { limiteInferior: null, limiteSuperior: 3, evacuacion: 5, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: NORMA_CV },
-  CS2: { limiteInferior: null, limiteSuperior: 10, evacuacion: 30, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: NORMA_CV },
+  O2: { limiteInferior: 19.5, limiteSuperior: 23.5, evacuacion: null, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: REFERENCIA_SSO },
+  H2S: { limiteInferior: null, limiteSuperior: 10, evacuacion: 15, holgura: null, stel: 15, twa: 10, umbralCambio: 1, fuenteNorma: REFERENCIA_SSO },
+  SO2: { limiteInferior: null, limiteSuperior: 2, evacuacion: 5, holgura: null, stel: 5, twa: 2, umbralCambio: 0.5, fuenteNorma: REFERENCIA_SSO },
+  CO: { limiteInferior: null, limiteSuperior: 25, evacuacion: 50, holgura: null, stel: null, twa: 25, umbralCambio: 5, fuenteNorma: REFERENCIA_SSO },
+  CO2: { limiteInferior: null, limiteSuperior: 5000, evacuacion: 30000, holgura: null, stel: null, twa: null, umbralCambio: 250, fuenteNorma: REFERENCIA_SSO },
+  CL2: { limiteInferior: null, limiteSuperior: 0.5, evacuacion: 1, holgura: null, stel: null, twa: null, umbralCambio: 0.1, fuenteNorma: REFERENCIA_SSO },
+  NH3: { limiteInferior: null, limiteSuperior: 25, evacuacion: 35, holgura: null, stel: null, twa: null, umbralCambio: 5, fuenteNorma: REFERENCIA_SSO },
+  NOX: { limiteInferior: null, limiteSuperior: 3, evacuacion: 5, holgura: null, stel: null, twa: null, umbralCambio: 0.5, fuenteNorma: REFERENCIA_SSO },
+  CS2: { limiteInferior: null, limiteSuperior: 10, evacuacion: 30, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: REFERENCIA_SSO },
   LEL: { limiteInferior: null, limiteSuperior: 10, evacuacion: 20, holgura: null, stel: null, twa: null, umbralCambio: 2, fuenteNorma: 'Config. detectores C1' },
 };
 
@@ -1162,6 +1301,7 @@ interface LimitesLeidos {
 }
 
 interface ResultadoParseo {
+  eventosDetectores?: EventoDetector[];
   filas: FilaLectura[];
   total: number;
   omitidas: number;
@@ -1420,9 +1560,9 @@ function sigueSiendoNorma(gas: string, input: GuardarUmbralInput): boolean {
   return campos.every((c) => ref[c] === input[c]);
 }
 
-function normaDe(gas: string): UmbralNorma | null {
+function normaDe(gas: string, fuenteNorma: string | null): UmbralNorma | null {
   const ref = UMBRALES_REFERENCIA[gas];
-  if (!ref?.fuenteNorma) return null;
+  if (ref?.fuenteNorma !== REFERENCIA_SSO || fuenteNorma !== REFERENCIA_SSO) return null;
   const { limiteInferior, limiteSuperior, evacuacion, stel, twa } = ref;
   return { limiteInferior, limiteSuperior, evacuacion, stel, twa, fuente: ref.fuenteNorma };
 }
@@ -1468,7 +1608,7 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     umbralCambio: num(u.umbralCambio) ?? 1,
     fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
-    norma: normaDe(u.gas),
+    norma: normaDe(u.gas, u.fuenteNorma),
   };
 }
 
@@ -1485,6 +1625,9 @@ function textoLimpio(v: string | null | undefined, max: number): string | null {
 
 function mapRegistroSeguridad(r: typeof gasRegistroSeguridad.$inferSelect): RegistroSeguridad {
   return {
+    version: r.version,
+    estado: r.estado,
+    cerradoEn: r.cerradoEn ? iso(r.cerradoEn) : null,
     horaInicio: hora(r.horaInicio),
     horaFin: hora(r.horaFin),
     monitorista: r.monitorista,
@@ -1556,7 +1699,7 @@ function fusionarLimitesEquipo(limites: LimiteEquipoImportado[]): LimiteEquipoIm
   return [...porGas.values()].sort((x, y) => x.gas.localeCompare(y.gas));
 }
 
-function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
+function mapImportacion(i: typeof gasImportaciones.$inferSelect, original?: { sha256: string; tamanoBytes: number } | null): Importacion {
   return {
     id: i.id,
     nombreArchivo: i.nombreArchivo,
@@ -1569,6 +1712,9 @@ function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
     desde: i.desde ? iso(i.desde) : null,
     hasta: i.hasta ? iso(i.hasta) : null,
     createdAt: i.createdAt,
+    originalDisponible: !!original,
+    originalSha256: original?.sha256 ?? null,
+    originalTamanoBytes: original?.tamanoBytes ?? null,
   };
 }
 
@@ -1700,27 +1846,47 @@ export function sqlExposicion(intervalos: SQL): SQL {
         ORDER BY (cob15 >= ${STEL_COBERTURA_MIN}) DESC, media15 DESC, t LIMIT 1
       ),
       dias AS (
-        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob
+        SELECT date_trunc('day', t) AS dia, SUM(vc * dt) AS dosis, SUM(dt) / 60.0 AS cob,
+               MIN(t) AS primera, MAX(t) AS ultima, COUNT(*)::int AS lecturas,
+               EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0 AS jornada
         FROM dur GROUP BY 1
       ),
       twa AS (
-        SELECT dia, dosis, cob FROM dias
+        SELECT dia, dosis, cob, jornada FROM dias
         ORDER BY (cob >= ${TWA_COBERTURA_MIN}) DESC, dosis DESC LIMIT 1
       ),
       pico AS (SELECT v, t FROM lect ORDER BY v DESC, t LIMIT 1),
       minimo AS (SELECT v, t FROM lect ORDER BY v ASC, t LIMIT 1),
+      pasos AS (
+        SELECT t, EXTRACT(EPOCH FROM (LEAD(t) OVER (PARTITION BY t::date ORDER BY t) - t)) / 60.0 AS minutos FROM lect
+      ),
       totales AS (
         SELECT COUNT(*)::int AS lecturas,
                COUNT(*) FILTER (WHERE v < 0)::int AS negativas,
                (SELECT COUNT(*)::int FROM bins) AS intervalos,
+               (SELECT COALESCE(SUM(dt), 0) / 60.0 FROM dur)::float8 AS cobertura_medida_min,
+               (SELECT COALESCE(
+                 percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos >= 1),
+                 percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos > 0)
+               ) FROM pasos)::float8 AS cadencia_min,
                (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min
         FROM lect
       )
-      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min,
+      SELECT totales.lecturas, totales.negativas, totales.intervalos, totales.periodo_min, totales.cobertura_medida_min, totales.cadencia_min,
              pico.v AS pico_valor, to_char(pico.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS pico_hora,
              minimo.v AS min_valor, to_char(minimo.t, 'YYYY-MM-DD"T"HH24:MI:SS') AS min_hora,
              stel.prom::float8 AS stel_valor, to_char(stel.cuarto, 'YYYY-MM-DD"T"HH24:MI:SS') AS stel_inicio, stel.cob::float8 AS stel_cobertura,
-             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura
+             twa.dosis::float8 AS twa_dosis, to_char(twa.dia, 'YYYY-MM-DD') AS twa_fecha, twa.cob::float8 AS twa_cobertura,
+             twa.jornada::float8 AS twa_jornada,
+             COALESCE((SELECT jsonb_agg(jsonb_build_object(
+               'fecha', to_char(d.dia, 'YYYY-MM-DD'), 'inicio', to_char(d.primera, 'YYYY-MM-DD"T"HH24:MI:SS'),
+               'fin', to_char(d.ultima, 'YYYY-MM-DD"T"HH24:MI:SS'), 'lecturas', d.lecturas,
+               'dosis', d.dosis, 'jornada_min', d.jornada, 'cobertura_min', d.cob,
+               'cadencia_min', (SELECT COALESCE(
+                 percentile_cont(0.5) WITHIN GROUP (ORDER BY p.minutos) FILTER (WHERE p.minutos >= 1),
+                 percentile_cont(0.5) WITHIN GROUP (ORDER BY p.minutos) FILTER (WHERE p.minutos > 0)
+               ) FROM pasos p WHERE p.t::date = d.dia::date)
+             ) ORDER BY d.dia) FROM dias d), '[]'::jsonb) AS jornadas
       FROM totales
       LEFT JOIN pico ON TRUE
       LEFT JOIN minimo ON TRUE
@@ -1732,7 +1898,7 @@ export function sqlExposicion(intervalos: SQL): SQL {
 /**
  * Cómo va el TWA de cada jornada, lectura a lectura, para la curva del
  * gráfico: la dosis acumulada del día repartida sobre la jornada de ESE día
- * (sus minutos con dato, acotados igual que `horasJornada`). Va sobre `movil`.
+ * (de su primera a su última lectura, con el mínimo de 8 h de `horasReparto`). Va sobre `movil`.
  *
  * Antes se repartía sobre la jornada del día elegido para el TWA, una sola
  * para todo el rango: con un día de 7 h y otro de 12 h, la curva del de 7 h
@@ -1741,7 +1907,14 @@ export function sqlExposicion(intervalos: SQL): SQL {
  */
 export function sqlTwaAcumulado(): SQL {
   return sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t)
-      / (LEAST(GREATEST(SUM(dt) OVER (PARTITION BY date_trunc('day', t)) / 3600.0, ${JORNADA_MIN_H}), ${JORNADA_MAX_H}) * 3600.0)`;
+      / GREATEST(EXTRACT(EPOCH FROM (MAX(t) OVER (PARTITION BY date_trunc('day', t)) - MIN(t) OVER (PARTITION BY date_trunc('day', t)))), ${JORNADA_NORMA_H} * 3600.0)`;
+}
+
+/** El límite dibujado y los puntos que se conservan también son propios de cada día. */
+export function sqlLimiteTwaJornada(limiteBase: number | null): SQL {
+  const horas = sql`(EXTRACT(EPOCH FROM (MAX(t) OVER (PARTITION BY t::date) - MIN(t) OVER (PARTITION BY t::date))) / 3600.0)`;
+  return sql`ROUND((${limiteBase}::numeric * CASE WHEN ${horas} <= 8 THEN 1
+    ELSE GREATEST(0.1, (8 / NULLIF(${horas}, 0)) * ((24 - ${horas}) / 16)) END)::numeric, 3)`;
 }
 
 @Injectable()
@@ -1771,21 +1944,50 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     return ctx.id;
   }
 
+  async detectores() { return consultarDetectores(this.db, await this.programaId()); }
+  async registrarDetector(entrada: EntradaDetector, id?: string) {
+    return guardarDetector(this.db, await this.programaId(), entrada, id);
+  }
+
+  /** HU-23: resumen por detector del espacio, sin cargar una serie por equipo. */
+  async flota(params: ParamsFlota): Promise<FlotaGases> {
+    const { inicio, fin } = rangoFlota(params.desde, params.hasta);
+    const programaId = await this.programaId();
+    const filtro = sql`l.programa_id = ${programaId} AND NOT l.es_prueba
+      AND l.fecha_local >= ${inicio}::timestamp - interval '1 day'
+      AND l.fecha_local < ${fin}::timestamp + interval '1 day'`;
+    const filas = await this.db.execute<{ equipo: string; gases: string[]; gas_alarma: string | null;
+      alarmas: number; horas: number; sin_registro: number; calibracion: DetectorFlota['estadoCalibracion']; proxima: string | null }>(
+      sqlFlota(programaId, inicio, fin, params.hasta, sqlAlarmas(filtro)),
+    );
+    const todos = filas.map((f): DetectorFlota => {
+      const d = { equipo: f.equipo, gas: f.gas_alarma ?? f.gases[0], gases: f.gases,
+        alarmas: Number(f.alarmas), horasFueraLimite: Number(f.horas), jornadasSinRegistrar: Number(f.sin_registro),
+        estadoCalibracion: f.calibracion, fechaProximaCalibracion: f.proxima };
+      return { ...d, motivos: motivosFlota(d) };
+    });
+    const excepciones = todos.filter((d) => d.motivos.length > 0);
+    return { desde: params.desde, hasta: params.hasta, totalEquipos: todos.length,
+      equiposConExcepciones: excepciones.length, equipos: params.soloExcepciones ? excepciones : todos };
+  }
+
   // ── Resumen ────────────────────────────────────────────────────────────────
 
   async resumen(): Promise<Resumen> {
     const programaId = await this.programaId();
     const [importaciones, series, umbrales] = await Promise.all([
       this.db
-        .select()
+        .select({ importacion: gasImportaciones, sha256: gasArchivosOriginales.sha256, tamanoBytes: gasArchivosOriginales.tamanoBytes })
         .from(gasImportaciones)
+        .leftJoin(gasArchivosOriginales, and(eq(gasArchivosOriginales.importacionId, gasImportaciones.id), eq(gasArchivosOriginales.programaId, programaId)))
         .where(eq(gasImportaciones.programaId, programaId))
         .orderBy(desc(gasImportaciones.createdAt)),
       this.seriesDisponibles(programaId),
       this.db.select().from(gasUmbrales).where(eq(gasUmbrales.programaId, programaId)).orderBy(gasUmbrales.gas),
     ]);
     return {
-      importaciones: importaciones.map(mapImportacion),
+      importaciones: importaciones.map((i) => mapImportacion(i.importacion,
+        i.sha256 !== null && i.tamanoBytes !== null ? { sha256: i.sha256, tamanoBytes: i.tamanoBytes } : null)),
       series,
       umbrales: umbrales.map(mapUmbral),
     };
@@ -1836,41 +2038,47 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * solo nunca completa el juego obligatorio, así que se rechaza con el mismo
    * mensaje que el lote incompleto.
    */
-  async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null): Promise<ResultadoImportacion> {
+  async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null, confirmarCadencia = false,
+    detectores: EleccionDetector[] = []): Promise<ResultadoImportacion> {
     const leido = await this.leerArchivo(buffer, nombreArchivo);
     const faltantes = faltantesBlackline([{ tipo: leido.tipo, equipos: equiposDe(leido) }]);
     if (faltantes.length > 0) throw new BadRequestException(mensajeFaltantes(faltantes));
+    this.exigirConfirmacionCadencia(revisarCadencia([{ nombreArchivo, filas: leido.filas }]), confirmarCadencia);
+    await this.identificarDetectores([{ nombreArchivo, leido, error: null }], detectores);
     return this.guardarArchivo(leido, nombreArchivo, usuarioId);
   }
 
   /** Parsea sin tocar la base: el lote valida el juego completo antes de guardar. */
-  private async leerArchivo(buffer: Buffer, nombreArchivo: string): Promise<ResultadoParseo & { esCsv: boolean }> {
+  private async leerArchivo(buffer: Buffer, nombreArchivo: string): Promise<ArchivoLeido> {
+    // La copia se obtiene antes de que cualquier parser acceda al contenido.
+    const archivoOriginal = prepararOriginal(Buffer.from(buffer), nombreArchivo);
     const esCsv = /\.csv$/i.test(nombreArchivo);
-    const r = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
+    const r = esCsv ? this.parsearCsvCrowcon(buffer) : await this.parsearExcel(buffer);
     const { filas, limites = [] } = r;
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
     // es un error: se registra igual y aporta los límites que declara el equipo.
-    if (filas.length === 0 && limites.length === 0) {
+    if (filas.length === 0 && limites.length === 0 && !(r.eventosDetectores?.length)) {
       throw new BadRequestException(
         esCsv
           ? 'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".'
           : 'El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").',
       );
     }
-    return { ...r, esCsv };
+    return { ...r, esCsv, detectoresNuevos: [] as DetectorNuevo[], archivoOriginal };
   }
 
   private async guardarArchivo(
-    leido: ResultadoParseo & { esCsv: boolean },
+    leido: ArchivoLeido,
     nombreArchivo: string,
     usuarioId: string | null,
   ): Promise<ResultadoImportacion> {
     const programaId = await this.programaId();
     const { filas, total, omitidas, limites = [], tipo, nota, esCsv } = leido;
     const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
-    const fechas = filas.map((f) => f.fechaLocal).sort();
+    const fechas = [...filas, ...(leido.eventosDetectores ?? [])].map((f) => f.fechaLocal).sort();
 
     const importacion = await this.db.transaction(async (tx) => {
+      await new DetectoresImportacion(this.db).registrar(tx, leido.detectoresNuevos ?? [], usuarioId);
       const [imp] = await tx
         .insert(gasImportaciones)
         .values({
@@ -1885,6 +2093,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           creadoPor: usuarioId,
         })
         .returning();
+
+      await tx.insert(gasArchivosOriginales).values({ id: imp.id, importacionId: imp.id, programaId,
+        ...leido.archivoOriginal, creadoPor: usuarioId });
 
       let importadas = 0;
       for (let i = 0; i < filas.length; i += LOTE_INSERT) {
@@ -1977,7 +2188,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       for (const gas of gases) {
         const lim = porGas.get(gas) ?? null;
         const unidad = filas.find((f) => f.gas === gas)?.unidad ?? lim?.unidad ?? '';
-        const ref = UMBRALES_REFERENCIA[gas] ?? SIN_REFERENCIA;
+        // La primera importación de MINSUR inicia los gases cubiertos con la
+        // referencia solicitada. Un gas ajeno al estándar queda sin límites.
+        const candidato = UMBRALES_REFERENCIA[gas];
+        const ref = programaActual()?.codigo.toUpperCase() === 'MINSUR' &&
+          candidato?.fuenteNorma === REFERENCIA_SSO ? candidato : SIN_REFERENCIA;
         const valores = {
           programaId,
           gas,
@@ -2018,6 +2233,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           : insercion.onConflictDoNothing({ target: [gasUmbrales.programaId, gasUmbrales.gas] }));
       }
 
+      await actualizarDetectoresImportados(tx, programaId, [...filas, ...(leido.eventosDetectores ?? [])]);
       return final;
     });
 
@@ -2028,7 +2244,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
 
     const [series, alertas] = await Promise.all([this.seriesDisponibles(programaId), this.alertasDeImportacion(programaId, filas)]);
     return {
-      importacion: mapImportacion(importacion),
+      importacion: mapImportacion(importacion, leido.archivoOriginal),
       series,
       alertas,
       limitesEquipo: limites.map(({ unidad: _unidad, ...l }) => l),
@@ -2118,13 +2334,10 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * Completo el juego, un archivo que falle —p. ej. un opcional ilegible— no
    * tumba el resto: se anota su error y se sigue.
    */
-  async importarLote(
-    archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
-    usuarioId: string | null,
-  ): Promise<ResultadoLoteImportacion> {
+  private async leerLote(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>) {
     if (archivos.length === 0) throw new BadRequestException('No llegó ningún archivo.');
 
-    const leidos: Array<{ nombreArchivo: string; leido: (ResultadoParseo & { esCsv: boolean }) | null; error: string | null }> = [];
+    const leidos: Array<{ nombreArchivo: string; leido: ArchivoLeido | null; error: string | null }> = [];
     for (const a of archivos) {
       try {
         leidos.push({ nombreArchivo: a.nombreArchivo, leido: await this.leerArchivo(a.buffer, a.nombreArchivo), error: null });
@@ -2144,6 +2357,57 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           (ilegibles.length > 0 ? ` Además no se pudo leer: ${ilegibles.map((l) => `${l.nombreArchivo} (${l.error})`).join('; ')}.` : ''),
       );
     }
+
+    if (leidos.every((a) => !a.leido)) throw new BadRequestException(leidos[0]?.error ?? 'No se pudo leer ningún archivo.');
+
+    return leidos;
+  }
+
+  private revisionCadencia(leidos: Awaited<ReturnType<AnalisisDatosService['leerLote']>>): RevisionCadencia {
+    return revisarCadencia(leidos.filter((a) => a.leido && (a.leido.tipo === 'largo' || a.leido.esCsv))
+      .map((a) => ({ nombreArchivo: a.nombreArchivo, filas: a.leido!.filas })));
+  }
+
+  async revisarDetectores(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>) {
+    return new DetectoresImportacion(this.db).revisar(await this.leerLote(archivos));
+  }
+
+  private async identificarDetectores(leidos: Awaited<ReturnType<AnalisisDatosService['leerLote']>>, detectores: EleccionDetector[]) {
+    const plan = await new DetectoresImportacion(this.db).planificar(leidos, detectores);
+    leidos.forEach((a, indice) => {
+      if (!a.leido) return;
+      const asignaciones = plan.filter((p) => p.indice === indice);
+      a.leido.filas = a.leido.filas.map((f) => {
+        const asignacion = asignaciones.find((p) => p.anterior === null || p.anterior === f.equipo);
+        if (!asignacion) throw new BadRequestException('No se pudo identificar el detector de todas las lecturas.');
+        return { ...f, equipo: asignacion.numeroSerie,
+          hash: hashLectura(f.gas, asignacion.numeroSerie, f.fechaLocal, f.valor, f.unidad) };
+      });
+      a.leido.detectoresNuevos = asignaciones.flatMap((p) => p.nuevo ? [p.nuevo] : []);
+    });
+  }
+
+  async previsualizarLote(archivos: Array<{ buffer: Buffer; nombreArchivo: string }>, detectores?: EleccionDetector[]): Promise<RevisionCadencia> {
+    const leidos = await this.leerLote(archivos);
+    if (detectores !== undefined) await this.identificarDetectores(leidos, detectores);
+    return this.revisionCadencia(leidos);
+  }
+
+  private exigirConfirmacionCadencia(revision: RevisionCadencia, confirmar: boolean) {
+    if (revision.requiereConfirmacion && !confirmar)
+      throw new ConflictException({ statusCode: 409, code: 'CADENCIA_REQUIERE_CONFIRMACION',
+        message: 'Revisa la cadencia antes de importar y confirma si deseas continuar.', revision });
+  }
+
+  async importarLote(
+    archivos: Array<{ buffer: Buffer; nombreArchivo: string }>,
+    usuarioId: string | null,
+    confirmarCadencia = false,
+    detectores: EleccionDetector[] = [],
+  ): Promise<ResultadoLoteImportacion> {
+    const leidos = await this.leerLote(archivos);
+    this.exigirConfirmacionCadencia(this.revisionCadencia(leidos), confirmarCadencia);
+    await this.identificarDetectores(leidos, detectores);
 
     const resultados: ArchivoLote[] = [];
     const alertas: AlertaImportacion[] = [];
@@ -2170,7 +2434,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           importacion: null,
           tipoExport: 'desconocido',
           nota: null,
-          error: e instanceof BadRequestException ? e.message : 'No se pudo importar el archivo.',
+          error: e instanceof BadRequestException || e instanceof ConflictException ? e.message : 'No se pudo importar el archivo.',
         });
       }
     }
@@ -2369,6 +2633,16 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     ws.eachRow({ includeEmpty: false }, (row) => {
       filasExcel.push(row);
     });
+    const lecturas = this.parsearLecturasExcel(filasExcel);
+    const eventosDetectores = eventosDetectoresExcel(filasExcel, parseFechaLocal);
+    if (!lecturas.filas.length && !lecturas.limites?.length && eventosDetectores.length) {
+      return { ...lecturas, total: eventosDetectores.length, omitidas: 0, eventosDetectores,
+        nota: 'Se actualizaron los eventos de los detectores. Este archivo no aporta lecturas de exposición.' };
+    }
+    return { ...lecturas, eventosDetectores };
+  }
+
+  private parsearLecturasExcel(filasExcel: ExcelJS.Row[]): ResultadoParseo {
     if (filasExcel.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'desconocido' };
 
     // El encabezado puede no estar en la primera fila.
@@ -2462,7 +2736,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     const datos = filasExcel.slice(idxEncabezado + 1);
     for (const row of datos) {
       const gas = cellText(celda(row, cGas)).trim().toUpperCase().slice(0, 20);
-      const equipo = cellText(celda(row, cEquipo)).trim().slice(0, 60);
+      const equipoRaw = cellText(celda(row, cEquipo)).trim();
+      const equipo = equipoRaw ? serieDetector(equipoRaw) : '';
       const fechaLocal = parseFechaLocal(celda(row, cFecha));
       const valor = parseNumero(celda(row, cValor));
       const unidad = normalizarUnidad(cellText(celda(row, cUnidad))).slice(0, 20);
@@ -2570,7 +2845,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     let omitidas = 0;
     const datos = filasExcel.slice(idxEncabezado + 1);
     for (const row of datos) {
-      const equipo = cellText(celda(row, cEquipo)).trim().slice(0, 60);
+      const equipoRaw = cellText(celda(row, cEquipo)).trim();
+      const equipo = equipoRaw ? serieDetector(equipoRaw) : '';
       const fechaLocal = parseFechaLocal(celda(row, cFecha)) ?? parseFechaCorta(cellText(celda(row, cFecha)));
       if (!equipo || !fechaLocal) {
         omitidas += 1;
@@ -2630,9 +2906,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
   /**
    * CSV de Crowcon: formato ancho. Primera fila "Time,<gas (unidad)>,…"; cada
    * fila siguiente es una lectura por minuto de todos los gases a la vez. No
-   * trae identificador de equipo, así que el equipo es el nombre del archivo.
+   * trae identificador de equipo: se resuelve contra el catálogo antes de guardar.
    */
-  private parsearCsvCrowcon(buffer: Buffer, nombreArchivo: string): ResultadoParseo {
+  private parsearCsvCrowcon(buffer: Buffer): ResultadoParseo {
     const texto = buffer.toString('utf8').replace(/^\uFEFF/, '');
     const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== '');
     if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0, tipo: 'crowcon' };
@@ -2657,7 +2933,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     }
     if (idxEncabezado < 0) return { filas: [], total: lineas.length, omitidas: lineas.length, tipo: 'crowcon' };
 
-    const equipo = `Crowcon · ${nombreArchivo.replace(/\.csv$/i, '').trim()}`.slice(0, 60);
+    // Solo sirve durante el parseo. Antes de guardar se exige la serie del catálogo.
+    const equipo = 'Detector por identificar';
     const filas: FilaLectura[] = [];
     let omitidas = 0;
     const datos = lineas.slice(idxEncabezado + 1);
@@ -2710,15 +2987,63 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * reasignar antes las supervivientes, borrar el archivo que llegó primero
    * se llevaría lecturas que siguen respaldadas por los otros cuatro.
    */
-  async eliminarImportacion(id: string): Promise<void> {
+  async descargarOriginal(id: string) {
+    const programaId = await this.programaId();
+    const [original] = await this.db.select().from(gasArchivosOriginales)
+      .where(and(eq(gasArchivosOriginales.id, id), eq(gasArchivosOriginales.programaId, programaId))).limit(1);
+    if (!original) throw new NotFoundException('No hay archivo original disponible para esta importación.');
+    return { nombreArchivo: original.nombreArchivo, tipoMime: original.tipoMime, sha256: original.sha256,
+      contenido: verificarOriginal(original) };
+  }
+
+  private async registrarEliminaciones(tx: PostgresJsDatabase<typeof schema>, importaciones: Array<typeof gasImportaciones.$inferSelect>,
+    usuarioId: string | null, ip: string | null) {
+    if (!importaciones.length) return;
+    const [actor] = usuarioId ? await tx.select({ nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+      .from(usuarios).where(eq(usuarios.id, usuarioId)).limit(1) : [];
+    const originales = await tx.select({ id: gasArchivosOriginales.id, sha256: gasArchivosOriginales.sha256,
+      tamanoBytes: gasArchivosOriginales.tamanoBytes }).from(gasArchivosOriginales)
+      .where(inArray(gasArchivosOriginales.importacionId, importaciones.map((i) => i.id)));
+    const porId = new Map(originales.map((o) => [o.id, o]));
+    await tx.insert(auditoriaAcciones).values(importaciones.map((i) => ({
+      usuarioId, ipOrigen: ip, accion: ACCION_ELIMINAR_IMPORTACION, tablaAfectada: 'gas_importaciones', registroId: i.id,
+      createdAt: sql`clock_timestamp()`,
+      datosAntes: { programaId: i.programaId, nombreArchivo: i.nombreArchivo, origen: i.origen,
+        filasImportadas: i.filasImportadas, usuarioId,
+        usuarioNombre: actor ? `${actor.nombres ?? ''} ${actor.apellidos ?? ''}`.trim() : null,
+        originalId: porId.get(i.id)?.id ?? null, sha256: porId.get(i.id)?.sha256 ?? null,
+        tamanoBytes: porId.get(i.id)?.tamanoBytes ?? null },
+    })));
+  }
+
+  async historialImportaciones() {
+    const programaId = await this.programaId();
+    const filas = await this.db.select({ id: auditoriaAcciones.id, fecha: auditoriaAcciones.createdAt,
+      importacionId: auditoriaAcciones.registroId, usuarioId: auditoriaAcciones.usuarioId, datos: auditoriaAcciones.datosAntes })
+      .from(auditoriaAcciones).where(and(eq(auditoriaAcciones.accion, ACCION_ELIMINAR_IMPORTACION),
+        sql`${auditoriaAcciones.datosAntes}->>'programaId' = ${programaId}`))
+      .orderBy(desc(auditoriaAcciones.createdAt), desc(auditoriaAcciones.id)).limit(100);
+    return filas.map((f) => {
+      const datos = f.datos as { nombreArchivo: string; usuarioId: string | null; usuarioNombre: string | null;
+        originalId: string | null; sha256: string | null; tamanoBytes: number | null };
+      return { id: f.id, importacionId: f.importacionId!, fecha: new Date(f.fecha).toISOString(),
+        nombreArchivo: datos.nombreArchivo, usuarioId: datos.usuarioId ?? f.usuarioId,
+        usuario: datos.usuarioNombre, originalDisponible: !!datos.originalId,
+        originalSha256: datos.sha256, originalTamanoBytes: datos.tamanoBytes };
+    });
+  }
+
+  async eliminarImportacion(id: string, usuarioId: string | null = null, ip: string | null = null): Promise<void> {
     const programaId = await this.programaId();
     await this.db.transaction(async (tx) => {
       const [existe] = await tx
-        .select({ id: gasImportaciones.id })
+        .select()
         .from(gasImportaciones)
         .where(and(eq(gasImportaciones.id, id), eq(gasImportaciones.programaId, programaId)))
-        .limit(1);
+        .limit(1).for('update');
       if (!existe) throw new NotFoundException('Importación no encontrada.');
+
+      await this.registrarEliminaciones(tx, [existe], usuarioId, ip);
 
       await tx.delete(gasLecturaFuentes).where(eq(gasLecturaFuentes.importacionId, id));
 
@@ -2752,13 +3077,22 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * No hace falta recorrer las lecturas: `gas_lecturas` y `gas_lectura_fuentes`
    * cuelgan de la importación con `on delete cascade`.
    */
-  async limpiarImportaciones(): Promise<{ eliminadas: number }> {
+  async limpiarImportaciones(usuarioId: string | null = null, ip: string | null = null): Promise<{ eliminadas: number }> {
     const programaId = await this.programaId();
-    const borradas = await this.db
-      .delete(gasImportaciones)
-      .where(eq(gasImportaciones.programaId, programaId))
-      .returning({ id: gasImportaciones.id });
-    return { eliminadas: borradas.length };
+    return this.db.transaction(async (tx) => {
+      const importaciones = await tx.select().from(gasImportaciones)
+        .where(eq(gasImportaciones.programaId, programaId)).orderBy(gasImportaciones.id).for('update');
+      await this.registrarEliminaciones(tx, importaciones, usuarioId, ip);
+      if (importaciones.length) {
+        const ids = importaciones.map((i) => i.id);
+        // Las referencias compuestas de tenant también deben quedar resueltas
+        // antes de eliminar los padres, además de sus cascadas individuales.
+        await tx.delete(gasLecturaFuentes).where(inArray(gasLecturaFuentes.importacionId, ids));
+        await tx.delete(gasLecturas).where(eq(gasLecturas.programaId, programaId));
+        await tx.delete(gasImportaciones).where(inArray(gasImportaciones.id, ids));
+      }
+      return { eliminadas: importaciones.length };
+    });
   }
 
   // ── Umbrales ───────────────────────────────────────────────────────────────
@@ -2770,8 +3104,22 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    * Guardar sin cambiar nada no deja registro.
    */
   async guardarUmbral(gas: string, input: GuardarUmbralInput, usuarioId: string | null = null, ip: string | null = null): Promise<Umbral> {
+    if (
+      input.limiteInferior !== null && input.limiteSuperior !== null &&
+      input.limiteInferior >= input.limiteSuperior
+    ) {
+      throw new BadRequestException('El límite inferior debe ser menor que el límite superior.');
+    }
+    if (input.evacuacion !== null && input.limiteSuperior !== null && input.limiteSuperior >= input.evacuacion) {
+      throw new BadRequestException('La alarma baja (acción) debe ser menor que la alarma alta (evacuación).');
+    }
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
+    const fuenteDeclarada = input.fuenteNorma?.trim() || null;
+    if (fuenteDeclarada === REFERENCIA_SSO &&
+      (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma !== REFERENCIA_SSO || !sigueSiendoNorma(gasLimpio, input))) {
+      throw new BadRequestException('Los valores cambiaron; indica la fuente que respalda los límites configurados.');
+    }
     return this.db.transaction(async (tx) => {
       // Serializa las ediciones del mismo gas. El estado anterior debe leerse
       // dentro de la transacción y con bloqueo para que la auditoría refleje
@@ -2783,7 +3131,19 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         .limit(1)
         .for('update');
       if (!existente) throw new NotFoundException(`No hay umbral para el gas "${gasLimpio}" en este espacio.`);
+      const limitesCambiaron = !(['limiteInferior', 'limiteSuperior', 'evacuacion', 'stel', 'twa'] as const)
+        .every((campo) => num(existente[campo]) === input[campo]);
+      if (limitesCambiaron && fuenteDeclarada !== null && fuenteDeclarada === existente.fuenteNorma) {
+        throw new BadRequestException('Los límites cambiaron; indica una fuente actualizada o deja la fuente vacía.');
+      }
       const antes = valoresUmbral(existente);
+      const fuenteNueva = input.fuenteNorma === undefined
+        ? (limitesCambiaron ? null : existente.fuenteNorma)
+        : fuenteDeclarada;
+      const valoresCambiaron = CAMPOS_UMBRAL_EDITABLES.some((campo) => antes[campo] !== input[campo]);
+      if (!valoresCambiaron && fuenteNueva === existente.fuenteNorma) {
+        return mapUmbral(existente);
+      }
       const [actualizado] = await tx
         .update(gasUmbrales)
         .set({
@@ -2794,23 +3154,23 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           stel: texto(input.stel),
           twa: texto(input.twa),
           umbralCambio: String(input.umbralCambio),
-          // La procedencia solo se sostiene mientras los valores sigan siendo
-          // los del estándar: en cuanto el ingeniero cambia uno, deja de ser
-          // citable y la pantalla no debe seguir diciendo "SSOst0026".
-          fuenteNorma: sigueSiendoNorma(gasLimpio, input) ? (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma ?? null) : null,
+          // Al cambiar un valor normativo sin indicar una nueva fuente, la
+          // cita anterior deja de ser válida. Los ajustes de pantalla no
+          // invalidan los límites configurados.
+          fuenteNorma: fuenteNueva,
           updatedAt: sql`now()`,
         })
         .where(eq(gasUmbrales.id, existente.id))
         .returning();
       const despues = valoresUmbral(actualizado);
-      if (CAMPOS_UMBRAL_EDITABLES.some((c) => antes[c] !== despues[c])) {
+      if (valoresCambiaron || fuenteNueva !== existente.fuenteNorma) {
         await tx.insert(auditoriaAcciones).values({
           usuarioId,
           accion: ACCION_UMBRAL,
           tablaAfectada: 'gas_umbrales',
           registroId: existente.id,
-          datosAntes: { programaId, gas: gasLimpio, ...antes },
-          datosDespues: { programaId, gas: gasLimpio, ...despues },
+          datosAntes: { programaId, gas: gasLimpio, ...antes, fuenteNorma: existente.fuenteNorma },
+          datosDespues: { programaId, gas: gasLimpio, ...despues, fuenteNorma: actualizado.fuenteNorma },
           ipOrigen: ip?.slice(0, 45) ?? null,
         });
       }
@@ -2841,8 +3201,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .where(and(eq(auditoriaAcciones.accion, ACCION_UMBRAL), eq(auditoriaAcciones.registroId, umbral.id)))
       .orderBy(desc(auditoriaAcciones.createdAt));
     return filas.map((f) => {
-      const antes = (f.antes ?? {}) as Partial<ValoresUmbral>;
-      const despues = (f.despues ?? {}) as Partial<ValoresUmbral>;
+      const antes = (f.antes ?? {}) as Partial<ValoresUmbral> & { fuenteNorma?: string | null };
+      const despues = (f.despues ?? {}) as Partial<ValoresUmbral> & { fuenteNorma?: string | null };
       return {
         fecha: new Date(f.fecha).toISOString(),
         usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
@@ -2851,6 +3211,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           antes: antes[c] ?? null,
           despues: despues[c] ?? null,
         })),
+        cambioFuente: (antes.fuenteNorma ?? null) === (despues.fuenteNorma ?? null)
+          ? null
+          : { antes: antes.fuenteNorma ?? null, despues: despues.fuenteNorma ?? null },
       };
     });
   }
@@ -2902,7 +3265,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
     `;
 
-    const [dias, episodios, registros, justificaciones] = await Promise.all([
+    const [dias, { alarmas }, registros, calidades] = await Promise.all([
       this.db.execute<{ fecha: string; lecturas: number; primera: string; ultima: string; gases: string[] }>(sql`
         SELECT to_char(l.fecha_local::date, 'YYYY-MM-DD') AS fecha,
                COUNT(*)::int AS lecturas,
@@ -2914,31 +3277,148 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         GROUP BY 1
         ORDER BY 1 DESC
       `),
-      // Tope de seguridad: una señal que rebota podría generar miles de
-      // tramos y dejar la pantalla sin responder. Con diez minutos de corte
-      // una jornada real trae una o dos alarmas.
-      this.db.execute<FilaAlarma>(sql`${sqlAlarmas(filtro)} LIMIT ${MAX_ALARMAS_RANGO}`),
+      this.episodiosAlarma(programaId, equipo, filtro),
       this.db
         .select()
         .from(gasRegistroSeguridad)
         .where(and(eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo))),
+      this.db.execute<{ fecha: string; gas: string; periodo_min: number; cobertura_min: number; cadencia_min: number | null }>(sql`
+        WITH instantes AS (
+          SELECT DISTINCT l.fecha_local AS t, l.gas FROM gas_lecturas l WHERE ${filtro}
+        ), pasos AS (
+          SELECT t, gas, EXTRACT(EPOCH FROM (LEAD(t) OVER (PARTITION BY t::date, gas ORDER BY t) - t)) / 60.0 AS minutos
+          FROM instantes
+        )
+        SELECT to_char(t::date, 'YYYY-MM-DD') AS fecha, gas,
+          (EXTRACT(EPOCH FROM (MAX(t) - MIN(t))) / 60.0)::float8 AS periodo_min,
+          COALESCE(SUM(LEAST(minutos, ${CADENCIA_MIN})) FILTER (WHERE minutos IS NOT NULL), 0)::float8 AS cobertura_min,
+          COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos >= 1),
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos > 0))::float8 AS cadencia_min
+        FROM pasos GROUP BY t::date, gas ORDER BY t::date, gas
+      `),
+    ]);
+
+    const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
+    const alarmasPorFecha = new Map<string, EpisodioAlarma[]>();
+    for (const a of alarmas) {
+      const fecha = a.inicio.slice(0, 10);
+      alarmasPorFecha.set(fecha, [...(alarmasPorFecha.get(fecha) ?? []), a]);
+    }
+
+    return dias.map((d) => ({
+      fecha: d.fecha,
+      calidadPorGas: calidades.filter((c) => c.fecha === d.fecha).map((c) => ({ gas: c.gas,
+        calidad: evaluarCalidad(Number(c.periodo_min), Number(c.cobertura_min), num(c.cadencia_min)) })),
+      gases: d.gases ?? [],
+      lecturas: d.lecturas,
+      primeraLectura: d.primera,
+      ultimaLectura: d.ultima,
+      registro: registroPorFecha.get(d.fecha) ?? null,
+      alarmas: alarmasPorFecha.get(d.fecha) ?? [],
+    }));
+  }
+
+  /**
+   * Las alarmas que pasan por un rango horario (HU-02), para la tabla
+   * "Detalle hora a hora": cada tramo continuo fuera de límite con sus horas
+   * al segundo, el pico y el límite que cruzó, y los límites vigentes de cada
+   * gas para poder nombrarlo.
+   *
+   * No recalcula nada: son los episodios de `sqlAlarmas`, los mismos de la
+   * jornada y el PDF. Lo único propio es el recorte. Las lecturas se piden con
+   * `MARGEN_RANGO_ALARMAS_MS` a cada lado para que una alarma que cruza el
+   * borde del bloque conserve su inicio y su fin reales; si se filtrara justo
+   * al rango, la de las 09:58 a las 10:03 aparecería en el bloque de las 10:00
+   * empezando a las 10:00, y en el de las 09:00 sin vuelta.
+   */
+  async alarmasRango(params: ParamsAlarmasRango): Promise<AlarmasRango> {
+    const programaId = await this.programaId();
+    const equipo = params.equipo.trim();
+    const gas = params.gas?.trim().toUpperCase() || null;
+    if (!equipo) throw new BadRequestException('Indica el equipo.');
+    const conHora = (v: string) => /^\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2}(:\d{2})?$/.test(v.trim());
+    if (!conHora(params.desde ?? '') || !conHora(params.hasta ?? '')) {
+      throw new BadRequestException('El rango necesita hora de inicio y de fin (YYYY-MM-DDTHH:mm[:ss]).');
+    }
+    // `hasta` es excluyente, a diferencia de `rangoFechas`: los bloques son
+    // contiguos (10:00–11:00, 11:00–12:00) y una alarma de las 11:00:00 justas
+    // no puede salir en los dos.
+    const desde = parseFechaLocal(params.desde.trim());
+    const hastaExcl = parseFechaLocal(params.hasta.trim());
+    if (!desde || !hastaExcl) throw new BadRequestException('El rango no es una fecha válida.');
+    const msDesde = Date.parse(`${desde}Z`);
+    const msHasta = Date.parse(`${hastaExcl}Z`);
+    if (msHasta <= msDesde) throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+    if (msHasta - msDesde > MAX_RANGO_ALARMAS_MS) throw new BadRequestException('El rango de alarmas no puede pasar de 31 días.');
+    const conMargen = (ms: number) => parseFechaLocal(new Date(ms));
+
+    const filtro = sql`
+      l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba
+      AND (${gas}::text IS NULL OR l.gas = ${gas})
+      AND l.fecha_local >= ${conMargen(msDesde - MARGEN_RANGO_ALARMAS_MS)}::timestamp
+      AND l.fecha_local < ${conMargen(msHasta + MARGEN_RANGO_ALARMAS_MS)}::timestamp
+    `;
+    // `inicio` y `fin` salen de `to_char` en el mismo formato que `desde` y
+    // `hastaExcl`, así que se comparan como texto. Una alarma que acaba justo
+    // en `desde` ya había vuelto y no entra; una de una sola lectura sin
+    // vuelta (inicio = fin) en ese mismo instante, sí.
+    const [{ alarmas, truncado }, umbrales] = await Promise.all([
+      this.episodiosAlarma(programaId, equipo, filtro, sql`WHERE a.inicio < ${hastaExcl} AND (a.fin > ${desde} OR a.inicio >= ${desde})`),
+      this.db.execute<{ gas: string; unidad: string; limite_inferior: string | null; limite_superior: string | null; evacuacion: string | null; fuente_norma: string | null }>(sql`
+        SELECT u.gas, u.unidad, u.limite_inferior, u.limite_superior, u.evacuacion, u.fuente_norma
+        FROM gas_umbrales u
+        WHERE u.programa_id = ${programaId}
+          AND u.gas IN (
+            SELECT DISTINCT l.gas FROM gas_lecturas l
+            WHERE l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba
+              AND (${gas}::text IS NULL OR l.gas = ${gas})
+              AND l.fecha_local >= ${desde}::timestamp AND l.fecha_local < ${hastaExcl}::timestamp
+          )
+        ORDER BY u.gas
+      `),
+    ]);
+
+    return {
+      desde,
+      hasta: hastaExcl,
+      limites: umbrales.map((u) => ({
+        gas: u.gas,
+        unidad: u.unidad,
+        limiteInferior: num(u.limite_inferior),
+        limiteSuperior: num(u.limite_superior),
+        evacuacion: num(u.evacuacion),
+        fuenteNorma: u.fuente_norma,
+      })),
+      alarmas,
+      truncado,
+    };
+  }
+
+  /**
+   * Los episodios de `sqlAlarmas` sobre las lecturas de `filtro`, cada uno con
+   * su justificación guardada. `donde` filtra los episodios ya cerrados (alias
+   * `a`), no las lecturas: recortar las lecturas le cambiaría a la alarma el
+   * inicio o el fin.
+   */
+  private async episodiosAlarma(programaId: string, equipo: string, filtro: SQL, donde: SQL = sql``, conexion = this.db): Promise<{ alarmas: EpisodioAlarma[]; truncado: boolean }> {
+    const [episodios, justificaciones] = await Promise.all([
+      // Tope de seguridad: una señal que rebota podría generar miles de
+      // tramos y dejar la pantalla sin responder. Se pide uno más para saber
+      // si se cortó.
+      conexion.execute<FilaAlarma>(sql`SELECT * FROM (${sqlAlarmas(filtro)}) a ${donde} ORDER BY a.inicio, a.gas LIMIT ${MAX_ALARMAS_RANGO + 1}`),
       // El instante lo formatea Postgres, igual que en la consulta de alarmas:
       // leído como `timestamp` el driver lo entrega como Date y el texto que
       // sale depende de la zona horaria del proceso, así que las dos claves
       // dejaban de casar y la justificación no se volvía a encontrar nunca.
-      this.db.execute<{ gas: string; nivel: string; sentido: string; inicio: string; texto: string }>(sql`
+      conexion.execute<{ gas: string; nivel: string; sentido: string; inicio: string; texto: string }>(sql`
         SELECT gas, nivel, sentido, to_char(inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio, texto
         FROM gas_alarma_justificaciones
         WHERE programa_id = ${programaId} AND equipo = ${equipo}
       `),
     ]);
-
-    const registroPorFecha = new Map(registros.map((r) => [r.fecha, mapRegistroSeguridad(r)]));
     const textoPorAlarma = new Map(justificaciones.map((j) => [claveAlarma(j.gas, j.nivel, j.sentido, j.inicio), j.texto]));
-    const alarmasPorFecha = new Map<string, EpisodioAlarma[]>();
-    for (const e of episodios) {
-      const lista = alarmasPorFecha.get(e.fecha) ?? [];
-      lista.push({
+    const alarmas = episodios.slice(0, MAX_ALARMAS_RANGO).map(
+      (e): EpisodioAlarma => ({
         gas: e.gas,
         unidad: e.unidad,
         nivel: e.nivel,
@@ -2953,19 +3433,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         picoEn: e.pico_en,
         eventos: e.eventos ?? [],
         justificacion: textoPorAlarma.get(claveAlarma(e.gas, e.nivel, e.sentido, e.inicio)) ?? null,
-      });
-      alarmasPorFecha.set(e.fecha, lista);
-    }
-
-    return dias.map((d) => ({
-      fecha: d.fecha,
-      gases: d.gases ?? [],
-      lecturas: d.lecturas,
-      primeraLectura: d.primera,
-      ultimaLectura: d.ultima,
-      registro: registroPorFecha.get(d.fecha) ?? null,
-      alarmas: alarmasPorFecha.get(d.fecha) ?? [],
-    }));
+      }),
+    );
+    return { alarmas, truncado: episodios.length > MAX_ALARMAS_RANGO };
   }
 
   /**
@@ -3016,48 +3486,77 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
   async guardarRegistroSeguridad(input: GuardarRegistroSeguridadInput, usuarioId: string | null): Promise<RegistroSeguridad> {
     const programaId = await this.programaId();
     const equipo = input.equipo.trim();
-    if (!equipo) throw new BadRequestException('Indica el equipo.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha)) throw new BadRequestException('La fecha de la jornada debe ser YYYY-MM-DD.');
-    const valores = {
-      horaInicio: hora(input.horaInicio),
-      horaFin: hora(input.horaFin),
-      monitorista: textoLimpio(input.monitorista, 200),
-      acompanante: textoLimpio(input.acompanante, 200),
-      evacuacion: input.evacuacion === true,
-      evacuacionHora: hora(input.evacuacionHora),
-      comunicadoA: textoLimpio(input.comunicadoA, 200),
-      comunicacionHora: hora(input.comunicacionHora),
-      observaciones: textoLimpio(input.observaciones, 2000),
-    };
-    // El detector graba su número de serie, no el nombre de quien lo lleva:
-    // sin el portador la jornada no identifica a nadie (CP-024, DEF-03).
-    if (!valores.monitorista) {
-      throw new BadRequestException('Indica el trabajador que llevó el detector: sin él la jornada no identifica a nadie.');
+    if (!equipo || equipo.length > 60) throw new BadRequestException('Indica un equipo valido.');
+    const fecha = new Date(`${input.fecha}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha) || !Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== input.fecha)
+      throw new BadRequestException('La fecha de la jornada debe ser una fecha valida YYYY-MM-DD.');
+    const estado = input.estado ?? 'borrador';
+    if (!['borrador', 'cerrada'].includes(estado)) throw new BadRequestException('Estado de jornada invalido.');
+    for (const campo of ['horaInicio', 'horaFin', 'evacuacionHora', 'comunicacionHora'] as const) {
+      if (input[campo] != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input[campo]!))
+        throw new BadRequestException(`Hora invalida: ${campo}.`);
     }
-    // Una evacuación declarada sin decir a quién se avisó no sostiene el aviso
-    // que exige el estándar (CP-025, DEF-04).
-    if (valores.evacuacion && !valores.comunicadoA) {
-      throw new BadRequestException('Indica a quién se comunicó la evacuación.');
-    }
-    // Sin las dos horas la evacuación no se puede ubicar frente a la alarma
-    // que la obligó, que es lo que el informe tiene que sostener (HU-19).
-    if (valores.evacuacion && (!valores.evacuacionHora || !valores.comunicacionHora)) {
-      throw new BadRequestException('Indica la hora de evacuación y la hora de la comunicación.');
-    }
-    // La jornada es de un solo día: el fin no puede ir antes del inicio
-    // (HU-19). `hora()` deja las dos en `HH:MM`, así que se comparan como texto.
-    if (valores.horaInicio && valores.horaFin && valores.horaInicio > valores.horaFin) {
-      throw new BadRequestException('La hora de inicio no puede ser posterior a la hora de fin.');
-    }
-    const [fila] = await this.db
-      .insert(gasRegistroSeguridad)
-      .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })
-      .onConflictDoUpdate({
-        target: [gasRegistroSeguridad.programaId, gasRegistroSeguridad.equipo, gasRegistroSeguridad.fecha],
-        set: { ...valores, creadoPor: usuarioId, updatedAt: sql`now()` },
-      })
-      .returning();
-    return mapRegistroSeguridad(fila);
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+      await tx.execute(sql`SET LOCAL statement_timeout = '30s'`);
+      // Mantener las evidencias estables durante el cierre. La migracion 0115
+      // invalida el cierre si estas cambian despues del COMMIT.
+      if (estado === 'cerrada')
+        await tx.execute(sql`LOCK TABLE gas_lecturas, gas_umbrales, gas_alarma_justificaciones IN SHARE MODE`);
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${programaId}|${equipo}|${input.fecha}`}, 0))`);
+      const [anterior] = await tx.select().from(gasRegistroSeguridad).where(and(
+        eq(gasRegistroSeguridad.programaId, programaId), eq(gasRegistroSeguridad.equipo, equipo), eq(gasRegistroSeguridad.fecha, input.fecha),
+      )).for('update');
+      if (anterior?.estado === 'cerrada') throw new ConflictException('La jornada ya esta cerrada. Recarga los datos.');
+      if (input.version !== undefined && (anterior?.version ?? null) !== input.version)
+        throw new ConflictException('La jornada cambio en otra sesion. Recarga antes de guardar.');
+      const datos = { ...anterior, ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) };
+      const valores = {
+        horaInicio: hora(datos.horaInicio), horaFin: hora(datos.horaFin),
+        monitorista: textoLimpio(datos.monitorista, 200), acompanante: textoLimpio(datos.acompanante, 200),
+        evacuacion: datos.evacuacion === true, evacuacionHora: hora(datos.evacuacionHora),
+        comunicadoA: textoLimpio(datos.comunicadoA, 200), comunicacionHora: hora(datos.comunicacionHora),
+        observaciones: textoLimpio(datos.observaciones, 2000), estado, version: (anterior?.version ?? 0) + 1,
+        cerradoEn: estado === 'cerrada' ? sql`now()` : null,
+      };
+      if (valores.horaInicio && valores.horaFin && valores.horaInicio > valores.horaFin)
+        throw new BadRequestException('La hora de inicio no puede ser posterior a la hora de fin.');
+      if (estado === 'cerrada') {
+        if (!valores.monitorista)
+          throw new BadRequestException('Indica el trabajador que llevo el detector: sin el la jornada no identifica a nadie.');
+        if (!valores.horaInicio || !valores.horaFin)
+          throw new BadRequestException('Indica la hora de inicio y fin para cerrar la jornada.');
+        if (valores.evacuacion && !valores.comunicadoA)
+          throw new BadRequestException('Indica a quien se comunico la evacuacion.');
+        if (valores.evacuacion && (!valores.evacuacionHora || !valores.comunicacionHora))
+          throw new BadRequestException('Indica la hora de evacuación y la hora de la comunicación.');
+        const [lectura] = await tx.select({ id: gasLecturas.id }).from(gasLecturas).where(and(
+          eq(gasLecturas.programaId, programaId), eq(gasLecturas.equipo, equipo), eq(gasLecturas.esPrueba, false),
+          sql`${gasLecturas.fechaLocal} >= ${input.fecha}::date AND ${gasLecturas.fechaLocal} < ${input.fecha}::date + interval '1 day'`,
+        )).limit(1);
+        if (!lectura) throw new BadRequestException('No hay lecturas de campo para cerrar esta jornada.');
+        const { alarmas, truncado } = await this.episodiosAlarma(programaId, equipo,
+          sql`l.programa_id = ${programaId} AND l.equipo = ${equipo} AND NOT l.es_prueba`,
+          sql`WHERE a.inicio::date = ${input.fecha}::date`, tx);
+        if (truncado) throw new BadRequestException('Hay demasiadas alarmas para validar el cierre completo.');
+        if (alarmas.some((a) => a.nivel === 'alta') && !valores.evacuacion)
+          throw new BadRequestException('Registra la evacuacion y su comunicacion: la jornada tiene alarma alta.');
+        if (alarmas.some((a) => !a.justificacion?.trim()))
+          throw new BadRequestException('Justifica todas las alarmas de todos los gases antes de cerrar la jornada.');
+      }
+      const [fila] = await tx.insert(gasRegistroSeguridad)
+        .values({ programaId, equipo, fecha: input.fecha, ...valores, creadoPor: usuarioId })
+        .onConflictDoUpdate({
+          target: [gasRegistroSeguridad.programaId, gasRegistroSeguridad.equipo, gasRegistroSeguridad.fecha],
+          set: { ...valores, creadoPor: usuarioId, updatedAt: sql`clock_timestamp()` },
+        }).returning();
+      return mapRegistroSeguridad(fila);
+    }).catch((error: unknown) => {
+      const causa = error as { code?: string; cause?: { code?: string } };
+      if (['55P03', '40P01', '57014'].includes(causa.code ?? causa.cause?.code ?? ''))
+        throw new ConflictException('Hay otra operacion sobre los datos. Reintenta guardar la jornada.');
+      throw error;
+    });
   }
 
   // ── Serie (agregación horaria + exposición) ────────────────────────────────
@@ -3075,7 +3574,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .from(gasUmbrales)
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)))
       .limit(1);
-    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: normaDe(gas) };
+    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: null };
 
     // Filtro común: lecturas de la serie en el rango.
     const filtro = sql`
@@ -3158,6 +3657,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     // Cada métrica reporta cuántos minutos tuvo dato, y el umbral a partir del
     // cual se da por "confiable" lo deciden `stelConfiable` y `twaConfiable`.
     const [expo] = await this.db.execute<{
+      jornadas: FilaJornadaExposicion[];
+      cobertura_medida_min: number | null;
+      cadencia_min: number | null;
       lecturas: number;
       negativas: number;
       intervalos: number | null;
@@ -3172,47 +3674,55 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       twa_dosis: number | null;
       twa_fecha: unknown;
       twa_cobertura: number | null;
+      twa_jornada: number | null;
     }>(sqlExposicion(intervalos));
 
     const redondear = (v: number | null, d = 1) => (v === null ? 0 : Math.round(v * 10 ** d) / 10 ** d);
-    // La jornada sale de aquí y no de un selector: es el tiempo que el
-    // detector estuvo midiendo el día del TWA, con sus minutos. Sin TWA (O₂,
-    // LEL, o nada medido) se cae al periodo de la consulta. Nunca es el rango
-    // entero: el TWA de un día no puede depender de cuántos días se pidieron.
-    const twaCobertura = num(expo?.twa_cobertura);
-    const jornadaHoras = horasJornada(redondear(twaCobertura ?? num(expo?.periodo_min)));
+    // Cada jornada va de la primera a la última lectura del día local del
+    // detector. El rango entero nunca se usa como duración de una jornada.
+    // Sin redondear: 05:35:58→18:23:26 son 767.47 min, y pasados por
+    // `redondear` (767.5) la pantalla mostraba 12 h 48 min en vez de 12 h 47.
+    const jornadas = (expo?.jornadas ?? []).map((d) => mapJornadaExposicion(d, umbral.twa, aplicaExposicion));
+    // El escalar se conserva para clientes anteriores, como referencia explícita
+    // a la jornada con mayor proporción de su propio límite, no a la suma del rango.
+    const referencia = [...jornadas].filter((d) => d.twa !== null)
+      .sort((a, b) => (b.porcentajeDelLimite ?? b.twa ?? 0) - (a.porcentajeDelLimite ?? a.twa ?? 0))[0]
+      ?? [...jornadas].sort((a, b) => b.coberturaMin - a.coberturaMin)[0];
+    const twaJornada = referencia?.jornadaMin ?? 0;
+    const jornadaHoras = referencia?.jornadaHoras ?? 0;
+    const calidad = referencia?.calidad ?? evaluarCalidad(0, 0, null);
     const exposicion: Exposicion = {
       pico: num(expo?.pico_valor) === null ? null : { valor: num(expo.pico_valor)!, hora: iso(expo.pico_hora) },
       minimo: num(expo?.min_valor) === null ? null : { valor: num(expo.min_valor)!, hora: iso(expo.min_hora) },
       stel:
-        num(expo?.stel_valor) === null
+        !calidad.indicadoresDisponibles || num(expo?.stel_valor) === null
           ? null
           : {
               valor: num(expo.stel_valor)!,
               inicio: iso(expo.stel_inicio),
               coberturaMin: redondear(num(expo.stel_cobertura)),
-              confiable: stelConfiable(num(expo.stel_cobertura)),
+              confiable: stelConfiable(num(expo.stel_cobertura)) && calidad.cadenciaAdecuada,
             },
       twa:
-        num(expo?.twa_dosis) === null
+        !referencia || referencia.twa === null
           ? null
           : {
-              valor: twaDia(num(expo.twa_dosis)!, redondear(twaCobertura)),
-              fecha: iso(expo.twa_fecha).slice(0, 10),
-              coberturaMin: redondear(num(expo.twa_cobertura)),
-              confiable: twaConfiable(num(expo.twa_cobertura)),
+              valor: referencia.twa,
+              fecha: referencia.fecha,
+              coberturaMin: referencia.coberturaMin,
+              confiable: referencia.confiable,
             },
       aplicaExposicion,
       lecturas: expo?.lecturas ?? 0,
       negativas: expo?.negativas ?? 0,
-      coberturaMin: (expo?.intervalos ?? 0) * CADENCIA_MIN,
+      coberturaMin: redondear(num(expo?.cobertura_medida_min)),
       periodoMin: redondear(num(expo?.periodo_min)),
     };
 
     // El límite de TWA viaja ya ajustado al turno, así que la pantalla compara dos cosas que hablan
-    // de la misma jornada; `twaNorma` conserva el número sin ajustar para
-    // poder decir de dónde sale.
-    const jornadaMin = exposicion.periodoMin;
+    // de la misma jornada; `twaNorma` conserva el valor configurado sin ajustar
+    // para mostrarlo y editarlo sin reescribir el límite de la base.
+    const jornadaMin = twaJornada;
     const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
     const twaNorma = umbral.twa;
     if (factor !== 1 && umbral.twa !== null) umbral.twa = Math.round(umbral.twa * factor * 1000) / 1000;
@@ -3284,16 +3794,21 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       WITH ${intervalos},
       trazos AS (
         SELECT t, v, media15, (${acumSql})::float8 AS acum,
-               ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total
+               (${sqlLimiteTwaJornada(twaNorma)})::float8 AS limite_twa,
+               ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total,
+               ROW_NUMBER() OVER (PARTITION BY t::date ORDER BY t) AS primera_dia,
+               ROW_NUMBER() OVER (PARTITION BY t::date ORDER BY t DESC) AS ultima_dia,
+               ROW_NUMBER() OVER (PARTITION BY t::date ORDER BY v, t) AS minimo_dia,
+               ROW_NUMBER() OVER (PARTITION BY t::date ORDER BY v DESC, t) AS maximo_dia
         FROM movil
       ),
       marcadas AS (
-        SELECT t, v, media15, acum, rn, total,
+        SELECT t, v, media15, acum, rn, total, primera_dia, ultima_dia, minimo_dia, maximo_dia,
                (rn - 1) / ${paso}::bigint AS tramo,
                COALESCE(v >= ${ls} OR v <= ${li} OR ${cruzaMedia}, false) AS cruza,
                -- El instante en que el TWA llega a su límite: de ahí en
                -- adelante todas cruzan y no se guardan una a una.
-               COALESCE(acum >= ${umbral.twa} AND COALESCE(LAG(acum) OVER (ORDER BY t) < ${umbral.twa}, true), false) AS llega_twa
+               COALESCE(acum >= limite_twa AND COALESCE(LAG(acum) OVER (PARTITION BY t::date ORDER BY t) < limite_twa, true), false) AS llega_twa
         FROM trazos
       ),
       extremos AS (
@@ -3306,7 +3821,8 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         FROM marcadas
       )
       SELECT to_char(t, 'YYYY-MM-DD"T"HH24:MI:SS') AS t, v, media15, acum FROM extremos
-      WHERE rn = 1 OR rn = total OR r_vmin = 1 OR r_vmax = 1 OR r_mmin = 1 OR r_mmax = 1 OR llega_twa
+      WHERE rn = 1 OR rn = total OR primera_dia = 1 OR ultima_dia = 1 OR minimo_dia = 1 OR maximo_dia = 1
+         OR r_vmin = 1 OR r_vmax = 1 OR r_mmin = 1 OR r_mmax = 1 OR llega_twa
          -- Un sensor pegado fuera de rango semanas enteras no puede llenar el
          -- gráfico: ahí solo quedan los extremos de cada tramo.
          OR (cruza AND cruces <= ${MAX_PUNTOS})
@@ -3498,6 +4014,9 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     return {
       equipo,
       origen: origenFila?.origen ?? 'blackline',
+      jornadas,
+      calidad,
+      detector: (await consultarDetectores(this.db, programaId, equipo))[0] ?? null,
       gas,
       unidad: umbral.unidad,
       umbral,
@@ -3518,11 +4037,12 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       ),
       puntos: puntosFilas.map((p) => [iso(p.t), Number(p.v)]),
       puntosTotales,
-      media15: puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
-      acumulado: puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
+      media15: !calidad.indicadoresDisponibles && aplicaExposicion ? [] : puntosFilas.filter((p) => num(p.media15) !== null).map((p): [string, number] => [iso(p.t), num(p.media15)!]),
+      acumulado: !calidad.indicadoresDisponibles && aplicaExposicion ? [] : puntosFilas.filter((p) => num(p.acum) !== null).map((p): [string, number] => [iso(p.t), num(p.acum)!]),
       tipoAcumulado: aplicaExposicion ? 'twa' : gas === 'LEL' ? 'maximo' : 'minimo',
       jornadaMin,
       jornadaHoras,
+      horasReparto: Math.max(jornadaHoras, JORNADA_NORMA_H),
       factorJornada: factor,
       twaNorma,
       eventos: eventosFilas.map((e) => ({ t: iso(e.t), evento: e.evento, valor: Number(e.v), esPrueba: Boolean(e.es_prueba) })),

@@ -159,6 +159,12 @@ export async function proxy(request: NextRequest) {
 
   const payload = decodificarJwt(token);
   const visibles = await modulosVisibles(espacio.codigo, token, payload?.sub ?? token);
+  // Gases requiere una comprobación positiva antes de abrir la página.
+  if (!visibles && modulo === 'analisis_datos') {
+    return new NextResponse('No se pudo comprobar el acceso al módulo. Intenta nuevamente.', {
+      status: 503, headers: { 'Cache-Control': 'no-store' },
+    });
+  }
   if (!visibles || visibles.includes(modulo)) return NextResponse.next();
 
   // Una ruta que no existe: Next sirve su página 404 con estado 404.

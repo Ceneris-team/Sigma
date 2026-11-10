@@ -6,9 +6,10 @@ import { eq } from 'drizzle-orm';
 import { hashSync } from 'bcrypt';
 import { db } from '../src/db/client';
 import { roles, usuarios } from '../src/db/schema';
+import { claveRequerida } from './clave-requerida';
 
 const OWNER_EMAIL = 'owner@sigma.pe';
-const OWNER_PASSWORD = 'Own3r@2026!Sigma';
+const OWNER_PASSWORD = claveRequerida('CLAVE_OWNER_LOCAL');
 
 async function main() {
   let [rol] = await db.select().from(roles).where(eq(roles.nombre, 'owner')).limit(1);
@@ -45,7 +46,7 @@ async function main() {
 
   console.log('\n🌱 Usuario owner de prueba listo (local).');
   console.log(`   Email:    ${OWNER_EMAIL}`);
-  console.log(`   Password: ${OWNER_PASSWORD}`);
+  console.log('   Password: la que pasaste en CLAVE_OWNER_LOCAL');
   process.exit(0);
 }
 

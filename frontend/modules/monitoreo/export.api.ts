@@ -1,8 +1,9 @@
 import { getApiUrl } from '@/lib/api-url';
+import { headersPrograma } from '@/lib/programa-activo';
 
 /** Descarga un archivo del backend conservando la cookie de sesión. */
 export async function descargar(path: string, nombrePorDefecto: string): Promise<void> {
-  const res = await fetch(`${getApiUrl()}${path}`, { credentials: 'include' });
+  const res = await fetch(`${getApiUrl()}${path}`, { credentials: 'include', headers: headersPrograma() });
   if (!res.ok) {
     let mensaje = `Error del servidor (${res.status})`;
     try {
@@ -16,8 +17,12 @@ export async function descargar(path: string, nombrePorDefecto: string): Promise
 
   // El backend manda el nombre real en Content-Disposition.
   const disp = res.headers.get('Content-Disposition') ?? '';
-  const match = disp.match(/filename="?([^"]+)"?/);
-  const nombre = match?.[1] || nombrePorDefecto;
+  const utf8 = disp.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  const match = disp.match(/filename\s*=\s*(?:"((?:\\.|[^"])*)"|([^;]+))/i);
+  let nombre = match?.[1]?.replace(/\\(.)/g, '$1') || match?.[2]?.trim() || nombrePorDefecto;
+  if (utf8) {
+    try { nombre = decodeURIComponent(utf8[1].trim()); } catch { /* conservar el nombre alternativo */ }
+  }
 
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

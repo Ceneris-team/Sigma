@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGMA · Acceso</title>
+<style>
+:root{color-scheme:dark;--cyan:#35d9f0;--text:#edf5f8;--muted:#a2b6c1}
+*{box-sizing:border-box}body{margin:0;background:#080c10;color:var(--text);font:15px/1.5 'Segoe UI',Arial,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible{outline:2px solid var(--cyan);outline-offset:6px}
+.background{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 90% 5%,#11374666,transparent 60%),#080c10}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#a7dcec06 1px,transparent 1px),linear-gradient(90deg,#a7dcec06 1px,transparent 1px);background-size:120px 120px;mask-image:radial-gradient(ellipse at 55% 55%,black,transparent 75%)}
+.beam{position:absolute;right:-180px;top:-100px;width:1200px;height:240px;background:linear-gradient(270deg,#d7fbff,#45dcff 20%,#13a9db55 54%,transparent 85%);filter:blur(37px);transform:rotate(-24deg);transform-origin:100% 50%;opacity:.78;animation:beam 13s ease-in-out infinite alternate}
+.core{position:absolute;right:-80px;top:-22px;width:820px;height:25px;background:linear-gradient(270deg,#f1feff,#58eaff 32%,transparent);filter:blur(11px);transform:rotate(-24deg);transform-origin:100% 50%;opacity:.8}
+.halo{position:absolute;left:20%;bottom:-28%;width:70%;height:70%;background:radial-gradient(ellipse,#168eaf24,transparent 65%);animation:breathe 10s ease-in-out infinite alternate}
+.orbit{position:absolute;bottom:-390px;left:calc(50% - 650px);width:1300px;height:600px;border:1px solid #36b7df15;border-radius:50%;transform:rotate(-8deg)}.orbit:before{content:'';position:absolute;inset:32px -85px;border:1px solid #36b7df0b;border-radius:50%}
+@keyframes beam{to{opacity:.52;transform:rotate(-20deg) translateX(-55px)}}@keyframes breathe{to{opacity:.45;transform:translateX(5%) scale(1.12)}}
+header{position:relative;padding:38px 4.4vw;display:flex;align-items:center}.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);font-size:22px;font-weight:500;letter-spacing:-.7px}.brand b{color:var(--cyan);font-weight:600}.brand svg{width:38px;height:38px}
+main{position:relative;min-height:calc(100svh - 118px);display:grid;place-items:center;padding:30px 5vw 130px}.layout{width:min(1160px,100%);display:grid;grid-template-columns:230px minmax(290px,350px) 230px;gap:75px;justify-content:center;align-items:center}.benefits{display:grid;gap:64px}.benefit{max-width:215px}.benefit svg{width:25px;height:25px;stroke:var(--cyan);stroke-width:1.5;fill:none;margin-bottom:13px}.benefit h2{font-size:15px;font-weight:600;margin:0 0 6px;color:#d9eff5}.benefit p{font-size:13px;line-height:1.7;color:var(--muted);margin:0}
+form{width:100%;padding:0;border:0;background:transparent;box-shadow:none}.field{margin-bottom:25px}label{display:block;font-size:14px;font-weight:500;margin:0 0 10px;color:#d4e4eb}.input-wrap{position:relative}input{width:100%;height:52px;border:1px solid #bddfea40;border-radius:7px;background:#b1e5fa05;color:#f3fbff;padding:0 15px;outline:none;transition:background .2s,border-color .2s,box-shadow .2s}input::placeholder{color:#91a8b4}input:focus{background:#9eeaff08;border-color:#45d8ec;box-shadow:0 0 0 3px #45d8ec12}input[type=password],input.password{padding-right:52px}.reveal{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;color:#a6bfcb;display:grid;place-items:center}.reveal svg{width:19px;fill:none;stroke:currentColor;stroke-width:1.5}.submit{margin-top:5px;width:100%;height:50px;border:1px solid #56dceeaa;background:#19b5d417;border-radius:7px;color:#eafcff;font-weight:600;transition:background .2s,border-color .2s}.submit:hover{background:#19b5d430;border-color:#5ee9ff}.status{margin:18px 0 0;color:#a9c2cd;font-size:12px;min-height:36px}.status:empty{visibility:hidden}
+.intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#080c10e8;backdrop-filter:blur(18px);transition:opacity .65s,visibility .65s;cursor:pointer}.intro-title{font-size:clamp(46px,7vw,84px);font-weight:300;letter-spacing:.24em;padding-left:.24em;animation:logo-in 1.2s ease both;text-shadow:0 0 70px #3acbe94a}.intro-title:after{content:'';display:block;width:50px;height:2px;background:var(--cyan);margin:24px auto 0;box-shadow:0 0 18px #49ddff70}.intro.done{opacity:0;visibility:hidden;pointer-events:none}.app{opacity:0;transform:translateY(12px);transition:opacity .9s,transform .9s}.ready .app{opacity:1;transform:none}@keyframes logo-in{from{opacity:0;filter:blur(7px);transform:translateY(8px)}to{opacity:1;filter:blur(0);transform:none}}
+@media(min-width:1700px){.layout{gap:110px}}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(260px,330px) 190px;gap:35px}main{padding-inline:28px}.benefit{max-width:185px}}
+@media(max-width:760px){header{padding:25px}.brand{font-size:20px}main{padding:55px 26px 45px;min-height:calc(100svh - 88px)}.layout{max-width:440px;grid-template-columns:1fr 1fr;gap:32px}.layout form{grid-column:1/-1;grid-row:1;margin:0 auto 5px;max-width:350px}.benefits{gap:30px;align-self:start}.benefit h2{font-size:13px}.benefit p{font-size:12px}.benefit svg{margin-bottom:8px;width:22px}.status{min-height:0}.beam{width:850px;right:-200px;opacity:.6}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.intro{display:none}.app{opacity:1;transform:none}}
+        .nebula-bg {
+          position: absolute; inset: 0;
+          overflow: hidden;
+          z-index: 0;
+        }
+        .nebula-orb {
+          position: absolute;
+          border-radius: 50%;
+          filter: blur(80px);
+          opacity: 0.6;
+          animation-timing-function: ease-in-out;
+          animation-iteration-count: infinite;
+        }
+        .orb-1 {
+          width: 600px; height: 600px;
+          background: radial-gradient(circle, #0ea5e9 0%, #0369a1 40%, transparent 70%);
+          top: -10%; left: 20%;
+          animation: drift1 18s infinite alternate;
+        }
+        .orb-2 {
+          width: 500px; height: 500px;
+          background: radial-gradient(circle, #06b6d4 0%, #0e7490 40%, transparent 70%);
+          bottom: -15%; right: 10%;
+          animation: drift2 22s infinite alternate;
+        }
+        .orb-3 {
+          width: 400px; height: 400px;
+          background: radial-gradient(circle, #10b981 0%, #065f46 40%, transparent 70%);
+          top: 30%; right: 30%;
+          opacity: 0.35;
+          animation: drift3 25s infinite alternate;
+        }
+        .orb-4 {
+          width: 350px; height: 350px;
+          background: radial-gradient(circle, #3b82f6 0%, #1e3a8a 40%, transparent 70%);
+          bottom: 20%; left: 5%;
+          opacity: 0.45;
+          animation: drift4 4.22s infinite alternate;
+        }
+
+        @keyframes drift1 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(120px, -60px) scale(1.2); }
+          100% { transform: translate(-80px, 80px) scale(0.9); }
+        }
+        @keyframes drift2 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(-100px, 70px) scale(1.15); }
+          100% { transform: translate(90px, -50px) scale(0.95); }
+        }
+        @keyframes drift3 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(80px, 90px) scale(1.25); }
+          100% { transform: translate(-70px, -60px) scale(0.85); }
+        }
+        @keyframes drift4 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(-90px, -80px) scale(1.2); }
+          100% { transform: translate(100px, 60px) scale(0.9); }
+        }
+
+
+/* V5: identidad y fondo del acceso original; formulario sin tarjeta. */
+body,.background{background:#040914}.background{position:fixed}
+header{justify-content:space-between;padding:38px 5vw}.sigma-wordmark{font-size:29px;font-weight:300;letter-spacing:.23em;line-height:1}.brand{font-size:20px}.brand svg{width:33px;height:33px}
+main{padding:40px 8vw 100px;min-height:calc(100svh - 114px)}
+.layout{width:min(960px,100%);grid-template-columns:390px 370px;gap:160px;align-items:center}
+.benefits{gap:29px}.benefit{display:grid;grid-template-columns:36px 1fr;column-gap:16px;max-width:370px;align-items:start}.benefit svg{grid-row:1/3;width:24px;height:24px;margin:2px 0 0}.benefit h2{font-size:16px;margin-bottom:4px}.benefit p{font-size:13px;max-width:285px;color:#aec1cd;line-height:1.65}
+form{align-self:center}.status:empty{display:none}label{font-size:14px}input{background:#aaccee04;border-color:#c4e7fa40}.submit{background:#0cbdd513;border-color:#40d9f3a0}
+@media(max-width:1100px){.layout{grid-template-columns:minmax(260px,360px) minmax(280px,350px);gap:70px}main{padding-inline:7vw}}
+@media(max-width:760px){header{padding:25px 24px}.sigma-wordmark{font-size:23px}.brand{font-size:17px;gap:7px}.brand svg{width:27px;height:27px}main{padding:55px 28px 55px}.layout{display:flex;flex-direction:column;gap:56px;max-width:370px}.layout form{order:0;margin:0;width:100%;max-width:none}.benefits{order:1;width:100%;gap:25px}.benefit{max-width:none}.benefit h2{font-size:14px}.benefit p{font-size:12px}.nebula-orb{filter:blur(65px);opacity:.45}.orb-1{left:-40%;top:0}.orb-2{right:-50%;bottom:-5%}}
+</style>
+</head>
+<body>
+<div class="background" aria-hidden="true"><div class="nebula-bg"><div class="nebula-orb orb-1"></div><div class="nebula-orb orb-2"></div><div class="nebula-orb orb-3"></div><div class="nebula-orb orb-4"></div></div></div>
+<div class="intro" id="intro" role="button" tabindex="0" aria-label="Continuar al acceso"><div class="intro-title">SIGMA</div></div>
+<div class="app" id="app" inert>
+<header><span class="sigma-wordmark" aria-label="SIGMA">SIGMA</span><span class="brand" aria-label="CerveSoft"><svg viewBox="-90 -90 180 180" aria-hidden="true"><path fill="none" stroke="#b4bdc5" stroke-width="27" d="M71.5 2A71.5 71.5 0 1 1-2-71.5"/><path fill="#b4bdc5" d="M1.6-37A37 37 0 1 0 37-1L1.6-1Z"/><path fill="#29c4ef" d="M5-36A36.3 36.3 0 0 1 36-4.5L5-4.5Z"/><path fill="none" stroke="#29c4ef" stroke-width="13" d="M6-54.7A55 55 0 0 1 54.7-6M6-78.8A79 79 0 0 1 78.8-6"/></svg><span>Cerve<b>Soft</b></span></span></header>
+<main><div class="layout">
+<aside class="benefits" aria-label="Beneficios de SIGMA"><article class="benefit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-8 8 8-8 8 8"/></svg><h2>Menos digitación</h2><p>Reduce la transcripción de datos de equipos.</p></article><article class="benefit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M7 6h1m-1 6h1m-1 6h1"/></svg><h2>Datos centralizados</h2><p>Reúne fichas, mediciones y resultados.</p></article><article class="benefit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 6 6L21 5"/></svg><h2>Más trazabilidad</h2><p>Consulta quién registró, revisó y aprobó.</p></article><article class="benefit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M8 7h8M8 11h8M8 15h8M8 18h5"/></svg><h2>Entregables listos</h2><p>Genera informes en los formatos configurados.</p></article></aside>
+<form id="login" aria-label="Acceso a SIGMA">
+<div class="field"><label for="email">Correo</label><div class="input-wrap"><input id="email" type="email" placeholder="nombre@empresa.com" autocomplete="email" required></div></div>
+<div class="field"><label for="password">Contraseña</label><div class="input-wrap"><input class="password" id="password" type="password" placeholder="Tu contraseña" autocomplete="current-password" required><button type="button" class="reveal" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+<button class="submit" type="submit">Ingresar</button><p class="status" role="status"></p>
+</form>
+
+</div></main></div>
+<script>
+const intro=document.querySelector('#intro'),app=document.querySelector('#app');let timer;
+function enter(){clearTimeout(timer);intro.classList.add('done');intro.tabIndex=-1;intro.setAttribute('aria-hidden','true');app.inert=false;document.body.classList.add('ready')}
+intro.addEventListener('click',enter);intro.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)enter();else timer=setTimeout(enter,1800);
+document.querySelector('.reveal').addEventListener('click',function(){const p=document.querySelector('#password'),show=p.type==='password';p.type=show?'text':'password';this.setAttribute('aria-pressed',String(show));this.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña')});
+document.querySelector('#login').addEventListener('submit',e=>{e.preventDefault();document.querySelector('.status').textContent='Vista de demostración. El acceso real se conectará al sistema.'});
+</script>
+</body></html>

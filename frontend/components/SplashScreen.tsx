@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface SplashScreenProps {
   /** Llamado una vez que la animación de salida terminó; el caller debe navegar aquí. */
@@ -9,6 +9,11 @@ interface SplashScreenProps {
 
 export default function SplashScreen({ onComplete }: SplashScreenProps) {
   const [phase, setPhase] = useState<'loading' | 'transition' | 'exiting'>('loading');
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     const t1 = setTimeout(() => setPhase('transition'), 2200);
@@ -17,9 +22,9 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
     const t2 = setTimeout(() => setPhase('exiting'), 2200 + 900);
     // El fade final (.exiting) dura 0.35s; recién ahí avisamos al caller para navegar,
     // así la siguiente pantalla no se monta sobre un splash todavía visible.
-    const t3 = setTimeout(() => onComplete?.(), 2200 + 900 + 350);
+    const t3 = setTimeout(() => onCompleteRef.current?.(), 2200 + 900 + 350);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-  }, [onComplete]);
+  }, []);
 
   return (
     <div className={`splash-root ${phase}`}>

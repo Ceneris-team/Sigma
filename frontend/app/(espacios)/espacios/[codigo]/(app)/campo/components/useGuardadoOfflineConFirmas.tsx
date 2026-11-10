@@ -20,8 +20,9 @@ interface PendienteState {
  * Maneja el flujo de guardado offline con elección de firmas: al llamar a
  * `iniciarGuardadoOffline`, se abre el modal de decisión ("capturar firmas
  * ahora" o "dejar pendiente"). Recién al resolverse esa decisión se guarda la
- * ficha en localStorage (con las firmas capturadas, si las hubo) y se
- * redirige a Sincronización Offline.
+ * ficha cifrada en el dispositivo (con las firmas capturadas, si las hubo) y
+ * se redirige a Sincronización Offline. El modal también pregunta si la ficha
+ * ya está revisada y debe subirse sola al volver la conexión (HU-27, opción B).
  */
 export function useGuardadoOfflineConFirmas(labelCliente?: string) {
   const router = useRouter();
@@ -36,25 +37,29 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
     [],
   );
 
+  const [guardando, setGuardando] = useState(false);
+
   const finalizar = useCallback(
-    (firmas: FirmaOfflineCapturada[]) => {
-      if (!pendiente) return;
-      const guardadoOk = guardarFichaPendiente(
+    async (firmas: FirmaOfflineCapturada[], envioAutomatico: boolean) => {
+      if (!pendiente || guardando) return;
+      setGuardando(true);
+      const resultado = await guardarFichaPendiente(
         construirFichaOfflinePendiente(pendiente.payload, pendiente.endpoint, firmas, pendiente.fotos),
+        { envioAutomatico },
       );
-      if (!guardadoOk) {
+      setGuardando(false);
+      if (!resultado.ok) {
         setErrorGuardado(
-          'No se pudo guardar la ficha en este dispositivo (almacenamiento local lleno o modo privado). ' +
-            'La ficha NO se ha guardado. Libere espacio o intente desde otro navegador antes de reintentar.',
+          /NO se/.test(resultado.error) ? resultado.error : `${resultado.error} La ficha NO se ha guardado.`,
         );
         return;
       }
       setPendiente(null);
       // Aterrizar en "Sincronización Offline": la ficha recién guardada vive en
-      // localStorage, no en la API (que además está caída offline).
+      // el dispositivo (cifrada), no en la API (que además está caída offline).
       router.push('/campo/sincronizacion');
     },
-    [pendiente, router],
+    [pendiente, router, guardando],
   );
 
   const modal = (
@@ -65,7 +70,8 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
       dniEvaluado={pendiente?.payload.dniEvaluado as string | undefined}
       labelCliente={labelCliente}
       errorGuardado={errorGuardado}
-      onFinalizar={finalizar}
+      guardando={guardando}
+      onFinalizar={(firmas, envioAutomatico) => void finalizar(firmas, envioAutomatico)}
     />
   );
 

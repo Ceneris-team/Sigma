@@ -12,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { CambiarProgramaDto } from './dto/cambiar-programa.dto';
@@ -59,8 +60,12 @@ export class AuthController {
    * POST /auth/login
    * Setea cookie HttpOnly con el JWT. Devuelve datos del usuario en el body
    * (sin el token — el token vive sólo en la cookie).
+   *
+   * Límite por IP (HU-15): ThrottlerGuard responde 429 al pasar de
+   * LOGIN_LIMITE_IP intentos en LOGIN_VENTANA_SEG (ver limite-login.ts).
    */
   @Public()
+  @UseGuards(ThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(

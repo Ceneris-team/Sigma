@@ -37,11 +37,7 @@ DROP TABLE IF EXISTS temp_roles;
 CREATE TEMP TABLE temp_roles AS SELECT nombre, id FROM roles WHERE nombre IN ('administrador', 'lider_proyecto', 'monitorista', 'gabinete', 'soporte_tecnico', 'solo_lectura');
 
 -- 3. Usuarios (Liliana + monitoristas)
--- Contraseñas planas (solo para entrega, luego eliminar):
---   icuripuri@sigma.pe: y+Kvd-X46+M7t$Me5M
---   vpuma@sigma.pe: UM#@A+9MrX9373so2R
---   jrodriguez@sigma.pe: j?oYx4Umg2*%PH9Nv*
---   liliana@sigma.pe: L1l1@n@2026!Sigma
+-- Contraseñas: se entregan por canal privado; nunca se escriben aquí (HT-16).
 UPDATE usuarios SET email = 'icuripuri@sigma.pe' WHERE email = 'monitorista1@sigma.pe' AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.email = 'icuripuri@sigma.pe');
 UPDATE usuarios SET email = 'vpuma@sigma.pe' WHERE email = 'monitorista2@sigma.pe' AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.email = 'vpuma@sigma.pe');
 UPDATE usuarios SET email = 'jrodriguez@sigma.pe' WHERE email = 'monitorista3@sigma.pe' AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.email = 'jrodriguez@sigma.pe');

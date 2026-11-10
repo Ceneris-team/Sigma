@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
 
 export const ICONOS_ESPACIO = ['corporate_fare', 'landscape', 'factory', 'domain', 'location_city', 'park'] as const;
 export const ESTADOS_ESPACIO = ['activo', 'completado', 'inactivo', 'en_construccion'] as const;
@@ -15,6 +15,9 @@ export const PATRON_CLAVE_PRESET = /^[a-z0-9_-]{1,40}$/;
 export const PATRON_IMAGEN_ESPACIO = /^\/(espacios|uploads\/portadas)\/[A-Za-z0-9._-]+$/;
 
 export class ActualizarEspacioDto {
+  @ValidateIf((_obj, valor) => valor !== undefined)
+  @IsBoolean()
+  iaHabilitada?: boolean;
   @IsOptional()
   @IsIn(ICONOS_ESPACIO, { message: `El icono debe ser uno de: ${ICONOS_ESPACIO.join(', ')}.` })
   icono?: (typeof ICONOS_ESPACIO)[number];

@@ -22,6 +22,13 @@ aunque el defecto lo haya encontrado Minsur.
 `sigma/`: los cita como `SIG:CP-nnn`. Copiarlos daría dos resultados que con el
 tiempo dicen cosas distintas.
 
+**Varios programas dentro de `sigma/`: columna «Proyecto».** San Martín, Cerro
+Verde y Minsur no tienen carpeta propia mientras no tengan tablero. Los casos y
+la RTM de `sigma/` llevan una columna `Proyecto` con uno de: `Todos` (plataforma
+común), `San Martín`, `Cerro Verde`, `Minsur`. Filtrar por esa columna da la
+vista de un programa sin duplicar casos. Cuando un proyecto gane tablero, sus
+filas se mudan a su carpeta con ese filtro.
+
 **El aislamiento es la excepción.** Que un programa no vea los datos de otro se
 rompe justamente *entre* proyectos, así que cada proyecto activo lleva en su RTM
 al menos un caso propio que lo comprueba con sus datos reales.

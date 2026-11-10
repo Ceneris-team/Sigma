@@ -160,7 +160,11 @@ export function MensajeAnalisis({
           tono="gris"
           title={analisis.modelo ? `Modelo: ${analisis.modelo}` : undefined}
         >
-          {analisis.motor === "ia" ? "IA" : "Reglas locales"}
+          {analisis.motor !== "ia"
+            ? "Reglas locales"
+            : analisis.letra
+              ? `Modelo ${analisis.letra}`
+              : "IA"}
         </Chip>
         {analisis.cacheado && (
           // Venía guardado: no se llamó a la IA. Se dice para que nadie
@@ -179,13 +183,10 @@ export function MensajeAnalisis({
           onClick={onRehacer}
           disabled={rehaciendo}
           className={btnEnlace}
-          title="Descarta lo guardado y se lo vuelve a pedir a la IA."
+          title="Actualiza el análisis de esta serie con IA o reglas locales."
         >
-          <IconRefresh
-            size={14}
-            className={rehaciendo ? "animate-spin" : ""}
-          />
-          Volver a redactar
+          <IconRefresh size={14} className={rehaciendo ? "animate-spin" : ""} />
+          Volver a analizar
         </button>
       </div>
     </div>

@@ -13,20 +13,21 @@ import {
   IconSun,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { IndicadorOffline } from '@/components/offline/IndicadorOffline';
 import { rutaConfiguracionProyecto } from '@/modules/auth/acceso-espacios';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { colorDeRol } from '@/modules/roles/roles-colores';
+import { NOMBRE_PROYECTO_PUBLICO } from '@/modules/espacios/constants';
 import { useEspacioActivo, type EspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useTheme } from '@/modules/theme/ThemeContext';
 import { acento, variablesAcento } from '@/modules/theme/acento';
-import { useAlertasCalibracion } from '@/modules/equipos/hooks';
+import { construirPendientes, useResumenProyecto } from '@/modules/informes/resumen-proyecto';
 import {
   entradaMenu,
   moduloDeRuta,
   subItemActivo,
   tituloDeRuta,
-  type BadgeNav,
   type SubItemNav,
 } from '@/lib/modulos-rutas';
 
@@ -37,7 +38,7 @@ import {
  * El menú lo decide el API (módulos encendidos en el programa y visibles para
  * el rol: GET /configuracion-espacio/:codigo/navegacion); a dónde lleva cada
  * módulo, sus subítems y los títulos de página salen de lib/modulos-rutas.
- * De San Martín se conservan los subítems colapsables y los contadores.
+ * De San Martín se conservan los subítems colapsables.
  */
 
 interface ItemMenu {
@@ -47,7 +48,6 @@ interface ItemMenu {
   /** Relativo al espacio, como en lib/modulos-rutas; se completa al pintar el enlace. */
   href: string;
   subItems?: SubItemNav[];
-  badge?: BadgeNav;
 }
 
 function construirMenu(espacio: EspacioActivo): ItemMenu[] {
@@ -61,41 +61,22 @@ function construirMenu(espacio: EspacioActivo): ItemMenu[] {
         icono: m.icono ?? 'apps',
         href: entrada.href,
         subItems: entrada.subItems,
-        badge: entrada.badge,
       },
     ];
   });
 }
 
-function BadgeAlertas() {
-  const { noLeidas } = useAlertasCalibracion();
-  return <Contador n={noLeidas.length} />;
-}
-
-function Contador({ n }: { n: number }) {
-  if (n <= 0) return null;
-  return (
-    <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center leading-none">
-      {n > 99 ? '99+' : n}
-    </span>
-  );
-}
-
-function Badge({ tipo }: { tipo?: BadgeNav }) {
-  if (tipo === 'alertas-calibracion') return <BadgeAlertas />;
-  return null;
-}
-
-/** Campana de la barra superior: alertas de calibración. Solo con el módulo Equipos visible. */
-function CampanaAlertas() {
-  const { noLeidas } = useAlertasCalibracion();
+/** Campana de la barra superior: los mismos pendientes de "Requiere atención" en Inicio. */
+function CampanaPendientes() {
+  const pathname = usePathname();
   const ruta = useRutaEspacio();
-  const n = noLeidas.length;
+  const { avance, monitoristas } = useResumenProyecto(true, pathname);
+  const n = useMemo(() => (avance ? construirPendientes(avance, monitoristas).length : 0), [avance, monitoristas]);
   return (
     <Link
-      href={ruta('/equipos/alertas')}
+      href={ruta('/inicio#atencion')}
       className="relative flex items-center justify-center h-10 w-10 rounded-lg border border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
-      aria-label={n > 0 ? `${n} alertas pendientes` : 'Notificaciones'}
+      aria-label={n > 0 ? `${n} pendientes` : 'Sin pendientes'}
     >
       <IconBell size={18} />
       {n > 0 && (
@@ -148,7 +129,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
           <span className="material-symbols-outlined">{espacio.icono}</span>
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{espacio.nombre}</p>
+          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{NOMBRE_PROYECTO_PUBLICO}</p>
           <p className="text-[10px] tracking-wider text-[var(--lg-on-surface-variant)] uppercase truncate">
             Gestión operativa
           </p>
@@ -192,12 +173,8 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
                   {marcaActiva}
                   {icono}
                   <span className="flex-1 truncate">{item.label}</span>
-                  {item.badge ? (
-                    <Badge tipo={item.badge} />
-                  ) : (
-                    activo && (
-                      <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot" style={{ background: A.solido }} />
-                    )
+                  {activo && (
+                    <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot" style={{ background: A.solido }} />
                   )}
                 </Link>
               );
@@ -239,7 +216,6 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
                           style={esActivo ? { color: A.solido, background: A.alfa(0.08) } : undefined}
                         >
                           <span className="flex-1 truncate">{sub.label}</span>
-                          <Badge tipo={sub.badge} />
                         </Link>
                       );
                     })}
@@ -326,12 +302,12 @@ export function AppShell({
   const espacio = useEspacioActivo();
   const { theme, toggleTheme } = useTheme();
   const menu = useMemo(() => construirMenu(espacio), [espacio]);
-  const A = acento(espacio.colorRgb, theme === 'light');
 
   const clave = moduloDeRuta(pathname);
   const titulo =
-    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? espacio.nombre;
-  const conEquipos = espacio.modulos.some((m) => m.clave === 'equipos');
+    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? NOMBRE_PROYECTO_PUBLICO;
+  // Los pendientes salen de Informes y solo esta familia tiene el panel al que lleva la campana.
+  const conPendientes = espacio.motor === 'pdf_descriptor' && espacio.modulos.some((m) => m.clave === 'informes');
 
   useEffect(() => {
     if (titulo) document.title = `${titulo} | SIGMA`;
@@ -358,7 +334,8 @@ export function AppShell({
         >
           <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
           <div className="flex items-center gap-4">
-            {conEquipos && <CampanaAlertas />}
+            <IndicadorOffline motor={espacio.resuelta ? espacio.motor : null} />
+            {conPendientes && <CampanaPendientes />}
             <button
               type="button"
               onClick={toggleTheme}
@@ -367,13 +344,6 @@ export function AppShell({
             >
               {theme === 'light' ? <IconMoon size={18} /> : <IconSun size={18} />}
             </button>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
-              style={{ color: A.solido, background: A.alfa(0.1), border: `1px solid ${A.alfa(0.25)}` }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: A.solido }} />
-              Proyecto {espacio.nombre}
-            </span>
           </div>
         </header>
 

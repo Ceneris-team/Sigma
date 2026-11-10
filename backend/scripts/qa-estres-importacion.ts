@@ -145,8 +145,16 @@ async function pedir(codigo: string, ruta: string, init: RequestInit = {}) {
 }
 
 async function subirLote(codigo: string, archivos: Array<{ nombre: string; buffer: Buffer }>) {
+  // HU-03: el lote sintético declara explícitamente el alta de sus Blackline.
+  const revisar = new FormData();
+  for (const a of archivos) revisar.append('archivos', new Blob([new Uint8Array(a.buffer)]), a.nombre);
+  const revision = await pedir(codigo, '/monitoreo/analisis-datos/revisar-detectores', { method: 'POST', body: revisar });
+  if (revision.estado !== 200) return revision;
+  const { pendientes } = JSON.parse(revision.texto) as { pendientes: Array<{ clave: string; origen: string }> };
+  if (pendientes.some((p) => p.origen !== 'blackline')) throw new Error('El lote de estrés debe traer identificadores Blackline.');
   const form = new FormData();
   for (const a of archivos) form.append('archivos', new Blob([new Uint8Array(a.buffer)]), a.nombre);
+  form.append('detectores', JSON.stringify(pendientes.map((p) => ({ clave: p.clave, registrar: true }))));
   return pedir(codigo, '/monitoreo/analisis-datos/importar-lote', { method: 'POST', body: form });
 }
 

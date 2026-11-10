@@ -30,6 +30,7 @@ import {
   sqlExposicion,
   sqlTwaAcumulado,
   horasJornada,
+  horasReparto,
   CADENCIA_MIN,
   STEL_COBERTURA_MIN,
   TWA_COBERTURA_MIN,
@@ -118,6 +119,7 @@ type FilaExpo = {
   twa_dosis: number | null;
   twa_fecha: string | null;
   twa_cobertura: number | null;
+  twa_jornada: number | null;
 };
 
 const horasDe = (filas: Lectura[]) =>
@@ -503,12 +505,11 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     // Un solo día: 5 ppm × 84 intervalos de 5 min = 126 000 ppm·s en 7 h.
     casi(e.twa_dosis, 5 * 84 * 300);
     casi(e.periodo_min, 420);
-    // La jornada se acota por abajo a 8 h, porque el límite de TWA está
-    // escrito sobre 8 h: repartir 7 h de dosis sobre 7 h la haría salir peor
-    // de lo que la norma castiga.
-    const jornada = horasJornada(e.twa_cobertura!);
-    expect(jornada).toBe(8);
-    const twa = twaDia(e.twa_dosis!, e.twa_cobertura!);
+    // La jornada son las 7 h que trae el Excel, de 06:00 a 13:00, y la dosis
+    // se divide entre 8 h, la jornada de la norma (HT-87, `horasReparto`).
+    casi(e.twa_jornada, 420);
+    expect(horasJornada(e.twa_jornada!)).toBe(7);
+    const twa = twaDia(e.twa_dosis!, e.twa_jornada!);
     console.log(`    CP-013 · TWA de la jornada del 24: ${twa} ppm`);
     casi(twa, 126000 / (8 * 3600));
     casi(twa, 4.375);
@@ -538,8 +539,9 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
    *
    * Importa la dirección del error: el TWA salía más bajo de lo real, o sea
    * que una jornada sobreexpuesta podía presentarse como conforme. Ahora se
-   * reparte sobre `twa_cobertura`, los minutos del propio día, con `twaDia`,
-   * la misma función que usa `serie()`.
+   * reparte sobre `twa_jornada`, las horas del propio día, con `twaDia`, la
+   * misma función que usa `serie()`. Desde HT-87 ya no se acota a 8 h, así
+   * que el día de 7 h se muestra como 7 h y se divide entre 8.
    */
   it('el TWA de un día no cambia porque la consulta abarque más días', async () => {
     // El 24 es el día de mayor dosis en las dos consultas: el 25 se mide a
@@ -549,11 +551,10 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     const enRango = await exposicionDe([...DIA_24, ...DIA_25_BAJO]);
 
     expect(enRango.twa_fecha).toBe('2026-08-24');
-    const aSolas = twaDia(solo.twa_dosis!, solo.twa_cobertura!);
-    const dentro = twaDia(enRango.twa_dosis!, enRango.twa_cobertura!);
-    // Lo que daba el divisor viejo, para que el caso diga de dónde viene.
-    const conDivisorViejo =
-      enRango.twa_dosis! / (horasJornada(enRango.periodo_min) * 3600);
+    const aSolas = twaDia(solo.twa_dosis!, solo.twa_jornada!);
+    const dentro = twaDia(enRango.twa_dosis!, enRango.twa_jornada!);
+    // Lo que daba el divisor viejo: el periodo de la consulta, topado en 16 h.
+    const conDivisorViejo = enRango.twa_dosis! / (16 * 3600);
     console.log(
       `    CP-013 · DEF-02: el día 24 da ${aSolas} ppm solo y ${dentro} ppm en un rango de dos días (antes ${conDivisorViejo})`,
     );
@@ -601,7 +602,9 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     casi(dentro.exposicion.twa!.valor, 4.375);
     expect(dentro.exposicion.twa!.fecha).toBe('2026-08-24');
     expect(dentro.exposicion.twa!.confiable).toBe(true);
-    expect(dentro.jornadaHoras).toBe(8);
+    // Se muestran las 7 h del Excel, no las 31 del rango; se divide entre 8.
+    expect(dentro.jornadaHoras).toBe(7);
+    expect(dentro.horasReparto).toBe(8);
     expect(dentro.factorJornada).toBe(aSolas.factorJornada);
     expect(dentro.exposicion.twa!.valor).not.toBeCloseTo(2.1875, 6);
     console.log(
@@ -611,7 +614,7 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
 
   /**
    * Lo mismo con jornadas de distinta duración, y en la curva del gráfico.
-   * Con dos días de 7 h los dos se acotan a 8 h y el caso anterior no puede
+   * Con dos días de 7 h los dos se reparten sobre 7 h y el caso anterior no puede
    * distinguir "la jornada de cada día" de "la jornada del día elegido".
    *
    * Aquí el 24 mide 7 h a 5 ppm y el 25 mide 12 h a 4 ppm. El 25 acumula más
@@ -628,7 +631,7 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     const e = await exposicionDe(rango);
     expect(e.twa_fecha).toBe('2026-08-25');
     casi(e.twa_cobertura, 720);
-    casi(twaDia(e.twa_dosis!, e.twa_cobertura!), 4);
+    casi(twaDia(e.twa_dosis!, e.twa_jornada!), 4);
 
     // La curva: el último punto de cada día, solo y dentro del rango.
     const finEnRango = await finDeCurvaPorDia(rango);
@@ -644,7 +647,7 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
     casi(fin25Solo, 4);
     casi(finEnRango.get('2026-08-25')!, fin25Solo);
     // Y la curva del día elegido acaba en el mismo número que el rótulo.
-    casi(finEnRango.get('2026-08-25')!, twaDia(e.twa_dosis!, e.twa_cobertura!));
+    casi(finEnRango.get('2026-08-25')!, twaDia(e.twa_dosis!, e.twa_jornada!));
   });
 });
 
@@ -679,12 +682,12 @@ describeBase(
     it('con 5 h medidas, el TWA sale pero no es confiable', async () => {
       const e = await exposicionDe(JORNADA_5H);
       casi(e.twa_cobertura, 300);
-      const twa = twaDia(e.twa_dosis!, e.twa_cobertura!);
+      const twa = twaDia(e.twa_dosis!, e.twa_jornada!);
       console.log(
         `    CP-014 · cobertura ${e.twa_cobertura} min de ${TWA_COBERTURA_MIN} exigidos · TWA ${twa} ppm · confiable: ${twaConfiable(e.twa_cobertura)}`,
       );
       // Se muestra: 5 ppm sostenidos durante 300 min son 90 000 ppm·s, repartidos
-      // sobre la jornada mínima de 8 h → 90000 / 28800 = 3.125 ppm.
+      // sobre la jornada de 8 h de la norma → 90000 / 28800 = 3.125 ppm.
       expect(e.twa_dosis).not.toBeNull();
       casi(e.twa_dosis, 90000);
       casi(twa, 3.125);
@@ -709,16 +712,52 @@ describeBase(
       expect(twaConfiable(null)).toBe(false);
     });
 
-    it('la jornada corta se reparte sobre 8 h, no sobre las 5 medidas', async () => {
+    it('la jornada corta se rotula con sus 5 h y se divide entre 8', async () => {
       const e = await exposicionDe(JORNADA_5H);
-      // El periodo medido son 300 min, pero la jornada de reparto se acota por
-      // abajo a 8 h: repartir sobre 5 h haría salir el TWA peor de lo que la
-      // norma castiga, porque el límite está escrito sobre una jornada de 8 h.
-      casi(e.periodo_min, 300);
-      expect(horasJornada(e.periodo_min)).toBe(8);
-      // Es justamente por este reparto que el número necesita el rótulo: sin él,
-      // 3.125 ppm se lee como una jornada completa que estuvo holgada.
+      // HT-87: la etiqueta dice las horas del Excel (antes decía "TWA · 8 h");
+      // el divisor no baja de 8 h, la jornada sobre la que está escrito el
+      // límite: 5 h a 5 ppm y el resto del turno sin gas son 3.125 ppm.
+      casi(e.twa_jornada, 300);
+      expect(horasJornada(e.twa_jornada!)).toBe(5);
+      expect(horasReparto(e.twa_jornada!)).toBe(8);
+      casi(twaDia(e.twa_dosis!, e.twa_jornada!), 3.125);
+      // Y que 5 h no basten para afirmar nada lo dice el rótulo.
       expect(twaConfiable(e.twa_cobertura)).toBe(false);
     });
   },
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * HT-87 (SIG-731). El usuario no elige la jornada: el TWA se reparte sobre las
+ * horas del día tal cual vienen en el Excel importado, de la primera a la
+ * última lectura, y el rótulo del KPI dice esas mismas horas.
+ */
+describeBase('SIG-754 · la jornada del TWA son las horas del Excel importado', () => {
+  it('12 h importadas con el equipo apagado media hora siguen siendo 12 h', async () => {
+    // 06:00–11:30 y 12:00–18:00 a 4 ppm: 30 min sin filas en medio.
+    const manana = serieCada('2026-08-24T06:00:00', 67, 300, 4);
+    const tarde = serieCada('2026-08-24T12:00:00', 73, 300, 4);
+    const e = await exposicionDe([...manana, ...tarde]);
+    casi(e.twa_jornada, 720);
+    expect(horasJornada(e.twa_jornada!)).toBe(12);
+    // Lo medido son 11 h 35 min (el hueco solo cuenta hasta la cadencia de
+    // 5 min); el TWA reparte esa dosis sobre las 12 h del Excel.
+    casi(e.twa_cobertura, 695);
+    casi(twaDia(e.twa_dosis!, e.twa_jornada!), (4 * 695 * 60) / (12 * 3600));
+  });
+
+  it('la curva del gráfico acaba en el mismo TWA que el KPI', async () => {
+    const e = await exposicionDe(serieCada('2026-08-24T06:00:00', 61, 300, 5));
+    const fin = (await finDeCurvaPorDia(serieCada('2026-08-24T06:00:00', 61, 300, 5))).get('2026-08-24')!;
+    casi(fin, twaDia(e.twa_dosis!, e.twa_jornada!));
+    casi(fin, 3.125);
+  });
+
+  it('por encima de 8 h se divide entre las horas reales, no entre 8', async () => {
+    // 12 h a 6 ppm: entre 8 h saldrían 9 ppm, una concentración que nunca hubo.
+    const e = await exposicionDe(serieCada('2026-08-24T06:00:00', 145, 300, 6));
+    expect(horasReparto(e.twa_jornada!)).toBe(12);
+    casi(twaDia(e.twa_dosis!, e.twa_jornada!), 6);
+  });
+});

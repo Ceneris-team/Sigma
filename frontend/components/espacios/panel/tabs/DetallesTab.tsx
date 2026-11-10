@@ -23,6 +23,7 @@ export function DetallesTab() {
   const [editandoNombre, setEditandoNombre] = useState(false);
   const nombreInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
+  const [guardandoIa, setGuardandoIa] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   // Fichas de campo en un proyecto sin preset: primero se elige el formato.
   const [eligiendoFormato, setEligiendoFormato] = useState(false);
@@ -121,6 +122,18 @@ export function DetallesTab() {
       setToast({ type: 'error', message: getErrorMessage(err, 'No se pudieron guardar los cambios') });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function cambiarIa() {
+    setGuardandoIa(true);
+    try {
+      await actualizar({ iaHabilitada: !espacio.iaHabilitada });
+      setToast({ type: 'success', message: espacio.iaHabilitada ? 'Asistente IA deshabilitado' : 'Asistente IA habilitado' });
+    } catch (err) {
+      setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo cambiar el asistente IA') });
+    } finally {
+      setGuardandoIa(false);
     }
   }
 
@@ -229,6 +242,25 @@ export function DetallesTab() {
               <GlassButton type="button" onClick={handleGuardar} disabled={saving}>
                 {saving ? 'Guardando…' : 'Guardar cambios'}
               </GlassButton>
+            </div>
+          </GlassCard>
+
+          <GlassCard>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-medium text-[var(--lg-on-surface)]">Asistente IA externo</h3>
+                <p className="mt-1 text-sm text-[var(--lg-on-surface-variant)]">
+                  {espacio.iaHabilitada ? 'Activo para este programa.' : 'Desactivado: el análisis usa solo el motor de reglas.'}
+                </p>
+                <p className="mt-1 text-xs text-[var(--lg-on-surface-variant)]">
+                  Habilitar solo cuando exista autorización para enviar datos de este programa al proveedor externo.
+                </p>
+              </div>
+              <button type="button" role="switch" aria-checked={espacio.iaHabilitada} aria-label="Habilitar asistente IA externo"
+                onClick={cambiarIa} disabled={guardandoIa}
+                className="rounded-lg border border-[var(--lg-outline-variant)] px-4 py-2 text-sm text-[var(--lg-on-surface)] disabled:opacity-50">
+                {guardandoIa ? 'Guardando…' : espacio.iaHabilitada ? 'Deshabilitar IA' : 'Habilitar IA'}
+              </button>
             </div>
           </GlassCard>
 

@@ -35,6 +35,20 @@ function verificarApiUrlRelativa() {
 }
 
 const nextConfig: NextConfig = {
+  // HU-27: el Service Worker (public/sw.js) nunca debe quedar en caché HTTP, o
+  // un cambio tardaría en llegar a los dispositivos de campo.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {
@@ -50,6 +64,10 @@ const nextConfig: NextConfig = {
     // Al restaurarlo en un segundo arranque, todas las rutas dinámicas
     // ([id]) responden 404 hasta borrar .next/dev a mano. Desactivado.
     turbopackFileSystemCacheForDev: false,
+    // El rewrite de /api corta a los 30 s por defecto y responde un 500
+    // "Internal Server Error". El asistente de IA puede tardar hasta ~45 s
+    // (PLAZO_IA_MS en el backend) antes de caer a reglas.
+    proxyTimeout: 90_000,
   },
   turbopack: {
     root: path.resolve(__dirname),

@@ -6,11 +6,13 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { ActualizarEspacioDto } from '../configuracion-espacio/dto/actualizar-espacio.dto';
 import { AnalisisDatosController } from './analisis-datos.controller';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
-import { AnalisisDatosEstadisticaService } from './analisis-datos-estadistica.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
   PERMISOS_BASE,
@@ -20,6 +22,14 @@ import {
 
 /** SIG-29, HU-05-T02: rutas y PermisosGuard reales; almacenamiento sustituido. */
 describe('CP-035 · configuración de gases por HTTP', () => {
+  it('el interruptor de IA acepta booleanos y rechaza null o texto', async () => {
+    for (const valor of [true, false]) {
+      expect(await validate(plainToInstance(ActualizarEspacioDto, { iaHabilitada: valor }))).toHaveLength(0);
+    }
+    for (const valor of [null, 'true', 1]) {
+      expect(await validate(plainToInstance(ActualizarEspacioDto, { iaHabilitada: valor }))).not.toHaveLength(0);
+    }
+  });
   let app: INestApplication;
   const service = {
     guardarUmbral: jest.fn().mockResolvedValue({ gas: 'H2S' }),
@@ -28,6 +38,10 @@ describe('CP-035 · configuración de gases por HTTP', () => {
       .fn()
       .mockImplementation(async (dto) => dto),
     historialUmbral: jest.fn().mockResolvedValue([]),
+  };
+  const asistente = {
+    analizar: jest.fn().mockResolvedValue({ motor: 'reglas' }),
+    conversar: jest.fn().mockResolvedValue({ motor: 'reglas' }),
   };
   const rutas = [
     {
@@ -65,9 +79,8 @@ describe('CP-035 · configuración de gases por HTTP', () => {
       controllers: [AnalisisDatosController],
       providers: [
         { provide: AnalisisDatosService, useValue: service },
-        { provide: AnalisisDatosAsistenteService, useValue: {} },
+        { provide: AnalisisDatosAsistenteService, useValue: asistente },
         { provide: AnalisisDatosReporteService, useValue: {} },
-        { provide: AnalisisDatosEstadisticaService, useValue: {} },
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -158,6 +171,26 @@ describe('CP-035 · configuración de gases por HTTP', () => {
       .get(base + 'umbrales/H2S/historial')
       .set('x-permisos', 'campo:fichas_revisar')
       .expect(200, []);
+  });
+  it('el chat rechaza a quien carece de fichas_revisar', async () => {
+    await request(app.getHttpServer())
+      .post(base + 'asistente/chat')
+      .set('x-permisos', 'campo:gases_configurar')
+      .send({ equipo: 'QA-1', mensajes: [{ rol: 'usuario', texto: '¿Pico?' }] })
+      .expect(403);
+    expect(asistente.conversar).not.toHaveBeenCalled();
+  });
+  it('el chat entrega al servicio el usuario autenticado para recortar el contexto', async () => {
+    await request(app.getHttpServer())
+      .post(base + 'asistente/chat')
+      .set('x-permisos', 'campo:fichas_revisar')
+      .send({ equipo: 'QA-1', mensajes: [{ rol: 'usuario', texto: '¿Pico?' }] })
+      .expect(200);
+    expect(asistente.conversar).toHaveBeenCalledWith(
+      expect.objectContaining({ equipo: 'QA-1' }),
+      [{ rol: 'usuario', texto: '¿Pico?' }],
+      expect.objectContaining({ rolNombre: 'supervisor', permisos: ['campo:fichas_revisar'] }),
+    );
   });
   it('el RBAC base incluye configuración y la asigna a administrador y líder', () => {
     expect(PERMISOS_BASE).toEqual(

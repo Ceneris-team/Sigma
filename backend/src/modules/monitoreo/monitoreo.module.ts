@@ -34,10 +34,11 @@ import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 import { BaseDatosService } from './base-datos.service';
+import { ExportacionExcelService } from './exportacion-excel.service';
+import { ExportacionExcelController } from './exportacion-excel.controller';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
-import { AnalisisDatosEstadisticaService } from './analisis-datos-estadistica.service';
 import { proveedorIaProvider } from './ia/crear-proveedor-ia';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
@@ -73,7 +74,11 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     // PresetExportGuard de los endpoints fichas/:id/export/*.
     ConfiguracionEspacioModule,
   ],
-  controllers: [MonitoreoController, AnalisisDatosController],
+  controllers: [
+    MonitoreoController,
+    AnalisisDatosController,
+    ExportacionExcelController,
+  ],
   providers: [
     MonitoreoService,
     CodigosFichaService,
@@ -99,10 +104,10 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     HojaExcelPdfService,
     FirmaAprobadorService,
     BaseDatosService,
+    ExportacionExcelService,
     AnalisisDatosService,
     AnalisisDatosAsistenteService,
     AnalisisDatosReporteService,
-    AnalisisDatosEstadisticaService,
     proveedorIaProvider,
     DosimetriaPdfExportService,
     VibracionPdfExtraccionService,
