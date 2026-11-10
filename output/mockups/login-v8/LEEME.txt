@@ -1,0 +1,7 @@
+SIGMA · Mockup v8
+
+Abre index.html en el navegador, sin instalación ni internet.
+Logo sin resplandor, colores moderados. Título: Gestión ocupacional.
+Íconos: importación, base de datos, historial y documento validado.
+Conserva el fondo animado, la introducción y los campos transparentes.
+Demostración visual: no autentica, no guarda ni transmite credenciales.

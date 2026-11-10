@@ -1,0 +1,284 @@
+<style>
+html,body{height:1130px}
+.it .pd{width:6px;height:6px;border-radius:50%;background:rgb(var(--ac))}
+.carga{flex:none;background:#fff;border:1px solid var(--borde);border-radius:16px;overflow:hidden}
+.carga-c{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid rgba(0,0,0,.06)}
+.ok{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#ecfdf5;color:#047857}
+.carga-c h2{margin:0;font-size:13px;font-weight:600;color:#374151}
+.carga-c p{margin:1px 0 0;font-size:11px;color:#6b7280}
+.cif{margin-left:auto;display:flex;align-items:center}
+.cif div{padding:0 16px;border-left:1px solid var(--borde);text-align:right}
+.cif div:first-child{border-left:0}
+.cif b{display:block;font-size:17px;line-height:1.15;color:var(--on)}
+.cif span{font-size:11px;color:#6b7280}
+table.dat{width:100%;border-collapse:collapse;font-size:12px}
+.dat th{padding:7px 16px 6px;text-align:left;font-size:11px;font-weight:600;color:#6b7280;background:#f9fafb;border-bottom:1px solid rgba(0,0,0,.06)}
+.dat td{padding:6px 16px;color:#374151;border-bottom:1px solid rgba(0,0,0,.05)}
+.dat tr:last-child td{border-bottom:0}
+.dat .r{text-align:right}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.pie-t{display:flex;justify-content:space-between;padding:7px 16px;border-top:1px solid rgba(0,0,0,.06);font-size:11px;color:#6b7280}
+.pie-t span:last-child{color:#185fa5;font-weight:600}
+.embudo{position:relative;padding:12px 10px 0}
+.eb{display:flex;align-items:center;height:38px;margin-bottom:6px}
+.eb .l{width:58px;flex:none;font-size:10.5px;color:#605e5c;line-height:1.15}
+.eb .t{flex:1;display:flex;justify-content:center}
+.eb .b{height:38px;background:#118dff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-family:"Segoe UI Semibold","Segoe UI",sans-serif}
+.pie-e{font-size:10.5px;color:#605e5c;text-align:center;margin-top:9px}
+</style></head><body>
+
+<aside>
+  <div class="marca">
+    <img src="sigma-logo.png" alt="SIGMA">
+    <div><p class="n">Proyecto demo</p><p class="s">Gestión operativa</p></div>
+  </div>
+  <nav>
+    <span>Módulos</span>
+    <div class="lista" id="menu"></div>
+  </nav>
+  <div class="quien">
+    <div class="av">UD</div>
+    <div style="flex:1;min-width:0"><p style="font-size:13px;font-weight:500">Usuario demo</p><p style="font-size:10px;color:rgb(var(--ac))">Líder de proyecto</p></div>
+    <svg class="ic" width="16" height="16" viewBox="0 0 24 24" style="color:var(--var)"><path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2 M9 12h12l-3-3 M18 15l3-3"/></svg>
+  </div>
+</aside>
+
+<div class="col">
+  <header>
+    <h1>Salud ocupacional</h1>
+    <div style="display:flex;gap:16px">
+      <div class="ib"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6 M9 17v1a3 3 0 0 0 6 0v-1"/></svg><span class="bdg">2</span></div>
+      <div class="ib"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 3h.4a7.5 7.5 0 0 0 8 12.4A9 9 0 1 1 12 3z"/></svg></div>
+    </div>
+  </header>
+  <main>
+    <div class="barra">
+      <div class="sel" style="width:230px"><span>Informe EMO octubre 2026</span><svg class="ic" width="14" height="14" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="est"><i></i>Datos desde el Centro de datos · Power BI actualizado hoy, 09:45</div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <span class="btn"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2 M7 9l5-5 5 5 M12 4v12"/></svg>Nueva importación</span>
+        <span class="btn"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2 M7 11l5 5 5-5 M12 4v12"/></svg>Exportar informe</span>
+      </div>
+    </div>
+
+    <section class="carga">
+      <div class="carga-c">
+        <span class="ok"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>
+        <div><h2>Importación completada</h2><p>EMO_octubre_2026.csv · Fuente: Laboratorio demo · Cargado el 05/11/2026 a las 09:42</p></div>
+        <div class="cif"><div><b>101</b><span>recibidos</span></div><div><b>96</b><span>importados</span></div><div><b>5</b><span>rechazados</span></div></div>
+      </div>
+      <table class="dat">
+        <thead><tr><th>Trabajador</th><th>Fecha EMO</th><th>Sede</th><th>Turno</th><th>Tipo de EMO</th><th class="r">Edad</th><th class="r">Hemoglobina (g/dL)</th><th class="r">Leucocitos (10³/µL)</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>TR-001</td><td>03/10/2026</td><td>Planta Norte</td><td>Día</td><td>Periódico</td><td class="r">29</td><td class="r">14,2</td><td class="r">6,8</td><td><span class="chip" style="background:#ecfdf5;color:#047857">Validado</span></td></tr>
+          <tr><td>TR-002</td><td>06/10/2026</td><td>Planta Sur</td><td>Noche</td><td>Periódico</td><td class="r">42</td><td class="r">13,8</td><td class="r">7,2</td><td><span class="chip" style="background:#ecfdf5;color:#047857">Validado</span></td></tr>
+          <tr><td>TR-003</td><td>10/10/2026</td><td>Planta Norte</td><td>Día</td><td>Ingreso</td><td class="r">53</td><td class="r">15,1</td><td class="r">6,1</td><td><span class="chip" style="background:#ecfdf5;color:#047857">Validado</span></td></tr>
+          <tr><td>TR-004</td><td>14/10/2026</td><td>Planta Norte</td><td>Noche</td><td>Retiro</td><td class="r">31</td><td class="r">14,6</td><td class="r">7,5</td><td><span class="chip" style="background:#fffbeb;color:#92400e">Por revisar</span></td></tr>
+        </tbody>
+      </table>
+      <div class="pie-t"><span>Mostrando 4 de 96 registros importados</span><span>Ver todos los registros →</span></div>
+    </section>
+
+    <div class="pbi">
+      <div class="pbi-cuerpo">
+        <div class="lienzo">
+          <div class="banda" style="height:44px">
+            <div class="tt">Informe de salud ocupacional</div>
+            <div class="st" style="margin:3px 0 0 2px">Octubre 2026</div>
+            <div class="pags"><span>Resumen</span><span>Por sede</span><span>Laboratorio</span></div>
+          </div>
+          <div class="area">
+            <div class="fila">
+              <div class="v kpi" style="height:76px"><div class="e">EMO registrados</div><div class="n" style="font-size:28px">96</div><div class="o" style="color:#107c10">✓ Objetivo: 90 (+6,67 %)</div><svg id="k1" width="100%" height="44" viewBox="0 0 200 48" preserveAspectRatio="none"></svg></div>
+              <div class="v kpi tar" style="height:76px"><div class="n" style="font-size:28px">14,3 <span style="font-size:15px">g/dL</span></div><div class="e">Hemoglobina promedio</div></div>
+              <div class="v kpi tar" style="height:76px"><div class="n" style="font-size:28px">84</div><div class="e">Con registro de exposición</div></div>
+              <div class="v kpi" style="height:76px"><div class="e">EMO por revisar</div><div class="n" style="font-size:28px">8</div><div class="o" style="color:#a4262c">! Objetivo: 5 (+60,00 %)</div><svg id="k4" width="100%" height="44" viewBox="0 0 200 48" preserveAspectRatio="none"></svg></div>
+            </div>
+
+            <div class="fila" style="flex:1.1">
+              <div class="v" style="width:530px;flex:none">
+                <div class="vt">EMO registrados: desglose por sede, tipo y grupo etario</div>
+                <svg id="arbol" width="530" height="254" viewBox="0 0 530 254" style="display:block;font-family:'Segoe UI',sans-serif"></svg>
+                <div class="cab-hover">
+                  <svg class="ic" width="15" height="15" viewBox="0 0 24 24" style="padding:1px"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg>
+                  <svg class="ic" width="15" height="15" viewBox="0 0 24 24" style="padding:1px"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                </div>
+                <div class="tip" style="left:134px;top:214px">
+                  <div><span>Sede</span><b>Planta Sur</b></div>
+                  <div><span>EMO</span><b>42</b></div>
+                  <div><span>% del total</span><b>43,8 %</b></div>
+                </div>
+              </div>
+              <div class="v" style="flex:1">
+                <div class="vt">Posición de cada tipo de EMO por mes</div>
+                <div class="ley"><b>Tipo de EMO</b><span><i style="background:#118dff"></i>Periódico</span><span><i style="background:#12239e"></i>Ingreso</span><span><i style="background:#e66c37"></i>Retiro</span></div>
+                <svg id="cinta" width="350" height="230" viewBox="0 0 350 230" style="display:block;margin:2px 0 0 8px;font-family:'Segoe UI',sans-serif"></svg>
+              </div>
+            </div>
+
+            <div class="fila" style="flex:1">
+              <div class="v" style="width:272px;flex:none">
+                <div class="vt">EMO por tipo y grupo etario</div>
+                <div id="mapa" style="position:relative;margin:6px 10px 0;height:212px"></div>
+              </div>
+              <div class="v" style="width:200px;flex:none">
+                <div class="vt">De la carga al informe</div>
+                <div class="embudo" id="embudo"></div>
+              </div>
+              <div class="v" style="flex:1;padding:0 6px">
+                <div class="vt" style="padding-left:4px">EMO por sede y turno</div>
+                <table class="mx" id="matriz"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fp">
+          <div class="fp-t"><span>Filtros</span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" style="color:#605e5c;stroke-width:1.5"><path d="M11 7l5 5-5 5 M6 7l5 5-5 5"/></svg></div>
+          <div class="bus"><svg class="ic" width="13" height="13" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Buscar</div>
+          <div class="fp-s">Filtros en esta página</div>
+          <div class="fc act">
+            <div class="c"><span>Sede</span><span class="acc"><svg class="ic" width="13" height="13" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></span></div>
+            <div class="d">es (Todo)</div>
+            <div class="lb">Tipo de filtro</div>
+            <div class="dd" style="background:#fff"><span>Filtrado básico</span><svg class="ic" width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="bus" style="margin-top:7px;background:#fff;padding:3px 6px;font-size:11.5px"><svg class="ic" width="12" height="12" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Buscar</div>
+            <div class="ck"><i style="background:#fff"></i>Seleccionar todo</div>
+            <div class="ck"><i style="background:#fff"></i>Planta Norte<span>54</span></div>
+            <div class="ck"><i style="background:#fff"></i>Planta Sur<span>42</span></div>
+          </div>
+          <div class="fc"><div class="c"><span>Turno</span><svg class="ic" width="13" height="13" viewBox="0 0 24 24" style="color:#605e5c"><path d="M6 9l6 6 6-6"/></svg></div><div class="d">es (Todo)</div></div>
+          <div class="fc"><div class="c"><span>Periodo</span><svg class="ic" width="13" height="13" viewBox="0 0 24 24" style="color:#605e5c"><path d="M6 9l6 6 6-6"/></svg></div><div class="d" style="color:#252423">es octubre de 2026</div></div>
+          <div class="fc"><div class="c"><span>Grupo etario</span><svg class="ic" width="13" height="13" viewBox="0 0 24 24" style="color:#605e5c"><path d="M6 9l6 6 6-6"/></svg></div><div class="d">es (Todo)</div></div>
+          <div class="fp-s">Filtros en todas las páginas</div>
+          <div class="fc"><div class="c"><span>Tipo de EMO</span><svg class="ic" width="13" height="13" viewBox="0 0 24 24" style="color:#605e5c"><path d="M6 9l6 6 6-6"/></svg></div><div class="d">es (Todo)</div></div>
+          <div class="fc"><div class="c"><span>Fuente de datos</span><svg class="ic" width="13" height="13" viewBox="0 0 24 24" style="color:#605e5c"><path d="M6 9l6 6 6-6"/></svg></div><div class="d">es (Todo)</div></div>
+        </div>
+      </div>
+      <div class="pie">
+        <div class="ms"><svg width="13" height="13" viewBox="0 0 24 24"><rect x="15" y="2" width="7" height="20" rx="1.2" fill="#e8b100"/><rect x="8.5" y="8" width="7" height="14" rx="1.2" fill="#f2c811"/><rect x="2" y="13" width="7" height="9" rx="1.2" fill="#f7dd72"/></svg>Microsoft Power BI</div>
+        <div class="pag"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" style="color:#a19f9d"><path d="M15 6l-6 6 6 6"/></svg><span>1 de 3</span><svg class="ic" width="14" height="14" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+        <div class="zoom"><span>−</span><div class="track"></div><span>+</span><span style="margin-right:7px">100 %</span>
+          <svg class="ic" width="15" height="15" viewBox="0 0 24 24" style="stroke-width:1.4"><rect x="3" y="5" width="18" height="14"/><path d="M7 9h10v6H7z"/></svg>
+          <svg class="ic" width="15" height="15" viewBox="0 0 24 24" style="stroke-width:1.4"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg></div>
+      </div>
+    </div>
+
+    <p class="nota">Propuesta de integración con datos ficticios, sin interpretación clínica. La vista conjunta no establece relaciones causales entre exposición y salud.</p>
+  </main>
+</div>
+
+<script>
+const AZ='#118dff',MA='#12239e',NA='#e66c37',TX='#252423',GR='#605e5c';
+const el=(id)=>document.getElementById(id);
+
+const menu=[['dashboard','Inicio'],['calendar_month','Cronograma',1],['groups','Personal',1],['construction','Equipos',1],['track_changes','Metas de monitoreo'],['assignment','Fichas de campo'],['monitoring','Análisis de gases'],['database','Centro de datos'],['health_and_safety','Salud ocupacional',2],['signature','Mi firma']];
+const chev='<svg class="ic" width="14" height="14" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+el('menu').innerHTML=menu.map(([i,t,s])=>`<div class="it ${s===2?'on':''}"><span class="bx"><span class="material-symbols-outlined">${i}</span></span><span class="t">${t}</span>${s===1?chev:s===2?'<span class="pd"></span>':''}</div>`).join('');
+
+function tendencia(id,vals,color){
+  const max=Math.max(...vals),x=(i)=>i*200/(vals.length-1),y=(v)=>46-(v/max)*30;
+  const p=vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  el(id).innerHTML=`<polygon points="0,48 ${p} 200,48" fill="${color}" opacity=".13"/>`;
+}
+tendencia('k1',[74,84,85,96],AZ);
+tendencia('k4',[3,5,6,8],'#d13438');
+
+/* Árbol de descomposición */
+(function(){
+  const cols=[{x:12,t:'EMO'},{x:142,t:'Sede',q:1},{x:272,t:'Tipo de EMO',q:1},{x:402,t:'Grupo etario',q:1}],BW=88;
+  const n=[
+    {id:'r',c:0,y:118,l:'Total',v:96,m:96,s:1},
+    {id:'a',c:1,y:76,l:'Planta Norte',v:54,m:54,s:1,p:'r'},
+    {id:'b',c:1,y:160,l:'Planta Sur',v:42,m:54,p:'r'},
+    {id:'c',c:2,y:46,l:'Periódico',v:36,m:36,s:1,p:'a'},
+    {id:'d',c:2,y:124,l:'Ingreso',v:11,m:36,p:'a'},
+    {id:'e',c:2,y:202,l:'Retiro',v:7,m:36,p:'a'},
+    {id:'f',c:3,y:46,l:'35-49',v:15,m:15,s:1,p:'c'},
+    {id:'g',c:3,y:124,l:'50+',v:11,m:15,p:'c'},
+    {id:'h',c:3,y:202,l:'18-34',v:10,m:15,p:'c'},
+  ];
+  const by=Object.fromEntries(n.map(o=>[o.id,o]));
+  let s='';
+  cols.forEach(c=>{
+    s+=`<text x="${c.x}" y="17" font-size="11.5" fill="${TX}" font-family="Segoe UI Semibold,Segoe UI">${c.t}</text>`;
+    if(c.q) s+=`<text x="${c.x+BW}" y="17" font-size="12" fill="${GR}" text-anchor="end">×</text>`;
+    s+=`<line x1="${c.x}" x2="${c.x+BW}" y1="24" y2="24" stroke="#d2d0ce"/>`;
+  });
+  n.filter(o=>o.p).forEach(o=>{
+    const p=by[o.p],x1=cols[p.c].x+BW+3,y1=p.y+15,x2=cols[o.c].x-3,y2=o.y+15,mx=(x1+x2)/2;
+    s+=`<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" fill="none" stroke="${o.s?AZ:'#c8c6c4'}" stroke-width="${o.s?1.6:1}"/>`;
+  });
+  n.forEach(o=>{
+    const x=cols[o.c].x,w=BW*o.v/o.m;
+    s+=`<text x="${x}" y="${o.y+6}" font-size="11" fill="${TX}" ${o.s?'font-family="Segoe UI Semibold,Segoe UI"':''}>${o.l}</text>`;
+    s+=`<text x="${x+BW}" y="${o.y+6}" font-size="11" fill="${GR}" text-anchor="end">${o.v}</text>`;
+    s+=`<rect x="${x}" y="${o.y+11}" width="${BW}" height="9" fill="#edebe9"/><rect x="${x}" y="${o.y+11}" width="${w}" height="9" fill="${o.s?AZ:'#8fc9ff'}"/>`;
+    if(o.c===3) s+=`<g><circle cx="${x+BW+11}" cy="${o.y+15}" r="6.5" fill="#fff" stroke="#8a8886"/><path d="M${x+BW+8} ${o.y+15}h6M${x+BW+11} ${o.y+12}v6" stroke="${GR}"/></g>`;
+  });
+  el('arbol').innerHTML=s;
+})();
+
+/* Gráfico de cintas */
+(function(){
+  const per=['Jul','Ago','Set','Oct'];
+  const d={'Periódico':[30,52,58,64],'Ingreso':[36,18,11,20],'Retiro':[8,14,16,12]},col={'Periódico':AZ,'Ingreso':MA,'Retiro':NA};
+  const H=200,T=2,BW=42,gap=(350-14-BW*4)/3,k=H/100,x=(i)=>7+i*(BW+gap);
+  const pos=per.map((_,i)=>{
+    const o=Object.keys(d).map(a=>[a,d[a][i]]).sort((a,b)=>b[1]-a[1]);
+    const total=o.reduce((s,e)=>s+e[1],0);let y=T+H-total*k-4,r={};
+    o.forEach(([a,v])=>{r[a]={y,h:v*k-2,v};y+=v*k+2;});
+    return r;
+  });
+  let s='';
+  Object.keys(d).forEach(a=>{
+    for(let i=0;i<3;i++){
+      const A=pos[i][a],B=pos[i+1][a],x1=x(i)+BW,x2=x(i+1),m=(x1+x2)/2;
+      s+=`<path d="M${x1} ${A.y}C${m} ${A.y} ${m} ${B.y} ${x2} ${B.y}L${x2} ${B.y+B.h}C${m} ${B.y+B.h} ${m} ${A.y+A.h} ${x1} ${A.y+A.h}Z" fill="${col[a]}" opacity=".32"/>`;
+    }
+  });
+  Object.keys(d).forEach(a=>per.forEach((_,i)=>{
+    const R=pos[i][a];
+    s+=`<rect x="${x(i)}" y="${R.y}" width="${BW}" height="${R.h}" fill="${col[a]}"/><text x="${x(i)+BW/2}" y="${R.y+R.h/2+3.5}" text-anchor="middle" font-size="10.5" fill="#fff">${R.v}</text>`;
+  }));
+  per.forEach((t,i)=>s+=`<text x="${x(i)+BW/2}" y="224" text-anchor="middle" font-size="10.5" fill="${GR}">${t}</text>`);
+  el('cinta').innerHTML=s;
+})();
+
+/* Treemap */
+(function(){
+  const W=252,H=212,g=2,ser='font-family:"Segoe UI Semibold","Segoe UI",sans-serif';
+  const caja=(x,y,w,h,c,t,v,cab,linea)=>`<div style='position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${c};color:#fff;padding:${cab?19:3}px 4px 2px;font-size:10.5px;line-height:1.25;overflow:hidden;white-space:nowrap'>${cab?`<span style='position:absolute;left:4px;top:3px;${ser};font-size:11.5px'>${cab}</span>`:''}${t}${linea?' · ':'<br>'}${v}</div>`;
+  const a=W*64/96-g/2,bx=a+g,bw=W-bx,ih=(H-g)*20/32,rh=H-g-ih;
+  const w1=(a-g)*26/64,x2=w1+g,w2=a-x2,h2=(H-g)*20/38,mw=(bw-g)/2;
+  let s=caja(0,0,w1,H,AZ,'35-49',26,'Periódico')+caja(x2,0,w2,h2,AZ,'50+',20)+caja(x2,h2+g,w2,H-g-h2,AZ,'18-34',18);
+  const t1=(ih-g)*8/20;
+  s+=caja(bx,0,bw,t1,MA,'35-49',8,'Ingreso')+caja(bx,t1+g,mw,ih-t1-g,MA,'18-34',6)+caja(bx+mw+g,t1+g,mw,ih-t1-g,MA,'50+',6);
+  const ry=ih+g,t2=Math.max((rh-g)*5/12,36);
+  s+=caja(bx,ry,bw,t2,NA,'35-49',5,'Retiro',1)+caja(bx,ry+t2+g,mw,rh-t2-g,NA,'50+',4)+caja(bx+mw+g,ry+t2+g,mw,rh-t2-g,NA,'18-34',3);
+  el('mapa').innerHTML=s;
+})();
+
+/* Embudo */
+(function(){
+  const f=[['Recibidos',101],['Formato<br>válido',99],['Importados',96],['Validados',88]];
+  el('embudo').innerHTML=f.map(([t,v])=>`<div class="eb"><div class="l">${t}</div><div class="t"><div class="b" style="width:${(v/101*100).toFixed(1)}%">${v}</div></div></div>`).join('')+'<div class="pie-e">87,1 % de lo recibido quedó validado</div>';
+})();
+
+/* Matriz con formato condicional */
+(function(){
+  const fil=[['g','Planta Norte',36,11,7,54,48,'90,7'],['h','Día',25,8,5,38,34,'92,1'],['h','Noche',11,3,2,16,14,'87,5'],['g','Planta Sur',28,9,5,42,36,'92,9'],['h','Día',20,6,4,30,26,'93,3'],['h','Noche',8,3,1,12,10,'91,7'],['tot','Total',64,20,12,96,84,'91,7']];
+  const cal=(v)=>`background:rgba(17,141,255,${(0.05+0.55*Math.min(v,36)/36).toFixed(2)})`;
+  const barra=(v)=>`background:linear-gradient(90deg,rgba(116,78,194,.28) ${v/54*100}%,transparent ${v/54*100}%)`;
+  let s='<colgroup><col style="width:92px"><col><col><col><col style="width:40px"><col style="width:62px"><col style="width:64px"></colgroup><thead><tr><th>Sede / Turno</th><th>Periódico</th><th>Ingreso</th><th>Retiro</th><th>Total</th><th>Con exposición</th><th>% validado</th></tr></thead><tbody>';
+  fil.forEach(([c,t,p,i,r,to,ex,pc])=>{
+    const tot=c==='tot',val=parseFloat(pc.replace(',','.'));
+    s+=`<tr class="${c}"><td>${c==='g'?'<span class="exp"></span>':''}${t}</td>`+
+      [p,i,r].map(v=>`<td style="${tot?'':cal(v)}">${v}</td>`).join('')+
+      `<td>${to}</td><td style="${tot?'':barra(ex)}">${ex}</td><td>${pc} %${val>=90?'<span class="sem" style="background:#107c10"></span>':'<span class="tri"></span>'}</td></tr>`;
+  });
+  el('matriz').innerHTML=s+'</tbody>';
+})();
+</script>
+</body></html>

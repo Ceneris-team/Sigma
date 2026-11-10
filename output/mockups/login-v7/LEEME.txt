@@ -1,0 +1,8 @@
+SIGMA · Mockup de acceso v7
+
+Abre index.html. No requiere instalación ni internet.
+Logo gráfico original de SIGMA arriba a la izquierda; CerveSoft a la derecha.
+Beneficios con título, texto claro e íconos sobre base oscura para mayor contraste.
+Conserva la introducción, el fondo original animado y el formulario transparente.
+Mockup visual: no autentica ni envía o guarda credenciales.
+

@@ -1,0 +1,359 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}</style></head><body><title>Login SIGMA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: columna de acceso a la izquierda; a la derecha, el tajo visto desde el espacio
+   y, sobre él, una ficha que recorre el flujo hasta volverse un informe en papel. */
+:root {
+  color-scheme: dark;
+  --bg: #0a1a33;
+  --surface: #122848;
+  --surface-2: #1b3560;
+  --ink: #f2f5fa;
+  --muted: #b4c1d6;
+  --accent: #e8b014;
+  --accent-ink: #0a1a33;
+  --done: #2fc4b2;
+  --error: #ffb4a8;
+  --field: #f2f5fa;
+  --field-ink: #0a1a33;
+  --paper: #fbfcfe;
+  --paper-ink: #12233f;
+  --paper-soft: #55657f;
+  --paper-tone: #e9eef6;
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-head: clamp(2rem, calc((42vw - 80px) / 9.3), 4.5rem);
+  --font: 'Jost', 'Century Gothic', 'Segoe UI', system-ui, sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: var(--step-body); line-height: 1.5; }
+* { box-sizing: border-box; }
+
+.acceso { min-height: 100%; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
+
+/* Columna izquierda */
+.columna {
+  display: flex; flex-direction: column; gap: 32px;
+  padding-block: 40px 28px;
+  padding-left: max(40px, env(safe-area-inset-left, 0px));
+  padding-right: max(40px, env(safe-area-inset-right, 0px));
+}
+.marca { display: flex; align-items: center; gap: 14px; }
+.marca img { width: 74px; height: auto; display: block; }
+.marca span { font-size: 26px; font-weight: 700; letter-spacing: .02em; }
+.cuerpo { margin-block: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-width: 500px; width: 100%; }
+h1 {
+  margin: 0; font-size: var(--step-head); font-weight: 700; line-height: .98;
+  letter-spacing: -.03em; text-transform: uppercase;
+}
+.linea { display: block; overflow: hidden; padding-block: .16em .04em; margin-top: -.16em; }
+.linea > span { display: block; white-space: nowrap; animation: subir 900ms var(--ease) both; }
+.linea + .linea > span { animation-delay: 110ms; }
+.apoyo { margin: 14px 0 0; max-width: 44ch; color: var(--ink); animation: entrar 700ms var(--ease) 320ms both; }
+.marca { animation: entrar 700ms var(--ease) both; }
+form > * { animation: entrar 700ms var(--ease) both; }
+form > :nth-child(1) { animation-delay: 380ms; }
+form > :nth-child(2) { animation-delay: 450ms; }
+form > :nth-child(4) { animation-delay: 520ms; }
+.nota { animation: entrar 700ms var(--ease) 600ms both; }
+[data-ui] li { animation: entrar 600ms var(--ease) both; }
+[data-ui] li:nth-child(2) { animation-delay: 420ms; }
+[data-ui] li:nth-child(3) { animation-delay: 490ms; }
+[data-ui] li:nth-child(4) { animation-delay: 560ms; }
+[data-ui] li:nth-child(5) { animation-delay: 630ms; }
+
+form { display: grid; gap: 16px; }
+.campo { display: grid; gap: 6px; }
+label { font-size: var(--step-small); font-weight: 500; color: var(--ink); }
+.caja { position: relative; display: flex; }
+input[type=email], input[type=password], input[type=text] {
+  width: 100%; height: 56px; padding: 0 16px; border: 0; border-radius: 0;
+  background: var(--field); color: var(--field-ink); font: 400 17px var(--font); outline: none;
+  transition: box-shadow 160ms;
+}
+input::placeholder { color: #5b6a82; }
+input:focus { box-shadow: inset 0 0 0 2px var(--accent); } /* taste-skill-ignore: anillo de foco del campo */
+#clave { padding-right: 92px; }
+.ver {
+  position: absolute; right: 6px; top: 8px; height: 40px; padding: 0 12px; border: 0;
+  background: transparent; color: var(--field-ink); font: 500 15px var(--font); cursor: pointer;
+  transition: background 160ms;
+}
+.ver:hover { background: #dbe3ef; }
+.ver:focus-visible, .entrar:focus-visible, [data-ui] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.entrar {
+  height: 58px; border: 0; border-radius: 0; background: var(--accent); color: var(--accent-ink);
+  font: 700 18px var(--font); cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; transition: transform 160ms var(--ease), background 160ms;
+}
+.entrar:hover:not(:disabled) { background: #f4c02a; transform: translateY(-2px); }
+.entrar:active:not(:disabled) { transform: translateY(1px); }
+.entrar:disabled { opacity: .7; cursor: progress; }
+.entrar svg { transition: transform 200ms var(--ease); }
+.entrar:hover svg { transform: translateX(4px); }
+.aviso { margin: 0; color: var(--error); font-size: 15px; }
+.nota { margin: 0; color: var(--muted); font-size: var(--step-small); max-width: 56ch; }
+.sacude { animation: sacude 380ms ease; }
+
+/* Escenario derecho */
+.escenario { position: relative; overflow: hidden; background: #071427; display: flex; align-items: flex-end; min-height: 100%; }
+.tajo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; animation: acercar 26s ease-out both; }
+.flujo {
+  position: relative; width: 100%; padding: 32px;
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: stretch;
+}
+
+/* Fragmentos de la interfaz */
+[data-ui] { font-family: var(--font); animation: entrar 700ms var(--ease) 240ms both; }
+[data-ui].ficha { background: var(--bg); padding: 22px 22px 20px; border-radius: 6px; }
+[data-ui] .pestanas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 18px; }
+[data-ui] .pestanas button {
+  height: 34px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; background: var(--surface);
+  color: var(--ink); font: 500 14px var(--font); cursor: pointer; transition: background 160ms, transform 160ms var(--ease);
+}
+[data-ui] .pestanas button:hover { background: var(--surface-2); transform: translateY(-1px); }
+[data-ui] .pestanas button[aria-selected=true] { background: var(--ink); color: var(--bg); }
+[data-ui] ol { list-style: none; margin: 0; padding: 0; display: grid; }
+[data-ui] li { position: relative; }
+[data-ui] .paso {
+  width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 12px; padding: 7px 0 9px;
+  border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer;
+}
+[data-ui] li:not(:last-child)::after {
+  content: ''; position: absolute; left: 12px; top: 33px; bottom: -7px; width: 2px; background: var(--surface-2);
+  transition: background 300ms;
+}
+[data-ui] li.hecho:not(:last-child)::after { background: var(--done); }
+[data-ui] .punto {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center;
+  grid-row: span 2; color: var(--bg); transition: background 300ms, transform 300ms var(--ease);
+}
+[data-ui] .punto svg { opacity: 0; transition: opacity 200ms; }
+[data-ui] li.hecho .punto { background: var(--done); }
+[data-ui] li.hecho .punto svg { opacity: 1; }
+[data-ui] li.activo .punto { background: var(--accent); transform: scale(1.12); }
+[data-ui] .titulo { font-size: 18px; font-weight: 500; line-height: 1.3; color: var(--muted); transition: color 300ms; }
+[data-ui] li.hecho .titulo, [data-ui] li.activo .titulo { color: var(--ink); }
+[data-ui] .detalle { font-size: 15px; line-height: 1.35; color: var(--muted); }
+[data-ui] .pie { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+
+[data-ui].hoja {
+  display: flex; flex-direction: column;
+  background: var(--paper); color: var(--paper-ink); padding: 22px 20px 18px; border-radius: 2px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5); animation-delay: 360ms; transform-origin: bottom;
+}
+[data-ui].hoja header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+[data-ui].hoja h2 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+[data-ui].hoja .tipo { font-size: 13px; color: var(--paper-soft); }
+[data-ui].hoja .meta { margin: 4px 0 12px; font-size: 13.5px; color: var(--paper-soft); }
+[data-ui].hoja .conclusion { margin: 14px 0 0; font-size: 15px; line-height: 1.4; }
+[data-ui].hoja table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+[data-ui].hoja th { text-align: left; font-weight: 500; background: var(--paper-tone); padding: 5px 6px; }
+[data-ui].hoja td { padding: 6px; border-bottom: 1px solid var(--paper-tone); }
+[data-ui].hoja th:last-child, [data-ui].hoja td:last-child { text-align: right; }
+[data-ui].hoja tr.alerta td:last-child { color: #b4470d; font-weight: 500; }
+[data-ui].hoja .bloque { transition: opacity 400ms, transform 400ms var(--ease); }
+[data-ui].hoja .oculto { opacity: 0; transform: translateY(8px); }
+[data-ui].hoja .firmas { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; margin-top: auto; padding-top: 16px; }
+[data-ui].hoja .firma svg { display: block; width: 104px; height: 40px; color: #1d3a76; }
+[data-ui].hoja .firma span { display: block; font-size: 12.5px; color: var(--paper-soft); border-top: 1px solid var(--paper-soft); padding-top: 2px; }
+[data-ui].hoja .salidas { display: flex; gap: 6px; }
+[data-ui].hoja .salidas b { font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 3px; color: #fff; }
+[data-ui].hoja .pdf { background: #a8321f; }
+[data-ui].hoja .xls { background: #12724f; }
+
+@keyframes subir { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes entrar { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes acercar { from { transform: scale(1.07); } to { transform: none; } }
+@keyframes sacude { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+
+@media (max-width: 1180px) {
+  .flujo { padding: 20px; gap: 14px; }
+  [data-ui] .titulo { font-size: 17px; }
+}
+@media (max-width: 960px) {
+  :root { --step-head: clamp(1.5rem, calc((100vw - 40px) / 9.3), 3.75rem); }
+  .acceso { grid-template-columns: minmax(0, 1fr); }
+  .columna { padding-block: 24px 28px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); gap: 28px; }
+  .cuerpo { margin-block: 0; max-width: 560px; }
+  .escenario { min-height: 560px; padding-top: 180px; }
+  .marca img { width: 60px; }
+}
+@media (max-width: 620px) {
+  .flujo { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .escenario { padding-top: 170px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<main class="acceso">
+  <section class="columna">
+    <div class="marca">
+      <img src="sigma-claro.png" width="74" height="46" alt="">
+      <span>SIGMA</span>
+    </div>
+    <div class="cuerpo">
+      <div>
+        <h1 aria-label="Cada medición llega al informe">
+          <span class="linea"><span>Cada medición</span></span>
+          <span class="linea"><span>llega al informe</span></span>
+        </h1>
+        <p class="apoyo">Captura en campo, revisión en gabinete y firma en una sola plataforma.</p>
+      </div>
+      <form id="formulario" novalidate>
+        <div class="campo">
+          <label for="correo">Correo electrónico</label>
+          <input id="correo" type="email" autocomplete="email" placeholder="usuario@empresa.pe">
+        </div>
+        <div class="campo">
+          <label for="clave">Contraseña</label>
+          <div class="caja">
+            <input id="clave" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+            <button type="button" class="ver" id="ver" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
+        <p class="aviso" id="aviso" role="alert" hidden></p>
+        <button class="entrar" id="entrar" type="submit">
+          <span id="entrar-texto">Ingresar al sistema</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </div>
+    <p class="nota">Foto: tajo abierto en Perú visto desde la Estación Espacial Internacional. NASA, ISS007-E-15221.</p>
+  </section>
+
+  <section class="escenario" aria-label="Ejemplo del recorrido de una ficha">
+    <img class="tajo" src="tajo.jpg" width="957" height="972" alt="Tajo abierto entre montañas áridas, fotografiado desde la órbita.">
+    <div class="flujo">
+      <div class="ficha" data-ui>
+        <div class="pestanas" role="tablist" aria-label="Agente de ejemplo" id="pestanas"></div>
+        <ol id="pasos"></ol>
+        <p class="pie">Ficha de ejemplo, datos ficticios.</p>
+      </div>
+      <article class="hoja" data-ui>
+        <header>
+          <h2 id="h-agente">Sonometría</h2>
+          <span class="tipo">Informe técnico</span>
+        </header>
+        <p class="meta" id="h-meta">Unidad de ejemplo · Sonómetro</p>
+        <div class="bloque" id="b-tabla">
+          <table>
+            <thead><tr><th>Punto</th><th id="h-unidad">dB(A)</th><th>Resultado</th></tr></thead>
+            <tbody id="h-filas"></tbody>
+          </table>
+          <p class="conclusion" id="h-conclusion">Un punto queda observado y pasa a seguimiento. Los demás cumplen la referencia.</p>
+        </div>
+        <div class="firmas">
+          <div class="firma bloque" id="b-firma">
+            <svg viewBox="0 0 120 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 32c10-16 16-24 20-22 5 3-9 26-3 27 6 0 10-16 15-15 4 1-1 12 3 12s7-11 12-10c4 1-1 9 3 9 5 0 9-8 16-9 8-1-5 9 2 9 6 0 14-4 40-8"/></svg>
+            <span>Firmado por el responsable</span>
+          </div>
+          <div class="salidas bloque" id="b-salidas"><b class="pdf">PDF</b><b class="xls">Excel</b></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var AGENTES = {
+    'Sonometría': { equipo: 'sonómetro', unidad: 'dB(A)', filas: [['Chancado', '87,4', 'Observado', 1], ['Taller mecánico', '79,2', 'Conforme'], ['Sala de control', '62,8', 'Conforme']] },
+    'Dosimetría': { equipo: 'dosímetro', unidad: 'Dosis %', filas: [['Operador de pala', '72', 'Conforme'], ['Perforista', '108', 'Observado', 1], ['Mecánico', '64', 'Conforme']] },
+    'Iluminación': { equipo: 'luxómetro', unidad: 'lux', filas: [['Oficina de guardia', '320', 'Conforme'], ['Taller mecánico', '412', 'Conforme'], ['Almacén', '168', 'Observado', 1]] },
+    'Vibración': { equipo: 'vibrómetro', unidad: 'm/s²', filas: [['Perforista', '1,32', 'Observado', 1], ['Operador de pala', '0,74', 'Conforme'], ['Conductor de volquete', '0,58', 'Conforme']] }
+  };
+  var PASOS = [
+    function () { return ['Registrada en campo', 'Monitorista · 08:42']; },
+    function (a) { return ['Datos cargados del ' + a.equipo, 'Archivo validado · 3 puntos']; },
+    function () { return ['Revisada en gabinete', 'Líder de proyecto · 14:10']; },
+    function () { return ['Aprobada y firmada', 'Responsable · 16:35']; },
+    function () { return ['Informe emitido', 'Formato de la operación']; }
+  ];
+  var CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M5 13l4 4 10-11"/></svg>';
+  var nombres = Object.keys(AGENTES);
+  var $ = function (id) { return document.getElementById(id); };
+  var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var agente = nombres[0], etapa = PASOS.length, reloj = null, manual = false;
+
+  $('pestanas').innerHTML = nombres.map(function (n) {
+    return '<button type="button" role="tab" data-agente="' + n + '">' + n + '</button>';
+  }).join('');
+  $('pasos').innerHTML = PASOS.map(function (_, i) {
+    return '<li><button type="button" class="paso" data-etapa="' + (i + 1) + '"><span class="punto">' + CHECK + '</span><span class="titulo"></span><span class="detalle"></span></button></li>';
+  }).join('');
+
+  function pintar() {
+    var a = AGENTES[agente];
+    document.querySelectorAll('#pestanas button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.agente === agente); });
+    document.querySelectorAll('#pasos li').forEach(function (li, i) {
+      var t = PASOS[i](a);
+      li.querySelector('.titulo').textContent = t[0];
+      li.querySelector('.detalle').textContent = t[1];
+      var completo = etapa >= PASOS.length;
+      li.classList.toggle('hecho', i < etapa - 1 || (completo && i === etapa - 1));
+      li.classList.toggle('activo', i === etapa - 1 && !completo);
+    });
+    $('h-agente').textContent = agente;
+    $('h-meta').textContent = 'Unidad de ejemplo · ' + a.equipo.charAt(0).toUpperCase() + a.equipo.slice(1);
+    $('h-unidad').textContent = a.unidad;
+    $('h-filas').innerHTML = a.filas.map(function (f) {
+      return '<tr' + (f[3] ? ' class="alerta"' : '') + '><td>' + f[0] + '</td><td>' + f[1] + '</td><td>' + f[2] + '</td></tr>';
+    }).join('');
+    $('b-tabla').classList.toggle('oculto', etapa < 2);
+    $('b-firma').classList.toggle('oculto', etapa < 4);
+    $('b-salidas').classList.toggle('oculto', etapa < 5);
+  }
+  function parar() { clearTimeout(reloj); manual = true; }
+  function correr() {
+    if (quieto || manual) return;
+    reloj = setTimeout(function () {
+      if (etapa >= PASOS.length) {
+        agente = nombres[(nombres.indexOf(agente) + 1) % nombres.length];
+        etapa = 1;
+      } else { etapa++; }
+      pintar();
+      correr();
+    }, etapa >= PASOS.length ? 5200 : 1500);
+  }
+  $('pestanas').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    parar(); agente = b.dataset.agente; etapa = PASOS.length; pintar();
+  });
+  $('pasos').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    parar(); etapa = Number(b.dataset.etapa); pintar();
+  });
+  pintar();
+  correr();
+
+  $('ver').addEventListener('click', function () {
+    var c = $('clave'), v = c.type === 'password';
+    c.type = v ? 'text' : 'password';
+    this.textContent = v ? 'Ocultar' : 'Mostrar';
+    this.setAttribute('aria-pressed', v);
+  });
+  $('formulario').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var aviso = $('aviso'), f = this;
+    function error(t) {
+      aviso.textContent = t; aviso.hidden = false;
+      f.classList.remove('sacude'); void f.offsetWidth; f.classList.add('sacude');
+    }
+    if (!$('correo').value.trim() || $('clave').value.length < 6) { error('Escribe tu correo y una contraseña de al menos 6 caracteres.'); return; }
+    aviso.hidden = true;
+    $('entrar').disabled = true; $('entrar-texto').textContent = 'Ingresando...';
+    setTimeout(function () {
+      $('entrar').disabled = false; $('entrar-texto').textContent = 'Ingresar al sistema';
+      error('Este mockup no inicia sesión. Así se vería un error de acceso.');
+    }, 900);
+  });
+})();
+</script>
+</body></html>

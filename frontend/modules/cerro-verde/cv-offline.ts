@@ -14,6 +14,10 @@
  * Aquí viven las dos piezas que lo resuelven: `cvFetchCache` (lecturas de
  * contexto con respaldo en localStorage) y la cola de fichas pendientes.
  *
+ * HU-27: la cola ya no vive en localStorage sino cifrada en IndexedDB (ver
+ * `lib/offline/almacen-offline.ts`); la de localStorage se migra sola la
+ * primera vez. Se sube sola al volver la red (`SincronizadorOffline`).
+ *
  * Esta es la ÚNICA cola de Cerro Verde: la llenan los formularios de agente y
  * la leen tanto "Borradores" como el panel de "Sincronización". Es deliberado
  * que no comparta nada con San Martín (`app/(dashboard)/campo/campo-offline.ts`):
@@ -21,10 +25,22 @@
  * programa nunca pueden aparecer en el otro.
  */
 
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
+import {
+  eliminarOffline,
+  guardarOffline,
+  listarMetaOffline,
+  listarOffline,
+  migrarDesdeLocalStorage,
+  obtenerOffline,
+  solicitarPersistenciaOffline,
+  suscribirCambiosOffline,
+  type MetaRegistro,
+} from '@/lib/offline/almacen-offline';
 import { comprimirFotoCv } from './fotos-cv';
 
 const PREFIJO_CACHE = 'cv_offline_cache_v1:';
+/** Cola vieja (texto plano): solo se lee para migrarla al almacén cifrado. */
 const CLAVE_PENDIENTES = 'cv_offline_pendientes_v1';
 
 /** Evento in-app para que el badge de la pestaña y el panel se reconteen sin
@@ -112,6 +128,34 @@ export interface FichaPendienteCv {
   nombreMonitorista: string | null;
   /** Motivo del último intento de subida fallido, para mostrarlo en el panel. */
   ultimoError?: string;
+  /** HU-27: el servidor la rechazó por sus datos (400/422…): la subida
+   *  automática no la reintenta hasta que se vuelva a guardar o se suba a mano. */
+  rechazada?: boolean;
+  /** HU-27: id de la ficha ya creada en el servidor. Si la subida se cortó
+   *  después de crearla, el reintento solo completa las fotos. */
+  fichaIdServidor?: string | null;
+  /** HU-27: índices de `fotos` que ya se subieron. */
+  fotosSubidas?: number[];
+}
+
+/** Colección cifrada (IndexedDB) de Cerro Verde. Distinta de la de San Martín. */
+const COLECCION_CV = 'campo-cv-fichas';
+
+function metaCv(f: FichaPendienteCv): MetaRegistro {
+  return { conError: !!f.ultimoError, rechazada: !!f.rechazada };
+}
+
+/** Pasa la cola vieja de localStorage (texto plano) al almacén cifrado. */
+function asegurarMigracionCv(): Promise<void> {
+  return migrarDesdeLocalStorage<FichaPendienteCv>(CLAVE_PENDIENTES, COLECCION_CV, (f) => {
+    const ficha = { ...f, fotos: f.fotos ?? [] };
+    return { id: ficha.idLocal, valor: ficha, meta: metaCv(ficha) };
+  });
+}
+
+async function escribirPendienteCv(f: FichaPendienteCv): Promise<void> {
+  await guardarOffline(COLECCION_CV, f.idLocal, f, metaCv(f));
+  notificarCambio();
 }
 
 function nombreMonitoristaLocal(): string | null {
@@ -121,29 +165,48 @@ function nombreMonitoristaLocal(): string | null {
   return nombre || null;
 }
 
-export function listarPendientesCv(): FichaPendienteCv[] {
+export async function listarPendientesCv(): Promise<FichaPendienteCv[]> {
+  await asegurarMigracionCv();
   // `fotos` se normaliza porque las fichas guardadas por la versión anterior
   // del módulo no tienen el campo.
-  return (leer<FichaPendienteCv[]>(CLAVE_PENDIENTES) ?? []).map((f) => ({
-    ...f,
-    fotos: f.fotos ?? [],
+  return (await listarOffline<FichaPendienteCv>(COLECCION_CV)).map((e) => ({
+    ...e.valor,
+    fotos: e.valor.fotos ?? [],
   }));
 }
 
-export function contarPendientesCv(): number {
-  return listarPendientesCv().length;
+/** Conteo sin descifrar (solo la parte en claro): para badges. */
+export async function contarPendientesCv(): Promise<number> {
+  await asegurarMigracionCv();
+  return (await listarMetaOffline(COLECCION_CV)).length;
 }
 
-export function obtenerPendienteCv(idLocal: string): FichaPendienteCv | null {
-  return listarPendientesCv().find((f) => f.idLocal === idLocal) ?? null;
+/** Total y cuántas tienen error, sin descifrar: para el indicador global. */
+export async function contarPendientesCvDetalle(): Promise<{ total: number; conError: number }> {
+  await asegurarMigracionCv();
+  const metas = await listarMetaOffline(COLECCION_CV);
+  return { total: metas.length, conError: metas.filter((m) => m.meta.conError === true).length };
 }
 
-export function eliminarPendienteCv(idLocal: string): void {
-  escribir(
-    CLAVE_PENDIENTES,
-    listarPendientesCv().filter((f) => f.idLocal !== idLocal),
-  );
+export async function obtenerPendienteCv(idLocal: string): Promise<FichaPendienteCv | null> {
+  await asegurarMigracionCv();
+  const entrada = await obtenerOffline<FichaPendienteCv>(COLECCION_CV, idLocal);
+  return entrada ? { ...entrada.valor, fotos: entrada.valor.fotos ?? [] } : null;
+}
+
+export async function eliminarPendienteCv(idLocal: string): Promise<void> {
+  await eliminarOffline(COLECCION_CV, idLocal);
   notificarCambio();
+}
+
+/** Suscribe a cambios de la cola (en esta y en otras pestañas). */
+export function suscribirPendientesCv(alCambiar: () => void): () => void {
+  const desuscribir = suscribirCambiosOffline(COLECCION_CV, alCambiar);
+  window.addEventListener(EVENTO_PENDIENTES_CV, alCambiar);
+  return () => {
+    desuscribir();
+    window.removeEventListener(EVENTO_PENDIENTES_CV, alCambiar);
+  };
 }
 
 /** Línea de resumen para las tarjetas del panel de Sincronización. */
@@ -152,8 +215,8 @@ export function resumenPendienteCv(f: FichaPendienteCv): string {
   return [quien, f.proyectoNombre].filter(Boolean).join(' · ') || 'Ficha de campo';
 }
 
-/** Convierte un `File` de un input a data URL, para poder guardarlo en
- *  localStorage junto con la ficha. */
+/** Convierte un `File` de un input a data URL, para poder guardarlo en el
+ *  almacén offline junto con la ficha. */
 export function fileADataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -187,10 +250,9 @@ export async function prepararFotosOfflineCv(
   for (const { file, nombre } of items) {
     if (!file) continue;
     try {
-      // Se comprime ANTES de convertir a data URL: en base64 la foto pesa ~1.33x
-      // el archivo, y `localStorage` da unos 5 MB en total. Una sola foto de
-      // cámara sin comprimir (6-12 MB) no cabe, y la ficha terminaba guardándose
-      // sin fotos por el respaldo de cuota de `guardarPendienteCv`.
+      // Se comprime ANTES de convertir a data URL: en base64 la foto pesa
+      // ~1.33x el archivo. IndexedDB admite mucho más que localStorage, pero
+      // el espacio del dispositivo sigue siendo finito y la subida, más lenta.
       const comprimida = await comprimirFotoCv(file);
       fotos.push({ nombre, dataUrl: await fileADataUrl(comprimida) });
     } catch {
@@ -220,26 +282,31 @@ export interface ResultadoGuardadoCv {
   /** `true` si la ficha se guardó pero hubo que dejar las fotos fuera por
    *  falta de espacio en el dispositivo. */
   fotosOmitidas: boolean;
+  /** Motivo si `ok` es `false`. */
+  error?: string;
 }
 
 /**
- * Alta o actualización de una ficha en la cola local. Devuelve el id local,
- * que el formulario debe conservar para que un segundo "Guardar borrador" sin
- * conexión actualice la misma entrada en vez de acumular copias.
+ * Alta o actualización de una ficha en la cola local (cifrada). Devuelve el id
+ * local, que el formulario debe conservar para que un segundo "Guardar
+ * borrador" sin conexión actualice la misma entrada en vez de acumular copias.
  *
- * Las fotos en base64 pesan ~1.33x el archivo y localStorage da unos 5 MB en
- * total, así que un guardado con fotos puede exceder la cuota. Antes que perder
- * la ficha, se reintenta sin fotos y se avisa por `fotosOmitidas`.
+ * Si el dispositivo se queda sin espacio, antes que perder la ficha se
+ * reintenta sin fotos y se avisa por `fotosOmitidas`.
  */
-export function guardarPendienteCv(args: GuardarPendienteArgs): ResultadoGuardadoCv {
+export async function guardarPendienteCv(args: GuardarPendienteArgs): Promise<ResultadoGuardadoCv> {
   const ahora = new Date().toISOString();
-  const pendientes = listarPendientesCv();
   const idLocal =
     args.idLocal && esIdLocal(args.idLocal)
       ? args.idLocal
       : `${PREFIJO_ID_LOCAL}${crypto.randomUUID()}`;
 
-  const previa = pendientes.find((f) => f.idLocal === idLocal);
+  let previa: FichaPendienteCv | null = null;
+  try {
+    previa = await obtenerPendienteCv(idLocal);
+  } catch {
+    previa = null;
+  }
   const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
   const registro: FichaPendienteCv = {
     idLocal,
@@ -258,29 +325,31 @@ export function guardarPendienteCv(args: GuardarPendienteArgs): ResultadoGuardad
     dniEvaluado: str(args.dto.dniEvaluado),
     nombreEvaluado: str(args.dto.nombreEvaluado),
     nombreMonitorista: nombreMonitoristaLocal(),
+    // Re-guardarla (corregida) la vuelve elegible para la subida automática.
+    ultimoError: undefined,
+    rechazada: false,
+    fichaIdServidor: previa?.fichaIdServidor ?? null,
+    fotosSubidas: previa?.fotosSubidas ?? [],
   };
 
-  const guardarCon = (r: FichaPendienteCv): boolean => {
-    const lista = [...pendientes];
-    const i = lista.findIndex((f) => f.idLocal === idLocal);
-    if (i >= 0) lista[i] = r;
-    else lista.push(r);
-    return escribir(CLAVE_PENDIENTES, lista);
-  };
-
-  if (guardarCon(registro)) {
-    notificarCambio();
+  try {
+    await escribirPendienteCv(registro);
+    void solicitarPersistenciaOffline();
     return { idLocal, ok: true, fotosOmitidas: false };
+  } catch (e) {
+    const error = e instanceof Error ? e.message : 'No se pudo guardar la ficha en este dispositivo.';
+    // Sin espacio: el texto de la ficha es lo irrecuperable, las fotos se
+    // pueden volver a tomar. Se sacrifican para salvar la ficha.
+    if (registro.fotos.length > 0) {
+      try {
+        await escribirPendienteCv({ ...registro, fotos: [], fotosSubidas: [] });
+        return { idLocal, ok: true, fotosOmitidas: true };
+      } catch {
+        /* tampoco cabe sin fotos */
+      }
+    }
+    return { idLocal, ok: false, fotosOmitidas: registro.fotos.length > 0, error };
   }
-
-  // Cuota excedida: el texto de la ficha es lo irrecuperable, las fotos se
-  // pueden volver a tomar. Se sacrifican para salvar la ficha.
-  if (registro.fotos.length > 0 && guardarCon({ ...registro, fotos: [] })) {
-    notificarCambio();
-    return { idLocal, ok: true, fotosOmitidas: true };
-  }
-
-  return { idLocal, ok: false, fotosOmitidas: registro.fotos.length > 0 };
 }
 
 /**
@@ -302,7 +371,7 @@ export async function guardarOfflineCv(args: {
   fotos: FotoDelFormularioCv[];
 }): Promise<{ idLocal: string; ok: boolean; aviso: string | null }> {
   const fotos = await prepararFotosOfflineCv(args.fotos);
-  const guardado = guardarPendienteCv({
+  const guardado = await guardarPendienteCv({
     idLocal: args.fichaId,
     rutaAgente: args.rutaAgente,
     agenteNombre: args.agente.nombre,
@@ -318,6 +387,7 @@ export async function guardarOfflineCv(args: {
       idLocal: guardado.idLocal,
       ok: false,
       aviso:
+        guardado.error ??
         'No hay espacio en este dispositivo para guardar la ficha. Sincroniza o elimina fichas pendientes y vuelve a intentarlo.',
     };
   }
@@ -335,14 +405,6 @@ export async function guardarOfflineCv(args: {
   };
 }
 
-function marcarError(idLocal: string, mensaje: string): void {
-  escribir(
-    CLAVE_PENDIENTES,
-    listarPendientesCv().map((f) => (f.idLocal === idLocal ? { ...f, ultimoError: mensaje } : f)),
-  );
-  notificarCambio();
-}
-
 function dataUrlABlob(dataUrl: string): Blob {
   const [meta, base64] = dataUrl.split(',');
   const mime = /data:(.*?);base64/.exec(meta)?.[1] ?? 'image/jpeg';
@@ -352,9 +414,28 @@ function dataUrlABlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
+/** Nombre de archivo con la extensión de su tipo real. El backend decide el
+ *  formato por la extensión (`Formato no permitido. Usa JPG, PNG o PDF.`) y la
+ *  cola guarda la etiqueta del campo ("Foto 1"), que no la trae. */
+function nombreArchivoFoto(nombre: string, blob: Blob): string {
+  if (/\.(jpe?g|png|pdf)$/i.test(nombre)) return nombre;
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'application/pdf' ? 'pdf' : 'jpg';
+  return `${nombre.replace(/[^\w.-]+/g, '_') || 'foto'}.${ext}`;
+}
+
+/** El servidor rechazó la ficha por sus datos: reintentarla sola no sirve. */
+function esRechazoPermanente(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return false;
+  // 0: sin red; 401: sesión vencida; 408/429: pasajeros; 409: la misma subida
+  // sigue en curso en el servidor (Idempotency-Key).
+  return e.status >= 400 && e.status < 500 && ![401, 408, 409, 429].includes(e.status);
+}
+
 /**
- * Sube UNA ficha de la cola. Si el servidor la acepta sale de la cola; si
- * falla se queda con `ultimoError` para reintentar.
+ * Sube UNA ficha de la cola, por pasos, guardando el avance tras cada uno:
+ * (1) la ficha, (2) cada foto. Cada paso lleva `Idempotency-Key`, así que si
+ * la señal se corta a mitad el reintento no duplica nada y retoma donde quedó.
+ * La ficha sale de la cola SOLO cuando todo lo suyo está en el servidor.
  *
  * Siempre fuerza `accion: 'borrador'`: lo capturado sin conexión entra como
  * borrador y es el monitorista quien decide después si pasa a revisión.
@@ -362,75 +443,119 @@ function dataUrlABlob(dataUrl: string): Blob {
 export async function sincronizarPendienteCv(
   idLocal: string,
 ): Promise<{ ok: true; fichaId: string | null } | { ok: false; error: string }> {
-  const ficha = obtenerPendienteCv(idLocal);
+  const ficha = await obtenerPendienteCv(idLocal);
   if (!ficha) return { ok: false, error: 'La ficha ya no está en este dispositivo.' };
 
-  // El id local no existe en la BD: mandarlo haría que el backend intentara
-  // actualizar una ficha inexistente. Se quita para que cree una nueva. Un
-  // `fichaId` real (borrador del servidor editado sin red) sí se conserva.
-  const { fichaId, ...resto } = ficha.dto as { fichaId?: unknown };
-  const cuerpo = !fichaId || esIdLocal(fichaId as string) ? resto : ficha.dto;
-
-  let fichaIdCreada: string | null = null;
   try {
-    const res = await apiFetch<{ fichaId?: string }>(ficha.endpoint, {
-      method: 'POST',
-      body: { ...cuerpo, accion: 'borrador' },
-    });
-    fichaIdCreada = res?.fichaId ?? null;
-  } catch (e) {
-    const mensaje = e instanceof Error ? e.message : 'No se pudo subir la ficha.';
-    marcarError(idLocal, mensaje);
-    return { ok: false, error: mensaje };
-  }
-
-  // A partir de aquí la ficha YA está en la BD. Lo que sigue es
-  // complementario: si falla, no se reintenta la ficha entera (se duplicaría).
-  if (fichaIdCreada) {
-    try {
-      await apiFetch(`/monitoreo/fichas/${fichaIdCreada}/marcar-origen-offline`, {
-        method: 'PATCH',
+    let fichaIdCreada = ficha.fichaIdServidor ?? null;
+    if (!fichaIdCreada) {
+      // El id local no existe en la BD: mandarlo haría que el backend intentara
+      // actualizar una ficha inexistente. Se quita para que cree una nueva. Un
+      // `fichaId` real (borrador del servidor editado sin red) sí se conserva.
+      const { fichaId, ...resto } = ficha.dto as { fichaId?: unknown };
+      const cuerpo = !fichaId || esIdLocal(fichaId as string) ? resto : ficha.dto;
+      const res = await apiFetch<{ fichaId?: string; id?: string }>(ficha.endpoint, {
+        method: 'POST',
+        body: { ...cuerpo, accion: 'borrador' },
+        headers: { 'Idempotency-Key': `${idLocal}:ficha` },
       });
-    } catch {
-      /* el origen offline es solo informativo en la UI */
-    }
-
-    for (const foto of ficha.fotos) {
-      try {
-        const form = new FormData();
-        form.append('foto', dataUrlABlob(foto.dataUrl), foto.nombre);
-        form.append('fotoNombre', foto.nombre);
-        await apiFetch(`/monitoreo/fichas/${fichaIdCreada}/fotos`, {
-          method: 'POST',
-          body: form,
-          isFormData: true,
-        });
-      } catch {
-        /* la ficha ya se guardó; esta foto habrá que readjuntarla a mano */
+      fichaIdCreada = res?.fichaId ?? res?.id ?? null;
+      if (fichaIdCreada) {
+        ficha.fichaIdServidor = fichaIdCreada;
+        await escribirPendienteCv(ficha);
+        try {
+          await apiFetch(`/monitoreo/fichas/${fichaIdCreada}/marcar-origen-offline`, {
+            method: 'PATCH',
+          });
+        } catch {
+          /* el origen offline es solo informativo en la UI */
+        }
       }
     }
-  }
 
-  eliminarPendienteCv(idLocal);
-  return { ok: true, fichaId: fichaIdCreada };
+    if (fichaIdCreada) {
+      const subidas = new Set(ficha.fotosSubidas ?? []);
+      for (const [i, foto] of ficha.fotos.entries()) {
+        if (subidas.has(i)) continue;
+        const form = new FormData();
+        const blob = dataUrlABlob(foto.dataUrl);
+        form.append('foto', blob, nombreArchivoFoto(foto.nombre, blob));
+        // La etiqueta original viaja aparte: identifica el campo de la ficha.
+        form.append('fotoNombre', foto.nombre);
+        try {
+          await apiFetch(`/monitoreo/fichas/${fichaIdCreada}/fotos`, {
+            method: 'POST',
+            body: form,
+            isFormData: true,
+            headers: { 'Idempotency-Key': `${idLocal}:foto:${i}` },
+          });
+        } catch (e) {
+          const detalle = e instanceof Error ? e.message : 'error desconocido';
+          throw Object.assign(new Error(`La ficha ya está en el servidor, pero falló la foto "${foto.nombre}": ${detalle}`), {
+            causa: e,
+          });
+        }
+        subidas.add(i);
+        ficha.fotosSubidas = [...subidas];
+        await escribirPendienteCv(ficha);
+      }
+    }
+
+    await eliminarPendienteCv(idLocal);
+    return { ok: true, fichaId: fichaIdCreada };
+  } catch (e) {
+    const mensaje = e instanceof Error ? e.message : 'No se pudo subir la ficha.';
+    const causa = (e as { causa?: unknown }).causa ?? e;
+    try {
+      await escribirPendienteCv({ ...ficha, ultimoError: mensaje, rechazada: esRechazoPermanente(causa) });
+    } catch {
+      /* el error se informa igual */
+    }
+    return { ok: false, error: mensaje };
+  }
 }
 
+let subiendoEnEstaPestana = false;
+
 /**
- * Sube toda la cola, una por una (secuencial: el backend genera el código de
+ * Sube la cola, una por una (secuencial: el backend genera el código de
  * cadena por orden de llegada y en paralelo se pisarían). Las que fallan se
  * quedan encoladas, así que es seguro llamarla de más.
+ *
+ * `automatica: true` (subida en segundo plano al volver la red) se salta las
+ * que el servidor ya rechazó por sus datos: esperan a que el monitorista las
+ * corrija o las suba a mano desde el panel.
+ *
+ * Un candado entre pestañas evita que dos pestañas suban la misma ficha.
  */
-export async function sincronizarPendientesCv(): Promise<{ subidas: number; fallidas: number }> {
-  const pendientes = listarPendientesCv();
-  if (pendientes.length === 0) return { subidas: 0, fallidas: 0 };
-
-  let subidas = 0;
-  let fallidas = 0;
-  for (const ficha of pendientes) {
-    const res = await sincronizarPendienteCv(ficha.idLocal);
-    if (res.ok) subidas++;
-    else fallidas++;
+export async function sincronizarPendientesCv(
+  opciones: { automatica?: boolean } = {},
+): Promise<{ subidas: number; fallidas: number }> {
+  const vacio = { subidas: 0, fallidas: 0 };
+  if (subiendoEnEstaPestana) return vacio;
+  subiendoEnEstaPestana = true;
+  try {
+    const tarea = async () => {
+      const metas = (await listarMetaOffline(COLECCION_CV)).filter(
+        (m) => !opciones.automatica || m.meta.rechazada !== true,
+      );
+      let subidas = 0;
+      let fallidas = 0;
+      for (const { id } of metas) {
+        const res = await sincronizarPendienteCv(id);
+        if (res.ok) subidas++;
+        else fallidas++;
+      }
+      return { subidas, fallidas };
+    };
+    await asegurarMigracionCv();
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    const resultado = locks
+      ? await locks.request('sigma-sync-campo-cv', { ifAvailable: true }, async (lock) => (lock ? tarea() : vacio))
+      : await tarea();
+    notificarCambio();
+    return resultado;
+  } finally {
+    subiendoEnEstaPestana = false;
   }
-  notificarCambio();
-  return { subidas, fallidas };
 }

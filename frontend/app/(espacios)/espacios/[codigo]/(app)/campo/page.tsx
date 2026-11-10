@@ -21,7 +21,7 @@ import {
   buscarEquipoCacheado,
   CACHE_KEYS,
   cachePersonal,
-  getFichasPendientes,
+  contarFichasPendientes,
   getPersonalCached,
   guardarFichaPendiente,
   precargarRosterProyecto,
@@ -643,7 +643,7 @@ function CampoPageContent() {
       if (cachedAgentes?.length) setAgentes(filtrarAgentesConFicha(cachedAgentes));
       if (cachedProyectos?.length) setProyectos(cachedProyectos);
       if (cachedTipos?.length) setTiposEquipo(cachedTipos);
-      setPendientesCount(getFichasPendientes().length);
+      void contarFichasPendientes().then((c) => setPendientesCount(c.total));
       if (catalogoOfflineIncompleto()) {
         setErrorCatalogo(
           'Sin catálogo local. Abra esta página con conexión al menos una vez antes de trabajar offline.',
@@ -689,15 +689,15 @@ function CampoPageContent() {
     };
 
     if (!apiOnline) {
-      const guardadoOk = guardarFichaPendiente(ficha);
+      const guardado = await guardarFichaPendiente(ficha);
       setGuardando(false);
-      if (!guardadoOk) {
+      if (!guardado.ok) {
         setErrorCatalogo(
-          'No se pudo guardar la ficha en este dispositivo (almacenamiento local lleno o modo privado). La ficha NO se ha guardado.',
+          /NO se/.test(guardado.error) ? guardado.error : `${guardado.error} La ficha NO se ha guardado.`,
         );
         return;
       }
-      setPendientesCount(getFichasPendientes().length);
+      setPendientesCount((await contarFichasPendientes()).total);
       setExito(true);
       resetForm();
       router.push(enEspacio('/campo/sincronizacion'));
