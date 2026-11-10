@@ -1,0 +1,22 @@
+PR #111 · [NO FUSIONAR] HT-31 · prueba de vulnerabilidad crítica (rama ht-31-prueba-critica, commit d17dbcf)
+CI #6 · job «Seguridad (dependencias críticas)» · failed in 28s · paso «Fallar ante vulnerabilidades CRITICAL»
+Log copiado de GitHub Actions por Gean Pierre Ayala el 10/11/2026.
+
+Run trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --ignorefile .trivyignore .
+2026-11-06T17:44:03Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-06T17:44:03Z	INFO	Suppressing dependencies for development and testing. To display them, try the '--include-dev-deps' flag.
+2026-11-06T17:44:03Z	INFO	Number of language-specific files	num=3
+2026-11-06T17:44:03Z	INFO	[npm] Detecting vulnerabilities...
+
+Report Summary
+| Target                     | Type | Vulnerabilities |
+| backend/package-lock.json  | npm  | 1               |
+| frontend/package-lock.json | npm  | 0               |
+| package-lock.json          | npm  | 0               |
+
+backend/package-lock.json (npm)
+Total: 1 (CRITICAL: 1)
+| Library  | Vulnerability  | Severity | Status | Installed Version | Fixed Version | Title                         |
+| minimist | CVE-2021-44906 | CRITICAL | fixed  | 1.2.5             | 1.2.6, 0.2.4  | minimist: prototype pollution |
+
+Error: Process completed with exit code 1.
