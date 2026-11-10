@@ -1,0 +1,85 @@
+{
+  "toleranciaInicialSO2": 0.5,
+  "ca1": {
+    "conPermiso": {
+      "boton": true,
+      "pantalla": "carga",
+      "pestanas": [
+        "Norma y límites",
+        "Límites del equipo",
+        "Comparar orígenes",
+        "Deriva de cero",
+        "Historial de cambios"
+      ]
+    },
+    "sinPermiso": {
+      "botonesConfiguracion": 0,
+      "pestanas": 0,
+      "api": {
+        "historial": 403,
+        "deriva": 403,
+        "guardarUmbral": 403
+      }
+    },
+    "sinSesion": {
+      "historial": 401
+    },
+    "vistaCliente": {
+      "compararOrigenes": 0,
+      "pestanaLimitesEquipo": 0,
+      "editarLimites": 0
+    }
+  },
+  "ca2": {
+    "norma": {
+      "campos": [
+        "Mínimo",
+        "Alarma baja · acción",
+        "Alarma alta · evacuación",
+        "Margen de aviso",
+        "STEL",
+        "TWA",
+        "Umbral de cambio",
+        "Tolerancia de deriva de cero"
+      ]
+    },
+    "equipo": {
+      "filas": 3
+    },
+    "origenes": {
+      "equiposDisponibles": 9,
+      "comparado": "CW-QA-SIG633 · SO2"
+    },
+    "deriva": {
+      "filaConTolerancia0": "CW-QA-SIG633 SO₂ 10 4 2 -1.2 ppm · 05-nov., 08:07 Deriva de cero (tolerancia 0.5)"
+    }
+  },
+  "ca2_fuentes": [
+    {
+      "archivo": "QA_SIG-633_deriva_so2.csv",
+      "lecturas": 10,
+      "exclusivas": 10
+    }
+  ],
+  "ca3": {
+    "antes": {
+      "tolerancia": 0.5,
+      "conDeriva": 2
+    },
+    "despues": {
+      "tolerancia": 0.25,
+      "conDeriva": 3,
+      "esperado": 3
+    },
+    "auditoria": {
+      "quien": "minsur.admin@local.test",
+      "cuando": "2026-11-10T16:16:02.050Z",
+      "ip": "203.0.113.231",
+      "toleranciaAntes": 0.5,
+      "toleranciaDespues": 0.25
+    },
+    "historialPantalla": "10 nov. 2026, 11:16 a. m. · Mario Administrador · SO₂ Tolerancia de deriva de cero: 0.5 → 0.25",
+    "auditoriaInmutable": "La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.",
+    "negativa": 400
+  }
+}

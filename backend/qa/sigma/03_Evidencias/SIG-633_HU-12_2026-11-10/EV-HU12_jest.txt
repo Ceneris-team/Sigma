@@ -1,0 +1,91 @@
+PASS src/modules/monitoreo/qa-cp-configuracion.spec.ts (8.317 s)
+    √ el interruptor de IA acepta booleanos y rechaza null o texto (12 ms)
+    √ umbrales/H2S: consulta sola recibe 403 y no escribe (57 ms)
+    √ umbrales/H2S: el permiso anterior no sustituye a gases_configurar (10 ms)
+    √ umbrales/H2S: gases_configurar permite guardar conservando el contrato (12 ms)
+    √ justificaciones: consulta sola recibe 403 y no escribe (7 ms)
+    √ justificaciones: el permiso anterior no sustituye a gases_configurar (8 ms)
+    √ justificaciones: gases_configurar permite guardar conservando el contrato (10 ms)
+    √ justificaciones: borrar con texto vacío también exige configuración (18 ms)
+    √ alarmas/justificaciones: consulta sola recibe 403 y no escribe (12 ms)
+    √ alarmas/justificaciones: el permiso anterior no sustituye a gases_configurar (9 ms)
+    √ alarmas/justificaciones: gases_configurar permite guardar conservando el contrato (9 ms)
+    √ alarmas/justificaciones: borrar con texto vacío también exige configuración (14 ms)
+    √ el historial sigue accesible con permiso de consulta (9 ms)
+    √ el chat rechaza a quien carece de fichas_revisar (6 ms)
+    √ el chat entrega al servicio el usuario autenticado para recortar el contexto (8 ms)
+    √ el RBAC base incluye configuración y la asigna a administrador y líder (4 ms)
+PASS src/modules/monitoreo/qa-cp-ejecucion.spec.ts
+    √ un export largo renombrado a "reporte_final.xlsx" se sigue leyendo como largo (184 ms)
+    √ el mismo libro da el mismo tipo con tres nombres distintos (43 ms)
+    √ la importación no se completa y el mensaje nombra DeviceLog y Device Report (52 ms)
+    √ faltantesBlackline lo dice igual sin pasar por el archivo
+    √ la importación lo rechaza con un mensaje accionable (40 ms)
+    √ el parseo por sí solo no lanza: devuelve 0 filas y tipo "desconocido" (20 ms)
+    √ H2S: alarma baja 10, alarma alta 15 (3 ms)
+    √ CL2: alarma baja 0.5, alarma alta 1 (2 ms)
+    √ SO2: alarma baja 2, alarma alta 5 (1 ms)
+    √ CO2: alarma baja 5000, alarma alta 30000 (1 ms)
+    √ NH3: alarma baja 25, alarma alta 35 (1 ms)
+    √ NOX: alarma baja 3, alarma alta 5 (1 ms)
+    √ CS2: alarma baja 10, alarma alta 30 (1 ms)
+    √ CO: alarma baja 25, alarma alta 50 (1 ms)
+    √ O2 es el único gas con mínimo y máximo (19.5 a 23.5)
+    √ el LEL no se presenta como norma: no está en el estándar
+    √ los hechos no llevan ni una lectura cruda (2 ms)
+    √ sí llevan los agregados que el informe necesita (1 ms)
+    √ devuelve motor "reglas", con la misma estructura y sin error para el usuario (6 ms)
+    √ no sale a la red: sin clave no se llama a la API (1 ms)
+    √ los 28 endpoints incluyen identificación, originales, catálogo, flota y configuración (4 ms)
+    √ JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto (5 ms)
+    √ el guard de permisos también está, y el de clase se aplica a todos (1 ms)
+    √ editar un umbral exige un permiso distinto al de solo mirar (4 ms)
+    √ quien solo puede mirar recibe 403 al editar, y sigue pudiendo consultar (1 ms)
+    √ con campo:gases_configurar la edición pasa el guard
+    √ el historial de cambios sigue siendo de consulta
+PASS src/modules/monitoreo/analisis-datos-configuracion.integration.spec.ts
+    √ con tolerancia 0 toda lectura negativa es deriva, y el umbral la expone en 0 (321 ms)
+    √ subir la tolerancia deja fuera las negativas pequeñas y el cambio queda auditado con su autor (110 ms)
+    √ sin enviar la tolerancia se conserva la guardada y guardar sin cambios no audita (94 ms)
+    √ cambiar un límite y la tolerancia a la vez deja los dos campos en el mismo registro del historial (85 ms)
+    √ el historial y la deriva solo muestran lo del espacio de la petición (91 ms)
+    √ acepta 0, decimales positivos y la ausencia del campo (2 ms)
+    √ rechaza una tolerancia negativa o que no es número (1 ms)
+PASS src/modules/monitoreo/detectores.spec.ts
+    √ vigencia 2026-09-30: vencida (1 ms)
+    √ vigencia 2026-10-01: por_vencer (22 ms)
+    √ vigencia 2026-10-31: por_vencer
+    √ vigencia 2026-11-01: vigente
+    √ vigencia null: sin_certificado
+    √ rechaza el campo incompleto marca (7 ms)
+    √ rechaza el campo incompleto modelo (1 ms)
+    √ rechaza el campo incompleto serie (1 ms)
+    √ rechaza el campo incompleto fechaCalibracion (1 ms)
+    √ rechaza el campo incompleto fechaVencimiento
+    √ rechaza fechas incoherentes {"fechaCalibracion":"2026-02-30"}
+    √ rechaza fechas incoherentes {"fechaVencimiento":"2025-12-31"}
+    √ rechaza fechas incoherentes {"fechaCalibracion":"2999-01-01","fechaVencimiento":"2999-02-01"} (2 ms)
+    √ rechaza fechas incoherentes {"ultimoBump":"2026-01-01T25:00"} (1 ms)
+    √ registra el detector y rechaza duplicados normalizados solo en el mismo programa (76 ms)
+    √ no cambia la serie de un detector ni pierde datos manuales al importar (73 ms)
+    √ agrupa gases/eventos, no retrocede fechas y no considera fallos o alarmas como bump (64 ms)
+    √ la migración recupera los eventos históricos y es idempotente (82 ms)
+    √ el Excel procesado actualiza el último bump mediante la transacción real de importación (239 ms)
+    √ la serie identifica el detector y entrega su calibración vencida para el aviso (346 ms)
+    √ importa eventos sin lectura de concentración y no inventa mediciones (148 ms)
+    √ un fallo al actualizar el catálogo revierte también las lecturas y la importación (157 ms)
+PASS src/modules/monitoreo/qa-hu05-auditoria.spec.ts
+    √ guarda actor, fecha, IP y antes/después para todos los campos editables (51 ms)
+    √ un guardado sin cambios no inventa auditoría (32 ms)
+    √ registra cada guardado consecutivo con el valor anterior correcto (42 ms)
+    √ dos ediciones simultáneas mantienen una cadena de auditoría sin saltos (103 ms)
+    √ si falla la auditoría, el cambio del umbral también se revierte (52 ms)
+    √ gas inexistente conserva el 404 y no escribe auditoría (38 ms)
+PASS src/db/rbac-gases-configurar.spec.ts
+    √ crea gases_configurar y lo asigna solo a administrador y líder, conservando al lector (130 ms)
+    √ repetir la siembra no duplica permisos ni asignaciones (42 ms)
+    √ repone la asignación faltante de configuración sin alterar permisos ajenos (44 ms)
+PASS src/modules/monitoreo/qa-gases-configurar-migracion.spec.ts
+    √ es idempotente, conserva configuradores y no habilita a los lectores; rollback reversible (133 ms)
+Test Suites: 7 passed, 7 total
+Tests:       82 passed, 82 total
