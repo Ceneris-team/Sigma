@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   IconAlertTriangle,
   IconChartHistogram,
-  IconFileSpreadsheet,
+  IconSettings,
   IconFileTypePdf,
   IconRefresh,
   IconZoomReset,
@@ -31,7 +31,6 @@ import {
   type Resumen,
   type Serie,
   type SerieDisponible,
-  type Umbral,
   type EleccionDetector,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { useTheme } from "@/modules/theme/ThemeContext";
@@ -76,7 +75,6 @@ import { ModalAlertaImportacion } from "./ModalAlertaImportacion";
 import { ModalSubirArchivos } from "./ModalSubirArchivos";
 import { ResumenLote } from "./ResumenLote";
 import { ClaveGrafico, textoVista } from "./ClaveGrafico";
-import { ComparacionOrigenes } from "./ComparacionOrigenes";
 import { SeguridadJornadas } from "./SeguridadJornadas";
 import { PestanasJornada } from "./PestanasJornada";
 import { useDetalleJornada } from "./useDetalleJornada";
@@ -94,11 +92,8 @@ import {
   type PosDato,
   type Ventana,
 } from "./grafico";
-import {
-  minimoDelEstandar,
-  serieConLimites,
-  type OrigenLimites,
-} from "./limites";
+import { serieConLimites } from "./limites";
+import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 
 /**
  * "Análisis de datos" (proyecto Minsur): seguimiento en el tiempo de las lecturas
@@ -141,7 +136,9 @@ function AnalisisDatosContenido() {
   const { theme } = useTheme();
 
   const [resumen, setResumen] = useState<Resumen | null>(null);
-  const [revisionUmbrales, setRevisionUmbrales] = useState(0);
+  // HU-12: los límites, los del equipo, la comparación de orígenes y la
+  // deriva de cero se configuran en su propia pantalla, con su permiso.
+  const puedeConfigurar = usePuedeConfigurarGases();
   const [cargandoResumen, setCargandoResumen] = useState(true);
   const [errorResumen, setErrorResumen] = useState<string | null>(null);
 
@@ -172,11 +169,6 @@ function AnalisisDatosContenido() {
   // Evacuación y una jornada de 0.67 ppm se ve como una raya en el suelo; con
   // "datos" fijo el límite no se ve ni cuando el gas se le acerca.
   const [eleccionEje, setEleccionEje] = useState<EleccionEje>("auto");
-  /** Límites que dibujan los gráficos: los del estándar o los del equipo. */
-  const [origenLimites, setOrigenLimites] = useState<OrigenLimites>("norma");
-  // Separar la serie en una curva por archivo importado. Cuesta una consulta
-  // más, así que solo se pide cuando está activo.
-  const [compararOrigenes, setCompararOrigenes] = useState(false);
   // Rango visible del zoom de la vista «Por hora», en tiempo.
   const [ventana, setVentana] = useState<Ventana | null>(null);
 
@@ -289,14 +281,11 @@ function AnalisisDatosContenido() {
   );
 
   const claveDatos = equipo && gas ? [equipo, gas, desde, hasta].join("|") : "";
-  const claveSerie = claveDatos
-    ? [claveDatos, compararOrigenes ? "cmp" : ""].join("|")
-    : "";
+  const claveSerie = claveDatos;
   const cargandoSerie = claveSerie !== "" && claveSerie !== claveCargada;
 
   // Otra serie: el zoom anterior no significa nada sobre ella (ajuste de
-  // estado durante el render, sin efecto). Pedir la comparación no mueve el
-  // eje de tiempo, así que ahí el zoom se conserva.
+  // estado durante el render, sin efecto).
   const [claveVentana, setClaveVentana] = useState(claveDatos);
   if (claveVentana !== claveDatos) {
     setClaveVentana(claveDatos);
@@ -310,7 +299,6 @@ function AnalisisDatosContenido() {
       gas,
       desde: desde || undefined,
       hasta: hasta || undefined,
-      comparar: compararOrigenes,
     })
       .then((s) => {
         setSerie(s);
@@ -320,7 +308,7 @@ function AnalisisDatosContenido() {
         setErrorSerie(getErrorMessage(e, "No se pudo cargar la serie.")),
       )
       .finally(() => setClaveCargada(claveSerie));
-  }, [claveSerie, equipo, gas, desde, hasta, compararOrigenes]);
+  }, [claveSerie, equipo, gas, desde, hasta]);
 
   useEffect(() => {
     void cargarSerie();
@@ -427,27 +415,18 @@ function AnalisisDatosContenido() {
     }
   };
 
-  const onUmbralGuardado = async (u: Umbral) => {
-    setResumen((r) =>
-      r
-        ? { ...r, umbrales: r.umbrales.map((x) => (x.gas === u.gas ? u : x)) }
-        : r,
-    );
-    setRevisionUmbrales((revision) => revision + 1);
-    await cargarSerie();
-  };
-
-  const estadosGas = useEstadoGases(equipo, desde, hasta, revisionUmbrales);
+  // Los límites ya no se editan aquí (HU-12): al volver de Configuración la
+  // página se monta de nuevo y relee todo.
+  const estadosGas = useEstadoGases(equipo, desde, hasta, 0);
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 
-  // Lo que dibujan los gráficos: la serie con el juego de límites elegido. La
-  // tabla, los KPI y el informe siguen con la serie tal cual (el estándar).
+  // Lo que dibujan los gráficos: los límites del estándar. Los que trae el
+  // equipo se comparan en Configuración (HU-12), no en la vista del cliente.
   const serieGrafico = useMemo(
-    () => (serie ? serieConLimites(serie, origenLimites) : null),
-    [serie, origenLimites],
+    () => (serie ? serieConLimites(serie, "norma") : null),
+    [serie],
   );
-  const conLimitesEquipo = origenLimites === "equipo" && !!serie?.umbral.equipo;
 
   const escalaAuto = serieGrafico ? escalaAutomatica(serieGrafico) : "datos";
   const escala = eleccionEje === "auto" ? escalaAuto : eleccionEje;
@@ -584,6 +563,15 @@ function AnalisisDatosContenido() {
             >
               Vista de flota
             </Link>
+            {puedeConfigurar && (
+              <Link
+                className={btnSecundario}
+                href={rutaEspacio(codigo, "/analisis-datos/configuracion")}
+              >
+                <IconSettings size={16} />
+                Configuración
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => void cargarResumen().then(cargarSerie)}
@@ -741,7 +729,7 @@ function AnalisisDatosContenido() {
                   )}
 
                   {/* Avisos sobre la calidad del dato */}
-                  {(expo.negativas > 0 ||
+                  {((puedeConfigurar && expo.negativas > 0) ||
                     (cobertura !== null && cobertura < 50) ||
                     !expo.aplicaExposicion ||
                     (horasFuera.length === 0 && alarmas.length > 0)) && (
@@ -752,7 +740,8 @@ function AnalisisDatosContenido() {
                           <FraseAlarma alarmas={alarmas} unidad={unidad} />
                         </Aviso>
                       )}
-                      {expo.negativas > 0 && (
+                      {/* Diagnóstico del sensor: es de Configuración (HU-12). */}
+                      {puedeConfigurar && expo.negativas > 0 && (
                         <Aviso tono="red">
                           El sensor de {gasLabel(gas)} del equipo {serie.equipo}{" "}
                           reporta <b>{expo.negativas}</b> lecturas negativas
@@ -760,7 +749,13 @@ function AnalisisDatosContenido() {
                             ? ` (mínimo ${fmtValor(expo.minimo.valor)} ${unidad} el ${fmtHora(expo.minimo.hora)})`
                             : ""}
                           : señal de deriva de cero. Conviene calibrarlo antes
-                          de usar su dato.
+                          de usar su dato.{" "}
+                          <Link
+                            className="underline"
+                            href={`${rutaEspacio(codigo, "/analisis-datos/configuracion")}?seccion=deriva`}
+                          >
+                            Ver la deriva en Configuración
+                          </Link>
                         </Aviso>
                       )}
                       {cobertura !== null && cobertura < 50 && (
@@ -792,9 +787,6 @@ function AnalisisDatosContenido() {
                     horasConDatos={horasConDatos.length}
                     horasFuera={horasFuera.length}
                     horasInflexion={horasInflexion}
-                    origenLimites={origenLimites}
-                    onOrigenLimites={setOrigenLimites}
-                    onUmbralGuardado={(u) => void onUmbralGuardado(u)}
                   />
 
                   <AsistenteIA
@@ -846,22 +838,6 @@ function AnalisisDatosContenido() {
                               </button>
                             ))}
                           </div>
-                          <button
-                            type="button"
-                            aria-pressed={compararOrigenes}
-                            onClick={() => setCompararOrigenes((v) => !v)}
-                            className={
-                              compararOrigenes
-                                ? `${btnEnlace} bg-[var(--lg-overlay-medium)] text-[var(--lg-on-surface)]`
-                                : btnEnlace
-                            }
-                            title="Dibuja una curva por archivo importado para ver qué aporta cada export"
-                          >
-                            <IconFileSpreadsheet size={14} />
-                            {compararOrigenes
-                              ? "Ocultar orígenes"
-                              : "Comparar orígenes"}
-                          </button>
                           {ventana && vista === "horas" && (
                             <button
                               type="button"
@@ -877,9 +853,6 @@ function AnalisisDatosContenido() {
                     >
                       {horasConDatos.length > 0 && vista === "instantanea" ? (
                         <>
-                          {conLimitesEquipo && serieGrafico && (
-                            <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                          )}
                           <LecturaInstantanea
                             serie={serieGrafico ?? serie}
                             tema={theme}
@@ -894,13 +867,7 @@ function AnalisisDatosContenido() {
                           <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
                             {textoVista()}
                           </p>
-                          {conLimitesEquipo && serieGrafico && (
-                            <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                          )}
-                          <ChipPeligro
-                            posiciones={posiciones}
-                            delEquipo={conLimitesEquipo}
-                          />
+                          <ChipPeligro posiciones={posiciones} />
                           <EChart
                             option={opcion}
                             alto={440}
@@ -923,17 +890,7 @@ function AnalisisDatosContenido() {
                       )}
                     </Tarjeta>
 
-                    {/* Qué aportó cada archivo, cuando se pide contrastarlos. */}
-                    {compararOrigenes && (
-                      <ComparacionOrigenes serie={serie} tema={theme} />
-                    )}
-
                     {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
-                    {horasConDatos.length > 0 &&
-                      conLimitesEquipo &&
-                      serieGrafico && (
-                        <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                      )}
                     {horasConDatos.length > 0 && (
                       <GraficoExposicion
                         serie={serieGrafico ?? serie}
@@ -999,43 +956,12 @@ function AnalisisDatosContenido() {
   );
 }
 
-/** Recuerda, sobre los gráficos, que las líneas no son las que se aplican. */
-function AvisoLimitesEquipo({ umbral }: { umbral: Umbral }) {
-  return (
-    <Aviso tono="amber">
-      Los gráficos muestran los <b>límites que trae el equipo</b> (rotulados
-      «Equipo» con su columna del export), solo para comparar. Su «Low Limit»
-      viene mayor que su «High Limit»: son dos techos de exposición, no un
-      mínimo y un máximo, y así se dibujan.
-      {minimoDelEstandar(umbral) && umbral.limiteInferior !== null && (
-        <>
-          {" "}
-          Como el export no trae un mínimo que sirva, el de{" "}
-          {gasLabel(umbral.gas)} es el del estándar (
-          <b>
-            {fmtValor(umbral.limiteInferior)} {umbral.unidad}
-          </b>
-          , rotulado «Estándar mín.»), para que una caída no pase desapercibida.
-        </>
-      )}{" "}
-      La tabla hora a hora y el informe siguen evaluando con el estándar de la
-      mina.
-    </Aviso>
-  );
-}
-
 /**
  * Encima del gráfico, parpadeando: que el cruce se vea antes de leer nada.
  * Dice cuántos puntos hay fuera y entre qué horas; dentro del gráfico solo
  * parpadea el peor, con su etiqueta.
  */
-function ChipPeligro({
-  posiciones,
-  delEquipo,
-}: {
-  posiciones: Posicion[];
-  delEquipo: boolean;
-}) {
+function ChipPeligro({ posiciones }: { posiciones: Posicion[] }) {
   const fuera = posiciones.filter(
     (p): p is PosDato => p.tipo === "dato" && p.fueraLimite,
   );
@@ -1057,8 +983,7 @@ function ChipPeligro({
     >
       <IconAlertTriangle size={14} />
       <span>
-        PELIGRO · {n} {nombre} fuera{" "}
-        {delEquipo ? "de los límites del equipo" : "de límite"} ·{" "}
+        PELIGRO · {n} {nombre} fuera de límite ·{" "}
         {n === 1 ? desde : `${desde} – ${hasta}`}
       </span>
     </div>
