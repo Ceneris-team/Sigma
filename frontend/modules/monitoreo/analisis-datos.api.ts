@@ -21,6 +21,8 @@ export interface Umbral {
   twa: number | null;
   /** Cambio de promedio entre horas a partir del cual se marca una inflexión. */
   umbralCambio: number;
+  /** HU-12: lecturas por debajo de -toleranciaDeriva cuentan como deriva de cero. */
+  toleranciaDeriva: number;
   /** De dónde salen los valores mientras nadie los haya cambiado. */
   fuenteNorma: string | null;
   /** Lo que declara el export del detector. Se muestra, no se aplica. */
@@ -663,6 +665,46 @@ export interface CambioUmbral {
 export function historialUmbral(gas: string): Promise<CambioUmbral[]> {
   return apiFetch<CambioUmbral[]>(
     `${BASE}/umbrales/${encodeURIComponent(gas)}/historial`,
+  );
+}
+
+// ── Configuración del módulo (HU-12) ─────────────────────────────────────────
+// Solo con campo:gases_configurar: sin él el API responde 403.
+
+/** Un cambio de configuración de cualquier gas del espacio. */
+export interface CambioConfiguracionGas extends CambioUmbral {
+  gas: string;
+}
+
+/** Todos los cambios de configuración de gases del espacio, el más reciente primero. */
+export function obtenerHistorialConfiguracion(): Promise<CambioConfiguracionGas[]> {
+  return apiFetch<CambioConfiguracionGas[]>(`${BASE}/configuracion/historial`);
+}
+
+/** Deriva de cero de una serie: lecturas bajo -tolerancia en el rango. */
+export interface DerivaCeroSerie {
+  equipo: string;
+  gas: string;
+  unidad: string;
+  tolerancia: number;
+  lecturas: number;
+  /** Lecturas bajo cero, con o sin tolerancia. */
+  negativas: number;
+  /** Lecturas bajo -tolerancia: la deriva que se marca. */
+  conDeriva: number;
+  minimo: { valor: number; hora: string } | null;
+}
+
+export function obtenerDerivaCero(params: {
+  desde?: string;
+  hasta?: string;
+}): Promise<DerivaCeroSerie[]> {
+  const q = new URLSearchParams();
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
+  const consulta = q.toString();
+  return apiFetch<DerivaCeroSerie[]>(
+    `${BASE}/configuracion/deriva${consulta ? `?${consulta}` : ""}`,
   );
 }
 

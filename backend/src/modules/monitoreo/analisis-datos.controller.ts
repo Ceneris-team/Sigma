@@ -334,6 +334,29 @@ export class AnalisisDatosController {
     return this.analisisDatosService.historialUmbral(gas);
   }
 
+  /**
+   * HU-12: lo que solo ve la pantalla de Configuración. Exigen el permiso de
+   * configurar, no el de consulta de la clase: sin él la pantalla no carga.
+   */
+  @RequierePermiso('campo', 'gases_configurar')
+  @Get('configuracion/historial')
+  historialConfiguracion() {
+    return this.analisisDatosService.historialConfiguracion();
+  }
+
+  /** HU-12: lecturas bajo -tolerancia de cada equipo y gas en el rango (deriva de cero). */
+  @RequierePermiso('campo', 'gases_configurar')
+  @Get('configuracion/deriva')
+  derivaCero(
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+  ) {
+    return this.analisisDatosService.derivaCero({
+      desde: desde?.trim() || undefined,
+      hasta: hasta?.trim() || undefined,
+    });
+  }
+
   /** Justificación de una hora (texto vacío la borra). */
   @RequierePermiso('campo', 'gases_configurar')
   @Put('justificaciones')

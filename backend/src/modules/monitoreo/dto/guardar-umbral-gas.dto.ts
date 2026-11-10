@@ -32,6 +32,12 @@ export class GuardarUmbralGasDto {
   @Min(0)
   umbralCambio: number;
 
+  /** HU-12: margen bajo cero antes de marcar deriva. Sin enviarlo se conserva el guardado. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  toleranciaDeriva?: number;
+
   /** Fuente aprobada para los límites vigentes de este programa. */
   @IsOptional()
   @IsString()
