@@ -82,6 +82,8 @@ export interface Umbral {
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  /** HU-12: lecturas por debajo de -toleranciaDeriva cuentan como deriva de cero. */
+  toleranciaDeriva: number;
   /** De dónde salen los valores sembrados, para poder citarlos. */
   fuenteNorma: string | null;
   /** Lo que trae el export del detector, para comparar. Nunca se aplica solo. */
@@ -654,7 +656,16 @@ export interface GuardarRegistroSeguridadInput extends Partial<Pick<RegistroSegu
 const ACCION_UMBRAL = 'gas_umbral.actualizar';
 
 /** Los límites que se pueden editar. Los del equipo (`*_equipo`) salen del archivo y no se tocan. */
-const CAMPOS_UMBRAL_EDITABLES = ['limiteInferior', 'limiteSuperior', 'evacuacion', 'holgura', 'stel', 'twa', 'umbralCambio'] as const;
+const CAMPOS_UMBRAL_EDITABLES = [
+  'limiteInferior',
+  'limiteSuperior',
+  'evacuacion',
+  'holgura',
+  'stel',
+  'twa',
+  'umbralCambio',
+  'toleranciaDeriva',
+] as const;
 type CampoUmbralEditable = (typeof CAMPOS_UMBRAL_EDITABLES)[number];
 type ValoresUmbral = Record<CampoUmbralEditable, number | null>;
 
@@ -666,6 +677,63 @@ export interface CambioUmbral {
   cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
+/** HU-12: un cambio de configuración en el historial de la pantalla de Configuración. */
+export interface CambioConfiguracionGas extends CambioUmbral {
+  gas: string;
+}
+
+/** HU-12: deriva de cero de una serie (equipo y gas) en el rango consultado. */
+export interface DerivaCeroSerie {
+  equipo: string;
+  gas: string;
+  unidad: string;
+  /** Tolerancia vigente del gas: cuenta como deriva lo que baja de -tolerancia. */
+  tolerancia: number;
+  lecturas: number;
+  /** Lecturas bajo cero, con o sin tolerancia. */
+  negativas: number;
+  /** Lecturas bajo -tolerancia: la deriva que se marca. */
+  conDeriva: number;
+  minimo: { valor: number; hora: string } | null;
+}
+
+/** Cambios que devuelve el historial de Configuración: suficiente para meses de ajustes. */
+const LIMITE_HISTORIAL_CONFIGURACION = 200;
+
+/** Un registro de auditoría de `gas_umbral.actualizar` como cambio legible. */
+function cambioUmbralDesde(f: {
+  fecha: string | Date;
+  antes: unknown;
+  despues: unknown;
+  nombres: string | null;
+  apellidos: string | null;
+}): CambioUmbral {
+  const antes = (f.antes ?? {}) as Partial<ValoresUmbral> & {
+    fuenteNorma?: string | null;
+  };
+  const despues = (f.despues ?? {}) as Partial<ValoresUmbral> & {
+    fuenteNorma?: string | null;
+  };
+  return {
+    fecha: new Date(f.fecha).toISOString(),
+    usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
+    cambios: CAMPOS_UMBRAL_EDITABLES.filter(
+      (c) => (antes[c] ?? null) !== (despues[c] ?? null),
+    ).map((c) => ({
+      campo: c,
+      antes: antes[c] ?? null,
+      despues: despues[c] ?? null,
+    })),
+    cambioFuente:
+      (antes.fuenteNorma ?? null) === (despues.fuenteNorma ?? null)
+        ? null
+        : {
+            antes: antes.fuenteNorma ?? null,
+            despues: despues.fuenteNorma ?? null,
+          },
+  };
+}
+
 export interface GuardarUmbralInput {
   limiteInferior: number | null;
   limiteSuperior: number | null;
@@ -674,6 +742,8 @@ export interface GuardarUmbralInput {
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  /** Sin enviarlo se conserva la tolerancia guardada. */
+  toleranciaDeriva?: number | null;
   fuenteNorma?: string | null;
 }
 
@@ -1085,7 +1155,11 @@ export function sqlAlarmas(filtro: SQL): SQL {
   `;
 }
 
-type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
+// La tolerancia de deriva no se siembra: la base la inicia en 0 (migración 0121).
+type UmbralSembrado = Omit<
+  Umbral,
+  'gas' | 'unidad' | 'equipo' | 'norma' | 'toleranciaDeriva'
+>;
 
 /** Referencia usada al iniciar los límites de MINSUR por primera vez. */
 const REFERENCIA_SSO = 'SSOst0026 6.1.5.A';
@@ -1577,6 +1651,7 @@ function valoresUmbral(u: typeof gasUmbrales.$inferSelect): ValoresUmbral {
     stel: num(u.stel),
     twa: num(u.twa),
     umbralCambio: num(u.umbralCambio),
+    toleranciaDeriva: num(u.toleranciaDeriva),
   };
 }
 
@@ -1606,6 +1681,7 @@ function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     stel: num(u.stel),
     twa: num(u.twa),
     umbralCambio: num(u.umbralCambio) ?? 1,
+    toleranciaDeriva: num(u.toleranciaDeriva) ?? 0,
     fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
     norma: normaDe(u.gas, u.fuenteNorma),
@@ -3137,10 +3213,22 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
         throw new BadRequestException('Los límites cambiaron; indica una fuente actualizada o deja la fuente vacía.');
       }
       const antes = valoresUmbral(existente);
+      const valores: ValoresUmbral = {
+        limiteInferior: input.limiteInferior,
+        limiteSuperior: input.limiteSuperior,
+        evacuacion: input.evacuacion,
+        holgura: input.holgura,
+        stel: input.stel,
+        twa: input.twa,
+        umbralCambio: input.umbralCambio,
+        toleranciaDeriva: input.toleranciaDeriva ?? antes.toleranciaDeriva ?? 0,
+      };
       const fuenteNueva = input.fuenteNorma === undefined
         ? (limitesCambiaron ? null : existente.fuenteNorma)
         : fuenteDeclarada;
-      const valoresCambiaron = CAMPOS_UMBRAL_EDITABLES.some((campo) => antes[campo] !== input[campo]);
+      const valoresCambiaron = CAMPOS_UMBRAL_EDITABLES.some(
+        (campo) => antes[campo] !== valores[campo],
+      );
       if (!valoresCambiaron && fuenteNueva === existente.fuenteNorma) {
         return mapUmbral(existente);
       }
@@ -3154,6 +3242,7 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
           stel: texto(input.stel),
           twa: texto(input.twa),
           umbralCambio: String(input.umbralCambio),
+          toleranciaDeriva: String(valores.toleranciaDeriva),
           // Al cambiar un valor normativo sin indicar una nueva fuente, la
           // cita anterior deja de ser válida. Los ajustes de pantalla no
           // invalidan los límites configurados.
@@ -3200,22 +3289,92 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .leftJoin(usuarios, eq(usuarios.id, auditoriaAcciones.usuarioId))
       .where(and(eq(auditoriaAcciones.accion, ACCION_UMBRAL), eq(auditoriaAcciones.registroId, umbral.id)))
       .orderBy(desc(auditoriaAcciones.createdAt));
-    return filas.map((f) => {
-      const antes = (f.antes ?? {}) as Partial<ValoresUmbral> & { fuenteNorma?: string | null };
-      const despues = (f.despues ?? {}) as Partial<ValoresUmbral> & { fuenteNorma?: string | null };
-      return {
-        fecha: new Date(f.fecha).toISOString(),
-        usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
-        cambios: CAMPOS_UMBRAL_EDITABLES.filter((c) => (antes[c] ?? null) !== (despues[c] ?? null)).map((c) => ({
-          campo: c,
-          antes: antes[c] ?? null,
-          despues: despues[c] ?? null,
-        })),
-        cambioFuente: (antes.fuenteNorma ?? null) === (despues.fuenteNorma ?? null)
+    return filas.map(cambioUmbralDesde);
+  }
+
+  /**
+   * HU-12: todos los cambios de configuración de gases del espacio, de todos
+   * los gases, del más reciente al más antiguo. Es el historial de la pantalla
+   * de Configuración; el de un solo gas sigue en `historialUmbral`.
+   */
+  async historialConfiguracion(): Promise<CambioConfiguracionGas[]> {
+    const programaId = await this.programaId();
+    const filas = await this.db
+      .select({
+        gas: gasUmbrales.gas,
+        fecha: auditoriaAcciones.createdAt,
+        antes: auditoriaAcciones.datosAntes,
+        despues: auditoriaAcciones.datosDespues,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+      })
+      .from(auditoriaAcciones)
+      .innerJoin(gasUmbrales, eq(gasUmbrales.id, auditoriaAcciones.registroId))
+      .leftJoin(usuarios, eq(usuarios.id, auditoriaAcciones.usuarioId))
+      .where(
+        and(
+          eq(auditoriaAcciones.accion, ACCION_UMBRAL),
+          eq(gasUmbrales.programaId, programaId),
+        ),
+      )
+      .orderBy(desc(auditoriaAcciones.createdAt))
+      .limit(LIMITE_HISTORIAL_CONFIGURACION);
+    return filas.map((f) => ({ gas: f.gas, ...cambioUmbralDesde(f) }));
+  }
+
+  /**
+   * HU-12: deriva de cero de cada equipo y gas en el rango. Un sensor de gas
+   * no mide menos de cero: una lectura bajo -tolerancia del gas es el cero
+   * corrido, no gas. `negativas` cuenta todas las lecturas bajo cero para que
+   * se vea cuántas deja fuera la tolerancia configurada.
+   */
+  async derivaCero(params: {
+    desde?: string;
+    hasta?: string;
+  }): Promise<DerivaCeroSerie[]> {
+    const programaId = await this.programaId();
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
+    const filas = await this.db.execute<{
+      equipo: string;
+      gas: string;
+      unidad: string;
+      tolerancia: number;
+      lecturas: number;
+      negativas: number;
+      con_deriva: number;
+      minimo: number | null;
+      minimo_hora: unknown;
+    }>(sql`
+      SELECT l.equipo, l.gas,
+             MODE() WITHIN GROUP (ORDER BY l.unidad) AS unidad,
+             COALESCE(u.tolerancia_deriva, 0)::float8 AS tolerancia,
+             COUNT(*)::int AS lecturas,
+             COUNT(*) FILTER (WHERE l.valor < 0)::int AS negativas,
+             COUNT(*) FILTER (WHERE l.valor < -COALESCE(u.tolerancia_deriva, 0))::int AS con_deriva,
+             MIN(l.valor)::float8 AS minimo,
+             to_char((ARRAY_AGG(l.fecha_local ORDER BY l.valor, l.fecha_local))[1], 'YYYY-MM-DD"T"HH24:MI:SS') AS minimo_hora
+      FROM gas_lecturas l
+      LEFT JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
+      WHERE l.programa_id = ${programaId}
+        AND NOT l.es_prueba
+        AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
+        AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
+      GROUP BY l.equipo, l.gas, u.tolerancia_deriva
+      ORDER BY con_deriva DESC, l.equipo, l.gas
+    `);
+    return filas.map((f) => ({
+      equipo: f.equipo,
+      gas: f.gas,
+      unidad: f.unidad,
+      tolerancia: Number(f.tolerancia),
+      lecturas: f.lecturas,
+      negativas: f.negativas,
+      conDeriva: f.con_deriva,
+      minimo:
+        f.minimo === null
           ? null
-          : { antes: antes.fuenteNorma ?? null, despues: despues.fuenteNorma ?? null },
-      };
-    });
+          : { valor: Number(f.minimo), hora: iso(f.minimo_hora) },
+    }));
   }
 
   // ── Justificaciones por hora ───────────────────────────────────────────────
@@ -3574,7 +3733,16 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       .from(gasUmbrales)
       .where(and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)))
       .limit(1);
-    const umbral: Umbral = umbralFila ? mapUmbral(umbralFila) : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: null };
+    const umbral: Umbral = umbralFila
+      ? mapUmbral(umbralFila)
+      : {
+          gas,
+          unidad: '',
+          ...SIN_REFERENCIA,
+          toleranciaDeriva: 0,
+          equipo: null,
+          norma: null,
+        };
 
     // Filtro común: lecturas de la serie en el rango.
     const filtro = sql`

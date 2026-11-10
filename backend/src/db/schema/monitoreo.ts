@@ -689,6 +689,8 @@ export const gasUmbrales = pgTable("gas_umbrales", {
 	stel: numeric({ precision: 12, scale: 4 }),
 	twa: numeric({ precision: 12, scale: 4 }),
 	umbralCambio: numeric("umbral_cambio", { precision: 12, scale: 4 }).default('1').notNull(),
+	/** HU-12: lecturas por debajo de -tolerancia_deriva cuentan como deriva de cero. 0 = cualquier negativa. */
+	toleranciaDeriva: numeric("tolerancia_deriva", { precision: 12, scale: 4 }).default('0').notNull(),
 	/** De dónde salen estos valores: 'SSOst0026 6.1.5.A', 'Config. detectores C1'… */
 	fuenteNorma: varchar("fuente_norma", { length: 120 }),
 	/** Lo que trae el export de Blackline, para compararlo con los vigentes. Ojo: sus
