@@ -1,0 +1,37 @@
+DEF-HT18-01 · Reproducción del paso «Lint de archivos modificados» de .github/workflows/ci.yml
+PR #131: base c6ef2108 (develop) · head 8f6e9a8c · fecha 2026-11-10 12:56
+
+## Backend · comando del CI, ejecutado desde backend/ (working-directory del job)
+$ git diff --name-only --diff-filter=d c6ef2108 8f6e9a8c -- 'backend/**/*.ts' | sed 's#^backend/##'
+(0 archivos → xargs -r no ejecuta eslint)
+
+## Backend · mismo comando con --relative (lo que debería revisar)
+scripts/run-migrations.ts
+src/db/schema/monitoreo.ts
+src/modules/monitoreo/analisis-datos-configuracion.integration.spec.ts
+src/modules/monitoreo/analisis-datos.controller.ts
+src/modules/monitoreo/analisis-datos.service.ts
+src/modules/monitoreo/detectores.spec.ts
+src/modules/monitoreo/dto/guardar-umbral-gas.dto.ts
+src/modules/monitoreo/qa-cp-ejecucion.spec.ts
+src/modules/monitoreo/qa-hu05-auditoria.spec.ts
+
+## Frontend · comando del CI desde frontend/
+(0 archivos)
+
+## Frontend · con --relative
+app/(espacios)/espacios/[codigo]/(app)/analisis-datos/KpiGrid.tsx
+app/(espacios)/espacios/[codigo]/(app)/analisis-datos/configuracion/page.tsx
+app/(espacios)/espacios/[codigo]/(app)/analisis-datos/page.tsx
+modules/monitoreo/analisis-datos.api.ts
+
+## Lo que eslint habría encontrado (contenido del commit 8f6e9a8c, LF)
+scripts/run-migrations.ts: 0 errores
+src/db/schema/monitoreo.ts: 760 errores
+src/modules/monitoreo/analisis-datos-configuracion.integration.spec.ts: 1 errores
+src/modules/monitoreo/analisis-datos.controller.ts: 54 errores
+src/modules/monitoreo/analisis-datos.service.ts: 434 errores
+src/modules/monitoreo/detectores.spec.ts: 118 errores
+src/modules/monitoreo/dto/guardar-umbral-gas.dto.ts: 1 errores
+src/modules/monitoreo/qa-cp-ejecucion.spec.ts: 1 errores
+src/modules/monitoreo/qa-hu05-auditoria.spec.ts: 9 errores
