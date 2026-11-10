@@ -1,0 +1,650 @@
+{
+  "ca1_columnas": [
+    {
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "column_default": "gen_random_uuid()"
+    },
+    {
+      "column_name": "nombre",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "column_name": "plan",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "column_default": "'estandar'::character varying"
+    },
+    {
+      "column_name": "estado",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "column_default": "'activo'::character varying"
+    },
+    {
+      "column_name": "configuracion",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'{}'::jsonb"
+    },
+    {
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    }
+  ],
+  "ca1_restricciones": [
+    "organizaciones_plan_check: CHECK ((btrim((plan)::text) <> ''::text))",
+    "organizaciones_estado_check: CHECK (((estado)::text = ANY ((ARRAY['activo'::character varying, 'completado'::character varying, 'inactivo'::character varying, 'en_construccion'::character varying])::text[])))",
+    "organizaciones_configuracion_check: CHECK ((jsonb_typeof(configuracion) = 'object'::text))",
+    "organizaciones_id_not_null: NOT NULL id",
+    "organizaciones_nombre_not_null: NOT NULL nombre",
+    "organizaciones_plan_not_null: NOT NULL plan",
+    "organizaciones_estado_not_null: NOT NULL estado",
+    "organizaciones_configuracion_not_null: NOT NULL configuracion",
+    "organizaciones_created_at_not_null: NOT NULL created_at",
+    "organizaciones_updated_at_not_null: NOT NULL updated_at",
+    "organizaciones_pkey: PRIMARY KEY (id)"
+  ],
+  "ca1_filas": [
+    {
+      "id": "be693524-66db-4d6a-b003-4207339cd023",
+      "nombre": "Minsur (entorno local)",
+      "plan": "estandar",
+      "estado": "activo",
+      "configuracion": {},
+      "codigo": "MINSUR",
+      "programa_igual_tenant": true
+    },
+    {
+      "id": "6d765758-1d36-4595-8f1f-d4a7171011ed",
+      "nombre": "San Martín (entorno local)",
+      "plan": "estandar",
+      "estado": "activo",
+      "configuracion": {},
+      "codigo": "SM",
+      "programa_igual_tenant": true
+    }
+  ],
+  "ca2_tablas": 61,
+  "ca2_fallan": [],
+  "ca2_detalle": [
+    {
+      "tabla": "personal",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "usuario_programa_rol",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 4,
+      "nulos": 0
+    },
+    {
+      "tabla": "catalogo_opciones",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "oportunidades_comerciales",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "programa_modulos",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "programa_rol_modulos",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 2,
+      "nulos": 0
+    },
+    {
+      "tabla": "programa_agentes",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "notificaciones_espacio",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "tipos_equipo",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "equipos",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_equipos",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "certificados_calibracion",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "equipos_historial_estado",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "alertas_vencimiento",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_headcount_importaciones",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_headcounts",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "fichas_monitoreo",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "historial_ficha",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "evaluaciones_programadas",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "contadores_codigo_ficha",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "ficha_archivos_equipo",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "ficha_fotos",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "ficha_firmas",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "informes",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "informe_versiones",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "cadenas_custodia",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "cadena_custodia_items",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "equipos_fuente_vibracion",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_importaciones",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 5,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_lecturas",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1127,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_lectura_fuentes",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_justificaciones",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_alarma_justificaciones",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 2,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_registro_seguridad",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_umbrales",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 2,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_analisis_ia",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 3,
+      "nulos": 0
+    },
+    {
+      "tabla": "gas_detectores",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 8,
+      "nulos": 0
+    },
+    {
+      "tabla": "horas_extra_solicitudes",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "personal_historial_disponibilidad",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "ausencias",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "tipos_habilitacion",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "personal_habilitaciones",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "jornadas_campo",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "personal_sap",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "ajustes_descanso",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "clientes",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "sedes_mineras",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "sedes_config_mensual",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "agentes_monitoreo",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 1,
+      "nulos": 0
+    },
+    {
+      "tabla": "programas",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 2,
+      "nulos": 0
+    },
+    {
+      "tabla": "contadores_codigo_proyecto",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyectos",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 2,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_personal",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyectos_historial",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_metas_monitoreo",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "cronograma_bloques",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "cronograma_dias",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_sustentos",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "regimenes_laborales",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_alcance_servicio",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    },
+    {
+      "tabla": "proyecto_alcance_agentes",
+      "notNull": true,
+      "indice": true,
+      "fkOrganizaciones": true,
+      "filas": 0,
+      "nulos": 0
+    }
+  ],
+  "ca2_conProgramaIdFueraDelManifiesto": [
+    {
+      "table_name": "gas_archivos_originales",
+      "is_nullable": "NO",
+      "tiene_tenant": false
+    },
+    {
+      "table_name": "retencion_archivos_pendientes",
+      "is_nullable": "NO",
+      "tiene_tenant": false
+    },
+    {
+      "table_name": "retencion_bloqueos",
+      "is_nullable": "NO",
+      "tiene_tenant": false
+    },
+    {
+      "table_name": "retencion_ejecuciones",
+      "is_nullable": "NO",
+      "tiene_tenant": false
+    },
+    {
+      "table_name": "retencion_politicas",
+      "is_nullable": "NO",
+      "tiene_tenant": false
+    },
+    {
+      "table_name": "retencion_recursos",
+      "is_nullable": "NO",
+      "tiene_tenant": false
+    },
+    {
+      "table_name": "usuarios",
+      "is_nullable": "YES",
+      "tiene_tenant": false
+    }
+  ],
+  "ca3_filasPorOrganizacion": [
+    {
+      "nombre": "Minsur (entorno local)",
+      "filas": 3
+    },
+    {
+      "nombre": "San Martín (entorno local)",
+      "filas": null
+    }
+  ],
+  "ca4_programaId": {
+    "tablasConProgramaId": 21,
+    "nullable": [],
+    "conFilasNulas": []
+  },
+  "escrituras": [
+    {
+      "caso": "Alta de tipo de equipo sin organización",
+      "resultado": "RECHAZADO",
+      "mensaje": "HT-20: organización obligatoria en tipos_equipo"
+    },
+    {
+      "caso": "Alta con organización inexistente",
+      "resultado": "RECHAZADO",
+      "mensaje": "HT-20: referencia sin organización tipos_equipo.programa_id"
+    },
+    {
+      "caso": "Mover un equipo de Minsur a San Martín",
+      "resultado": "RECHAZADO",
+      "mensaje": "HT-20: no se permite cambiar de organización una fila de equipos"
+    },
+    {
+      "caso": "Poner tenant_id NULL a un equipo",
+      "resultado": "RECHAZADO",
+      "mensaje": "HT-20: no se permite cambiar de organización una fila de equipos"
+    },
+    {
+      "caso": "Certificado de San Martín sobre un equipo de Minsur",
+      "resultado": "RECHAZADO",
+      "mensaje": "HT-20: certificados_calibracion.equipo_id cruza organizaciones"
+    }
+  ]
+}

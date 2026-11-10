@@ -1,0 +1,14 @@
+{
+  "importacionMinsur": "598bbc03-4aae-4cce-afc2-bc6295f4a053",
+  "fks": [
+    "gas_archivos_originales_importacion_id_fkey: FOREIGN KEY (importacion_id) REFERENCES gas_importaciones(id) ON DELETE SET NULL",
+    "gas_archivos_originales_programa_id_fkey: FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE",
+    "gas_archivos_originales_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL"
+  ],
+  "cruce": {
+    "resultado": "ACEPTADO",
+    "original_de_sm": true,
+    "importacion_de_minsur": true
+  },
+  "revertido": true
+}

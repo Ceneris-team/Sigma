@@ -1,0 +1,11 @@
+
+> backend@0.0.1 db:verificar:organizaciones
+> ts-node scripts/verificar-organizaciones.ts
+
+┌─────────┬────────────────────────────────────────┬──────────────────────────────┬────────────┬──────────┐
+│ (index) │ id                                     │ nombre                       │ plan       │ estado   │
+├─────────┼────────────────────────────────────────┼──────────────────────────────┼────────────┼──────────┤
+│ 0       │ 'be693524-66db-4d6a-b003-4207339cd023' │ 'Minsur (entorno local)'     │ 'estandar' │ 'activo' │
+│ 1       │ '6d765758-1d36-4595-8f1f-d4a7171011ed' │ 'San Martín (entorno local)' │ 'estandar' │ 'activo' │
+└─────────┴────────────────────────────────────────┴──────────────────────────────┴────────────┴──────────┘
+HT-20 OK: 61 tablas y 88 relaciones verificadas.

@@ -1,0 +1,39 @@
+PASS src/modules/monitoreo/qa-cp-importacion.spec.ts (12.768 s)
+PASS src/modules/monitoreo/analisis-datos-comunicacion.spec.ts
+PASS src/modules/monitoreo/analisis-datos.alarmas-rango.spec.ts
+PASS src/modules/monitoreo/analisis-datos.parser.spec.ts
+PASS src/common/guards/proyecto-del-programa.guard.spec.ts
+PASS src/modules/programas/programa-contexto.middleware.spec.ts (5.02 s)
+  ● Console
+
+    console.log
+      ◇ injected env (6) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/usuarios/usuarios.service.acceso.spec.ts
+PASS src/modules/programas/programas.service.eliminar.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (6) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/common/programa-contexto.spec.ts
+PASS src/modules/programas/programas.service.actualizar.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (6) from .env // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/analisis-datos.obligatorios.spec.ts
+PASS src/modules/personal/muro-programa.spec.ts
+
+Test Suites: 12 passed, 12 total
+Tests:       144 passed, 144 total
+Snapshots:   0 total
+Time:        40.484 s
+Ran all test suites matching programa-contexto|muro-programa|proyecto-del-programa|programas.service|usuarios.service|analisis-datos|qa-cp-importacion.
