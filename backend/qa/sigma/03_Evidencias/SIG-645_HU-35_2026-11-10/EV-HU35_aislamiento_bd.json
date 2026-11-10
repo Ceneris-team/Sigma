@@ -1,0 +1,16 @@
+[
+  {
+    "caso": "Configuración de columnas de SM sobre un agente de Minsur",
+    "resultado": "RECHAZADO",
+    "mensaje": "insert or update on table \"exportacion_columnas_agente\" violates foreign key constraint \"fk_exportacion_columnas_agente_agente_id_tenant\""
+  },
+  {
+    "caso": "Exportación de SM con agente de Minsur",
+    "resultado": "ACEPTADO"
+  },
+  {
+    "caso": "Exportación sin tenant",
+    "resultado": "RECHAZADO",
+    "mensaje": "null value in column \"tenant_id\" of relation \"exportaciones_excel\" violates not-null constraint"
+  }
+]

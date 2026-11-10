@@ -1,0 +1,15 @@
+PASS src/modules/monitoreo/exportacion-excel.integration.spec.ts (5.21 s)
+  HU-35 · exportación Excel por agente (PostgreSQL, rollback)
+    √ CA1 · guarda columnas elegidas y ordenadas por agente, y el Excel sale con ese orden (510 ms)
+    √ CA1 · rechaza columnas desconocidas, repetidas o vacías; restablecer vuelve al layout completo (81 ms)
+    √ CA2 · la solicitud vuelve pendiente al instante; al procesar queda lista con aviso que se marca una vez (116 ms)
+    √ CA3 · filtra por fecha, estado, sede y monitorista (278 ms)
+    √ CA3 · rechaza filtros inválidos y sedes de otro espacio (36 ms)
+    √ sin columnas configuradas, el agente exporta el layout auditado completo (140 ms)
+    √ el archivo se guarda fuera de lo que se sirve como estático (141 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        6.3 s
+Ran all test suites matching exportacion-excel|base-datos.

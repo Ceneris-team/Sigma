@@ -1,0 +1,22 @@
+{
+  "agenteDeSM": {
+    "id": "a98bfe12-2870-40e1-8e08-6e731a60385d",
+    "nombre": "Dosimetría"
+  },
+  "solicitarConAgenteDeSM": {
+    "status": 404,
+    "cuerpo": {
+      "message": "El agente no pertenece a este espacio.",
+      "error": "Not Found",
+      "statusCode": 404
+    }
+  },
+  "configurarColumnasAgenteDeSM": {
+    "status": 404,
+    "cuerpo": {
+      "message": "El agente no pertenece a este espacio.",
+      "error": "Not Found",
+      "statusCode": 404
+    }
+  }
+}

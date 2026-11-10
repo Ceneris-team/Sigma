@@ -1,0 +1,194 @@
+{
+  "ca1": {
+    "sugeridas": 41,
+    "quitadas": [
+      "FECHA",
+      "HORA INICIO",
+      "HORA FIN"
+    ],
+    "primeraTrasMover": "NOMBRE DEL TRABAJADOR",
+    "guardadas": 38,
+    "mensaje": "Columnas de Dosimetría guardadas: 38. Se usan en las próximas exportaciones.",
+    "api": {
+      "configurada": true,
+      "columnas": 38
+    },
+    "excel": {
+      "columnas": 38,
+      "primeras": [
+        "NOMBRE DEL TRABAJADOR",
+        "GERENCIA GENERAL",
+        "GERENCIA",
+        "SUPERINTENDENCIA",
+        "SUPERVISOR"
+      ],
+      "contieneQuitadas": [],
+      "ordenIgual": true
+    },
+    "otroAgente": {
+      "agente": "Vibración Cuerpo Completo",
+      "columnasHoja": 71,
+      "encabezados": 70,
+      "columnaAVacia": false,
+      "filas": 2
+    },
+    "validaciones": {
+      "vacia": 400,
+      "repetida": 400,
+      "desconocida": 400
+    }
+  },
+  "ca2": {
+    "status": 202,
+    "msRespuesta": 40.173,
+    "estadoInicial": "pendiente",
+    "id": "7848ee57-8a7d-4feb-8fd5-c6ebb5084145",
+    "aviso": "Tu Excel de Dosimetría está listo (5 filas). Descargar",
+    "msHastaAviso": 4435,
+    "filaMisExportaciones": "10/11/26, 10:23 a. m. Dosimetría Aprobada Lista 5 Descargar",
+    "base": {
+      "estado": "lista",
+      "filas": 5,
+      "segundosGeneracion": 0.076,
+      "diasVigencia": 7,
+      "archivo": "be693524-66db-4d6a-b003-4207339cd023/7848ee57-8a7d-4feb-8fd5-c6ebb5084145.xlsx"
+    },
+    "notificacionesEspacio": 1,
+    "avisoTrasRecargar": 0,
+    "rutaEstatica": {
+      "uploads": 404,
+      "storage": 404
+    }
+  },
+  "ca3EstadosPorDefecto": {
+    "Aprobada": "true",
+    "Observada": "false"
+  },
+  "ca3EstadosElegidos": {
+    "Aprobada": "true",
+    "Observada": "true"
+  },
+  "ca3": {
+    "filtros": "Dosimetría · 10/10–05/11 · Aprobada + Observada · QA-SIG645 Sede Norte · Luis Pérez",
+    "aviso": "Tu Excel de Dosimetría está listo (2 filas). Descargar",
+    "trabajadores": [
+      "QA Carlos Ramos",
+      "QA Miguel Sánchez"
+    ],
+    "esperado": [
+      "QA Carlos Ramos",
+      "QA Miguel Sánchez"
+    ]
+  },
+  "ca3Combinaciones": [
+    {
+      "caso": "Sin filtros (solo aprobadas por defecto)",
+      "esperado": 5,
+      "obtenido": {
+        "status": 202,
+        "filas": 5,
+        "estado": "lista"
+      }
+    },
+    {
+      "caso": "Aprobada + Observada",
+      "esperado": 7,
+      "obtenido": {
+        "status": 202,
+        "filas": 7,
+        "estado": "lista"
+      }
+    },
+    {
+      "caso": "Todos los estados con borrador",
+      "esperado": 8,
+      "obtenido": {
+        "status": 202,
+        "filas": 8,
+        "estado": "lista"
+      }
+    },
+    {
+      "caso": "Sede Sur, aprobadas",
+      "esperado": 2,
+      "obtenido": {
+        "status": 202,
+        "filas": 2,
+        "estado": "lista"
+      }
+    },
+    {
+      "caso": "Monitorista «luis perez» sin tildes ni mayúsculas, aprobadas",
+      "esperado": 4,
+      "obtenido": {
+        "status": 202,
+        "filas": 4,
+        "estado": "lista"
+      }
+    },
+    {
+      "caso": "Fecha 2026-10-20 a 2026-10-27 (inclusive), aprobadas",
+      "esperado": 2,
+      "obtenido": {
+        "status": 202,
+        "filas": 2,
+        "estado": "lista"
+      }
+    },
+    {
+      "caso": "Desde posterior a hasta",
+      "esperado": "400",
+      "obtenido": {
+        "status": 400,
+        "mensaje": "La fecha \"desde\" es posterior a la fecha \"hasta\"."
+      }
+    },
+    {
+      "caso": "Fecha con formato inválido",
+      "esperado": "400",
+      "obtenido": {
+        "status": 400,
+        "mensaje": "fechaDesde debe tener el formato AAAA-MM-DD."
+      }
+    },
+    {
+      "caso": "Estado inexistente",
+      "esperado": "400",
+      "obtenido": {
+        "status": 400,
+        "mensaje": "Estados no válidos: inventado."
+      }
+    },
+    {
+      "caso": "Sede de otro espacio (SM)",
+      "esperado": "400",
+      "obtenido": {
+        "status": 400,
+        "mensaje": "La sede no pertenece a este espacio."
+      }
+    }
+  ],
+  "permisos": {
+    "sinSesion": {
+      "opciones": 401,
+      "descargar": 401
+    },
+    "supervisora_Elena": {
+      "opciones": 403,
+      "descargar": 403
+    },
+    "soporte_Sofia": {
+      "opciones": 403
+    },
+    "otroEspacio_Pablo_SM": {
+      "descargarExportDeMinsur": 403,
+      "columnasAgenteMinsur": 403
+    }
+  },
+  "monitoristasEnDesplegable": [
+    "Todos",
+    "LUIS PEREZ",
+    "Luis Pérez",
+    "María Gómez"
+  ]
+}
