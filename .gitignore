@@ -2,6 +2,8 @@
 # DEPENDENCIAS
 #################################
 node_modules
+/backend/docker/generated/
+/.artifacts/ht30/
 **/node_modules
 
 #################################

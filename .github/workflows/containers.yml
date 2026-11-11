@@ -1,0 +1,75 @@
+name: Contenedores HT-30
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, Ccasani]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: containers-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  containers:
+    name: Construcción, secretos y arranque local
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HT30_REPORT_DIR: .artifacts/ht30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir backend multi-stage
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: runtime
+          load: true
+          push: false
+          tags: sigma-backend:local
+          cache-from: type=gha,scope=sigma-backend
+          cache-to: type=gha,scope=sigma-backend,mode=max
+      - name: Construir frontend standalone
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          target: runtime
+          load: true
+          push: false
+          tags: sigma-frontend:local
+          build-args: BACKEND_INTERNAL_URL=http://backend:3001
+          cache-from: type=gha,scope=sigma-frontend
+          cache-to: type=gha,scope=sigma-frontend,mode=max
+      - name: Escanear secretos en las dos imágenes y su configuración
+        run: node scripts/docker/scan-images.mjs
+      - name: Verificar composición
+        run: docker compose config --quiet
+      - name: Arrancar PostgreSQL Redis semilla y aplicación
+        run: docker compose up -d --no-build --wait --wait-timeout 240
+      - name: Comprobar login proxy semilla y dependencias nativas
+        run: node scripts/docker/smoke.mjs
+      - name: Consolidar criterios y huellas de los archivos verificados
+        run: node scripts/docker/record-evidence.mjs
+      - name: Guardar evidencias sin valores de secretos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ht30-contenedores
+          path: |
+            .artifacts/ht30/secrets-*.json
+            .artifacts/ht30/arranque-local.json
+            .artifacts/ht30/resumen-ht30.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Detener únicamente esta composición efímera
+        if: always()
+        run: docker compose down

@@ -66,6 +66,10 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 - `SMTP_PASS: 'testpass'` en specs.
 - Los `QA_PASSWORD="…"` de ejemplo en los scripts de estrés.
 
+### Revisión HT-30 (2026-11-10)
+
+El escaneo histórico señaló `backend/docker/runtime-env.cjs`, línea 15, del commit `9c2615c3335a988ed13dca480def684962435b91` mediante la regla `postgres-url-con-clave`. Se revisó la expresión: interpola `encodeURIComponent(password)` y obtiene `password` del archivo del volumen de secretos al arrancar; no contiene una clave literal. Se registra únicamente esa huella exacta en `.gitleaksignore`, manteniendo el escaneo de futuros cambios del archivo y del resto del commit.
+
 ## 4. Evidencia de producción (2026-10-22, solo lectura)
 
 | Revisión | Resultado |

@@ -1,0 +1,90 @@
+{
+  "task": "SIG-43 / HT-30",
+  "checkedAt": "2026-11-10T18:12:30.418Z",
+  "execution": "GitHub Actions",
+  "gitHead": "3e0ba5b5a06060a23010ecc20d0ac8d164eb26df",
+  "runUrl": "https://github.com/Ceneris-team/Sigma/actions/runs/42871631538",
+  "acceptance": {
+    "ca1": "Imágenes construidas y verificadas en CI",
+    "ca2": "Arranque Compose y semilla verificados",
+    "ca3": "Cero secretos detectados en filesystem y configuración de ambas imágenes"
+  },
+  "smokeChecks": 12,
+  "seedCounts": {
+    "organizaciones": 3,
+    "programas": 3,
+    "usuarios": 4,
+    "agentes": 51,
+    "proyectos": 3
+  },
+  "images": [
+    {
+      "image": "sigma-backend:local",
+      "imageId": "sha256:528e6f9a6f5c5fae5900f37af006572286647cf116bb664c33abbac0e2dc70f0",
+      "secretFindings": 0
+    },
+    {
+      "image": "sigma-frontend:local",
+      "imageId": "sha256:dfe7bec866ab5c275eb518a7299fd8a233b27767c34101221a3feb960f88328a",
+      "secretFindings": 0
+    }
+  ],
+  "sourceFiles": [
+    {
+      "file": ".dockerignore",
+      "sha256": "25a09001c2a56c316174c4c36e69747a026c6b6fb58a1ec3bdc444e97924a890"
+    },
+    {
+      "file": "compose.yaml",
+      "sha256": "180f12f61a1f229af8c1d09cd127a4dbec13243563fa8a084b58e879b602656e"
+    },
+    {
+      "file": "backend/Dockerfile",
+      "sha256": "d0d3b15c712dbd273291f693a07f2c1dcc054662155b60b579e56eeeb054d143"
+    },
+    {
+      "file": "frontend/Dockerfile",
+      "sha256": "f916a6657ff8b39dcfca77c199a0e64719b82eb84af107d260bf8d3aa57559d3"
+    },
+    {
+      "file": "frontend/next.config.ts",
+      "sha256": "ed432160ea8123c38467b2d2bd49c49fe1ecb3dc9cf8ca2a8747120ea1062720"
+    },
+    {
+      "file": ".github/workflows/containers.yml",
+      "sha256": "f91d4b0b5f3bde1668b0cdaa8d95715811054fde2ab3e231c339e24af0c01acf"
+    },
+    {
+      "file": "backend/docker/bootstrap-local.ts",
+      "sha256": "6ed0af0a01bd9a46f1197acc33db9ec29a71b55b2abeffa4bac853c890e683f9"
+    },
+    {
+      "file": "backend/docker/runtime-env.cjs",
+      "sha256": "ed4eae622e579658e17f50bf1780caa8504ff785a3d7c751f714f2b3c08d8034"
+    },
+    {
+      "file": "backend/docker/create-local-secrets.cjs",
+      "sha256": "8384f48cef8105501171d3cc1bcd604a38b3458df5d1a124d2ed8c8190a181fe"
+    },
+    {
+      "file": "backend/docker/healthcheck.cjs",
+      "sha256": "b6bb7633722aaa422d80223931dadf0b5836ffeb2ef1552f1a941b89cdf6323d"
+    },
+    {
+      "file": "backend/docker/drizzle.config.ts",
+      "sha256": "55809e2291c85bd43f5c68727e65d13ec768d4690af7ed244a1f9c37b9f2db2d"
+    },
+    {
+      "file": "scripts/docker/smoke.mjs",
+      "sha256": "bb1ed89e28b8d0b15b6d95a05ac11d4154ee45add0a17dac8958e3e28e90a9f0"
+    },
+    {
+      "file": "scripts/docker/scan-images.mjs",
+      "sha256": "d4c82427d36df9464d131fa964c5871ab04cdb4a35ab21de4d40927e07df6a10"
+    },
+    {
+      "file": "scripts/docker/record-evidence.mjs",
+      "sha256": "75517662269803db11dd68026bc84287d0ac7c2f612974d244ae5afc8dc031a0"
+    }
+  ]
+}
