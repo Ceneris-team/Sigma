@@ -40,12 +40,12 @@ jobs:
       NODE_ENV: test
       TZ: America/Lima
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # El lint se compara contra la base del PR: la deuda histórica no
           # impide adoptar CI, pero ningún cambio nuevo puede añadir errores.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -55,10 +55,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
           HEAD_SHA: ${{ github.sha }}
-        run: |
-          git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" -- 'backend/**/*.ts' \
-            | sed 's#^backend/##' \
-            | xargs -r npx eslint
+        # Solo bloquean los errores NUEVOS de los archivos que cambia el PR
+        # (DEF-HT18-01: el filtro anterior buscaba backend/** dentro de backend/
+        # y no revisaba nada). Ver scripts/lint-errores-nuevos.mjs.
+        run: node ../scripts/lint-errores-nuevos.mjs '\.ts$'
       - run: npm run typecheck
       - name: Preparar PostgreSQL para las pruebas
         run: |
@@ -75,10 +75,10 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -88,11 +88,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
           HEAD_SHA: ${{ github.sha }}
-        run: |
-          git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" -- 'frontend/**' \
-            | grep -E '\.(js|jsx|ts|tsx)$' \
-            | sed 's#^frontend/##' \
-            | xargs -r npx eslint
+        # Igual que en backend: solo los errores nuevos (DEF-HT18-01).
+        run: node ../scripts/lint-errores-nuevos.mjs '\.(js|jsx|ts|tsx|mjs)$'
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
@@ -109,7 +106,7 @@ jobs:
     env:
       TRIVY_VERSION: 0.76.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Instalar Trivy
         run: |
           base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
@@ -136,7 +133,7 @@ jobs:
     container:
       image: semgrep/semgrep:1.184.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Semgrep
@@ -153,7 +150,7 @@ jobs:
           fi
       - name: Guardar resultados (SARIF)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: semgrep-sarif
           path: semgrep.sarif
