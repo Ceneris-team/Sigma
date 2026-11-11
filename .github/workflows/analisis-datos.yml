@@ -1,6 +1,7 @@
 # Pruebas del módulo de Análisis de datos (HT-89).
 #
-# Corre las suites `analisis-datos*.spec.ts` y `qa-cp-*.spec.ts` contra un
+# Corre las suites `analisis-datos*.spec.ts`, `qa-cp-*.spec.ts`, `qa-hu05*`, `qa-ht03*`, `qa-ht07*` y las
+# de aislamiento (guards, acceso-programa, programa-contexto, medidor-cuota) contra un
 # Postgres vacío. Sin base, la mitad de los casos (los cálculos SQL de STEL,
 # TWA y hora a hora, la importación y el aislamiento por programa) se omiten
 # en vez de correr; aquí corren todos.
@@ -69,4 +70,4 @@ jobs:
         run: npx ts-node scripts/ci-preparar-base.ts
 
       - name: Pruebas
-        run: npx jest --ci "(analisis-datos|qa-cp|qa-hu05|qa-ht03|archivo-original|detectores|calidad-medicion|flota|retencion).*\.spec\.ts$"
+        run: npx jest --ci "(analisis-datos|qa-cp|qa-hu05|qa-ht03|qa-ht07|proyecto-del-programa|modulo-activo|acceso-programa|programa-contexto|medidor-cuota|qa-ht90|archivo-original|detectores|calidad-medicion|flota|retencion|avance-evaluaciones).*\.spec\.ts$"

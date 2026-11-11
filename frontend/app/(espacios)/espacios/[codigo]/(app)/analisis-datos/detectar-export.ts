@@ -4,10 +4,12 @@ import type { TipoExport } from "@/modules/monitoreo/analisis-datos.api";
 /**
  * Qué export es un archivo, leído por sus columnas antes de subirlo. Replica
  * la detección del backend (`parsearExcel` / `parsearFilasAncho` en
- * analisis-datos.service.ts) para que la ventana de subida sepa en qué casilla
- * va cada archivo aunque se llame distinto: "DATA 3571044063.xlsx" es el
- * Device Report y "STEL.xlsx" el export largo, y el nombre no lo garantiza.
- * Si algún día cambian las reglas del backend, cambian aquí también.
+ * analisis-datos-parser-blackline.ts) para que la ventana de subida sepa en qué
+ * casilla va cada archivo aunque se llame distinto: "DATA 3571044063.xlsx" es
+ * el Device Report y "STEL.xlsx" el export largo, y el nombre no lo garantiza.
+ * Frontend y backend se despliegan por separado y no comparten el módulo: el
+ * test `analisis-datos-detectar-export.contrato.spec.ts` del backend pasa el
+ * mismo archivo por las dos detecciones y falla si dejan de coincidir.
  */
 
 const LECTURA_CRUDA = ["sensor reading", "reading", "sensor reading (err adj)"];

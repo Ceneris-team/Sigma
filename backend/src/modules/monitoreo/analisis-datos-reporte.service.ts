@@ -1,12 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import PDFDocument = require('pdfkit');
+import PDFDocument from 'pdfkit';
 import * as schema from '../../db/schema';
 import { gasUmbrales } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
-import { AnalisisDatosService, CierreAlarma, FilaAlarma, JornadaSeguridad, rangoFechas, sqlAlarmas } from './analisis-datos.service';
+import {
+  AnalisisDatosService,
+  CierreAlarma,
+  FilaAlarma,
+  JornadaSeguridad,
+  rangoFechas,
+  sqlAlarmas,
+} from './analisis-datos.service';
 
 /**
  * "Reporte técnico ejecutivo" de Análisis de datos: el PDF que
@@ -132,11 +139,20 @@ export class AnalisisDatosReporteService {
     private readonly analisis: AnalisisDatosService,
   ) {}
 
-  async generarPdf(params: ParamsReporte): Promise<{ buffer: Buffer; nombreArchivo: string }> {
+  async generarPdf(
+    params: ParamsReporte,
+  ): Promise<{ buffer: Buffer; nombreArchivo: string }> {
     const bloques = await this.reunirDatos(params);
-    const buffer = await this.dibujar(bloques, params, await this.nombrePrograma());
+    const buffer = await this.dibujar(
+      bloques,
+      params,
+      await this.nombrePrograma(),
+    );
     const sufijo = params.equipo ? `-${params.equipo}` : '';
-    return { buffer, nombreArchivo: `reporte-tecnico-monitoreo-gases${sufijo}-${hoy()}.pdf` };
+    return {
+      buffer,
+      nombreArchivo: `reporte-tecnico-monitoreo-gases${sufijo}-${hoy()}.pdf`,
+    };
   }
 
   // ── Datos ──────────────────────────────────────────────────────────────────
@@ -194,7 +210,9 @@ export class AnalisisDatosReporteService {
 
       // La misma consulta que la pantalla (ver sqlAlarmas): el informe no puede
       // contar otras alarmas, ni otras horas, que las que se justificaron ahí.
-      const alarmas = await this.db.execute<FilaAlarma & { justificacion: string | null }>(sql`
+      const alarmas = await this.db.execute<
+        FilaAlarma & { justificacion: string | null }
+      >(sql`
         SELECT a.*,
                -- Lo escrito desde la pantalla para esta misma alarma: se casa
                -- por el instante de la primera lectura que cruzó, que es lo
@@ -229,10 +247,17 @@ export class AnalisisDatosReporteService {
         justificacion: a.justificacion,
       }));
 
-      const minutos = episodios.length > 0 ? await this.minutosDeEpisodios(filtro, episodios) : [];
+      const minutos =
+        episodios.length > 0
+          ? await this.minutosDeEpisodios(filtro, episodios)
+          : [];
       bloques.push({
         cabecera: { ...cabecera, equipo },
-        jornadas: await this.analisis.seguridad({ equipo, desde: params.desde, hasta: params.hasta }),
+        jornadas: await this.analisis.seguridad({
+          equipo,
+          desde: params.desde,
+          hasta: params.hasta,
+        }),
         resumen,
         episodios,
         minutos,
@@ -245,9 +270,13 @@ export class AnalisisDatosReporteService {
    * Las filas minuto a minuto de todas las ventanas en una sola consulta: se
    * unen las lecturas contra la lista de ventanas y se agrega por minuto.
    */
-  private async minutosDeEpisodios(filtro: ReturnType<typeof sql>, episodios: Episodio[]): Promise<FilaMinuto[][]> {
+  private async minutosDeEpisodios(
+    filtro: ReturnType<typeof sql>,
+    episodios: Episodio[],
+  ): Promise<FilaMinuto[][]> {
     const ventanas = episodios.map(
-      (e, i) => sql`(${i}::int, ${e.inicio}::timestamp - make_interval(mins => ${VENTANA_MIN}), ${e.fin}::timestamp + make_interval(mins => ${VENTANA_MIN}))`,
+      (e, i) =>
+        sql`(${i}::int, ${e.inicio}::timestamp - make_interval(mins => ${VENTANA_MIN}), ${e.fin}::timestamp + make_interval(mins => ${VENTANA_MIN}))`,
     );
     const filas = await this.db.execute<{
       ep: number;
@@ -277,7 +306,11 @@ export class AnalisisDatosReporteService {
         indice.set(clave, fila);
         porEpisodio[f.ep]?.push(fila);
       }
-      fila.porGas[f.gas] = { minimo: f.minimo, promedio: f.promedio, maximo: f.maximo };
+      fila.porGas[f.gas] = {
+        minimo: f.minimo,
+        promedio: f.promedio,
+        maximo: f.maximo,
+      };
     }
     return porEpisodio.map((filas) => filas.slice(0, MAX_FILAS_MINUTO));
   }
@@ -294,7 +327,11 @@ export class AnalisisDatosReporteService {
     return fila?.nombre ?? '';
   }
 
-  private async dibujar(bloques: BloqueEquipo[], params: ParamsReporte, nombrePrograma: string): Promise<Buffer> {
+  private async dibujar(
+    bloques: BloqueEquipo[],
+    params: ParamsReporte,
+    nombrePrograma: string,
+  ): Promise<Buffer> {
     const umbrales = await this.db
       .select()
       .from(gasUmbrales)
@@ -309,10 +346,14 @@ export class AnalisisDatosReporteService {
     });
     const trozos: Buffer[] = [];
     doc.on('data', (t: Buffer) => trozos.push(t));
-    const cerrado = new Promise<void>((resolve) => doc.on('end', () => resolve()));
+    const cerrado = new Promise<void>((resolve) =>
+      doc.on('end', () => resolve()),
+    );
 
     this.portada(doc, bloques, params);
-    bloques.forEach((bloque, i) => this.bloqueEquipo(doc, bloque, umbrales, i === 0));
+    bloques.forEach((bloque, i) =>
+      this.bloqueEquipo(doc, bloque, umbrales, i === 0),
+    );
     this.numerarPaginas(doc, nombrePrograma);
 
     doc.end();
@@ -320,15 +361,24 @@ export class AnalisisDatosReporteService {
     return Buffer.concat(trozos);
   }
 
-  private portada(doc: PDFKit.PDFDocument, bloques: BloqueEquipo[], params: ParamsReporte) {
+  private portada(
+    doc: PDFKit.PDFDocument,
+    bloques: BloqueEquipo[],
+    params: ParamsReporte,
+  ) {
     doc.rect(0, 0, PAGINA.ancho, 92).fill(FONDO_BLOQUE);
     doc
       .fillColor('#ffffff')
       .font('Helvetica-Bold')
       .fontSize(18)
       .text('REPORTE TECNICO EJECUTIVO', PAGINA.margen, 26, { width: UTIL });
-    doc.fontSize(12).font('Helvetica').text('Monitoreo de gases con detectores personales', { width: UTIL });
-    doc.fontSize(9).text(`Emitido el ${fechaLarga(new Date())}`, { width: UTIL });
+    doc
+      .fontSize(12)
+      .font('Helvetica')
+      .text('Monitoreo de gases con detectores personales', { width: UTIL });
+    doc
+      .fontSize(9)
+      .text(`Emitido el ${fechaLarga(new Date())}`, { width: UTIL });
     doc.fillColor('#000000').y = 110;
 
     const periodo =
@@ -337,8 +387,16 @@ export class AnalisisDatosReporteService {
         : 'todo lo importado';
     this.campos(doc, [
       ['Periodo', periodo],
-      ['Equipos', params.equipo ? params.equipo : `${bloques.length} con lecturas en el periodo`],
-      ['Origen del dato', 'Exports de los detectores importados en Analisis de gases'],
+      [
+        'Equipos',
+        params.equipo
+          ? params.equipo
+          : `${bloques.length} con lecturas en el periodo`,
+      ],
+      [
+        'Origen del dato',
+        'Exports de los detectores importados en Analisis de gases',
+      ],
     ]);
 
     doc.moveDown(0.8);
@@ -411,7 +469,10 @@ export class AnalisisDatosReporteService {
       ['Grupo', cabecera.grupo ?? '—'],
       ['Zona', cabecera.zona ?? '—'],
       ['Periodo medido', `${cabecera.desde} a ${cabecera.hasta}`],
-      ['Lecturas', `${entero(cabecera.lecturas)} en ${jornadas.length} ${jornadas.length === 1 ? 'jornada' : 'jornadas'}`],
+      [
+        'Lecturas',
+        `${entero(cabecera.lecturas)} en ${jornadas.length} ${jornadas.length === 1 ? 'jornada' : 'jornadas'}`,
+      ],
       ['Gases', cabecera.gases.join(', ')],
     ]);
 
@@ -419,7 +480,9 @@ export class AnalisisDatosReporteService {
     doc.moveDown(0.6);
     this.franja(doc, 'CONFIGURACION DE ALARMA');
     const delEquipo = umbrales.filter((u) => cabecera.gases.includes(u.gas));
-    const anchoCfg = [0.12, 0.12, 0.16, 0.16, 0.14, 0.14, 0.16].map((p) => p * UTIL);
+    const anchoCfg = [0.12, 0.12, 0.16, 0.16, 0.14, 0.14, 0.16].map(
+      (p) => p * UTIL,
+    );
     this.tabla(
       doc,
       [
@@ -452,7 +515,7 @@ export class AnalisisDatosReporteService {
 
     doc.moveDown(0.6);
     this.franja(doc, 'JORNADAS');
-    const anchoJor = [0.13, 0.12, 0.15, 0.15, 0.20, 0.25].map((p) => p * UTIL);
+    const anchoJor = [0.13, 0.12, 0.15, 0.15, 0.2, 0.25].map((p) => p * UTIL);
     this.tabla(
       doc,
       [
@@ -483,7 +546,9 @@ export class AnalisisDatosReporteService {
           celdas: [
             fechaCorta(j.fecha),
             r?.estado === 'cerrada' ? 'CERRADA' : 'BORRADOR',
-            r?.horaInicio && r?.horaFin ? `${r.horaInicio}-${r.horaFin}` : 'sin declarar',
+            r?.horaInicio && r?.horaFin
+              ? `${r.horaInicio}-${r.horaFin}`
+              : 'sin declarar',
             `${j.primeraLectura}-${j.ultimaLectura}`,
             personas,
             evacuacion,
@@ -494,18 +559,27 @@ export class AnalisisDatosReporteService {
     );
     // Las observaciones son texto libre y no caben en una celda de alto fijo:
     // van debajo, una línea por día, solo de los días que las tienen.
-    const conObservaciones = jornadas.filter((j) => j.registro?.observaciones?.trim());
+    const conObservaciones = jornadas.filter((j) =>
+      j.registro?.observaciones?.trim(),
+    );
     if (conObservaciones.length > 0) {
       doc.moveDown(0.4);
       this.saltoSiNoCabe(doc, 28);
-      doc.font('Helvetica-Bold').fontSize(8).fillColor('#000000').text('Observaciones', PAGINA.margen, doc.y, { width: UTIL });
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(8)
+        .fillColor('#000000')
+        .text('Observaciones', PAGINA.margen, doc.y, { width: UTIL });
       for (const j of conObservaciones) {
         this.saltoSiNoCabe(doc, 14);
         doc
           .font('Helvetica-Bold')
           .fontSize(8)
           .fillColor('#000000')
-          .text(`${fechaCorta(j.fecha)}: `, PAGINA.margen, doc.y, { width: UTIL, continued: true })
+          .text(`${fechaCorta(j.fecha)}: `, PAGINA.margen, doc.y, {
+            width: UTIL,
+            continued: true,
+          })
           .font('Helvetica')
           .text(j.registro!.observaciones!.trim().replace(/\s*\n\s*/g, ' '));
       }
@@ -520,7 +594,9 @@ export class AnalisisDatosReporteService {
 
     doc.moveDown(0.6);
     this.franja(doc, 'RESUMEN POR DIA Y GAS');
-    const anchoRes = [0.18, 0.12, 0.14, 0.14, 0.14, 0.14, 0.14].map((p) => p * UTIL);
+    const anchoRes = [0.18, 0.12, 0.14, 0.14, 0.14, 0.14, 0.14].map(
+      (p) => p * UTIL,
+    );
     this.tabla(
       doc,
       [
@@ -551,8 +627,12 @@ export class AnalisisDatosReporteService {
       this.nota(
         doc,
         conNegativas
-          .map((r) => `${r.gas} del ${fechaCorta(r.fecha)}: ${entero(r.negativas)} lectura${r.negativas === 1 ? '' : 's'} bajo cero (minimo ${numero(r.minimo)} ${r.unidad})`)
-          .join('; ') + '. Es deriva del cero del sensor, no gas: en el promedio, el STEL y el TWA cuentan como 0.',
+          .map(
+            (r) =>
+              `${r.gas} del ${fechaCorta(r.fecha)}: ${entero(r.negativas)} lectura${r.negativas === 1 ? '' : 's'} bajo cero (minimo ${numero(r.minimo)} ${r.unidad})`,
+          )
+          .join('; ') +
+          '. Es deriva del cero del sensor, no gas: en el promedio, el STEL y el TWA cuentan como 0.',
       );
     }
 
@@ -560,7 +640,10 @@ export class AnalisisDatosReporteService {
     this.franja(doc, 'ALARMAS');
     if (episodios.length === 0) {
       doc.moveDown(0.3);
-      this.nota(doc, 'Sin cruces de alarma en el periodo: ninguna lectura salio de los niveles configurados arriba.');
+      this.nota(
+        doc,
+        'Sin cruces de alarma en el periodo: ninguna lectura salio de los niveles configurados arriba.',
+      );
       return;
     }
 
@@ -569,18 +652,30 @@ export class AnalisisDatosReporteService {
     });
     if (episodios.length === MAX_EPISODIOS) {
       doc.moveDown(0.3);
-      this.nota(doc, `El reporte corta en ${MAX_EPISODIOS} alarmas por equipo. Acota el rango de fechas para ver el resto.`);
+      this.nota(
+        doc,
+        `El reporte corta en ${MAX_EPISODIOS} alarmas por equipo. Acota el rango de fechas para ver el resto.`,
+      );
     }
   }
 
-  private episodio(doc: PDFKit.PDFDocument, e: Episodio, filas: FilaMinuto[], gases: string[]) {
+  private episodio(
+    doc: PDFKit.PDFDocument,
+    e: Episodio,
+    filas: FilaMinuto[],
+    gases: string[],
+  ) {
     this.saltoSiNoCabe(doc, 120);
     doc.moveDown(0.6);
     const color = e.nivel === 'alta' ? ROJO : AMBAR;
     const titulo =
       `${e.gas} · ALARMA ${e.nivel === 'alta' ? 'ALTA (evacuacion)' : 'BAJA (punto de ajuste)'} · ` +
       `${e.sentido === 'bajo' ? 'por debajo de' : 'por encima de'} ${numero(e.umbral)} ${e.unidad}`;
-    doc.font('Helvetica-Bold').fontSize(9).fillColor(color).text(titulo, PAGINA.margen, doc.y, { width: UTIL });
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(9)
+      .fillColor(color)
+      .text(titulo, PAGINA.margen, doc.y, { width: UTIL });
     doc
       .font('Helvetica')
       .fontSize(8)
@@ -590,7 +685,9 @@ export class AnalisisDatosReporteService {
         `Desde ${horaSeg(e.inicio)} hasta ${e.fin.slice(0, 10) === e.inicio.slice(0, 10) ? soloHora(e.fin) : horaSeg(e.fin)} ` +
           `(${duracion(e.duracionSeg, e.cierre)}, ${entero(e.lecturas)} lecturas fuera de nivel) · ` +
           `pico ${numero(e.pico)} ${e.unidad} a las ${soloHora(e.picoEn)}` +
-          (e.eventos && e.eventos.length > 0 ? ` · el detector anoto: ${e.eventos.join(', ')}` : ''),
+          (e.eventos && e.eventos.length > 0
+            ? ` · el detector anoto: ${e.eventos.join(', ')}`
+            : ''),
         { width: UTIL },
       );
 
@@ -607,14 +704,21 @@ export class AnalisisDatosReporteService {
         .font('Helvetica')
         .text(e.justificacion, { width: UTIL });
     } else {
-      doc.font('Helvetica-Oblique').fontSize(8).fillColor(ROJO).text('Justificacion: PENDIENTE de registrar.', { width: UTIL });
+      doc
+        .font('Helvetica-Oblique')
+        .fontSize(8)
+        .fillColor(ROJO)
+        .text('Justificacion: PENDIENTE de registrar.', { width: UTIL });
     }
     doc.font('Helvetica').fillColor('#000000').moveDown(0.3);
 
     // Una columna por estadistico y gas, como en el reporte en papel. El O2 lleva
     // ademas el minimo, que es por donde se sale.
     const columnas: Columna[] = [{ titulo: 'Minuto', ancho: 0 }];
-    const llaves: Array<{ gas: string; stat: 'minimo' | 'promedio' | 'maximo' }> = [];
+    const llaves: Array<{
+      gas: string;
+      stat: 'minimo' | 'promedio' | 'maximo';
+    }> = [];
     for (const g of gases) {
       if (g === 'O2') {
         columnas.push({ titulo: `Min ${g}`, ancho: 0, alinear: 'right' });
@@ -642,7 +746,8 @@ export class AnalisisDatosReporteService {
           }),
         ],
         // Resalta los minutos dentro del episodio, frente a los de contexto.
-        negrita: f.minuto >= e.inicio.slice(0, 16) && f.minuto <= e.fin.slice(0, 16),
+        negrita:
+          f.minuto >= e.inicio.slice(0, 16) && f.minuto <= e.fin.slice(0, 16),
       })),
       7,
     );
@@ -669,7 +774,10 @@ export class AnalisisDatosReporteService {
       .fillColor('#ffffff')
       .font('Helvetica-Bold')
       .fontSize(8.5)
-      .text(texto, PAGINA.margen + 6, y + 4.5, { width: UTIL - 12, lineBreak: false });
+      .text(texto, PAGINA.margen + 6, y + 4.5, {
+        width: UTIL - 12,
+        lineBreak: false,
+      });
     doc.fillColor('#000000');
     doc.y = y + alto + 6;
   }
@@ -680,24 +788,39 @@ export class AnalisisDatosReporteService {
     for (const [etiqueta, valorTexto] of pares) {
       this.saltoSiNoCabe(doc, 16);
       const y = doc.y;
-      doc.font('Helvetica-Bold').fontSize(8).fillColor(TEXTO_TENUE).text(`${etiqueta}`, PAGINA.margen, y, { width: anchoEtiqueta });
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(8)
+        .fillColor(TEXTO_TENUE)
+        .text(`${etiqueta}`, PAGINA.margen, y, { width: anchoEtiqueta });
       doc
         .font('Helvetica')
         .fontSize(8.5)
         .fillColor('#000000')
-        .text(valorTexto, PAGINA.margen + anchoEtiqueta, y, { width: UTIL - anchoEtiqueta });
+        .text(valorTexto, PAGINA.margen + anchoEtiqueta, y, {
+          width: UTIL - anchoEtiqueta,
+        });
       doc.y = Math.max(doc.y, y + 12);
     }
   }
 
   private nota(doc: PDFKit.PDFDocument, texto: string) {
     this.saltoSiNoCabe(doc, 30);
-    doc.font('Helvetica').fontSize(7.5).fillColor(TEXTO_TENUE).text(texto, PAGINA.margen, doc.y, { width: UTIL });
+    doc
+      .font('Helvetica')
+      .fontSize(7.5)
+      .fillColor(TEXTO_TENUE)
+      .text(texto, PAGINA.margen, doc.y, { width: UTIL });
     doc.fillColor('#000000');
   }
 
   /** Tabla con cabecera gris, cebra y salto de pagina que repite la cabecera. */
-  private tabla(doc: PDFKit.PDFDocument, columnas: Columna[], filas: FilaTabla[], tamano = 8) {
+  private tabla(
+    doc: PDFKit.PDFDocument,
+    columnas: Columna[],
+    filas: FilaTabla[],
+    tamano = 8,
+  ) {
     if (filas.length === 0) {
       this.nota(doc, 'Sin datos.');
       return;
@@ -707,9 +830,16 @@ export class AnalisisDatosReporteService {
       const y = doc.y;
       doc.rect(PAGINA.margen, y, UTIL, altoFila).fill(FONDO_CABECERA);
       let x = PAGINA.margen;
-      doc.font('Helvetica-Bold').fontSize(tamano - 0.5).fillColor('#000000');
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(tamano - 0.5)
+        .fillColor('#000000');
       for (const c of columnas) {
-        doc.text(c.titulo, x + 3, y + 3.5, { width: c.ancho - 6, align: c.alinear ?? 'left', lineBreak: false });
+        doc.text(c.titulo, x + 3, y + 3.5, {
+          width: c.ancho - 6,
+          align: c.alinear ?? 'left',
+          lineBreak: false,
+        });
         x += c.ancho;
       }
       doc.y = y + altoFila;
@@ -724,10 +854,18 @@ export class AnalisisDatosReporteService {
       const y = doc.y;
       if (i % 2 === 1) doc.rect(PAGINA.margen, y, UTIL, altoFila).fill(CEBRA);
       let x = PAGINA.margen;
-      doc.font(fila.negrita ? 'Helvetica-Bold' : 'Helvetica').fontSize(tamano).fillColor(fila.color ?? '#000000');
+      doc
+        .font(fila.negrita ? 'Helvetica-Bold' : 'Helvetica')
+        .fontSize(tamano)
+        .fillColor(fila.color ?? '#000000');
       fila.celdas.forEach((celda, j) => {
         const c = columnas[j];
-        doc.text(celda, x + 3, y + 3.5, { width: c.ancho - 6, align: c.alinear ?? 'left', lineBreak: false, ellipsis: true });
+        doc.text(celda, x + 3, y + 3.5, {
+          width: c.ancho - 6,
+          align: c.alinear ?? 'left',
+          lineBreak: false,
+          ellipsis: true,
+        });
         x += c.ancho;
       });
       doc.y = y + altoFila;
@@ -777,7 +915,10 @@ function entero(n: number): string {
 
 function numero(v: number | null): string {
   if (v === null || !Number.isFinite(v)) return '—';
-  return v.toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return v.toLocaleString('es-PE', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 }
 
 /** Numerico de la base (viene como texto en las columnas `numeric`). */
@@ -790,7 +931,11 @@ function hoy(): string {
 }
 
 function fechaLarga(d: Date): string {
-  return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' });
+  return d.toLocaleDateString('es-PE', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 /** `YYYY-MM-DD` → `DD/MM/YYYY`, sin pasar por Date (son wall-clock del detector). */
@@ -825,7 +970,13 @@ function duracion(seg: number, cierre: CierreAlarma): string {
   if (cierre === 'sin-lectura' && seg <= 0) return 'sin lectura de vuelta';
   const min = Math.floor(seg / 60);
   const texto =
-    seg < 60 ? `${seg} s` : min < 60 ? (seg % 60 ? `${min} min ${seg % 60} s` : `${min} min`) : `${Math.floor(min / 60)} h ${min % 60} min`;
+    seg < 60
+      ? `${seg} s`
+      : min < 60
+        ? seg % 60
+          ? `${min} min ${seg % 60} s`
+          : `${min} min`
+        : `${Math.floor(min / 60)} h ${min % 60} min`;
   if (cierre === 'aproximado') return `hasta ${texto}`;
   if (cierre === 'sin-lectura') return `${texto} o mas`;
   return texto;

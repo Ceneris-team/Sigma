@@ -13,16 +13,16 @@
  * transacción que siempre se deshace, `serie()` y `alarmasRango()` de
  * producción responden lo que respondería el API (pasado por JSON, como llega
  * al navegador), y el libro lo arma el mismo código del frontend que usa el
- * botón (`bloques-alarmas.ts` y `exportar-horas.ts`). Lo único que no corre es
- * el `writeFile` del navegador; la conversión a .xlsx se comprueba aparte
- * cuando la librería del frontend está instalada.
+ * botón (`bloques-alarmas.ts` y `exportar-horas.ts`). El .xlsx con formato lo
+ * escribe `libro-excel.ts`, el mismo del botón, con el exceljs 4.4.0 del
+ * backend (la misma versión que el frontend), y se lee de vuelta. Lo único que
+ * no corre es el clic de descarga del navegador.
  *
  * Sin DATABASE_URL los casos quedan omitidos, no aprobados.
  */
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as dotenv from 'dotenv';
+import ExcelJS from 'exceljs';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { sql } from 'drizzle-orm';
@@ -37,6 +37,7 @@ import {
   libroHoras,
   type FiltrosExport,
 } from '../../../../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/exportar-horas';
+import { escribirLibro } from '../../../../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/libro-excel';
 import type { Serie as SerieFront } from '@/modules/monitoreo/analisis-datos.api';
 import { fmtValor } from '../../../../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/formato';
 
@@ -46,10 +47,6 @@ const hayBase = !!process.env.DATABASE_URL;
 const describeBase = hayBase ? describe : describe.skip;
 if (!hayBase)
   console.warn('Sin DATABASE_URL: CP-028 queda omitido, no aprobado.');
-
-/** La librería que usa el botón; en el CI del backend no está instalada. */
-const RUTA_XLSX = resolve(__dirname, '../../../../frontend/node_modules/xlsx');
-const hayXlsx = existsSync(RUTA_XLSX);
 
 let cx: ReturnType<typeof postgres>;
 let db: ReturnType<typeof drizzle>;
@@ -65,21 +62,6 @@ afterAll(async () => {
 
 type Lectura = [string, number];
 type Celda = string | number | null;
-
-/** Lo que se usa de la librería `xlsx` del frontend. */
-interface LibXlsx {
-  utils: {
-    book_new(): unknown;
-    aoa_to_sheet(filas: Celda[][]): unknown;
-    book_append_sheet(libro: unknown, hoja: unknown, nombre: string): void;
-    sheet_to_json(hoja: unknown, opciones: object): Celda[][];
-  };
-  write(libro: unknown, opciones: object): Buffer;
-  read(datos: Buffer): {
-    SheetNames: string[];
-    Sheets: Record<string, unknown>;
-  };
-}
 
 const EQUIPO = 'QA-CP028-01';
 const DIA = '2026-08-24';
@@ -306,16 +288,21 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
     it('criterio 1: las dos hojas llevan el equipo, el gas, las fechas de la página y el rango', () => {
       for (const h of x.libro.hojas) {
         expect(filtro(h.filas, 'Equipo')).toEqual(['Equipo', EQUIPO]);
-        expect(filtro(h.filas, 'Gas')).toEqual(['Gas', 'H₂S (ppm)']);
+        expect(filtro(h.filas, 'Gas')).toEqual(['Gas', 'H₂S']);
+        expect(filtro(h.filas, 'Unidad')).toEqual([
+          'Unidad',
+          'ppm = partes por millón',
+        ]);
         expect(filtro(h.filas, 'Fechas de la página')).toEqual([
           'Fechas de la página',
           `${DIA} 00:00`,
           `${DIA} 23:59`,
         ]);
-        expect(filtro(h.filas, 'Rango de la tabla')?.slice(0, 3)).toEqual([
+        expect(filtro(h.filas, 'Rango de la tabla')).toEqual([
           'Rango de la tabla',
           `${DIA} 06:00`,
           `${DIA} 08:00`,
+          'hasta las 07:59:59 (las 08:00 ya son del siguiente rango)',
         ]);
         expect(filtro(h.filas, 'Bloque')).toEqual(['Bloque', '30 min']);
       }
@@ -324,6 +311,15 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
     it('criterio 1: el nombre del archivo lleva el equipo, el gas y el rango', () => {
       expect(x.libro.nombre).toBe(
         `hora-a-hora-${EQUIPO}-H2S-${DIA}_0600_a_${DIA}_0800.xlsx`,
+      );
+    });
+
+    it('la hoja de alarmas explica cada unidad que usan sus filas', () => {
+      expect(filtro(x.libro.hojas[0].filas, 'Unidades de las alarmas')).toEqual(
+        [
+          'Unidades de las alarmas',
+          'ppm = partes por millón · %vol = porcentaje del volumen de aire',
+        ],
       );
     });
 
@@ -406,8 +402,8 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
       const { cuerpo, col } = tabla(x.libro.hojas[1].filas, 'Inicio');
       expect(cuerpo.map((f) => f[col('Alarmas')])).toEqual([
         '',
-        '1 · H₂S 1',
-        '1 · O₂ 1',
+        '1 alarma · H₂S',
+        '1 alarma · O₂',
         '',
       ]);
       expect(cuerpo.map((f) => f[col('Estado')])[1]).toContain('Sobre máximo');
@@ -437,42 +433,81 @@ describeBase('QA · exportar las alarmas por rango a Excel', () => {
       });
     });
 
-    (hayXlsx ? it : it.skip)(
-      'el .xlsx escrito con la librería del frontend devuelve las mismas celdas',
-      () => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const XLSX = require(RUTA_XLSX) as LibXlsx;
-        const libro = XLSX.utils.book_new();
-        for (const h of x.libro.hojas)
-          XLSX.utils.book_append_sheet(
-            libro,
-            XLSX.utils.aoa_to_sheet(h.filas),
-            h.nombre,
-          );
-        const leido = XLSX.read(
-          XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }),
+    describe('el .xlsx que se descarga', () => {
+      let leido: ExcelJS.Workbook;
+      beforeAll(async () => {
+        const datos = await escribirLibro(ExcelJS, x.libro, x.serie.umbral);
+        leido = new ExcelJS.Workbook();
+        await leido.xlsx.load(datos);
+      });
+
+      /** '' y null son la misma celda vacía al leer de vuelta. */
+      const vacia = (c: unknown) => (c === '' || c === undefined ? null : c);
+      const hoja = (nombre: string) => {
+        const ws = leido.getWorksheet(nombre);
+        if (!ws) throw new Error(`falta la hoja «${nombre}»`);
+        return ws;
+      };
+      const fondo = (ws: ExcelJS.Worksheet, fila: number, col: number) =>
+        (ws.getCell(fila, col).fill as ExcelJS.FillPattern | undefined)?.fgColor
+          ?.argb;
+
+      it('devuelve las mismas celdas que el libro, hoja por hoja', () => {
+        expect(leido.worksheets.map((w) => w.name)).toEqual(
+          x.libro.hojas.map((h) => h.nombre),
         );
-        expect(leido.SheetNames).toEqual(x.libro.hojas.map((h) => h.nombre));
         for (const h of x.libro.hojas) {
-          const celdas = XLSX.utils.sheet_to_json(leido.Sheets[h.nombre], {
-            header: 1,
-            raw: true,
-            defval: null,
-            blankrows: true,
-          });
-          const sinVacias = (fs: Celda[][]) =>
-            fs.map((f) => {
-              const r = [...f];
-              while (
-                r.length &&
-                (r[r.length - 1] === null || r[r.length - 1] === '')
-              )
-                r.pop();
-              return r.map((c) => (c === '' ? null : c));
-            });
-          expect(sinVacias(celdas)).toEqual(sinVacias(h.filas));
+          const ws = hoja(h.nombre);
+          h.filas.forEach((fila, i) =>
+            fila.forEach((valor, j) =>
+              expect([i, j, vacia(ws.getCell(i + 1, j + 1).value)]).toEqual([
+                i,
+                j,
+                vacia(valor),
+              ]),
+            ),
+          );
         }
-      },
-    );
+      });
+
+      it('la cabecera de la tabla queda fija, con filtro y en pizarra', () => {
+        for (const h of x.libro.hojas) {
+          const ws = hoja(h.nombre);
+          expect(ws.views[0]).toMatchObject({
+            state: 'frozen',
+            ySplit: h.cabecera + 1,
+          });
+          expect(ws.autoFilter).toBeTruthy();
+          expect(fondo(ws, h.cabecera + 1, 1)).toBe('FF1E293B');
+        }
+      });
+
+      it('el nivel de cada alarma y el estado de cada bloque llevan el color de la pantalla', () => {
+        const [alarmas, bloques] = x.libro.hojas;
+        const a = tabla(alarmas.filas, 'Gas');
+        // Las dos alarmas son bajas (punto de ajuste): ámbar.
+        a.cuerpo.forEach((_, k) =>
+          expect(
+            fondo(
+              hoja(alarmas.nombre),
+              alarmas.cabecera + 2 + k,
+              a.col('Nivel') + 1,
+            ),
+          ).toBe('FFFEF3C7'),
+        );
+        const b = tabla(bloques.filas, 'Inicio');
+        const sobre = b.cuerpo.findIndex((f) =>
+          String(f[b.col('Estado')]).includes('Sobre máximo'),
+        );
+        expect(sobre).toBeGreaterThanOrEqual(0);
+        expect(
+          fondo(
+            hoja(bloques.nombre),
+            bloques.cabecera + 2 + sobre,
+            b.col('Estado') + 1,
+          ),
+        ).toBe('FFFEE2E2');
+      });
+    });
   });
 });
