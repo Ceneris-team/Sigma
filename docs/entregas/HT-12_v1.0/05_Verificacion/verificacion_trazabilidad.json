@@ -1,0 +1,32 @@
+{
+  "rf": 40,
+  "rnf": 18,
+  "sources": 38,
+  "stories": 78,
+  "hu_inventariadas": 48,
+  "hu_con_enlace": 48,
+  "referencias_legadas": 34,
+  "coverage_scope": "Inventario local de fuentes; no acredita cobertura de todo Jira",
+  "acceptance": [
+    [
+      "CA1",
+      "Parcial",
+      "48/48 HU del inventario enlazadas; universo completo de Jira pendiente"
+    ],
+    [
+      "CA2",
+      "Elaborado",
+      "Rendimiento disponibilidad seguridad y multi-tenancy incluidos; metas propuestas"
+    ],
+    [
+      "CA3",
+      "Elaborado localmente",
+      "Versión 1.0 incluida en paquete local; entrega externa no realizada"
+    ],
+    [
+      "CA4",
+      "Parcial",
+      "Convención y plantilla locales propuestas; catálogo externo por confirmar"
+    ]
+  ]
+}
