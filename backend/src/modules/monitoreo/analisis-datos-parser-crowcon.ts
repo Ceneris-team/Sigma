@@ -1,13 +1,10 @@
 import { normalizarTexto } from '../../common/excel/excel-parsing.util';
-import type {
-  FilaLectura,
-  ParserDetector,
-  ResultadoParseo,
-} from './analisis-datos-parser';
+import type { FilaLectura, ResultadoParseo } from './analisis-datos-parser';
+import { declararParser } from './analisis-datos-parser';
 import {
+  fechaLocalValidada,
   hashLectura,
-  hora24,
-  pad2,
+  HORA_EXPORT,
   parseFechaLocal,
   parseNumero,
 } from './analisis-datos-parseo-comun';
@@ -38,22 +35,31 @@ const MESES: Record<string, number> = {
  * o inglés, con o sin punto) o "20/02/2026 14:45:06". Como respaldo acepta
  * el formato ISO de Blackline.
  */
+const FECHA_CROWCON = new RegExp(
+  String.raw`^(\d{1,2})[/.-]([A-Za-zÀ-ÿ]+\.?|\d{1,2})[/.-](\d{4})[ ,T]+` +
+    HORA_EXPORT +
+    '$',
+);
+
 function parseFechaCrowcon(texto: string): string | null {
   const t = texto.trim();
-  const m = t.match(
-    /^(\d{1,2})[/.-]([A-Za-zÀ-ÿ]+\.?|\d{1,2})[/.-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/,
-  );
+  const m = t.match(FECHA_CROWCON);
   if (!m) return parseFechaLocal(t);
   const mesTexto = m[2].replace('.', '');
   const mes = /^\d+$/.test(mesTexto)
     ? Number(mesTexto)
     : (MESES[normalizarTexto(mesTexto).slice(0, 4)] ??
       MESES[normalizarTexto(mesTexto).slice(0, 3)]);
-  if (!mes || mes < 1 || mes > 12) return null;
-  const h = hora24(m[4], m[7]);
-  const dia = Number(m[1]);
-  if (dia < 1 || dia > 31 || h > 23) return null;
-  return `${m[3]}-${pad2(mes)}-${pad2(dia)}T${pad2(h)}:${m[5]}:${m[6] ?? '00'}`;
+  if (!mes) return null;
+  return fechaLocalValidada(
+    Number(m[3]),
+    mes,
+    Number(m[1]),
+    m[4],
+    m[5],
+    m[6],
+    m[7],
+  );
 }
 
 /** Una línea CSV → celdas (comillas dobles con "" escapadas). */
@@ -177,12 +183,16 @@ function parsearCsvCrowcon(buffer: Buffer): ResultadoParseo {
   return { filas, total: datos.length, omitidas, tipo: 'crowcon' };
 }
 
-export const parserCrowcon: ParserDetector = {
+export const parserCrowcon = declararParser({
   origen: 'crowcon',
-  esCsv: true,
+  marca: 'Crowcon',
+  // Un solo CSV, sin eventos ni límites.
+  aportes: { crowcon: ['lecturas'] },
+  // El CSV no dice qué detector lo grabó: la persona lo elige al importar.
+  serieEnArchivo: false,
   acepta: (nombreArchivo) => /\.csv$/i.test(nombreArchivo),
   parsear: parsearCsvCrowcon,
   mensajeSinDatos:
     'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".',
   comprobarCadencia: () => true,
-};
+});

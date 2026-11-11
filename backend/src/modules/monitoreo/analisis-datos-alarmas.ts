@@ -1,4 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
+import type { CierreAlarma } from './analisis-datos.contrato';
+import { sqlCruzaInferior, sqlCruzaSuperior } from './analisis-datos-cruce';
 
 /**
  * Minutos sin ninguna lectura que separan dos alarmas del mismo gas y nivel.
@@ -33,7 +35,7 @@ export const MAX_SALTO_CIERRE_SEG = 60;
  *   siguió subiendo al nivel de evacuación); el fin es la última lectura fuera
  *   y la duración es un mínimo.
  */
-export type CierreAlarma = 'medido' | 'aproximado' | 'sin-lectura';
+export type { CierreAlarma } from './analisis-datos.contrato';
 
 /** Una fila de `sqlAlarmas`. Horas en `YYYY-MM-DDTHH:mm:ss`. */
 export type FilaAlarma = {
@@ -73,24 +75,24 @@ export type FilaAlarma = {
  * - Cuenta en el día en que empezó, aunque termine pasada la medianoche.
  */
 export function sqlAlarmas(filtro: SQL): SQL {
+  const valor = sql`l.valor`;
+  const evacuacion = sqlCruzaSuperior(valor, sql`u.evacuacion`);
+  const sobre = sqlCruzaSuperior(valor, sql`u.limite_superior`);
+  const bajo = sqlCruzaInferior(valor, sql`u.limite_inferior`);
   return sql`
     WITH cruces AS (
       SELECT l.programa_id, l.equipo, l.gas, l.unidad, l.fecha_local AS t, l.valor::float8 AS v, l.eventos,
-             CASE WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN 'alta' ELSE 'baja' END AS nivel,
-             CASE WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN 'bajo' ELSE 'sobre' END AS sentido,
+             CASE WHEN ${evacuacion} THEN 'alta' ELSE 'baja' END AS nivel,
+             CASE WHEN ${bajo} THEN 'bajo' ELSE 'sobre' END AS sentido,
              CASE
-               WHEN u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion THEN u.evacuacion
-               WHEN u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior THEN u.limite_inferior
+               WHEN ${evacuacion} THEN u.evacuacion
+               WHEN ${bajo} THEN u.limite_inferior
                ELSE u.limite_superior
              END::float8 AS umbral
       FROM gas_lecturas l
       JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
       WHERE ${filtro}
-        AND (
-          (u.evacuacion IS NOT NULL AND l.valor >= u.evacuacion)
-          OR (u.limite_superior IS NOT NULL AND l.valor >= u.limite_superior)
-          OR (u.limite_inferior IS NOT NULL AND l.valor <= u.limite_inferior)
-        )
+        AND (${evacuacion} OR ${sobre} OR ${bajo})
     ),
     -- Islas y huecos: empieza una alarma nueva cuando entre este cruce y el
     -- anterior del mismo gas y nivel hay una lectura ya dentro del límite

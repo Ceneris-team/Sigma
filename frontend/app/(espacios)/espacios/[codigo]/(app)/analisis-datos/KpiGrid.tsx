@@ -772,6 +772,7 @@ function EditorUmbral({
   const guardar = async () => {
     const num = (s: string): number | null =>
       s.trim() === "" ? null : Number(s);
+    const toleranciaDeriva = num(valores.toleranciaDeriva) ?? 0;
     const input: GuardarUmbralInput = {
       limiteInferior: num(valores.limiteInferior),
       limiteSuperior: num(valores.limiteSuperior),
@@ -780,7 +781,7 @@ function EditorUmbral({
       stel: num(valores.stel),
       twa: num(valores.twa),
       umbralCambio: num(valores.umbralCambio) ?? 0,
-      toleranciaDeriva: num(valores.toleranciaDeriva) ?? 0,
+      toleranciaDeriva,
       // Sin edición explícita, el backend conserva la fuente si los límites
       // son iguales y la retira si cambian. Evita perderla al editar y revertir.
       fuenteNorma: fuenteEditada ? fuenteNorma.trim() || null : undefined,
@@ -793,7 +794,7 @@ function EditorUmbral({
       setError("Revisa los valores: deben ser números.");
       return;
     }
-    if (input.toleranciaDeriva < 0) {
+    if (toleranciaDeriva < 0) {
       setError("La tolerancia de deriva no puede ser negativa.");
       return;
     }

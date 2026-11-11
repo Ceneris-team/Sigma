@@ -1,3 +1,5 @@
+import type { AvisoCadencia, CalidadMedicion, RevisionCadencia } from './analisis-datos.contrato';
+
 export const STEL_COBERTURA_MIN = 10;
 export const TWA_COBERTURA_MIN = 360;
 export const stelConfiable = (min: number | null) => (min ?? 0) >= STEL_COBERTURA_MIN;
@@ -14,16 +16,7 @@ export function politicaCalidad(env: NodeJS.ProcessEnv = process.env) {
   };
 }
 
-export interface CalidadMedicion {
-  indicadoresDisponibles: boolean;
-  intervaloMin: number;
-  periodoMin: number;
-  coberturaMedidaMin: number;
-  cadenciaMin: number | null;
-  cadenciaMaxMin: number;
-  cadenciaAdecuada: boolean;
-  motivos: string[];
-}
+export type { AvisoCadencia, CalidadMedicion, RevisionCadencia } from './analisis-datos.contrato';
 
 export function evaluarCalidad(periodoMin: number, coberturaMedidaMin: number, cadenciaMin: number | null,
   politica = politicaCalidad()): CalidadMedicion {
@@ -47,18 +40,6 @@ export function cadenciaHabitual(minutos: number[]): number | null {
   return ordenados.length === 0 ? null : ordenados.length % 2 ? ordenados[mitad] : (ordenados[mitad - 1] + ordenados[mitad]) / 2;
 }
 
-export interface AvisoCadencia {
-  archivo: string;
-  equipo: string;
-  gas: string;
-  fecha: string;
-  cadenciaMin: number;
-  cadenciaMaxMin: number;
-}
-export interface RevisionCadencia {
-  requiereConfirmacion: boolean;
-  advertencias: AvisoCadencia[];
-}
 
 export function revisarCadencia(archivos: Array<{ nombreArchivo: string; filas: Array<{
   equipo: string; gas: string; fechaLocal: string; esPrueba: boolean;
