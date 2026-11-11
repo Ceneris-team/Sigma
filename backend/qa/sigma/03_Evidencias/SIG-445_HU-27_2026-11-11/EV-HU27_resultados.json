@@ -1,0 +1,58 @@
+{
+  "corrida": "MWCKW2FX",
+  "serviceWorker": [
+    "activated"
+  ],
+  "fotoBytes": 3001983,
+  "redireccionTrasGuardar": {
+    "url": "http://localhost:3002/campo/sincronizacion",
+    "avisoSinConexion": true
+  },
+  "almacen": {
+    "detalle": [
+      {
+        "coleccion": "campo-sm-fichas",
+        "bytes": 4004412,
+        "metaClaves": [
+          "programa",
+          "programaEsDemo",
+          "envio",
+          "conError"
+        ],
+        "ivBytes": 12,
+        "textoClaro": []
+      }
+    ],
+    "llave": {
+      "cantidad": 1,
+      "algoritmo": {
+        "name": "AES-GCM",
+        "length": 256
+      },
+      "extractable": false,
+      "exportKeyFunciona": false
+    },
+    "localStorage": {
+      "fichas_pendientes": null,
+      "cv": null
+    }
+  },
+  "reapertura": {
+    "fichasEnAlmacen": 1
+  },
+  "fichaAuto": {
+    "estado": "borrador"
+  },
+  "fichasEnServidor": 2,
+  "postsVistos": [
+    "/api/monitoreo/fichas/sonometria",
+    "/api/monitoreo/fichas/sonometria",
+    "/api/monitoreo/fichas/43d0de8c-cac0-4389-a79f-a3d1716b02bd/fotos"
+  ],
+  "corte": {
+    "intentosPost": 2,
+    "clavesIguales": true,
+    "clave": "73ef7a6e-4d2d-4c97-bc4d-70360e94bb6a:ficha",
+    "fichasCreadas": 1
+  }
+}

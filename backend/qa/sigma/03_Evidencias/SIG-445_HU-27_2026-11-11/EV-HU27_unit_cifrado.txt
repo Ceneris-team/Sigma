@@ -1,0 +1,17 @@
+(node:20236) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Sigma/frontend/lib/offline/cifrado.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Proyectos\Sigma\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ lo cifrado no contiene el texto original y se recupera igual (14.8849ms)
+✔ la llave no se puede exportar (1.9905ms)
+✔ un registro no descifra con el id de otro (no se pueden intercambiar fichas) (2.0916ms)
+✔ otra llave (otro dispositivo) no puede descifrar (2.0577ms)
+✔ cada guardado usa un IV distinto (3.285ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 237.7942

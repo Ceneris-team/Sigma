@@ -1,0 +1,16 @@
+[33m[Nest] 10096  - [39m11/11/2026, 3:35:14 p. m. [33m   WARN[39m [38;5;3m[IdempotenciaInterceptor] [39m[33mIdempotency-Key ignorada (POST /monitoreo/fichas/sonometria): relation "idempotencia_solicitudes" does not exist[39m
+PASS src/common/idempotencia/idempotencia.interceptor.spec.ts
+  IdempotenciaInterceptor (HU-27)
+    √ sin cabecera no toca la base y ejecuta el endpoint como siempre (5 ms)
+    √ un reintento con la misma clave devuelve la respuesta guardada sin volver a crear la ficha (7 ms)
+    √ si la primera petición sigue en curso, el duplicado recibe 409 (1 ms)
+    √ si el endpoint falla, libera la clave para que el reintento sí se ejecute (50 ms)
+    √ la misma clave contra otra ruta u otro usuario es un error del cliente (422) (2 ms)
+    √ si la tabla aún no existe (migración pendiente), el endpoint funciona como antes (2 ms)
+    √ valida el formato de la clave (8 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        3.069 s
+Ran all test suites matching src/common/idempotencia.
