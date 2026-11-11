@@ -701,7 +701,10 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
         .guardarUmbral('CO', { ...base, limiteInferior: minimo }).catch((e) => e);
       expect(error).toBeInstanceOf(BadRequestException);
       expect(error.getStatus()).toBe(400);
-      expect(error.message).toBe('El límite inferior debe ser menor que el límite superior.');
+      // 0dcaefe7 (DEF-02/DEF-03) suma los valores al mensaje.
+      expect(error.message).toBe(
+        `El límite inferior (${minimo}) debe ser menor que el límite superior (25).`,
+      );
       const [fila] = (await tx.execute(sql`
         SELECT limite_inferior, limite_superior::float8 AS superior
         FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'CO'
@@ -719,7 +722,9 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
         .guardarUmbral('CO', { ...base, evacuacion }).catch((e) => e);
       expect(error).toBeInstanceOf(BadRequestException);
       expect(error.getStatus()).toBe(400);
-      expect(error.message).toBe('La alarma baja (acción) debe ser menor que la alarma alta (evacuación).');
+      expect(error.message).toBe(
+        `La alarma baja o de acción (25) debe ser menor que la alarma alta o de evacuación (${evacuacion}).`,
+      );
     });
   });
 

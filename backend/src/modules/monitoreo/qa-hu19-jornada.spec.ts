@@ -29,6 +29,11 @@
  * Ninguna prueba usa `it.failing`: al 22/10 no queda ningún defecto abierto
  * de esta historia.
  *
+ * Desde el ADR 0115 (23/10) un borrador admite evacuación y comunicación
+ * incompletas: las reglas del criterio 4 y de SIG:OBS-05 se exigen al cerrar la
+ * jornada, así que esos casos envían `estado: 'cerrada'` (HT-92, 11/11). La
+ * fecha inexistente y el día sin lecturas se rechazan en cualquier guardado.
+ *
  * Los títulos usan `CP-HU19-nn` y no `CP-nnn`: `qa-trazabilidad` lee el libro
  * de `minsur/`, donde CP-008 a CP-013 ya son otros casos.
  *
@@ -476,6 +481,11 @@ describeBase('QA · HU-19 registrar la jornada (SSOst0026)', () => {
         comunicadoA: 'Supervisor de guardia',
         comunicacionHora,
       });
+    // ADR 0115: la regla se exige al cerrar; un borrador puede ir incompleto.
+    const alCerrar = (r: GuardarRegistroSeguridadInput) => ({
+      ...r,
+      estado: 'cerrada' as const,
+    });
 
     it('la precondición se cumple: el 24/08 cruzó el nivel de evacuación del H₂S', async () => {
       const j = await enJornadas(async ({ svc }) => jornadaDe(svc, DIA_ALTA));
@@ -493,7 +503,7 @@ describeBase('QA · HU-19 registrar la jornada (SSOst0026)', () => {
       async (_c, ev, com) => {
         const { r, filas } = await enJornadas(async ({ svc, filas }) => ({
           r: await rechazo(
-            svc.guardarRegistroSeguridad(evacuado(ev, com), null),
+            svc.guardarRegistroSeguridad(alCerrar(evacuado(ev, com)), null),
           ),
           filas: await filas(),
         }));
@@ -509,7 +519,7 @@ describeBase('QA · HU-19 registrar la jornada (SSOst0026)', () => {
       const r = await enJornadas(async ({ svc }) =>
         rechazo(
           svc.guardarRegistroSeguridad(
-            { ...evacuado('06:31', '06:33'), comunicadoA: '  ' },
+            alCerrar({ ...evacuado('06:31', '06:33'), comunicadoA: '  ' }),
             null,
           ),
         ),
@@ -657,12 +667,14 @@ describeBase('QA · HU-19 registrar la jornada (SSOst0026)', () => {
       expect(filas).toEqual([]);
     });
 
+    // ADR 0115: el orden de la evacuación se exige al cerrar la jornada.
     const evacuado = (evacuacionHora: string, comunicacionHora: string) =>
       registro(DIA_ALTA, {
         evacuacion: true,
         evacuacionHora,
         comunicadoA: 'Supervisor de guardia',
         comunicacionHora,
+        estado: 'cerrada',
       });
 
     // SIG:OBS-05 (corregida el 22/10). La jornada del 24/08 se declara de
@@ -706,44 +718,56 @@ describeBase('QA · HU-19 registrar la jornada (SSOst0026)', () => {
       },
     );
 
+    /** Cerrar exige todas las alarmas del día justificadas (ADR 0115). */
+    const justificarDia = async (svc: AnalisisDatosService, fecha: string) => {
+      for (const a of (await jornadaDe(svc, fecha))?.alarmas ?? [])
+        await svc.guardarJustificacionAlarma(
+          {
+            equipo: EQUIPO,
+            gas: a.gas,
+            nivel: a.nivel,
+            sentido: a.sentido,
+            inicio: a.inicio,
+            texto: 'Justificación de prueba',
+          },
+          null,
+        );
+    };
+
     it('en el borde se acepta: evacuación en el minuto de la alarma y comunicación en el mismo minuto', async () => {
-      const r = await enJornadas(async ({ svc }) =>
-        rechazo(svc.guardarRegistroSeguridad(evacuado('06:30', '06:30'), null)),
-      );
+      const r = await enJornadas(async ({ svc }) => {
+        await justificarDia(svc, DIA_ALTA);
+        return rechazo(
+          svc.guardarRegistroSeguridad(evacuado('06:30', '06:30'), null),
+        );
+      });
       expect(r).toBeNull();
     });
 
     it('sin alarma alta en el día, la evacuación declarada solo tiene que caer dentro de la jornada y en orden', async () => {
-      const r = await enJornadas(async ({ svc }) => [
-        await rechazo(
-          svc.guardarRegistroSeguridad(
-            registro(DIA_CALMA, {
-              horaInicio: '07:35',
-              horaFin: '18:23',
-              evacuacion: true,
-              evacuacionHora: '14:10',
-              comunicadoA: 'Supervisor de guardia',
-              comunicacionHora: '14:15',
-            }),
-            null,
-          ),
-        ),
+      const r = await enJornadas(async ({ svc }) => {
+        await justificarDia(svc, DIA_CALMA);
+        const cerrar = (comunicacionHora: string) =>
+          rechazo(
+            svc.guardarRegistroSeguridad(
+              registro(DIA_CALMA, {
+                horaInicio: '07:35',
+                horaFin: '18:23',
+                evacuacion: true,
+                evacuacionHora: '14:10',
+                comunicadoA: 'Supervisor de guardia',
+                comunicacionHora,
+                estado: 'cerrada',
+              }),
+              null,
+            ),
+          );
+        // Primero el rechazo: una jornada cerrada ya no admite otro guardado.
         // El caso real de la base local de Minsur: comunicación 06:30,
         // evacuación 14:10, con la jornada declarada desde las 07:35.
-        await rechazo(
-          svc.guardarRegistroSeguridad(
-            registro(DIA_CALMA, {
-              horaInicio: '07:35',
-              horaFin: '18:23',
-              evacuacion: true,
-              evacuacionHora: '14:10',
-              comunicadoA: 'Supervisor de guardia',
-              comunicacionHora: '06:30',
-            }),
-            null,
-          ),
-        ),
-      ]);
+        const fueraDeOrden = await cerrar('06:30');
+        return [await cerrar('14:15'), fueraDeOrden];
+      });
       expect(r[0]).toBeNull();
       expect(r[1]).toMatchObject({ status: 400 });
     });
