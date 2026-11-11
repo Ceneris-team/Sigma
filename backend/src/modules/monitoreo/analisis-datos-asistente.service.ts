@@ -7,14 +7,22 @@ import { gasAnalisisIa } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import {
-  AnalisisDatosService,
-  CORTE_ALARMA_MIN,
+import { AnalisisDatosService } from './analisis-datos.service';
+import { CORTE_ALARMA_MIN } from './analisis-datos-alarmas';
+import { cruzaInferior, cruzaSuperior } from './analisis-datos-cruce';
+import { origenGuardado } from './analisis-datos-parsers';
+import type {
+  AnalisisAsistente as Analisis,
   HoraAgregada,
   JornadaSeguridad,
+  MensajeChat,
+  NivelRiesgo,
   ParamsSerie,
+  PrioridadRecomendacion,
+  Recomendacion,
+  RespuestaChat,
   Serie,
-} from './analisis-datos.service';
+} from './analisis-datos.contrato';
 import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
 import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
 import {
@@ -58,38 +66,16 @@ import type { CalidadMedicion } from './calidad-medicion';
  */
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
+// Viven en analisis-datos.contrato.ts, compartido con el frontend.
 
-export type PrioridadRecomendacion = 'alta' | 'media' | 'baja';
-
-export interface Recomendacion {
-  prioridad: PrioridadRecomendacion;
-  titulo: string;
-  detalle: string;
-}
-
-export type NivelRiesgo = 'critico' | 'alto' | 'moderado' | 'bajo';
-
-export interface Analisis {
-  /** Quién redactó: el modelo de IA o las reglas locales. */
-  motor: 'ia' | 'reglas';
-  modelo: string | null;
-  /** Aviso cuando se cayó a reglas por un problema con la IA. */
-  aviso: string | null;
-  /** Advertencia de privacidad del proveedor (nivel gratuito de Gemini). Null si no aplica. */
-  privacidad: string | null;
-  riesgo: NivelRiesgo;
-  resumen: string;
-  hallazgos: string[];
-  recomendaciones: Recomendacion[];
-  /** Una sola decisión, en imperativo, para el responsable del área. */
-  decision: string;
-  /** Verdadero cuando el texto sale de la caché en BD: no se llamó (ni se pagó) a la IA. */
-  cacheado: boolean;
-  /** Cuándo se redactó el análisis guardado. Null si se acaba de generar. */
-  generadoEn: string | null;
-  /** Modelo de la cadena que lo redactó ("A", "B"…). Null si salió de reglas o de la caché. */
-  letra?: string | null;
-}
+export type {
+  AnalisisAsistente as Analisis,
+  MensajeChat,
+  NivelRiesgo,
+  PrioridadRecomendacion,
+  Recomendacion,
+  RespuestaChat,
+} from './analisis-datos.contrato';
 
 // ── Hechos que ve el modelo ───────────────────────────────────────────────────
 
@@ -441,12 +427,11 @@ export function construirHechos(
       hora: ev.t,
       evento: ev.evento,
       valor: redondear(ev.valor),
-      sentido:
-        umbral.limiteInferior !== null && ev.valor <= umbral.limiteInferior
-          ? ('bajo el limite inferior' as const)
-          : umbral.limiteSuperior !== null && ev.valor >= umbral.limiteSuperior
-            ? ('sobre el limite superior' as const)
-            : null,
+      sentido: cruzaInferior(ev.valor, umbral.limiteInferior)
+        ? ('bajo el limite inferior' as const)
+        : cruzaSuperior(ev.valor, umbral.limiteSuperior)
+          ? ('sobre el limite superior' as const)
+          : null,
     })),
   };
 
@@ -1186,7 +1171,7 @@ export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
   return {
     ...h,
     equipo,
-    origen: h.origen === 'crowcon' ? 'crowcon' : 'blackline',
+    origen: origenGuardado(h.origen),
     gas: gasSeguro(h.gas),
     unidad: unidadSegura(h.unidad),
     detalleFuera: h.detalleFuera.map((d) => ({ ...d, justificacion: null })),
@@ -1306,11 +1291,6 @@ export function separarSugerencias(texto: string): {
   return { texto: texto.slice(0, m.index).trim(), sugerencias };
 }
 
-export interface MensajeChat {
-  rol: 'usuario' | 'asistente';
-  texto: string;
-}
-
 /** Cuándo vuelve la IA tras un fallo: en segundos, mañana (cuota del día) o no se sabe. */
 type VuelveLaIA = 'pronto' | 'manana' | null;
 
@@ -1320,24 +1300,6 @@ export interface ParamsChat {
   gas?: string;
   desde?: string;
   hasta?: string;
-}
-
-export interface RespuestaChat {
-  motor: 'ia' | 'reglas';
-  modelo: string | null;
-  texto: string;
-  aviso: string | null;
-  privacidad: string | null;
-  /** Qué herramientas consultó el modelo, en orden: es la traza de dónde salen las cifras. */
-  herramientas: string[];
-  /** Lo que la persona podría responder a continuación; la pantalla lo ofrece como atajos. */
-  sugerencias: string[];
-  /** Verdadero cuando la IA falló por algo pasajero y tiene sentido volver a preguntar. */
-  reintentable: boolean;
-  /** Modelo de la cadena que respondió ("A", "B"…). Null si respondió el motor de reglas. */
-  letra: string | null;
-  /** Cómo queda la IA tras esta respuesta: quién atiende la siguiente y cuánto le queda. */
-  ia: EstadoIA;
 }
 
 /** Punto de partida del promedio: una vuelta de herramientas y la respuesta. */

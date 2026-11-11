@@ -5,9 +5,9 @@ import { AnalisisDatosService } from './analisis-datos.service';
 const crowcon: DetectorCatalogo = { id: '11111111-1111-4111-8111-111111111111', numeroSerie: 'CW-001',
   marca: 'Crowcon', nombreModelo: 'Gas-Pro', activo: true };
 const blackline: DetectorCatalogo = { ...crowcon, id: '22222222-2222-4222-8222-222222222222', numeroSerie: '3571044063', marca: 'Blackline' };
-const csv = (nombreArchivo = 'turno.csv'): ArchivoDetector => ({ nombreArchivo, leido: { esCsv: true, filas: [{ equipo: 'Detector por identificar' }] } });
+const csv = (nombreArchivo = 'turno.csv'): ArchivoDetector => ({ nombreArchivo, leido: { origen: 'crowcon', filas: [{ equipo: 'Detector por identificar' }] } });
 const excel = (numeroSerie = blackline.numeroSerie, nombreArchivo = 'STEL.xlsx'): ArchivoDetector =>
-  ({ nombreArchivo, leido: { esCsv: false, filas: [{ equipo: numeroSerie }] } });
+  ({ nombreArchivo, leido: { origen: 'blackline', filas: [{ equipo: numeroSerie }] } });
 
 describe('HU-03 · identificación antes de importar', () => {
   let detectores: DetectoresImportacion;

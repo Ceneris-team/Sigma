@@ -9,21 +9,33 @@ import {
   STEL_COBERTURA_MIN,
   TWA_COBERTURA_MIN,
   stelConfiable,
-  twaConfiable,
 } from './calidad-medicion';
+import {
+  factorJornada,
+  horasReparto,
+  mapJornadaExposicion,
+  sqlLimiteTwaJornada,
+  sqlTwaAcumulado,
+  type FilaJornadaExposicion,
+} from './analisis-datos-jornada-twa';
+import {
+  fueraDeLimites,
+  sqlCruzaInferior,
+  sqlCruzaSuperior,
+  sqlLimite,
+} from './analisis-datos-cruce';
 import { CADENCIA_MIN, iso, num, rangoFechas } from './analisis-datos-valores';
-import type { OrigenLecturas } from './analisis-datos-parser';
 import type {
   BloqueMalla,
   Exposicion,
-  FilaJornadaExposicion,
   HoraAgregada,
-  JornadaExposicion,
+  OrigenLecturas,
   ParamsSerie,
   Serie,
   Umbral,
-} from './analisis-datos.service';
+} from './analisis-datos.contrato';
 import { mapUmbral, SIN_REFERENCIA } from './analisis-datos-umbrales';
+import { origenGuardado } from './analisis-datos-parsers';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -63,123 +75,6 @@ export const STEL_MIN = 15;
  * cubiertos, y la marca `confiable` que llega a la pantalla. Si se separaran,
  * el sistema podría elegir un tramo y luego rotularlo con otro criterio.
  */
-/**
- * La jornada no se elige: sale de lo que midió el detector, que va puesto en
- * el trabajador de la entrada a la salida. Son las horas del día tal cual
- * están en el Excel importado, de la primera lectura a la última (HT-87), y
- * son las que muestra la pantalla: 5 h importadas se rotulan "5 h". Un hueco
- * con el equipo apagado no la acorta; eso lo marca la cobertura.
- */
-export function horasJornada(jornadaMin: number): number {
-  const h = jornadaMin / 60;
-  return Number.isFinite(h) && h > 0 ? h : 0;
-}
-
-/** Jornada sobre la que la norma escribe el límite de TWA. */
-export const JORNADA_NORMA_H = 8;
-const HORAS_DIA = 24;
-const FACTOR_JORNADA_MINIMO = 0.1;
-
-/**
- * Horas entre las que se divide la dosis: las del Excel, pero nunca menos de
- * 8 (criterio de HT-87, pendiente de validar con la Ing. Jenny).
- *
- * El límite de TWA es un promedio de 8 h. Si el trabajador pasó 5 h a 8 ppm y
- * el resto del turno sin gas, su TWA de 8 h es 5 ppm; dividir entre 5 daría
- * 8 ppm, una sobreexposición que la norma no mide. Que esas 5 h no basten
- * para afirmar nada lo dice `twaConfiable`. Por encima de 8 h se usan las
- * horas reales: dividir 12 h entre 8 inventaría una concentración que nunca
- * hubo, y el turno largo ya se castiga bajando el límite (`factorJornada`).
- */
-export function horasReparto(jornadaMin: number): number {
-  return Math.max(horasJornada(jornadaMin), JORNADA_NORMA_H);
-}
-
-/**
- * TWA de un día: su dosis repartida sobre su propia jornada (`twa_jornada` de
- * `sqlExposicion`) con el mínimo de `horasReparto`. Antes se repartía sobre el
- * lapso de toda la consulta, y en cuanto el rango abarcaba dos días el divisor
- * saltaba al tope: el mismo día pasaba de 4.375 a 2.1875 ppm y una jornada
- * sobreexpuesta podía salir conforme (DEF-02).
- */
-export function twaDia(dosis: number, jornadaMin: number): number {
-  return dosis / (horasReparto(jornadaMin) * 3600);
-}
-
-/**
- * Cuánto baja el límite de exposición cuando el turno pasa de 8 h, por el
- * modelo de Brief & Scala: FR = (8/h) × (24−h)/16. Con 8 h vale 1 y el
- * límite queda tal cual; con 12 h lo parte por la mitad.
- *
- * Sin este ajuste, alargar el turno haría salir la jornada *más* segura: la
- * misma dosis repartida sobre más horas, comparada contra el mismo número.
- * Es al revés: más horas expuesto es más daño y menos tiempo para
- * eliminarlo, que es justo lo que el factor recoge.
- */
-export function factorJornada(horas: number): number {
-  if (horas <= JORNADA_NORMA_H) return 1;
-  return Math.max(
-    FACTOR_JORNADA_MINIMO,
-    (JORNADA_NORMA_H / horas) *
-      ((HORAS_DIA - horas) / (HORAS_DIA - JORNADA_NORMA_H)),
-  );
-}
-
-/** Cada fila usa únicamente la dosis, duración y límite de su día. */
-export function mapJornadaExposicion(
-  fila: FilaJornadaExposicion,
-  limiteBase: number | null,
-  aplicaExposicion = true,
-): JornadaExposicion {
-  const jornadaMin = Number(fila.jornada_min);
-  const coberturaMin = Number(fila.cobertura_min);
-  const jornadaHoras = horasJornada(jornadaMin);
-  const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
-  const calidad = evaluarCalidad(
-    jornadaMin,
-    coberturaMin,
-    fila.cadencia_min === null ? null : Number(fila.cadencia_min),
-  );
-  const twa =
-    aplicaExposicion && calidad.indicadoresDisponibles
-      ? twaDia(Number(fila.dosis), jornadaMin)
-      : null;
-  const limiteTwa =
-    aplicaExposicion && limiteBase !== null
-      ? Math.round(limiteBase * factor * 1000) / 1000
-      : null;
-  const confiable =
-    twa !== null && twaConfiable(coberturaMin) && calidad.cadenciaAdecuada;
-  return {
-    fecha: fila.fecha,
-    inicio: fila.inicio,
-    fin: fila.fin,
-    lecturas: Number(fila.lecturas),
-    jornadaMin,
-    jornadaHoras,
-    horasReparto: horasReparto(jornadaMin),
-    coberturaMin,
-    factorJornada: factor,
-    limiteTwaBase: limiteBase,
-    limiteTwa,
-    twa,
-    porcentajeDelLimite:
-      twa !== null && limiteTwa !== null && limiteTwa > 0
-        ? (twa / limiteTwa) * 100
-        : null,
-    confiable,
-    aplicaExposicion,
-    calidad,
-    motivo: !aplicaExposicion
-      ? 'No aplica TWA: evaluación por valores instantáneos.'
-      : !calidad.indicadoresDisponibles
-        ? calidad.motivos[0]
-        : !confiable
-          ? 'No confiable: se requieren al menos 6 h medidas y cadencia adecuada.'
-          : null,
-  };
-}
-
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
 const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
 
@@ -354,30 +249,6 @@ export function sqlExposicion(intervalos: SQL): SQL {
     `;
 }
 
-/**
- * Cómo va el TWA de cada jornada, lectura a lectura, para la curva del
- * gráfico: la dosis acumulada del día repartida sobre la jornada de ESE día
- * (de su primera a su última lectura, con el mínimo de 8 h de `horasReparto`). Va sobre `movil`.
- *
- * Antes se repartía sobre la jornada del día elegido para el TWA, una sola
- * para todo el rango: con un día de 7 h y otro de 12 h, la curva del de 7 h
- * acababa en 2.92 ppm en vez de 4.375, el valor que da consultándolo solo.
- * Así cada curva acaba en el TWA de su día, consulte el rango que se consulte.
- */
-export function sqlTwaAcumulado(): SQL {
-  return sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t)
-      / GREATEST(EXTRACT(EPOCH FROM (MAX(t) OVER (PARTITION BY date_trunc('day', t)) - MIN(t) OVER (PARTITION BY date_trunc('day', t)))), ${JORNADA_NORMA_H} * 3600.0)`;
-}
-
-/** El límite dibujado y los puntos que se conservan también son propios de cada día. */
-export function sqlLimiteTwaJornada(limiteBase: number | null): SQL {
-  const horas = sql`(EXTRACT(EPOCH FROM (MAX(t) OVER (PARTITION BY t::date) - MIN(t) OVER (PARTITION BY t::date))) / 3600.0)`;
-  return sql`ROUND((${limiteBase}::numeric * CASE WHEN ${horas} <= ${JORNADA_NORMA_H}::numeric THEN 1
-    ELSE GREATEST(${FACTOR_JORNADA_MINIMO}::numeric,
-      (${JORNADA_NORMA_H}::numeric / NULLIF(${horas}, 0)) *
-      ((${HORAS_DIA}::numeric - ${horas}) / ${HORAS_DIA - JORNADA_NORMA_H}::numeric)) END)::numeric, 3)`;
-}
-
 // ── Serie (agregación horaria + exposición) ────────────────────────────────
 
 export async function consultarSerie(
@@ -449,8 +320,6 @@ export async function consultarSerie(
   }>(sqlHoras(intervalos));
 
   const aplicaExposicion = !GASES_SIN_EXPOSICION.has(gas);
-  const inf = umbral.limiteInferior;
-  const sup = umbral.limiteSuperior;
   const justificaciones = await db
     .select({ hora: gasJustificaciones.hora, texto: gasJustificaciones.texto })
     .from(gasJustificaciones)
@@ -469,9 +338,7 @@ export async function consultarSerie(
     const minimo = num(h.minimo);
     const maximo = num(h.maximo);
     const cambio = num(h.cambio);
-    const fueraLimite =
-      (inf !== null && minimo !== null && minimo <= inf) ||
-      (sup !== null && maximo !== null && maximo >= sup);
+    const fueraLimite = fueraDeLimites(minimo, maximo, umbral);
     const nIntervalos = h.intervalos ?? 0;
     return {
       hora: iso(h.hora),
@@ -631,11 +498,13 @@ export async function consultarSerie(
       ? 1
       : Math.ceil((puntosTotales * 4) / MAX_PUNTOS);
   // Lo mismo que el gráfico pinta de rojo; tocar el límite ya cuenta.
-  const { limiteInferior: li, limiteSuperior: ls } = umbral;
+  const li = sqlLimite(umbral.limiteInferior);
+  const ls = sqlLimite(umbral.limiteSuperior);
+  const cruzaLectura = sql`(${sqlCruzaSuperior(sql`v`, ls)} OR ${sqlCruzaInferior(sql`v`, li)})`;
   const cruzaMedia =
     aplicaExposicion && umbral.stel !== null
-      ? sql`media15 >= ${umbral.stel}`
-      : sql`(media15 >= ${ls} OR media15 <= ${li})`;
+      ? sqlCruzaSuperior(sql`media15`, sqlLimite(umbral.stel))
+      : sql`(${sqlCruzaSuperior(sql`media15`, ls)} OR ${sqlCruzaInferior(sql`media15`, li)})`;
   // Los tres trazos del gráfico salen de una sola pasada sobre las lecturas
   // crudas, así quedan alineados al mismo instante:
   //   v        lectura instantánea,
@@ -676,7 +545,7 @@ export async function consultarSerie(
     marcadas AS (
       SELECT t, v, media15, acum, rn, total, primera_dia, ultima_dia, minimo_dia, maximo_dia,
              (rn - 1) / ${paso}::bigint AS tramo,
-             COALESCE(v >= ${ls} OR v <= ${li} OR ${cruzaMedia}, false) AS cruza,
+             COALESCE(${cruzaLectura} OR ${cruzaMedia}, false) AS cruza,
              -- El instante en que el TWA llega a su límite: de ahí en
              -- adelante todas cruzan y no se guardan una a una.
              COALESCE(acum >= limite_twa AND COALESCE(LAG(acum) OVER (PARTITION BY t::date ORDER BY t) < limite_twa, true), false) AS llega_twa
@@ -909,7 +778,7 @@ export async function consultarSerie(
 
   return {
     equipo,
-    origen: origenFila?.origen ?? 'blackline',
+    origen: origenGuardado(origenFila?.origen),
     jornadas,
     calidad,
     detector: (await consultarDetectores(db, programaId, equipo))[0] ?? null,
@@ -952,7 +821,7 @@ export async function consultarSerie(
         : 'minimo',
     jornadaMin,
     jornadaHoras,
-    horasReparto: Math.max(jornadaHoras, JORNADA_NORMA_H),
+    horasReparto: referencia?.horasReparto ?? horasReparto(0),
     factorJornada: factor,
     twaNorma,
     eventos: eventosFilas.map((e) => ({

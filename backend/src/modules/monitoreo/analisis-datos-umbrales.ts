@@ -5,13 +5,14 @@ import type * as schema from '../../db/schema';
 import { auditoriaAcciones, usuarios } from '../../db/schema/auth';
 import { gasUmbrales } from '../../db/schema/monitoreo';
 import type {
+  CampoUmbralEditable,
   CambioConfiguracionGas,
   CambioUmbral,
   GuardarUmbralInput,
   Umbral,
   UmbralEquipo,
   UmbralNorma,
-} from './analisis-datos.service';
+} from './analisis-datos.contrato';
 import { num } from './analisis-datos-valores';
 
 /** Acción con la que se audita un cambio de los límites vigentes (HU-17). */
@@ -27,9 +28,19 @@ const CAMPOS_UMBRAL_EDITABLES = [
   'twa',
   'umbralCambio',
   'toleranciaDeriva',
-] as const;
+] as const satisfies readonly CampoUmbralEditable[];
 
-export type CampoUmbralEditable = (typeof CAMPOS_UMBRAL_EDITABLES)[number];
+// Y al revés: un campo nuevo en el contrato que no esté en la lista no compila.
+type CampoSinListar = Exclude<
+  CampoUmbralEditable,
+  (typeof CAMPOS_UMBRAL_EDITABLES)[number]
+>;
+const camposCompletos: [CampoSinListar] extends [never]
+  ? true
+  : CampoSinListar = true;
+void camposCompletos;
+
+export type { CampoUmbralEditable } from './analisis-datos.contrato';
 
 type ValoresUmbral = Record<CampoUmbralEditable, number | null>;
 

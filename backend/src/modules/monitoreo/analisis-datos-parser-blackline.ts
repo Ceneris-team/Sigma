@@ -5,25 +5,25 @@ import {
   normalizarTexto,
 } from '../../common/excel/excel-parsing.util';
 import { eventosDetectoresExcel } from './detectores';
-import { serieDetector } from './detectores-importacion';
 import type {
   FilaLectura,
   LimitesLeidos,
-  ParserDetector,
   ResultadoParseo,
   TipoExport,
 } from './analisis-datos-parser';
+import { declararParser } from './analisis-datos-parser';
 import {
   EVENTOS_PRUEBA,
   eventoPrincipal,
   prioridadEvento,
 } from './analisis-datos-eventos';
 import {
+  fechaLocalValidada,
   hashLectura,
-  hora24,
-  pad2,
+  HORA_EXPORT,
   parseFechaLocal,
   parseNumero,
+  serieDetector,
 } from './analisis-datos-parseo-comun';
 
 /**
@@ -140,20 +140,23 @@ function mapearColumnasAncho(fila: ExcelJS.Row): Record<string, number> {
  * Fecha del Device Report: "8/24/26 5:35" (M/D/YY, sin segundos). Solo se usa
  * cuando `parseFechaLocal` no reconoce la celda.
  */
+const FECHA_CORTA = new RegExp(
+  String.raw`^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})[ ,T]+` + HORA_EXPORT + '$',
+);
+
 function parseFechaCorta(texto: string): string | null {
-  const m = texto
-    .trim()
-    .match(
-      /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/,
-    );
+  const m = texto.trim().match(FECHA_CORTA);
   if (!m) return null;
-  const mes = Number(m[1]);
-  const dia = Number(m[2]);
-  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
   const anio = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
-  const h = hora24(m[4], m[7]);
-  if (h > 23) return null;
-  return `${anio}-${pad2(mes)}-${pad2(dia)}T${pad2(h)}:${m[5]}:${m[6] ?? '00'}`;
+  return fechaLocalValidada(
+    anio,
+    Number(m[1]),
+    Number(m[2]),
+    m[4],
+    m[5],
+    m[6],
+    m[7],
+  );
 }
 
 function columna(idx: Record<string, number>, ...nombres: string[]): number {
@@ -604,12 +607,41 @@ function parsearFilasAncho(filasExcel: ExcelJS.Row[]): ResultadoParseo {
   return { filas: deduplicarFilas(filas), total: datos.length, omitidas, tipo };
 }
 
-export const parserBlackline: ParserDetector = {
+export const parserBlackline = declararParser({
   origen: 'blackline',
-  esCsv: false,
+  marca: 'Blackline',
+  aportes: {
+    'device-log': ['lecturas', 'eventos'],
+    'device-report': ['lecturas', 'eventos'],
+    largo: ['lecturas', 'exposicion'],
+    'pivot-promedio': ['limites'],
+    'pivot-twa': ['limites'],
+  },
+  serieEnArchivo: true,
+  /**
+   * Los tres exports que arman el gráfico. Ninguno basta solo: el Device Log
+   * deja tramos de 10 a 30 min sin filas que el largo (STEL.xlsx) cubre cada
+   * 5 min, el largo no trae las alarmas con su hora exacta y solo el Device
+   * Report trae el Gas bump. Importar uno sin los otros dibujó huecos que no
+   * existieron en la jornada del 2026-08-24; por eso se exigen juntos, por
+   * equipo, y el lote se rechaza entero si falta alguno.
+   */
+  obligatorios: {
+    tipos: ['largo', 'device-log', 'device-report'],
+    nombres: {
+      largo: 'STEL (STEL.xlsx)',
+      'device-log': 'Device Log (DeviceLog.xlsx)',
+      'device-report': 'Device Report (DATA <n.º de serie>.xlsx)',
+    },
+    explicacion:
+      'De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; ' +
+      'por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales.',
+  },
+  // Es el parser por defecto: recibe lo que ningún otro reclama y, si no
+  // reconoce las columnas, responde con lo que esperaba encontrar.
   acepta: () => true,
   parsear: parsearExcel,
   mensajeSinDatos:
     'El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").',
   comprobarCadencia: (resultado) => resultado.tipo === 'largo',
-};
+});

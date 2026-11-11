@@ -1,4 +1,4 @@
-import { EstadoCuota } from './medidor-cuota';
+import type { EstadoIA, EstadoModeloIA } from '../analisis-datos.contrato';
 import { ProveedorEnCadena } from './proveedor-en-cadena';
 import { ProveedorIA } from './proveedor-ia';
 
@@ -15,28 +15,7 @@ const NOMBRE: Record<ProveedorIA['nombre'], string> = {
   anthropic: 'Claude',
 };
 
-export interface EstadoModeloIA {
-  /** "A", "B"…: el orden de la cadena. */
-  letra: string;
-  proveedor: ProveedorIA['nombre'];
-  /** Nombre comercial para la pantalla: Gemini, Groq, Claude. */
-  nombre: string;
-  modelo: string;
-  cuota: EstadoCuota | null;
-  /**
-   * Preguntas que caben en lo que queda: restantes / llamadas por pregunta.
-   * Null si no se sabe cuántas peticiones quedan.
-   */
-  preguntasRestantes: number | null;
-}
-
-export interface EstadoIA {
-  modelos: EstadoModeloIA[];
-  /** Letra del que atenderá la próxima pregunta; null: responde el motor de reglas. */
-  activo: string | null;
-  /** Peticiones a la IA que gasta en promedio una pregunta (las vueltas de herramientas cuentan). */
-  llamadasPorPregunta: number;
-}
+export type { EstadoIA, EstadoModeloIA } from '../analisis-datos.contrato';
 
 const letra = (i: number) => String.fromCharCode(65 + i);
 
