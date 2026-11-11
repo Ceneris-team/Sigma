@@ -415,7 +415,7 @@ function resumen(leido: Record<string, unknown>) {
   };
 }
 
-describe('HT-88 · SIG-794 · cada origen se lee igual que antes del refactor', () => {
+describe('CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor', () => {
   const importacion = new AnalisisDatosImportacion(
     null as never,
     () => Promise.resolve('programa-de-prueba'),
@@ -433,7 +433,7 @@ describe('HT-88 · SIG-794 · cada origen se lee igual que antes del refactor', 
   });
 });
 
-describe('HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje', () => {
+describe('CP-114 · HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje', () => {
   // `importar` lee y valida el juego de obligatorios antes de tocar la base.
   const svc = new AnalisisDatosService(null as never);
   const porNombre = new Map(ARCHIVOS.map((a) => [a.nombre, a]));

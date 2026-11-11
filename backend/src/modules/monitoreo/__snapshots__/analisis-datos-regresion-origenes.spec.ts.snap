@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor DATA 3571044063.xlsx 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor DATA 3571044063.xlsx 1`] = `
 {
   "comprobarCadencia": false,
   "eventosDetectores": [],
@@ -115,7 +115,7 @@ exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor DAT
 }
 `;
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor DeviceLog.xlsx 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor DeviceLog.xlsx 1`] = `
 {
   "comprobarCadencia": false,
   "eventosDetectores": [
@@ -413,7 +413,7 @@ exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor Dev
 }
 `;
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor PROMEDIO.xlsx 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor PROMEDIO.xlsx 1`] = `
 {
   "comprobarCadencia": false,
   "eventosDetectores": [],
@@ -446,7 +446,7 @@ exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor PRO
 }
 `;
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor STEL.xlsx 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor STEL.xlsx 1`] = `
 {
   "comprobarCadencia": true,
   "eventosDetectores": [],
@@ -576,7 +576,7 @@ exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor STE
 }
 `;
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor TURNO.CSV 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor TURNO.CSV 1`] = `
 {
   "comprobarCadencia": true,
   "eventosDetectores": [],
@@ -614,7 +614,7 @@ exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor TUR
 }
 `;
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor TWA.xlsx 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor TWA.xlsx 1`] = `
 {
   "comprobarCadencia": false,
   "eventosDetectores": [],
@@ -647,13 +647,13 @@ exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor TWA
 }
 `;
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor otra-cosa.xlsx 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor otra-cosa.xlsx 1`] = `
 {
   "error": "El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").",
 }
 `;
 
-exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor turno-crowcon.csv 1`] = `
+exports[`CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor turno-crowcon.csv 1`] = `
 {
   "comprobarCadencia": true,
   "eventosDetectores": [],
@@ -1082,10 +1082,10 @@ exports[`HT-88 · SIG-794 · cada origen se lee igual que antes del refactor tur
 }
 `;
 
-exports[`HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje DATA 3571044063.xlsx solo 1`] = `"No se importó nada: al equipo 3571044063 le falta STEL (STEL.xlsx), Device Log (DeviceLog.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;
+exports[`CP-114 · HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje DATA 3571044063.xlsx solo 1`] = `"No se importó nada: al equipo 3571044063 le falta STEL (STEL.xlsx), Device Log (DeviceLog.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;
 
-exports[`HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje DeviceLog.xlsx solo 1`] = `"No se importó nada: al equipo 3571044063 le falta STEL (STEL.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;
+exports[`CP-114 · HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje DeviceLog.xlsx solo 1`] = `"No se importó nada: al equipo 3571044063 le falta STEL (STEL.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;
 
-exports[`HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje STEL.xlsx solo 1`] = `"No se importó nada: al equipo 3571044063 le falta Device Log (DeviceLog.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;
+exports[`CP-114 · HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje STEL.xlsx solo 1`] = `"No se importó nada: al equipo 3571044063 le falta Device Log (DeviceLog.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;
 
-exports[`HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje TWA.xlsx solo 1`] = `"No se importó nada: faltan STEL (STEL.xlsx), Device Log (DeviceLog.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;
+exports[`CP-114 · HT-88 · SIG-794 · el lote incompleto de Blackline se rechaza con el mismo mensaje TWA.xlsx solo 1`] = `"No se importó nada: faltan STEL (STEL.xlsx), Device Log (DeviceLog.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales."`;

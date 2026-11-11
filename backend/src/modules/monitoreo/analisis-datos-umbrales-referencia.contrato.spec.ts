@@ -67,7 +67,7 @@ function comparar(fila: Fila) {
   return { migracion, codigo };
 }
 
-describe('HT-88 · UMBRALES_REFERENCIA y las migraciones dicen lo mismo', () => {
+describe('CP-109 · HT-88 · UMBRALES_REFERENCIA y las migraciones dicen lo mismo', () => {
   const gasesDelCodigo = Object.keys(UMBRALES_REFERENCIA).sort();
   const gasesDelEstandar = Object.entries(UMBRALES_REFERENCIA)
     .filter(([, r]) => r.fuenteNorma === REFERENCIA_SSO)

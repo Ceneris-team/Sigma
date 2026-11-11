@@ -22,7 +22,7 @@ import {
 
 config({ quiet: true });
 
-describe('HT-88 · cruce de límites en TypeScript', () => {
+describe('CP-108 · HT-88 · cruce de límites en TypeScript', () => {
   it('tocar el límite ya es cruzarlo (O₂ en 19.5 contra 19.5)', () => {
     expect(cruzaInferior(19.5, 19.5)).toBe(true);
     expect(cruzaInferior(19.51, 19.5)).toBe(false);
@@ -55,7 +55,7 @@ const esLocal =
 const describeLocal = esLocal ? describe : describe.skip;
 
 describeLocal(
-  'HT-88 · el cruce en SQL da lo mismo que las expresiones que reemplazó',
+  'CP-108 · HT-88 · el cruce en SQL da lo mismo que las expresiones que reemplazó',
   () => {
     let cliente: postgres.Sql;
     beforeAll(() => {

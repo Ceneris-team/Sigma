@@ -34,7 +34,7 @@ import {
 
 const vacio = Buffer.alloc(0);
 
-describe('HT-88 · registro de parsers de la aplicación', () => {
+describe('CP-104 · HT-88 · registro de parsers de la aplicación', () => {
   it('el CSV va a Crowcon y todo lo demás a Blackline, que es el parser por defecto', () => {
     expect(parserPara('turno.csv', vacio).origen).toBe('crowcon');
     expect(parserPara('TURNO.CSV', vacio).origen).toBe('crowcon');
@@ -105,7 +105,7 @@ describe('HT-88 · registro de parsers de la aplicación', () => {
   });
 });
 
-describe('HT-88 · cobertura de lo importado (antes en AnalisisDatosService.cobertura)', () => {
+describe('CP-111 · HT-88 · cobertura de lo importado (antes en AnalisisDatosService.cobertura)', () => {
   const eq = '3571044063';
 
   it('sin nada importado se juzga con Blackline y falta todo', () => {
@@ -246,7 +246,7 @@ const parserHanwei: ParserDetector = {
   comprobarCadencia: () => true,
 };
 
-describe('HT-88 · un fabricante nuevo solo necesita su parser', () => {
+describe('CP-105 · HT-88 · un fabricante nuevo solo necesita su parser', () => {
   const registro = registroDe(
     [parserHanwei, parserCrowcon, parserBlackline],
     parserBlackline,
