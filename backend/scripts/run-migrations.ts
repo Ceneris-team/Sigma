@@ -141,6 +141,7 @@ const MIGRATION_FILES = [
   '0118_renombrar_analisis_de_gases.sql', // el nombre visible del módulo pasa a "Análisis de gases"; clave, ruta y tablas no cambian
   '0119_idempotencia_solicitudes.sql', // HU-27: Idempotency-Key para que el sync offline no duplique fichas ni fotos al reintentar
   '0120_exportacion_excel_por_agente.sql', // HU-35: columnas por agente y cola de exportaciones Excel asíncronas
+  '0121_plantillas_entregables.sql', // HU-29: herencia, revisiones y snapshot por PDF
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -209,6 +210,7 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0118_renombrar_analisis_de_gases.sql',
     '0119_idempotencia_solicitudes.sql',
     '0120_exportacion_excel_por_agente.sql',
+    '0121_plantillas_entregables.sql',
   ];
   pendingNew.push(
     '0014_proyecto_alcance_servicio.sql',

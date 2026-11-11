@@ -104,3 +104,4 @@ backend/qa/**/_local/
 backend/qa/**/*.pdf
 backend/qa/**/*.png
 backend/qa/**/*.html
+/.artifacts/hu29/

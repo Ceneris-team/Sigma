@@ -91,6 +91,8 @@ npm run dev
 
 ## Documentación de arquitectura
 
+Plantillas configurables de cadenas e informes: [guía y validación de HU-29](docs/hu29/README.md).
+
 - [Índice de ADRs](docs/adr/SIGMA_IndiceADR_v1.0.md).
 - [Registro de deuda técnica](docs/deuda-tecnica/SIGMA_RegistroDeudaTecnica_v1.0.md).
 - [Alcance y pendientes documentales de HT-28](docs/adr/SIGMA_RelevamientoArquitectura_v1.0.md).

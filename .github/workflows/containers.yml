@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main, develop, Ccasani]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,17 @@ jobs:
           tags: sigma-backend:local
           cache-from: type=gha,scope=sigma-backend
           cache-to: type=gha,scope=sigma-backend,mode=max
+      - name: Preparar pruebas HU-29 con las dependencias de construcción
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: build
+          load: true
+          push: false
+          tags: sigma-hu29-tests:local
+      - name: Probar herencia y contenido de PDF de HU-29
+        run: docker run --rm sigma-hu29-tests:local npx jest --runInBand --reporters=default --testPathPatterns=plantillas-entregables
       - name: Construir frontend standalone
         uses: docker/build-push-action@v6
         with:
@@ -57,6 +69,8 @@ jobs:
         run: docker compose up -d --no-build --wait --wait-timeout 240
       - name: Comprobar login proxy semilla y dependencias nativas
         run: node scripts/docker/smoke.mjs
+      - name: Validar HU-29 con dos tenants y documentos reales
+        run: node scripts/docker/hu29.mjs
       - name: Consolidar criterios y huellas de los archivos verificados
         run: node scripts/docker/record-evidence.mjs
       - name: Guardar evidencias sin valores de secretos
@@ -68,6 +82,18 @@ jobs:
             .artifacts/ht30/secrets-*.json
             .artifacts/ht30/arranque-local.json
             .artifacts/ht30/resumen-ht30.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Guardar evidencias ficticias de HU-29
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hu29-plantillas
+          path: |
+            .artifacts/ht30/hu29-integracion.json
+            .artifacts/ht30/HU29_vista_previa.pdf
+            .artifacts/ht30/HU29_informe_emitido.pdf
+            .artifacts/ht30/HU29_cadena_emitida.pdf
           if-no-files-found: warn
           retention-days: 30
       - name: Detener únicamente esta composición efímera

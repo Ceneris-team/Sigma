@@ -109,7 +109,7 @@ async function cargarPdfJs(): Promise<PdfJs> {
   return pdfJsPromesa;
 }
 
-async function abrirPdf(archivo: File): Promise<DocumentoPdf> {
+export async function abrirPdf(archivo: File): Promise<DocumentoPdf> {
   let pdfjs: PdfJs;
   try {
     pdfjs = await cargarPdfJs();
