@@ -152,6 +152,8 @@ export interface Umbral {
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  /** HU-12: lecturas por debajo de -toleranciaDeriva cuentan como deriva de cero. */
+  toleranciaDeriva: number;
   /** De dónde salen los valores sembrados, para poder citarlos. */
   fuenteNorma: string | null;
   /** Lo que trae el export del detector, para comparar. Nunca se aplica solo. */
@@ -781,6 +783,26 @@ export interface CambioUmbral {
   cambioFuente: { antes: string | null; despues: string | null } | null;
 }
 
+/** HU-12: un cambio de configuración en el historial de la pantalla de Configuración. */
+export interface CambioConfiguracionGas extends CambioUmbral {
+  gas: string;
+}
+
+/** HU-12: deriva de cero de una serie (equipo y gas) en el rango consultado. */
+export interface DerivaCeroSerie {
+  equipo: string;
+  gas: string;
+  unidad: string;
+  /** Tolerancia vigente del gas: cuenta como deriva lo que baja de -tolerancia. */
+  tolerancia: number;
+  lecturas: number;
+  /** Lecturas bajo cero, con o sin tolerancia. */
+  negativas: number;
+  /** Lecturas bajo -tolerancia: la deriva que se marca. */
+  conDeriva: number;
+  minimo: { valor: number; hora: string } | null;
+}
+
 export interface GuardarUmbralInput {
   limiteInferior: number | null;
   limiteSuperior: number | null;
@@ -789,6 +811,8 @@ export interface GuardarUmbralInput {
   stel: number | null;
   twa: number | null;
   umbralCambio: number;
+  /** Sin enviarlo se conserva la tolerancia guardada. */
+  toleranciaDeriva?: number | null;
   fuenteNorma?: string | null;
 }
 
@@ -1573,6 +1597,68 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
     return new AnalisisDatosUmbrales(this.db, () =>
       this.programaId(),
     ).historialUmbral(gas);
+  }
+
+  /** HU-12: historial de configuración de todos los gases del espacio. */
+  historialConfiguracion(): Promise<CambioConfiguracionGas[]> {
+    return new AnalisisDatosUmbrales(this.db, () =>
+      this.programaId(),
+    ).historialConfiguracion();
+  }
+
+  /**
+   * HU-12: deriva de cero de cada equipo y gas en el rango. Un sensor de gas
+   * no mide menos de cero: una lectura bajo -tolerancia del gas es el cero
+   * corrido, no gas. `negativas` cuenta todas las lecturas bajo cero para que
+   * se vea cuántas deja fuera la tolerancia configurada.
+   */
+  async derivaCero(params: {
+    desde?: string;
+    hasta?: string;
+  }): Promise<DerivaCeroSerie[]> {
+    const programaId = await this.programaId();
+    const { desde, hastaExcl } = rangoFechas(params.desde, params.hasta);
+    const filas = await this.db.execute<{
+      equipo: string;
+      gas: string;
+      unidad: string;
+      tolerancia: number;
+      lecturas: number;
+      negativas: number;
+      con_deriva: number;
+      minimo: number | null;
+      minimo_hora: unknown;
+    }>(sql`
+      SELECT l.equipo, l.gas,
+             MODE() WITHIN GROUP (ORDER BY l.unidad) AS unidad,
+             COALESCE(u.tolerancia_deriva, 0)::float8 AS tolerancia,
+             COUNT(*)::int AS lecturas,
+             COUNT(*) FILTER (WHERE l.valor < 0)::int AS negativas,
+             COUNT(*) FILTER (WHERE l.valor < -COALESCE(u.tolerancia_deriva, 0))::int AS con_deriva,
+             MIN(l.valor)::float8 AS minimo,
+             to_char((ARRAY_AGG(l.fecha_local ORDER BY l.valor, l.fecha_local))[1], 'YYYY-MM-DD"T"HH24:MI:SS') AS minimo_hora
+      FROM gas_lecturas l
+      LEFT JOIN gas_umbrales u ON u.programa_id = l.programa_id AND u.gas = l.gas
+      WHERE l.programa_id = ${programaId}
+        AND NOT l.es_prueba
+        AND (${desde}::timestamp IS NULL OR l.fecha_local >= ${desde}::timestamp)
+        AND (${hastaExcl}::timestamp IS NULL OR l.fecha_local < ${hastaExcl}::timestamp)
+      GROUP BY l.equipo, l.gas, u.tolerancia_deriva
+      ORDER BY con_deriva DESC, l.equipo, l.gas
+    `);
+    return filas.map((f) => ({
+      equipo: f.equipo,
+      gas: f.gas,
+      unidad: f.unidad,
+      tolerancia: Number(f.tolerancia),
+      lecturas: f.lecturas,
+      negativas: f.negativas,
+      conDeriva: f.con_deriva,
+      minimo:
+        f.minimo === null
+          ? null
+          : { valor: Number(f.minimo), hora: iso(f.minimo_hora) },
+    }));
   }
 
   async guardarJustificacion(

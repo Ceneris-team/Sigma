@@ -5,6 +5,7 @@ import type * as schema from '../../db/schema';
 import { auditoriaAcciones, usuarios } from '../../db/schema/auth';
 import { gasUmbrales } from '../../db/schema/monitoreo';
 import type {
+  CambioConfiguracionGas,
   CambioUmbral,
   GuardarUmbralInput,
   Umbral,
@@ -25,13 +26,55 @@ const CAMPOS_UMBRAL_EDITABLES = [
   'stel',
   'twa',
   'umbralCambio',
+  'toleranciaDeriva',
 ] as const;
 
 export type CampoUmbralEditable = (typeof CAMPOS_UMBRAL_EDITABLES)[number];
 
 type ValoresUmbral = Record<CampoUmbralEditable, number | null>;
 
-type UmbralSembrado = Omit<Umbral, 'gas' | 'unidad' | 'equipo' | 'norma'>;
+// La tolerancia de deriva no se siembra: la base la inicia en 0 (migración 0121).
+type UmbralSembrado = Omit<
+  Umbral,
+  'gas' | 'unidad' | 'equipo' | 'norma' | 'toleranciaDeriva'
+>;
+
+/** Cambios que devuelve el historial de Configuración: suficiente para meses de ajustes. */
+const LIMITE_HISTORIAL_CONFIGURACION = 200;
+
+/** Un registro de auditoría de `gas_umbral.actualizar` como cambio legible. */
+function cambioUmbralDesde(f: {
+  fecha: string | Date;
+  antes: unknown;
+  despues: unknown;
+  nombres: string | null;
+  apellidos: string | null;
+}): CambioUmbral {
+  const antes = (f.antes ?? {}) as Partial<ValoresUmbral> & {
+    fuenteNorma?: string | null;
+  };
+  const despues = (f.despues ?? {}) as Partial<ValoresUmbral> & {
+    fuenteNorma?: string | null;
+  };
+  return {
+    fecha: new Date(f.fecha).toISOString(),
+    usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
+    cambios: CAMPOS_UMBRAL_EDITABLES.filter(
+      (c) => (antes[c] ?? null) !== (despues[c] ?? null),
+    ).map((c) => ({
+      campo: c,
+      antes: antes[c] ?? null,
+      despues: despues[c] ?? null,
+    })),
+    cambioFuente:
+      (antes.fuenteNorma ?? null) === (despues.fuenteNorma ?? null)
+        ? null
+        : {
+            antes: antes.fuenteNorma ?? null,
+            despues: despues.fuenteNorma ?? null,
+          },
+  };
+}
 
 /** Referencia usada al iniciar los límites de MINSUR por primera vez. */
 export const REFERENCIA_SSO = 'SSOst0026 6.1.5.A';
@@ -230,6 +273,7 @@ function valoresUmbral(u: typeof gasUmbrales.$inferSelect): ValoresUmbral {
     stel: num(u.stel),
     twa: num(u.twa),
     umbralCambio: num(u.umbralCambio),
+    toleranciaDeriva: num(u.toleranciaDeriva),
   };
 }
 
@@ -259,6 +303,7 @@ export function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     stel: num(u.stel),
     twa: num(u.twa),
     umbralCambio: num(u.umbralCambio) ?? 1,
+    toleranciaDeriva: num(u.toleranciaDeriva) ?? 0,
     fuenteNorma: u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
     norma: normaDe(u.gas, u.fuenteNorma),
@@ -337,6 +382,16 @@ export class AnalisisDatosUmbrales {
         );
       }
       const antes = valoresUmbral(existente);
+      const valores: ValoresUmbral = {
+        limiteInferior: input.limiteInferior,
+        limiteSuperior: input.limiteSuperior,
+        evacuacion: input.evacuacion,
+        holgura: input.holgura,
+        stel: input.stel,
+        twa: input.twa,
+        umbralCambio: input.umbralCambio,
+        toleranciaDeriva: input.toleranciaDeriva ?? antes.toleranciaDeriva ?? 0,
+      };
       const fuenteNueva =
         input.fuenteNorma === undefined
           ? limitesCambiaron
@@ -344,7 +399,7 @@ export class AnalisisDatosUmbrales {
             : existente.fuenteNorma
           : fuenteDeclarada;
       const valoresCambiaron = CAMPOS_UMBRAL_EDITABLES.some(
-        (campo) => antes[campo] !== input[campo],
+        (campo) => antes[campo] !== valores[campo],
       );
       if (!valoresCambiaron && fuenteNueva === existente.fuenteNorma) {
         return mapUmbral(existente);
@@ -359,6 +414,7 @@ export class AnalisisDatosUmbrales {
           stel: texto(input.stel),
           twa: texto(input.twa),
           umbralCambio: String(input.umbralCambio),
+          toleranciaDeriva: String(valores.toleranciaDeriva),
           // Al cambiar un valor normativo sin indicar una nueva fuente, la
           // cita anterior deja de ser válida. Los ajustes de pantalla no
           // invalidan los límites configurados.
@@ -428,31 +484,36 @@ export class AnalisisDatosUmbrales {
         ),
       )
       .orderBy(desc(auditoriaAcciones.createdAt));
-    return filas.map((f) => {
-      const antes = (f.antes ?? {}) as Partial<ValoresUmbral> & {
-        fuenteNorma?: string | null;
-      };
-      const despues = (f.despues ?? {}) as Partial<ValoresUmbral> & {
-        fuenteNorma?: string | null;
-      };
-      return {
-        fecha: new Date(f.fecha).toISOString(),
-        usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
-        cambios: CAMPOS_UMBRAL_EDITABLES.filter(
-          (c) => (antes[c] ?? null) !== (despues[c] ?? null),
-        ).map((c) => ({
-          campo: c,
-          antes: antes[c] ?? null,
-          despues: despues[c] ?? null,
-        })),
-        cambioFuente:
-          (antes.fuenteNorma ?? null) === (despues.fuenteNorma ?? null)
-            ? null
-            : {
-                antes: antes.fuenteNorma ?? null,
-                despues: despues.fuenteNorma ?? null,
-              },
-      };
-    });
+    return filas.map(cambioUmbralDesde);
+  }
+
+  /**
+   * HU-12: todos los cambios de configuración de gases del espacio, de todos
+   * los gases, del más reciente al más antiguo. Es el historial de la pantalla
+   * de Configuración; el de un solo gas sigue en `historialUmbral`.
+   */
+  async historialConfiguracion(): Promise<CambioConfiguracionGas[]> {
+    const programaId = await this.programaId();
+    const filas = await this.db
+      .select({
+        gas: gasUmbrales.gas,
+        fecha: auditoriaAcciones.createdAt,
+        antes: auditoriaAcciones.datosAntes,
+        despues: auditoriaAcciones.datosDespues,
+        nombres: sql<string | null>`usuarios.nombres`,
+        apellidos: sql<string | null>`usuarios.apellidos`,
+      })
+      .from(auditoriaAcciones)
+      .innerJoin(gasUmbrales, eq(gasUmbrales.id, auditoriaAcciones.registroId))
+      .leftJoin(usuarios, sql`usuarios.id = ${auditoriaAcciones.usuarioId}`)
+      .where(
+        and(
+          eq(auditoriaAcciones.accion, ACCION_UMBRAL),
+          eq(gasUmbrales.programaId, programaId),
+        ),
+      )
+      .orderBy(desc(auditoriaAcciones.createdAt))
+      .limit(LIMITE_HISTORIAL_CONFIGURACION);
+    return filas.map((f) => ({ gas: f.gas, ...cambioUmbralDesde(f) }));
   }
 }

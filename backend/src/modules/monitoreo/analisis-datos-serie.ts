@@ -400,7 +400,14 @@ export async function consultarSerie(
     .limit(1);
   const umbral: Umbral = umbralFila
     ? mapUmbral(umbralFila)
-    : { gas, unidad: '', ...SIN_REFERENCIA, equipo: null, norma: null };
+    : {
+          gas,
+          unidad: '',
+          ...SIN_REFERENCIA,
+          toleranciaDeriva: 0,
+          equipo: null,
+          norma: null,
+        };
 
   // Filtro común: lecturas de la serie en el rango.
   const filtro = sql`

@@ -402,9 +402,15 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 26 endpoints incluyen identificación, originales, catálogo y flota', () => {
+  it('los 28 endpoints incluyen identificación, originales, catálogo, flota y configuración', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(26);
+    expect(rutas.length).toBe(28);
+    // HU-12: la pantalla de Configuración solo se alimenta con gases_configurar.
+    for (const r of ['historialConfiguracion', 'derivaCero'])
+      expect(permisoDe(proto[r])).toEqual({
+        modulo: 'campo',
+        accion: 'gases_configurar',
+      });
     expect(rutas).toContain('revisarDetectores');
     expect(rutas).toContain('descargarOriginal');
     expect(rutas).toContain('historialImportaciones');
