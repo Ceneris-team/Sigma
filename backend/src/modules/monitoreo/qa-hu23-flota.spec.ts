@@ -77,11 +77,12 @@ interface Entorno {
   consultar: (solo?: boolean, desde?: string, hasta?: string) => ReturnType<AnalisisDatosService['flota']>;
 }
 
-const servicioDe = (tx: Tx, programaId: string) =>
-  Object.assign(Object.create(AnalisisDatosService.prototype) as AnalisisDatosService, {
+// Se tipa aparte: `db` es privado y la intersección de Object.assign quedaría en `never`.
+const servicioDe = (tx: Tx, programaId: string): AnalisisDatosService =>
+  Object.assign(Object.create(AnalisisDatosService.prototype) as object, {
     db: tx,
     programaId: () => Promise.resolve(programaId),
-  });
+  }) as unknown as AnalisisDatosService;
 
 async function crearPrograma(tx: Tx) {
   const [p] = filasDe<{ id: string }>(await tx.execute(sql`
@@ -409,9 +410,9 @@ describeBase('QA · HU-23 vista de flota sobre el esquema real', () => {
 
 describe('CP-HU23-09 · entradas inválidas en el controlador', () => {
   const flota = jest.fn(() => Promise.resolve({ equipos: [] }));
-  const ctrl = Object.assign(Object.create(AnalisisDatosController.prototype) as AnalisisDatosController, {
+  const ctrl = Object.assign(Object.create(AnalisisDatosController.prototype) as object, {
     analisisDatosService: { flota },
-  });
+  }) as unknown as AnalisisDatosController;
   beforeEach(() => flota.mockClear());
 
   it.each(['si', 'TRUE', '2', ''])('soloExcepciones=%j se rechaza y no consulta', (solo) => {

@@ -176,8 +176,9 @@ describeSql(
             const base = new BaseDatosService(tx);
             const s = new ExportacionExcelService(tx, base);
             // Sin cola: cada prueba llama a `procesar` dentro de la transacción.
+            // `encolar` es privado: se espía por su forma, sin tocar el tipo público.
             jest
-              .spyOn(s as never, 'encolar')
+              .spyOn(s as unknown as { encolar: () => void }, 'encolar')
               .mockImplementation(() => undefined);
             throw new Deshacer(
               await fn({

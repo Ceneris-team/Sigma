@@ -1068,6 +1068,12 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
               INSERT INTO programas (nombre, codigo) VALUES ('QA aislamiento', ${codigo()})
               RETURNING id
             `)) as unknown as { id: string }[];
+            // Desde bb498d0c (HU-03) el detector debe estar en el catálogo del
+            // programa para importar sin confirmación, igual que en enProgramaVacio.
+            const [tipo] = await tx.execute(sql`INSERT INTO tipos_equipo (nombre, programa_id)
+              VALUES ('Detector de gases', ${p.id}) RETURNING id`);
+            await tx.execute(sql`INSERT INTO equipos (tipo_equipo_id, numero_serie, marca, programa_id)
+              VALUES (${tipo.id}, ${EQUIPO}, 'Blackline', ${p.id})`);
             return p.id;
           };
           const idA = await crear();
@@ -1081,12 +1087,21 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
             return n;
           };
 
-          await svcA.importarLote(await jornadaCompleta(), null);
+          // El catálogo de detectores se lee en el contexto del programa.
+          const en = <T>(id: string, fn: () => Promise<T>) =>
+            programaContextoStorage.run(
+              { id, codigo: codigo(), esDemo: false, plantillaCodigo: null },
+              fn,
+            );
+
+          await en(idA, async () => svcA.importarLote(await jornadaCompleta(), null));
           const a = await cuenta(idA);
           const vacioB = await cuenta(idB);
 
           // Mismo hash en otro programa: no es duplicado, es otra jornada.
-          const loteB = await svcB.importarLote(await jornadaCompleta(), null);
+          const loteB = await en(idB, async () =>
+            svcB.importarLote(await jornadaCompleta(), null),
+          );
           expect(loteB.archivos.filter((x) => x.error === null)).toHaveLength(5);
           const b = await cuenta(idB);
           const resumenA = (await svcA.resumen()).importaciones.length;

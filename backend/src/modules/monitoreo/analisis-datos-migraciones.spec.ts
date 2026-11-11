@@ -14,7 +14,11 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { config } from 'dotenv';
 import postgres from 'postgres';
+
+// Como los demás specs con base: sin esto la idempotencia se omitía sin aviso.
+config({ quiet: true });
 
 const RAIZ = join(__dirname, '..', '..', '..');
 const DRIZZLE = join(RAIZ, 'drizzle');

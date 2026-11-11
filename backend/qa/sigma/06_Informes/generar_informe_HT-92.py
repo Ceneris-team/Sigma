@@ -139,14 +139,14 @@ A.append(Paragraph("Proyecto Plataforma San Martin, SIGMA (tablero SIG, SIG-742)
 A.append(Paragraph("Ramas revisadas: qa_jorge en 1824bfbf, que une jorge con 65472c7b (HT-92) y 644013b5 (corrección del refactor); aún no está en develop · Revisa: Product Owner", E("m2", fontSize=8.4, leading=10.6, textColor=GRIS, spaceAfter=5)))
 bloque = Table([[Paragraph('<font color="white"><b>APTO CON<br/>OBSERVACIONES</b></font>', E("v", fontSize=13, leading=16, alignment=TA_CENTER)),
                  Paragraph("Una justificación ya solo se guarda sobre el comienzo real de una alarma del espacio; lo demás responde 400 y no guarda nada. "
-                           "Los tres criterios del refactor que trae la HT en Jira también cumplen. <b>0 defectos del producto.</b> "
-                           "Quedan decisiones del PO: el alcance de la HT (OBS-34) y la auditoría en producción al desplegar (OBS-36).", E("r", fontSize=8.8, leading=11.2))]],
+                           "Los criterios del refactor también cumplen. <b>0 defectos de HT-92</b>; la regresión destapó 2 de otras HU, "
+                           "corregidos aquí (DEF-16, DEF-17): el backend queda en verde. El PO decide el alcance (OBS-34) y la auditoría al desplegar (OBS-36).", E("r", fontSize=8.8, leading=11.2))]],
                 colWidths=[4.6 * cm, 13.2 * cm])
 bloque.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(TIPO["ok"][0])), ("BACKGROUND", (1, 0), (1, 0), colors.HexColor(TIPO["ok"][1])),
                             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
 bloque.spaceAfter = 6
 A.append(bloque)
-ind = Table([[indicador("17 / 17", "casos funcionales<br/>aprobados", "ok"), indicador("0", "defectos abiertos<br/>0 cerrados", "ok"),
+ind = Table([[indicador("17 / 17", "casos funcionales<br/>aprobados", "ok"), indicador("0", "defectos abiertos<br/>2 cerrados (otras HU)", "ok"),
               indicador("71", "pruebas aprobadas<br/>(68 Jest + 3 Playwright)", "ok"), indicador("7 / 7", "requisitos aprobados<br/>(RTM)", "ok"),
               indicador("6", "observaciones nuevas<br/>(4 para el PO)", "am")]], colWidths=[3.56 * cm] * 5)
 ind.setStyle(TableStyle([("BOX", (i, 0), (i, 0), 0.5, LINEA) for i in range(5)] + [("BACKGROUND", (0, 0), (-1, -1), ALT), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
@@ -164,15 +164,16 @@ A.append(tabla([
 ], [1.5, 6.4, 1.6, 8.3], {(i, 2): ("Listo", "ok") for i in range(1, 6)}))
 
 fallos = Table([[Paragraph(
-    '<font color="#9A5B00"><b>2. Fallos previos y cómo se resolvieron · 0 defectos del producto</b></font><br/>'
-    "<b>Datos de prueba (QA).</b> <i>Síntoma:</i> la pantalla mostraba las alarmas 5 h más tarde. <i>Causa:</i> la siembra pasaba la hora como "
-    "<i>::timestamp</i> y la librería postgres la convertía con la zona local. <i>Solución:</i> sembrar con <i>::text::timestamp</i>.<br/>"
-    "<b>Pruebas (QA).</b> <i>Síntoma:</i> 49 errores de tipos en el spec de QA. <i>Causa:</i> Object.assign con el db privado del servicio "
-    "daba never. <i>Solución:</i> tipar el servicio aparte; lint y tsc en 0.<br/>"
-    "<b>Entorno.</b> <i>Síntoma:</i> la prueba de idempotencia salía omitida. <i>Causa:</i> ese spec no carga el .env (OBS-37). "
-    "<i>Solución:</i> correrlo con DATABASE_URL exportada: 3 de 3.",
+    '<font color="#8A2D2D"><b>2. Fallos previos y cómo se resolvieron · 0 defectos de HT-92; 2 de otras HU, cerrados</b></font><br/>'
+    "<b>DEF-16, producto (Media, HU-19).</b> <i>Síntoma:</i> un borrador se guardaba en un día sin lecturas y los mensajes perdieron tildes y el texto de DEF-06. "
+    "<i>Causa:</i> 27b1d2de (cierre de jornada) reescribió el guardado. <i>Solución:</i> analisis-datos-jornada.ts lo vuelve a exigir; qa-hu19 34/34.<br/>"
+    "<b>DEF-17, producto (Media, HU-15).</b> <i>Síntoma:</i> el login se bloqueaba 30 min, no los 15 configurados. <i>Causa:</i> trigger heredado de "
+    "sigma_schema.sql en la base. <i>Solución:</i> migración 0122 en db:migrate; bloqueo-login 11/11.<br/>"
+    "<b>Pruebas y entorno (QA).</b> <i>Síntoma:</i> 24 fallos de regresión, la hora de la siembra corrida 5 h y 49 errores de tipos en el spec de QA. "
+    "<i>Causa:</i> tests desfasados (HU-16, HU-19, HT-89), esperas en paralelo y el cast <i>::timestamp</i>. "
+    "<i>Solución:</i> tests al día, regresión en serie y <i>::text::timestamp</i>.",
     E("f", fontSize=8.4, leading=10.8))]], colWidths=[17.8 * cm])
-fallos.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(TIPO["am"][1])), ("LINEBEFORE", (0, 0), (0, -1), 3, colors.HexColor(TIPO["am"][0])), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+fallos.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(TIPO["no"][1])), ("LINEBEFORE", (0, 0), (0, -1), 3, colors.HexColor(TIPO["no"][0])), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
 A.append(Spacer(1, 3))
 A.append(fallos)
 
@@ -183,9 +184,9 @@ A.append(tabla([
     ["SIG-795/796", "RQ-41 · Solo sobre el comienzo real de una alarma del espacio", "CP-090 a CP-093, CP-095, CP-098, CP-099", "", "Ninguna"],
     ["SIG-797", "RQ-42 · Inventario de justificaciones sin alarma", "CP-094", "", "OBS-36"],
     ["CA-R1", "RQ-43 · Un fabricante nuevo entra con un parser de interfaz común", "CP-096", "", "OBS-35"],
-    ["CA-R2", "RQ-44 · La importación y el cálculo no cambian", "CP-100, CP-103", "", "OBS-19, OBS-26, OBS-33"],
+    ["CA-R2", "RQ-44 · La importación y el cálculo no cambian", "CP-100, CP-103", "", "DEF-16, DEF-17"],
     ["CA-R3", "RQ-45 · El lint del módulo queda sin errores", "CP-101", "", "Ninguna"],
-    ["Procedimiento", "RQ-46 · Migraciones 0074–0086 en el proceso oficial e idempotentes", "CP-102", "", "OBS-37"],
+    ["Procedimiento", "RQ-46 · Migraciones 0074–0086 en el proceso oficial e idempotentes", "CP-102", "", "Ninguna"],
 ], [2.3, 6.6, 3.7, 1.7, 3.5], {(i, 3): ("Aprobado", "ok") for i in range(1, 8)}))
 A.append(Paragraph("CA-R1 a CA-R3 son los criterios del refactor que trae la descripción de HT-92 en Jira; el título y las subtareas hablan de justificaciones. QA validó las dos partes (OBS-34).", NOT))
 
@@ -194,18 +195,17 @@ A.append(tabla([
     ["Herramienta", "¿Se usó?", "Tipo de prueba", "Por qué se usó o no", "Resultado"],
     ["Jest con PostgreSQL", "Sí", "API, reglas, negativas y límites", "Herramienta del repo; corre sobre tablas reales y deshace cada prueba. 5 suites: QA (30), alarmas por rango, parser, contrato y migraciones.", ""],
     ["Playwright 1.56.1", "Sí", "Pantalla, E2E y seguridad HTTP", "Login, API y base reales: crear, editar, borrar, error en pantalla, 400 y 403.", ""],
-    ["ESLint", "Sí", "Estático (CA-R3)", "Es el criterio. 22 archivos analisis-datos*.ts, el script y el spec de QA.", ""],
-    ["Jest, regresión con base", "Sí", "Backend completo", "DATABASE_URL local, 2 procesos, sin servidores: 1 341 de 1 366 y 1 todo.", ""],
+    ["ESLint y tsc", "Sí", "Estático (CA-R3)", "Es el criterio. 22 archivos analisis-datos*.ts, el script y el spec de QA; tsc del backend.", ""],
+    ["Jest, regresión con base", "Sí", "Backend completo", "DATABASE_URL local, en serie (--runInBand), sin servidores: 1 365 de 1 366 y 1 todo.", ""],
     ["Jest, regresión sin base", "Sí", "Backend completo", "Sin DATABASE_URL: 778 aprobadas, 587 omitidas y 1 todo.", ""],
     ["pytest y Locust", "No", "API y carga", "El proyecto es TypeScript.", ""],
     ["k6, ZAP y axe", "No", "Carga, seguridad y accesibilidad", "Ni los criterios ni SIG-817 las piden.", ""],
 ], [3.3, 1.1, 3.6, 6.9, 2.9], {(1, 4): ("68 aprobadas · 0 fallidas", "ok"), (2, 4): ("3 aprobadas · 0 fallidas", "ok"), (3, 4): ("0 errores", "ok"),
-                               (4, 4): ("1 341 aprobadas · 24 fallidas", "am"), (5, 4): ("778 aprobadas · 0 fallidas", "ok"), (6, 4): ("No aplica", "gr"), (7, 4): ("No aplica", "gr")}))
+                               (4, 4): ("1 365 aprobadas · 0 fallidas", "ok"), (5, 4): ("778 aprobadas · 0 fallidas", "ok"), (6, 4): ("No aplica", "gr"), (7, 4): ("No aplica", "gr")}))
 A.append(Paragraph(
-    "Las 24 fallidas con base no son de HT-92. 18 son OBS-19 (qa-hu19-jornada 13, qa-cp-jornada 4, qa-cp-importacion 1) y 3 son OBS-26 "
-    "(bloqueo-login: bloquea 30 min en vez de 15). Las 21 fallan igual en c0f4ea50, antes de HT-92. Las otras 3 (qa-hu16-limites) son "
-    "esperas por carga y pasan al correr solas (OBS-33). En el módulo, una segunda corrida dio 35 fallidas: las mismas 18 y 17 esperas "
-    "(qa-cp028 15, qa-hu23 1, qa-hu02 1), que también pasan solas. Sin base no falla ninguna. El PO decide si OBS-19 y OBS-26 se corrigen ahora.",
+    "Ronda 1 (con base, 2 procesos): 1 341 de 1 366 y 24 fallidas, ninguna de HT-92: 18 de jornada e importación (OBS-19), 3 de bloqueo-login (OBS-26) "
+    "y 3 esperas por carga (OBS-33). Ronda 2: se corrigieron DEF-16 y DEF-17 y los tests desfasados de HU-16, HU-19 y HT-89, y la regresión con base "
+    "se corre en serie. Resultado: 0 fallidas en las dos configuraciones.",
     E("n2", fontSize=9, leading=11.4)))
 
 A.append(KeepTogether([
@@ -221,21 +221,19 @@ A.append(KeepTogether([
     Paragraph("<b>Pantalla · la alarma de las 10:30 dejó de existir: Guardar avisa, conserva el texto y no guarda</b>", TXT), Spacer(1, 2),
     recorte("EV-CP-098_error-alarma-inexistente.png", (290, 1170, 1240, 1585), 11.5),
     Paragraph("EV-CP-098-A. Archivo: backend/qa/sigma/03_Evidencias/HT-92/EV-CP-098_error-alarma-inexistente.png", NOT), Spacer(1, 3)]))
-A.append(Paragraph("ESLint, auditoría y regresión no generan HTML: lint-modulo.log, auditoria-sig797-local.log y regresion-*.json en la misma carpeta (EV-CP-101, EV-CP-094-A, EV-HT92-01 a EV-HT92-04).", NOT))
+A.append(Paragraph("ESLint, auditoría y regresión no generan HTML: lint-modulo.log, auditoria-sig797-local.log y regresion-*.json en la misma carpeta (EV-CP-101, EV-CP-094-A, EV-HT92-01 a EV-HT92-07).", NOT))
 
 A.append(Paragraph("6. Observaciones (no cambian el estado)", SEC))
 o = [["ID", "Observación", "Decide"],
-     ["OBS-19", "(Ya registrada en HU-23) 18 fallos de regresión con base, previos a HT-92: jornada e importación.", ""],
-     ["OBS-26", "(Ya registrada en HU-22) Fallos previos de regresión; hoy quedan los 3 de bloqueo-login.", ""],
-     ["OBS-33", "(Ya registrada en HU-03) Con base, correr con 2 procesos y sin servidores; aun así hay esperas por carga.", ""],
+     ["DEF-16", "Cerrado. HU-19: el guardado de jornada volvía a aceptar días sin lecturas y perdió tildes y el mensaje de DEF-06.", ""],
+     ["DEF-17", "Cerrado. HU-15: trigger heredado que bloqueaba 30 min. Al desplegar 0122, revisar si existe en producción.", ""],
      ["OBS-34", "La descripción de HT-92 en Jira es la del refactor de analisis-datos, no la del título. Confirmar el alcance.", ""],
      ["OBS-35", "CA-R1: Hanwei además debe registrarse en PARSERS_DETECTORES, OrigenLecturas, TipoExport, APORTES y detectar-export.ts.", ""],
      ["OBS-36", "Al desplegar, correr la auditoría en producción (solo lectura) y acordar qué hacer con lo que liste.", ""],
-     ["OBS-37", "analisis-datos-migraciones.spec.ts no carga el .env: sin DATABASE_URL exportada omite la idempotencia.", ""],
      ["OBS-38", "Siguen duplicados del procedimiento: umbrales de referencia (código y 0079) y parseo AM/PM. No son criterios.", ""],
-     ["OBS-39", "tsc falla en exportacion-excel.integration.spec.ts:181 (HU-35, PR #129). Ajena a HT-92.", ""]]
-A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("PO", "am"), (2, 2): ("PO", "am"), (3, 2): ("QA", "az"), (4, 2): ("PO", "am"), (5, 2): ("PO", "am"),
-                                     (6, 2): ("PO", "am"), (7, 2): ("Dev", "az"), (8, 2): ("PO", "am"), (9, 2): ("Dev", "az")}))
+     ["Cerradas", "OBS-19 y OBS-26 (fallos de regresión), OBS-33 (esperas por carga), OBS-37 (.env del spec de migraciones) y OBS-39 (tipo en HU-35).", ""]]
+A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("Dev", "az"), (2, 2): ("Dev", "az"), (3, 2): ("PO", "am"), (4, 2): ("PO", "am"),
+                                     (5, 2): ("PO", "am"), (6, 2): ("PO", "am"), (7, 2): ("QA", "az")}))
 
 A.append(Paragraph("7. Conclusión y pendientes", SEC))
 A.append(Paragraph("<b>Apto con observaciones:</b> 17 de 17 casos aprobados, sin fallidos, bloqueados ni pendientes.", TXT))
@@ -247,8 +245,8 @@ A.append(tabla([
     ["Justificaciones", "", "Solo se guardan sobre una alarma real del espacio; crear, editar, borrar y consultar funcionan en API y pantalla."],
     ["Seguridad", "", "403 sin campo.gases_configurar; la alarma de otro espacio no sirve; el gabinete solo lee."],
     ["Refactor", "", "Interfaz de parsers, lint en 0, migraciones en orden e idempotentes, detección de exports igual en back y front."],
-    ["Regresión", "", "Con base 1 341 de 1 366: 21 fallos previos (OBS-19, OBS-26) y 3 esperas (OBS-33). Sin base, 0 fallidas."],
-], [2.6, 1.8, 13.4], {(1, 1): ("Aprobado", "ok"), (2, 1): ("Aprobado", "ok"), (3, 1): ("Aprobado", "ok"), (4, 1): ("Parcial", "am")}))
+    ["Regresión", "", "Backend completo en verde: con base 1 365 de 1 366 (1 todo), sin base 778 y 0 fallidas. DEF-16 y DEF-17 cerrados."],
+], [2.6, 1.8, 13.4], {(1, 1): ("Aprobado", "ok"), (2, 1): ("Aprobado", "ok"), (3, 1): ("Aprobado", "ok"), (4, 1): ("Aprobado", "ok")}))
 A.append(tabla([
     ["No se probó", "Estado", "Por qué", "Qué falta"],
     ["Staging y producción", "", "Los criterios no los nombran y HT-92 no está desplegado.", "Auditoría y humo RG-047 a RG-049 al desplegar."],
@@ -261,9 +259,8 @@ A.append(tabla([
     ["#", "Pendiente", "Responsable", "¿Bloquea?"],
     ["1", "Confirmar el alcance de HT-92 (OBS-34) y decidir OBS-35 y OBS-38.", "PO", "No"],
     ["2", "Al desplegar, correr auditar-justificaciones-alarma.ts en producción y acordar la corrección (OBS-36).", "PO y Dev", "No"],
-    ["3", "Decidir si OBS-19 y OBS-26 se corrigen ahora y asignar responsables.", "PO", "No"],
-    ["4", "Cargar el .env en el spec de migraciones (OBS-37) y corregir el tipo en el spec de HU-35 (OBS-39).", "Dev", "No"],
-    ["5", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
+    ["3", "Al desplegar, aplicar la migración 0122 y comprobar si el trigger de DEF-17 existía en producción.", "Dev", "No"],
+    ["4", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
 ], [0.8, 13.2, 2.1, 1.7], negrita=()))
 
 doc = BaseDocTemplate(str(SALIDA), pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm, topMargin=1.5 * cm, bottomMargin=1.55 * cm,

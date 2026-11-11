@@ -572,14 +572,12 @@ export class AnalisisDatosJornada {
   ): Promise<RegistroSeguridad> {
     const equipo = input.equipo.trim();
     if (!equipo || equipo.length > 60)
-      throw new BadRequestException('Indica un equipo valido.');
+      throw new BadRequestException('Indica un equipo válido.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha) || !fechaExiste(input.fecha))
-      throw new BadRequestException(
-        'La fecha de la jornada debe ser una fecha valida YYYY-MM-DD.',
-      );
+      throw new BadRequestException('La fecha de la jornada no existe.');
     const estado = input.estado ?? 'borrador';
     if (!['borrador', 'cerrada'].includes(estado))
-      throw new BadRequestException('Estado de jornada invalido.');
+      throw new BadRequestException('Estado de jornada inválido.');
     for (const campo of [
       'horaInicio',
       'horaFin',
@@ -590,7 +588,7 @@ export class AnalisisDatosJornada {
         input[campo] != null &&
         !/^([01]\d|2[0-3]):[0-5]\d$/.test(input[campo])
       )
-        throw new BadRequestException(`Hora invalida: ${campo}.`);
+        throw new BadRequestException(`Hora inválida: ${campo}.`);
     }
     return this.db
       .transaction(async (tx) => {
@@ -618,14 +616,14 @@ export class AnalisisDatosJornada {
           .for('update');
         if (anterior?.estado === 'cerrada')
           throw new ConflictException(
-            'La jornada ya esta cerrada. Recarga los datos.',
+            'La jornada ya está cerrada. Recarga los datos.',
           );
         if (
           input.version !== undefined &&
           (anterior?.version ?? null) !== input.version
         )
           throw new ConflictException(
-            'La jornada cambio en otra sesion. Recarga antes de guardar.',
+            'La jornada cambió en otra sesión. Recarga antes de guardar.',
           );
         const datos = {
           ...anterior,
@@ -655,10 +653,28 @@ export class AnalisisDatosJornada {
           throw new BadRequestException(
             'La hora de inicio no puede ser posterior a la hora de fin.',
           );
+        // HU-19 (SIG:OBS-04): sin lecturas ese día no hay tarjeta que muestre el
+        // registro, así que tampoco se acepta como borrador.
+        const [lectura] = await tx
+          .select({ id: gasLecturas.id })
+          .from(gasLecturas)
+          .where(
+            and(
+              eq(gasLecturas.programaId, programaId),
+              eq(gasLecturas.equipo, equipo),
+              eq(gasLecturas.esPrueba, false),
+              sql`${gasLecturas.fechaLocal} >= ${input.fecha}::date AND ${gasLecturas.fechaLocal} < ${input.fecha}::date + interval '1 day'`,
+            ),
+          )
+          .limit(1);
+        if (!lectura)
+          throw new BadRequestException(
+            'El equipo no tiene lecturas ese día: no hay jornada que declarar.',
+          );
         if (estado === 'cerrada') {
           if (!valores.monitorista)
             throw new BadRequestException(
-              'Indica el trabajador que llevo el detector: sin el la jornada no identifica a nadie.',
+              'Indica el trabajador que llevó el detector: sin él la jornada no identifica a nadie.',
             );
           if (!valores.horaInicio || !valores.horaFin)
             throw new BadRequestException(
@@ -666,7 +682,7 @@ export class AnalisisDatosJornada {
             );
           if (valores.evacuacion && !valores.comunicadoA)
             throw new BadRequestException(
-              'Indica a quien se comunico la evacuacion.',
+              'Indica a quién se comunicó la evacuación.',
             );
           if (
             valores.evacuacion &&
@@ -674,22 +690,6 @@ export class AnalisisDatosJornada {
           )
             throw new BadRequestException(
               'Indica la hora de evacuación y la hora de la comunicación.',
-            );
-          const [lectura] = await tx
-            .select({ id: gasLecturas.id })
-            .from(gasLecturas)
-            .where(
-              and(
-                eq(gasLecturas.programaId, programaId),
-                eq(gasLecturas.equipo, equipo),
-                eq(gasLecturas.esPrueba, false),
-                sql`${gasLecturas.fechaLocal} >= ${input.fecha}::date AND ${gasLecturas.fechaLocal} < ${input.fecha}::date + interval '1 day'`,
-              ),
-            )
-            .limit(1);
-          if (!lectura)
-            throw new BadRequestException(
-              'No hay lecturas de campo para cerrar esta jornada.',
             );
           const { alarmas, truncado } = await this.episodiosAlarma(
             programaId,
@@ -706,7 +706,7 @@ export class AnalisisDatosJornada {
           if (desorden) throw new BadRequestException(desorden);
           if (alarmas.some((a) => a.nivel === 'alta') && !valores.evacuacion)
             throw new BadRequestException(
-              'Registra la evacuacion y su comunicacion: la jornada tiene alarma alta.',
+              'Registra la evacuación y su comunicación: la jornada tiene alarma alta.',
             );
           if (alarmas.some((a) => !a.justificacion?.trim()))
             throw new BadRequestException(
@@ -745,7 +745,7 @@ export class AnalisisDatosJornada {
           )
         )
           throw new ConflictException(
-            'Hay otra operacion sobre los datos. Reintenta guardar la jornada.',
+            'Hay otra operación sobre los datos. Reintenta guardar la jornada.',
           );
         throw error;
       });
