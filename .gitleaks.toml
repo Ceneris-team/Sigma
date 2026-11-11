@@ -15,9 +15,17 @@ secretGroup = 1
 keywords = ["postgres://", "postgresql://"]
 
 [rules.allowlist]
-description = "Base efímera del CI (usuario y clave 'postgres' en localhost): no es un secreto"
+description = "Base efímera del CI (postgres:postgres en localhost) y claves interpoladas con ${...}: no son secretos"
 regexTarget = "line"
-regexes = ['''postgres(?:ql)?://postgres:postgres@(?:localhost|127\.0\.0\.1)''']
+# 1) Base efímera del CI.
+# 2) La clave es una interpolación de plantilla (`...:${encodeURIComponent(password)}@`),
+#    no un literal; p. ej. backend/docker/runtime-env.cjs (HT-30). Va por regla y no
+#    por .gitleaksignore porque el fingerprint lleva el SHA y se rompe al reescribir
+#    el commit (pasó con 9c2615c3 → 1d6da274).
+regexes = [
+  '''postgres(?:ql)?://postgres:postgres@(?:localhost|127\.0\.0\.1)''',
+  '''postgres(?:ql)?://[^:@/\s'"]+:\$\{[^}@\s]+\}@''',
+]
 
 [allowlist]
 description = "Hallazgos históricos ya inventariados y falsos positivos conocidos"

@@ -16,16 +16,17 @@ import {
   type DetectorNuevo,
 } from './detectores-importacion';
 import { prepararOriginal, verificarOriginal } from './archivo-original';
-import { parserBlackline } from './analisis-datos-parser-blackline';
-import { parserCrowcon } from './analisis-datos-parser-crowcon';
-import {
-  APORTES,
-  type FilaLectura,
-  type OrigenLecturas,
-  type ParserDetector,
-  type ResultadoParseo,
-  type TipoExport,
+import type {
+  FilaLectura,
+  OrigenLecturas,
+  ResultadoParseo,
 } from './analisis-datos-parser';
+import {
+  esTipoExport,
+  origenGuardado,
+  parserPara,
+} from './analisis-datos-parsers';
+import { cruzaInferior, cruzaSuperior } from './analisis-datos-cruce';
 import { EVENTOS_PRUEBA, prioridadEventoSql } from './analisis-datos-eventos';
 import {
   mapUmbral,
@@ -38,15 +39,16 @@ import { iso } from './analisis-datos-valores';
 import { programaActual } from '../../common/programa-contexto';
 import type {
   AlertaImportacion,
+  EliminacionImportacion,
   Importacion,
+  LimiteEquipoImportado,
   ResultadoImportacion,
   SerieDisponible,
-} from './analisis-datos.service';
+} from './analisis-datos.contrato';
 
-const PARSERS_DETECTORES: readonly ParserDetector[] = [parserCrowcon];
+export { esTipoExport } from './analisis-datos-parsers';
 
 export type ArchivoLeido = ResultadoParseo & {
-  esCsv: boolean;
   origen: OrigenLecturas;
   comprobarCadencia: boolean;
   detectoresNuevos?: DetectorNuevo[];
@@ -71,10 +73,6 @@ export function equipos(filas: Array<{ equipo: string }>): string[] {
   return [...new Set(filas.map((f) => f.equipo))];
 }
 
-export function esTipoExport(v: string | null): v is TipoExport {
-  return v !== null && v in APORTES;
-}
-
 export function mapImportacion(
   i: typeof gasImportaciones.$inferSelect,
   original?: { sha256: string; tamanoBytes: number } | null,
@@ -82,7 +80,7 @@ export function mapImportacion(
   return {
     id: i.id,
     nombreArchivo: i.nombreArchivo,
-    origen: i.origen === 'crowcon' ? 'crowcon' : 'blackline',
+    origen: origenGuardado(i.origen),
     tipoExport: esTipoExport(i.tipoExport) ? i.tipoExport : 'desconocido',
     filasTotal: i.filasTotal,
     filasImportadas: i.filasImportadas,
@@ -95,6 +93,61 @@ export function mapImportacion(
     originalSha256: original?.sha256 ?? null,
     originalTamanoBytes: original?.tamanoBytes ?? null,
   };
+}
+
+/**
+ * Une las excedencias que los distintos exports de la misma jornada cuentan
+ * por separado. La alarma de O₂ del 2026-08-24 aparece en cuatro archivos: sin
+ * fusionar, el aviso del lote la enseñaría cuatro veces.
+ *
+ * Los contadores no se suman —serían la misma lectura contada varias veces—:
+ * se toma el mayor, que es el del export que más lecturas trajo de esa serie.
+ */
+export function fusionarAlertas(
+  alertas: AlertaImportacion[],
+): AlertaImportacion[] {
+  const porSerie = new Map<string, AlertaImportacion>();
+  for (const a of alertas) {
+    const previa = porSerie.get(`${a.equipo}|${a.gas}`);
+    if (!previa) {
+      porSerie.set(`${a.equipo}|${a.gas}`, { ...a });
+      continue;
+    }
+    previa.bajoLimite = Math.max(previa.bajoLimite, a.bajoLimite);
+    previa.sobreLimite = Math.max(previa.sobreLimite, a.sobreLimite);
+    if (a.minimo.valor < previa.minimo.valor) previa.minimo = a.minimo;
+    if (a.maximo.valor > previa.maximo.valor) previa.maximo = a.maximo;
+    if (a.desde < previa.desde) previa.desde = a.desde;
+    if (a.hasta > previa.hasta) previa.hasta = a.hasta;
+  }
+  return [...porSerie.values()].sort(
+    (x, y) => x.equipo.localeCompare(y.equipo) || x.gas.localeCompare(y.gas),
+  );
+}
+
+/** Un gas por fila: los pivots de límite del lote hablan del mismo equipo. */
+export function fusionarLimitesEquipo(
+  limites: LimiteEquipoImportado[],
+): LimiteEquipoImportado[] {
+  const porGas = new Map<string, LimiteEquipoImportado>();
+  for (const l of limites) {
+    const previa = porGas.get(l.gas);
+    if (!previa) {
+      porGas.set(l.gas, { ...l });
+      continue;
+    }
+    // El primer valor no nulo manda, igual que al leerlos del archivo.
+    for (const k of [
+      'limiteInferior',
+      'limiteSuperior',
+      'stel',
+      'twa',
+      'sobreLimite',
+    ] as const) {
+      if (previa[k] === null) previa[k] = l[k];
+    }
+  }
+  return [...porGas.values()].sort((x, y) => x.gas.localeCompare(y.gas));
 }
 
 export class AnalisisDatosImportacion {
@@ -116,9 +169,7 @@ export class AnalisisDatosImportacion {
       Buffer.from(buffer),
       nombreArchivo,
     );
-    const parser =
-      PARSERS_DETECTORES.find((p) => p.acepta(nombreArchivo)) ??
-      parserBlackline;
+    const parser = parserPara(nombreArchivo, buffer);
     const r = await parser.parsear(buffer);
     const { filas, limites = [] } = r;
     // Un archivo sin lecturas pero con columnas de límite (el export de TWA) no
@@ -132,7 +183,6 @@ export class AnalisisDatosImportacion {
     }
     return {
       ...r,
-      esCsv: parser.esCsv,
       origen: parser.origen,
       comprobarCadencia: parser.comprobarCadencia(r),
       detectoresNuevos: [],
@@ -459,8 +509,8 @@ export class AnalisisDatosImportacion {
         continue;
       // Tocar el punto de ajuste ya es excedencia, no pasarlo por un decimal: el propio detector
       // registró su evento de alarma con la lectura justo en 19.5 %vol de O₂.
-      const bajo = u.limiteInferior !== null && f.valor <= u.limiteInferior;
-      const sobre = u.limiteSuperior !== null && f.valor >= u.limiteSuperior;
+      const bajo = cruzaInferior(f.valor, u.limiteInferior);
+      const sobre = cruzaSuperior(f.valor, u.limiteSuperior);
       if (!bajo && !sobre) continue;
       const clave = `${f.equipo}|${f.gas}`;
       const a = porSerie.get(clave) ?? {
@@ -578,7 +628,7 @@ export class AnalisisDatosImportacion {
     );
   }
 
-  async historialImportaciones() {
+  async historialImportaciones(): Promise<EliminacionImportacion[]> {
     const programaId = await this.programaId();
     const filas = await this.db
       .select({
