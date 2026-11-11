@@ -1,4 +1,8 @@
-import type { AvisoCadencia, CalidadMedicion, RevisionCadencia } from './analisis-datos.contrato';
+import type {
+  AvisoCadencia,
+  CalidadMedicion,
+  RevisionCadencia,
+} from './analisis-datos.contrato';
 
 export const STEL_COBERTURA_MIN = 10;
 export const TWA_COBERTURA_MIN = 360;
@@ -16,7 +20,11 @@ export function politicaCalidad(env: NodeJS.ProcessEnv = process.env) {
   };
 }
 
-export type { AvisoCadencia, CalidadMedicion, RevisionCadencia } from './analisis-datos.contrato';
+export type {
+  AvisoCadencia,
+  CalidadMedicion,
+  RevisionCadencia,
+} from './analisis-datos.contrato';
 
 export function evaluarCalidad(periodoMin: number, coberturaMedidaMin: number, cadenciaMin: number | null,
   politica = politicaCalidad()): CalidadMedicion {
