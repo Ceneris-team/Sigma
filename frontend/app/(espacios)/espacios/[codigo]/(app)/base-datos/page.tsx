@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconDatabase, IconEdit, IconFileSpreadsheet, IconFileTypePdf, IconDownload } from '@tabler/icons-react';
 import { getErrorMessage } from '@/lib/api';
+import { ExportacionPorAgente } from './ExportacionPorAgente';
 import {
   listarBaseDatos,
   actualizarBaseDatos,
@@ -238,6 +239,8 @@ export default function BaseDatosPage() {
       {error && (
         <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</div>
       )}
+
+      <ExportacionPorAgente />
 
       <section className="glass-card rounded-2xl p-4">
         {cargando ? (

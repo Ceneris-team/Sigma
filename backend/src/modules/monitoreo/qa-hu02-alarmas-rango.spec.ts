@@ -37,7 +37,8 @@ dotenv.config({ quiet: true });
 
 const hayBase = !!process.env.DATABASE_URL;
 const describeBase = hayBase ? describe : describe.skip;
-if (!hayBase) console.warn('Sin DATABASE_URL: HU-02 queda omitido, no aprobado.');
+if (!hayBase)
+  console.warn('Sin DATABASE_URL: HU-02 queda omitido, no aprobado.');
 
 const DIR_FRONT = join(
   __dirname,
@@ -110,7 +111,10 @@ async function enJornada<T>(
       let n = 0;
       const filas = gases.flatMap(({ umbrales: u, lecturas }) =>
         lecturas.map(
-          ([t, v]) => sql`(${programa.id}, ${importacion.id}, ${u.gas}, ${EQUIPO},
+          ([
+            t,
+            v,
+          ]) => sql`(${programa.id}, ${importacion.id}, ${u.gas}, ${EQUIPO},
                ${t}::timestamp, ${v}, ${u.unidad}, false, ${`qa${String(n++).padStart(6, '0')}`})`,
         ),
       );
@@ -175,111 +179,132 @@ const H2S_DOS_CRUCES: Lectura[] = [
   ['2026-08-24 10:40:20', 3],
 ];
 
-describeBase('SIG-193 CA1 · cada alarma del rango con gas, inicio y fin al segundo, duración, extremo y límite', () => {
-  jest.setTimeout(60_000);
+describeBase(
+  'SIG-193 CA1 · cada alarma del rango con gas, inicio y fin al segundo, duración, extremo y límite',
+  () => {
+    jest.setTimeout(60_000);
 
-  it('cada alarma trae los datos y la tabla los pinta; el promedio queda como contexto', async () => {
-    const r = await enJornada(
-      [{ umbrales: O2, lecturas: [...FONDO_O2, ...caidaO2('10:07:14', 19.4)] }],
-      (s) => rango(s, '10:00', '11:00'),
-    );
-    expect(r.alarmas).toHaveLength(1);
-    const a = r.alarmas[0];
-    expect(a.gas).toBe('O2');
-    expect(a.inicio).toBe(`${DIA}T10:07:14`);
-    expect(a.fin).toBe(`${DIA}T10:07:34`);
-    expect(a.inicio).toMatch(/T\d{2}:\d{2}:\d{2}$/);
-    expect(a.duracionSeg).toBe(20);
-    expect(a.pico).toBe(19.4);
-    expect(a.umbral).toBe(19.5);
+    it('cada alarma trae los datos y la tabla los pinta; el promedio queda como contexto', async () => {
+      const r = await enJornada(
+        [
+          {
+            umbrales: O2,
+            lecturas: [...FONDO_O2, ...caidaO2('10:07:14', 19.4)],
+          },
+        ],
+        (s) => rango(s, '10:00', '11:00'),
+      );
+      expect(r.alarmas).toHaveLength(1);
+      const a = r.alarmas[0];
+      expect(a.gas).toBe('O2');
+      expect(a.inicio).toBe(`${DIA}T10:07:14`);
+      expect(a.fin).toBe(`${DIA}T10:07:34`);
+      expect(a.inicio).toMatch(/T\d{2}:\d{2}:\d{2}$/);
+      expect(a.duracionSeg).toBe(20);
+      expect(a.pico).toBe(19.4);
+      expect(a.umbral).toBe(19.5);
 
-    const tabla = fuente('TablaHoras.tsx');
-    for (const rotulo of [
-      'Gas',
-      'Nivel',
-      'Inicio – fin',
-      'Duración',
-      'Valor extremo',
-      'Límite violado',
-    ])
-      expect(tabla).toContain(`>${rotulo}</span>`);
-    expect(tabla).toMatch(/horaConSegundos\(a\.inicio\)/);
-    expect(tabla).toContain('El promedio ya no es el dato principal (HU-02 CA1)');
-  });
-});
+      const tabla = fuente('TablaHoras.tsx');
+      for (const rotulo of [
+        'Gas',
+        'Nivel',
+        'Inicio – fin',
+        'Duración',
+        'Valor extremo',
+        'Límite violado',
+      ])
+        expect(tabla).toContain(`>${rotulo}</span>`);
+      expect(tabla).toMatch(/horaConSegundos\(a\.inicio\)/);
+      expect(tabla).toContain(
+        'El promedio ya no es el dato principal (HU-02 CA1)',
+      );
+    });
+  },
+);
 
-describeBase('SIG-193 CA2 · una alarma es un tramo continuo fuera del límite', () => {
-  jest.setTimeout(60_000);
+describeBase(
+  'SIG-193 CA2 · una alarma es un tramo continuo fuera del límite',
+  () => {
+    jest.setTimeout(60_000);
 
-  it('lecturas fuera sin interrupción son una sola alarma, con inicio y fin de ese tramo', async () => {
-    const lecturas: Lectura[] = [
-      ...FONDO_O2,
-      ...serieCada('10:10:00', 6, 10, 19.2),
-      ['2026-08-24 10:11:00', 20.7],
-    ];
-    const r = await enJornada([{ umbrales: O2, lecturas }], (s) =>
-      rango(s, '10:00', '11:00'),
-    );
-    expect(r.alarmas).toHaveLength(1);
-    expect(hhmmss(r.alarmas[0].inicio)).toBe('10:10:00');
-    expect(hhmmss(r.alarmas[0].fin)).toBe('10:11:00');
-    expect(r.alarmas[0].lecturas).toBe(6);
-  });
+    it('lecturas fuera sin interrupción son una sola alarma, con inicio y fin de ese tramo', async () => {
+      const lecturas: Lectura[] = [
+        ...FONDO_O2,
+        ...serieCada('10:10:00', 6, 10, 19.2),
+        ['2026-08-24 10:11:00', 20.7],
+      ];
+      const r = await enJornada([{ umbrales: O2, lecturas }], (s) =>
+        rango(s, '10:00', '11:00'),
+      );
+      expect(r.alarmas).toHaveLength(1);
+      expect(hhmmss(r.alarmas[0].inicio)).toBe('10:10:00');
+      expect(hhmmss(r.alarmas[0].fin)).toBe('10:11:00');
+      expect(r.alarmas[0].lecturas).toBe(6);
+    });
 
-  it('vuelve a rango con una sola lectura y sale de nuevo: son dos alarmas', async () => {
-    const lecturas: Lectura[] = [
-      ...FONDO_O2,
-      ...serieCada('10:10:00', 3, 10, 19.2),
-      ['2026-08-24 10:10:30', 20.7],
-      ...serieCada('10:10:40', 3, 10, 19.1),
-      ['2026-08-24 10:11:10', 20.7],
-    ];
-    const r = await enJornada([{ umbrales: O2, lecturas }], (s) =>
-      rango(s, '10:00', '11:00'),
-    );
-    expect(r.alarmas.map((a) => hhmmss(a.inicio))).toEqual([
-      '10:10:00',
-      '10:10:40',
-    ]);
-    expect(r.alarmas.map((a) => a.pico)).toEqual([19.2, 19.1]);
-  });
+    it('vuelve a rango con una sola lectura y sale de nuevo: son dos alarmas', async () => {
+      const lecturas: Lectura[] = [
+        ...FONDO_O2,
+        ...serieCada('10:10:00', 3, 10, 19.2),
+        ['2026-08-24 10:10:30', 20.7],
+        ...serieCada('10:10:40', 3, 10, 19.1),
+        ['2026-08-24 10:11:10', 20.7],
+      ];
+      const r = await enJornada([{ umbrales: O2, lecturas }], (s) =>
+        rango(s, '10:00', '11:00'),
+      );
+      expect(r.alarmas.map((a) => hhmmss(a.inicio))).toEqual([
+        '10:10:00',
+        '10:10:40',
+      ]);
+      expect(r.alarmas.map((a) => a.pico)).toEqual([19.2, 19.1]);
+    });
 
-  it('una lectura por encima del límite inferior (19.6) no es alarma de O₂', async () => {
-    const r = await enJornada(
-      [{ umbrales: O2, lecturas: [...FONDO_O2, ...caidaO2('10:10:00', 19.6)] }],
-      (s) => rango(s, '10:00', '11:00'),
-    );
-    expect(r.alarmas).toHaveLength(0);
-  });
-});
+    it('una lectura por encima del límite inferior (19.6) no es alarma de O₂', async () => {
+      const r = await enJornada(
+        [
+          {
+            umbrales: O2,
+            lecturas: [...FONDO_O2, ...caidaO2('10:10:00', 19.6)],
+          },
+        ],
+        (s) => rango(s, '10:00', '11:00'),
+      );
+      expect(r.alarmas).toHaveLength(0);
+    });
+  },
+);
 
-describeBase('SIG-193 CA3 · ejemplo: O₂ bajo 19.5 tres veces entre 10:00 y 11:00 → tres filas en esa hora', () => {
-  jest.setTimeout(60_000);
+describeBase(
+  'SIG-193 CA3 · ejemplo: O₂ bajo 19.5 tres veces entre 10:00 y 11:00 → tres filas en esa hora',
+  () => {
+    jest.setTimeout(60_000);
 
-  it('tres filas en el bloque de las 10:00 y ninguna en las horas vecinas', async () => {
-    const lecturas = [
-      ...FONDO_O2,
-      ...caidaO2('10:07:14', 19.4),
-      ...caidaO2('10:31:02', 19.1),
-      ...caidaO2('10:52:40', 19.0),
-    ];
-    const r = await enJornada([{ umbrales: O2, lecturas }], (s) =>
-      rango(s, '09:00', '12:00'),
-    );
-    const bloques = bloquesDeAlarmas(
-      `${DIA}T09:00:00`,
-      `${DIA}T12:00:00`,
-      60,
-      r.alarmas,
-    );
-    expect(bloques.map((b) => b.alarmas.length)).toEqual([0, 3, 0]);
-    expect(bloques[1].alarmas.map((a) => hhmmss(a.inicio))).toEqual([
-      '10:07:14',
-      '10:31:02',
-      '10:52:40',
-    ]);
-  });
-});
+    it('tres filas en el bloque de las 10:00 y ninguna en las horas vecinas', async () => {
+      const lecturas = [
+        ...FONDO_O2,
+        ...caidaO2('10:07:14', 19.4),
+        ...caidaO2('10:31:02', 19.1),
+        ...caidaO2('10:52:40', 19.0),
+      ];
+      const r = await enJornada([{ umbrales: O2, lecturas }], (s) =>
+        rango(s, '09:00', '12:00'),
+      );
+      const bloques = bloquesDeAlarmas(
+        `${DIA}T09:00:00`,
+        `${DIA}T12:00:00`,
+        60,
+        r.alarmas,
+      );
+      expect(bloques.map((b) => b.alarmas.length)).toEqual([0, 3, 0]);
+      expect(bloques[1].alarmas.map((a) => hhmmss(a.inicio))).toEqual([
+        '10:07:14',
+        '10:31:02',
+        '10:52:40',
+      ]);
+    });
+  },
+);
 
 describe('SIG-193 CA4 · el rango es editable: bloque de 15, 30, 60 min o personalizado, e inicio y fin', () => {
   const alarmas = [
@@ -301,26 +326,80 @@ describe('SIG-193 CA4 · el rango es editable: bloque de 15, 30, 60 min o person
     [30, 2, [2, 1]],
     [60, 1, [3]],
     [20, 3, [1, 1, 1]],
-  ])('bloques de %i min en 10:00–11:00 → %i bloques con %j alarmas', (min, n, conteo) => {
-    const b = bloquesDeAlarmas(`${DIA}T10:00:00`, `${DIA}T11:00:00`, min, alarmas);
-    expect(b).toHaveLength(n);
-    expect(b.map((x) => x.alarmas.length)).toEqual(conteo);
-  });
+  ])(
+    'bloques de %i min en 10:00–11:00 → %i bloques con %j alarmas',
+    (min, n, conteo) => {
+      const b = bloquesDeAlarmas(
+        `${DIA}T10:00:00`,
+        `${DIA}T11:00:00`,
+        min,
+        alarmas,
+      );
+      expect(b).toHaveLength(n);
+      expect(b.map((x) => x.alarmas.length)).toEqual(conteo);
+    },
+  );
 
   it('un bloque personalizado de 20 min en un rango de 50 min corta el último en el fin del rango', () => {
     const b = bloquesDeAlarmas(`${DIA}T10:00:00`, `${DIA}T10:50:00`, 20, []);
-    expect(b.map((x) => x.fin.slice(11, 16))).toEqual(['10:20', '10:40', '10:50']);
+    expect(b.map((x) => x.fin.slice(11, 16))).toEqual([
+      '10:20',
+      '10:40',
+      '10:50',
+    ]);
   });
 
   it.each([
     ['sin inicio', null, `${DIA}T11:00:00`, 60, /inicio y de fin/],
-    ['fin antes del inicio', `${DIA}T11:00:00`, `${DIA}T10:00:00`, 60, /posterior/],
-    ['fin igual al inicio', `${DIA}T10:00:00`, `${DIA}T10:00:00`, 60, /posterior/],
-    ['más de 31 días', '2026-08-01T00:00:00', '2026-09-02T00:00:00', 60, /31 días/],
-    ['inicio con segundos', `${DIA}T10:00:30`, `${DIA}T11:00:00`, 60, /múltiplos/],
-    ['bloque de 7 min con malla de 5', `${DIA}T10:00:00`, `${DIA}T11:00:00`, 7, /bloque debe ser/],
-    ['bloque de 0 min', `${DIA}T10:00:00`, `${DIA}T11:00:00`, 0, /bloque debe ser/],
-    ['más de 200 filas', `${DIA}T00:00:00`, '2026-08-30T00:00:00', 15, /más de 200 filas/],
+    [
+      'fin antes del inicio',
+      `${DIA}T11:00:00`,
+      `${DIA}T10:00:00`,
+      60,
+      /posterior/,
+    ],
+    [
+      'fin igual al inicio',
+      `${DIA}T10:00:00`,
+      `${DIA}T10:00:00`,
+      60,
+      /posterior/,
+    ],
+    [
+      'más de 31 días',
+      '2026-08-01T00:00:00',
+      '2026-09-02T00:00:00',
+      60,
+      /31 días/,
+    ],
+    [
+      'inicio con segundos',
+      `${DIA}T10:00:30`,
+      `${DIA}T11:00:00`,
+      60,
+      /múltiplos/,
+    ],
+    [
+      'bloque de 7 min con malla de 5',
+      `${DIA}T10:00:00`,
+      `${DIA}T11:00:00`,
+      7,
+      /bloque debe ser/,
+    ],
+    [
+      'bloque de 0 min',
+      `${DIA}T10:00:00`,
+      `${DIA}T11:00:00`,
+      0,
+      /bloque debe ser/,
+    ],
+    [
+      'más de 200 filas',
+      `${DIA}T00:00:00`,
+      '2026-08-30T00:00:00',
+      15,
+      /más de 200 filas/,
+    ],
   ])('rango inválido (%s) → mensaje, sin consulta', (_n, d, h, b, msg) => {
     expect(errorRango(d, h, b, 5)).toMatch(msg);
   });
@@ -416,104 +495,127 @@ describeBase('SIG-193 CA5 · contador por bloque y «Sin alarmas»', () => {
   });
 });
 
-describeBase('SIG-193 CA6 · se distinguen límite bajo, límite alto y evacuación', () => {
-  jest.setTimeout(60_000);
+describeBase(
+  'SIG-193 CA6 · se distinguen límite bajo, límite alto y evacuación',
+  () => {
+    jest.setTimeout(60_000);
 
-  it('O₂ bajo → Límite bajo; H₂S 12 → Límite alto; H₂S 16.5 → Evacuación', async () => {
-    const r = await enJornada(
-      [
-        { umbrales: O2, lecturas: [...FONDO_O2, ...caidaO2('10:20:00', 19.3)] },
-        { umbrales: H2S, lecturas: H2S_DOS_CRUCES },
-      ],
-      (s) => rango(s, '10:00', '11:00'),
-    );
-    expect(
-      r.alarmas.map((a) => [a.gas, ETIQUETA_TIPO_ALARMA[tipoAlarma(a)]]),
-    ).toEqual([
-      ['H2S', 'Límite alto'],
-      ['O2', 'Límite bajo'],
-      ['H2S', 'Evacuación'],
-    ]);
-    expect(r.alarmas.map((a) => a.umbral)).toEqual([10, 19.5, 15]);
-    expect(r.alarmas.map((a) => a.pico)).toEqual([12, 19.3, 16.5]);
-  });
-
-  it('el valor extremo del O₂ es el mínimo del tramo, con su hora', async () => {
-    const o2: Lectura[] = [
-      ...FONDO_O2,
-      ['2026-08-24 10:10:00', 19.4],
-      ['2026-08-24 10:10:10', 18.8],
-      ['2026-08-24 10:10:20', 19.2],
-      ['2026-08-24 10:10:30', 20.6],
-    ];
-    const r = await enJornada([{ umbrales: O2, lecturas: o2 }], (s) =>
-      rango(s, '10:00', '11:00'),
-    );
-    expect(r.alarmas[0].pico).toBe(18.8);
-    expect(r.alarmas[0].picoEn).toBe(`${DIA}T10:10:10`);
-  });
-});
-
-describeBase('SIG-193 CA7 · reutiliza la detección de episodios (EpisodioAlarma), no recalcula', () => {
-  jest.setTimeout(60_000);
-
-  it('las alarmas del rango son idénticas a las del Registro de la jornada del mismo día', async () => {
-    const [porRango, jornada] = await enJornada(
-      [
-        {
-          umbrales: O2,
-          lecturas: [
-            ...FONDO_O2,
-            ...caidaO2('10:07:14', 19.4),
-            ...caidaO2('11:31:02', 19.1),
-          ],
-        },
-        { umbrales: H2S, lecturas: H2S_DOS_CRUCES },
-      ],
-      async (svc) =>
+    it('O₂ bajo → Límite bajo; H₂S 12 → Límite alto; H₂S 16.5 → Evacuación', async () => {
+      const r = await enJornada(
         [
-          await svc.alarmasRango({
-            equipo: EQUIPO,
-            desde: `${DIA}T00:00`,
-            hasta: `${DIA}T23:59`,
-          }),
-          await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA }),
-        ] as const,
-    );
-    expect(porRango.alarmas).toHaveLength(4);
-    const norm = (
-      l: Array<{
-        gas: string;
-        nivel: string;
-        sentido: string;
-        inicio: string;
-        fin: string;
-        pico: number;
-        duracionSeg: number;
-      }>,
-    ) =>
-      l
-        .map((a) =>
-          [a.gas, a.nivel, a.sentido, a.inicio, a.fin, a.pico, a.duracionSeg].join('|'),
-        )
-        .sort();
-    expect(norm(porRango.alarmas)).toEqual(norm(jornada[0].alarmas));
-  });
+          {
+            umbrales: O2,
+            lecturas: [...FONDO_O2, ...caidaO2('10:20:00', 19.3)],
+          },
+          { umbrales: H2S, lecturas: H2S_DOS_CRUCES },
+        ],
+        (s) => rango(s, '10:00', '11:00'),
+      );
+      expect(
+        r.alarmas.map((a) => [a.gas, ETIQUETA_TIPO_ALARMA[tipoAlarma(a)]]),
+      ).toEqual([
+        ['H2S', 'Límite alto'],
+        ['O2', 'Límite bajo'],
+        ['H2S', 'Evacuación'],
+      ]);
+      expect(r.alarmas.map((a) => a.umbral)).toEqual([10, 19.5, 15]);
+      expect(r.alarmas.map((a) => a.pico)).toEqual([12, 19.3, 16.5]);
+    });
 
-  it('el código no detecta por su cuenta: alarmasRango pasa por sqlAlarmas y el frontend solo reparte', () => {
-    const svc = readFileSync(join(__dirname, 'analisis-datos.service.ts'), 'utf8');
-    const ini = svc.indexOf('async alarmasRango(');
-    const cuerpo = svc.slice(ini, svc.indexOf('private async episodiosAlarma('));
-    expect(cuerpo).toContain('this.episodiosAlarma(');
-    expect(svc.slice(svc.indexOf('private async episodiosAlarma('))).toMatch(
-      /sqlAlarmas\(filtro\)/,
-    );
-    expect(cuerpo).not.toMatch(/LAG\(|OVER \(/);
-    expect(fuente('bloques-alarmas.ts')).not.toMatch(
-      /limiteInferior\s*[<>]\s*[a-z]|a\.pico\s*[<>]/,
-    );
-  });
-});
+    it('el valor extremo del O₂ es el mínimo del tramo, con su hora', async () => {
+      const o2: Lectura[] = [
+        ...FONDO_O2,
+        ['2026-08-24 10:10:00', 19.4],
+        ['2026-08-24 10:10:10', 18.8],
+        ['2026-08-24 10:10:20', 19.2],
+        ['2026-08-24 10:10:30', 20.6],
+      ];
+      const r = await enJornada([{ umbrales: O2, lecturas: o2 }], (s) =>
+        rango(s, '10:00', '11:00'),
+      );
+      expect(r.alarmas[0].pico).toBe(18.8);
+      expect(r.alarmas[0].picoEn).toBe(`${DIA}T10:10:10`);
+    });
+  },
+);
+
+describeBase(
+  'SIG-193 CA7 · reutiliza la detección de episodios (EpisodioAlarma), no recalcula',
+  () => {
+    jest.setTimeout(60_000);
+
+    it('las alarmas del rango son idénticas a las del Registro de la jornada del mismo día', async () => {
+      const [porRango, jornada] = await enJornada(
+        [
+          {
+            umbrales: O2,
+            lecturas: [
+              ...FONDO_O2,
+              ...caidaO2('10:07:14', 19.4),
+              ...caidaO2('11:31:02', 19.1),
+            ],
+          },
+          { umbrales: H2S, lecturas: H2S_DOS_CRUCES },
+        ],
+        async (svc) =>
+          [
+            await svc.alarmasRango({
+              equipo: EQUIPO,
+              desde: `${DIA}T00:00`,
+              hasta: `${DIA}T23:59`,
+            }),
+            await svc.seguridad({ equipo: EQUIPO, desde: DIA, hasta: DIA }),
+          ] as const,
+      );
+      expect(porRango.alarmas).toHaveLength(4);
+      const norm = (
+        l: Array<{
+          gas: string;
+          nivel: string;
+          sentido: string;
+          inicio: string;
+          fin: string;
+          pico: number;
+          duracionSeg: number;
+        }>,
+      ) =>
+        l
+          .map((a) =>
+            [
+              a.gas,
+              a.nivel,
+              a.sentido,
+              a.inicio,
+              a.fin,
+              a.pico,
+              a.duracionSeg,
+            ].join('|'),
+          )
+          .sort();
+      expect(norm(porRango.alarmas)).toEqual(norm(jornada[0].alarmas));
+    });
+
+    it('el código no detecta por su cuenta: alarmasRango pasa por sqlAlarmas y el frontend solo reparte', () => {
+      const svc = readFileSync(
+        join(__dirname, 'analisis-datos-jornada.ts'),
+        'utf8',
+      );
+      const ini = svc.indexOf('async alarmasRango(');
+      const cuerpo = svc.slice(
+        ini,
+        svc.indexOf('private async episodiosAlarma('),
+      );
+      expect(cuerpo).toContain('this.episodiosAlarma(');
+      expect(svc.slice(svc.indexOf('private async episodiosAlarma('))).toMatch(
+        /sqlAlarmas\(filtro\)/,
+      );
+      expect(cuerpo).not.toMatch(/LAG\(|OVER \(/);
+      expect(fuente('bloques-alarmas.ts')).not.toMatch(
+        /limiteInferior\s*[<>]\s*[a-z]|a\.pico\s*[<>]/,
+      );
+    });
+  },
+);
 
 describe('SIG-193 CA8 · validación del stakeholder sobre un archivo real', () => {
   it.todo(

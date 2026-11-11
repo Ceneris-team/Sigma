@@ -1,0 +1,63 @@
+# Dependabot (HT-31).
+#
+# Revisa cada lunes las dependencias de npm (raíz, backend y frontend) y las
+# acciones de GitHub, y abre PR contra develop. Las actualizaciones menores y
+# de parche se agrupan en un solo PR por proyecto para no llenar la cola; las
+# mayores llegan por separado porque pueden romper. Los PR pasan por el CI
+# (HT-18) y por el escaneo de seguridad antes de fusionarse.
+#
+# Las alertas de seguridad de Dependabot son independientes de este archivo y
+# siguen activas en Security → Dependabot.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 5
+    groups:
+      backend-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 5
+    groups:
+      frontend-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 2
+    groups:
+      raiz-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 3
+    groups:
+      acciones:
+        patterns: ["*"]

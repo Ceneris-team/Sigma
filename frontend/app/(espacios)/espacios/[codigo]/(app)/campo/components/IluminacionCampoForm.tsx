@@ -301,7 +301,9 @@ export function IluminacionCampoForm() {
       iniciarGuardadoOffline(
         {
           ...buildPayload(accion),
-          areaEvaluado: area || zonaEvaluacion || undefined,
+          // El DTO de iluminación es estricto y no admite `areaEvaluado` (400 al
+          // sincronizar); el área ya viaja en datosAgente. `puntoMonitoreo` sí
+          // existe y es lo que se muestra en "Sincronización Offline".
           puntoMonitoreo: zonaEvaluacion || area || undefined,
         },
         '/monitoreo/fichas/iluminacion',

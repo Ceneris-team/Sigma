@@ -1,0 +1,73 @@
+{
+  "historia": "HT-18",
+  "titulo": "Configurar el pipeline de integración continua",
+  "fecha": "2026-11-06",
+  "rama": "ht-18-ci-pipeline",
+  "commits": ["a5099625", "cc1bc01b"],
+  "pull_requests": {
+    "develop": { "numero": 108, "merge": "19bb47c3", "fecha": "2026-11-06T11:32" },
+    "main": { "numero": 107, "merge": "586c21fa", "fecha": "2026-11-06T11:36" }
+  },
+  "subtareas": {
+    "SIG-222": "T01 workflow de PR: completada",
+    "SIG-223": "T02 protección de main: configuración en GitHub, adjuntar captura del ruleset",
+    "SIG-224": "T03 duración: completada"
+  },
+  "workflow": {
+    "archivo": ".github/workflows/ci.yml",
+    "disparo": ["pull_request", "workflow_dispatch"],
+    "jobs": {
+      "Backend (lint, tipos, pruebas y build)": {
+        "pasos": ["npm ci", "eslint (archivos modificados)", "typecheck", "drizzle-kit push + ci-preparar-base", "test:ci", "build"],
+        "postgres": "18 (servicio efímero)",
+        "timeout_minutos": 9,
+        "duracion_pr": "2 min",
+        "resultado_pr": "aprobado"
+      },
+      "Frontend (lint, tipos, pruebas y build)": {
+        "pasos": ["npm ci", "eslint (archivos modificados)", "typecheck", "test", "build"],
+        "timeout_minutos": 9,
+        "duracion_pr": "1 min",
+        "resultado_pr": "aprobado"
+      }
+    },
+    "ejecucion_paralela": true,
+    "duracion_pipeline_pr": "~2 min",
+    "limite_ca": "< 10 min"
+  },
+  "checks_pr": {
+    "CI / Backend": "aprobado (2 min)",
+    "CI / Frontend": "aprobado (1 min)",
+    "Análisis de datos / pruebas": "aprobado (1 min)",
+    "Organizaciones y tenant (HT-20) / pertenencia": "aprobado (1 min)",
+    "Escaneo de secretos (pull_request)": "aprobado (18 s)",
+    "Escaneo de secretos (push)": "aprobado (28 s)"
+  },
+  "regresion_local": {
+    "postgres": "18 (Docker, temporal aislado)",
+    "antes": { "suites": 73, "suites_fallidas": 3, "pruebas": 1015, "pruebas_fallidas": 18 },
+    "despues": { "suites": 73, "suites_fallidas": 0, "pruebas": 1015, "pruebas_fallidas": 0, "duracion": "1 min 46 s" },
+    "typecheck_backend": "aprobado",
+    "typecheck_frontend": "aprobado",
+    "build_backend": "aprobado",
+    "lint_specs_modificados": "0 errores, 18 warnings"
+  },
+  "specs_corregidos": [
+    "backend/src/modules/personal/tests/jornadas-campo.trigger.spec.ts",
+    "backend/src/modules/cronograma/cronograma.controller.hu15.spec.ts",
+    "backend/src/modules/proyectos/proyectos.service.hu49.spec.ts"
+  ],
+  "proteccion_main": {
+    "requerido": {
+      "pull_request": true,
+      "aprobaciones": 1,
+      "status_checks": ["Backend (lint, tipos, pruebas y build)", "Frontend (lint, tipos, pruebas y build)"],
+      "rama_actualizada": true
+    },
+    "verificacion": "pendiente de captura del ruleset por un admin del repositorio"
+  },
+  "desviaciones": [
+    "Lint solo de los archivos modificados por la deuda heredada; ningún cambio nuevo puede añadir errores.",
+    "El frontend no tiene pruebas propias; node --test corre con 0 pruebas."
+  ]
+}
