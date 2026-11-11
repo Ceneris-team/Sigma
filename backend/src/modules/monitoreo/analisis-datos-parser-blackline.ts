@@ -8,10 +8,10 @@ import { eventosDetectoresExcel } from './detectores';
 import type {
   FilaLectura,
   LimitesLeidos,
-  ParserDetector,
   ResultadoParseo,
   TipoExport,
 } from './analisis-datos-parser';
+import { declararParser } from './analisis-datos-parser';
 import {
   EVENTOS_PRUEBA,
   eventoPrincipal,
@@ -607,7 +607,7 @@ function parsearFilasAncho(filasExcel: ExcelJS.Row[]): ResultadoParseo {
   return { filas: deduplicarFilas(filas), total: datos.length, omitidas, tipo };
 }
 
-export const parserBlackline = {
+export const parserBlackline = declararParser({
   origen: 'blackline',
   marca: 'Blackline',
   aportes: {
@@ -644,4 +644,4 @@ export const parserBlackline = {
   mensajeSinDatos:
     'El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").',
   comprobarCadencia: (resultado) => resultado.tipo === 'largo',
-} satisfies ParserDetector;
+});

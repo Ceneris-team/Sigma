@@ -106,10 +106,28 @@ export interface ParserDetector {
    * ¿Es este archivo de este fabricante? Se pregunta antes de parsear y debe
    * ser barato: el nombre, o una mirada a los primeros bytes.
    */
-  acepta(nombreArchivo: string, buffer: Buffer): boolean;
+  acepta(nombreArchivo: string, buffer?: Buffer): boolean;
   parsear(buffer: Buffer): ResultadoParseo | Promise<ResultadoParseo>;
   /** Qué se esperaba encontrar, para cuando el archivo no deja ni una lectura. */
   mensajeSinDatos: string;
   /** Si sus lecturas entran en la revisión de cadencia antes de importar. */
   comprobarCadencia(resultado: ResultadoParseo): boolean;
+}
+
+/**
+ * El tipo con que se exporta un parser: los métodos con la firma de la
+ * interfaz y, además, lo que ese parser declara de verdad (su origen, sus
+ * tipos de export y sus obligatorios). Lo segundo lo usa
+ * `analisis-datos-parsers.ts` para comprobar al compilar que cada origen y
+ * cada tipo tienen parser; lo primero evita que el tipo inferido de un método
+ * concreto (`acepta: () => true`) reemplace al de la interfaz (DEF-18).
+ */
+export type ParserDeclarado<P extends ParserDetector> = ParserDetector &
+  Pick<P, 'origen' | 'aportes' | 'obligatorios'>;
+
+/** Declara un parser comprobando que cumple la interfaz común. */
+export function declararParser<const P extends ParserDetector>(
+  parser: P,
+): ParserDeclarado<P> {
+  return parser;
 }

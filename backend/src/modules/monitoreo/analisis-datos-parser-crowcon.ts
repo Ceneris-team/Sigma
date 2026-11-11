@@ -1,9 +1,6 @@
 import { normalizarTexto } from '../../common/excel/excel-parsing.util';
-import type {
-  FilaLectura,
-  ParserDetector,
-  ResultadoParseo,
-} from './analisis-datos-parser';
+import type { FilaLectura, ResultadoParseo } from './analisis-datos-parser';
+import { declararParser } from './analisis-datos-parser';
 import {
   fechaLocalValidada,
   hashLectura,
@@ -186,7 +183,7 @@ function parsearCsvCrowcon(buffer: Buffer): ResultadoParseo {
   return { filas, total: datos.length, omitidas, tipo: 'crowcon' };
 }
 
-export const parserCrowcon = {
+export const parserCrowcon = declararParser({
   origen: 'crowcon',
   marca: 'Crowcon',
   // Un solo CSV, sin eventos ni límites.
@@ -198,4 +195,4 @@ export const parserCrowcon = {
   mensajeSinDatos:
     'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".',
   comprobarCadencia: () => true,
-} satisfies ParserDetector;
+});
