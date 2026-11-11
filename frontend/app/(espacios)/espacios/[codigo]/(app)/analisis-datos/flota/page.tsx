@@ -8,7 +8,6 @@ import {
   CvEsqueleto,
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   obtenerFlota,
   type FlotaGases,
@@ -35,11 +34,11 @@ const CALIBRACION = {
 
 export default function FlotaPage() {
   return (
-    <AccesoAnalisisDatos>
+    <>
       <Suspense fallback={<CvEsqueleto />}>
         <EntradaFlota />
       </Suspense>
-    </AccesoAnalisisDatos>
+    </>
   );
 }
 function EntradaFlota() {

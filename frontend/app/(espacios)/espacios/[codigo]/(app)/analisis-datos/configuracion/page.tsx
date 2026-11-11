@@ -12,7 +12,7 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { ApiError, getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { AccesosConfiguracion } from "../AccesosConfiguracion";
 import {
   guardarUmbral,
   obtenerDerivaCero,
@@ -65,11 +65,10 @@ type Seccion = (typeof SECCIONES)[number][0];
 
 export default function ConfiguracionGasesPage() {
   return (
-    <AccesoAnalisisDatos>
-      <Suspense fallback={<CvEsqueleto />}>
-        <Configuracion />
-      </Suspense>
-    </AccesoAnalisisDatos>
+    // El acceso al módulo lo confirma el layout (HU-06).
+    <Suspense fallback={<CvEsqueleto />}>
+      <Configuracion />
+    </Suspense>
   );
 }
 
@@ -146,6 +145,7 @@ function Configuracion() {
           </Link>
         }
       />
+      <AccesosConfiguracion />
       {sinPermiso ? (
         <CvError>
           Esta pantalla es solo para quien configura el módulo de gases (permiso
