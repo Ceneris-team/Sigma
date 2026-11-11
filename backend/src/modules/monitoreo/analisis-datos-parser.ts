@@ -122,12 +122,22 @@ export interface ParserDetector {
  * cada tipo tienen parser; lo primero evita que el tipo inferido de un método
  * concreto (`acepta: () => true`) reemplace al de la interfaz (DEF-18).
  */
-export type ParserDeclarado<P extends ParserDetector> = ParserDetector &
-  Pick<P, 'origen' | 'aportes' | 'obligatorios'>;
+export type ParserDeclarado<P extends ParserDetector> = Omit<
+  ParserDetector,
+  'origen' | 'aportes' | 'obligatorios'
+> &
+  // Sin intersectar con los de la interfaz: `aportes` heredaría todas las
+  // claves de TipoExport y la comprobación del registro pasaría siempre.
+  Pick<P, 'origen' | 'aportes'> &
+  (P extends { obligatorios: infer O }
+    ? { obligatorios: O }
+    : { obligatorios?: undefined });
 
 /** Declara un parser comprobando que cumple la interfaz común. */
 export function declararParser<const P extends ParserDetector>(
   parser: P,
 ): ParserDeclarado<P> {
-  return parser;
+  // TypeScript no resuelve el tipo condicional sobre un P genérico; en el
+  // punto de llamada sí, y ahí se comprueba cada parser.
+  return parser as ParserDeclarado<P>;
 }
