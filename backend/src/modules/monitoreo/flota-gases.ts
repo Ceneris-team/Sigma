@@ -2,21 +2,8 @@ import { BadRequestException } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 
 export interface ParamsFlota { desde: string; hasta: string; soloExcepciones?: boolean }
-export type MotivoFlota = 'alarmas' | 'fuera_limite' | 'sin_registro' | 'calibracion_vencida' | 'sin_certificado';
-export interface DetectorFlota {
-  equipo: string;
-  gas: string;
-  gases: string[];
-  alarmas: number;
-  horasFueraLimite: number;
-  jornadasSinRegistrar: number;
-  estadoCalibracion: 'vigente' | 'por_vencer' | 'vencida' | 'sin_certificado';
-  fechaProximaCalibracion: string | null;
-  motivos: MotivoFlota[];
-}
-export interface FlotaGases {
-  desde: string; hasta: string; totalEquipos: number; equiposConExcepciones: number; equipos: DetectorFlota[];
-}
+import type { DetectorFlota, MotivoFlota } from './analisis-datos.contrato';
+export type { DetectorFlota, FlotaGases, MotivoFlota } from './analisis-datos.contrato';
 
 /** Días inclusivos del reloj del detector, igual que los filtros de su serie. */
 export function rangoFlota(desde: string, hasta: string) {

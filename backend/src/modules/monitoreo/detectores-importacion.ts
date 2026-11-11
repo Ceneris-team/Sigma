@@ -4,37 +4,37 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { equipos, tiposEquipo } from '../../db/schema/equipos';
 import { auditoriaAcciones } from '../../db/schema/auth';
-import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
+import {
+  filtroPrograma,
+  programaIdParaNuevo,
+} from '../../common/programa-contexto';
 
-type Origen = 'crowcon' | 'blackline';
-export interface EleccionDetector {
-  clave: string;
-  equipoId?: string;
-  numeroSerie?: string;
-  registrar?: boolean;
-}
-export interface DetectorCatalogo {
-  id: string;
-  numeroSerie: string;
-  marca: string | null;
-  nombreModelo: string | null;
-  activo: boolean;
-}
+import type {
+  DetectorCatalogo,
+  DetectorPendiente,
+  EleccionDetector,
+  OrigenLecturas,
+  RevisionDetectores,
+} from './analisis-datos.contrato';
+import { PARSERS, parserDeOrigen } from './analisis-datos-parsers';
+import { serieDetector } from './analisis-datos-parseo-comun';
+
+export type {
+  DetectorCatalogo,
+  DetectorPendiente,
+  EleccionDetector,
+  RevisionDetectores,
+} from './analisis-datos.contrato';
+export { serieDetector } from './analisis-datos-parseo-comun';
+
 export interface ArchivoDetector {
   nombreArchivo: string;
-  leido: { esCsv: boolean; filas: Array<{ equipo: string }> } | null;
+  leido: { origen: OrigenLecturas; filas: Array<{ equipo: string }> } | null;
 }
-export interface DetectorPendiente {
-  clave: string;
-  origen: Origen;
-  numeroSerie: string | null;
-  archivos: string[];
+export interface DetectorNuevo {
+  numeroSerie: string;
+  origen: OrigenLecturas;
 }
-export interface RevisionDetectores {
-  catalogo: DetectorCatalogo[];
-  pendientes: DetectorPendiente[];
-}
-export interface DetectorNuevo { numeroSerie: string; origen: Origen }
 export interface AsignacionDetector {
   indice: number;
   anterior: string | null;
@@ -43,38 +43,68 @@ export interface AsignacionDetector {
 }
 
 const normalizar = (s: string) => s.trim().toLocaleLowerCase('en');
-export function serieDetector(s: string): string {
-  const serie = s.trim();
-  if (!serie || serie.length > 60 || /[\u0000-\u001f\u007f]/.test(serie))
-    throw new BadRequestException('La serie del detector debe tener entre 1 y 60 caracteres, sin caracteres de control.');
-  return serie;
-}
-export function marcaCompatible(marca: string | null, origen: Origen): boolean {
+
+/** Un equipo del inventario sin marca, o con la del fabricante del archivo. */
+export function marcaCompatible(
+  marca: string | null,
+  origen: OrigenLecturas,
+): boolean {
   return !marca?.trim() || normalizar(marca).includes(origen);
 }
+
+/** Las claves de los fabricantes conocidos, para reconocer un detector en el inventario. */
+const PATRON_MARCAS = PARSERS.map((p) => p.origen).join('|');
 
 /** Catálogo de inventario, con las mismas reglas de aislamiento que Equipos. */
 export class DetectoresImportacion {
   constructor(private readonly db: PostgresJsDatabase<typeof schema>) {}
 
   async catalogo(db = this.db): Promise<DetectorCatalogo[]> {
-    return db.select({ id: equipos.id, numeroSerie: equipos.numeroSerie, marca: equipos.marca,
-      nombreModelo: equipos.nombreModelo, activo: equipos.activo })
-      .from(equipos).innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(filtroPrograma(equipos.programaId), filtroPrograma(tiposEquipo.programaId),
-        sql`(${tiposEquipo.nombre} ~* 'detector|gas|crowcon|blackline' OR ${equipos.marca} ~* 'crowcon|blackline')`))
+    return db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        marca: equipos.marca,
+        nombreModelo: equipos.nombreModelo,
+        activo: equipos.activo,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(
+        and(
+          filtroPrograma(equipos.programaId),
+          filtroPrograma(tiposEquipo.programaId),
+          sql`(${tiposEquipo.nombre} ~* ${`detector|gas|${PATRON_MARCAS}`} OR ${equipos.marca} ~* ${PATRON_MARCAS})`,
+        ),
+      )
       .orderBy(equipos.numeroSerie);
   }
 
   private solicitudes(archivos: ArchivoDetector[]) {
-    const solicitudes = new Map<string, DetectorPendiente & { indices: number[] }>();
+    const solicitudes = new Map<
+      string,
+      DetectorPendiente & { indices: number[] }
+    >();
     archivos.forEach((a, indice) => {
       if (!a.leido || !a.leido.filas.length) return;
-      const origen = a.leido.esCsv ? 'crowcon' : 'blackline';
-      const series = a.leido.esCsv ? [null] : [...new Set(a.leido.filas.map((f) => serieDetector(f.equipo)))];
+      const { origen } = a.leido;
+      // Si el export no trae la serie (el CSV de Crowcon), cada archivo es un
+      // detector por identificar; si la trae, se agrupa por serie entre archivos.
+      const { serieEnArchivo } = parserDeOrigen(origen);
+      const series = serieEnArchivo
+        ? [...new Set(a.leido.filas.map((f) => serieDetector(f.equipo)))]
+        : [null];
       for (const numeroSerie of series) {
-        const clave = origen === 'crowcon' ? `archivo:${indice}` : `blackline:${numeroSerie}`;
-        const solicitud = solicitudes.get(clave) ?? { clave, origen, numeroSerie, archivos: [], indices: [] };
+        const clave = serieEnArchivo
+          ? `${origen}:${numeroSerie}`
+          : `archivo:${indice}`;
+        const solicitud = solicitudes.get(clave) ?? {
+          clave,
+          origen,
+          numeroSerie,
+          archivos: [],
+          indices: [],
+        };
         solicitud.archivos.push(a.nombreArchivo);
         solicitud.indices.push(indice);
         solicitudes.set(clave, solicitud);
@@ -85,46 +115,98 @@ export class DetectoresImportacion {
 
   async revisar(archivos: ArchivoDetector[]): Promise<RevisionDetectores> {
     const catalogo = await this.catalogo();
-    return { catalogo, pendientes: this.solicitudes(archivos)
-      .filter((s) => s.numeroSerie === null || !catalogo.some((e) =>
-        normalizar(e.numeroSerie) === normalizar(s.numeroSerie!) && e.activo && marcaCompatible(e.marca, s.origen)))
-      .map(({ indices: _indices, ...s }) => s) };
+    return {
+      catalogo,
+      pendientes: this.solicitudes(archivos)
+        .filter(
+          (s) =>
+            s.numeroSerie === null ||
+            !catalogo.some(
+              (e) =>
+                normalizar(e.numeroSerie) === normalizar(s.numeroSerie!) &&
+                e.activo &&
+                marcaCompatible(e.marca, s.origen),
+            ),
+        )
+        .map(({ clave, origen, numeroSerie, archivos }) => ({
+          clave,
+          origen,
+          numeroSerie,
+          archivos,
+        })),
+    };
   }
 
-  /** Valida TODO el lote antes de permitir escrituras. Blackline nunca se reasigna. */
-  async planificar(archivos: ArchivoDetector[], elecciones: EleccionDetector[]): Promise<AsignacionDetector[]> {
+  /** Valida TODO el lote antes de permitir escrituras. La serie que trae el archivo nunca se reasigna. */
+  async planificar(
+    archivos: ArchivoDetector[],
+    elecciones: EleccionDetector[],
+  ): Promise<AsignacionDetector[]> {
     const solicitudes = this.solicitudes(archivos);
     const claves = new Set(solicitudes.map((s) => s.clave));
-    if (new Set(elecciones.map((e) => e.clave)).size !== elecciones.length || elecciones.some((e) => !claves.has(e.clave)))
-      throw new BadRequestException('La selección de detectores no corresponde a los archivos del lote.');
+    if (
+      new Set(elecciones.map((e) => e.clave)).size !== elecciones.length ||
+      elecciones.some((e) => !claves.has(e.clave))
+    )
+      throw new BadRequestException(
+        'La selección de detectores no corresponde a los archivos del lote.',
+      );
     if (!solicitudes.length) return [];
     const catalogo = await this.catalogo();
     const plan: AsignacionDetector[] = [];
-    const marcasNuevas = new Map<string, Origen>();
+    const marcasNuevas = new Map<string, OrigenLecturas>();
     const seriesNuevas = new Map<string, string>();
     for (const s of solicitudes) {
       const eleccion = elecciones.find((e) => e.clave === s.clave);
-      if (s.origen === 'blackline' && (eleccion?.equipoId || (eleccion?.numeroSerie && eleccion.numeroSerie !== s.numeroSerie)))
-        throw new BadRequestException('El identificador de Blackline se toma del archivo y no se puede reemplazar.');
+      const parser = parserDeOrigen(s.origen);
+      if (
+        parser.serieEnArchivo &&
+        (eleccion?.equipoId ||
+          (eleccion?.numeroSerie && eleccion.numeroSerie !== s.numeroSerie))
+      )
+        throw new BadRequestException(
+          `El identificador de ${parser.marca} se toma del archivo y no se puede reemplazar.`,
+        );
       if (eleccion?.equipoId && (eleccion.numeroSerie || eleccion.registrar))
-        throw new BadRequestException('Selecciona un detector o registra su serie.');
+        throw new BadRequestException(
+          'Selecciona un detector o registra su serie.',
+        );
       let numeroSerie = s.numeroSerie;
       let existente: DetectorCatalogo | undefined;
-      if (s.origen === 'crowcon' && eleccion?.equipoId) {
+      if (!parser.serieEnArchivo && eleccion?.equipoId) {
         existente = catalogo.find((e) => e.id === eleccion.equipoId);
-        if (!existente) throw new BadRequestException('El detector seleccionado no está disponible en el catálogo de este espacio.');
+        if (!existente)
+          throw new BadRequestException(
+            'El detector seleccionado no está disponible en el catálogo de este espacio.',
+          );
         numeroSerie = existente.numeroSerie;
       } else {
-        numeroSerie = numeroSerie ?? (eleccion?.numeroSerie ? serieDetector(eleccion.numeroSerie) : null);
-        if (numeroSerie) existente = catalogo.find((e) => normalizar(e.numeroSerie) === normalizar(numeroSerie!));
+        numeroSerie =
+          numeroSerie ??
+          (eleccion?.numeroSerie ? serieDetector(eleccion.numeroSerie) : null);
+        if (numeroSerie)
+          existente = catalogo.find(
+            (e) => normalizar(e.numeroSerie) === normalizar(numeroSerie!),
+          );
       }
-      if (!numeroSerie) throw new ConflictException({ code: 'DETECTOR_REQUERIDO',
-        message: `Selecciona un detector o registra su serie para ${s.archivos.join(', ')}.` });
+      if (!numeroSerie)
+        throw new ConflictException({
+          code: 'DETECTOR_REQUERIDO',
+          message: `Selecciona un detector o registra su serie para ${s.archivos.join(', ')}.`,
+        });
       numeroSerie = serieDetector(numeroSerie);
-      if (existente && (!existente.activo || !marcaCompatible(existente.marca, s.origen)))
-        throw new BadRequestException(`El detector ${numeroSerie} está inactivo o pertenece a otra marca.`);
-      if (!existente && !eleccion?.registrar) throw new ConflictException({ code: 'DETECTOR_NO_REGISTRADO',
-        message: `El detector ${numeroSerie} no existe en el catálogo. Confirma su registro para importar.` });
+      if (
+        existente &&
+        (!existente.activo || !marcaCompatible(existente.marca, s.origen))
+      )
+        throw new BadRequestException(
+          `El detector ${numeroSerie} está inactivo o pertenece a otra marca.`,
+        );
+      if (!existente && !eleccion?.registrar)
+        throw new ConflictException({
+          code: 'DETECTOR_NO_REGISTRADO',
+          message: `El detector ${numeroSerie} no existe en el catálogo. Confirma su registro para importar.`,
+        });
       if (existente) numeroSerie = serieDetector(existente.numeroSerie);
       else {
         const claveSerie = normalizar(numeroSerie);
@@ -133,50 +215,104 @@ export class DetectoresImportacion {
       }
       const anteriorOrigen = marcasNuevas.get(normalizar(numeroSerie));
       if (anteriorOrigen && anteriorOrigen !== s.origen)
-        throw new BadRequestException(`La serie ${numeroSerie} no puede pertenecer a dos marcas.`);
+        throw new BadRequestException(
+          `La serie ${numeroSerie} no puede pertenecer a dos marcas.`,
+        );
       marcasNuevas.set(normalizar(numeroSerie), s.origen);
-      for (const indice of s.indices) plan.push({ indice, anterior: s.numeroSerie, numeroSerie,
-        nuevo: existente ? null : { numeroSerie, origen: s.origen } });
+      for (const indice of s.indices)
+        plan.push({
+          indice,
+          anterior: s.numeroSerie,
+          numeroSerie,
+          nuevo: existente ? null : { numeroSerie, origen: s.origen },
+        });
     }
     return plan;
   }
 
   /** Se ejecuta en la transacción que guarda las lecturas; cancelar no crea equipos. */
-  async registrar(db: PostgresJsDatabase<typeof schema>, nuevos: DetectorNuevo[], usuarioId: string | null) {
-    const unicos = [...new Map(nuevos.map((n) => [normalizar(n.numeroSerie), n])).values()]
-      .sort((a, b) => a.numeroSerie.localeCompare(b.numeroSerie));
+  async registrar(
+    db: PostgresJsDatabase<typeof schema>,
+    nuevos: DetectorNuevo[],
+    usuarioId: string | null,
+  ) {
+    const unicos = [
+      ...new Map(nuevos.map((n) => [normalizar(n.numeroSerie), n])).values(),
+    ].sort((a, b) => a.numeroSerie.localeCompare(b.numeroSerie));
     if (!unicos.length) return;
     const programaId = programaIdParaNuevo();
     // Serializa el alta por ámbito para evitar duplicados, también con envíos simultáneos.
-    await db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`detector-importacion:${programaId ?? 'compartido'}`}, 0))`);
+    await db.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`detector-importacion:${programaId ?? 'compartido'}`}, 0))`,
+    );
     for (const n of unicos) {
-      const [existente] = await db.select().from(equipos).where(and(
-        filtroPrograma(equipos.programaId), sql`lower(trim(${equipos.numeroSerie})) = ${normalizar(n.numeroSerie)}`));
+      const [existente] = await db
+        .select()
+        .from(equipos)
+        .where(
+          and(
+            filtroPrograma(equipos.programaId),
+            sql`lower(trim(${equipos.numeroSerie})) = ${normalizar(n.numeroSerie)}`,
+          ),
+        );
       if (existente) {
         if (!existente.activo || !marcaCompatible(existente.marca, n.origen))
-          throw new BadRequestException(`La serie ${n.numeroSerie} ya existe y no está disponible para ${n.origen}.`);
+          throw new BadRequestException(
+            `La serie ${n.numeroSerie} ya existe y no está disponible para ${n.origen}.`,
+          );
         if (existente.numeroSerie !== n.numeroSerie)
-          throw new ConflictException(`La serie ${existente.numeroSerie} acaba de registrarse. Revisa los detectores y vuelve a importar para usar su identificador del catálogo.`);
+          throw new ConflictException(
+            `La serie ${existente.numeroSerie} acaba de registrarse. Revisa los detectores y vuelve a importar para usar su identificador del catálogo.`,
+          );
         // No convertir silenciosamente otro instrumento del inventario en detector.
         const permitidos = await this.catalogo(db);
         if (!permitidos.some((e) => e.id === existente.id))
-          throw new BadRequestException(`La serie ${n.numeroSerie} ya pertenece a otro equipo del catálogo.`);
+          throw new BadRequestException(
+            `La serie ${n.numeroSerie} ya pertenece a otro equipo del catálogo.`,
+          );
         continue;
       }
-      const buscarTipo = () => db.select({ id: tiposEquipo.id }).from(tiposEquipo).where(and(
-        filtroPrograma(tiposEquipo.programaId), eq(tiposEquipo.nombre, 'Detector de gases'))).limit(1);
+      const buscarTipo = () =>
+        db
+          .select({ id: tiposEquipo.id })
+          .from(tiposEquipo)
+          .where(
+            and(
+              filtroPrograma(tiposEquipo.programaId),
+              eq(tiposEquipo.nombre, 'Detector de gases'),
+            ),
+          )
+          .limit(1);
       let [tipo] = await buscarTipo();
       if (!tipo) {
         await db.execute(sql`INSERT INTO tipos_equipo (nombre, programa_id)
           VALUES ('Detector de gases', ${programaId}) ON CONFLICT DO NOTHING`);
         [tipo] = await buscarTipo();
       }
-      if (!tipo) throw new BadRequestException('No se pudo registrar el tipo Detector de gases en el catálogo.');
-      const [nuevo] = await db.insert(equipos).values({ tipoEquipoId: tipo.id, programaId,
-        numeroSerie: n.numeroSerie, marca: n.origen === 'crowcon' ? 'Crowcon' : 'Blackline' }).returning();
-      await db.insert(auditoriaAcciones).values({ usuarioId, accion: 'equipo.crear_importacion',
-        tablaAfectada: 'equipos', registroId: nuevo.id,
-        datosDespues: { numeroSerie: n.numeroSerie, marca: nuevo.marca, programaId } });
+      if (!tipo)
+        throw new BadRequestException(
+          'No se pudo registrar el tipo Detector de gases en el catálogo.',
+        );
+      const [nuevo] = await db
+        .insert(equipos)
+        .values({
+          tipoEquipoId: tipo.id,
+          programaId,
+          numeroSerie: n.numeroSerie,
+          marca: parserDeOrigen(n.origen).marca,
+        })
+        .returning();
+      await db.insert(auditoriaAcciones).values({
+        usuarioId,
+        accion: 'equipo.crear_importacion',
+        tablaAfectada: 'equipos',
+        registroId: nuevo.id,
+        datosDespues: {
+          numeroSerie: n.numeroSerie,
+          marca: nuevo.marca,
+          programaId,
+        },
+      });
     }
   }
 }
@@ -185,16 +321,39 @@ export class DetectoresImportacion {
 export function leerEleccionesDetectores(valor: unknown): EleccionDetector[] {
   if (valor === undefined) return [];
   let datos: unknown;
-  try { datos = typeof valor === 'string' ? JSON.parse(valor) : valor; }
-  catch { throw new BadRequestException('La selección de detectores debe ser un JSON válido.'); }
-  if (!Array.isArray(datos) || datos.length > 1000) throw new BadRequestException('La selección de detectores debe ser una lista.');
-  for (const d of datos) {
-    if (!d || typeof d !== 'object' || typeof d.clave !== 'string' || !d.clave || d.clave.length > 100 ||
-      (d.equipoId !== undefined && (typeof d.equipoId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.equipoId))) ||
+  try {
+    datos = typeof valor === 'string' ? JSON.parse(valor) : valor;
+  } catch {
+    throw new BadRequestException(
+      'La selección de detectores debe ser un JSON válido.',
+    );
+  }
+  if (!Array.isArray(datos) || datos.length > 1000)
+    throw new BadRequestException(
+      'La selección de detectores debe ser una lista.',
+    );
+  for (const elemento of datos as unknown[]) {
+    const d = elemento as Record<string, unknown> | null;
+    if (
+      !d ||
+      typeof d !== 'object' ||
+      typeof d.clave !== 'string' ||
+      !d.clave ||
+      d.clave.length > 100 ||
+      (d.equipoId !== undefined &&
+        (typeof d.equipoId !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            d.equipoId,
+          ))) ||
       (d.numeroSerie !== undefined && typeof d.numeroSerie !== 'string') ||
       (d.registrar !== undefined && typeof d.registrar !== 'boolean') ||
-      Object.keys(d).some((k) => !['clave', 'equipoId', 'numeroSerie', 'registrar'].includes(k)))
-      throw new BadRequestException('La selección de detectores tiene un formato inválido.');
+      Object.keys(d).some(
+        (k) => !['clave', 'equipoId', 'numeroSerie', 'registrar'].includes(k),
+      )
+    )
+      throw new BadRequestException(
+        'La selección de detectores tiene un formato inválido.',
+      );
     if (d.numeroSerie !== undefined) serieDetector(d.numeroSerie);
   }
   return datos as EleccionDetector[];
