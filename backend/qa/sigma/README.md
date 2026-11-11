@@ -3,7 +3,7 @@
 Tablero **SIG** (SIGMA-SAAS). Lo que comparten todos los proyectos. Las reglas
 están en [`../_marco/README.md`](../_marco/README.md).
 
-**Estado: sin ciclo de pruebas.** El SIGMA Sprint 1 va del 12 al 23 de octubre de 2026.
+**Estado: ciclo de pruebas ejecutado.** El SIGMA Sprint 1 fue del 12 al 23 de octubre de 2026.
 
 ## Alcance del Sprint 1
 
@@ -13,33 +13,32 @@ completa de 13 actividades y la clave padre de las subtareas.
 | Clave | Historia | Epic | Nota de QA |
 |---|---|---|---|
 | SIG-27 | HU-01 · Calcular el TWA de cada jornada | EP-02 Análisis | Ya hay código: `b2faa92` corrige `MIN:DEF-02`. Hay que decidir si el caso es de aquí o de Minsur (ver abajo). |
-| SIG-31 | HU-02 · Consultar alarmas por rango horario | EP-02 Análisis | |
+| SIG-31 | HU-02 · Consultar alarmas por rango horario (subtareas SIG-190 a SIG-193) | EP-02 Análisis | **Pasa** (23/10): los 8 criterios cumplen; el 8 se validó con el export real de Blackline (OBS-11 cerrada), SIG-193 Listo. `qa-hu02-alarmas-rango.spec.ts` 35/35 y 1 `todo` (CA8, validado a mano). CP-014 a CP-022, RQ-10 a RQ-17. `DEF-07` (fecha inexistente → 500) corregido y cerrado. Evidencia `03_Evidencias/SIG-193_HU-02_Sprint1_2026-10-23.md`. |
 | SIG-33 | HU-04 · Registrar el destinatario de la comunicación de evacuación | EP-02 Análisis | Es el arreglo de `MIN:DEF-04` (CP-025). |
-| SIG-37 | HU-09 · Exportar las alarmas por rango a Excel | EP-02 Análisis | SIG-214/215/216 hechas el 22/10. `qa-cp028-export-alarmas.spec.ts` 12/12 (criterios 1 y 2 y CP-028). Evidencia `03_Evidencias/SIG-37_HU-09-T03_Sprint1_2026-10-22.md`. Falta llevar CP-028 y RQ-18 al libro. |
+| SIG-37 | HU-09 · Exportar las alarmas por rango a Excel | EP-02 Análisis | **Pasa** (23/10): los 3 criterios cumplen, sin defectos. `qa-cp028-export-alarmas.spec.ts` 15/15, regresión del módulo 360/360 y pasada con el export real de Blackline (O₂ 06:39:14→06:39:28 en las dos hojas del Excel). CP-028 y RQ-18 aprobados en este libro (no son los de `minsur/`, que son la tabla hora a hora); SIG-214 a SIG-217 Listo. Sin probar el clic de descarga en el navegador. Evidencia `03_Evidencias/SIG-217_HU-09_Evidencia_2026-10-23.pdf` y `.md` (antes `SIG-37_HU-09-T03_Sprint1_2026-10-22.md`). |
 | SIG-36 | HU-15 · Bloquear temporalmente los intentos fallidos de acceso | EP-08 Identidad | Plataforma pura. |
 | SIG-30 | HT-07 · Elaborar el plan de pruebas y automatización | EP-03 Documentación | Es este entregable. |
 | SIG-184 | HU-05-T03 · Auditar los cambios de umbral | subtarea de SIG-29 | Cerca de `MIN-39` (HU-17); no duplicar casos. |
+| SIG-822 | HU-16 · Configurar límites de SIGMA (subtareas SIG-771 a SIG-774) | EP-02 Análisis | **No pasa** (22/10): criterio 2 sin cumplir, `DEF-02` a `DEF-05`. `qa-hu16-limites.spec.ts` 31/31 en verde, 4 por `it.failing`. CP-006 (pantalla) fallido. Evidencia `03_Evidencias/SIG-822_HU-16_Sprint1_2026-10-22.md`. |
+| SIG-824 | HU-19 · Registrar la jornada (SSOst0026) (subtareas SIG-775 a SIG-778) | EP-02 Análisis | **Pasa** (22/10): los 5 criterios en API y pantalla. `qa-hu19-jornada.spec.ts` 34/34, sin `it.failing`. CP-008 a CP-013 aprobados, RQ-05 a RQ-09 aprobados. `DEF-06` (fecha inexistente → 500), `OBS-04` (día sin lecturas) y `OBS-05` (orden de la evacuación) corregidos y cerrados el mismo día. Evidencia `03_Evidencias/SIG-824_HU-19_Evidencia_2026-10-22.pdf`. |
 | SIG-205 | HT-03-T04 · Probar accesos a espacios habilitados y no habilitados | subtarea de SIG-34 | Caso de aislamiento, crítico. Ejecutado el 22/10: 94/94, los 4 criterios del padre cumplen. Evidencia `03_Evidencias/SIG-34_HT-03-T04_Sprint1_2026-10-22.md`. |
+| SIG-34 | HT-03 · Restringir el acceso al módulo de gases por espacio (subtareas SIG-202 a SIG-205, QA SIG-830) | EP-02 Análisis | **Pasa** (23/10): los 4 criterios cumplen, sin defectos. 106/106 (`qa-ht03` + `modulo-activo.guard`); tres mutaciones detectadas; la página comprobada por HTTP real (CV y SM 404, MINSUR 200). CP-023 a CP-026, RQ-19 a RQ-22 aprobados (RQ-18 queda para HU-09). `OBS-12` (el proxy falla abierto) y `OBS-13` (su prueba no corre en CI) abiertas, no bloquean. Evidencia `03_Evidencias/SIG-830_HT-03_Sprint1_2026-10-23.md`. |
 
-### Decisión pendiente: Análisis de Datos en SIG
+### Alcance registrado: Análisis de Datos en SIG
 
-Cuatro historias del EP-02 (TWA, alarmas por rango, destinatario de evacuación
-y Excel) **son el módulo de gases**, que hoy prueba `minsur/`. Por la regla del
-marco, el caso va donde vive el código:
-
-- Si el módulo pasa a ser **común a varios proyectos**, sus casos se mudan aquí
-  y `minsur/` los cita como `SIG:CP-nnn`.
-- Si sigue siendo **de Minsur** y solo se planifica en SIG, los casos quedan en
-  `minsur/` con la clave SIG anotada.
-
-Hasta decidirlo, no se escribe ningún caso de EP-02 en esta carpeta.
+Los casos de Análisis de Datos ejecutados para el Sprint 1 se registran en esta
+carpeta: HU-16 (CP-001 a CP-007), HU-19 (CP-008 a CP-013), HU-02
+(CP-014 a CP-022), HT-03 (CP-023 a CP-026), HU-09 (CP-028) y HT-90
+(CP-029 a CP-033). **CP-027 no fue emitido**; la secuencia no representa un
+caso omitido. Si se decide mover definitivamente la propiedad funcional del
+módulo, `minsur/` debe citar estos IDs como `SIG:CP-nnn`.
 
 ## Entregables
 
 | Carpeta | Estado |
 |---|---|
-| `01_Plan_de_Pruebas/` | Borrador v1.0 del 21/10: `SIGMA_PlanDePruebas_v1.0.docx` (SIG-30). Datos sintéticos en `backend/fixtures/qa-sigma/`. Playwright y facturación aún no existen en el repo |
-| `02_Casos_de_Prueba/` | Por hacer |
-| `03_Evidencias/` | Prueba de estrés del 14/10 con k6: `Informe_Prueba_de_Estres_SIGMA_k6_2026-10-14.html` y sus datos en `estres_k6_2026-10-14/` (`npm run test:estres:k6`) |
-| `04_Defectos/` | Sin registro todavía; la prueba de estrés propone `SIG:DEF-01` (login 500 con el pool de conexiones frío) y `SIG:OBS-01` (rechazo de conexiones desde 300 usuarios sin pausa) |
-| `05_Matriz_Trazabilidad_RTM/` | Por hacer |
+| `01_Plan_de_Pruebas/` | `SIGMA_PlanDePruebas_v1.1.docx` actualizado al cierre del Sprint 1; la v1.0 se conserva. HT-90: 87/87 aserciones en verde, con 12 `it.failing` vinculadas a DEF-08 a DEF-12. |
+| `02_Casos_de_Prueba/` | 32 casos ejecutados: CP-001 a CP-026 y CP-028 a CP-033. CP-027 no fue emitido. Resultado: 24 aprobados y 8 fallidos (4 de HU-16 y 4 de HT-90). Regresión: 29 casos ejecutados el 23/10 con Jest (21 aprobados y 8 fallidos por defectos abiertos). No funcionales: 11 escenarios del estrés SaaS del 15/10 (4 cumplen, 6 no cumplen, 1 informativo). |
+| `03_Evidencias/` | 40 registros EV (EV-001 a EV-040), todos Adjuntada; cada archivo citado existe en esta carpeta. Incluye las evidencias de HU-16, HU-19, HU-02, HT-03, HU-09 y HT-90; el informe de estrés del 14/10 se conserva en la carpeta sin fila EV. |
+| `04_Defectos/` | 11 DEF registrados: DEF-02 a DEF-12 (DEF-06 y DEF-07 cerrados; 9 abiertos, 4 de severidad Alta). OBS-02 a OBS-05, OBS-11 a OBS-14; OBS-06 a OBS-10 corresponden a la revisión del plan y están documentadas en la evidencia SIG-189. |
+| `05_Matriz_Trazabilidad_RTM/` | 25 requisitos, RQ-01 a RQ-25, todos cubiertos y vinculados a casos existentes. HT-90 (RQ-23 a RQ-25) permanece fallido por DEF-08 a DEF-12. |

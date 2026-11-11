@@ -835,7 +835,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
       await enJornada(O2_NORMA, CAIDA_O2, async ({ svc }) => {
         const r = await svc.guardarRegistroSeguridad(registro(null), null);
         await svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, version: r.version, observaciones: 'Otra sesion' }, null);
-        await expect(svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, version: r.version, observaciones: 'Obsoleto' }, null)).rejects.toThrow(/otra sesion/);
+        await expect(svc.guardarRegistroSeguridad({ equipo: EQUIPO, fecha: DIA, version: r.version, observaciones: 'Obsoleto' }, null)).rejects.toThrow(/otra sesión/);
       });
     });
     it('una alarma alta impide cerrar sin evacuacion aun con portador', async () => {

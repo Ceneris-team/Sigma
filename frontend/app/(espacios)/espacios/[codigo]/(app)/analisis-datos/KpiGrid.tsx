@@ -686,6 +686,7 @@ function EditorUmbral({
       evacuacion: umbral.evacuacion?.toString() ?? "",
       holgura: umbral.holgura?.toString() ?? "",
       stel: umbral.stel?.toString() ?? "",
+      // Edita el TWA configurado antes de aplicar el ajuste de la jornada.
       twa: twaConfigurado?.toString() ?? "",
       umbralCambio: umbral.umbralCambio.toString(),
       toleranciaDeriva: umbral.toleranciaDeriva.toString(),

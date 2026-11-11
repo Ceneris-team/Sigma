@@ -1,0 +1,136 @@
+{
+ "tarea": "SIG-217",
+ "historia": "SIG-37 HU-09",
+ "fecha": "2026-10-23",
+ "rama": "jorge",
+ "suiteCP028": {
+  "archivo": "src/modules/monitoreo/qa-cp028-export-alarmas.spec.ts",
+  "total": 15,
+  "aprobadas": 15,
+  "casos": [
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla la jornada sembrada tiene tres alarmas y solo dos empiezan en el rango elegido",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla el libro trae la hoja de alarmas y la tabla por bloques del gas",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla criterio 1: las dos hojas llevan el equipo, el gas, las fechas de la página y el rango",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla criterio 1: el nombre del archivo lleva el equipo, el gas y el rango",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla la hoja de alarmas explica cada unidad que usan sus filas",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla criterio 2: una fila por alarma del rango, la de las 08:20 fuera",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla criterio 2: cada fila tiene el inicio, el fin, la duración, el valor y el límite del API",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla la justificación de la alarma es la del registro de la jornada",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla cada bloque del rango es una fila, con el mínimo, el promedio y el máximo que pinta la tabla",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla las columnas de valores llevan la unidad del gas, como la pantalla",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla el contador de alarmas de cada bloque es el de la pantalla",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla con bloques de 1 h sobre la jornada, cada fila es la hora de la tabla hora a hora",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla el .xlsx que se descarga devuelve las mismas celdas que el libro, hoja por hoja",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla el .xlsx que se descarga la cabecera de la tabla queda fija, con filtro y en pizarra",
+    "estado": "passed"
+   },
+   {
+    "prueba": "CP-028 · el Excel reproduce el rango, los filtros, las alarmas y los valores de la pantalla el .xlsx que se descarga el nivel de cada alarma y el estado de cada bloque llevan el color de la pantalla",
+    "estado": "passed"
+   }
+  ]
+ },
+ "regresion": {
+  "patron": "(analisis-datos|qa-cp|qa-hu05|qa-ht03).*.spec.ts$",
+  "suites": 14,
+  "aprobadas": 360,
+  "fallidas": 0,
+  "omitidas": 0
+ },
+ "exportReal": {
+  "detector": "3571044063",
+  "dia": "2026-08-24",
+  "archivos": [
+   "PROMEDIO",
+   "STEL",
+   "TWA",
+   "DATA 3571044063",
+   "DeviceLog"
+  ],
+  "pasadas": {
+   "O2 06:00-07:00 30min": {
+    "alarmasApi": [
+     {
+      "gas": "O2",
+      "nivel": "baja",
+      "inicio": "2026-08-24T06:39:14",
+      "fin": "2026-08-24T06:39:28",
+      "duracionSeg": 14,
+      "valor": 19.5
+     }
+    ],
+    "filasEnHojaAlarmas": 1,
+    "bloquesEnLaTabla": 2
+   },
+   "O2 05:35-18:30 60min": {
+    "alarmasApi": [
+     {
+      "gas": "O2",
+      "nivel": "baja",
+      "inicio": "2026-08-24T06:39:14",
+      "fin": "2026-08-24T06:39:28",
+      "duracionSeg": 14,
+      "valor": 19.5
+     }
+    ],
+    "filasEnHojaAlarmas": 1,
+    "bloquesEnLaTabla": 13
+   },
+   "H2S 06:00-08:00 30min": {
+    "alarmasApi": [
+     {
+      "gas": "O2",
+      "nivel": "baja",
+      "inicio": "2026-08-24T06:39:14",
+      "fin": "2026-08-24T06:39:28",
+      "duracionSeg": 14,
+      "valor": 19.5
+     }
+    ],
+    "filasEnHojaAlarmas": 1,
+    "bloquesEnLaTabla": 4
+   }
+  },
+  "nota": "Los cinco archivos reales se importaron con importarLote() dentro de una transacción que se deshizo; el libro se armó con el mismo código del botón y se leyó de vuelta del .xlsx."
+ }
+}
