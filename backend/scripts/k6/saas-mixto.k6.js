@@ -413,7 +413,9 @@ export function handleSummary(data) {
   }])) : null;
   return {
     stdout: txt,
-    [salida]: JSON.stringify({ parametros: { base: BASE, programas: PESOS, escalones: ESCALONES, segundos: SEGUNDOS, pensar: PENSAR, lecturaReal: LECTURA_REAL, prob: PROB }, programas: setup, filas, capacidad, k6: data }, null, 2),
+    [salida]: JSON.stringify({ parametros: { base: BASE, programas: PESOS, escalones: ESCALONES, segundos: SEGUNDOS, pensar: PENSAR, lecturaReal: LECTURA_REAL, prob: PROB }, programas: setup, filas, capacidad,
+      // Sin la cookie de sesión de setup(): el JSON queda como evidencia (OBS-HT16-06).
+      k6: data.setup_data ? { ...data, setup_data: { ...data.setup_data, cookie: undefined } } : data }, null, 2),
     [salida.replace(/\.json$/, '.txt')]: txt,
   };
 }
