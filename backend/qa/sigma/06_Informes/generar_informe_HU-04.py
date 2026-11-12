@@ -25,7 +25,7 @@ AQUI = Path(__file__).resolve().parent
 EV = AQUI.parent / "03_Evidencias" / "HU-04_reprueba"
 SALIDA = AQUI / "Informe_QA_HU-04_2026-11-12.pdf"
 FECHA = "12/11/2026"
-VERSION = "v1.1"
+VERSION = "v1.2"
 PROYECTO = "PLATAFORMA SAN MARTIN"
 
 F = Path("C:/Windows/Fonts")
@@ -180,7 +180,7 @@ def imagen(nombre, ancho_cm):
 A = []
 A.append(Paragraph("HU-04 · Registrar el destinatario de la comunicación de evacuación", TIT))
 A.append(Paragraph("Proyecto Plataforma San Martin, SIGMA (tablero SIG, SIG-33; código anterior HU-SA81) · Local, PostgreSQL sigma_db, transacciones que se deshacen · Fecha 12/11/2026", E("m", fontSize=8.4, leading=10.6, textColor=GRIS)))
-A.append(Paragraph("Rama revisada: qa_jorge en d8b7476c, con el mismo código que develop 1b4cf661 (incluye HT-88 y el cierre de jornada de HU-19). Primera validación: 22 y 23/10/2026 en jorge (5ac5dad y 84c1b850) · Revisa: Product Owner", E("m2", fontSize=8.4, leading=10.6, textColor=GRIS, spaceAfter=5)))
+A.append(Paragraph("Rama revisada: qa_jorge en d8b7476c, con el mismo código que develop 1b4cf661 (incluye HT-88 y el cierre de jornada de HU-19). Corrección de QA: a287ca32 en qa/correcciones (OBS-46). Primera validación: 22 y 23/10/2026 en jorge (5ac5dad y 84c1b850) · Revisa: Product Owner", E("m2", fontSize=8.4, leading=10.6, textColor=GRIS, spaceAfter=5)))
 bloque = Table([[Paragraph('<font color="white"><b>APTO CON<br/>OBSERVACIONES</b></font>', E("v", fontSize=13, leading=16, alignment=TA_CENTER)),
                  Paragraph("Los 3 criterios cumplen sobre el código actual: cerrar una evacuación sin destinatario se rechaza en la API y en el formulario, "
                            "pendientes() la deja en ámbar y CP-025 corre como prueba normal (2 de 2). <b>0 defectos del producto.</b> "
@@ -192,7 +192,7 @@ bloque.spaceAfter = 6
 A.append(bloque)
 ind = Table([[indicador("6 / 6", "casos funcionales<br/>aprobados", "ok"), indicador("0", "defectos<br/>del producto", "ok"),
               indicador("41", "pruebas Jest aprobadas<br/>(qa-cp-registro; CP-025 2)", "ok"), indicador("3 / 3", "requisitos aprobados<br/>(RTM)", "ok"),
-              indicador("4", "observaciones nuevas<br/>(1 para el PO)", "am")]], colWidths=[3.56 * cm] * 5)
+              indicador("4", "observaciones nuevas<br/>(1 para el PO, 1 cerrada)", "am")]], colWidths=[3.56 * cm] * 5)
 ind.setStyle(TableStyle([("BOX", (i, 0), (i, 0), 0.5, LINEA) for i in range(5)] + [("BACKGROUND", (0, 0), (-1, -1), ALT), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
 ind.spaceAfter = 3
 A.append(ind)
@@ -250,11 +250,11 @@ A.append(Paragraph("Sin HTML: regresión en serie y en paralelo y CP-HU23-13 sol
 A.append(Paragraph("6. Observaciones (no cambian el estado)", SEC))
 o = [["ID", "Observación", "Decide"],
      ["OBS-45", "El CA-1 dice «cuando guardo»; desde HU-19 el borrador se guarda sin destinatario y solo el cierre lo exige. La jornada no se cierra ni figura completa sin el dato. Confirmar la lectura «al cerrar» o pedirlo también en el borrador.", ""],
-     ["OBS-46", "SeguridadJornadas.tsx:185-186 dice «La API ya no la acepta»; ahora la API acepta el borrador. Corregir el comentario.", ""],
+     ["OBS-46", "Cerrada. El comentario de pendientes() (SeguridadJornadas.tsx:185-186) decía «La API ya no la acepta»; QA lo corrigió en a287ca32 para explicar borrador y cierre. Sin cambio de comportamiento.", ""],
      ["OBS-47", "CP-HU23-13 (flota, volumen) tarda 202–219 s con límite de 240 s; hoy lo pasó con la máquina cargada. Mismo código que cuando pasó: margen, no regresión. Ajena a HU-04.", ""],
      ["OBS-48", "Formulario y pendientes() verificados solo por código: el frontend no tiene pruebas automáticas ni hubo clic en el navegador.", ""],
      ["OBS-43", "(Ya registrada en HT-88) Pruebas con base que pasan el timeout si corren en paralelo; hoy " + f"{mil(P_FAIL)} en {len(P_SUITES)} suites ajenas a HU-04. Decidir si se corrige ahora o después.", ""]]
-A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("PO", "am"), (2, 2): ("Dev", "az"), (3, 2): ("Dev", "az"), (4, 2): ("QA", "az"), (5, 2): ("PO", "am")}))
+A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("PO", "am"), (2, 2): ("QA", "az"), (3, 2): ("Dev", "az"), (4, 2): ("QA", "az"), (5, 2): ("PO", "am")}))
 
 A.append(Paragraph("7. Conclusión y pendientes", SEC))
 A.append(Paragraph("<b>Apto con observaciones:</b> 6 de 6 casos aprobados, sin fallidos, bloqueados ni pendientes; 0 defectos del producto.", TXT))
@@ -281,7 +281,7 @@ A.append(tabla([
     ["#", "Pendiente", "Responsable", "¿Bloquea?"],
     ["1", "Confirmar si el CA-1 se lee «al cerrar la jornada» o si el borrador también debe exigir el destinatario (OBS-45).", "PO", "No"],
     ["2", "Decidir si los timeouts de la regresión en paralelo (OBS-43) y el margen de CP-HU23-13 (OBS-47) se corrigen ahora o después.", "PO", "No"],
-    ["3", "Corregir el comentario de SeguridadJornadas.tsx:185-186 (OBS-46) y, si se decide, el límite de CP-HU23-13 (OBS-47).", "Dev", "No"],
+    ["3", "Si el PO lo decide, subir el límite de CP-HU23-13 o reducir su volumen (OBS-47).", "Dev", "No"],
     ["4", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
 ], [0.8, 13.2, 2.1, 1.7], negrita=()))
 
