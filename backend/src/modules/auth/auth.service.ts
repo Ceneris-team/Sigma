@@ -1,20 +1,19 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
   ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { eq, and, sql } from 'drizzle-orm';
-import { compare } from 'bcrypt';
-import { createHash } from 'crypto';
+import { compare, hash } from 'bcrypt';
 import { db } from '../../db/client';
 import {
   usuarios,
   usuarioProgramaRol,
   roles,
-  sesiones,
   rolesPermisos,
   permisos,
   programas,
@@ -31,10 +30,54 @@ import {
   registrarFalloLogin,
   registrarLoginExitoso,
 } from './bloqueo-login';
+import {
+  cerrarSesion,
+  cerrarSesionPorRefresh,
+  crearSesion,
+  fijarProgramaDeSesion,
+  listarSesionesActivas,
+  politicaSesion,
+  revocarSesionesDeUsuario,
+  rotarRefresh,
+} from './sesiones';
+import {
+  MENSAJE_ENLACE_INVALIDO,
+  MENSAJE_RECUPERACION_ENVIADA,
+  consumirTokenRecuperacion,
+  cuentaDelToken,
+  emitirTokenRecuperacion,
+  politicaRecuperacion,
+  validarContrasena,
+} from './recuperacion-contrasena';
+import { AuthCorreoService } from './auth-correo.service';
+
+/** Mismo costo que el alta y el reseteo de usuarios (usuarios.service.ts). */
+const BCRYPT_ROUNDS = 12;
+
+/** Lo que el controlador necesita para poner las cookies de sesión. */
+export interface TokensSesion {
+  accessToken: string;
+  /** Segundos de vida del JWT de acceso. */
+  expiresIn: number;
+  /** Solo cuando se emitió uno nuevo; en la gracia de la rotación no viaja. */
+  refreshToken?: string;
+  refreshExpiraEn?: Date;
+}
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly jwtService: JwtService) {}
+  private readonly logger = new Logger(AuthService.name);
+
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly correo: AuthCorreoService,
+  ) {}
+
+  /** Firma el JWT de acceso con la vida corta de la política (HU-19). */
+  private firmarAcceso(payload: JwtPayload): { accessToken: string; expiresIn: number } {
+    const expiresIn = politicaSesion().accesoMinutos * 60;
+    return { accessToken: this.jwtService.sign(payload, { expiresIn }), expiresIn };
+  }
 
   /**
    * Permisos efectivos de un rol como pares `{modulo, accion}`.
@@ -187,8 +230,17 @@ export class AuthService {
 
     const listaPermisos = permisosDelRol.map(p => `${p.modulo}:${p.accion}`);
 
-    // 8. Generar JWT con permisos incluidos
+    // 8. Sesión (HU-19): una fila por login, con el refresh token rotativo.
+    const sesion = await crearSesion(db, {
+      usuarioId: usuario.id,
+      programaId: usuario.programaId ?? null,
+      ipOrigen,
+      userAgent,
+    });
+
+    // 9. JWT de acceso, corto y atado a la sesión por `sid`
     const payload: JwtPayload = {
+      sid:            sesion.sid,
       sub:            usuario.id,
       email:          usuario.email,
       rolNombre:      rolEfectivo.rolNombre,
@@ -198,12 +250,14 @@ export class AuthService {
       programaCodigo: usuario.programaCodigo ?? null,
       permisosVersion: usuario.permisosVersion,
     };
-    const accessToken = this.jwtService.sign(payload);
+    const { accessToken, expiresIn } = this.firmarAcceso(payload);
 
     return {
       accessToken,
+      refreshToken: sesion.refreshToken,
+      refreshExpiraEn: sesion.expiraEn,
       tokenType: 'Bearer',
-      expiresIn: '8h',
+      expiresIn,
       usuario: {
         id:        usuario.id,
         nombres:   usuario.nombres,
@@ -244,7 +298,7 @@ export class AuthService {
    * La cabecera sigue funcionando igual para no romper el frontend; esto es el
    * camino nuevo, y el que hay que usar cuando los roles por programa difieran.
    */
-  async cambiarPrograma(usuarioId: string, codigoPrograma: string) {
+  async cambiarPrograma(usuarioId: string, codigoPrograma: string, sid?: string) {
     const codigo = codigoPrograma.trim().toUpperCase();
     if (!codigo) throw new BadRequestException('Falta el código del programa.');
 
@@ -304,7 +358,11 @@ export class AuthService {
       rolEfectivo.rolNombre,
     );
 
+    // El refresco reemite el token con el espacio guardado en la sesión.
+    if (sid) await fijarProgramaDeSesion(db, sid, usuario.id, programa.id);
+
     const payload: JwtPayload = {
+      sid,
       sub: usuario.id,
       email: usuario.email,
       rolNombre: rolEfectivo.rolNombre,
@@ -314,9 +372,11 @@ export class AuthService {
       programaCodigo: programa.codigo,
       permisosVersion: usuario.permisosVersion,
     };
+    const { accessToken, expiresIn } = this.firmarAcceso(payload);
 
     return {
-      accessToken: this.jwtService.sign(payload),
+      accessToken,
+      expiresIn,
       tokenType: 'Bearer',
       rol: { nombre: rolEfectivo.rolNombre, etiqueta: rolEfectivo.rolEtiqueta },
       programa: {
@@ -330,12 +390,176 @@ export class AuthService {
   }
 
   // ── Logout ─────────────────────────────────────────────────────────────────
-  async logout(token: string): Promise<void> {
-    const tokenHash = createHash('sha256').update(token).digest('hex');
-    await db
-      .update(sesiones)
-      .set({ activa: false, cerradaEn: new Date().toISOString() })
-      .where(eq(sesiones.tokenHash, tokenHash));
+  /**
+   * Cierra la sesión de este dispositivo. Sirve con el refresh token, con el
+   * JWT de acceso (aunque haya caducado: la firma se sigue comprobando) o con
+   * los dos. Sin ninguno válido no hace nada.
+   */
+  async logout(refreshToken: string | null, accessToken: string | null): Promise<void> {
+    if (refreshToken) await cerrarSesionPorRefresh(db, refreshToken, 'logout');
+    if (accessToken) {
+      try {
+        const payload = this.jwtService.verify<JwtPayload>(accessToken, { ignoreExpiration: true });
+        if (payload.sid) await cerrarSesion(db, payload.sid, 'logout');
+      } catch {
+        // Firma inválida: no hay sesión que cerrar.
+      }
+    }
+  }
+
+  // ── Refresh rotativo (HU-19, SIG-227) ──────────────────────────────────────
+  /**
+   * Cambia el refresh token por uno nuevo y emite un JWT de acceso con los
+   * permisos vigentes del espacio guardado en la sesión. Si al usuario le
+   * cambiaron el rol, el token nuevo ya lo trae: el refresco sustituye al
+   * "vuelve a iniciar sesión" de `permisos-version.ts`.
+   */
+  async refresh(refreshToken: string): Promise<TokensSesion> {
+    const rotacion = await rotarRefresh(db, refreshToken);
+    if (rotacion.tipo === 'reuso') {
+      this.logger.warn('Refresh token reutilizado tras su rotación: sesión cerrada por seguridad.');
+      throw new UnauthorizedException('La sesión se cerró por seguridad. Vuelve a iniciar sesión.');
+    }
+    if (rotacion.tipo === 'invalida') {
+      throw new UnauthorizedException('La sesión venció o fue cerrada. Vuelve a iniciar sesión.');
+    }
+
+    const payload = await this.construirPayload(rotacion.usuarioId, rotacion.programaId, rotacion.sid);
+    if (!payload) {
+      await cerrarSesion(db, rotacion.sid, 'cuenta_inactiva');
+      throw new UnauthorizedException('Cuenta desactivada.');
+    }
+
+    const { accessToken, expiresIn } = this.firmarAcceso(payload);
+    return rotacion.tipo === 'rotada'
+      ? { accessToken, expiresIn, refreshToken: rotacion.refreshToken, refreshExpiraEn: rotacion.expiraEn }
+      : { accessToken, expiresIn };
+  }
+
+  /**
+   * Payload del JWT para una sesión existente. El espacio es el de la sesión
+   * si el usuario aún puede entrar en él (owner, su programa o membresía
+   * activa); si no, su programa. Null si la cuenta ya no está activa.
+   */
+  private async construirPayload(
+    usuarioId: string,
+    programaIdSesion: string | null,
+    sid: string,
+  ): Promise<JwtPayload | null> {
+    const [usuario] = await db
+      .select({
+        id: usuarios.id,
+        email: usuarios.email,
+        activo: usuarios.activo,
+        programaId: usuarios.programaId,
+        permisosVersion: usuarios.permisosVersion,
+        rolGlobalNombre: roles.nombre,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    if (!usuario || !usuario.activo) return null;
+
+    const esOwner = usuario.rolGlobalNombre === 'owner';
+    let programaId = programaIdSesion ?? (esOwner ? null : (usuario.programaId ?? null));
+    if (programaId && !esOwner && programaId !== usuario.programaId) {
+      const [membresia] = await db
+        .select({ id: usuarioProgramaRol.id })
+        .from(usuarioProgramaRol)
+        .where(
+          and(
+            eq(usuarioProgramaRol.usuarioId, usuarioId),
+            eq(usuarioProgramaRol.programaId, programaId),
+            eq(usuarioProgramaRol.activo, true),
+          ),
+        )
+        .limit(1);
+      if (!membresia) programaId = usuario.programaId ?? null;
+    }
+
+    const [programa] = programaId
+      ? await db
+          .select({ codigo: programas.codigo })
+          .from(programas)
+          .where(eq(programas.id, programaId))
+          .limit(1)
+      : [];
+
+    const rol = await this.resolverRolEnPrograma(usuarioId, programaId);
+    if (!rol) return null;
+    const permisosDelRol = await this.cargarPermisosDeRol(rol.rolId, rol.rolNombre);
+
+    return {
+      sid,
+      sub: usuario.id,
+      email: usuario.email,
+      rolNombre: rol.rolNombre,
+      rolId: rol.rolId,
+      permisos: permisosDelRol.map((p) => `${p.modulo}:${p.accion}`),
+      programaId: programa ? programaId : null,
+      programaCodigo: programa?.codigo ?? null,
+      permisosVersion: usuario.permisosVersion,
+    };
+  }
+
+  // ── Sesiones en todos los dispositivos (HU-19, SIG-228) ────────────────────
+  async listarSesiones(usuarioId: string, sidActual?: string) {
+    const filas = await listarSesionesActivas(db, usuarioId);
+    return filas.map((f) => ({ ...f, actual: f.id === sidActual }));
+  }
+
+  async cerrarTodasLasSesiones(usuarioId: string): Promise<{ cerradas: number }> {
+    const cerradas = await revocarSesionesDeUsuario(db, usuarioId, 'cerrar_todas');
+    return { cerradas };
+  }
+
+  // ── Recuperación de contraseña por correo (HU-19, SIG-228) ─────────────────
+  /**
+   * Siempre responde lo mismo, exista o no la cuenta. El correo se manda sin
+   * esperar: si se esperara, el tiempo de respuesta delataría qué correos
+   * tienen cuenta.
+   */
+  async solicitarRecuperacion(email: string): Promise<{ message: string }> {
+    const politica = politicaRecuperacion();
+    const emitido = await emitirTokenRecuperacion(db, email, politica);
+    if (emitido) {
+      void this.correo
+        .enviarEnlaceRecuperacion({
+          email: emitido.cuenta.email,
+          nombres: emitido.cuenta.nombres,
+          token: emitido.token,
+          minutos: politica.minutos,
+        })
+        .catch((err: unknown) =>
+          this.logger.error(`No se pudo enviar el enlace de recuperación: ${String(err)}`),
+        );
+    }
+    return { message: MENSAJE_RECUPERACION_ENVIADA };
+  }
+
+  async restablecerContrasena(token: string, password: string): Promise<{ message: string }> {
+    const cuenta = await cuentaDelToken(db, token);
+    if (!cuenta) throw new BadRequestException(MENSAJE_ENLACE_INVALIDO);
+
+    const motivo = validarContrasena(password, cuenta.email);
+    if (motivo) throw new BadRequestException(motivo);
+
+    const passwordHash = await hash(password, BCRYPT_ROUNDS);
+    const consumida = await consumirTokenRecuperacion(db, token, passwordHash);
+    if (!consumida) throw new BadRequestException(MENSAJE_ENLACE_INVALIDO);
+
+    await revocarSesionesDeUsuario(db, consumida.id, 'restablecer_contrasena');
+
+    void this.correo
+      .enviarAvisoContrasenaCambiada({ email: consumida.email, nombres: consumida.nombres })
+      .catch((err: unknown) =>
+        this.logger.error(`No se pudo enviar el aviso de contraseña cambiada: ${String(err)}`),
+      );
+
+    return {
+      message: 'Tu contraseña se actualizó y se cerraron todas tus sesiones. Ya puedes iniciar sesión.',
+    };
   }
 
   // ── Perfil ─────────────────────────────────────────────────────────────────

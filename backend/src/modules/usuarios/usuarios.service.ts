@@ -11,7 +11,7 @@ import { eq, ne, and, isNotNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { personal, roles, usuarios, usuarioProgramaRol } from '../../db/schema/auth';
+import { personal, roles, sesiones, usuarios, usuarioProgramaRol } from '../../db/schema/auth';
 import { programas } from '../../db/schema/proyectos';
 import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
@@ -210,9 +210,19 @@ export class UsuariosService {
         passwordHash,
         intentosFallidos: 0,
         bloqueadoHasta: null,
+        // HU-19: quien tuviera la contraseña vieja queda fuera. Los JWT
+        // emitidos antes de esta marca dejan de valer (ver auth/sesiones.ts).
+        sesionesRevocadasEn: sql`now()`,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(usuarios.id, id));
+
+    // Mismo cierre que `revocarSesionesDeUsuario` (auth/sesiones.ts), con la
+    // conexión de este servicio: los dos drivers de drizzle no comparten tipo.
+    await this.db
+      .update(sesiones)
+      .set({ activa: false, cerradaEn: sql`now()`, motivoCierre: 'contrasena_admin' })
+      .where(and(eq(sesiones.usuarioId, id), eq(sesiones.activa, true)));
 
     return this._obtenerPorId(id);
   }

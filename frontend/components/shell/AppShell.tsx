@@ -7,6 +7,7 @@ import {
   IconBell,
   IconChevronDown,
   IconChevronLeft,
+  IconDevices,
   IconLogout,
   IconMoon,
   IconSettings,
@@ -92,7 +93,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
   const pathname = usePathname();
   const router = useRouter();
   const ruta = useRutaEspacio();
-  const { usuario, logout } = useAuth();
+  const { usuario, logout, cerrarSesionEnTodos } = useAuth();
   const { theme } = useTheme();
   const A = acento(espacio.colorRgb, theme === 'light');
   const moduloActual = moduloDeRuta(pathname);
@@ -274,10 +275,20 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
               {usuario?.hibrido && ' · Híbrido'}
             </p>
           </div>
+          {/* HU-19 (SIG-228): cerrar la sesión en todos los dispositivos. */}
+          <button
+            onClick={() => void cerrarSesionEnTodos()}
+            className="shrink-0 text-[var(--lg-on-surface-variant)] transition-colors hover:text-red-400"
+            aria-label="Cerrar sesión en todos los dispositivos"
+            title="Cerrar sesión en todos los dispositivos"
+          >
+            <IconDevices size={16} />
+          </button>
           <button
             onClick={() => void logout()}
             className="shrink-0 text-[var(--lg-on-surface-variant)] transition-colors hover:text-red-400"
             aria-label="Cerrar sesión"
+            title="Cerrar sesión"
           >
             <IconLogout size={16} />
           </button>

@@ -18,6 +18,10 @@ import { join, sep } from 'node:path';
 /** Los únicos endpoints que pueden responder sin cookie de sesión. */
 const LISTA_BLANCA = [
   'POST /auth/login', // emite la cookie; sin él no hay forma de entrar
+  'POST /auth/logout', // HU-19: solo cierra la sesión cuyo token presenta, aunque el acceso haya caducado
+  'POST /auth/recuperar-contrasena', // HU-19: con límite por IP; responde igual exista o no el correo
+  'POST /auth/refresh', // HU-19: su credencial es la cookie sigma_refresh
+  'POST /auth/restablecer-contrasena', // HU-19: su credencial es el token del enlace enviado por correo
   'POST /ausencias/sync', // integración RRHH, autenticada con RrhhApiKeyGuard
   'GET /health', // sondeo de nginx/pm2; no devuelve dato de negocio alguno
 ].sort();
@@ -120,12 +124,20 @@ describe('superficie pública del API', () => {
 
   it('los endpoints públicos que escriben están autenticados de otra forma', () => {
     // Un GET público expone lectura; un POST/PATCH/PUT/DELETE público deja
-    // escribir a cualquiera. Los dos que hay tienen su propia credencial:
-    // /auth/login es la puerta de entrada y /ausencias/sync va con API key.
+    // escribir a cualquiera. Cada uno tiene su propia credencial: /auth/login
+    // es la puerta de entrada, /ausencias/sync va con API key y los de HU-19
+    // con la cookie de refresh o el token del enlace de recuperación.
     const escritura = publicos
       .filter((p) => /^(POST|PATCH|PUT|DELETE)/.test(p.firma))
       .map((p) => p.firma)
       .sort();
-    expect(escritura).toEqual(['POST /ausencias/sync', 'POST /auth/login']);
+    expect(escritura).toEqual([
+      'POST /ausencias/sync',
+      'POST /auth/login',
+      'POST /auth/logout',
+      'POST /auth/recuperar-contrasena',
+      'POST /auth/refresh',
+      'POST /auth/restablecer-contrasena',
+    ]);
   });
 });
