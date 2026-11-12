@@ -51,4 +51,11 @@ await capturar('EV-HT03_jest-completo_2026-11-12.html', 'EV-HT03_captura-jest-co
 ], 1);
 await capturar('EV-HT03_jest-sin-frontend_2026-11-12.html', 'EV-HT03_captura-jest-sin-frontend.png',
   ['la página del frontend también restringe'], 4);
+await capturar('EV-HT03_jest-ronda3_2026-11-12.html', 'EV-HT03_captura-jest-ronda3.png', [
+  'espacio CV, sin el módulo',
+  'se reescribe a la página 404',
+  'el 503 es una página HTML',
+  'la página de error escapa',
+  'no inyecta como HTML',
+], 1);
 await browser.close();

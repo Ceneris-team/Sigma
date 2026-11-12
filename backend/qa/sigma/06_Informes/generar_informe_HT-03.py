@@ -1,4 +1,4 @@
-"""Informe de QA de la ronda 2 de HT-03 (SIG-34, QA SIG-830) según 06_Informes/Plantilla_Informe_QA.pdf.
+"""Informe de QA de las rondas 2 y 3 de HT-03 (SIG-34, QA SIG-830) según 06_Informes/Plantilla_Informe_QA.pdf.
 
 Uso: py generar_informe_HT-03.py
 Las cifras de Jest y de las mutaciones se leen de los JSON de 03_Evidencias/HT-03.
@@ -25,7 +25,7 @@ AQUI = Path(__file__).resolve().parent
 EV = AQUI.parent / "03_Evidencias" / "HT-03"
 SALIDA = AQUI / "Informe_QA_HT-03_2026-11-12.pdf"
 FECHA = "12/11/2026"
-VERSION = "v2.0"
+VERSION = "v2.1"
 PROYECTO = "PLATAFORMA SAN MARTIN"
 
 F = Path("C:/Windows/Fonts")
@@ -170,35 +170,39 @@ def imagen(nombre, ancho_cm):
 
 # ------------------------------------------------------------------ datos de las corridas
 COMP = leer("EV-HT03_jest-completo_2026-11-12.json")
-SINF = leer("EV-HT03_jest-sin-frontend_2026-11-12.json")
+R3 = leer("EV-HT03_jest-ronda3_2026-11-12.json")
+CANDADO = leer("EV-HT03_jest-candado-sin-frontend_2026-11-12.json")
 MUT = {m: leer(f"EV-HT03_mutacion-{m}_2026-11-12.json") for m in ("M1-decorador", "M2-cv-fijo", "M3-proxy-abre", "M4-falla-abierto")}
 C_OK, C_TOT = COMP["numPassedTests"], COMP["numTotalTests"]
-F_OK, F_SKIP, F_FAIL = SINF["numPassedTests"], SINF["numPendingTests"], SINF["numFailedTests"]
-assert C_OK == C_TOT and COMP["numFailedTests"] == 0, "la corrida completa no está en verde"
-assert F_FAIL == 0, "la corrida como el CI tiene fallos"
-POR_SUITE = {Path(s["name"]).name: sum(a["status"] == "passed" for a in s["assertionResults"]) for s in COMP["testResults"]}
+R_OK, R_TOT = R3["numPassedTests"], R3["numTotalTests"]
+assert C_OK == C_TOT and COMP["numFailedTests"] == 0, "la corrida de la ronda 2 no está en verde"
+assert R_OK == R_TOT and R3["numPendingTests"] == 0, "la corrida de la ronda 3 no está en verde"
+assert CANDADO["numFailedTestSuites"] == 1, "el candado de OBS-13 no hizo fallar qa-ht03"
+K_OK = CANDADO["numPassedTests"]
+POR_SUITE = {Path(s["name"]).name: sum(a["status"] == "passed" for a in s["assertionResults"]) for s in R3["testResults"]}
 M = {k: v["numFailedTests"] for k, v in MUT.items()}
 assert all(M.values()), f"alguna mutación no se detectó: {M}"
-RUTAS = sum(1 for s in COMP["testResults"] for a in s["assertionResults"] if a["ancestorTitles"][-1] == "espacio CV, sin el módulo")
+RUTAS = sum(1 for s in R3["testResults"] for a in s["assertionResults"] if a["ancestorTitles"][-1] == "espacio CV, sin el módulo")
 SUITE_NOMBRE = {"qa-ht03-acceso-espacio.spec.ts": "qa-ht03", "modulo-activo.guard.spec.ts": "guard", "ht03-pagina-acceso.spec.ts": "página"}
 DESGLOSE = " + ".join(f"{POR_SUITE[k]} {v}" for k, v in SUITE_NOMBRE.items())
 
 A = []
 A.append(Paragraph("HT-03 · Restringir el acceso al módulo de gases por espacio", TIT))
 A.append(Paragraph("Proyecto Plataforma San Martin, SIGMA (tablero SIG, SIG-34; código anterior HT-SA79) · Local: PostgreSQL sigma_db, frontend instalado, identidad simulada por JWT · Fecha 12/11/2026", E("m", fontSize=8.4, leading=10.6, textColor=GRIS)))
-A.append(Paragraph("Ronda 2. Rama revisada: jorge en 50becfd4; analisis-datos.controller.ts, modulo-activo.guard.ts y proxy.ts iguales a develop 1b4cf661 (la corrección c07b6b42 ya está en develop y main). Ronda 1: 22 y 23/10/2026 (5ac5dad7 y 8d760e25) · Revisa: Product Owner", E("m2", fontSize=8.4, leading=10.6, textColor=GRIS, spaceAfter=5)))
-bloque = Table([[Paragraph('<font color="white"><b>APTO CON<br/>OBSERVACIONES</b></font>', E("v", fontSize=13, leading=16, alignment=TA_CENTER)),
-                 Paragraph(f"Los 4 criterios siguen cumpliendo tras HU-12, HU-22 y HU-23: las {RUTAS} rutas actuales responden 403 en CV y SM, no queda el espacio 'CV' fijo, "
-                           "la página de gases da 404 donde el módulo está apagado y ya no se abre si falla la comprobación (OBS-12 cerrada). <b>0 defectos del producto.</b> "
-                           "Una decisión menor para el PO (OBS-53) y una cobertura pendiente en el CI (OBS-13).", E("r", fontSize=8.8, leading=11.2))]],
+A.append(Paragraph("Ronda 2: jorge en 50becfd4 (código de HT-03 igual a develop 1b4cf661; incluye c07b6b42). Ronda 3: correcciones de QA en qa/correcciones, 381c265f (OBS-13) y d0bcd3ba (OBS-53), pendientes de PR. Ronda 1: 22 y 23/10/2026 · Revisa: Product Owner", E("m2", fontSize=8.4, leading=10.6, textColor=GRIS, spaceAfter=5)))
+bloque = Table([[Paragraph('<font color="white"><b>APTO</b></font>', E("v", fontSize=15, leading=18, alignment=TA_CENTER)),
+                 Paragraph(f"Los 4 criterios cumplen: las {RUTAS} rutas actuales responden 403 en CV y SM, no queda el espacio 'CV' fijo, "
+                           "la página de gases da 404 donde el módulo está apagado y 503 si no se puede comprobar, ahora con el diseño de SIGMA. "
+                           "<b>0 defectos del producto.</b> Las tres observaciones (OBS-12, OBS-13 y OBS-53) quedaron cerradas; "
+                           "solo falta ver la primera corrida del workflow en GitHub tras el push.", E("r", fontSize=8.8, leading=11.2))]],
                colWidths=[4.6 * cm, 13.2 * cm])
 bloque.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(TIPO["ok"][0])), ("BACKGROUND", (1, 0), (1, 0), colors.HexColor(TIPO["ok"][1])),
                             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
 bloque.spaceAfter = 6
 A.append(bloque)
 ind = Table([[indicador("4 / 4", "casos funcionales<br/>aprobados", "ok"), indicador("0", "defectos<br/>(0 abiertos, 0 cerrados)", "ok"),
-              indicador(f"{C_OK}", f"pruebas Jest aprobadas<br/>({DESGLOSE})", "ok"), indicador("4 / 4", "requisitos aprobados<br/>(RTM)", "ok"),
-              indicador("3", "observaciones<br/>(1 PO, 1 QA, 1 cerrada)", "am")]], colWidths=[3.56 * cm] * 5)
+              indicador(f"{R_OK}", f"pruebas Jest aprobadas<br/>({DESGLOSE})", "ok"), indicador("4 / 4", "requisitos aprobados<br/>(RTM)", "ok"),
+              indicador("0", "observaciones abiertas<br/>(3 cerradas)", "ok")]], colWidths=[3.56 * cm] * 5)
 ind.setStyle(TableStyle([("BOX", (i, 0), (i, 0), 0.5, LINEA) for i in range(5)] + [("BACKGROUND", (0, 0), (-1, -1), ALT), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
 ind.spaceAfter = 3
 A.append(ind)
@@ -208,18 +212,20 @@ A.append(tabla([
     ["Subtarea", "Tarea", "Estado", "Fundamento"],
     ["SIG-202", "HT-03-T01 · Validar en la API si el espacio tiene el módulo y rechazar el acceso", "", f"Las {RUTAS} rutas dan 403 en CV y SM sin llegar al servicio; sin el decorador fallan {M['M1-decorador']} pruebas."],
     ["SIG-203", "HT-03-T02 · Eliminar la selección fija del espacio CV del servicio", "", f"Sin 'CV' ni codigoProgramaEfectivo; volver a caer a 'CV' hace fallar {M['M2-cv-fijo']}."],
-    ["SIG-204", "HT-03-T03 · Validar en la página e integrar los flags por tenant", "", "404 en CV y SM por HTTP real; 503 si falla la comprobación; el flag y el rol deciden. OBS-53 es del PO."],
-    ["SIG-205", "HT-03-T04 · Probar accesos a espacios habilitados y no habilitados", "", f"{C_OK} de {C_TOT}; como el CI {F_OK} aprobadas y {F_SKIP} omitidas (OBS-13), sin fallos."],
+    ["SIG-204", "HT-03-T03 · Validar en la página e integrar los flags por tenant", "", "404 y 503 con el diseño de SIGMA (OBS-53 corregida en d0bcd3ba); el flag y el rol deciden."],
+    ["SIG-205", "HT-03-T04 · Probar accesos a espacios habilitados y no habilitados", "", f"{R_OK} de {R_TOT}; el bloque del proxy ya es obligatorio en el workflow (OBS-13 corregida en 381c265f)."],
     ["SIG-830", "Validar criterios de aceptación, flujos y errores. Registrar evidencias y defectos", "", "QA terminó: pruebas ejecutadas, evidencias y defectos registrados, e informe adjunto en esta subtarea."],
 ], [1.5, 6.4, 1.6, 8.3], {(i, 2): ("Listo", "ok") for i in range(1, 6)}))
 
 fallos = Table([[Paragraph(
     '<font color="#9A5B00"><b>2. Fallos previos y cómo se resolvieron · 0 defectos del producto</b></font><br/>'
-    "<b>Producto, ronda 1 (23/10) · OBS-12.</b> <i>Síntoma:</i> si /navegacion no respondía, la página de gases se servía (200 a los 2,1 s). "
-    "<i>Causa:</i> el proxy fallaba abierto. <i>Solución:</i> c07b6b42 (serujos) responde 503 no-store; hoy se comprobó con red caída, 500 y respuesta inválida, y la mutación M4 lo detecta. "
-    "Era una observación, no un defecto: el API siempre respondió 403.<br/>"
-    "<b>Pruebas de QA, 12/11.</b> <i>Síntoma:</i> la primera corrida «sin frontend» no arrancó (0 pruebas). <i>Causa:</i> el script que simula el CI estaba mal escapado. "
-    "<i>Solución:</i> se corrigió y se repitió; no tocó el producto.",
+    "<b>OBS-12 (ronda 1).</b> <i>Síntoma:</i> si /navegacion no respondía, la página se servía (200). <i>Causa:</i> el proxy fallaba abierto. "
+    "<i>Solución:</i> c07b6b42 (serujos) responde 503 no-store; la mutación M4 lo detecta.<br/>"
+    "<b>OBS-13 (ronda 2).</b> <i>Síntoma:</i> las 8 pruebas del proxy se omitían en GitHub Actions. <i>Causa:</i> analisis-datos.yml no instalaba el frontend ni se disparaba con proxy.ts. "
+    f"<i>Solución:</i> 381c265f instala el frontend y define QA_EXIGIR_FRONTEND; sin frontend, qa-ht03 ahora falla en vez de omitirse.<br/>"
+    "<b>OBS-53 (ronda 2).</b> <i>Síntoma:</i> el 503 era una línea de texto plano y el 404 la página por defecto de Next. "
+    "<i>Solución:</i> d0bcd3ba: página de SIGMA con Reintentar y Volver al inicio, texto escapado (M5 detectada), y app/not-found.tsx.<br/>"
+    "Eran observaciones, no defectos: el API siempre respondió 403.",
     E("f", fontSize=8.4, leading=10.8))]], colWidths=[17.8 * cm])
 fallos.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(TIPO["am"][1])), ("LINEBEFORE", (0, 0), (0, -1), 3, colors.HexColor(TIPO["am"][0])), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
 A.append(Spacer(1, 3))
@@ -230,7 +236,7 @@ A.append(tabla([
     ["Criterio", "Requisito verificado", "Casos", "Resultado", "Obs."],
     ["CA-01", "RQ-19 · El controlador valida el módulo del espacio y responde 403 si no está", "CP-023", "", "Ninguna"],
     ["CA-02", "RQ-20 · Se elimina el código de espacio fijo 'CV' en el servicio", "CP-024", "", "Ninguna"],
-    ["CA-03", "RQ-21 · La página del frontend también valida el acceso, no solo el menú", "CP-025", "", "OBS-12, OBS-13, OBS-53"],
+    ["CA-03", "RQ-21 · La página del frontend también valida el acceso, no solo el menú", "CP-025", "", "OBS-12, OBS-13, OBS-53 (cerradas)"],
     ["CA-04", "RQ-22 · Con flags por tenant, la validación los usa", "CP-026", "", "Ninguna"],
 ], [1.5, 8.6, 1.8, 1.7, 4.2], {(i, 3): ("Aprobado", "ok") for i in range(1, 5)}))
 
@@ -240,7 +246,7 @@ A.append(tabla([
     ["Acceso", "MINSUR (con módulo)", "CV y SM (sin módulo)", "Comprobación caída", "Por qué es lo esperado", "Casos", "Resultado"],
     ["API, 28 rutas", "", "", "", "CA-01: el API valida el módulo", "CP-023", ""],
     ["API sin espacio", "", "", "", "CA-02: nunca cae a 'CV'", "CP-024", ""],
-    ["Página de gases", "", "", "", "CA-03 y OBS-12", "CP-025", ""],
+    ["Página de gases", "", "", "", "CA-03; 404 y 503 con diseño", "CP-025", ""],
     ["Rol con el módulo oculto", "", "", "", "CA-04: flags y rol", "CP-026", ""],
 ], [3.0, 2.3, 2.3, 2.3, 3.6, 1.4, 2.9],
     {**{(1, 1): ("Permitido", "ok"), (3, 1): ("Permitido 200", "ok")},
@@ -251,33 +257,36 @@ A.append(tabla([
 A.append(Paragraph("5. Herramientas y tipo de prueba", SEC))
 A.append(tabla([
     ["Herramienta", "¿Se usó?", "Tipo de prueba", "Por qué se usó o no", "Resultado"],
-    ["Jest con PostgreSQL y frontend", "Sí", "API, control de acceso y negativas", f"Suite existente; descubre las rutas por reflexión, así que cubre las {RUTAS} actuales. {DESGLOSE}.", ""],
-    ["Jest como el CI", "Sí", "Regresión sin frontend/node_modules", f"El CI no instala el frontend: el bloque proxy.ts se omite ({F_SKIP}). Las demás pasan (OBS-13).", ""],
-    ["Mutaciones (sed + git checkout)", "Sí", "Comprobar que la suite detecta fallos", f"M1 decorador {M['M1-decorador']}, M2 'CV' {M['M2-cv-fijo']}, M3 proxy {M['M3-proxy-abre']}, M4 sin 503 {M['M4-falla-abierto']} fallidas. EV-HT03-07.", ""],
-    ["next dev + curl", "Sí", "Página por HTTP real", "El proxy real contra un backend simulado; 10 peticiones (EV-HT03-08).", ""],
-    ["Playwright", "No", "Pantalla", "El 404 y el 503 salen del proxy antes de dibujar la página: curl ya lo demuestra.", ""],
+    ["Jest con PostgreSQL y frontend", "Sí", "API, control de acceso y negativas", f"Con QA_EXIGIR_FRONTEND, como el workflow. Cubre las {RUTAS} rutas y 3 pruebas nuevas del 503. {DESGLOSE}.", ""],
+    ["Jest, candado del CI", "Sí", "Regresión sin frontend/node_modules", f"Con la variable y sin frontend, qa-ht03 no arranca (OBS-13); las otras 2 suites {K_OK}/{K_OK}.", ""],
+    ["Mutaciones (sed + git checkout)", "Sí", "Comprobar que la suite detecta fallos", f"M1 {M['M1-decorador']}, M2 {M['M2-cv-fijo']}, M3 {M['M3-proxy-abre']}, M4 {M['M4-falla-abierto']}, M5 sin escape 1 fallidas.", ""],
+    ["next dev + curl + navegador", "Sí", "Página por HTTP real y visual", "Proxy real contra un backend simulado; capturas del 503 y del 404 (EV-HT03-14 y 15).", ""],
+    ["Playwright", "No", "Pantalla", "El 404 y el 503 salen del proxy antes de dibujar: curl y el navegador ya lo muestran.", ""],
     ["k6, ZAP y axe", "No", "Carga, seguridad y accesibilidad", "Ni los criterios ni SIG-830 los piden.", ""],
-], [3.3, 1.1, 3.4, 7.0, 3.0], {(1, 4): (f"{C_OK} aprobadas · 0 fallidas", "ok"), (2, 4): (f"{F_OK} aprobadas · {F_SKIP} omitidas", "am"),
-                               (3, 4): ("4 de 4 detectadas", "ok"), (4, 4): ("10 de 10 esperadas", "ok"), (5, 4): ("No aplica", "gr"), (6, 4): ("No aplica", "gr")}))
-A.append(Paragraph(f"Regresión: con base y frontend, {C_OK} de {C_TOT}; con la configuración del CI, {F_OK} aprobadas, {F_SKIP} omitidas y 0 fallidas. Las {F_SKIP} omitidas son todas de qa-ht03-acceso-espacio.spec.ts › proxy.ts (OBS-13), ninguna falla.", NOT))
+], [3.3, 1.1, 3.4, 7.0, 3.0], {(1, 4): (f"{R_OK} aprobadas · 0 fallidas", "ok"), (2, 4): ("Falla como debe", "ok"),
+                               (3, 4): ("5 de 5 detectadas", "ok"), (4, 4): ("Todo lo esperado", "ok"), (5, 4): ("No aplica", "gr"), (6, 4): ("No aplica", "gr")}))
+A.append(Paragraph(f"Regresión: con QA_EXIGIR_FRONTEND y frontend, {R_OK} de {R_TOT} y 0 omitidas. Sin la variable (tu máquina sin frontend y ci.yml) se omite el bloque del proxy como antes; el workflow analisis-datos.yml ya no lo permite. La ronda 2 dio {C_OK} de {C_TOT}.", NOT))
 
 A.append(KeepTogether([
     Paragraph("6. Evidencias: captura del HTML que generó cada herramienta", SEC),
-    Paragraph(f"<b>Jest completo · {C_OK} aprobadas · 0 fallidas · extracto: resumen y una fila por grupo (6 de {C_TOT})</b>", TXT), Spacer(1, 2),
-    imagen("EV-HT03_captura-jest-completo.png", 9.6),
-    Paragraph("EV-HT03-02. HTML completo: backend/qa/sigma/03_Evidencias/HT-03/EV-HT03_jest-completo_2026-11-12.html (EV-HT03-01)", NOT), Spacer(1, 3)]))
-A.append(Paragraph(f"Las {F_SKIP} pruebas del proxy están en verde en esta corrida. La corrida «como el CI» solo mide qué deja de vigilar GitHub Actions (OBS-13); su HTML es EV-HT03-04: backend/qa/sigma/03_Evidencias/HT-03/EV-HT03_jest-sin-frontend_2026-11-12.html.", NOT))
-A.append(Paragraph("Sin HTML: mutaciones (EV-HT03-07, EV-HT03_mutaciones_2026-11-12.md y un .json por mutación) y página por HTTP real (EV-HT03-08, EV-HT03_pagina-http_2026-11-12.md), en 03_Evidencias/HT-03. Ronda 1: SIG-205_HT-03-T04_Evidencia_2026-10-22.pdf y SIG-830_HT-03_Evidencia_2026-10-23.pdf.", NOT))
+    Paragraph(f"<b>Jest ronda 3 · {R_OK} aprobadas · 0 fallidas · 0 omitidas · extracto: resumen y 5 de {R_TOT} filas (incluye las 3 nuevas)</b>", TXT), Spacer(1, 2),
+    imagen("EV-HT03_captura-jest-ronda3.png", 9.0),
+    Paragraph("EV-HT03-10. HTML completo: backend/qa/sigma/03_Evidencias/HT-03/EV-HT03_jest-ronda3_2026-11-12.html (EV-HT03-09)", NOT), Spacer(1, 3)]))
+A.append(KeepTogether([
+    Paragraph("<b>Navegador · el 503 con el diseño de SIGMA (next dev contra el backend simulado)</b>", TXT), Spacer(1, 2),
+    imagen("EV-HT03_navegador-503_2026-11-12.jpg", 9.0),
+    Paragraph("EV-HT03-14. El 404 de CV con el mismo diseño: EV-HT03_navegador-404_2026-11-12.jpg (EV-HT03-15).", NOT), Spacer(1, 3)]))
+A.append(Paragraph("Sin HTML: mutaciones (EV-HT03-07), página por HTTP real (EV-HT03-08), candado (EV-HT03-12) y registro de la ronda 3 (EV-HT03-13), en 03_Evidencias/HT-03. Ronda 2 completa: EV-HT03-01. Ronda 1: SIG-205_HT-03-T04_Evidencia_2026-10-22.pdf y SIG-830_HT-03_Evidencia_2026-10-23.pdf.", NOT))
 
 A.append(Paragraph("7. Observaciones (no cambian el estado)", SEC))
 o = [["ID", "Observación", "Decide"],
-     ["OBS-12", "Cerrada. El proxy ya no falla abierto: si no puede comprobar el módulo responde 503 no-store (c07b6b42). Comprobado por HTTP real y con la mutación M4.", ""],
-     ["OBS-13", f"El bloque proxy.ts de qa-ht03 no corre en GitHub Actions (sin frontend/node_modules): {F_SKIP} pruebas omitidas, incluidas las 3 del 503. Instalar el frontend en analisis-datos.yml o mover esas pruebas.", ""],
-     ["OBS-53", "Nueva. El 503 es texto plano («No se pudo comprobar el acceso al módulo…»), sin el diseño de SIGMA ni botón de reintentar. No afecta a la seguridad.", ""]]
-A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("Dev", "az"), (2, 2): ("QA", "az"), (3, 2): ("PO", "am")}))
+     ["OBS-12", "Cerrada. El proxy ya no falla abierto: si no puede comprobar el módulo responde 503 no-store (c07b6b42).", ""],
+     ["OBS-13", "Cerrada. analisis-datos.yml instala el frontend, se dispara con proxy.ts y exige el bloque del proxy con QA_EXIGIR_FRONTEND (381c265f). Falta ver su primera corrida en GitHub.", ""],
+     ["OBS-53", "Cerrada. El 503 y el 404 tienen el diseño de SIGMA, con Reintentar y Volver al inicio; el texto se escapa (d0bcd3ba).", ""]]
+A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("Dev", "az"), (2, 2): ("QA", "az"), (3, 2): ("QA", "az")}))
 
 A.append(Paragraph("8. Conclusión y pendientes", SEC))
-A.append(Paragraph("<b>Apto con observaciones:</b> 4 de 4 casos aprobados, sin fallidos, bloqueados ni pendientes; 0 defectos del producto.", TXT))
+A.append(Paragraph("<b>Apto:</b> 4 de 4 casos aprobados, sin fallidos, bloqueados ni pendientes; 0 defectos del producto y 0 observaciones abiertas.", TXT))
 barra = Table([[""]], colWidths=[17.8 * cm], rowHeights=[0.22 * cm])
 barra.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(TIPO["ok"][0]))]))
 A.extend([Spacer(1, 3), barra, Spacer(1, 4)])
@@ -285,22 +294,21 @@ A.append(tabla([
     ["Tema", "Estado", "Qué significa"],
     ["API por espacio", "", f"Las {RUTAS} rutas del controlador, también las nuevas de HU-12, HU-22 y HU-23, rechazan CV y SM con 403."],
     ["Sin espacio fijo", "", "El servicio toma el espacio de la petición; sin espacio, el guard responde 403."],
-    ["Página", "", "404 donde el módulo está apagado; 503 si no se puede comprobar (OBS-12 cerrada)."],
+    ["Página", "", "404 donde el módulo está apagado y 503 si no se puede comprobar, los dos con el diseño de SIGMA."],
     ["Flags por tenant", "", "programa_modulos y la visibilidad por rol siguen decidiendo el acceso."],
-    ["Regresión", "", f"Completa {C_OK} de {C_TOT}. Como el CI {F_OK} aprobadas y {F_SKIP} omitidas del proxy, 0 fallidas (OBS-13)."],
-], [3.6, 1.8, 12.4], {(1, 1): ("Aprobado", "ok"), (2, 1): ("Aprobado", "ok"), (3, 1): ("Aprobado", "ok"), (4, 1): ("Aprobado", "ok"), (5, 1): ("Parcial", "am")}))
+    ["Regresión", "", f"{R_OK} de {R_TOT} con la configuración del workflow; el bloque del proxy ya no puede omitirse ahí."],
+], [3.6, 1.8, 12.4], {(i, 1): ("Aprobado", "ok") for i in range(1, 6)}))
 A.append(tabla([
     ["No se probó", "Estado", "Por qué", "Qué falta"],
-    ["Bloque proxy.ts en el CI", "", f"GitHub Actions no instala el frontend ({F_SKIP} omitidas).", "Instalarlo en analisis-datos.yml (OBS-13)."],
-    ["Clic en el navegador", "", "El proxy decide antes de dibujar; se probó por HTTP real.", "Recorrido en pantalla, si el PO lo pide."],
+    ["Corrida en GitHub Actions", "", "Las correcciones no están subidas.", "Ver el job «Análisis de datos» tras el push: 0 omitidas en qa-ht03."],
     ["Staging y producción", "", "Los criterios no los nombran.", "Humo al desplegar."],
-], [4.0, 1.8, 6.4, 5.6], {(1, 1): ("Parcial", "am"), (2, 1): ("Parcial", "am"), (3, 1): ("No aplica", "gr")}, despues=2))
-A.append(Paragraph("Parcial: cubierto solo en parte. Bloqueado: no se pudo ejecutar; no hay casos así. No aplica: fuera del alcance de esta HU.", NOT))
+], [4.0, 1.8, 6.4, 5.6], {(1, 1): ("Pendiente", "gr"), (2, 1): ("No aplica", "gr")}, despues=2))
+A.append(Paragraph("Pendiente: se hará después de subir los cambios. Bloqueado: no se pudo ejecutar; no hay casos así. No aplica: fuera del alcance de esta HU.", NOT))
 A.append(Paragraph("Pendientes", SEC))
 A.append(tabla([
     ["#", "Pendiente", "Responsable", "¿Bloquea?"],
-    ["1", "Decidir si el 503 en texto plano se acepta o se sirve con el diseño de la plataforma (OBS-53).", "PO", "No"],
-    ["2", "Instalar el frontend en analisis-datos.yml para que el bloque proxy.ts de qa-ht03 corra en el CI (OBS-13).", "Dev / QA", "No"],
+    ["1", "Subir qa/correcciones y abrir el PR a develop con serujos (proxy.ts) y matias1605 (workflows) como revisores.", "QA", "No"],
+    ["2", "Comprobar la primera corrida de «Análisis de datos» en GitHub Actions: paso «Dependencias del frontend» y 0 omitidas en qa-ht03.", "QA", "No"],
     ["3", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
 ], [0.8, 13.2, 2.1, 1.7], negrita=()))
 
