@@ -34,6 +34,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { moduloDeRuta } from './lib/modulos-rutas';
+import { paginaError } from './lib/pagina-error';
 import { rutaEspacio, rutaLegada, separarRutaEspacio } from './lib/rutas-espacio';
 
 /** Cookie HttpOnly que emite POST /auth/login (backend: `TOKEN_COOKIE`). */
@@ -161,8 +162,19 @@ export async function proxy(request: NextRequest) {
   const visibles = await modulosVisibles(espacio.codigo, token, payload?.sub ?? token);
   // Gases requiere una comprobación positiva antes de abrir la página.
   if (!visibles && modulo === 'analisis_datos') {
-    return new NextResponse('No se pudo comprobar el acceso al módulo. Intenta nuevamente.', {
-      status: 503, headers: { 'Cache-Control': 'no-store' },
+    // OBS-53: la misma respuesta, ahora con el aspecto de SIGMA y salidas.
+    const html = paginaError({
+      codigo: 503,
+      titulo: 'No se pudo comprobar el acceso',
+      mensaje: 'No pudimos confirmar que este módulo esté habilitado en el espacio. Intenta nuevamente en unos segundos.',
+      acciones: [
+        { texto: 'Reintentar', href: pathname + search, principal: true },
+        { texto: 'Volver al inicio', href: rutaEspacio(espacio.codigo) },
+      ],
+    });
+    return new NextResponse(html, {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
   if (!visibles || visibles.includes(modulo)) return NextResponse.next();

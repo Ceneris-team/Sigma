@@ -538,6 +538,67 @@ describeFrontend(
       },
     );
 
+    // OBS-53: el 503 es una página con el aspecto de SIGMA y dos salidas.
+    type RespuestaHtml = {
+      status: number;
+      headers: { get(nombre: string): string | null };
+      text(): Promise<string>;
+    };
+    const abrirHtml = async (ruta: string) =>
+      (await abrir(ruta)) as unknown as RespuestaHtml;
+
+    it('el 503 es una página HTML con Reintentar y Volver al inicio', async () => {
+      global.fetch = jest.fn(() =>
+        Promise.reject(new Error('Sin conexión')),
+      ) as typeof fetch;
+      const res = await abrirHtml('/espacios/MINSUR/analisis-datos');
+      expect(res.status).toBe(503);
+      expect(res.headers.get('Content-Type')).toContain('text/html');
+      const html = await res.text();
+      expect(html).toContain('SIGMA');
+      expect(html).toContain(
+        'href="/espacios/MINSUR/analisis-datos">Reintentar',
+      );
+      expect(html).toContain('href="/espacios/MINSUR/inicio">Volver al inicio');
+      expect(html).not.toContain('<script');
+    });
+
+    it('la página de error escapa el HTML de sus textos', () => {
+      type Opciones = {
+        codigo: number;
+        titulo: string;
+        mensaje: string;
+        acciones: { texto: string; href: string }[];
+      };
+      /* eslint-disable-next-line @typescript-eslint/no-require-imports */
+      const { paginaError } = require(join(FRONTEND, 'lib/pagina-error')) as {
+        paginaError: (o: Opciones) => string;
+      };
+      const html = paginaError({
+        codigo: 503,
+        titulo: '<b>t</b>',
+        mensaje: 'a & "b"',
+        acciones: [{ texto: '<i>x</i>', href: '/e/"><script>1</script>' }],
+      });
+      expect(html).toContain('&lt;b&gt;t&lt;/b&gt;');
+      expect(html).toContain('a &amp; &quot;b&quot;');
+      expect(html).not.toContain('<script>');
+      expect(html).not.toContain('<i>x</i>');
+    });
+
+    it('el 503 no inyecta como HTML el código del espacio de la URL', async () => {
+      global.fetch = jest.fn(() =>
+        Promise.reject(new Error('Sin conexión')),
+      ) as typeof fetch;
+      const res = await abrirHtml(
+        '/espacios/%3Cimg%20src%3Dx%20onerror%3D1%3E/analisis-datos',
+      );
+      expect(res.status).toBe(503);
+      const html = await res.text();
+      expect(html).not.toContain('<img');
+      expect(html).not.toContain('onerror=1>');
+    });
+
     it('sin sesión redirige a /login antes de mirar el módulo', async () => {
       const res = await abrir('/espacios/MINSUR/analisis-datos', false);
       expect(res.status).toBe(307);
