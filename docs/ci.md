@@ -5,11 +5,27 @@ typecheck, pruebas y build de `backend` y `frontend`. El backend levanta
 PostgreSQL efímero y prepara su esquema antes de sus pruebas.
 
 La base actual contiene hallazgos de lint heredados. Para permitir una adopción
-gradual sin ocultar el problema ni bloquear todo el repositorio, el workflow
-aplica ESLint a los archivos JavaScript/TypeScript modificados en cada PR. Por
-tanto, ningún cambio nuevo puede introducir errores de lint. La corrección de
-la línea base se debe atender en una historia técnica independiente; al quedar
-en cero, el paso puede simplificarse a `npm run lint` en ambos proyectos.
+gradual sin ocultar el problema ni bloquear todo el repositorio, el paso **Lint
+de archivos modificados** (`scripts/lint-errores-nuevos.mjs`) revisa con ESLint
+los archivos JavaScript/TypeScript que cambia cada PR y **solo falla si un
+archivo tiene más errores de alguna regla que en la rama base**. Los errores
+que ya existían no bloquean, pero ningún cambio puede sumar errores nuevos. El
+resumen muestra, por archivo, los errores de la base y los del PR, y cada error
+nuevo sale como anotación en la línea del PR.
+
+La comparación es por regla y no por texto ni línea: `prettier/prettier` copia
+el código en el mensaje y otras reglas nombran la variable, así que tocar una
+línea cercana cambiaría el texto de un error que ya existía. Las dos versiones
+se leen de git, para que los finales de línea coincidan.
+
+> DEF-HT18-01 (corregido): la versión anterior filtraba `backend/**` estando ya
+> dentro de `backend/` y no revisaba ningún archivo (en el PR #131, 0 de 9 en
+> backend y 0 de 4 en frontend). Con esta versión, ese mismo PR habría marcado
+> 7 errores nuevos en backend.
+
+La corrección de la línea base se debe atender en una historia técnica
+independiente; al quedar en cero, el paso puede simplificarse a `npm run lint`
+en ambos proyectos.
 
 ## Seguridad (HT-31)
 
