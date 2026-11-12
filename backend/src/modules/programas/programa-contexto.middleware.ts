@@ -35,15 +35,13 @@ function extraerToken(req: Request): string | null {
  *
  * Un usuario con sesión que no es owner y no tiene programa propio (o cuyo
  * programa ya no existe) resuelve `null`: el header no le sirve para apuntar a
- * otro programa. Con TENANCY_ESTRICTA eso es no ver nada, que es lo correcto;
- * sin la bandera es el contexto compartido de siempre.
+ * otro programa. Sin contexto, los filtros de negocio no devuelven datos.
  *
  * SIN JWT VÁLIDO EL HEADER SE IGNORA POR COMPLETO. Antes no: una petición sin
  * sesión podía elegir de qué cliente leer mandando `X-Programa` a mano, y
  * mientras hubo 150 endpoints públicos eso era un selector de tenant abierto.
  * Ahora una petición sin sesión (o con token caducado o falsificado) resuelve
- * `null`, el mismo contexto compartido que tenía antes de que existieran los
- * demos, y las rutas que exigen sesión mueren después en el `JwtAuthGuard`.
+ * `null`; las rutas que exigen sesión se rechazan después en `JwtAuthGuard`.
  */
 const ROL_OWNER = 'owner';
 @Injectable()
@@ -59,7 +57,7 @@ export class ProgramaContextoMiddleware implements NestMiddleware {
     try {
       ctx = await this.resolver(req);
     } catch {
-      ctx = null; // Sin BD o programa desconocido: comportamiento compartido.
+      ctx = null; // Sin BD o programa desconocido: los filtros fallan cerrado.
     }
     (req as Request & Record<string, unknown>)[REQUEST_PROGRAMA_KEY] = ctx;
     programaContextoStorage.run(ctx, () => next());

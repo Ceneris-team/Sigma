@@ -17,6 +17,7 @@ export function useEstadoGases(
   equipo: string,
   desde: string,
   hasta: string,
+  revisionUmbrales = 0,
 ): EstadoGas[] {
   const [estados, setEstados] = useState<EstadoGas[]>([]);
   const [claveCargada, setClaveCargada] = useState("");
@@ -42,7 +43,7 @@ export function useEstadoGases(
     return () => {
       cancelado = true;
     };
-  }, [equipo, desde, hasta, clave]);
+  }, [equipo, desde, hasta, clave, revisionUmbrales]);
 
   // Mientras llega el rango nuevo se conserva el anterior para no parpadear.
   return equipo && (claveCargada === clave || estados.length > 0)

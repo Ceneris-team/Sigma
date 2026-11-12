@@ -19,20 +19,8 @@ import { ErrorProveedorIA } from './proveedor-ia';
  * personas que usan el asistente.
  */
 
-export interface EstadoCuota {
-  /** Peticiones que salieron bien hoy desde este proceso. */
-  usadasHoy: number;
-  limiteDiario: number | null;
-  /** Peticiones que quedan hoy; null si nadie lo sabe. */
-  restantes: number | null;
-  /**
-   * De dónde sale `restantes`: lo dijo la API, lo cuenta el servidor, o la
-   * API lo dirá con su primera respuesta (`pendiente`). Null: nadie lo sabe.
-   */
-  fuente: 'api' | 'conteo' | 'pendiente' | null;
-  /** Agotado hasta esta hora (ISO); null si responde. */
-  agotadoHasta: string | null;
-}
+import type { EstadoCuota } from '../analisis-datos.contrato';
+export type { EstadoCuota } from '../analisis-datos.contrato';
 
 /** Cuánto se fía de las cabeceras de la API: pasado esto se ignoran. */
 const VIGENCIA_CABECERAS_MS = 24 * 3600_000;

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import './dialog.css';
 
 interface GlassModalProps {
   open: boolean;
@@ -8,9 +9,10 @@ interface GlassModalProps {
   title: string;
   children: ReactNode;
   maxWidthClassName?: string;
+  tone?: 'neutral' | 'danger' | 'warning' | 'info' | 'success';
 }
 
-export function GlassModal({ open, onClose, title, children, maxWidthClassName = 'max-w-md' }: GlassModalProps) {
+export function GlassModal({ open, onClose, title, children, maxWidthClassName = 'max-w-md', tone = 'neutral' }: GlassModalProps) {
   if (!open) return null;
 
   return (
@@ -21,7 +23,8 @@ export function GlassModal({ open, onClose, title, children, maxWidthClassName =
       }}
     >
       <div
-        className={`w-full ${maxWidthClassName} mx-4 bg-[var(--lg-surface-container)]/80 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl relative overflow-hidden glass-panel max-h-[90vh] overflow-y-auto`}
+        role="dialog" aria-modal="true" aria-label={title} data-tone={tone}
+        className={`sigma-dialog w-full ${maxWidthClassName} mx-4 border rounded-xl shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto`}
       >
         <div className="absolute -top-32 -left-32 w-64 h-64 bg-[var(--lg-primary-fixed-dim)]/20 rounded-full blur-[80px] pointer-events-none" />
         <div className="p-8 relative z-10">

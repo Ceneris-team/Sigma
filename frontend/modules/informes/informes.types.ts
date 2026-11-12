@@ -132,6 +132,17 @@ export interface ResultadosResponse {
 
 /* ── Dashboard de avance de evaluaciones ocupacionales ────────────────── */
 
+/** Las evaluaciones programadas, cada una en una sola etapa: estas etapas suman lo programado. */
+export interface DistribucionEvaluaciones {
+  aprobadas: number;
+  porRevisar: number;
+  observadas: number;
+  enBorrador: number;
+  porIniciar: number;
+  /** Fichas registradas que ya no caben en lo programado. */
+  fueraDePrograma: number;
+}
+
 export interface AvanceAgente {
   agenteId: string;
   agenteNombre: string;
@@ -143,6 +154,7 @@ export interface AvanceAgente {
   restante: number;
   superaProgramado: boolean;
   porcentajeCumplimiento: number;
+  evaluaciones: DistribucionEvaluaciones;
 }
 
 export interface AvanceTendenciaPunto {
@@ -170,8 +182,13 @@ export interface ProgramadosResponse {
   agentes: ProgramadoAgente[];
 }
 
+export interface AvancePendientes {
+  observadas: { fichaId: string; agenteNombre: string; desde: string }[];
+  porRevisar: { cantidad: number; desde: string | null };
+}
+
 export interface AvanceResponse {
-  proyecto: { id: string; nombre: string; codigo: string | null };
+  proyecto: { id: string; nombre: string; codigo: string | null; fechaInicio: string; fechaFin: string };
   agentes: AvanceAgente[];
   totales: {
     programado: number;
@@ -181,8 +198,12 @@ export interface AvanceResponse {
     completadas: number;
     restante: number;
     porcentajeAvanceGeneral: number;
+    evaluaciones: DistribucionEvaluaciones;
+    porcentajeCompletado: number;
   };
   tendencia: AvanceTendenciaPunto[];
+  tendenciaCompletadas: AvanceTendenciaPunto[];
+  pendientes: AvancePendientes;
   alertas: AvanceAlerta[];
 }
 

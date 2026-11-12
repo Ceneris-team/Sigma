@@ -19,7 +19,7 @@ const TRANSITION_MS = 600;
 
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
-  const { espacios, loading, crear, eliminar } = useEspacios();
+  const { espacios, loading, error, crear, eliminar, recargar } = useEspacios();
   const { logout } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
@@ -93,7 +93,18 @@ export default function SeleccionarEspacioPage() {
           </div>
         )}
 
-        {!loading && !modalOpen && !navegando && (
+        {!loading && error && !modalOpen && !navegando && (
+          <div role="alert" className="relative z-10 max-w-md px-6 text-center text-[var(--lg-on-surface)]">
+            <p className="font-medium">No se pudieron cargar los proyectos.</p>
+            <p className="mt-2 text-sm text-[var(--lg-on-surface-variant)]">Comprueba la conexión con el servidor y vuelve a intentar.</p>
+            <button type="button" onClick={() => void recargar()}
+              className="mt-4 rounded-lg border border-[var(--lg-outline-variant)] px-4 py-2 text-sm">
+              Reintentar
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && !modalOpen && !navegando && (
           <ProjectCarousel espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
         )}
       </main>

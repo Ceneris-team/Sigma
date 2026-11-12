@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm';
+import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
+import { and, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { equipos, tiposEquipo } from '../../db/schema/equipos';
@@ -13,7 +14,7 @@ export async function obtenerEquipoIdNoAplicaMonitoreo(
   const [existente] = await db
     .select({ id: equipos.id })
     .from(equipos)
-    .where(eq(equipos.numeroSerie, NUMERO_SERIE_EQUIPO_NO_APLICA))
+    .where(and(eq(equipos.numeroSerie, NUMERO_SERIE_EQUIPO_NO_APLICA), filtroPrograma(equipos.tenantId)))
     .limit(1);
 
   if (existente) return existente.id;
@@ -21,13 +22,14 @@ export async function obtenerEquipoIdNoAplicaMonitoreo(
   let [tipo] = await db
     .select({ id: tiposEquipo.id })
     .from(tiposEquipo)
-    .where(eq(tiposEquipo.nombre, TIPO_EQUIPO_NO_APLICA))
+    .where(and(eq(tiposEquipo.nombre, TIPO_EQUIPO_NO_APLICA), filtroPrograma(tiposEquipo.tenantId)))
     .limit(1);
 
   if (!tipo) {
     [tipo] = await db
       .insert(tiposEquipo)
       .values({
+        programaId: programaIdParaNuevo(),
         nombre: TIPO_EQUIPO_NO_APLICA,
         descripcion: 'Placeholder para fichas de campo sin instrumento de medición.',
       })
@@ -37,6 +39,7 @@ export async function obtenerEquipoIdNoAplicaMonitoreo(
   const [nuevo] = await db
     .insert(equipos)
     .values({
+      programaId: programaIdParaNuevo(),
       tipoEquipoId: tipo.id,
       numeroSerie: NUMERO_SERIE_EQUIPO_NO_APLICA,
       nombreModelo: 'No aplica',

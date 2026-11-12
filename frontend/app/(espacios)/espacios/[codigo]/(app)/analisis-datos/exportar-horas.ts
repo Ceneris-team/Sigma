@@ -4,13 +4,14 @@ import type {
 } from "@/modules/monitoreo/analisis-datos.api";
 import {
   coberturaParcial,
-  contarPorGas,
   evaluarBloque,
   horaDeLaFila,
   justificacionDeAlarma,
+  resumenGases,
   type FilaBloque,
 } from "./bloques-alarmas";
-import { fmtDuracion, fmtMinutos, gasLabel } from "./formato";
+import { explicarUnidad, fmtDuracion, fmtMinutos, gasLabel } from "./formato";
+import { escribirLibro } from "./libro-excel";
 
 /**
  * Exporta a Excel la tabla «Detalle hora a hora» tal como la pinta la
@@ -106,13 +107,26 @@ export function estadoDeBloque(
   return estado;
 }
 
-/** "2 · O₂ 1 · H₂S 1", o vacío si no empezó ninguna en el bloque. */
+/**
+ * Con las mismas palabras que el contador de la tabla: "1 alarma · O₂",
+ * "3 alarmas · O₂ 2 · H₂S 1", o vacío si no empezó ninguna en el bloque.
+ */
 function alarmasDelBloque(f: FilaBloque): string {
-  if (f.alarmas.length === 0) return "";
-  const gases = contarPorGas(f.alarmas)
-    .map(([g, n]) => `${gasLabel(g)} ${n}`)
-    .join(" · ");
-  return `${f.alarmas.length} · ${gases}`;
+  const n = f.alarmas.length;
+  if (n === 0) return "";
+  return `${n} ${n === 1 ? "alarma" : "alarmas"} · ${resumenGases(f.alarmas)}`;
+}
+
+/**
+ * El fin del rango no se incluye, dicho con horas: "hasta las 18:59:59 (las
+ * 19:00 ya son del siguiente rango)". Así una alarma de las 19:00 justas no
+ * sale en dos exports seguidos.
+ */
+export function notaFin(hasta: string): string {
+  const ultimo = new Date(Date.parse(`${hasta.slice(0, 19)}Z`) - 1000)
+    .toISOString()
+    .slice(11, 19);
+  return `hasta las ${ultimo} (las ${hasta.slice(11, 16)} ya son del siguiente rango)`;
 }
 
 /**
@@ -123,7 +137,8 @@ export function filasFiltros(filtros: FiltrosExport): Celda[][] {
   return [
     ["Detalle hora a hora · alarmas por rango"],
     ["Equipo", filtros.equipo],
-    ["Gas", `${gasLabel(filtros.gas)} (${filtros.unidad})`],
+    ["Gas", gasLabel(filtros.gas)],
+    ["Unidad", explicarUnidad(filtros.unidad)],
     [
       "Fechas de la página",
       horaLocal(filtros.fechas.desde),
@@ -133,12 +148,12 @@ export function filasFiltros(filtros: FiltrosExport): Celda[][] {
       "Rango de la tabla",
       horaLocal(filtros.rango.desde),
       horaLocal(filtros.rango.hasta),
-      "el fin no se incluye",
+      notaFin(filtros.rango.hasta),
     ],
     ["Bloque", fmtMinutos(filtros.bloqueMin)],
     [
       "Alarmas",
-      "de todos los gases del detector; cada una cuenta en el bloque en que empezó",
+      "Cuenta las alarmas de todos los gases del detector, cada una una sola vez",
     ],
   ];
 }
@@ -272,7 +287,19 @@ export function hojaAlarmas(
     aviso.push([
       "El rango trae más alarmas de las que se pueden consultar: faltan alarmas; acórtalo para tenerlas todas.",
     ]);
-  return [...filasFiltros(filtros), ...aviso, [], ...filasAlarmas(alarmas)];
+  // La hoja mezcla gases: cada unidad que aparece en la columna Unidad,
+  // explicada, y no solo la del gas elegido.
+  const unidades = [...new Set(alarmas.map(({ a }) => a.unidad))];
+  const leyenda: Celda[][] = unidades.length
+    ? [["Unidades de las alarmas", unidades.map(explicarUnidad).join(" · ")]]
+    : [];
+  return [
+    ...filasFiltros(filtros),
+    ...leyenda,
+    ...aviso,
+    [],
+    ...filasAlarmas(alarmas),
+  ];
 }
 
 /** `2026-08-24T06:00:00` → `2026-08-24_0600`: sin dos puntos, que Windows no acepta. */
@@ -331,9 +358,16 @@ export function contenidoExport({
 /** Una hoja del libro: su nombre, sus celdas y el ancho de cada columna. */
 export interface HojaLibro {
   nombre: string;
+  /** Qué tabla lleva: decide los colores de cada columna (`libro-excel.ts`). */
+  tipo: "alarmas" | "bloques";
   filas: Celda[][];
+  /** Índice de la fila de cabecera de la tabla, debajo de los filtros. */
+  cabecera: number;
   anchos: number[];
 }
+
+/** La fila de cabecera: la primera con todas las columnas de la tabla. */
+const filaCabecera = (filas: Celda[][]) => filas.findIndex((f) => f.length > 4);
 
 /**
  * El libro entero sin escribirlo: nombre del archivo y hojas. Es lo que
@@ -344,39 +378,52 @@ export function libroHoras(
   serie: Serie,
   filtros: FiltrosExport,
 ): { nombre: string; hojas: HojaLibro[] } {
+  const alarmas = hojaAlarmas(contenido, filtros);
+  const bloques = hojaHoras(contenido.filas, serie, filtros);
   return {
     nombre: nombreArchivoHoras(filtros),
     hojas: [
       {
         nombre: "Alarmas",
-        filas: hojaAlarmas(contenido, filtros),
-        anchos: [20, 12, 20, 20, 12, 16, 24, 9, 20, 9, 8, 22, 14, 36, 60],
+        tipo: "alarmas",
+        filas: alarmas,
+        cabecera: filaCabecera(alarmas),
+        // B y C también llevan las horas del rango en los filtros.
+        // B y C llevan además las horas de los filtros en Consolas negrita.
+        anchos: [22, 23, 23, 20, 13, 20, 44, 10, 20, 10, 9, 22, 15, 42, 50],
       },
       {
         nombre: `${gasLabel(serie.gas)} hora a hora`.slice(0, 31),
-        filas: hojaHoras(contenido.filas, serie, filtros),
-        anchos: [20, 17, 17, 11, 12, 13, 12, 14, 30, 18, 60],
+        tipo: "bloques",
+        filas: bloques,
+        cabecera: filaCabecera(bloques),
+        anchos: [22, 23, 23, 11, 14, 14, 15, 14, 32, 18, 50],
       },
     ],
   };
 }
 
 /**
- * Arma el libro y lo descarga en el navegador. La librería se carga al
- * pulsar el botón: no pesa en la página de quien no exporta.
+ * Arma el libro con sus colores y lo descarga en el navegador. La librería
+ * se carga al pulsar el botón: no pesa en la página de quien no exporta.
  */
 export async function descargarHorasExcel(
   contenido: ContenidoExport,
   serie: Serie,
   filtros: FiltrosExport,
 ): Promise<void> {
-  const XLSX = await import("xlsx");
-  const { nombre, hojas } = libroHoras(contenido, serie, filtros);
-  const libro = XLSX.utils.book_new();
-  for (const h of hojas) {
-    const hoja = XLSX.utils.aoa_to_sheet(h.filas);
-    hoja["!cols"] = h.anchos.map((wch) => ({ wch }));
-    XLSX.utils.book_append_sheet(libro, hoja, h.nombre);
-  }
-  XLSX.writeFile(libro, nombre);
+  const mod = await import("exceljs");
+  const ExcelJS = "default" in mod ? mod.default : mod;
+  const libro = libroHoras(contenido, serie, filtros);
+  const datos = await escribirLibro(ExcelJS, libro, serie.umbral);
+  const url = URL.createObjectURL(
+    new Blob([datos], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = libro.nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

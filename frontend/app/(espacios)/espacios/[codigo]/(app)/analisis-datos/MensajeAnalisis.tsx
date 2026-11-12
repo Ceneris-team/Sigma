@@ -161,7 +161,7 @@ export function MensajeAnalisis({
           title={analisis.modelo ? `Modelo: ${analisis.modelo}` : undefined}
         >
           {analisis.motor !== "ia"
-            ? "Sin IA · resumen automático"
+            ? "Reglas locales"
             : analisis.letra
               ? `Modelo ${analisis.letra}`
               : "IA"}
@@ -183,13 +183,10 @@ export function MensajeAnalisis({
           onClick={onRehacer}
           disabled={rehaciendo}
           className={btnEnlace}
-          title="Descarta lo guardado y se lo vuelve a pedir a la IA."
+          title="Actualiza el análisis de esta serie con IA o reglas locales."
         >
-          <IconRefresh
-            size={14}
-            className={rehaciendo ? "animate-spin" : ""}
-          />
-          Volver a redactar
+          <IconRefresh size={14} className={rehaciendo ? "animate-spin" : ""} />
+          Volver a analizar
         </button>
       </div>
     </div>

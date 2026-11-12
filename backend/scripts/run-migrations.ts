@@ -14,18 +14,19 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 /** Migraciones manuales idempotentes (fuera del journal de drizzle-kit). */
 const MIGRATION_FILES = [
-  '0004_hu11_alertas_emo.sql',            // tabla alertas_emo (HU-11)
+  '0004_hu11_alertas_emo.sql', // tabla alertas_emo (HU-11)
   '0005_migrate_alertas_vencimiento.sql',
-  '0005_hu09_trigger_descanso.sql',       // jornadas_campo.notas + trigger descanso
+  '0005_hu09_trigger_descanso.sql', // jornadas_campo.notas + trigger descanso
   '0006_puntos_totales_monitoreo.sql',
   '0006_hu10_ref_externa_rrhh.sql',
-  '0007_historial_estado_equipos.sql',    // enum ubicacion + trigger (omite historial legacy)
+  '0007_historial_estado_equipos.sql', // enum ubicacion + trigger (omite historial legacy)
   '0008_seed_tipos_habilitacion.sql',
   '0009_fix_trigger_ubicacion_equipo.sql',
   '0010_jornadas_campo_notas.sql',
   '0011_proyecto_sustentos.sql',
   '0012_encargado_proyecto.sql',
   '0013_agentes_dosimetria_sonometria_silice.sql',
+  '0014_proyecto_alcance_servicio.sql',
   '0016_ficha_campo_digital.sql',
   '0017_tipo_referencia_y_puntaje_lider.sql',
   '0018_cadenas_custodia.sql',
@@ -128,6 +129,20 @@ const MIGRATION_FILES = [
   '0108_quitar_emos.sql', // los EMOs son de otra plataforma: fuera sus tablas, tipos, función y permisos (irreversible: borra datos)
   '0109_permiso_gases_configurar.sql', // SIG-29: permiso de configuración para umbrales y justificaciones
   '0110_auditoria_acciones_inmutable.sql', // el trigger que impide corregir o borrar la auditoría existía en las bases, pero no en el repo
+  '0111_navegacion_roles_actuales.sql', // los roles creados después de 0094 necesitan su matriz de navegación; sin ella el administrador recibe 404 al configurar límites
+  '0112_analisis_datos_solo_minsur.sql', // por ahora solo MINSUR puede entrar al análisis alimentado por archivos importados
+  '0113_minsur_referencia_gases_primera_importacion.sql', // completa solo gases importados sin límites, conservando configuraciones manuales
+  '0114_programas_ia_habilitada.sql', // la IA externa se habilita explícitamente por programa; por defecto usa reglas
+  '0115_gas_jornada_cierre.sql',
+  '0116_catalogo_detectores.sql',
+  '0117_organizaciones_tenant.sql', // HT-20: organización raíz, backfill y pertenencia obligatoria
+  '0116_gas_archivos_originales.sql', // HU-05: originales binarios y auditoría de eliminación
+  '0117_retencion_legal.sql', // HU-SA65: políticas, purga auditada y legal hold
+  '0118_renombrar_analisis_de_gases.sql', // el nombre visible del módulo pasa a "Análisis de gases"; clave, ruta y tablas no cambian
+  '0119_idempotencia_solicitudes.sql', // HU-27: Idempotency-Key para que el sync offline no duplique fichas ni fotos al reintentar
+  '0120_exportacion_excel_por_agente.sql', // HU-35: columnas por agente y cola de exportaciones Excel asíncronas
+  '0121_gas_tolerancia_deriva.sql', // HU-12: tolerancia de la deriva de cero por gas, editable en Configuración
+  '0122_quitar_trigger_bloqueo_login.sql', // HU-15: el trigger heredado de sigma_schema.sql fijaba 30 min y pisaba la política configurable
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -150,7 +165,10 @@ async function ensureMigrationTable(sql: postgres.Sql) {
   `);
 }
 
-async function isApplied(sql: postgres.Sql, filename: string): Promise<boolean> {
+async function isApplied(
+  sql: postgres.Sql,
+  filename: string,
+): Promise<boolean> {
   const rows = await sql<{ exists: boolean }[]>`
     SELECT EXISTS (
       SELECT 1 FROM ${sql(TRACKING_TABLE)} WHERE filename = ${filename}
@@ -186,12 +204,27 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0011_proyecto_sustentos.sql',
     '0012_encargado_proyecto.sql',
     '0013_agentes_dosimetria_sonometria_silice.sql',
+    '0115_gas_jornada_cierre.sql',
+    '0116_gas_archivos_originales.sql',
+    '0117_retencion_legal.sql',
+    '0116_catalogo_detectores.sql',
+    '0118_renombrar_analisis_de_gases.sql',
+    '0119_idempotencia_solicitudes.sql',
+    '0120_exportacion_excel_por_agente.sql',
+    '0121_gas_tolerancia_deriva.sql',
+    '0122_quitar_trigger_bloqueo_login.sql',
   ];
+  pendingNew.push(
+    '0014_proyecto_alcance_servicio.sql',
+    '0117_organizaciones_tenant.sql',
+  );
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
   for (const file of prior) {
     await markApplied(sql, file);
   }
-  console.log(`\n◆ Bootstrap: ${prior.length} migraciones previas marcadas como ya aplicadas.`);
+  console.log(
+    `\n◆ Bootstrap: ${prior.length} migraciones previas marcadas como ya aplicadas.`,
+  );
 }
 
 async function runFile(sql: postgres.Sql, filePath: string, filename: string) {
@@ -242,12 +275,16 @@ async function main() {
     }
 
     for (const file of files) {
+      // 0094 pudo correr antes de la siembra RBAC. Asegurar los roles antes
+      // del backfill de navegación, también en una base recién creada.
+      if (file === '0111_navegacion_roles_actuales.sql')
+        await sembrarRbacBase(sql);
       await runFile(sql, path.join(drizzleDir, file), file);
     }
     console.log('\nMigraciones completadas.');
 
-    // Solo en la corrida completa: con `-- <archivo>` se pidió una migración
-    // puntual y no corresponde tocar el RBAC.
+    // Solo en la corrida completa se repone todo el RBAC al final. La 0111 es
+    // la excepción puntual: necesita esos roles antes de completar su menú.
     if (!onlyFile) {
       const r = await sembrarRbacBase(sql);
       console.log(

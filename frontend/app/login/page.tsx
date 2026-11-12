@@ -75,7 +75,9 @@ export default function LoginPage() {
   };
 
   if (showSplash) {
-    return <SplashScreen onComplete={() => targetRoute && router.replace(targetRoute)} />;
+    return <SplashScreen onComplete={() => {
+      if (targetRoute) window.location.replace(targetRoute);
+    }} />;
   }
 
   return (

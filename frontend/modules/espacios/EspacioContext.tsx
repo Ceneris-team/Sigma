@@ -14,6 +14,7 @@ type CambiosEspacio = Partial<
     | 'modulos'
     | 'estado'
     | 'presetFicha'
+    | 'iaHabilitada'
   >
 >;
 

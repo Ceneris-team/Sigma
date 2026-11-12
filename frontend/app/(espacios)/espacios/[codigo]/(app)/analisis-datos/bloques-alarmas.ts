@@ -3,6 +3,7 @@ import type {
   EpisodioAlarma,
   HoraAgregada,
 } from "@/modules/monitoreo/analisis-datos.api";
+import { gasLabel } from "./formato";
 
 /**
  * Bloques de la tabla "Detalle hora a hora" (HU-02): el rango que elige la
@@ -118,6 +119,16 @@ export function contarPorGas(alarmas: EpisodioAlarma[]): [string, number][] {
 }
 
 /**
+ * De qué gases son las alarmas: "O₂" si son de uno solo, "O₂ 2 · H₂S 1" si
+ * se mezclan. Lo usan el contador de la tabla y la columna del Excel.
+ */
+export function resumenGases(alarmas: EpisodioAlarma[]): string {
+  const porGas = contarPorGas(alarmas);
+  if (porGas.length === 1) return gasLabel(porGas[0][0]);
+  return porGas.map(([g, n]) => `${gasLabel(g)} ${n}`).join(" · ");
+}
+
+/**
  * Parte `[desde, hasta)` en bloques de `bloqueMin` y reparte las alarmas por
  * su `inicio`. Una alarma de las 11:00:00 justas es del bloque de las 11:00,
  * no del de las 10:00: el fin de cada bloque no se incluye.
@@ -216,6 +227,26 @@ export function evaluarBloque(
     bajaCobertura: f.intervalos * cadenciaMin < bloqueMin / 4,
   };
 }
+
+/**
+ * Qué límite violó una alarma (HU-02 CA6). El backend decide `nivel` y
+ * `sentido`: `alta` es siempre el nivel de evacuación, que solo se cruza
+ * subiendo; una `baja` es el punto de ajuste, por debajo (el O₂ por
+ * deficiencia) o por encima.
+ */
+export type TipoAlarma = "evacuacion" | "alto" | "bajo";
+
+export function tipoAlarma(a: Pick<EpisodioAlarma, "nivel" | "sentido">): TipoAlarma {
+  if (a.nivel === "alta") return "evacuacion";
+  return a.sentido === "bajo" ? "bajo" : "alto";
+}
+
+/** El nombre del tipo, igual en el chip de la tabla y donde se repita. */
+export const ETIQUETA_TIPO_ALARMA: Record<TipoAlarma, string> = {
+  evacuacion: "Evacuación",
+  alto: "Límite alto",
+  bajo: "Límite bajo",
+};
 
 /** Identidad de una alarma para casarla con su justificación del registro de la jornada. */
 export const claveAlarmaTabla = (a: EpisodioAlarma) =>

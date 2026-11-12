@@ -1,4 +1,4 @@
-import { uploadPath } from '../../common/upload-path';
+import { optionalUploadPath } from '../../common/upload-path';
 import { Injectable } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -7531,7 +7531,7 @@ export class CadenasCustodiaPdfService {
   }
 
   private _resolveUploadPath(url: string): string {
-    try { return uploadPath(url); } catch { return ''; }
+    return optionalUploadPath(url);
   }
 
   /**

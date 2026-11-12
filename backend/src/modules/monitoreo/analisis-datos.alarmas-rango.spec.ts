@@ -74,7 +74,10 @@ class Deshacer<T> extends Error {
 /** Siembra los gases, corre `fn` con el servicio de producción y lo deshace todo. */
 async function enJornada<T>(
   gases: Array<{ umbrales: Umbrales; lecturas: Lectura[] }>,
-  fn: (svc: AnalisisDatosService) => Promise<T>,
+  fn: (
+    svc: AnalisisDatosService,
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  ) => Promise<T>,
 ): Promise<T> {
   const codigo = `DEV-ALR-${randomUUID().slice(0, 8)}`;
   try {
@@ -112,7 +115,7 @@ async function enJornada<T>(
         Object.create(AnalisisDatosService.prototype) as AnalisisDatosService,
         { db: tx, programaId: () => Promise.resolve(programa.id) },
       );
-      throw new Deshacer(await fn(svc));
+      throw new Deshacer(await fn(svc, tx));
     });
   } catch (e) {
     if (e instanceof Deshacer) return e.salida as T;
@@ -305,26 +308,130 @@ describeBase('SIG-190 · alarmas por rango horario', () => {
     ]);
   });
 
-  it('trae la justificación guardada de la alarma, la misma del Registro de la jornada', async () => {
-    const r = await enJornada(
+  it('SIG-798 · crea, modifica y consulta la misma nota en rango y jornada', async () => {
+    await enJornada(
       [{ umbrales: O2, lecturas: [...FONDO_O2, ...caidaO2('10:07:14', 19.4)] }],
       async (svc) => {
+        const clave = {
+          equipo: EQUIPO,
+          gas: 'O2',
+          nivel: 'baja',
+          sentido: 'bajo',
+          inicio: `${DIA}T10:07:14`,
+        } as const;
         await svc.guardarJustificacionAlarma(
-          {
-            equipo: EQUIPO,
-            gas: 'O2',
-            nivel: 'baja',
-            sentido: 'bajo',
-            inicio: `${DIA}T10:07:14`,
-            texto: 'Texto de prueba: ingreso a espacio confinado.',
-          },
+          { ...clave, texto: 'Nota inicial' },
           null,
         );
-        return rango(svc, '10:00', '11:00');
+        const primera = await rango(svc, '10:00', '11:00');
+        expect(primera.alarmas[0].justificacion).toBe('Nota inicial');
+
+        await svc.guardarJustificacionAlarma(
+          { ...clave, texto: 'Nota corregida' },
+          null,
+        );
+        const segunda = await rango(svc, '10:00', '11:00');
+        expect(segunda.alarmas).toHaveLength(1);
+        expect(segunda.alarmas[0].justificacion).toBe('Nota corregida');
+        const [jornada] = await svc.seguridad({
+          equipo: EQUIPO,
+          desde: DIA,
+          hasta: DIA,
+        });
+        expect(jornada.alarmas[0].justificacion).toBe('Nota corregida');
       },
     );
-    expect(r.alarmas[0].justificacion).toBe(
-      'Texto de prueba: ingreso a espacio confinado.',
+  });
+
+  it('SIG-798 · rechaza fechas imposibles y claves que no identifican un comienzo real', async () => {
+    await enJornada(
+      [
+        {
+          umbrales: O2,
+          lecturas: [
+            ['2026-08-23 23:59:55', 19.4],
+            [`${DIA} 00:00:05`, 19.3],
+            [`${DIA} 00:00:15`, 20.9],
+          ],
+        },
+      ],
+      async (svc, tx) => {
+        const clave = {
+          equipo: EQUIPO,
+          gas: 'O2',
+          nivel: 'baja',
+          sentido: 'bajo',
+          inicio: '2026-08-23T23:59:55',
+          texto: 'Nota',
+        } as const;
+        for (const invalida of [
+          { inicio: '2026-02-30T00:00:00' },
+          { inicio: `${DIA}T00:00:05` },
+          { inicio: `${DIA}T00:00:15` },
+          { equipo: 'OTRO-EQUIPO' },
+          { gas: 'CO' },
+          { nivel: 'alta' },
+          { sentido: 'sobre' },
+        ] as const) {
+          await expect(
+            svc.guardarJustificacionAlarma({ ...clave, ...invalida }, null),
+          ).rejects.toBeInstanceOf(BadRequestException);
+        }
+        const [jornada] = await svc.seguridad({
+          equipo: EQUIPO,
+          desde: DIA,
+          hasta: DIA,
+        });
+        expect(jornada.alarmas).toEqual([]);
+        const [fila] = await tx.execute<{ notas: number }>(sql`
+          SELECT count(*)::int AS notas FROM gas_alarma_justificaciones
+          WHERE programa_id = ${await svc.programaId()}
+        `);
+        expect(fila.notas).toBe(0);
+        await expect(
+          svc.guardarJustificacionAlarma(clave, null),
+        ).resolves.toMatchObject({
+          texto: 'Nota',
+        });
+      },
+    );
+  });
+
+  it('SIG-798 · conserva una nota histórica al rechazar su edición y permite retirarla', async () => {
+    await enJornada(
+      [{ umbrales: O2, lecturas: [...FONDO_O2, ...caidaO2('10:07:14', 19.4)] }],
+      async (svc, tx) => {
+        const programaId = await svc.programaId();
+        const clave = {
+          equipo: EQUIPO,
+          gas: 'O2',
+          nivel: 'baja',
+          sentido: 'bajo',
+          inicio: `${DIA}T10:07:14`,
+        } as const;
+        await svc.guardarJustificacionAlarma(
+          { ...clave, texto: 'Nota original' },
+          null,
+        );
+        await tx.execute(
+          sql`UPDATE gas_umbrales SET limite_inferior = 19 WHERE programa_id = ${programaId}`,
+        );
+        await expect(
+          svc.guardarJustificacionAlarma(
+            { ...clave, texto: 'Edición inválida' },
+            null,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        const notas = () =>
+          tx.execute<{ texto: string }>(sql`
+          SELECT texto FROM gas_alarma_justificaciones WHERE programa_id = ${programaId}
+        `);
+        expect(await notas()).toEqual([{ texto: 'Nota original' }]);
+        await expect(
+          svc.guardarJustificacionAlarma({ ...clave, texto: '' }, null),
+        ).resolves.toMatchObject({ texto: null });
+        expect(await notas()).toEqual([]);
+      },
     );
   });
 

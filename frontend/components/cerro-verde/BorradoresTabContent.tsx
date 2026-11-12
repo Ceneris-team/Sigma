@@ -8,6 +8,7 @@ import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
 import { PARAM_BORRADOR_NUEVO } from './FichasCampoTabs';
 import { useEstadoConexion } from './EstadoConexionBadge';
 import {
+  contarPendientesCv,
   eliminarPendienteCv,
   listarPendientesCv,
   sincronizarPendientesCv,
@@ -112,8 +113,13 @@ export function BorradoresTabContent() {
 
   // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
   // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
-  const cargar = () => {
-    const locales = listarPendientesCv().map(pendienteComoBorrador);
+  const cargar = async () => {
+    let locales: BorradorFicha[] = [];
+    try {
+      locales = (await listarPendientesCv()).map(pendienteComoBorrador);
+    } catch {
+      /* sin almacén local: se muestran solo los del servidor */
+    }
     Promise.all([
       apiFetch<ProyectoCV[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
       apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores'),
@@ -142,18 +148,21 @@ export function BorradoresTabContent() {
   };
 
   useEffect(() => {
-    cargar();
+    void cargar();
   }, []);
 
-  // Al recuperar la conexión, sube solo lo que quedó en la cola y refresca.
+  // Al recuperar la conexión, sube lo que quedó en la cola y refresca. (La
+  // subida también corre en segundo plano en cualquier pantalla, ver
+  // `SincronizadorOffline`; el candado entre pestañas evita subir dos veces.)
   useEffect(() => {
-    if (!online || listarPendientesCv().length === 0) return;
+    if (!online) return;
     let activo = true;
     const subir = async () => {
+      if ((await contarPendientesCv()) === 0) return;
       setSincronizando(true);
       try {
-        await sincronizarPendientesCv();
-        if (activo) cargar();
+        await sincronizarPendientesCv({ automatica: true });
+        if (activo) void cargar();
       } finally {
         if (activo) setSincronizando(false);
       }
@@ -176,7 +185,7 @@ export function BorradoresTabContent() {
   const eliminar = async (b: BorradorFicha) => {
     if (!window.confirm('¿Eliminar este borrador? Esta acción no se puede deshacer.')) return;
     if (b.esLocal) {
-      eliminarPendienteCv(b.id);
+      await eliminarPendienteCv(b.id);
       setItems((prev) => prev.filter((x) => x.id !== b.id));
       return;
     }

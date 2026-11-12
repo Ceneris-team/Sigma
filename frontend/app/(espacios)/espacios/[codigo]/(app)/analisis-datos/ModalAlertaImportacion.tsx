@@ -1,4 +1,5 @@
 "use client";
+import "@/components/espacios/ui/dialog.css";
 
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -44,7 +45,8 @@ export function ModalAlertaImportacion({
         aria-modal="true"
         aria-labelledby="alerta-importacion-titulo"
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel relative w-full max-w-lg overflow-hidden rounded-2xl border border-red-500/40 bg-[var(--lg-surface-container)]/95 p-6 shadow-2xl"
+        data-tone="danger"
+        className="sigma-dialog relative w-full max-w-lg overflow-hidden rounded-2xl border p-6 shadow-2xl"
       >
         <button
           type="button"

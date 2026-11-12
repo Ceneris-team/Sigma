@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EquiposService } from './equipos.service';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { DB } from '../../db/tokens';
+import { CalibracionAlertService } from './services/calibracion-alert.service';
+import { EstadoDevolucion, RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
 
 describe('HU-04: Registrar devolución de equipo', () => {
   let service: EquiposService;
@@ -26,6 +28,7 @@ describe('HU-04: Registrar devolución de equipo', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EquiposService,
+        { provide: CalibracionAlertService, useValue: {} },
         {
           provide: DB,
           useValue: dbMock,
@@ -39,7 +42,7 @@ describe('HU-04: Registrar devolución de equipo', () => {
   it('observación requerida cuando estado = devuelto_con_observaciones', async () => {
     await expect(
       service.registrarDevolucion('asig-1', {
-        estadoDevolucion: 'devuelto_con_observaciones',
+        estadoDevolucion: EstadoDevolucion.DEVUELTO_CON_OBSERVACIONES,
         observacionDevolucion: '',
       }, 'user-1'),
     ).rejects.toThrow(BadRequestException);
@@ -51,8 +54,8 @@ describe('HU-04: Registrar devolución de equipo', () => {
       .mockResolvedValueOnce([{ id: 'asig-1' }]);                         // returning update
 
     const result = await service.registrarDevolucion('asig-1', {
-      estadoDevolucion: 'devuelto_operativo',
-    }, 'user-1');
+      estadoDevolucion: EstadoDevolucion.DEVUELTO_OPERATIVO,
+    } as RegistrarDevolucionDto, 'user-1');
 
     expect(result.message).toBe('Devolución registrada correctamente.');
   });
@@ -62,8 +65,8 @@ describe('HU-04: Registrar devolución de equipo', () => {
 
     await expect(
       service.registrarDevolucion('asig-1', {
-        estadoDevolucion: 'devuelto_operativo',
-      }, 'user-1'),
+        estadoDevolucion: EstadoDevolucion.DEVUELTO_OPERATIVO,
+      } as RegistrarDevolucionDto, 'user-1'),
     ).rejects.toThrow(ConflictException);
   });
 

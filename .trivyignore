@@ -1,0 +1,5 @@
+# Vulnerabilidades aceptadas en el escaneo de dependencias (HT-31).
+#
+# Una línea por CVE o GHSA, con un comentario encima: motivo, quién lo aceptó,
+# fecha y cuándo se revisa. Solo para casos sin arreglo disponible o que no
+# afectan a SIGMA; si hay versión corregida, se actualiza la dependencia.

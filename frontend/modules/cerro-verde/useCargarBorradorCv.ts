@@ -45,19 +45,23 @@ export function useCargarBorradorCv(onCargar: (ficha: FichaGuardada) => void): v
     if (!fichaIdParam || cargadoRef.current) return;
     cargadoRef.current = true;
 
-    // Borrador que nunca llegó al servidor: está entero en localStorage.
+    // Borrador que nunca llegó al servidor: está entero en el dispositivo
+    // (cifrado en IndexedDB, HU-27).
     if (esIdLocal(fichaIdParam)) {
-      const pendiente = obtenerPendienteCv(fichaIdParam);
-      if (!pendiente) {
-        cargadoRef.current = false;
-        return;
-      }
-      const dto = pendiente.dto as Record<string, unknown>;
-      onCargarRef.current({
-        ...dto,
-        id: pendiente.idLocal,
-        estado: 'borrador',
-      } as unknown as FichaGuardada);
+      void obtenerPendienteCv(fichaIdParam)
+        .catch(() => null)
+        .then((pendiente) => {
+          if (!pendiente) {
+            cargadoRef.current = false;
+            return;
+          }
+          const dto = pendiente.dto as Record<string, unknown>;
+          onCargarRef.current({
+            ...dto,
+            id: pendiente.idLocal,
+            estado: 'borrador',
+          } as unknown as FichaGuardada);
+        });
       return;
     }
 

@@ -148,12 +148,12 @@ export function terminosKpi(serie: Serie): Termino[] {
         ),
       como: (
         <>
-          Salen del estándar de la mina ({b("SSOst0026 §6.1.5.A")}). El nivel de
+          Salen de los límites vigentes de este programa{serie.umbral.fuenteNorma ? ` (${serie.umbral.fuenteNorma})` : ""}. El nivel de
           acción define el rojo de toda la pantalla. Se editan aquí, para todo
           el espacio con «Configurar límites», junto con el STEL, el TWA y el
           umbral de cambio.
           {serie.umbral.fuenteNorma === null &&
-            " Ya se editaron a mano: no son los del estándar."}
+            " La fuente de estos valores está pendiente de registrar."}
         </>
       ),
       para: "Sin límites, la pantalla no puede marcar excedencias.",
@@ -511,11 +511,10 @@ export function terminosOrigenDatos(): TerminoOrigen[] {
       titulo: "Los límites que usa la plataforma",
       trae: (
         <>
-          Salen del estándar de la mina {b("SSOst0026 §6.1.5.A")}, con dos
-          niveles: {b("alarma baja")} (donde se actúa) y {b("alarma alta")}{" "}
-          (evacuación). El rango de O₂ (19,5–23,5 %vol) sale del mismo estándar;
-          el LEL (10 / 20 %LEL), de la configuración de los detectores. Son
-          editables.
+          Se configuran por programa, con dos niveles: {b("alarma baja")}{" "}
+          (donde se actúa) y {b("alarma alta")} (evacuación). La fuente y los
+          valores de cada gas aparecen junto al gráfico y pueden ser editados
+          por quien tenga permiso.
         </>
       ),
     },
@@ -735,7 +734,7 @@ export function preguntasFrecuentes(): Pregunta[] {
       clave: "limites",
       pregunta: "¿Por qué no se usan los límites que trae el equipo?",
       respuesta:
-        "Porque no son las alarmas del detector. El export trae en todas las filas los mismos «Low Limit» y «High Limit» por gas, con el Low mayor que el High (H₂S 20 y 10, SO₂ 5 y 2, O₂ 25 y 22.5), y el High es igual al límite TWA: son referencias del reporte, no un rango mínimo–máximo. La alarma real se ve en los eventos del detector (la de O₂ saltó a 19.5 %vol). Por eso la plataforma evalúa con el estándar de la mina SSOst0026. Debajo de los indicadores, en el apartado «Límites de» cada gas, puedes alternar entre «Estándar de la mina · SSOst0026» y «Los que trae el equipo» (con el archivo del que salieron). En la segunda, los dos valores se dibujan como dos techos rotulados «Equipo · Low/High Limit», y el mínimo de O₂ sigue siendo el del estándar («Estándar mín.»). Los gráficos dibujan el juego elegido, pero la tabla hora a hora y el informe siempre evalúan con el estándar. «Configurar límites» cambia solo el estándar; los del equipo no se tocan.",
+        "El export puede traer límites de configuración del detector que no corresponden al rango de evaluación del programa. La alarma real también se identifica por los eventos registrados por el equipo. Por eso la plataforma evalúa las lecturas con los límites vigentes configurados en este espacio y guarda los del detector aparte para comparar. Debajo de los indicadores puedes alternar entre «Límites vigentes del programa» y «Los que trae el equipo». Los gráficos dibujan el juego elegido; la tabla hora a hora y el informe siempre evalúan con los límites vigentes. En «Configurar límites» puedes registrar los valores y su fuente para este programa; los del equipo se conservan sin cambios.",
     },
   ];
 }

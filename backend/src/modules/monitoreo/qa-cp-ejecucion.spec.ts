@@ -10,6 +10,8 @@ import { readFileSync } from 'fs';
 import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import * as ExcelJS from 'exceljs';
+import { parsearExcel } from './analisis-datos-parser-blackline';
+import { REFERENCIA_SSO, UMBRALES_REFERENCIA } from './analisis-datos-umbrales';
 import {
   AnalisisDatosService,
   faltantesBlackline,
@@ -28,7 +30,6 @@ import {
 
 const svc = new AnalisisDatosService(null as never);
 interface Priv {
-  parsearExcel(b: Buffer): Promise<{ filas: unknown[]; tipo: string }>;
   leerArchivo(
     b: Buffer,
     nombre: string,
@@ -141,7 +142,7 @@ describe('CP-004 · un export con la columna de lectura renombrada se rechaza', 
     // es `leerArchivo` quien corta. Si alguien llamara al parser directo, el
     // archivo malo pasaría en silencio.
     const buf = await libro(MALO, FILA);
-    const r = await priv.parsearExcel(buf);
+    const r = await parsearExcel(buf);
     expect(r.filas).toHaveLength(0);
     expect(r.tipo).toBe('desconocido');
   });
@@ -163,24 +164,13 @@ describe('CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A', () 
   };
 
   const sql = readFileSync('drizzle/0079_gas_umbrales_setpoints.sql', 'utf8');
-  const ts = readFileSync(
-    'src/modules/monitoreo/analisis-datos.service.ts',
-    'utf8',
-  );
-
-  /** Fila de `UMBRALES_REFERENCIA` tal como está escrita en el servicio. */
   function delCodigo(gas: string) {
-    const m = new RegExp(`^  ${gas}: \\{([^}]*)\\}`, 'm').exec(ts);
-    if (!m) throw new Error(`${gas} no está en UMBRALES_REFERENCIA`);
-    const campo = (c: string) => {
-      const v = new RegExp(`${c}: ([^,}]+)`).exec(m[1]);
-      return v && v[1].trim() !== 'null' ? Number(v[1]) : null;
-    };
+    const referencia = UMBRALES_REFERENCIA[gas];
     return {
-      inferior: campo('limiteInferior'),
-      superior: campo('limiteSuperior'),
-      evacuacion: campo('evacuacion'),
-      citaNorma: /fuenteNorma: NORMA_MINSUR/.test(m[1]),
+      inferior: referencia.limiteInferior,
+      superior: referencia.limiteSuperior,
+      evacuacion: referencia.evacuacion,
+      citaNorma: referencia.fuenteNorma === REFERENCIA_SSO,
     };
   }
 
@@ -412,9 +402,26 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 19 endpoints del módulo (el 16.º es umbrales/:gas/historial, MIN-39; el 17.º, asistente/chat; el 18.º, asistente/estado; el 19.º, alarmas, SIG-190; estadistica se retiró el 2026-10-21) se descubren por sus decoradores', () => {
+  it('los 28 endpoints incluyen identificación, originales, catálogo, flota y configuración', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(19);
+    expect(rutas.length).toBe(28);
+    // HU-12: la pantalla de Configuración solo se alimenta con gases_configurar.
+    for (const r of ['historialConfiguracion', 'derivaCero'])
+      expect(permisoDe(proto[r])).toEqual({
+        modulo: 'campo',
+        accion: 'gases_configurar',
+      });
+    expect(rutas).toContain('revisarDetectores');
+    expect(rutas).toContain('descargarOriginal');
+    expect(rutas).toContain('historialImportaciones');
+    expect(rutas).toEqual(
+      expect.arrayContaining([
+        'detectores',
+        'registrarDetector',
+        'editarDetector',
+        'flota',
+      ]),
+    );
   });
 
   it('JwtAuthGuard cubre la clase entera: ningún endpoint queda abierto', () => {

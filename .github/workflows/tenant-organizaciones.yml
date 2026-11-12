@@ -1,0 +1,53 @@
+name: Organizaciones y tenant (HT-20)
+
+on:
+  pull_request:
+    paths: ["backend/**", ".github/workflows/tenant-organizaciones.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pertenencia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sigma_ht20_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_ht20_test
+      HT20_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_ht20_test
+      TZ: America/Lima
+      NODE_ENV: test
+      JWT_SECRET: ci-solo-pruebas
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Esquema vacío
+        run: npx drizzle-kit push --force
+      - name: Backfill legado, rollback, integridad y escrituras con Drizzle
+        run: npm run test:ht20
+      - name: Verificación independiente de pertenencia
+        run: npm run db:verificar:organizaciones
+      - name: Contexto, permisos e importación
+        run: npx jest --ci --runInBand --testPathPatterns='programa-contexto|muro-programa|proyecto-del-programa|programas.service|usuarios.service|analisis-datos|qa-cp-importacion' --reporters=default

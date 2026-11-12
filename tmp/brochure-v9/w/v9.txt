@@ -1,0 +1,199 @@
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+SIGMA
+
+Monitoreo ocupacional del campo al informe
+
+Registra mediciones, reúne los datos y genera informes desde una sola plataforma.
+
+Menos digitación                  Datos centralizados         Más trazabilidad                   Entregables listos
+
+Reduce la transcripción de datos  Reúne fichas, mediciones y  Consulta quién registró, revisó y  Genera informes en los formatos
+de equipos.                       resultados.                 aprobó.                            configurados.
+
+SIGMA · Monitoreo ocupacional                                                                    1
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+01. Presentación de la solución
+
+¿Qué es SIGMA?
+SIGMA digitaliza el monitoreo ocupacional, desde el registro en campo hasta la revisión y la emisión de informes.
+Reúne fichas, mediciones y resultados en un flujo trazable para operaciones mineras e industriales.
+
+El desafío que buscamos resolver
+Los archivos dispersos y la transcripción manual generan reprocesos, versiones difíciles de controlar y evidencia
+que cuesta reunir. El equipo necesita datos organizados y un seguimiento claro de cada registro.
+
+Nuestra propuesta
+Registrar una sola vez, revisar con control y emitir entregables en los formatos de la operación. La configuración de
+módulos, fuentes compatibles y plantillas se define para cada proyecto.
+
+02. Funcionalidades principales
+
+Captura digital en campo       Formularios por agente y factor de riesgo. La disponibilidad sin conexión depende
+                               del módulo configurado.
+
+Carga desde equipos            Importa reportes compatibles para reducir la transcripción. Se valida el formato de
+                               cada equipo antes de incorporarlo.
+
+Revisión, aprobación y firma   Organiza el paso de campo a gabinete y firma, con estados y versiones por etapa.
+
+Documentos en formato oficial  Genera Excel y PDF con las plantillas, fotografías y firmas configuradas para la
+Análisis de gases              operación.
+
+                               En Minsur, importa archivos de detectores compatibles y permite consultar
+                               lecturas, exposición, alarmas y exportar resultados.
+
+Administración del proyecto    Gestiona módulos, subproyectos, usuarios y roles según los permisos asignados.
+
+Cadena múltiple                Agrupa varias muestras en una cadena de custodia para evitar registros repetidos.
+
+Consultas con IA               En módulos habilitados, facilita consultas sobre indicadores; utiliza seudónimos
+                               para datos personales y no envía lecturas crudas.
+
+SIGMA · Monitoreo ocupacional                                                                                       2
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+03. Beneficios para la organización
+
+Menos digitación                                         Datos centralizados
+
+Reduce la transcripción de datos de equipos. El equipo   Reúne fichas, mediciones y resultados. La información
+dedica más tiempo a revisar y analizar.                  queda disponible para consulta y exportación.
+
+Más trazabilidad                                         Entregables listos
+
+Consulta quién registró, revisó y aprobó. Los estados y  Genera informes en los formatos configurados. Las
+versiones ayudan a reconstruir el proceso.               plantillas reducen el trabajo manual de preparación.
+
+El alcance de agentes, importaciones, formatos y catálogos se acuerda para cada operación.
+
+04. Así funciona el sistema
+
+Imagen 1: Pantalla principal / dashboard
+
+Visualiza el avance del monitoreo, el estado de las fichas y las alertas según los módulos activos. Pantalla de
+demostración con datos ficticios.
+
+SIGMA · Monitoreo ocupacional                                                                                    3
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+Imagen 2: Módulo o proceso clave
+
+Cada ficha avanza de campo a gabinete y firma: el registro se completa una vez y cada etapa queda documentada.
+Imagen 3: Consulta, reporte o indicador
+
+Caso Minsur · Análisis de gases. Importa archivos de detectores compatibles, consulta lecturas, exposición y
+alarmas, y exporta resultados. La captura ilustra la interfaz; no presenta resultados reales del cliente.
+
+SIGMA · Monitoreo ocupacional                                                                                 4
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+Imagen 4: Panel de administración del proyecto
+
+El administrador gestiona la configuración del proyecto, los subproyectos y los módulos disponibles según sus
+permisos.
+
+Imagen 5: Usuarios y roles por proyecto
+
+Crea usuarios, asigna roles y actualiza o retira accesos cuando cambia el equipo. Las capturas corresponden al
+entorno de demostración del original.
+
+SIGMA · Monitoreo ocupacional                                                                                   5
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+05. Tecnología y capacidades
+
+Plataforma y acceso            Plataforma web en la nube, accesible desde computadora o móvil. Captura sin
+                               conexión en los módulos habilitados.
+
+Seguridad y trazabilidad       Usuarios, roles y permisos por proyecto, con historial de acciones y control de las
+Importaciones y reportes       etapas de revisión.
+
+                               Fuentes y equipos compatibles según implementación. Exportación a Excel y PDF
+                               con formatos configurados.
+
+Próximas capacidades
+
+Propuestas para una próxima versión; alcance y compatibilidad por validar en cada proyecto.
+
+Centro de Datos SIGMA          Centralizar importaciones de equipos, Excel, CSV y sistemas externos. Cada fuente tendría campos,
+Indicadores e informes         unidades, validaciones y límites propios.
+API propia y EMO
+Power BI opcional              Usar los datos para generar gráficos, indicadores e informes dentro de SIGMA: gases e higiene, agua
+                               y ambiente, salud ocupacional, laboratorio y análisis de sangre.
+
+                               Intercambiar datos con otros sistemas. Explorar la consulta de EMO autorizados junto con registros
+                               de exposición, con permisos y acceso definidos.
+
+                               Visualizar datos consolidados en tableros corporativos por sede, turno, periodo o grupo etario.
+
+De la fuente de datos al informe
+
+1. Recibir
+Cargar archivos compatibles o recibir datos autorizados mediante una integración acordada.
+
+2. Validar
+Comprobar campos, unidades y reglas; identificar los registros importados y los que requieren revisión.
+
+3. Consultar
+Mostrar primero los datos recibidos y después sus indicadores y gráficos.
+
+4. Compartir
+Preparar informes en SIGMA o consultar tableros corporativos mediante Power BI.
+
+SIGMA · Monitoreo ocupacional                                                                               6
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+Próximas capacidades | Salud ocupacional y Power BI
+
+El Centro de datos reuniría la información de cada fuente. En este ejemplo, los EMO autorizados llegan desde el
+sistema donde ya se registran y SIGMA los consulta junto con los registros de exposición.
+
+Primero, los datos recibidos
+La carga indicaría cuántos registros se recibieron, importaron y rechazaron, y mostraría los valores antes de usarlos.
+
+Después, el informe en Power BI
+Un informe podría presentar primero higiene y ambiente, y después salud ocupacional, con gráficos por sede, turno,
+periodo o grupo etario.
+
+Integración opcional, según el proyecto
+La conexión con Power BI se definiría según las fuentes disponibles, los permisos y las necesidades del cliente.
+
+Mockup de una capacidad propuesta con datos ficticios. No constituye una evaluación médica ni establece relaciones causales entre exposición y
+salud.
+
+SIGMA · Monitoreo ocupacional                                                                                    7
+CENERIS | SOLUCIONES DE SOFTWARE Y PLATAFORMAS WEB
+
+06. ¿Por qué Ceneris?
+
+Desarrollo a medida, integración de fuentes y acompañamiento técnico para validar formatos y reglas. SIGMA puede
+evolucionar con los procesos y entregables de cada organización.
+
+07. Conversemos sobre tu proyecto
+
+Conoce SIGMA y exploremos su aplicación en tu operación.
+
+      PARA CLIENTES
+
+  Solicita una demo de SIGMA
+
+    Conoce el flujo del campo al informe y el módulo de Análisis de gases. Comparte tus formatos,
+    equipos y necesidades para evaluar cómo adaptar la solución a tu operación.
+
+      PARA PROVEEDORES
+
+  Conversemos sobre una integración
+
+    Si provees equipos, servicios de laboratorio o software, exploremos la compatibilidad de tus
+    archivos o interfaces y definamos un posible piloto de integración.
+
+El primer paso
+Revisar una muestra autorizada de datos, sus campos y unidades, el método de intercambio y el
+resultado que necesita el cliente.
+
+SIGMA · Una solución tecnológica desarrollada por Cervesoft
+
+SIGMA · Monitoreo ocupacional                                                                  8
+

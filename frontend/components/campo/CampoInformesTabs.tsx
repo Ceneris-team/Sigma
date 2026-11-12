@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   EVENTO_FICHAS_SINCRONIZADAS,
-  obtenerResumenFichasPendientes,
+  contarFichasPendientes,
+  suscribirFichasPendientes,
 } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/campo-offline';
 import { apiFetch } from '@/lib/api';
 import { rutaRelativa } from '@/lib/modulos-rutas';
@@ -74,18 +75,26 @@ export function CampoInformesTabs({
     queueMicrotask(() => setProyectoIdUrl(pid));
   }, [proyectoId]);
 
-  // El badge cuenta fichas guardadas en este dispositivo (localStorage), no en
+  // El badge cuenta fichas guardadas en este dispositivo (IndexedDB), no en
   // la API: es justo lo que el usuario tiene por sincronizar.
   useEffect(() => {
     if (pendientesSyncCountProp !== undefined) return;
-    const recontar = () => setPendientesSyncLocal(obtenerResumenFichasPendientes().length);
+    let vivo = true;
+    const recontar = () => {
+      void contarFichasPendientes()
+        .then((c) => {
+          if (vivo) setPendientesSyncLocal(c.total);
+        })
+        .catch(() => {});
+    };
     const timer = window.setTimeout(recontar, 0);
     window.addEventListener(EVENTO_FICHAS_SINCRONIZADAS, recontar);
-    window.addEventListener('storage', recontar);
+    const desuscribir = suscribirFichasPendientes(recontar);
     return () => {
+      vivo = false;
       window.clearTimeout(timer);
       window.removeEventListener(EVENTO_FICHAS_SINCRONIZADAS, recontar);
-      window.removeEventListener('storage', recontar);
+      desuscribir();
     };
   }, [pendientesSyncCountProp]);
 

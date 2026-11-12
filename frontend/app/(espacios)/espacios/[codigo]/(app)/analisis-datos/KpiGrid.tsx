@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconPencil } from "@tabler/icons-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { IconPencil, IconSettings } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
+import { rutaEspacio } from "@/lib/rutas-espacio";
 import {
   guardarUmbral,
   historialUmbral,
@@ -15,12 +18,14 @@ import {
   type UmbralEquipo,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError } from "@/components/cerro-verde/CvPanelUi";
+import { TwaPorJornada } from "./TwaPorJornada";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosKpi } from "./Glosario";
 import type { OrigenLimites } from "./limites";
 import {
   Chip,
+  Aviso,
   Kpi,
   btnEnlace,
   btnPrimario,
@@ -39,9 +44,6 @@ export function KpiGrid({
   horasConDatos,
   horasFuera,
   horasInflexion,
-  origenLimites,
-  onOrigenLimites,
-  onUmbralGuardado,
 }: {
   serie: Serie;
   expo: Exposicion;
@@ -50,16 +52,13 @@ export function KpiGrid({
   horasConDatos: number;
   horasFuera: number;
   horasInflexion: number;
-  /** Qué límites dibujan los gráficos; lo elige la pestaña del panel. */
-  origenLimites: OrigenLimites;
-  onOrigenLimites: (o: OrigenLimites) => void;
-  onUmbralGuardado: (u: Umbral) => void;
 }) {
   const u = serie.umbral;
-  const [editando, setEditando] = useState(false);
-  // Configurar un límite pide su propio permiso, no el de ver la pantalla
-  // (CP-035). Los permisos viven en localStorage: el render del servidor no
-  // los tiene y responde «no», y el cliente lee el de verdad al hidratar.
+  const { codigo } = useParams<{ codigo: string }>();
+  // HU-12: los límites se configuran en su propia pantalla, con su propio
+  // permiso (CP-035); aquí solo el acceso. Los permisos viven en localStorage:
+  // el render del servidor no los tiene y responde «no», y el cliente lee el
+  // de verdad al hidratar.
   const puedeConfigurar = usePuedeConfigurarGases();
   // O₂ y LEL se evalúan por instantáneo: una media de 15 min u 8 h taparía el
   // minuto en que la atmósfera dejó de ser segura.
@@ -71,6 +70,15 @@ export function KpiGrid({
   };
   return (
     <div className="flex flex-col gap-4">
+      {serie.calidad?.motivos.length ? (
+        <Aviso tono="amber">
+          <ul>
+            {serie.calidad.motivos.map((motivo) => (
+              <li key={motivo}>{motivo}</li>
+            ))}
+          </ul>
+        </Aviso>
+      ) : null}
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--lg-overlay-border)] py-4 md:grid-cols-4 xl:grid-cols-7">
         <Kpi
           etiqueta="Pico"
@@ -115,9 +123,9 @@ export function KpiGrid({
           unidad={unidad}
           detalle={
             expo.aplicaExposicion && expo.stel
-              ? `${fmtHora(expo.stel.inicio)} · ${fmtValor(expo.stel.coberturaMin, 0)}/15 min${expo.stel.confiable ? "" : " · cobertura insuficiente"}`
+              ? `${fmtHora(expo.stel.inicio)} · ${fmtValor(expo.stel.coberturaMin, 0)}/15 min${expo.stel.confiable ? "" : " · No confiable: mínimo 10 min medidos y cadencia adecuada"}`
               : expo.aplicaExposicion
-                ? "Sin datos suficientes"
+                ? (serie.calidad?.motivos[0] ?? "Sin datos suficientes")
                 : sinDosis
           }
           tono={
@@ -131,7 +139,11 @@ export function KpiGrid({
           }
         />
         <Kpi
-          etiqueta={`TWA · ${fmtMinutos(serie.jornadaHoras * 60)}`}
+          etiqueta={
+            (serie.jornadas?.length ?? 0) > 1
+              ? "TWA · jornada de referencia"
+              : `TWA · ${fmtMinutos(serie.jornadaHoras * 60)}`
+          }
           ayuda={ayuda("twa")}
           valor={
             expo.aplicaExposicion ? fmtValor(expo.twa?.valor ?? null) : "n/a"
@@ -139,9 +151,9 @@ export function KpiGrid({
           unidad={unidad}
           detalle={
             expo.aplicaExposicion && expo.twa
-              ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de ${fmtMinutos(serie.jornadaHoras * 60)}${serie.horasReparto > serie.jornadaHoras ? ` · sobre ${fmtMinutos(serie.horasReparto * 60)}` : ""}${expo.twa.confiable ? "" : " · cobertura insuficiente"}`
+              ? `${fmtDia(expo.twa.fecha)} · ${fmtMinutos(expo.twa.coberturaMin)} de ${fmtMinutos(serie.jornadaHoras * 60)}${serie.horasReparto > serie.jornadaHoras ? ` · sobre ${fmtMinutos(serie.horasReparto * 60)}` : ""}${expo.twa.confiable ? "" : " · No confiable: mínimo 6 h medidas y cadencia adecuada"}`
               : expo.aplicaExposicion
-                ? "Sin datos suficientes"
+                ? (serie.calidad?.motivos[0] ?? "Sin datos suficientes")
                 : sinDosis
           }
           tono={
@@ -158,7 +170,7 @@ export function KpiGrid({
           etiqueta="Cobertura"
           ayuda={ayuda("cobertura")}
           valor={cobertura === null ? "—" : `${cobertura}%`}
-          detalle={`${expo.coberturaMin / serie.cadenciaMin} intervalos · ${horasConDatos} h con datos`}
+          detalle={`${fmtMinutos(expo.coberturaMin)} medidos · ${horasConDatos} h con datos`}
           tono={cobertura !== null && cobertura < 50 ? "alerta" : "normal"}
         />
         <Kpi
@@ -194,42 +206,25 @@ export function KpiGrid({
             </p>
           )}
           {puedeConfigurar && (
-            <button
-              type="button"
-              onClick={() => setEditando((e) => !e)}
-              aria-expanded={editando}
+            <Link
+              href={rutaEspacio(codigo, "/analisis-datos/configuracion")}
               className={`${btnEnlace} -ml-1.5 mt-0.5`}
             >
-              <IconPencil size={13} />
-              {editando ? "Cerrar" : "Configurar límites"}
-            </button>
-          )}
-          {!editando && u.equipo && (
-            <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
-              El export trae otros
-            </p>
+              <IconSettings size={13} />
+              Configurar límites
+            </Link>
           )}
         </div>
       </div>
-      <PanelLimites
-        umbral={u}
-        origen={origenLimites}
-        onOrigen={onOrigenLimites}
-        puedeConfigurar={puedeConfigurar}
-        editando={puedeConfigurar && editando}
-        onEditar={(e) => {
-          // Lo que se configura es el estándar: ver sus valores mientras se editan.
-          if (e) onOrigenLimites("norma");
-          setEditando(e);
-        }}
-        onGuardado={(nuevo) => {
-          onUmbralGuardado(nuevo);
-          setEditando(false);
-        }}
-      />
+      <TwaPorJornada jornadas={serie.jornadas ?? []} unidad={unidad} />
+      {/* La vista del cliente solo lee los vigentes (HU-12). */}
+      <PanelLimites umbral={u} twaConfigurado={serie.twaNorma} />
     </div>
   );
 }
+
+/** HU-12: nombre del parámetro de deriva de cero en el editor y el historial. */
+export const ETIQUETA_TOLERANCIA_DERIVA = "Tolerancia de deriva de cero";
 
 // ── Límites: estándar de la mina / los del equipo ────────────────────────────
 
@@ -274,28 +269,37 @@ function Valores({
  * estándar de la mina —los que se aplican— y los que trae grabados el equipo
  * en el export, con el archivo del que salieron. La pestaña del equipo solo
  * los enseña: el rojo de la pantalla sigue saliendo de los vigentes.
+ *
+ * HU-12: la vista del cliente lo usa sin `onOrigen` ni `edicion` (solo los
+ * vigentes, sin editar); la pantalla de Configuración, con los dos.
  */
-function PanelLimites({
+export function PanelLimites({
   umbral,
-  origen,
+  twaConfigurado,
+  origen = "norma",
   onOrigen,
-  puedeConfigurar,
-  editando,
-  onEditar,
-  onGuardado,
+  edicion,
 }: {
   umbral: Umbral;
-  origen: OrigenLimites;
-  onOrigen: (o: OrigenLimites) => void;
-  /** Sin `campo:gases_configurar` el panel se lee, no se configura. */
-  puedeConfigurar: boolean;
-  editando: boolean;
-  onEditar: (editando: boolean) => void;
-  onGuardado: (u: Umbral) => void;
+  twaConfigurado: number | null;
+  origen?: OrigenLimites;
+  /** Sin él no hay pestaña de los del equipo: solo se ven los vigentes. */
+  onOrigen?: (o: OrigenLimites) => void;
+  /** Sin él el panel se lee: no se edita ni enseña el historial. */
+  edicion?: {
+    editando: boolean;
+    onEditar: (editando: boolean) => void;
+    onGuardado: (u: Umbral) => void;
+  };
 }) {
   const { norma, equipo: eq, unidad } = umbral;
   // Los vigentes ya no son la tabla del estándar: alguien los configuró.
-  const editados = norma !== null && umbral.fuenteNorma === null;
+  const editados =
+    norma !== null &&
+    ((["limiteInferior", "limiteSuperior", "evacuacion", "stel"] as const).some(
+      (campo) => umbral[campo] !== norma[campo],
+    ) ||
+      twaConfigurado !== norma.twa);
   const cotas = nombresCotas(norma ?? umbral);
 
   return (
@@ -305,13 +309,14 @@ function PanelLimites({
           <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
             Límites de {gasLabel(umbral.gas)}
           </span>
+          {onOrigen && (
           <div
             role="tablist"
             className="inline-flex rounded-lg bg-[var(--lg-overlay-soft)] p-0.5 text-xs"
           >
             {(
               [
-                ["norma", "Estándar de la mina · SSOst0026"],
+                ["norma", "Límites vigentes del programa"],
                 ["equipo", "Los que trae el equipo"],
               ] as Array<[OrigenLimites, string]>
             ).map(([o, etiqueta]) => (
@@ -327,16 +332,17 @@ function PanelLimites({
               </button>
             ))}
           </div>
+          )}
         </div>
-        {puedeConfigurar && (
+        {edicion && (
           <button
             type="button"
-            onClick={() => onEditar(!editando)}
-            aria-expanded={editando}
+            onClick={() => edicion.onEditar(!edicion.editando)}
+            aria-expanded={edicion.editando}
             className={btnSecundario}
           >
             <IconPencil size={15} />
-            {editando ? "Cerrar configuración" : "Configurar límites"}
+            {edicion.editando ? "Cerrar edición" : "Editar límites"}
           </button>
         )}
       </div>
@@ -346,13 +352,11 @@ function PanelLimites({
           <div className="flex flex-wrap items-center gap-2">
             <Chip tono="verde">Dibujados en los gráficos</Chip>
             <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
-              {editados
-                ? "Configurados a mano a partir del estándar de la mina"
-                : !norma
-                  ? "Este gas no está en el estándar de la mina: valores configurados a mano"
-                  : norma.fuente === "SSOst0026 6.1.5.A"
-                    ? "Fuente: SSOst0026 «Gases Peligrosos» v.02, §6.1.5.A"
-                    : `Fuente: ${norma.fuente} (el estándar no fija este gas)`}
+              {umbral.fuenteNorma
+                ? `Fuente: ${umbral.fuenteNorma}`
+                : editados
+                  ? "Límites ajustados en este programa; fuente pendiente de registrar"
+                  : "Sin fuente registrada: verifica los límites usados para evaluar alarmas"}
             </span>
           </div>
           <Valores
@@ -362,14 +366,14 @@ function PanelLimites({
               [cotas.superior, umbral.limiteSuperior],
               ["Alarma alta · evacuación", umbral.evacuacion],
               ["STEL", umbral.stel],
-              ["TWA", umbral.twa],
+              ["TWA configurado", twaConfigurado],
             ]}
           />
           {editados && norma && (
             <div className="flex flex-col gap-1 border-t border-[var(--lg-overlay-border)] pt-2">
               <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                El SSOst0026 original dice (para volver a él: «Configurar
-                límites»):
+                La referencia original de {norma.fuente} indica (para volver a
+                ella: «Configurar límites»):
               </p>
               <Valores
                 unidad={unidad}
@@ -426,15 +430,16 @@ function PanelLimites({
         </p>
       )}
 
-      {editando && (
+      {edicion?.editando && (
         <EditorUmbral
           umbral={umbral}
-          onGuardado={onGuardado}
-          onCancelar={() => onEditar(false)}
+          twaConfigurado={twaConfigurado}
+          onGuardado={edicion.onGuardado}
+          onCancelar={() => edicion.onEditar(false)}
         />
       )}
 
-      {origen === "norma" && <HistorialLimites umbral={umbral} />}
+      {edicion && origen === "norma" && <HistorialLimites umbral={umbral} />}
     </div>
   );
 }
@@ -460,6 +465,7 @@ function HistorialLimites({ umbral }: { umbral: Umbral }) {
     stel: "STEL",
     twa: "TWA",
     umbralCambio: "Umbral de cambio",
+    toleranciaDeriva: ETIQUETA_TOLERANCIA_DERIVA,
   };
 
   useEffect(() => {
@@ -471,13 +477,18 @@ function HistorialLimites({ umbral }: { umbral: Umbral }) {
         setError(null);
         setCambios(c);
       })
-      .catch((e) => vigente && setError(getErrorMessage(e, "No se pudo cargar el historial.")));
+      .catch(
+        (e) =>
+          vigente &&
+          setError(getErrorMessage(e, "No se pudo cargar el historial.")),
+      );
     return () => {
       vigente = false;
     };
   }, [abierto, umbral]);
 
-  const valor = (v: number | null) => (v === null ? "sin límite" : `${fmtValor(v)} ${umbral.unidad}`);
+  const valor = (v: number | null) =>
+    v === null ? "sin límite" : `${fmtValor(v)} ${umbral.unidad}`;
 
   return (
     <div className="flex flex-col gap-2 border-t border-[var(--lg-overlay-border)] pt-2">
@@ -493,17 +504,24 @@ function HistorialLimites({ umbral }: { umbral: Umbral }) {
         (error ? (
           <CvError>{error}</CvError>
         ) : cambios === null ? (
-          <p className="text-[12px] text-[var(--lg-on-surface-variant)]">Cargando…</p>
+          <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+            Cargando…
+          </p>
         ) : cambios.length === 0 ? (
           <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-            Nadie ha cambiado los límites de {gasLabel(umbral.gas)} en este espacio.
+            Nadie ha cambiado los límites de {gasLabel(umbral.gas)} en este
+            espacio.
           </p>
         ) : (
           <ol className="flex flex-col gap-2">
             {cambios.map((c, i) => (
               <li key={`${c.fecha}-${i}`} className="text-[12px]">
                 <p className="text-[var(--lg-on-surface-variant)]">
-                  {new Date(c.fecha).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+                  {new Date(c.fecha).toLocaleString("es-PE", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}{" "}
+                  ·{" "}
                   <b className="font-semibold text-[var(--lg-on-surface)]">
                     {c.usuario ?? "Usuario no registrado"}
                   </b>
@@ -511,9 +529,16 @@ function HistorialLimites({ umbral }: { umbral: Umbral }) {
                 <ul className="ml-3 list-disc">
                   {c.cambios.map((d) => (
                     <li key={d.campo} className="tabular-nums">
-                      {etiqueta[d.campo]}: {valor(d.antes)} → <b>{valor(d.despues)}</b>
+                      {etiqueta[d.campo]}: {valor(d.antes)} →{" "}
+                      <b>{valor(d.despues)}</b>
                     </li>
                   ))}
+                  {c.cambioFuente && (
+                    <li>
+                      Fuente: {c.cambioFuente.antes ?? "sin registrar"} →{" "}
+                      <b>{c.cambioFuente.despues ?? "sin registrar"}</b>
+                    </li>
+                  )}
                 </ul>
               </li>
             ))}
@@ -543,7 +568,7 @@ function queSonLosDelEquipo(equipo: UmbralEquipo): string {
  * (máx.)» para el 23.5 chocaba con el gráfico, que lo daba por alarma alta.
  * En los tóxicos solo hay techo, y ese techo es la alarma baja.
  */
-function nombresCotas(u: {
+export function nombresCotas(u: {
   limiteInferior: number | null;
   limiteSuperior: number | null;
 }): { inferior: string; superior: string } {
@@ -554,7 +579,7 @@ function nombresCotas(u: {
 }
 
 /** Por qué los límites del export no se aplican, según lo que traen. */
-function notaEquipo(equipo: UmbralEquipo): string {
+export function notaEquipo(equipo: UmbralEquipo): string {
   const invertidos =
     equipo.limiteInferior !== null &&
     equipo.limiteSuperior !== null &&
@@ -626,16 +651,16 @@ function AvisoLimitesEquipo({
 
 function EditorUmbral({
   umbral,
+  twaConfigurado,
   onGuardado,
   onCancelar,
 }: {
   umbral: Umbral;
+  twaConfigurado: number | null;
   onGuardado: (u: Umbral) => void;
   onCancelar: () => void;
 }) {
-  const [valores, setValores] = useState<
-    Record<keyof GuardarUmbralInput, string>
-  >({
+  const [valores, setValores] = useState<Record<CampoUmbral, string>>({
     limiteInferior: "",
     limiteSuperior: "",
     evacuacion: "",
@@ -643,7 +668,10 @@ function EditorUmbral({
     stel: "",
     twa: "",
     umbralCambio: "1",
+    toleranciaDeriva: "0",
   });
+  const [fuenteNorma, setFuenteNorma] = useState(umbral.fuenteNorma ?? "");
+  const [fuenteEditada, setFuenteEditada] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -658,31 +686,32 @@ function EditorUmbral({
       evacuacion: umbral.evacuacion?.toString() ?? "",
       holgura: umbral.holgura?.toString() ?? "",
       stel: umbral.stel?.toString() ?? "",
-      twa: umbral.twa?.toString() ?? "",
+      // Edita el TWA configurado antes de aplicar el ajuste de la jornada.
+      twa: twaConfigurado?.toString() ?? "",
       umbralCambio: umbral.umbralCambio.toString(),
+      toleranciaDeriva: umbral.toleranciaDeriva.toString(),
     });
+    setFuenteNorma(umbral.fuenteNorma ?? "");
+    setFuenteEditada(false);
     setError(null);
   }
 
   const eq = umbral.equipo;
   /** Lo que ese mismo campo trae en el export, si el archivo lo declaraba. */
-  const delEquipo = (clave: keyof GuardarUmbralInput): number | null => {
+  const delEquipo = (clave: CampoUmbral): number | null => {
     if (!eq) return null;
     // El export no trae equivalente de la alarma alta ni del margen de aviso.
     if (
       clave === "umbralCambio" ||
       clave === "evacuacion" ||
-      clave === "holgura"
+      clave === "holgura" ||
+      clave === "toleranciaDeriva"
     )
       return null;
     return eq[clave];
   };
 
-  const campo = (
-    clave: keyof GuardarUmbralInput,
-    etiqueta: string,
-    ayuda: string,
-  ) => {
+  const campo = (clave: CampoUmbral, etiqueta: string, ayuda: string) => {
     const valorEquipo = delEquipo(clave);
     return (
       <label className={labelCls}>
@@ -736,11 +765,14 @@ function EditorUmbral({
       stel: txt(n.stel),
       twa: txt(n.twa),
     }));
+    setFuenteNorma(n.fuente);
+    setFuenteEditada(true);
   };
 
   const guardar = async () => {
     const num = (s: string): number | null =>
       s.trim() === "" ? null : Number(s);
+    const toleranciaDeriva = num(valores.toleranciaDeriva) ?? 0;
     const input: GuardarUmbralInput = {
       limiteInferior: num(valores.limiteInferior),
       limiteSuperior: num(valores.limiteSuperior),
@@ -749,9 +781,39 @@ function EditorUmbral({
       stel: num(valores.stel),
       twa: num(valores.twa),
       umbralCambio: num(valores.umbralCambio) ?? 0,
+      toleranciaDeriva,
+      // Sin edición explícita, el backend conserva la fuente si los límites
+      // son iguales y la retira si cambian. Evita perderla al editar y revertir.
+      fuenteNorma: fuenteEditada ? fuenteNorma.trim() || null : undefined,
     };
-    if (Object.values(input).some((v) => v !== null && !Number.isFinite(v))) {
+    if (
+      Object.values(valores).some(
+        (v) => v.trim() !== "" && !Number.isFinite(Number(v)),
+      )
+    ) {
       setError("Revisa los valores: deben ser números.");
+      return;
+    }
+    if (toleranciaDeriva < 0) {
+      setError("La tolerancia de deriva no puede ser negativa.");
+      return;
+    }
+    if (
+      input.limiteInferior !== null &&
+      input.limiteSuperior !== null &&
+      input.limiteInferior >= input.limiteSuperior
+    ) {
+      setError("El límite inferior debe ser menor que el límite superior.");
+      return;
+    }
+    if (
+      input.evacuacion !== null &&
+      input.limiteSuperior !== null &&
+      input.limiteSuperior >= input.evacuacion
+    ) {
+      setError(
+        "La alarma baja (acción) debe ser menor que la alarma alta (evacuación).",
+      );
       return;
     }
     setGuardando(true);
@@ -779,18 +841,27 @@ function EditorUmbral({
           <b className="font-semibold text-[var(--lg-on-surface)]">
             {umbral.fuenteNorma}
           </b>
-          . Si cambias alguno, la pantalla deja de citarlos como tales.
+          . Si cambias alguno, revisa también la fuente.
         </p>
       )}
       {eq && <AvisoLimitesEquipo umbral={umbral} equipo={eq} />}
-      {umbral.norma && !umbral.fuenteNorma && (
-        <p className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
-          Los valores actuales ya no son los del estándar.
-          <button type="button" className={btnEnlace} onClick={rellenarNorma}>
-            Volver a los de {umbral.norma.fuente}
-          </button>
-        </p>
-      )}
+      {umbral.norma &&
+        (
+          [
+            "limiteInferior",
+            "limiteSuperior",
+            "evacuacion",
+            "stel",
+            "twa",
+          ] as const
+        ).some((campo) => umbral[campo] !== umbral.norma?.[campo]) && (
+          <p className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
+            Los valores actuales ya no son los del estándar.
+            <button type="button" className={btnEnlace} onClick={rellenarNorma}>
+              Volver a los de {umbral.norma.fuente}
+            </button>
+          </p>
+        )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {campo(
           "limiteInferior",
@@ -819,7 +890,29 @@ function EditorUmbral({
           "Umbral de cambio",
           "Δ del promedio entre horas que marca una inflexión.",
         )}
+        {campo(
+          "toleranciaDeriva",
+          ETIQUETA_TOLERANCIA_DERIVA,
+          `Lecturas bajo -este valor (${umbral.unidad}) se marcan como deriva del sensor. 0: cualquier negativa.`,
+        )}
       </div>
+      <label className={labelCls}>
+        Fuente de los límites de este programa
+        <input
+          type="text"
+          maxLength={120}
+          className={inputCls}
+          value={fuenteNorma}
+          placeholder="Norma, procedimiento o aprobación aplicable"
+          onChange={(e) => {
+            setFuenteNorma(e.target.value);
+            setFuenteEditada(true);
+          }}
+        />
+        <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--lg-on-surface-variant)]">
+          Se mostrará junto a los límites y quedará en el historial de cambios.
+        </span>
+      </label>
       {error && <CvError>{error}</CvError>}
       <div className="flex items-center gap-2">
         <button

@@ -1,3 +1,4 @@
+import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
 import { pgTable, uuid, varchar, integer, boolean, date, timestamp, foreignKey, index, uniqueIndex } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { proyectos } from "./proyectos"
@@ -5,6 +6,7 @@ import { usuarios } from "./auth"
 
 /** Historial de archivos Excel importados al headcount de un proyecto. */
 export const proyectoHeadcountImportaciones = pgTable("proyecto_headcount_importaciones", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	archivoUrl: varchar("archivo_url", { length: 500 }).notNull(),
@@ -16,6 +18,8 @@ export const proyectoHeadcountImportaciones = pgTable("proyecto_headcount_import
 	omitidos: integer().notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('proyecto_headcount_importaciones', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId]]),
+	indiceTenant('proyecto_headcount_importaciones', table.tenantId),
 	index("idx_proyecto_hc_importaciones_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	foreignKey({
 		columns: [table.proyectoId],
@@ -31,6 +35,7 @@ export const proyectoHeadcountImportaciones = pgTable("proyecto_headcount_import
 
 /** Padrón de personal del cliente minero por proyecto, importado desde Excel (hoja "Activos"). */
 export const proyectoHeadcounts = pgTable("proyecto_headcounts", {
+	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	dni: varchar({ length: 15 }),
@@ -55,6 +60,8 @@ export const proyectoHeadcounts = pgTable("proyecto_headcounts", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('proyecto_headcounts', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.importacionId, proyectoHeadcountImportaciones.id, proyectoHeadcountImportaciones.tenantId]]),
+	indiceTenant('proyecto_headcounts', table.tenantId),
 	index("idx_proyecto_headcounts_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops")),
 	index("idx_proyecto_headcounts_area").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.areaNombre.asc().nullsLast().op("text_ops")),
 	index("idx_proyecto_headcounts_contrato").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.contrato.asc().nullsLast().op("text_ops")),
