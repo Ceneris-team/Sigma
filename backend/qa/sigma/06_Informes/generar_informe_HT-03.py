@@ -266,10 +266,7 @@ A.append(KeepTogether([
     Paragraph(f"<b>Jest completo · {C_OK} aprobadas · 0 fallidas · extracto: resumen y una fila por grupo (6 de {C_TOT})</b>", TXT), Spacer(1, 2),
     imagen("EV-HT03_captura-jest-completo.png", 9.6),
     Paragraph("EV-HT03-02. HTML completo: backend/qa/sigma/03_Evidencias/HT-03/EV-HT03_jest-completo_2026-11-12.html (EV-HT03-01)", NOT), Spacer(1, 3)]))
-A.append(KeepTogether([
-    Paragraph(f"<b>Jest como el CI · {F_OK} aprobadas · 0 fallidas · {F_SKIP} omitidas · extracto: resumen y 4 de las {F_SKIP} filas omitidas</b>", TXT), Spacer(1, 2),
-    imagen("EV-HT03_captura-jest-sin-frontend.png", 9.6),
-    Paragraph("EV-HT03-05. HTML completo: backend/qa/sigma/03_Evidencias/HT-03/EV-HT03_jest-sin-frontend_2026-11-12.html (EV-HT03-04)", NOT), Spacer(1, 3)]))
+A.append(Paragraph(f"Las {F_SKIP} pruebas del proxy están en verde en esta corrida. La corrida «como el CI» solo mide qué deja de vigilar GitHub Actions (OBS-13); su HTML es EV-HT03-04: backend/qa/sigma/03_Evidencias/HT-03/EV-HT03_jest-sin-frontend_2026-11-12.html.", NOT))
 A.append(Paragraph("Sin HTML: mutaciones (EV-HT03-07, EV-HT03_mutaciones_2026-11-12.md y un .json por mutación) y página por HTTP real (EV-HT03-08, EV-HT03_pagina-http_2026-11-12.md), en 03_Evidencias/HT-03. Ronda 1: SIG-205_HT-03-T04_Evidencia_2026-10-22.pdf y SIG-830_HT-03_Evidencia_2026-10-23.pdf.", NOT))
 
 A.append(Paragraph("7. Observaciones (no cambian el estado)", SEC))
