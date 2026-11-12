@@ -29,7 +29,17 @@ Inventario de todas las credenciales que usa SIGMA, dónde viven, si se expusier
 
 En producción el asistente de IA funciona con su motor de reglas local (sin clave) y las notificaciones push quedan solo en el log. Si alguna de las filas 6–8 se activa más adelante, la clave se agrega **directamente al secreto** de Secrets Manager, nunca al `.env`.
 
-**El secreto `sigma/prod/backend` lleva estas claves:** `JWT_SECRET`, `DATABASE_URL`, `CENERIS_DB_URL`, `SMTP_USER`, `SMTP_PASS`, `RRHH_SYNC_API_KEY`.
+**El secreto `sigma/prod/backend` lleva estas claves** (comprobado el 2026-11-12 con `con-secretos.mjs`): `JWT_SECRET`, `DATABASE_URL`, `CENERIS_DB_URL` y `RRHH_SYNC_API_KEY`.
+
+**Correo de SIGMA en producción (OBS-HT16-02):** `SMTP_USER` y `SMTP_PASS` **no están en el secreto** ni en el `.env`. Nunca tuvieron valores reales en producción, así que SIGMA no envía correos: el código registra el aviso en el log y sigue. Es una decisión de negocio, no un secreto pendiente de rotar. Si se quieren activar las alertas por correo, hay que crear una contraseña de aplicación **nueva** en la cuenta Google elegida (nunca reutilizar «AlertaEMO», que se revocó en la §5, fila 2), agregar `SMTP_USER` y `SMTP_PASS` **al secreto** y ejecutar `pm2 reload sigma-backend`.
+
+**Variables con credenciales que solo usan los scripts** (no las lee el API ni van al secreto; se pasan en la misma línea del comando y no se guardan en archivos) (OBS-HT16-04):
+
+| Variable | Script | Qué es | Manejo |
+|---|---|---|---|
+| `REPORTE_DB_URL` | `scripts/reporte-tenancy-fase1.mjs` | Alias opcional de `DATABASE_URL` para correr el reporte contra otra base | Si es la de producción, correrlo con `node scripts/con-secretos.mjs -- node scripts/reporte-tenancy-fase1.mjs`, que usa la `DATABASE_URL` del secreto, en vez de escribir la URL a mano |
+| `SEED_ADMIN_PASSWORD` | `src/db/seed.ts` | Contraseña del admin inicial (`admin@sigma.ceneris.pe`) al sembrar una base **nueva** | Se genera en el momento y se guarda en el gestor de contraseñas. La del historial (`bbebb53`) ya no sirve (§5, fila 5) |
+| `QA_PASSWORD` / `QA_PASSWORD_CUENTAS` | `scripts/qa-cuentas-estres.mjs`, `qa-estres*.mjs`, `scripts/k6/*.k6.js` | Contraseña de la cuenta que crea las cuentas de prueba de estrés y contraseña de esas cuentas | Solo para corridas de QA. Las cuentas de estrés se borran o desactivan al terminar. No guardar las cabeceras `Cookie` en los resultados de k6 (ver OBS-HT16-06) |
 
 **Sobre el "proveedor de EMOs":** no era una API. `emos-sync` leía directamente la misma BD de la fila 3 (`CENERIS_DB_URL`). El módulo de EMOs ya no existe (`0108_quitar_emos`), así que **no queda una credencial de EMOs aparte**: se cubre con la fila 3.
 
@@ -58,7 +68,7 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 
 **No son secretos** (se quedan en `.env` o en pm2): `PORT`, `NODE_ENV`, `TENANCY_ESTRICTA`, `CORS_ORIGINS`, `COOKIE_SECURE`, `JWT_EXPIRES_IN`, `SMTP_HOST`, `SMTP_PORT`, `ALERT_EMAIL_TO`, `AUSENCIA_EMAIL_*`, los modelos y opciones de IA, `FCM_PROJECT_ID`, y en el frontend `NEXT_PUBLIC_API_URL` y `BACKEND_INTERNAL_URL`.
 
-**Tokens de sesión en evidencias de QA** (hallados por gitleaks, aceptados uno por uno en `.gitleaksignore`): 9 cookies `sigma_token` (JWT de sesión de producción) quedaron grabadas en los `k6-resumen.json` de las pruebas de estrés del 14 y 15/10 (`backend/qa/sigma/03_Evidencias/…`). Vencieron a las 8 h y **quedan inservibles al rotar `JWT_SECRET`** (checklist, fila 7). En próximas corridas de k6 conviene no guardar las cabeceras `Cookie` en el resumen.
+**Tokens de sesión en evidencias de QA** (hallados por gitleaks, aceptados uno por uno en `.gitleaksignore`): 9 cookies `sigma_token` (JWT de sesión de producción) quedaron grabadas en los `k6-resumen.json` de las pruebas de estrés del 14 y 15/10 (`backend/qa/sigma/03_Evidencias/…`). Vencieron a las 8 h y **quedan inservibles al rotar `JWT_SECRET`** (checklist, fila 7). **OBS-HT16-06 (2026-11-12):** se redactaron en el árbol actual (`sigma_token=<redactado-OBS-HT16-06>`). Las 9 entradas de `.gitleaksignore` se mantienen porque los valores siguen en el historial, donde ya no sirven. Los tres scripts de k6 (`estres-plataforma`, `operaciones-pesadas` y `saas-mixto`) ya no escriben en el resumen la cookie que devuelve `setup()`.
 
 **Falsos positivos del escaneo** (no son secretos reales; se permiten en el escaneo):
 - `postgres:postgres@localhost` del servicio de Postgres efímero de `.github/workflows/analisis-datos.yml`.

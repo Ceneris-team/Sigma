@@ -150,17 +150,19 @@ export class AusenciasSyncService {
 
     let notificacionEnviada = false;
     if (proyectosAfectados.length > 0) {
-      await this.emailService.enviarAlertaAusenciaRrhhSync({
-        trabajadorNombre: `${trabajador.nombres} ${trabajador.apellidos}`,
-        tipoAusencia: dto.tipo,
-        fechaInicio: dto.fechaInicio,
-        fechaFin: dto.fechaFin,
-        proyectos: proyectosAfectados.map((p) => ({
-          nombre: p.proyectoNombre,
-          mensajeAlerta: p.mensajeAlerta,
-        })),
-      });
-      notificacionEnviada = true;
+      // No lanza: si el correo no sale, la sincronización igual responde bien
+      // e informa notificacionEnviada = false (OBS-HT16-02).
+      notificacionEnviada =
+        await this.emailService.enviarAlertaAusenciaRrhhSync({
+          trabajadorNombre: `${trabajador.nombres} ${trabajador.apellidos}`,
+          tipoAusencia: dto.tipo,
+          fechaInicio: dto.fechaInicio,
+          fechaFin: dto.fechaFin,
+          proyectos: proyectosAfectados.map((p) => ({
+            nombre: p.proyectoNombre,
+            mensajeAlerta: p.mensajeAlerta,
+          })),
+        });
     }
 
     return {

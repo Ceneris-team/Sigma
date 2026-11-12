@@ -273,9 +273,15 @@ export function rampa(d) {
 export function handleSummary(data) {
   const salida = __ENV.SUMMARY || 'reportes/k6-resumen.json';
   const texto = textSummary(data, { indent: ' ', enableColors: false });
+  // setup() devuelve la cookie de sesión. No se guarda en el resumen: el JSON
+  // queda como evidencia en el repo y una cookie vigente es una credencial
+  // (OBS-HT16-06). qa-estres-k6.mjs no la usa.
+  const sinCredenciales = data.setup_data
+    ? { ...data, setup_data: { ...data.setup_data, cookie: undefined } }
+    : data;
   return {
     stdout: texto,
-    [salida]: JSON.stringify(data, null, 2),
+    [salida]: JSON.stringify(sinCredenciales, null, 2),
     [salida.replace(/\.json$/, '.txt')]: texto,
   };
 }
