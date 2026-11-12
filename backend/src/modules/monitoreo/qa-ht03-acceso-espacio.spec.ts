@@ -61,6 +61,12 @@ if (!process.env.DATABASE_URL)
 const RAIZ = join(__dirname, '../../../..');
 const FRONTEND = join(RAIZ, 'frontend');
 const hayFrontend = existsSync(join(FRONTEND, 'node_modules/next/server.js'));
+// OBS-13: el workflow analisis-datos.yml instala el frontend y define
+// QA_EXIGIR_FRONTEND; ahí, si falta, la suite falla en vez de omitir el proxy.
+if (process.env.QA_EXIGIR_FRONTEND && !hayFrontend)
+  throw new Error(
+    'SIG-205: QA_EXIGIR_FRONTEND está definido pero falta frontend/node_modules; el bloque proxy.ts no puede omitirse.',
+  );
 const describeFrontend = hayFrontend ? describe : describe.skip;
 if (!hayFrontend)
   console.warn(
