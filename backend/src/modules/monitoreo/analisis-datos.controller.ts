@@ -164,10 +164,19 @@ export class AnalisisDatosController {
   jornadas(
     @Query('desde') desde: string | undefined,
     @Query('hasta') hasta: string | undefined,
+    @Query('equipo') equipo: string | undefined,
+    @Query('trabajador') trabajador: string | undefined,
   ) {
+    const texto = (v: string | undefined, campo: string) => {
+      if (v !== undefined && typeof v !== 'string')
+        throw new BadRequestException(`${campo} debe ser un texto.`);
+      return v?.trim() || undefined;
+    };
     return this.analisisDatosService.jornadas({
-      desde: desde?.trim() || undefined,
-      hasta: hasta?.trim() || undefined,
+      desde: texto(desde, 'desde'),
+      hasta: texto(hasta, 'hasta'),
+      equipo: texto(equipo, 'equipo'),
+      trabajador: texto(trabajador, 'trabajador'),
     });
   }
 

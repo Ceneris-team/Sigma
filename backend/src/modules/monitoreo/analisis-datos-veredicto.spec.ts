@@ -7,6 +7,7 @@ import { AnalisisDatosService } from './analisis-datos.service';
 import {
   armarJornadas,
   estadoJornada,
+  filtrarJornadas,
   gasCritico,
   type AlarmaJornada,
   type FilaGasJornada,
@@ -272,6 +273,51 @@ describe('HU-08 gas crítico de la jornada (SIG-375)', () => {
   });
 });
 
+describe('HU-08 filtros de fecha, equipo y trabajador (SIG-376)', () => {
+  const jornadas = armarJornadas(
+    [
+      gas('QA-1', '2026-10-01', 'H2S', { usuario: 'Ana Torres' }),
+      gas('QA-2', '2026-10-01', 'H2S', { usuario: 'Luis Rojas' }),
+      gas('QA-1', '2026-10-02', 'H2S', { usuario: 'Luis Rojas' }),
+      gas('QA-3', '2026-10-02', 'H2S'),
+    ],
+    [],
+    [],
+  );
+
+  it('sin filtros devuelve todo y las opciones ordenadas, sin trabajadores vacíos', () => {
+    const r = filtrarJornadas(jornadas, {});
+    expect(r.jornadas).toHaveLength(4);
+    expect(r.equipos).toEqual(['QA-1', 'QA-2', 'QA-3']);
+    expect(r.trabajadores).toEqual(['Ana Torres', 'Luis Rojas']);
+  });
+
+  it('filtra por equipo exacto y conserva todas las opciones', () => {
+    const r = filtrarJornadas(jornadas, { equipo: 'QA-1' });
+    expect(r.jornadas.map((j) => [j.equipo, j.fecha])).toEqual([
+      ['QA-1', '2026-10-02'],
+      ['QA-1', '2026-10-01'],
+    ]);
+    expect(r.equipos).toEqual(['QA-1', 'QA-2', 'QA-3']);
+  });
+
+  it('filtra por trabajador sin distinguir mayúsculas ni espacios', () => {
+    const r = filtrarJornadas(jornadas, { trabajador: '  luis ROJAS ' });
+    expect(r.jornadas.map((j) => j.equipo)).toEqual(['QA-1', 'QA-2']);
+  });
+
+  it('combina equipo y trabajador; sin coincidencias, lista vacía', () => {
+    expect(
+      filtrarJornadas(jornadas, { equipo: 'QA-2', trabajador: 'Luis Rojas' })
+        .jornadas,
+    ).toHaveLength(1);
+    expect(
+      filtrarJornadas(jornadas, { equipo: 'QA-3', trabajador: 'Ana Torres' })
+        .jornadas,
+    ).toEqual([]);
+  });
+});
+
 const describeBase = process.env.DATABASE_URL ? describe : describe.skip;
 describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
   let admin: ReturnType<typeof postgres>;
@@ -434,6 +480,29 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
+  it('filtra por fecha, equipo y trabajador contra la base', async () => {
+    await jornada('A', '2026-10-01', { usuario: 'Ana Torres' });
+    await jornada('B', '2026-10-01', { usuario: 'Luis Rojas' });
+    await jornada('A', '2026-10-03', { usuario: 'Luis Rojas' });
+    const porFecha = await servicio.jornadas({
+      desde: '2026-10-01',
+      hasta: '2026-10-01',
+    });
+    expect(porFecha.jornadas.map((j) => j.equipo)).toEqual(['A', 'B']);
+    const porEquipo = await servicio.jornadas({ equipo: 'A' });
+    expect(porEquipo.jornadas.map((j) => j.fecha)).toEqual([
+      '2026-10-03',
+      '2026-10-01',
+    ]);
+    expect(porEquipo.equipos).toEqual(['A', 'B']);
+    const porTrabajador = await servicio.jornadas({ trabajador: 'luis rojas' });
+    expect(porTrabajador.jornadas.map((j) => [j.equipo, j.fecha])).toEqual([
+      ['A', '2026-10-03'],
+      ['B', '2026-10-01'],
+    ]);
+    expect(porTrabajador.trabajadores).toEqual(['Ana Torres', 'Luis Rojas']);
+  });
+
   it('toma el monitorista del registro de seguridad', async () => {
     await jornada('A', '2026-10-01', { usuario: 'Usuario del export' });
     await jornada('B', '2026-10-01', { usuario: 'Usuario del export' });
@@ -450,6 +519,8 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
       desde: null,
       hasta: null,
       jornadas: [],
+      equipos: [],
+      trabajadores: [],
     });
   });
 });

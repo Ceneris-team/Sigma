@@ -11,8 +11,10 @@ import {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError, CvEsqueleto, CvVacio } from "@/components/cerro-verde/CvPanelUi";
 import { fmtDia, fmtValor, gasLabel } from "./formato";
-import { Chip, Tarjeta, labelCls } from "./ui";
+import { Chip, Tarjeta, btnSecundario, inputCls, labelCls } from "./ui";
 import { fraseVeredicto, textoValorLimite } from "./veredicto-jornada";
+
+const FILTROS_VACIOS = { desde: "", hasta: "", equipo: "", trabajador: "" };
 
 /**
  * HU-08: cómo salió cada jornada, de peor a mejor gravedad. El orden de las
@@ -138,10 +140,15 @@ export function ListaJornadas({
 }) {
   const [datos, setDatos] = useState<JornadasVeredicto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Vacíos = lo que decida el backend: el último mes con lecturas y todo.
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS);
+  const hayFiltros = Object.values(filtros).some((v) => v !== "");
+  const cambiar = (clave: keyof typeof FILTROS_VACIOS, valor: string) =>
+    setFiltros((f) => ({ ...f, [clave]: valor }));
 
   useEffect(() => {
     let vigente = true;
-    obtenerJornadas()
+    obtenerJornadas(filtros)
       .then((r) => {
         if (!vigente) return;
         setDatos(r);
@@ -156,7 +163,7 @@ export function ListaJornadas({
     return () => {
       vigente = false;
     };
-  }, [revision]);
+  }, [revision, filtros]);
 
   const cuenta = (estado: EstadoJornada) =>
     datos?.jornadas.filter((j) => j.estado === estado).length ?? 0;
@@ -176,10 +183,85 @@ export function ListaJornadas({
         ) : undefined
       }
     >
+      {datos && (
+        <form
+          aria-label="Filtrar jornadas"
+          onSubmit={(e) => e.preventDefault()}
+          className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
+        >
+          <label className={labelCls}>
+            Desde
+            <input
+              type="date"
+              value={filtros.desde || datos.desde || ""}
+              max={filtros.hasta || datos.hasta || undefined}
+              onChange={(e) => cambiar("desde", e.target.value)}
+              className={inputCls}
+            />
+          </label>
+          <label className={labelCls}>
+            Hasta
+            <input
+              type="date"
+              value={filtros.hasta || datos.hasta || ""}
+              min={filtros.desde || datos.desde || undefined}
+              onChange={(e) => cambiar("hasta", e.target.value)}
+              className={inputCls}
+            />
+          </label>
+          <label className={labelCls}>
+            Equipo
+            <select
+              value={filtros.equipo}
+              onChange={(e) => cambiar("equipo", e.target.value)}
+              className={inputCls}
+            >
+              <option value="">Todos</option>
+              {datos.equipos.map((e) => (
+                <option key={e} value={e}>
+                  {e}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={labelCls}>
+            Trabajador
+            <select
+              value={filtros.trabajador}
+              onChange={(e) => cambiar("trabajador", e.target.value)}
+              className={inputCls}
+            >
+              <option value="">Todos</option>
+              {datos.trabajadores.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => setFiltros(FILTROS_VACIOS)}
+            disabled={!hayFiltros}
+            className={btnSecundario}
+          >
+            Quitar filtros
+          </button>
+          <p className="text-[11px] text-[var(--lg-on-surface-variant)] sm:col-span-2 lg:col-span-5">
+            Hasta 31 días. Sin fechas se muestra el último mes con lecturas. El
+            trabajador es el monitorista del registro de la jornada o, si no
+            se registró, el usuario del detector en el export.
+          </p>
+        </form>
+      )}
       {error && <CvError>{error}</CvError>}
       {!datos && !error && <CvEsqueleto filas={3} alto="h-10" />}
       {datos && datos.jornadas.length === 0 && (
-        <CvVacio>No hay jornadas con lecturas en este periodo.</CvVacio>
+        <CvVacio>
+          {filtros.equipo || filtros.trabajador
+            ? "Ninguna jornada coincide con los filtros elegidos."
+            : "No hay jornadas con lecturas en este periodo."}
+        </CvVacio>
       )}
       {datos && datos.jornadas.length > 0 && (
         <>

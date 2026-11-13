@@ -28,6 +28,39 @@ export interface ParamsJornadas {
   desde?: string;
   /** `YYYY-MM-DD`; sin él, el último día con lecturas. */
   hasta?: string;
+  /** Un solo equipo, exacto. */
+  equipo?: string;
+  /** Un solo trabajador, sin distinguir mayúsculas ni espacios de los bordes. */
+  trabajador?: string;
+}
+
+const normal = (t: string | null | undefined) =>
+  (t ?? '').trim().toLocaleLowerCase('es');
+
+/**
+ * Filtra por equipo y trabajador y deja las opciones de los dos filtros
+ * calculadas sobre todo el rango: elegir un equipo no puede vaciar la lista
+ * de equipos de la que se eligió.
+ */
+export function filtrarJornadas(
+  jornadas: VeredictoJornada[],
+  filtros: Pick<ParamsJornadas, 'equipo' | 'trabajador'>,
+): Pick<JornadasVeredicto, 'jornadas' | 'equipos' | 'trabajadores'> {
+  const unicos = (v: (string | null)[]) =>
+    [...new Set(v.filter((x): x is string => !!x))].sort((a, b) =>
+      a.localeCompare(b, 'es'),
+    );
+  const equipo = filtros.equipo?.trim();
+  const trabajador = normal(filtros.trabajador);
+  return {
+    jornadas: jornadas.filter(
+      (j) =>
+        (!equipo || j.equipo === equipo) &&
+        (!trabajador || normal(j.trabajador) === trabajador),
+    ),
+    equipos: unicos(jornadas.map((j) => j.equipo)),
+    trabajadores: unicos(jornadas.map((j) => j.trabajador)),
+  };
 }
 
 /** Un gas de una jornada, tal como sale de `sqlGasesJornada`. */
@@ -287,7 +320,14 @@ export async function consultarJornadas(
   params: ParamsJornadas,
 ): Promise<JornadasVeredicto> {
   const rango = await resolverRango(db, programaId, params);
-  if (!rango) return { desde: null, hasta: null, jornadas: [] };
+  if (!rango)
+    return {
+      desde: null,
+      hasta: null,
+      jornadas: [],
+      equipos: [],
+      trabajadores: [],
+    };
   const { inicio, fin } = rangoFlota(
     rango.desde,
     rango.hasta,
@@ -357,6 +397,9 @@ export async function consultarJornadas(
   return {
     desde: rango.desde,
     hasta: rango.hasta,
-    jornadas: armarJornadas([...gases], [...alarmas], [...registros]),
+    ...filtrarJornadas(
+      armarJornadas([...gases], [...alarmas], [...registros]),
+      params,
+    ),
   };
 }

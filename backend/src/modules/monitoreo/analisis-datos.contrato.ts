@@ -491,8 +491,14 @@ export interface JornadasVeredicto {
   /** Rango consultado (`YYYY-MM-DD`); `null` si no hay ninguna lectura. */
   desde: string | null;
   hasta: string | null;
-  /** De la más reciente a la más antigua. */
+  /** De la más reciente a la más antigua, ya filtradas por equipo y trabajador. */
   jornadas: VeredictoJornada[];
+  /**
+   * Opciones de los filtros: todos los equipos y trabajadores del rango, sin
+   * aplicar los filtros de equipo y trabajador, para poder cambiar de uno a otro.
+   */
+  equipos: string[];
+  trabajadores: string[];
 }
 
 // ── Serie ────────────────────────────────────────────────────────────────────

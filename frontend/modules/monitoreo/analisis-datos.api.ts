@@ -458,13 +458,21 @@ export const guardarDetector = (datos: EntradaDetector, id?: string) =>
 
 // ── Veredicto por jornada (HU-08) ────────────────────────────────────────────
 
-/** Una fila por jornada (equipo + día) con su estado. Sin fechas, el último mes con lecturas. */
+/**
+ * Una fila por jornada (equipo + día) con su estado. Sin fechas, el último mes
+ * con lecturas; `equipo` y `trabajador` filtran sin cambiar las opciones.
+ */
 export function obtenerJornadas(
-  params: { desde?: string; hasta?: string } = {},
+  params: {
+    desde?: string;
+    hasta?: string;
+    equipo?: string;
+    trabajador?: string;
+  } = {},
 ): Promise<JornadasVeredicto> {
   const q = new URLSearchParams();
-  if (params.desde) q.set("desde", params.desde);
-  if (params.hasta) q.set("hasta", params.hasta);
+  for (const [clave, valor] of Object.entries(params))
+    if (valor) q.set(clave, valor);
   const consulta = q.toString();
   return apiFetch<JornadasVeredicto>(
     `${BASE}/jornadas${consulta ? `?${consulta}` : ""}`,
