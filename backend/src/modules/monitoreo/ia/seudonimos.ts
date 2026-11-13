@@ -9,10 +9,15 @@
  * Los campos libres se omiten por completo antes de usar esta clase: pueden
  * contener nombres que el sistema no conoce y no se pueden seudonimizar aquí.
  */
+/** Partículas de un nombre compuesto: solas no identifican a nadie. */
+const PARTICULAS = new Set(['del', 'las', 'los', 'van', 'von', 'san', 'santa']);
+
 export class Seudonimos {
   private readonly aSeudonimo = new Map<string, string>();
   private readonly aReal = new Map<string, string>();
   private readonly contadores = new Map<string, number>();
+  /** Cada forma en que puede aparecer un nombre en un texto (minúsculas) → su seudónimo. */
+  private readonly alias = new Map<string, string>();
 
   /** Seudónimo estable de `real` dentro de la categoría (`PERSONA`, `EQUIPO`…). */
   de(real: string | null | undefined, categoria: string): string | null {
@@ -26,28 +31,32 @@ export class Seudonimos {
     const s = `${categoria}-${n}`;
     this.aSeudonimo.set(clave, s);
     this.aReal.set(s, limpio);
+    this.alias.set(limpio.toLowerCase(), s);
+    // De una persona también se esconden el nombre de pila y el apellido
+    // sueltos: en un texto libre rara vez se escribe el nombre completo.
+    if (categoria === 'PERSONA') {
+      for (const parte of limpio.split(/\s+/)) {
+        const p = parte.toLowerCase();
+        if (p.length < 3 || PARTICULAS.has(p)) continue;
+        const anterior = this.alias.get(p);
+        this.alias.set(p, anterior && anterior !== s ? 'PERSONA' : s);
+      }
+    }
     return s;
   }
 
-  /** Cambia en un texto libre (p. ej. la pregunta) los valores reales ya conocidos. */
+  /**
+   * Cambia en un texto libre (p. ej. la pregunta) los valores reales ya
+   * conocidos, sin distinguir mayúsculas y también por nombre de pila o
+   * apellido sueltos.
+   */
   ocultar(texto: string): string {
-    const alias = new Map<string, string>();
-    for (const [seudonimo, real] of this.aReal) {
-      alias.set(real.toLocaleLowerCase('es'), seudonimo);
-      if (!seudonimo.startsWith('PERSONA-')) continue;
-      const nombre = real.split(/\s+/u)[0];
-      if (nombre.length < 3) continue;
-      const clave = nombre.toLocaleLowerCase('es');
-      // Un nombre de pila compartido no identifica de forma segura a una persona.
-      const anterior = alias.get(clave);
-      alias.set(clave, anterior && anterior !== seudonimo ? 'PERSONA' : seudonimo);
-    }
-    if (!alias.size) return texto;
+    if (!this.alias.size) return texto;
     const escapar = (valor: string) => valor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const nombres = [...alias.keys()].sort((a, b) => b.length - a.length);
+    const nombres = [...this.alias.keys()].sort((a, b) => b.length - a.length);
     const patron = new RegExp(`(^|[^\\p{L}\\p{N}])(${nombres.map(escapar).join('|')})(?=$|[^\\p{L}\\p{N}])`, 'giu');
     return texto.replace(patron, (_coincidencia, prefijo: string, nombre: string) =>
-      `${prefijo}${alias.get(nombre.toLocaleLowerCase('es')) ?? nombre}`,
+      `${prefijo}${this.alias.get(nombre.toLocaleLowerCase('es')) ?? nombre}`,
     );
   }
 

@@ -5,14 +5,8 @@ import type * as schema from '../../db/schema';
 import type { Row } from 'exceljs';
 
 type Conexion = Pick<PostgresJsDatabase<typeof schema>, 'execute'>;
-export interface EntradaDetector {
-  serie: string; marca: string; modelo: string; fechaCalibracion: string; fechaVencimiento: string; ultimoBump?: string | null;
-}
-export interface Detector {
-  id: string; serie: string; marca: string | null; modelo: string | null;
-  fechaCalibracion: string | null; fechaVencimiento: string | null; ultimoBump: string | null;
-  ultimaCalibracionEvento: string | null; estado: 'vigente' | 'por_vencer' | 'vencida' | 'sin_certificado'; pendienteCompletar: boolean;
-}
+import type { Detector, EntradaDetector } from './analisis-datos.contrato';
+export type { Detector, EntradaDetector } from './analisis-datos.contrato';
 type FilaDetector = Omit<Detector, 'estado' | 'pendienteCompletar'>;
 export interface EventoDetector { equipo: string; fechaLocal: string; eventos: string[] }
 const normalizarEvento = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();

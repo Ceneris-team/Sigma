@@ -37,7 +37,9 @@ import {
   stelConfiable,
   twaConfiable,
   twaDia,
+  type Serie,
 } from './analisis-datos.service';
+import { construirHechos } from './analisis-datos-asistente.service';
 
 dotenv.config();
 
@@ -652,7 +654,9 @@ describeBase('CP-013 · el TWA sale del día de mayor dosis', () => {
 });
 
 /** El último valor de la curva de TWA de cada día, como la arma `serie()`. */
-async function finDeCurvaPorDia(filas: Lectura[]): Promise<Map<string, number>> {
+async function finDeCurvaPorDia(
+  filas: Lectura[],
+): Promise<Map<string, number>> {
   const puntos = (await db.execute<{ dia: string; acum: number }>(sql`
     WITH ${cteIntervalos(hojaDeControl(filas))}
     SELECT to_char(t, 'YYYY-MM-DD') AS dia, (${sqlTwaAcumulado()})::float8 AS acum
@@ -733,31 +737,145 @@ describeBase(
  * horas del día tal cual vienen en el Excel importado, de la primera a la
  * última lectura, y el rótulo del KPI dice esas mismas horas.
  */
-describeBase('SIG-754 · la jornada del TWA son las horas del Excel importado', () => {
-  it('12 h importadas con el equipo apagado media hora siguen siendo 12 h', async () => {
-    // 06:00–11:30 y 12:00–18:00 a 4 ppm: 30 min sin filas en medio.
-    const manana = serieCada('2026-08-24T06:00:00', 67, 300, 4);
-    const tarde = serieCada('2026-08-24T12:00:00', 73, 300, 4);
-    const e = await exposicionDe([...manana, ...tarde]);
-    casi(e.twa_jornada, 720);
-    expect(horasJornada(e.twa_jornada!)).toBe(12);
-    // Lo medido son 11 h 35 min (el hueco solo cuenta hasta la cadencia de
-    // 5 min); el TWA reparte esa dosis sobre las 12 h del Excel.
-    casi(e.twa_cobertura, 695);
-    casi(twaDia(e.twa_dosis!, e.twa_jornada!), (4 * 695 * 60) / (12 * 3600));
-  });
+describeBase(
+  'SIG-754 · la jornada del TWA son las horas del Excel importado',
+  () => {
+    it('12 h importadas con el equipo apagado media hora siguen siendo 12 h', async () => {
+      // 06:00–11:30 y 12:00–18:00 a 4 ppm: 30 min sin filas en medio.
+      const manana = serieCada('2026-08-24T06:00:00', 67, 300, 4);
+      const tarde = serieCada('2026-08-24T12:00:00', 73, 300, 4);
+      const e = await exposicionDe([...manana, ...tarde]);
+      casi(e.twa_jornada, 720);
+      expect(horasJornada(e.twa_jornada!)).toBe(12);
+      // Lo medido son 11 h 35 min (el hueco solo cuenta hasta la cadencia de
+      // 5 min); el TWA reparte esa dosis sobre las 12 h del Excel.
+      casi(e.twa_cobertura, 695);
+      casi(twaDia(e.twa_dosis!, e.twa_jornada!), (4 * 695 * 60) / (12 * 3600));
+    });
 
-  it('la curva del gráfico acaba en el mismo TWA que el KPI', async () => {
-    const e = await exposicionDe(serieCada('2026-08-24T06:00:00', 61, 300, 5));
-    const fin = (await finDeCurvaPorDia(serieCada('2026-08-24T06:00:00', 61, 300, 5))).get('2026-08-24')!;
-    casi(fin, twaDia(e.twa_dosis!, e.twa_jornada!));
-    casi(fin, 3.125);
-  });
+    it('la curva del gráfico acaba en el mismo TWA que el KPI', async () => {
+      const e = await exposicionDe(
+        serieCada('2026-08-24T06:00:00', 61, 300, 5),
+      );
+      const fin = (
+        await finDeCurvaPorDia(serieCada('2026-08-24T06:00:00', 61, 300, 5))
+      ).get('2026-08-24')!;
+      casi(fin, twaDia(e.twa_dosis!, e.twa_jornada!));
+      casi(fin, 3.125);
+    });
 
-  it('por encima de 8 h se divide entre las horas reales, no entre 8', async () => {
-    // 12 h a 6 ppm: entre 8 h saldrían 9 ppm, una concentración que nunca hubo.
-    const e = await exposicionDe(serieCada('2026-08-24T06:00:00', 145, 300, 6));
-    expect(horasReparto(e.twa_jornada!)).toBe(12);
-    casi(twaDia(e.twa_dosis!, e.twa_jornada!), 6);
-  });
-});
+    it('por encima de 8 h se divide entre las horas reales, no entre 8', async () => {
+      // 12 h a 6 ppm: entre 8 h saldrían 9 ppm, una concentración que nunca hubo.
+      const e = await exposicionDe(
+        serieCada('2026-08-24T06:00:00', 145, 300, 6),
+      );
+      expect(horasReparto(e.twa_jornada!)).toBe(12);
+      casi(twaDia(e.twa_dosis!, e.twa_jornada!), 6);
+    });
+  },
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * SIG-754 (HT-87). Una sola cifra de STEL y de TWA para la misma serie, vista
+ * en el KPI, en el gráfico y en el asistente. El KPI es `sqlExposicion`, la
+ * curva del gráfico sale de `movil` (media15) y los hechos del asistente se
+ * arman con `construirHechos`: aquí los tres se alimentan de la misma hoja de
+ * control y se comparan, sin reimplementar el cálculo.
+ */
+describeBase(
+  'SIG-754 · KPI, gráfico y asistente muestran el mismo STEL y TWA',
+  () => {
+    /** 12 h a 2 ppm cada 5 min, con una subida de 20 min a 9 ppm a las 10:00. */
+    const JORNADA = serieCada('2026-08-24T06:00:00', 145, 300, (i) =>
+      i >= 48 && i < 52 ? 9 : 2,
+    );
+
+    const curvaStel = async (filas: Lectura[]) =>
+      (await db.execute<{ media15: number | null; cob15: number }>(sql`
+      WITH ${cteIntervalos(hojaDeControl(filas))}
+      SELECT media15::float8 AS media15, cob15::float8 AS cob15 FROM movil ORDER BY t
+    `)) as unknown as { media15: number | null; cob15: number }[];
+
+    /** La serie que arma `serie()` con la exposición de `sqlExposicion`. */
+    const serieDe = (e: FilaExpo) =>
+      ({
+        equipo: 'QA',
+        origen: 'blackline',
+        gas: 'H2S',
+        unidad: 'ppm',
+        umbral: { limiteInferior: null, limiteSuperior: 10, stel: 15, twa: 10 },
+        horas: [],
+        eventos: [],
+        rafagas: [],
+        exposicion: {
+          pico: null,
+          minimo: null,
+          stel: {
+            valor: e.stel_valor!,
+            inicio: '2026-08-24T10:00:00',
+            coberturaMin: e.stel_cobertura!,
+            confiable: stelConfiable(e.stel_cobertura),
+          },
+          twa: {
+            valor: twaDia(e.twa_dosis!, e.twa_jornada!),
+            fecha: '2026-08-24',
+            coberturaMin: e.twa_cobertura!,
+            confiable: twaConfiable(e.twa_cobertura),
+          },
+          aplicaExposicion: true,
+          lecturas: 145,
+          negativas: 0,
+          coberturaMin: 720,
+          periodoMin: e.periodo_min,
+        },
+      }) as unknown as Serie;
+
+    it('el STEL del KPI es el máximo de la curva STEL del gráfico', async () => {
+      const e = await exposicionDe(JORNADA);
+      const curva = await curvaStel(JORNADA);
+      const maxCurva = Math.max(
+        ...curva
+          .filter((p) => p.media15 !== null && p.cob15 >= STEL_COBERTURA_MIN)
+          .map((p) => p.media15!),
+      );
+      console.log(
+        `    SIG-754 · STEL KPI ${e.stel_valor} ppm | máximo de la curva ${maxCurva} ppm`,
+      );
+      casi(e.stel_valor, maxCurva);
+      // 15 min con 20 min a 9 ppm: el cuarto de hora más alto está entero a 9.
+      casi(e.stel_valor, 9);
+    });
+
+    it('el TWA del KPI es el final de la curva TWA del gráfico', async () => {
+      const e = await exposicionDe(JORNADA);
+      const fin = (await finDeCurvaPorDia(JORNADA)).get('2026-08-24')!;
+      casi(fin, twaDia(e.twa_dosis!, e.twa_jornada!));
+    });
+
+    it('el asistente recibe en sus hechos el mismo STEL y TWA que el KPI', async () => {
+      const e = await exposicionDe(JORNADA);
+      const h = construirHechos(serieDe(e));
+      const stel = Math.round(e.stel_valor! * 100) / 100;
+      const twa = Math.round(twaDia(e.twa_dosis!, e.twa_jornada!) * 100) / 100;
+      console.log(
+        `    SIG-754 · asistente STEL ${h.stel?.valor} / TWA ${h.twa?.valor} | KPI ${stel} / ${twa}`,
+      );
+      expect(h.stel?.valor).toBe(stel);
+      expect(h.twa?.valor).toBe(twa);
+      expect(h.stel?.porcentajeDelLimite).toBe(
+        Math.round((e.stel_valor! / 15) * 100),
+      );
+    });
+
+    it('con 12 h importadas el asistente analiza sobre 12 h, no sobre 8', async () => {
+      // 12 h a 6 ppm: repartidas entre 8 h darían 9 ppm, una concentración que nunca hubo.
+      const e = await exposicionDe(
+        serieCada('2026-08-24T06:00:00', 145, 300, 6),
+      );
+      const h = construirHechos(serieDe(e));
+      expect(horasJornada(e.twa_jornada!)).toBe(12);
+      expect(h.twa?.valor).toBe(6);
+    });
+  },
+);

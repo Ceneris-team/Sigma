@@ -1,0 +1,15 @@
+{
+  "lecturas": 714240,
+  "dia": {
+    "ms": 18821,
+    "total": 160,
+    "excepciones": 160,
+    "bytes": 36346
+  },
+  "mes": {
+    "ms": 9816,
+    "total": 160,
+    "excepciones": 160,
+    "bytes": 36522
+  }
+}
