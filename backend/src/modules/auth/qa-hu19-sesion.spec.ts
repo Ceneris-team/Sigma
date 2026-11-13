@@ -87,14 +87,17 @@ async function crearUsuario(nombre: string, rol = 'monitorista') {
   return { id: u.id as string, email };
 }
 
-/** Correos del buzón para un destinatario, del más viejo al más nuevo. */
+// El buzón puede conservar mensajes de ejecuciones anteriores.
+let inicioEjecucion = 0;
+
+/** Correos de esta ejecución para un destinatario, del más viejo al más nuevo. */
 function correosPara(email: string) {
   if (!existsSync(BUZON)) return [];
   return readdirSync(BUZON)
     .filter((f) => f.endsWith('.json'))
     .sort()
     .map((f) => JSON.parse(readFileSync(join(BUZON, f), 'utf8')) as Record<string, any>)
-    .filter((m) => String(m.para).includes(email));
+    .filter((m) => Date.parse(m.recibido) >= inicioEjecucion && String(m.para).includes(email));
 }
 async function esperarCorreo(email: string, asunto: RegExp, previos = 0, ms = 10_000) {
   const fin = Date.now() + ms;
@@ -110,6 +113,7 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
   jest.setTimeout(120_000);
 
   beforeAll(async () => {
+    inicioEjecucion = Date.now();
     sql = postgres(process.env.DATABASE_URL!, { onnotice: () => {} });
     await sql`delete from usuarios where email like ${'%' + DOMINIO}`;
   });

@@ -8,7 +8,11 @@ export default defineConfig({
   timeout: 150_000,
   workers: 1,
   fullyParallel: false,
-  reporter: [['list'], ['html', { outputFolder: `${process.env.QA_SIG229_SALIDA}/playwright`, open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: `${process.env.QA_SIG229_SALIDA}/playwright`, open: 'never' }],
+    ['json', { outputFile: `${process.env.QA_SIG229_SALIDA}/EV-SIG229_playwright.json` }],
+  ],
   outputDir: `${process.env.QA_SIG229_SALIDA}/resultados`,
   use: {
     baseURL: 'http://localhost:3000',
