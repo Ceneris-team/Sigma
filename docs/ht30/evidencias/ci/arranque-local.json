@@ -1,0 +1,180 @@
+{
+  "checkedAt": "2026-11-10T18:12:30.281Z",
+  "passed": true,
+  "baseUrl": "http://127.0.0.1:3000",
+  "checks": [
+    {
+      "name": "Login y assets estáticos del servidor standalone",
+      "passed": true
+    },
+    {
+      "name": "Proxy del frontend al backend y conexión a PostgreSQL",
+      "passed": true
+    },
+    {
+      "name": "API privada rechaza solicitudes sin sesión",
+      "passed": true
+    },
+    {
+      "name": "Service worker disponible sin caché HTTP",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia owner",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia sm",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia cv",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia minsur",
+      "passed": true
+    },
+    {
+      "name": "Semilla: tres espacios, cuatro usuarios, 51 agentes y tres proyectos ficticios",
+      "passed": true
+    },
+    {
+      "name": "Repetir bootstrap no borra ni duplica la semilla",
+      "passed": true
+    },
+    {
+      "name": "Redis disponible",
+      "passed": true
+    },
+    {
+      "name": "Canvas, Sharp y Poppler funcionan dentro de la imagen final",
+      "passed": true
+    }
+  ],
+  "seedCounts": {
+    "organizaciones": 3,
+    "programas": 3,
+    "usuarios": 4,
+    "agentes": 51,
+    "proyectos": 3
+  },
+  "containers": [
+    {
+      "Command": "\"node docker/runtime…\"",
+      "CreatedAt": "2026-11-10 18:12:07 +0000 UTC",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "444cc9a0bbc4",
+      "Image": "sigma-backend:local",
+      "Labels": "com.docker.compose.config-hash=bfdb759c2fdef838e1338e4c1d6ffc2e1591a1251cd8fbf42307f5304552eb4f,com.docker.compose.depends_on=redis:service_healthy:false,bootstrap:service_completed_successfully:false,com.docker.compose.image=sha256:528e6f9a6f5c5fae5900f37af006572286647cf116bb664c33abbac0e2dc70f0,com.docker.compose.project=sigma-local,com.docker.compose.service=backend,com.docker.compose.version=5.1.3,com.docker.compose.container-number=1,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/home/runner/work/Sigma/Sigma/compose.yaml,com.docker.compose.project.working_dir=/home/runner/work/Sigma/Sigma",
+      "LocalVolumes": "2",
+      "Mounts": "sigma-local_up…,sigma-local_se…",
+      "Name": "sigma-local-backend-1",
+      "Names": "sigma-local-backend-1",
+      "Networks": "sigma-local_default",
+      "Ports": "127.0.0.1:3001->3001/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "127.0.0.1",
+          "TargetPort": 3001,
+          "PublishedPort": 3001,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "23 seconds ago",
+      "Service": "backend",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up 14 seconds (healthy)"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-10 18:12:07 +0000 UTC",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "0adb8493c5e4",
+      "Image": "sigma-frontend:local",
+      "Labels": "com.docker.compose.config-hash=56553020cecf10490d2d9cdbeaaa3e9c21bcff5f4548cf108e04eb15da0c7165,com.docker.compose.oneoff=False,com.docker.compose.project=sigma-local,com.docker.compose.project.config_files=/home/runner/work/Sigma/Sigma/compose.yaml,com.docker.compose.service=frontend,com.docker.compose.version=5.1.3,com.docker.compose.container-number=1,com.docker.compose.depends_on=backend:service_healthy:false,com.docker.compose.image=sha256:dfe7bec866ab5c275eb518a7299fd8a233b27767c34101221a3feb960f88328a,com.docker.compose.project.working_dir=/home/runner/work/Sigma/Sigma",
+      "LocalVolumes": "0",
+      "Mounts": "",
+      "Name": "sigma-local-frontend-1",
+      "Names": "sigma-local-frontend-1",
+      "Networks": "sigma-local_default",
+      "Ports": "127.0.0.1:3000->3000/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "127.0.0.1",
+          "TargetPort": 3000,
+          "PublishedPort": 3000,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "23 seconds ago",
+      "Service": "frontend",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up 8 seconds (healthy)"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-10 18:12:07 +0000 UTC",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "53b765153cab",
+      "Image": "postgres:18",
+      "Labels": "com.docker.compose.image=sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42,com.docker.compose.project.config_files=/home/runner/work/Sigma/Sigma/compose.yaml,com.docker.compose.project.working_dir=/home/runner/work/Sigma/Sigma,com.docker.compose.service=postgres,com.docker.compose.config-hash=313740034bcc260242009112a413466ccc769342eb8e6aa7bba66ddf8cb3a543,com.docker.compose.container-number=1,com.docker.compose.depends_on=local-secrets:service_completed_successfully:false,com.docker.compose.oneoff=False,com.docker.compose.project=sigma-local,com.docker.compose.version=5.1.3",
+      "LocalVolumes": "2",
+      "Mounts": "sigma-local_se…,sigma-local_da…",
+      "Name": "sigma-local-postgres-1",
+      "Names": "sigma-local-postgres-1",
+      "Networks": "sigma-local_default",
+      "Ports": "5432/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "",
+          "TargetPort": 5432,
+          "PublishedPort": 0,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "23 seconds ago",
+      "Service": "postgres",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up 21 seconds (healthy)"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-10 18:12:03 +0000 UTC",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "b5ebc5f78bb6",
+      "Image": "redis:8-alpine",
+      "Labels": "com.docker.compose.version=5.1.3,com.docker.compose.config-hash=1240a9260e2898664a04e6e3390449620018d05c680e0b27be9f41f8fdbc3204,com.docker.compose.container-number=1,com.docker.compose.image=sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80,com.docker.compose.project=sigma-local,com.docker.compose.project.config_files=/home/runner/work/Sigma/Sigma/compose.yaml,com.docker.compose.depends_on=,com.docker.compose.oneoff=False,com.docker.compose.project.working_dir=/home/runner/work/Sigma/Sigma,com.docker.compose.service=redis",
+      "LocalVolumes": "1",
+      "Mounts": "sigma-local_re…",
+      "Name": "sigma-local-redis-1",
+      "Names": "sigma-local-redis-1",
+      "Networks": "sigma-local_default",
+      "Ports": "6379/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "",
+          "TargetPort": 6379,
+          "PublishedPort": 0,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "27 seconds ago",
+      "Service": "redis",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up 22 seconds (healthy)"
+    }
+  ]
+}

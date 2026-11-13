@@ -1,0 +1,122 @@
+name: sigma-local
+
+x-backend: &backend
+  image: sigma-backend:local
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    target: runtime
+
+services:
+  local-secrets:
+    <<: *backend
+    command: ["node", "docker/create-local-secrets.cjs"]
+    environment:
+      SIGMA_GENERATE_LOCAL_SECRETS: "true"
+    volumes:
+      - secrets:/run/sigma-secrets
+    restart: "no"
+    healthcheck:
+      disable: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: sigma_local
+      POSTGRES_USER: sigma
+      POSTGRES_PASSWORD_FILE: /run/sigma-secrets/postgres-password
+      TZ: America/Lima
+    volumes:
+      - database:/var/lib/postgresql
+      - secrets:/run/sigma-secrets:ro
+    depends_on:
+      local-secrets:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sigma -d sigma_local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  bootstrap:
+    <<: *backend
+    command: ["node", "dist/docker/bootstrap-local.js"]
+    environment:
+      SIGMA_LOCAL_DEMO: "true"
+    volumes:
+      - secrets:/run/sigma-secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  backend:
+    <<: *backend
+    init: true
+    environment:
+      SIGMA_LOCAL_DEMO: "true"
+      JWT_SECRET_FILE: /run/sigma-secrets/jwt-secret
+      COOKIE_SECURE: "false" # Solo loopback local HTTP. En despliegues HTTPS debe ser true.
+      CORS_ORIGINS: http://localhost:${SIGMA_WEB_PORT:-3000},http://127.0.0.1:${SIGMA_WEB_PORT:-3000}
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "127.0.0.1:${SIGMA_API_PORT:-3001}:3001"
+    volumes:
+      - secrets:/run/sigma-secrets:ro
+      - uploads:/app/uploads
+    tmpfs: [/tmp]
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  frontend:
+    image: sigma-frontend:local
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: http://backend:3001
+    init: true
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:3001
+    ports:
+      - "127.0.0.1:${SIGMA_WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  database:
+  redis:
+  uploads:
+  secrets:

@@ -1,0 +1,76 @@
+{
+  "proyecto": "SIGMA",
+  "historia": "SIG-41 / HT-12",
+  "version": "1.0",
+  "fecha": "2026-11-10",
+  "rama": "Ccasani",
+  "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+  "estado": "Versión de elaboración incluida localmente; aceptación y catálogo externo pendientes",
+  "archivos": [
+    {
+      "archivo": "02_Requerimientos/SIGMA_Requerimientos_v1.0.pdf",
+      "bytes": 110442,
+      "sha256": "dbd070c4d720d6f7c450658c5dac15f1499c8f9f72d9d50708d1f875e7fe4ef6"
+    },
+    {
+      "archivo": "02_Requerimientos/SIGMA_Requerimientos_v1.0.html",
+      "bytes": 49440,
+      "sha256": "1fac4f4cfe18e7fbf33747537f5a00fc2fd69aa1a53f3434f72f69132de91097"
+    },
+    {
+      "archivo": "02_Requerimientos/SIGMA_Requerimientos_v1.0.md",
+      "bytes": 44605,
+      "sha256": "dbf545bb6e192146ca4877dd08f1358aa1f0b2479ab1edad0adeaff6ddad6edc"
+    },
+    {
+      "archivo": "03_Trazabilidad/SIGMA_MatrizTrazabilidad_v1.0.xlsx",
+      "bytes": 38168,
+      "sha256": "45ab5ccec3c6d50b17f215f026e5add22aa292a728a6b0046cde841d74239081"
+    },
+    {
+      "archivo": "02_Requerimientos/SIGMA_CatalogoRequisitos_v1.0.csv",
+      "bytes": 20465,
+      "sha256": "f7e65a7f3bc907c55f82707dbb883544f10cc38ae0ca0ece67f51612a49dc5b5"
+    },
+    {
+      "archivo": "04_Fuentes/SIGMA_InventarioFuentes_v1.0.csv",
+      "bytes": 14281,
+      "sha256": "ba8bded1f8b790e8180da05ca5cc85d51d9a358638b1595e7afaa6500ee1ca8d"
+    },
+    {
+      "archivo": "04_Fuentes/HT12_Encargo_y_capturas.md",
+      "bytes": 2455,
+      "sha256": "a3f3c4454aa83a3adb9b6426c4cfc504d75c2c93ab4fef949abfb3a3d8ee51ad"
+    },
+    {
+      "archivo": "01_Plantillas_y_Estandares/SIGMA_PlantillaRequerimientos_v1.0.md",
+      "bytes": 3129,
+      "sha256": "2025be7be6bef9a76220b1926f8d5be01b5ad87aef2673c393b8be5d064651a0"
+    },
+    {
+      "archivo": "01_Plantillas_y_Estandares/SIGMA_EstandarDocumental_v1.0.md",
+      "bytes": 2563,
+      "sha256": "816b55d4dafd90dc5df8be0ff1fa59ebee48f07e6c463545285607f53b8a27f8"
+    },
+    {
+      "archivo": "SIGMA_CatalogoEntregablesLocal_v1.0.csv",
+      "bytes": 1896,
+      "sha256": "eb102735b8eac2dd861f6d18b578820b140850dce6b2defa626e22180a4d4c1c"
+    },
+    {
+      "archivo": "SIGMA_EntregaHT12_v1.0.md",
+      "bytes": 3568,
+      "sha256": "28ddf49df55977a80689df02732b7936e07955a4709170354a78f75549e1bcd4"
+    },
+    {
+      "archivo": "05_Verificacion/verificacion_trazabilidad.json",
+      "bytes": 795,
+      "sha256": "10c17dab8df57885097525ec5bbcfd76819263490b9bbcf1effa55e6a2f03ebe"
+    },
+    {
+      "archivo": "05_Verificacion/verificacion_artefactos.json",
+      "bytes": 790,
+      "sha256": "49620c3cebef2d319919aa58ec62e530a5038ad9588e7e14088cfd142df6e624"
+    }
+  ]
+}

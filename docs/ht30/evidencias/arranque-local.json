@@ -1,0 +1,180 @@
+{
+  "checkedAt": "2026-11-10T17:44:16.178Z",
+  "passed": true,
+  "baseUrl": "http://127.0.0.1:3000",
+  "checks": [
+    {
+      "name": "Login y assets estáticos del servidor standalone",
+      "passed": true
+    },
+    {
+      "name": "Proxy del frontend al backend y conexión a PostgreSQL",
+      "passed": true
+    },
+    {
+      "name": "API privada rechaza solicitudes sin sesión",
+      "passed": true
+    },
+    {
+      "name": "Service worker disponible sin caché HTTP",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia owner",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia sm",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia cv",
+      "passed": true
+    },
+    {
+      "name": "Sesión válida de la cuenta ficticia minsur",
+      "passed": true
+    },
+    {
+      "name": "Semilla: tres espacios, cuatro usuarios, 51 agentes y tres proyectos ficticios",
+      "passed": true
+    },
+    {
+      "name": "Repetir bootstrap no borra ni duplica la semilla",
+      "passed": true
+    },
+    {
+      "name": "Redis disponible",
+      "passed": true
+    },
+    {
+      "name": "Canvas, Sharp y Poppler funcionan dentro de la imagen final",
+      "passed": true
+    }
+  ],
+  "seedCounts": {
+    "organizaciones": 3,
+    "programas": 3,
+    "usuarios": 4,
+    "agentes": 51,
+    "proyectos": 3
+  },
+  "containers": [
+    {
+      "Command": "\"node docker/runtime…\"",
+      "CreatedAt": "2026-11-10 12:42:55 -0500 -05",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "adcfd96348f4",
+      "Image": "sigma-backend:local",
+      "Labels": "com.docker.compose.config-hash=bfdb759c2fdef838e1338e4c1d6ffc2e1591a1251cd8fbf42307f5304552eb4f,com.docker.compose.image=sha256:3670227fb91f3d7bbed8a3feb9ffe459f730db2ca3e8721adf72cc18d6960f1e,com.docker.compose.oneoff=False,com.docker.compose.project=sigma-local,com.docker.compose.project.working_dir=C:\\Users\\ceneris\\Plataforma_San_Martin,com.docker.compose.service=backend,desktop.docker.io/ports.scheme=v2,com.docker.compose.container-number=1,com.docker.compose.depends_on=redis:service_healthy:false,bootstrap:service_completed_successfully:false,com.docker.compose.project.config_files=C:\\Users\\ceneris\\Plataforma_San_Martin\\compose.yaml,com.docker.compose.replace=backend-1,com.docker.compose.version=5.2.0,desktop.docker.io/ports/3001/tcp=127.0.0.1:3001",
+      "LocalVolumes": "2",
+      "Mounts": "sigma-local_up…,sigma-local_se…",
+      "Name": "sigma-local-backend-1",
+      "Names": "sigma-local-backend-1",
+      "Networks": "sigma-local_default",
+      "Ports": "127.0.0.1:3001->3001/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "127.0.0.1",
+          "TargetPort": 3001,
+          "PublishedPort": 3001,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "About a minute ago",
+      "Service": "backend",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up About a minute (healthy)"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-10 12:36:40 -0500 -05",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "aa26aae7e9b3",
+      "Image": "sigma-frontend:local",
+      "Labels": "com.docker.compose.project.working_dir=C:\\Users\\ceneris\\Plataforma_San_Martin,com.docker.compose.config-hash=56553020cecf10490d2d9cdbeaaa3e9c21bcff5f4548cf108e04eb15da0c7165,com.docker.compose.image=sha256:9830070b8e35ba7cbd3bb6fad7bdad28371226db2d83f463c25dba8b9f75592a,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=C:\\Users\\ceneris\\Plataforma_San_Martin\\compose.yaml,com.docker.compose.service=frontend,com.docker.compose.version=5.2.0,desktop.docker.io/ports.scheme=v2,desktop.docker.io/ports/3000/tcp=127.0.0.1:3000,com.docker.compose.container-number=1,com.docker.compose.depends_on=backend:service_healthy:false,com.docker.compose.project=sigma-local",
+      "LocalVolumes": "0",
+      "Mounts": "",
+      "Name": "sigma-local-frontend-1",
+      "Names": "sigma-local-frontend-1",
+      "Networks": "sigma-local_default",
+      "Ports": "127.0.0.1:3000->3000/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "127.0.0.1",
+          "TargetPort": 3000,
+          "PublishedPort": 3000,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "7 minutes ago",
+      "Service": "frontend",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up 7 minutes (healthy)"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-10 12:36:40 -0500 -05",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "1caec5624e21",
+      "Image": "postgres:18",
+      "Labels": "com.docker.compose.project=sigma-local,com.docker.compose.project.config_files=C:\\Users\\ceneris\\Plataforma_San_Martin\\compose.yaml,com.docker.compose.service=postgres,com.docker.compose.project.working_dir=C:\\Users\\ceneris\\Plataforma_San_Martin,com.docker.compose.version=5.2.0,desktop.docker.io/ports.scheme=v2,com.docker.compose.config-hash=313740034bcc260242009112a413466ccc769342eb8e6aa7bba66ddf8cb3a543,com.docker.compose.container-number=1,com.docker.compose.depends_on=local-secrets:service_completed_successfully:false,com.docker.compose.image=sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42,com.docker.compose.oneoff=False",
+      "LocalVolumes": "2",
+      "Mounts": "sigma-local_se…,sigma-local_da…",
+      "Name": "sigma-local-postgres-1",
+      "Names": "sigma-local-postgres-1",
+      "Networks": "sigma-local_default",
+      "Ports": "5432/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "",
+          "TargetPort": 5432,
+          "PublishedPort": 0,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "7 minutes ago",
+      "Service": "postgres",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up 7 minutes (healthy)"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-10 12:36:40 -0500 -05",
+      "ExitCode": 0,
+      "Health": "healthy",
+      "ID": "36704d042418",
+      "Image": "redis:8-alpine",
+      "Labels": "desktop.docker.io/ports.scheme=v2,com.docker.compose.oneoff=False,com.docker.compose.service=redis,com.docker.compose.version=5.2.0,com.docker.compose.config-hash=1240a9260e2898664a04e6e3390449620018d05c680e0b27be9f41f8fdbc3204,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80,com.docker.compose.project=sigma-local,com.docker.compose.project.config_files=C:\\Users\\ceneris\\Plataforma_San_Martin\\compose.yaml,com.docker.compose.project.working_dir=C:\\Users\\ceneris\\Plataforma_San_Martin",
+      "LocalVolumes": "1",
+      "Mounts": "sigma-local_re…",
+      "Name": "sigma-local-redis-1",
+      "Names": "sigma-local-redis-1",
+      "Networks": "sigma-local_default",
+      "Ports": "6379/tcp",
+      "Project": "sigma-local",
+      "Publishers": [
+        {
+          "URL": "",
+          "TargetPort": 6379,
+          "PublishedPort": 0,
+          "Protocol": "tcp"
+        }
+      ],
+      "RunningFor": "7 minutes ago",
+      "Service": "redis",
+      "Size": "0B",
+      "State": "running",
+      "Status": "Up 7 minutes (healthy)"
+    }
+  ]
+}

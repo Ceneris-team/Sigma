@@ -35,6 +35,8 @@ function verificarApiUrlRelativa() {
 }
 
 const nextConfig: NextConfig = {
+  // HT-30: el contenedor transporta solo el servidor y dependencias trazadas.
+  output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
   // HU-27: el Service Worker (public/sw.js) nunca debe quedar en caché HTTP, o
   // un cambio tardaría en llegar a los dispositivos de campo.
   async headers() {

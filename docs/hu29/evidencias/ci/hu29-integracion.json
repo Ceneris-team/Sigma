@@ -1,0 +1,135 @@
+{
+  "task": "HU-29 / SIG-105",
+  "checkedAt": "2026-11-10T21:07:02.908Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "Rol sin administración no puede leer, editar ni previsualizar plantillas",
+      "passed": true
+    },
+    {
+      "name": "API sin sesión rechazada",
+      "passed": true
+    },
+    {
+      "name": "Administrador de otro tenant rechazado incluso con cabecera falsificada",
+      "passed": true
+    },
+    {
+      "name": "Agente de otro tenant no puede configurar ni previsualizar",
+      "passed": true
+    },
+    {
+      "name": "Validación rechaza orden incompleto, tipo desconocido e intento de asignar tenant",
+      "passed": true
+    },
+    {
+      "name": "CA1: herencia de título, texto legal y orden con ajuste propio por agente",
+      "passed": true
+    },
+    {
+      "name": "CA2 y CA4: vista previa no guarda revisiones; omite vacíos y conserva cero y No",
+      "passed": true
+    },
+    {
+      "name": "Conflicto de edición y concurrencia: una revisión gana y la otra devuelve 409",
+      "passed": true
+    },
+    {
+      "name": "CA3: informe emitido conserva snapshot, versión visible y metadatos",
+      "passed": true
+    },
+    {
+      "name": "Editar la base actualiza herencia pero no cambia el PDF ya emitido",
+      "passed": true
+    },
+    {
+      "name": "Compatibilidad: al regenerar un informe histórico se fija el formato inicial v0",
+      "passed": true
+    },
+    {
+      "name": "CA1 y CA3: cadena real usa plantilla heredada y registra su versión",
+      "passed": true
+    },
+    {
+      "name": "Descarga y metadatos de documentos ajenos devuelven 404",
+      "passed": true
+    },
+    {
+      "name": "Base de datos impide modificar revisiones y snapshots emitidos",
+      "passed": true
+    },
+    {
+      "name": "Restablecer ajustes recupera herencia sin borrar el historial",
+      "passed": true
+    }
+  ],
+  "documents": {
+    "informeVersionId": "6b2c5bb8-055a-4a4c-8623-6239b07f1f88",
+    "cadenaId": "0c7a0234-946e-42e6-b805-65bb9b714c07",
+    "originalInformeSha256": "ff6f108937a1f98c5d3c47f14ff114e5ad09bf063b801c2e69f4b2815f6f51e8"
+  },
+  "fixtures": "Exclusivamente datos ficticios de Docker Compose",
+  "gitHead": "59848b22051694c7333aafddada34974c942ac28",
+  "execution": "GitHub Actions",
+  "runUrl": "https://github.com/Ceneris-team/Sigma/actions/runs/42901283145",
+  "workingTreeHasChanges": false,
+  "sourceFiles": [
+    {
+      "file": ".github/workflows/containers.yml",
+      "sha256": "b13b1dbf4799655c2ba342789ce83fc023fcd6aec18484a0d902074ec60b8f1b"
+    },
+    {
+      "file": "backend/drizzle/0121_plantillas_entregables.sql",
+      "sha256": "dfbcb5b0b151c4e70f5bb250a21b86ca0c56aec7cfdb12fca44cb7489681866a"
+    },
+    {
+      "file": "backend/src/modules/plantillas-entregables/plantilla.model.ts",
+      "sha256": "9d32e7bac06bd23def557b0f2742f8e37decc5b7c5e0bf2895c3285a943b0be6"
+    },
+    {
+      "file": "backend/src/modules/plantillas-entregables/plantillas-entregables.service.ts",
+      "sha256": "37a1d007170ce3df620034fce9c7aac58392c7358901694e96bdc6825b0f4814"
+    },
+    {
+      "file": "backend/src/modules/plantillas-entregables/plantillas-entregables.controller.ts",
+      "sha256": "0c9c30d82619fd06a8a873b5423133e716ebecf679dd28ce2c78ea2849875cfe"
+    },
+    {
+      "file": "backend/src/modules/plantillas-entregables/entregable-pdf.service.ts",
+      "sha256": "e250d9820f60f103adf2ae30033f52406e78e15365ac84a0081c4f628a6dfd2b"
+    },
+    {
+      "file": "backend/src/modules/informes/informes.service.ts",
+      "sha256": "3b6dcc532a44c73cc1d498f54c6345566c575d5d7536a41bb418c373e3848187"
+    },
+    {
+      "file": "backend/src/modules/cadenas-custodia/cadenas-custodia.service.ts",
+      "sha256": "f6103469ca7290b0071b9fe78dee581657a6517420e02970f73077c23c710a4b"
+    },
+    {
+      "file": "backend/src/db/schema/plantillas-entregables.ts",
+      "sha256": "2160ef4c15743ab1a6c8972aa4530cbcafad1bf58d2eeb7ce3ff7eb7cc7b4d88"
+    },
+    {
+      "file": "backend/src/db/schema/monitoreo.ts",
+      "sha256": "c278ee6b5ef4c93f21b48941b5132509fcaf1fb45ba072963587bcd9f2a64fc7"
+    },
+    {
+      "file": "frontend/components/espacios/panel/PlantillasEntregablesPanel.tsx",
+      "sha256": "1ad9f1e4730980993c2e7d16c43248550ca6e43425d553bf2f600c78afaa6a6e"
+    },
+    {
+      "file": "frontend/components/espacios/panel/VistaPreviaPdf.tsx",
+      "sha256": "88857e83aaed6cc550329ef7725e63cb1b878678df070e64125d83c78dc26dea"
+    },
+    {
+      "file": "frontend/modules/espacios/plantillas-api.ts",
+      "sha256": "92e5451369520337eed9dec10d150b81cc7712835796f188dfe0eadcca2d42a9"
+    },
+    {
+      "file": "scripts/docker/hu29.mjs",
+      "sha256": "ac91507499218afb1bd10b17837d176c09be7b9f6d6d365787be56a6a58766c2"
+    }
+  ]
+}

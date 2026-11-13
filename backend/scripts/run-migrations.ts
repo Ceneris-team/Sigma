@@ -142,6 +142,7 @@ const MIGRATION_FILES = [
   '0119_idempotencia_solicitudes.sql', // HU-27: Idempotency-Key para que el sync offline no duplique fichas ni fotos al reintentar
   '0120_exportacion_excel_por_agente.sql', // HU-35: columnas por agente y cola de exportaciones Excel asíncronas
   '0121_gas_tolerancia_deriva.sql', // HU-12: tolerancia de la deriva de cero por gas, editable en Configuración
+  '0121_plantillas_entregables.sql', // HU-29: herencia, revisiones y snapshot por PDF
   '0122_quitar_trigger_bloqueo_login.sql', // HU-15: el trigger heredado de sigma_schema.sql fijaba 30 min y pisaba la política configurable
   '0123_sesiones_refresh_rotativo.sql', // HU-19: sesiones con refresh rotativo, cierre en todos los dispositivos y recuperación por correo
   '0124_invitaciones_organizacion.sql', // SIG-378: invitaciones de un uso con vigencia de 72 horas
@@ -215,6 +216,7 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0119_idempotencia_solicitudes.sql',
     '0120_exportacion_excel_por_agente.sql',
     '0121_gas_tolerancia_deriva.sql',
+    '0121_plantillas_entregables.sql',
     '0122_quitar_trigger_bloqueo_login.sql',
     '0123_sesiones_refresh_rotativo.sql',
     '0124_invitaciones_organizacion.sql',

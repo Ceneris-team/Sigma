@@ -1,5 +1,6 @@
 # Documentación técnica de SIGMA
 
+- [Requerimientos funcionales y no funcionales y trazabilidad HT-12](requerimientos/README.md).
 - [Índice de decisiones de arquitectura](adr/SIGMA_IndiceADR_v1.0.md).
 - [Relevamiento HT-28 y comprobación de sus criterios](adr/SIGMA_RelevamientoArquitectura_v1.0.md).
 - [Registro de deuda técnica](deuda-tecnica/SIGMA_RegistroDeudaTecnica_v1.0.md).

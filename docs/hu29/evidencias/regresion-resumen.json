@@ -1,0 +1,10 @@
+{
+  "scope": "Backend sin DATABASE_URL; SQL y fuentes frontend disponibles",
+  "passed": true,
+  "passedTests": 730,
+  "skippedTests": 327,
+  "failedTests": 0,
+  "passedSuites": 62,
+  "skippedSuites": 15,
+  "checkedAt": "2026-11-10T20:49:13.509Z"
+}

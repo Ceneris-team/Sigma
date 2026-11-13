@@ -1,0 +1,11 @@
+﻿ID local,Referencia externa declarada,Entregable,Ubicación fuente,Ubicación en paquete,Plantilla o regla,Estado
+LOC-01,#34 por confirmar,Requisitos PDF,docs/requerimientos/SIGMA_Requerimientos_v1.0.pdf,02_Requerimientos,SIGMA_PlantillaRequerimientos_v1.0.md,Versión elaborada; aceptación pendiente
+LOC-02,Anexo de LOC-01,Requisitos HTML y Markdown,docs/requerimientos/SIGMA_Requerimientos_v1.0.html y .md,02_Requerimientos,Mismo contenido del documento,Editable y consultable
+LOC-03,Anexo de LOC-01,Matriz de trazabilidad,docs/requerimientos/SIGMA_MatrizTrazabilidad_v1.0.xlsx,03_Trazabilidad,SIGMA_EstandarDocumental_v1.0.md,Inventario local; backlog completo pendiente
+LOC-04,Anexo de LOC-01,Catálogo de requisitos CSV,docs/requerimientos/SIGMA_CatalogoRequisitos_v1.0.csv,02_Requerimientos,Campos de la plantilla local,58 registros
+LOC-05,Anexo de LOC-01,Inventario de fuentes CSV,docs/requerimientos/SIGMA_InventarioFuentes_v1.0.csv,04_Fuentes,Ruta localizador versión SHA256,38 fuentes
+LOC-06,No confirmado,Plantilla y estándar,docs/01_Plantillas_y_Estandares,01_Plantillas_y_Estandares,Propuesta autorizada por usuario,Cotejo externo pendiente
+LOC-07,No confirmado,Encargo transcrito,docs/requerimientos/insumos/HT12_Encargo_y_capturas.md,04_Fuentes,Procedencia de entrada del usuario,Capturas parciales; no export de Jira
+LOC-08,No confirmado,Evidencias de verificación,docs/requerimientos/_trabajo/verificacion*.json,05_Verificacion,Controles documentales y artefactos,Sin pruebas funcionales de aplicación
+LOC-09,No confirmado,Índice y límites de entrega,docs/requerimientos/SIGMA_EntregaHT12_v1.0.md,Raíz del paquete,SIGMA_EstandarDocumental_v1.0.md,Inclusión local; recepción externa pendiente
+LOC-10,No confirmado,Manifiesto de archivos,docs/entregas/HT-12_v1.0/SIGMA_ManifiestoEntrega_v1.0.json,Raíz del paquete,SHA256 por archivo,Generado al empaquetar

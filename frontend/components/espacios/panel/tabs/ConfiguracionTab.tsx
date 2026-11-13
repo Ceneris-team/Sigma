@@ -17,6 +17,7 @@ import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
 import { GlassField, GlassInput } from '../../ui/GlassInput';
 import { RetencionPanel } from '../RetencionPanel';
+import { PlantillasEntregablesPanel } from '../PlantillasEntregablesPanel';
 
 const TOAST_DURATION_MS = 3000;
 
@@ -238,6 +239,7 @@ export function ConfiguracionTab() {
         </div>
       </GlassCard>}
 
+      {conFichas && <PlantillasEntregablesPanel key={`plantillas-${espacio.id}`} codigo={espacio.id} />}
       <RetencionPanel key={espacio.id} codigo={espacio.id} />
 
       <div
