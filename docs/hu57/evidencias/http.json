@@ -1,0 +1,13 @@
+{
+  "fecha": "2026-11-11T17:17:55.905Z",
+  "base": "http://localhost:3002",
+  "sinCredenciales": true,
+  "aprobados": 5,
+  "casos": [
+    "Landing pública sin cookie: HTTP 200 y contenido de SIGMA",
+    "Secciones, acceso al software y canal de contacto presentes",
+    "Login existente accesible",
+    "Ruta privada /seleccionar-espacio mantiene redirección con destino de regreso",
+    "Ruta privada /espacios/MINSUR/analisis-datos mantiene redirección con destino de regreso"
+  ]
+}

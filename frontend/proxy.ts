@@ -115,6 +115,8 @@ function redirigir(request: NextRequest, destino: string): NextResponse {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // HU-57: la presentación es pública; las rutas del software conservan su sesión.
+  if (pathname === '/') return NextResponse.next();
   const token = request.cookies.get(COOKIE_SESION)?.value;
 
   if (!token) {
