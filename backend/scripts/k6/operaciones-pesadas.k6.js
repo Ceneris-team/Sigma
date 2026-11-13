@@ -302,7 +302,8 @@ export function handleSummary(data) {
   const txt = textSummary(data, { indent: ' ', enableColors: false }) + '\n' + lineas.join('\n') + '\n';
   return {
     stdout: txt,
-    [salida]: JSON.stringify({ resumen, k6: data }, null, 2),
+    // Sin la cookie de sesión de setup(): el JSON queda como evidencia (OBS-HT16-06).
+    [salida]: JSON.stringify({ resumen, k6: data.setup_data ? { ...data, setup_data: { ...data.setup_data, cookie: undefined } } : data }, null, 2),
     [salida.replace(/\.json$/, '.txt')]: txt,
   };
 }
