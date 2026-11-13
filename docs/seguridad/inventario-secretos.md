@@ -75,6 +75,7 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 - El token de ejemplo del badge de CircleCI en `backend/README.md` (plantilla de NestJS).
 - `SMTP_PASS: 'testpass'` en specs.
 - Los `QA_PASSWORD="…"` de ejemplo en los scripts de estrés.
+- `EV-SIG229_captura-api.png`, nombre de una captura de QA en el diccionario `capturas` de `backend/qa/sigma/playwright_sig229/actualizar_registros.py`. La excepción cubre la huella exacta del hallazgo histórico de `generic-api-key`.
 
 ## 4. Evidencia de producción (2026-10-22, solo lectura)
 
