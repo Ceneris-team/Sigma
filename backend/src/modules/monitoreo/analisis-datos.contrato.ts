@@ -426,6 +426,51 @@ export interface FlotaGases {
   equipos: DetectorFlota[];
 }
 
+// ── Veredicto por jornada (HU-08) ────────────────────────────────────────────
+
+/**
+ * Cómo salió una jornada (equipo + día), de peor a mejor:
+ * - `no_conforme`: algún gas llegó al nivel de evacuación (alarma `alta`).
+ * - `con_alarmas`: hubo alarmas, todas en el punto de ajuste (`baja`).
+ * - `incompleta`: sin alarmas, pero algún gas no tiene medición suficiente
+ *   para sus indicadores (`CalidadMedicion.indicadoresDisponibles`): no se
+ *   puede afirmar que fue conforme.
+ * - `conforme`: sin alarmas y con todos los gases medidos.
+ */
+export type EstadoJornada =
+  | 'conforme'
+  | 'con_alarmas'
+  | 'no_conforme'
+  | 'incompleta';
+
+/** Una jornada con su veredicto, sin lecturas: lo que cabe en una fila de la lista. */
+export interface VeredictoJornada {
+  equipo: string;
+  /** `YYYY-MM-DD`, día del reloj del detector. */
+  fecha: string;
+  /** El monitorista del registro de la jornada o, sin registro, el usuario del export. */
+  trabajador: string | null;
+  estado: EstadoJornada;
+  gases: string[];
+  lecturas: number;
+  /** Primera y última lectura del día (`HH:MM`). */
+  primeraLectura: string;
+  ultimaLectura: string;
+  alarmas: number;
+  /** Las de nivel `alta`: las que hacen la jornada no conforme. */
+  alarmasEvacuacion: number;
+  /** Gases sin medición suficiente para sus indicadores. */
+  gasesIncompletos: string[];
+}
+
+export interface JornadasVeredicto {
+  /** Rango consultado (`YYYY-MM-DD`); `null` si no hay ninguna lectura. */
+  desde: string | null;
+  hasta: string | null;
+  /** De la más reciente a la más antigua. */
+  jornadas: VeredictoJornada[];
+}
+
 // ── Serie ────────────────────────────────────────────────────────────────────
 
 export interface HoraAgregada {

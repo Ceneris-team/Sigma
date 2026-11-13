@@ -25,6 +25,7 @@ import type {
   EpisodioAlarma,
   EstadoCalibracion,
   EstadoGas,
+  EstadoJornada,
   EstadoIA,
   Exposicion,
   FlotaGases,
@@ -40,6 +41,7 @@ import type {
   JornadaExposicion,
   JornadaIncompleta,
   JornadaSeguridad,
+  JornadasVeredicto,
   Justificacion,
   JustificacionAlarma,
   LimiteEquipoImportado,
@@ -66,6 +68,7 @@ import type {
   Umbral,
   UmbralEquipo,
   UmbralNorma,
+  VeredictoJornada,
   CampoUmbralEditable,
   EstadoCuota,
   EstadoModeloIA,
@@ -101,6 +104,7 @@ export type {
   EpisodioAlarma,
   EstadoCalibracion,
   EstadoGas,
+  EstadoJornada,
   EstadoIA,
   Exposicion,
   FlotaGases,
@@ -116,6 +120,7 @@ export type {
   JornadaExposicion,
   JornadaIncompleta,
   JornadaSeguridad,
+  JornadasVeredicto,
   Justificacion,
   JustificacionAlarma,
   LimiteEquipoImportado,
@@ -142,6 +147,7 @@ export type {
   Umbral,
   UmbralEquipo,
   UmbralNorma,
+  VeredictoJornada,
 };
 
 /** Campo editable de los límites vigentes (los del equipo no se editan). */
@@ -447,3 +453,18 @@ export const guardarDetector = (datos: EntradaDetector, id?: string) =>
     method: id ? "PUT" : "POST",
     body: datos,
   });
+
+// ── Veredicto por jornada (HU-08) ────────────────────────────────────────────
+
+/** Una fila por jornada (equipo + día) con su estado. Sin fechas, el último mes con lecturas. */
+export function obtenerJornadas(
+  params: { desde?: string; hasta?: string } = {},
+): Promise<JornadasVeredicto> {
+  const q = new URLSearchParams();
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
+  const consulta = q.toString();
+  return apiFetch<JornadasVeredicto>(
+    `${BASE}/jornadas${consulta ? `?${consulta}` : ""}`,
+  );
+}

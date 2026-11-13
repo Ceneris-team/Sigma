@@ -6,7 +6,7 @@ import type { DetectorFlota, MotivoFlota } from './analisis-datos.contrato';
 export type { DetectorFlota, FlotaGases, MotivoFlota } from './analisis-datos.contrato';
 
 /** Días inclusivos del reloj del detector, igual que los filtros de su serie. */
-export function rangoFlota(desde: string, hasta: string) {
+export function rangoFlota(desde: string, hasta: string, vista = 'La vista de flota') {
   const fecha = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '')
     && !Number.isNaN(Date.parse(v + 'T00:00:00Z'))
     && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
@@ -14,7 +14,7 @@ export function rangoFlota(desde: string, hasta: string) {
   const inicio = Date.parse(desde + 'T00:00:00Z');
   const fin = Date.parse(hasta + 'T00:00:00Z') + 86_400_000;
   if (fin <= inicio) throw new BadRequestException('La fecha de fin debe ser igual o posterior al inicio.');
-  if (fin - inicio > 31 * 86_400_000) throw new BadRequestException('La vista de flota admite hasta 31 días.');
+  if (fin - inicio > 31 * 86_400_000) throw new BadRequestException(`${vista} admite hasta 31 días.`);
   return { inicio: desde + 'T00:00:00', fin: new Date(fin).toISOString().slice(0, 19) };
 }
 

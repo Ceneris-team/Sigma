@@ -80,6 +80,7 @@ import { PestanasJornada } from "./PestanasJornada";
 import { useDetalleJornada } from "./useDetalleJornada";
 import { ResumenGases, useEstadoGases } from "./ResumenGases";
 import { AsistenteIA } from "./AsistenteIA";
+import { ListaJornadas } from "./ListaJornadas";
 import {
   construirOpcion,
   elementosGrafico,
@@ -640,6 +641,13 @@ function AnalisisDatosContenido() {
             setArchivosSoltados(f);
             setSubirAbierto(true);
           }}
+        />
+      )}
+
+      {/* HU-08: lo primero al entrar es cómo salió cada jornada. */}
+      {resumen && resumen.series.length > 0 && (
+        <ListaJornadas
+          revision={resumen.importaciones.map((i) => i.id).join("|")}
         />
       )}
 

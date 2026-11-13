@@ -157,6 +157,21 @@ export class AnalisisDatosController {
   }
 
   /**
+   * HU-08: una fila por jornada (equipo + día) del espacio con su estado de
+   * conformidad. Sin fechas, el último mes con lecturas.
+   */
+  @Get('jornadas')
+  jornadas(
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+  ) {
+    return this.analisisDatosService.jornadas({
+      desde: desde?.trim() || undefined,
+      hasta: hasta?.trim() || undefined,
+    });
+  }
+
+  /**
    * Jornadas de un equipo con lo que pide registrar SSOst0026 (hora de inicio
    * y fin, acompañante, evacuación) y los cruces de alarma que lo obligan.
    */
