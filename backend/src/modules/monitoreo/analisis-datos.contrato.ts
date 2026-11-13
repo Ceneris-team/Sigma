@@ -443,6 +443,28 @@ export type EstadoJornada =
   | 'no_conforme'
   | 'incompleta';
 
+/**
+ * El gas que decide el veredicto y su peor valor frente al límite que cruzó o
+ * al que más se acercó:
+ * - con alarmas, el pico de la más grave (primero las de evacuación);
+ * - sin alarmas, el gas tóxico con el máximo más cerca de su límite superior.
+ *   El O₂ (que tiene límite inferior) solo entra si no hay otro: su 20.9 %vol
+ *   está siempre al 93 % del 19.5 y taparía al gas que de verdad se acercó.
+ */
+export interface GasCriticoJornada {
+  gas: string;
+  unidad: string;
+  valor: number;
+  /** Instante del valor, `YYYY-MM-DDTHH:mm:ss`. */
+  hora: string;
+  limite: number | null;
+  /** Qué límite: el de evacuación, el punto de ajuste superior o el inferior. */
+  tipoLimite: 'evacuacion' | 'superior' | 'inferior' | null;
+  sentido: SentidoAlarma;
+  /** Valor / límite (o límite / valor cuando el gas baja), en %. */
+  porcentaje: number | null;
+}
+
 /** Una jornada con su veredicto, sin lecturas: lo que cabe en una fila de la lista. */
 export interface VeredictoJornada {
   equipo: string;
@@ -461,6 +483,8 @@ export interface VeredictoJornada {
   alarmasEvacuacion: number;
   /** Gases sin medición suficiente para sus indicadores. */
   gasesIncompletos: string[];
+  /** `null` solo si el día no tiene ninguna lectura con valor. */
+  gasCritico: GasCriticoJornada | null;
 }
 
 export interface JornadasVeredicto {

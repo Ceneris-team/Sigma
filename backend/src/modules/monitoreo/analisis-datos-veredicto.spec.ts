@@ -7,10 +7,33 @@ import { AnalisisDatosService } from './analisis-datos.service';
 import {
   armarJornadas,
   estadoJornada,
+  gasCritico,
+  type AlarmaJornada,
   type FilaGasJornada,
 } from './analisis-datos-veredicto';
 
 dotenv.config({ quiet: true });
+
+/** Una alarma de H₂S de un día. */
+function alarma(
+  equipo: string,
+  fecha: string,
+  nivel: 'alta' | 'baja',
+  extra: Partial<AlarmaJornada> = {},
+): AlarmaJornada {
+  return {
+    equipo,
+    fecha,
+    nivel,
+    gas: 'H2S',
+    unidad: 'ppm',
+    sentido: 'sobre',
+    umbral: nivel === 'alta' ? 15 : 10,
+    pico: nivel === 'alta' ? 18 : 12,
+    pico_en: `${fecha}T09:00:00`,
+    ...extra,
+  };
+}
 
 /** Un gas de un día con una hora entera medida cada 5 min. */
 function gas(
@@ -19,10 +42,19 @@ function gas(
   nombre: string,
   extra: Partial<FilaGasJornada> = {},
 ): FilaGasJornada {
+  const o2 = nombre === 'O2';
   return {
     equipo,
     fecha,
     gas: nombre,
+    unidad: o2 ? '%vol' : 'ppm',
+    maximo: o2 ? 20.9 : 1,
+    maximo_en: `${fecha}T08:00:00`,
+    minimo: o2 ? 20.8 : 0,
+    minimo_en: `${fecha}T09:00:00`,
+    limite_inferior: o2 ? 19.5 : null,
+    limite_superior: o2 ? 23.5 : 10,
+    evacuacion: o2 ? null : 15,
     lecturas: 100,
     primera: '06:00',
     ultima: '14:00',
@@ -81,10 +113,7 @@ describe('HU-08 estado de conformidad por jornada (SIG-374)', () => {
   it('las alarmas solo cuentan en su jornada', () => {
     const [a, b] = armarJornadas(
       [gas('A', '2026-10-01', 'H2S'), gas('B', '2026-10-01', 'H2S')],
-      [
-        { equipo: 'A', fecha: '2026-10-01', nivel: 'alta' },
-        { equipo: 'A', fecha: '2026-10-01', nivel: 'baja' },
-      ],
+      [alarma('A', '2026-10-01', 'alta'), alarma('A', '2026-10-01', 'baja')],
       [],
     );
     expect(a).toMatchObject({
@@ -130,6 +159,116 @@ describe('HU-08 estado de conformidad por jornada (SIG-374)', () => {
       'Ana Q.',
       null,
     ]);
+  });
+});
+
+describe('HU-08 gas crítico de la jornada (SIG-375)', () => {
+  it('con alarmas manda la de evacuación, con su pico frente al nivel de evacuación', () => {
+    const g = gasCritico(
+      [gas('A', '2026-10-01', 'H2S'), gas('A', '2026-10-01', 'O2')],
+      [
+        alarma('A', '2026-10-01', 'baja', {
+          gas: 'O2',
+          unidad: '%vol',
+          sentido: 'bajo',
+          umbral: 19.5,
+          pico: 17,
+        }),
+        alarma('A', '2026-10-01', 'alta', {
+          pico: 16.5,
+          pico_en: '2026-10-01T10:15:00',
+        }),
+      ],
+    );
+    expect(g).toEqual({
+      gas: 'H2S',
+      unidad: 'ppm',
+      valor: 16.5,
+      hora: '2026-10-01T10:15:00',
+      limite: 15,
+      tipoLimite: 'evacuacion',
+      sentido: 'sobre',
+      porcentaje: 110,
+    });
+  });
+
+  it('entre alarmas del mismo nivel elige la que más se pasó; el O₂ cuenta hacia abajo', () => {
+    const g = gasCritico(
+      [gas('A', '2026-10-01', 'H2S'), gas('A', '2026-10-01', 'O2')],
+      [
+        alarma('A', '2026-10-01', 'baja', { pico: 10.5 }),
+        alarma('A', '2026-10-01', 'baja', {
+          gas: 'O2',
+          unidad: '%vol',
+          sentido: 'bajo',
+          umbral: 19.5,
+          pico: 18,
+        }),
+      ],
+    );
+    expect(g).toMatchObject({
+      gas: 'O2',
+      valor: 18,
+      limite: 19.5,
+      tipoLimite: 'inferior',
+      sentido: 'bajo',
+      porcentaje: 108.3,
+    });
+  });
+
+  it('sin alarmas elige el tóxico más cerca de su límite y no el O₂', () => {
+    const g = gasCritico(
+      [
+        gas('A', '2026-10-01', 'O2'),
+        gas('A', '2026-10-01', 'H2S', {
+          maximo: 3.2,
+          maximo_en: '2026-10-01T11:00:00',
+        }),
+        gas('A', '2026-10-01', 'SO2', { maximo: 0.4, limite_superior: 2 }),
+      ],
+      [],
+    );
+    expect(g).toEqual({
+      gas: 'H2S',
+      unidad: 'ppm',
+      valor: 3.2,
+      hora: '2026-10-01T11:00:00',
+      limite: 10,
+      tipoLimite: 'superior',
+      sentido: 'sobre',
+      porcentaje: 32,
+    });
+  });
+
+  it('con solo O₂ toma su mínimo frente al límite inferior', () => {
+    expect(gasCritico([gas('A', '2026-10-01', 'O2')], [])).toMatchObject({
+      gas: 'O2',
+      valor: 20.8,
+      limite: 19.5,
+      tipoLimite: 'inferior',
+      sentido: 'bajo',
+    });
+  });
+
+  it('un gas sin límites configurados sale sin porcentaje', () => {
+    expect(
+      gasCritico(
+        [
+          gas('A', '2026-10-01', 'CO', {
+            maximo: 7,
+            limite_superior: null,
+            evacuacion: null,
+          }),
+        ],
+        [],
+      ),
+    ).toMatchObject({
+      gas: 'CO',
+      valor: 7,
+      limite: null,
+      tipoLimite: null,
+      porcentaje: null,
+    });
   });
 });
 
@@ -228,6 +367,19 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
       ['BAJA', 'con_alarmas'],
       ['CONF', 'conforme'],
     ]);
+    expect(r.jornadas[1].gasCritico).toMatchObject({
+      gas: 'H2S',
+      valor: 16,
+      limite: 15,
+      tipoLimite: 'evacuacion',
+      hora: '2026-10-03T09:00:00',
+    });
+    expect(r.jornadas[3].gasCritico).toMatchObject({
+      gas: 'H2S',
+      valor: 1,
+      limite: 10,
+      porcentaje: 10,
+    });
     expect(r.jornadas[1]).toMatchObject({
       alarmas: 1,
       alarmasEvacuacion: 1,

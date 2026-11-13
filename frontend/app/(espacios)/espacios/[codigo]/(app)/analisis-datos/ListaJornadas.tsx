@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IconSparkles } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
   obtenerJornadas,
   type EstadoJornada,
   type JornadasVeredicto,
+  type VeredictoJornada,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError, CvEsqueleto, CvVacio } from "@/components/cerro-verde/CvPanelUi";
-import { fmtDia, gasLabel } from "./formato";
-import { Chip, Tarjeta } from "./ui";
+import { fmtDia, fmtValor, gasLabel } from "./formato";
+import { Chip, Tarjeta, labelCls } from "./ui";
+import { fraseVeredicto, textoValorLimite } from "./veredicto-jornada";
 
 /**
  * HU-08: cómo salió cada jornada, de peor a mejor gravedad. El orden de las
@@ -56,12 +59,83 @@ export function ChipEstadoJornada({ estado }: { estado: EstadoJornada }) {
   );
 }
 
+/** El veredicto de la jornada elegida: estado, gas crítico, valor frente al límite y la frase. */
+export function TarjetaVeredicto({ jornada: j }: { jornada: VeredictoJornada }) {
+  const e = ESTADO_JORNADA[j.estado];
+  const g = j.gasCritico;
+  const borde = {
+    rojo: "border-red-400 bg-red-50 dark:border-red-700 dark:bg-red-950/60",
+    ambar:
+      "border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/60",
+    gris: "border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)]",
+    verde:
+      "border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/60",
+  }[e.tono];
+  return (
+    <section
+      aria-label="Veredicto de la jornada"
+      aria-live="polite"
+      className={`mb-4 rounded-xl border p-4 ${borde}`}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-lg font-semibold">{e.etiqueta}</span>
+        <span className="text-[13px] text-[var(--lg-on-surface-variant)]">
+          {j.equipo} · {fmtDia(j.fecha)} · {j.trabajador ?? "Trabajador sin registrar"}
+        </span>
+      </div>
+      {g && (
+        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <dt className={labelCls}>Gas crítico</dt>
+            <dd className="mt-0.5 text-[15px] font-semibold">
+              {gasLabel(g.gas)}
+            </dd>
+          </div>
+          <div>
+            <dt className={labelCls}>Valor frente al límite</dt>
+            <dd className="mt-0.5 text-[15px] font-semibold tabular-nums">
+              {textoValorLimite(g)}
+              {g.porcentaje !== null && (
+                <span className="ml-2 text-[12px] font-normal text-[var(--lg-on-surface-variant)]">
+                  {fmtValor(g.porcentaje, 0)} % del límite · a las{" "}
+                  {g.hora.slice(11, 16)}
+                </span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      )}
+      <p className="mt-3 flex items-start gap-2 text-[13px] leading-relaxed">
+        <IconSparkles size={16} className="mt-0.5 shrink-0 opacity-70" />
+        <span>
+          <b className="font-semibold">Asistente:</b> {fraseVeredicto(j)}
+        </span>
+      </p>
+    </section>
+  );
+}
+
+/** Jornada elegida: la que el detalle de abajo está mostrando. */
+export interface JornadaElegida {
+  equipo: string;
+  fecha: string;
+}
+
 /**
  * Lista de jornadas (equipo + día) con su estado de conformidad, para que
- * quien entra vea primero cómo salió cada una sin leer gráficos.
+ * quien entra vea primero cómo salió cada una sin leer gráficos. Elegir una
+ * muestra su veredicto y abre su detalle (`onAbrir`).
  * `revision` cambia cuando se importa o se borra algo: entonces se relee.
  */
-export function ListaJornadas({ revision }: { revision: string }) {
+export function ListaJornadas({
+  revision,
+  elegida,
+  onAbrir,
+}: {
+  revision: string;
+  elegida: JornadaElegida | null;
+  onAbrir: (jornada: VeredictoJornada) => void;
+}) {
   const [datos, setDatos] = useState<JornadasVeredicto | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +160,9 @@ export function ListaJornadas({ revision }: { revision: string }) {
 
   const cuenta = (estado: EstadoJornada) =>
     datos?.jornadas.filter((j) => j.estado === estado).length ?? 0;
+  const esElegida = (j: VeredictoJornada) =>
+    !!elegida && j.equipo === elegida.equipo && j.fecha === elegida.fecha;
+  const actual = datos?.jornadas.find(esElegida) ?? null;
 
   return (
     <Tarjeta
@@ -117,6 +194,13 @@ export function ListaJornadas({ revision }: { revision: string }) {
               </li>
             ))}
           </ul>
+          {actual ? (
+            <TarjetaVeredicto jornada={actual} />
+          ) : (
+            <p className="mb-3 text-[12px] text-[var(--lg-on-surface-variant)]">
+              Elige una jornada para ver su veredicto y abrir su detalle.
+            </p>
+          )}
           <div className="max-h-[420px] overflow-auto rounded-xl border border-[var(--lg-overlay-border)]">
             <table className="w-full text-left text-[13px]">
               <caption className="sr-only">
@@ -141,7 +225,12 @@ export function ListaJornadas({ revision }: { revision: string }) {
                 {datos.jornadas.map((j) => (
                   <tr
                     key={`${j.equipo}|${j.fecha}`}
-                    className="border-t border-[var(--lg-overlay-border)]"
+                    onClick={() => onAbrir(j)}
+                    className={`cursor-pointer border-t border-[var(--lg-overlay-border)] transition-colors ${
+                      esElegida(j)
+                        ? "bg-[var(--lg-overlay-medium)]"
+                        : "hover:bg-[var(--lg-overlay-soft)]"
+                    }`}
                   >
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums">
                       {fmtDia(j.fecha)}
@@ -153,7 +242,19 @@ export function ListaJornadas({ revision }: { revision: string }) {
                       scope="row"
                       className="whitespace-nowrap px-3 py-2 font-medium"
                     >
-                      {j.equipo}
+                      {/* El botón da el foco y el Enter; el clic en la fila es atajo. */}
+                      <button
+                        type="button"
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          onAbrir(j);
+                        }}
+                        aria-label={`Abrir la jornada de ${j.equipo} del ${fmtDia(j.fecha)}`}
+                        aria-current={esElegida(j) ? "true" : undefined}
+                        className="underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+                      >
+                        {j.equipo}
+                      </button>
                     </th>
                     <td className="px-3 py-2">
                       {j.trabajador ?? (

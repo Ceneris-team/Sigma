@@ -3,8 +3,10 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '../../db/schema';
 import type {
   EstadoJornada,
+  GasCriticoJornada,
   JornadasVeredicto,
   NivelAlarma,
+  SentidoAlarma,
   VeredictoJornada,
 } from './analisis-datos.contrato';
 import { CORTE_ALARMA_MIN, sqlAlarmas } from './analisis-datos-alarmas';
@@ -40,6 +42,14 @@ export type FilaGasJornada = {
   periodo_min: number;
   cobertura_min: number;
   cadencia_min: number | null;
+  unidad: string;
+  maximo: number;
+  maximo_en: string;
+  minimo: number;
+  minimo_en: string;
+  limite_inferior: number | null;
+  limite_superior: number | null;
+  evacuacion: number | null;
 };
 
 /** Lo que de una alarma pesa en el veredicto. */
@@ -47,7 +57,93 @@ export type AlarmaJornada = {
   equipo: string;
   fecha: string;
   nivel: NivelAlarma;
+  gas: string;
+  unidad: string;
+  sentido: SentidoAlarma;
+  umbral: number;
+  pico: number;
+  pico_en: string;
 };
+
+/** Cuánto del límite alcanzó el valor, en %; el O₂ se sale por abajo. */
+function porcentaje(
+  valor: number,
+  limite: number | null,
+  sentido: SentidoAlarma,
+): number | null {
+  if (limite === null) return null;
+  const r = sentido === 'bajo' ? limite / valor : valor / limite;
+  return Number.isFinite(r) && r >= 0 ? Math.round(r * 1000) / 10 : null;
+}
+
+/** Ver `GasCriticoJornada`. */
+export function gasCritico(
+  gases: FilaGasJornada[],
+  alarmas: AlarmaJornada[],
+): GasCriticoJornada | null {
+  const peor = [...alarmas].sort(
+    (a, b) =>
+      Number(b.nivel === 'alta') - Number(a.nivel === 'alta') ||
+      (porcentaje(Number(b.pico), Number(b.umbral), b.sentido) ?? 0) -
+        (porcentaje(Number(a.pico), Number(a.umbral), a.sentido) ?? 0),
+  )[0];
+  if (peor) {
+    const umbral = Number(peor.umbral);
+    return {
+      gas: peor.gas,
+      unidad: peor.unidad,
+      valor: Number(peor.pico),
+      hora: peor.pico_en,
+      limite: umbral,
+      tipoLimite:
+        peor.nivel === 'alta'
+          ? 'evacuacion'
+          : peor.sentido === 'bajo'
+            ? 'inferior'
+            : 'superior',
+      sentido: peor.sentido,
+      porcentaje: porcentaje(Number(peor.pico), umbral, peor.sentido),
+    };
+  }
+
+  // Cada gas por el lado de su límite al que más se acercó: el O₂ tiene piso
+  // y techo, y lo que importa es el mínimo salvo que se haya enriquecido.
+  const candidatos = gases.map((g): GasCriticoJornada => {
+    const lado = (sentido: SentidoAlarma): GasCriticoJornada => {
+      const bajo = sentido === 'bajo';
+      const valor = Number(bajo ? g.minimo : g.maximo);
+      const limite = num(bajo ? g.limite_inferior : g.limite_superior);
+      return {
+        gas: g.gas,
+        unidad: g.unidad,
+        valor,
+        hora: bajo ? g.minimo_en : g.maximo_en,
+        limite,
+        tipoLimite: limite === null ? null : bajo ? 'inferior' : 'superior',
+        sentido,
+        porcentaje: porcentaje(valor, limite, sentido),
+      };
+    };
+    const sobre = lado('sobre');
+    const bajo = lado('bajo');
+    return (bajo.porcentaje ?? -1) > (sobre.porcentaje ?? -1) ? bajo : sobre;
+  });
+  // Primero los gases que solo tienen techo (los tóxicos), después los que
+  // también tienen piso (O₂), y al final los que no tienen límite.
+  const rango = (c: GasCriticoJornada) => {
+    const g = gases.find((x) => x.gas === c.gas)!;
+    if (c.porcentaje === null) return 2;
+    return num(g.limite_inferior) === null ? 0 : 1;
+  };
+  return (
+    candidatos.sort(
+      (a, b) =>
+        rango(a) - rango(b) ||
+        (b.porcentaje ?? 0) - (a.porcentaje ?? 0) ||
+        a.gas.localeCompare(b.gas),
+    )[0] ?? null
+  );
+}
 
 export type RegistroJornada = {
   equipo: string;
@@ -140,6 +236,7 @@ export function armarJornadas(
       alarmas: delDia.length,
       alarmasEvacuacion: delDia.filter((a) => a.nivel === 'alta').length,
       gasesIncompletos,
+      gasCritico: gasCritico(filas, delDia),
     };
   });
   return jornadas.sort(
@@ -200,7 +297,8 @@ export async function consultarJornadas(
   const [gases, alarmas, registros] = await Promise.all([
     db.execute<FilaGasJornada>(sql`
       WITH l AS (
-        SELECT l.equipo, l.fecha_local::date AS dia, l.gas, l.fecha_local AS t, l.usuario
+        SELECT l.equipo, l.fecha_local::date AS dia, l.gas, l.fecha_local AS t, l.usuario,
+          l.unidad, l.valor::float8 AS v
         FROM gas_lecturas l
         WHERE l.programa_id = ${programaId} AND NOT l.es_prueba
           AND l.fecha_local >= ${inicio}::timestamp AND l.fecha_local < ${fin}::timestamp
@@ -222,15 +320,26 @@ export async function consultarJornadas(
         MODE() WITHIN GROUP (ORDER BY l.usuario) AS usuario,
         (EXTRACT(EPOCH FROM (MAX(l.t) - MIN(l.t))) / 60.0)::float8 AS periodo_min,
         MIN(c.cobertura_min) AS cobertura_min,
-        MIN(c.cadencia_min) AS cadencia_min
+        MIN(c.cadencia_min) AS cadencia_min,
+        MODE() WITHIN GROUP (ORDER BY l.unidad) AS unidad,
+        MAX(l.v) AS maximo,
+        to_char((ARRAY_AGG(l.t ORDER BY l.v DESC, l.t))[1], 'YYYY-MM-DD"T"HH24:MI:SS') AS maximo_en,
+        MIN(l.v) AS minimo,
+        to_char((ARRAY_AGG(l.t ORDER BY l.v, l.t))[1], 'YYYY-MM-DD"T"HH24:MI:SS') AS minimo_en,
+        MIN(u.limite_inferior)::float8 AS limite_inferior,
+        MIN(u.limite_superior)::float8 AS limite_superior,
+        MIN(u.evacuacion)::float8 AS evacuacion
       FROM l JOIN calidad c ON c.equipo = l.equipo AND c.dia = l.dia AND c.gas = l.gas
+      LEFT JOIN gas_umbrales u ON u.programa_id = ${programaId} AND u.gas = l.gas
       GROUP BY l.equipo, l.dia, l.gas
     `),
     // Las lecturas se piden desde un poco antes para que una alarma que venía
     // del día anterior no aparezca empezando a medianoche; cuenta en el día en
     // que empezó, igual que en el registro de la jornada.
     db.execute<AlarmaJornada>(sql`
-      SELECT a.equipo, a.fecha, a.nivel FROM (${sqlAlarmas(sql`
+      SELECT a.equipo, a.fecha, a.nivel, a.gas, a.unidad, a.sentido,
+        a.umbral::float8 AS umbral, a.pico::float8 AS pico, a.pico_en
+      FROM (${sqlAlarmas(sql`
         l.programa_id = ${programaId} AND NOT l.es_prueba
         AND l.fecha_local >= ${inicio}::timestamp - make_interval(mins => ${CORTE_ALARMA_MIN})
         AND l.fecha_local < ${fin}::timestamp
