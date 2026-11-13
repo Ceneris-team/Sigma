@@ -1,6 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   IconAlertTriangle,
   IconChartHistogram,
@@ -13,6 +20,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import { getErrorMessage } from "@/lib/api";
+import { errorRangoAnalisis } from "@/modules/monitoreo/rango-analisis";
 import { AvisoDetector } from "@/modules/monitoreo/AvisoDetector";
 import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
@@ -81,7 +89,7 @@ import { SeguridadJornadas } from "./SeguridadJornadas";
 import { PestanasJornada } from "./PestanasJornada";
 import { useDetalleJornada } from "./useDetalleJornada";
 import { ResumenGases, useEstadoGases } from "./ResumenGases";
-import { AsistenteIA } from "./AsistenteIA";
+import { AsistenteLateral } from "./AsistenteLateral";
 import {
   construirOpcion,
   elementosGrafico,
@@ -140,6 +148,8 @@ function AnalisisDatosContenido() {
   const { codigo } = useParams<{ codigo: string }>();
   const { theme } = useTheme();
 
+  const [asistenteAbierto, setAsistenteAbierto] = useState(false);
+  const ultimaSolicitudSerie = useRef(0);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [revisionUmbrales, setRevisionUmbrales] = useState(0);
   const [cargandoResumen, setCargandoResumen] = useState(true);
@@ -213,13 +223,17 @@ function AnalisisDatosContenido() {
   };
   /** Clave de parámetros de la última serie cargada; si difiere de la actual, está cargando. */
   const [claveCargada, setClaveCargada] = useState("");
-  const [errorSerie, setErrorSerie] = useState<string | null>(null);
+  const [errorSolicitudSerie, setErrorSerie] = useState<string | null>(null);
+  const errorRango = errorRangoAnalisis(desde, hasta);
+  const errorSerie = errorRango ?? errorSolicitudSerie;
 
   const [generandoReporte, setGenerandoReporte] = useState(false);
   const [errorReporte, setErrorReporte] = useState<string | null>(null);
 
   const [importando, setImportando] = useState(false);
-  const [eliminacion, setEliminacion] = useState<{ id: string; nombre: string } | { todas: true } | null>(null);
+  const [eliminacion, setEliminacion] = useState<
+    { id: string; nombre: string } | { todas: true } | null
+  >(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminacion, setErrorEliminacion] = useState<string | null>(null);
   const [mensajeImport, setMensajeImport] = useState<{
@@ -292,7 +306,8 @@ function AnalisisDatosContenido() {
   const claveSerie = claveDatos
     ? [claveDatos, compararOrigenes ? "cmp" : ""].join("|")
     : "";
-  const cargandoSerie = claveSerie !== "" && claveSerie !== claveCargada;
+  const cargandoSerie =
+    !errorRango && claveSerie !== "" && claveSerie !== claveCargada;
 
   // Otra serie: el zoom anterior no significa nada sobre ella (ajuste de
   // estado durante el render, sin efecto). Pedir la comparación no mueve el
@@ -305,6 +320,8 @@ function AnalisisDatosContenido() {
 
   const cargarSerie = useCallback(() => {
     if (!claveSerie) return Promise.resolve();
+    const solicitud = ++ultimaSolicitudSerie.current;
+    if (errorRango) return Promise.resolve();
     return obtenerSerie({
       equipo,
       gas,
@@ -313,14 +330,19 @@ function AnalisisDatosContenido() {
       comparar: compararOrigenes,
     })
       .then((s) => {
+        if (solicitud !== ultimaSolicitudSerie.current) return;
         setSerie(s);
         setErrorSerie(null);
       })
-      .catch((e) =>
-        setErrorSerie(getErrorMessage(e, "No se pudo cargar la serie.")),
-      )
-      .finally(() => setClaveCargada(claveSerie));
-  }, [claveSerie, equipo, gas, desde, hasta, compararOrigenes]);
+      .catch((e) => {
+        if (solicitud === ultimaSolicitudSerie.current)
+          setErrorSerie(getErrorMessage(e, "No se pudo cargar la serie."));
+      })
+      .finally(() => {
+        if (solicitud === ultimaSolicitudSerie.current)
+          setClaveCargada(claveSerie);
+      });
+  }, [claveSerie, equipo, gas, desde, hasta, compararOrigenes, errorRango]);
 
   useEffect(() => {
     void cargarSerie();
@@ -332,7 +354,11 @@ function AnalisisDatosContenido() {
    * excedencias llegan ya fusionadas: un solo aviso en vez de cinco seguidos
    * repitiendo la misma alarma.
    */
-  const importar = async (archivos: File[], confirmarCadencia = false, detectores: EleccionDetector[] = []) => {
+  const importar = async (
+    archivos: File[],
+    confirmarCadencia = false,
+    detectores: EleccionDetector[] = [],
+  ) => {
     if (archivos.length === 0) return;
     setImportando(true);
     setMensajeImport(null);
@@ -401,7 +427,12 @@ function AnalisisDatosContenido() {
       }
       setEliminacion(null);
     } catch (e) {
-      setErrorEliminacion(getErrorMessage(e, "No se pudo eliminar la importación. Inténtalo de nuevo."));
+      setErrorEliminacion(
+        getErrorMessage(
+          e,
+          "No se pudo eliminar la importación. Inténtalo de nuevo.",
+        ),
+      );
     } finally {
       setEliminando(false);
     }
@@ -538,13 +569,23 @@ function AnalisisDatosContenido() {
   const sinDatos = !cargandoResumen && !!resumen && resumen.series.length === 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      {eliminacion && <ConfirmarEliminacion
-        nombreArchivo={"id" in eliminacion ? eliminacion.nombre : undefined}
-        cantidad={"id" in eliminacion ? 1 : resumen?.importaciones.length ?? 0}
-        eliminando={eliminando} error={errorEliminacion}
-        onCerrar={() => { if (!eliminando) setEliminacion(null); }}
-        onConfirmar={() => void confirmarEliminacion()} />}
+    <div
+      className={`flex min-w-0 flex-col gap-5 ${asistenteAbierto && resumen?.series.length ? "xl:pr-[410px]" : ""}`}
+    >
+      {eliminacion && (
+        <ConfirmarEliminacion
+          nombreArchivo={"id" in eliminacion ? eliminacion.nombre : undefined}
+          cantidad={
+            "id" in eliminacion ? 1 : (resumen?.importaciones.length ?? 0)
+          }
+          eliminando={eliminando}
+          error={errorEliminacion}
+          onCerrar={() => {
+            if (!eliminando) setEliminacion(null);
+          }}
+          onConfirmar={() => void confirmarEliminacion()}
+        />
+      )}
       {alertaImport && (
         <ModalAlertaImportacion
           subtitulo={alertaImport.subtitulo}
@@ -626,7 +667,9 @@ function AnalisisDatosContenido() {
           error={
             mensajeImport?.tono === "red" ? mensajeImport.texto : undefined
           }
-          onImportar={(archivos, confirmarCadencia, detectores) => void importar(archivos, confirmarCadencia, detectores)}
+          onImportar={(archivos, confirmarCadencia, detectores) =>
+            void importar(archivos, confirmarCadencia, detectores)
+          }
           onCerrar={() => {
             setSubirAbierto(false);
             setArchivosSoltados(undefined);
@@ -663,20 +706,17 @@ function AnalisisDatosContenido() {
             mensaje={mensajeImport}
             cobertura={coberturaExports}
             onElegir={() => setSubirAbierto(true)}
-            onLimpiar={(id, nombre) => { setErrorEliminacion(null); setEliminacion({ id, nombre }); }}
-            onLimpiarTodo={() => { setErrorEliminacion(null); setEliminacion({ todas: true }); }}
+            onLimpiar={(id, nombre) => {
+              setErrorEliminacion(null);
+              setEliminacion({ id, nombre });
+            }}
+            onLimpiarTodo={() => {
+              setErrorEliminacion(null);
+              setEliminacion({ todas: true });
+            }}
           />
-          <PreguntasFrecuentes
-            conGraficos={!!serie && horasConDatos.length > 0}
-            sinPuntosRojos={
-              !!serieGrafico && !hayCruces(serieGrafico, "lectura")
-            }
-          />
-          <GlosarioOrigenes />
         </div>
       )}
-
-      {resumen && <HistorialImportaciones revision={resumen.importaciones.map((i) => i.id).join("|")} />}
 
       {sinDatos && resumen.importaciones.length > 0 && (
         <CvVacio>
@@ -714,7 +754,7 @@ function AnalisisDatosContenido() {
           {errorSerie && <CvError>{errorSerie}</CvError>}
           {cargandoSerie && !serie && <CvEsqueleto filas={3} alto="h-28" />}
 
-          {serie && expo && (
+          {serie && expo && !errorSerie && (
             <>
               <div
                 id="jornada-panel-resumen"
@@ -796,16 +836,6 @@ function AnalisisDatosContenido() {
                     onOrigenLimites={setOrigenLimites}
                     onUmbralGuardado={(u) => void onUmbralGuardado(u)}
                   />
-
-                  <AsistenteIA
-                    key={claveSerie}
-                    params={{
-                      equipo: serie.equipo,
-                      gas: serie.gas,
-                      desde: desde || undefined,
-                      hasta: hasta || undefined,
-                    }}
-                  />
                 </div>
               </div>
 
@@ -819,127 +849,127 @@ function AnalisisDatosContenido() {
               >
                 {pestana === "graficos" && (
                   <div className="flex flex-col gap-6">
-                    <Tarjeta
-                      id={idGraficoTrazo("lectura")}
-                      titulo={`${vista === "instantanea" ? "Lectura instantánea" : "Promedio por hora"} · ${gasLabel(gas)} · ${serie.equipo}`}
-                      extra={
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                          <div
-                            role="tablist"
-                            className="inline-flex rounded-lg bg-[var(--lg-overlay-soft)] p-0.5 text-xs"
-                          >
-                            {(
-                              [
-                                ["instantanea", "Lectura instantánea"],
-                                ["horas", "Por hora"],
-                              ] as Array<[Vista, string]>
-                            ).map(([v, etiqueta]) => (
-                              <button
-                                key={v}
-                                type="button"
-                                role="tab"
-                                aria-selected={vista === v}
-                                onClick={() => setVista(v)}
-                                className={segmentoCls(vista === v)}
+                    <GraficoExposicion
+                      serie={serieGrafico ?? serie}
+                      tema={theme}
+                      escala={escala}
+                      principal={
+                        <Tarjeta
+                          id={idGraficoTrazo("lectura")}
+                          titulo={`${vista === "instantanea" ? "Lectura instantánea" : "Promedio por hora"} · ${gasLabel(gas)} · ${serie.equipo}`}
+                          extra={
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                              <div
+                                role="tablist"
+                                className="inline-flex rounded-lg bg-[var(--lg-overlay-soft)] p-0.5 text-xs"
                               >
-                                {etiqueta}
+                                {(
+                                  [
+                                    ["instantanea", "Lectura instantánea"],
+                                    ["horas", "Por hora"],
+                                  ] as Array<[Vista, string]>
+                                ).map(([v, etiqueta]) => (
+                                  <button
+                                    key={v}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={vista === v}
+                                    onClick={() => setVista(v)}
+                                    className={segmentoCls(vista === v)}
+                                  >
+                                    {etiqueta}
+                                  </button>
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                aria-pressed={compararOrigenes}
+                                onClick={() => setCompararOrigenes((v) => !v)}
+                                className={
+                                  compararOrigenes
+                                    ? `${btnEnlace} bg-[var(--lg-overlay-medium)] text-[var(--lg-on-surface)]`
+                                    : btnEnlace
+                                }
+                                title="Dibuja una curva por archivo importado para ver qué aporta cada export"
+                              >
+                                <IconFileSpreadsheet size={14} />
+                                {compararOrigenes
+                                  ? "Ocultar orígenes"
+                                  : "Comparar orígenes"}
                               </button>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            aria-pressed={compararOrigenes}
-                            onClick={() => setCompararOrigenes((v) => !v)}
-                            className={
-                              compararOrigenes
-                                ? `${btnEnlace} bg-[var(--lg-overlay-medium)] text-[var(--lg-on-surface)]`
-                                : btnEnlace
-                            }
-                            title="Dibuja una curva por archivo importado para ver qué aporta cada export"
-                          >
-                            <IconFileSpreadsheet size={14} />
-                            {compararOrigenes
-                              ? "Ocultar orígenes"
-                              : "Comparar orígenes"}
-                          </button>
-                          {ventana && vista === "horas" && (
-                            <button
-                              type="button"
-                              onClick={() => setVentana(null)}
-                              className={btnEnlace}
-                            >
-                              <IconZoomReset size={14} />
-                              Restablecer zoom
-                            </button>
-                          )}
-                        </div>
-                      }
-                    >
-                      {horasConDatos.length > 0 && vista === "instantanea" ? (
-                        <>
-                          {conLimitesEquipo && serieGrafico && (
-                            <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                          )}
-                          <LecturaInstantanea
-                            serie={serieGrafico ?? serie}
-                            tema={theme}
-                            escala={escala}
-                          />
-                          <AvisoHuecos serie={serie} />
-                        </>
-                      ) : opcion && elementos && horasConDatos.length > 0 ? (
-                        <>
-                          {/* Qué es el gráfico, a la vista: lo desplegable es el
-                        detalle, no la explicación de qué se está mirando. */}
-                          <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
-                            {textoVista()}
-                          </p>
-                          {conLimitesEquipo && serieGrafico && (
-                            <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                          )}
-                          <ChipPeligro
-                            posiciones={posiciones}
-                            delEquipo={conLimitesEquipo}
-                          />
-                          <EChart
-                            option={opcion}
-                            alto={440}
-                            onZoom={onZoom}
-                            onClic={onClicGrafico}
-                          />
-                          <AvisoHuecos serie={serie} />
-                          <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
-                            <Colapsable titulo="¿Cómo leer este gráfico?">
-                              <ClaveGrafico
-                                theme={theme}
+                              {ventana && vista === "horas" && (
+                                <button
+                                  type="button"
+                                  onClick={() => setVentana(null)}
+                                  className={btnEnlace}
+                                >
+                                  <IconZoomReset size={14} />
+                                  Restablecer zoom
+                                </button>
+                              )}
+                            </div>
+                          }
+                        >
+                          {horasConDatos.length > 0 &&
+                          vista === "instantanea" ? (
+                            <>
+                              {conLimitesEquipo && serieGrafico && (
+                                <AvisoLimitesEquipo
+                                  umbral={serieGrafico.umbral}
+                                />
+                              )}
+                              <LecturaInstantanea
+                                serie={serieGrafico ?? serie}
+                                tema={theme}
                                 escala={escala}
-                                elementos={elementos}
                               />
-                            </Colapsable>
-                          </div>
-                        </>
-                      ) : (
-                        <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
-                      )}
-                    </Tarjeta>
+                              <AvisoHuecos serie={serie} />
+                            </>
+                          ) : opcion &&
+                            elementos &&
+                            horasConDatos.length > 0 ? (
+                            <>
+                              {/* Qué es el gráfico, a la vista: lo desplegable es el
+                        detalle, no la explicación de qué se está mirando. */}
+                              <p className="mb-2 text-xs leading-relaxed text-[var(--lg-on-surface-variant)]">
+                                {textoVista()}
+                              </p>
+                              {conLimitesEquipo && serieGrafico && (
+                                <AvisoLimitesEquipo
+                                  umbral={serieGrafico.umbral}
+                                />
+                              )}
+                              <ChipPeligro
+                                posiciones={posiciones}
+                                delEquipo={conLimitesEquipo}
+                              />
+                              <EChart
+                                option={opcion}
+                                alto={440}
+                                onZoom={onZoom}
+                                onClic={onClicGrafico}
+                              />
+                              <AvisoHuecos serie={serie} />
+                              <div className="mt-3 border-t border-[var(--lg-overlay-border)] pt-3">
+                                <Colapsable titulo="¿Cómo leer este gráfico?">
+                                  <ClaveGrafico
+                                    theme={theme}
+                                    escala={escala}
+                                    elementos={elementos}
+                                  />
+                                </Colapsable>
+                              </div>
+                            </>
+                          ) : (
+                            <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
+                          )}
+                        </Tarjeta>
+                      }
+                    />
 
                     {/* Qué aportó cada archivo, cuando se pide contrastarlos. */}
                     {compararOrigenes && (
                       <ComparacionOrigenes serie={serie} tema={theme} />
-                    )}
-
-                    {/* Los tres trazos de la jornada: uno por uno y luego juntos. */}
-                    {horasConDatos.length > 0 &&
-                      conLimitesEquipo &&
-                      serieGrafico && (
-                        <AvisoLimitesEquipo umbral={serieGrafico.umbral} />
-                      )}
-                    {horasConDatos.length > 0 && (
-                      <GraficoExposicion
-                        serie={serieGrafico ?? serie}
-                        tema={theme}
-                        escala={escala}
-                      />
                     )}
                   </div>
                 )}
@@ -994,6 +1024,47 @@ function AnalisisDatosContenido() {
             </>
           )}
         </>
+      )}
+      {resumen && resumen.series.length > 0 && (
+        <AsistenteLateral
+          key={codigo}
+          contexto={JSON.stringify([codigo, equipo, gas, desde, hasta])}
+          params={{
+            equipo,
+            gas,
+            desde: desde || undefined,
+            hasta: hasta || undefined,
+          }}
+          disponible={
+            !!serie &&
+            !!expo &&
+            !cargandoSerie &&
+            !errorSerie &&
+            serie.equipo === equipo &&
+            serie.gas === gas
+          }
+          onCambiar={setAsistenteAbierto}
+          error={cargandoSerie ? null : errorSerie}
+        />
+      )}
+      {resumen && resumen.importaciones.length > 0 && (
+        <details className="rounded-2xl border border-[var(--lg-overlay-border)] p-4">
+          <summary className="cursor-pointer text-sm font-medium text-[var(--lg-on-surface)]">
+            Ayuda y archivos de respaldo
+          </summary>
+          <div className="mt-4 space-y-4">
+            <PreguntasFrecuentes
+              conGraficos={!!serie && horasConDatos.length > 0}
+              sinPuntosRojos={
+                !!serieGrafico && !hayCruces(serieGrafico, "lectura")
+              }
+            />
+            <GlosarioOrigenes />
+            <HistorialImportaciones
+              revision={resumen.importaciones.map((i) => i.id).join("|")}
+            />
+          </div>
+        </details>
       )}
     </div>
   );

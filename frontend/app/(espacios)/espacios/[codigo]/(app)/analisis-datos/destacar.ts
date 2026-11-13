@@ -38,16 +38,31 @@ function suscribir(o: () => void) {
 
 /** Salta a la tarjeta `id`, la centra en pantalla y la destaca. */
 export function irAGrafico(id: string, queVer: string, origen: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  // Centrada: arriba del todo, el gráfico siguiente asomaba debajo y se
-  // confundía con el pedido.
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
-  window.clearTimeout(temporizador);
-  emitir({ id, queVer, origen, fase: "fuerte" });
-  temporizador = window.setTimeout(() => {
-    if (actual?.id === id) emitir({ ...actual, fase: "suave" });
-  }, FUERTE_MS);
+  // El destino puede pertenecer a otra pestaña o diapositiva aún no montada.
+  const url = new URL(window.location.href);
+  url.searchParams.set("tab", "graficos");
+  url.searchParams.set("grafico", id);
+  window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  const mostrar = (intento = 0) => {
+    const el = document.getElementById(id);
+    if ((!el || el.getClientRects().length === 0) && intento < 15) {
+      window.setTimeout(() => mostrar(intento + 1), 50);
+      return;
+    }
+    if (!el) return;
+    el.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+      block: "center",
+    });
+    window.clearTimeout(temporizador);
+    emitir({ id, queVer, origen, fase: "fuerte" });
+    temporizador = window.setTimeout(() => {
+      if (actual?.id === id) emitir({ ...actual, fase: "suave" });
+    }, FUERTE_MS);
+  };
+  mostrar();
 }
 
 /** Quita el destacado; con `volver`, regresa a la pregunta de origen. */
