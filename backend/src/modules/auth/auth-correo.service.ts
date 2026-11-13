@@ -71,6 +71,8 @@ export class AuthCorreoService {
   async enviarInvitacion(params: {
     email: string;
     organizacion: string;
+    /** Etiqueta legible del rol asignado (roles.etiqueta), p. ej. «Gabinete». */
+    rol: string;
     token: string;
   }): Promise<void> {
     const base = this.urlApp();
@@ -86,6 +88,7 @@ export class AuthCorreoService {
       subject: 'SIGMA — Invitación a una organización',
       text: [
         `Te invitaron a unirte a ${params.organizacion} en SIGMA.`,
+        `Rol asignado: ${params.rol}.`,
         '',
         'Abre este enlace para aceptar. Vence en 72 horas y solo se puede usar una vez.',
         '',

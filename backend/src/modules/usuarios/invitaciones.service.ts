@@ -81,7 +81,7 @@ export class InvitacionesService {
       throw new BadRequestException('Rol de invitación no válido.');
     }
     const [rol] = await this.db
-      .select({ id: roles.id })
+      .select({ id: roles.id, etiqueta: roles.etiqueta })
       .from(roles)
       .where(and(eq(roles.nombre, ROL_FRONTEND_A_DB[dto.rol]), eq(roles.activo, true)))
       .limit(1);
@@ -108,7 +108,7 @@ export class InvitacionesService {
       if (!invitacion) {
         throw new ConflictException('Ya existe una invitación para ese correo. Revisa su estado en el panel.');
       }
-      await this.enviarCorreo(email, organizacion.nombre, token);
+      await this.enviarCorreo(email, organizacion.nombre, rol.etiqueta, token);
       return { ...invitacion, email, rol: dto.rol };
     });
   }
@@ -140,6 +140,7 @@ export class InvitacionesService {
       const [fila] = await tx.select({
         email: invitaciones.email,
         rol: roles.nombre,
+        rolEtiqueta: roles.etiqueta,
         rolActivo: roles.activo,
         consumidaEn: invitaciones.consumidaEn,
         revocadaEn: invitaciones.revocadaEn,
@@ -158,7 +159,7 @@ export class InvitacionesService {
       const token = generarTokenOpaco();
       await tx.update(invitaciones).set(this.nuevaVigencia(hashToken(token)))
         .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
-      await this.enviarCorreo(fila.email, organizacion.nombre, token);
+      await this.enviarCorreo(fila.email, organizacion.nombre, fila.rolEtiqueta, token);
     });
   }
 
@@ -196,9 +197,9 @@ export class InvitacionesService {
     if (usuario) throw new ConflictException('Ese correo no está disponible para una invitación.');
   }
 
-  private async enviarCorreo(email: string, organizacion: string, token: string) {
+  private async enviarCorreo(email: string, organizacion: string, rol: string, token: string) {
     try {
-      await this.correo.enviarInvitacion({ email, organizacion, token });
+      await this.correo.enviarInvitacion({ email, organizacion, rol, token });
     } catch {
       // La transacción conserva el enlace anterior si falla el reenvío.
       throw new ServiceUnavailableException('No se pudo enviar el correo de invitación. Intenta nuevamente.');
