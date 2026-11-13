@@ -1,0 +1,248 @@
+{
+  "cp": [
+    "CP-151",
+    "CP-152",
+    "CP-153",
+    "CP-154",
+    "CP-155",
+    "CP-156",
+    "CP-157",
+    "CP-158",
+    "CP-159",
+    "CP-160"
+  ],
+  "rq": {
+    "1": "RQ-58",
+    "2": "RQ-59",
+    "3": "RQ-60",
+    "4": "RQ-61"
+  },
+  "rg": [
+    "RG-072",
+    "RG-073"
+  ],
+  "def": [
+    "DEF-19",
+    "DEF-20"
+  ],
+  "obs": [
+    "OBS-56",
+    "OBS-57",
+    "OBS-58"
+  ],
+  "aprobados": 9,
+  "total": 10,
+  "regresion": [
+    {
+      "nombre": "regresion-default",
+      "config": "Configuración por defecto (sin DATABASE_URL)",
+      "ok": 834,
+      "fallos": 2,
+      "omitidas": 610,
+      "todo": 1,
+      "archivos": {
+        "endpoints-publicos.spec.ts": 2
+      },
+      "resumen": "Configuración por defecto (sin DATABASE_URL): 834 aprobadas, 2 fallidas, 610 omitidas y 1 por hacer. Fallos: endpoints-publicos.spec.ts 2."
+    },
+    {
+      "nombre": "regresion-postgres",
+      "config": "DATABASE_URL=clon de sigma_db con 0124 y 0125",
+      "ok": 1421,
+      "fallos": 3,
+      "omitidas": 22,
+      "todo": 1,
+      "archivos": {
+        "retencion.integration.spec.ts": 1,
+        "endpoints-publicos.spec.ts": 2
+      },
+      "resumen": "DATABASE_URL=clon de sigma_db con 0124 y 0125: 1421 aprobadas, 3 fallidas, 22 omitidas y 1 por hacer. Fallos: retencion.integration.spec.ts 1, endpoints-publicos.spec.ts 2."
+    }
+  ],
+  "casos": [
+    {
+      "id": "CP-151",
+      "prueba": "test_sig378_correo_con_rol_y_starttls",
+      "ca": 1,
+      "herramienta": "API",
+      "titulo": "El correo llega por STARTTLS con organización, enlace, 72 horas, un solo uso y rol asignado",
+      "estado": "Fallido"
+    },
+    {
+      "id": "CP-152",
+      "prueba": "test_sig378_vigencia_exacta_y_vencimiento",
+      "ca": 1,
+      "herramienta": "API",
+      "titulo": "La vigencia persistida es de 259 200 s y el enlace vencido se rechaza",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-153",
+      "prueba": "test_sig379_acepta_clave_inicia_sesion_una_vez",
+      "ca": 2,
+      "herramienta": "API",
+      "titulo": "Aceptar con contraseña elegida, una sola vez, e iniciar sesión con el rol y la organización",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-154",
+      "prueba": "test_sig380_reenvio_y_revocacion",
+      "ca": 3,
+      "herramienta": "API",
+      "titulo": "El reenvío emite un enlace nuevo e invalida el anterior; la revocación invalida el vigente",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-155",
+      "prueba": "test_sig380_permisos_entre_organizaciones",
+      "ca": 3,
+      "herramienta": "API",
+      "titulo": "Un administrador de otra organización, un rol sin permiso o un anónimo no gestionan invitaciones ajenas",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-156",
+      "prueba": "test_sig380_cupo_25_concurrente_revocacion_y_vencimiento",
+      "ca": 4,
+      "herramienta": "API",
+      "titulo": "El último cupo se reserva una sola vez y se libera al revocar o vencer",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-157",
+      "prueba": "SIG-378/379 · emitir en el panel, aceptar, iniciar sesión y rechazar el enlace usado",
+      "ca": 2,
+      "herramienta": "UI",
+      "titulo": "Recorrido completo en el navegador: emitir, aceptar con contraseña, entrar y rechazar el enlace usado",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-158",
+      "prueba": "SIG-380 · reenviar y revocar desde el panel",
+      "ca": 3,
+      "herramienta": "UI",
+      "titulo": "Reenviar y revocar desde el panel invalida los enlaces en el navegador",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-159",
+      "prueba": "SIG-380 · cupo agotado, rechazo del enlace vencido y liberación de la reserva",
+      "ca": 4,
+      "herramienta": "UI",
+      "titulo": "El panel avisa del cupo agotado, rechaza el enlace vencido y libera el cupo",
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-160",
+      "prueba": "SIG-380 · un administrador no puede abrir el panel de otra organización",
+      "ca": 3,
+      "herramienta": "UI",
+      "titulo": "El administrador no abre el panel de usuarios de otra organización",
+      "estado": "Aprobado"
+    }
+  ],
+  "ronda2": {
+    "commit": "b89c2fc4",
+    "correcciones": {
+      "DEF-19": "90daf02a",
+      "DEF-20": "b89c2fc4"
+    },
+    "rg": [
+      "RG-074",
+      "RG-075"
+    ],
+    "aprobados": 10,
+    "total": 10,
+    "regresion": [
+      {
+        "nombre": "regresion-default",
+        "config": "Configuración por defecto (sin DATABASE_URL)",
+        "ok": 836,
+        "fallos": 0,
+        "omitidas": 610,
+        "todo": 1,
+        "archivos": {},
+        "resumen": "Configuración por defecto (sin DATABASE_URL): 836 aprobadas, 0 fallidas, 610 omitidas y 1 por hacer. Fallos: ninguno."
+      },
+      {
+        "nombre": "regresion-postgres",
+        "config": "DATABASE_URL=clon fiel de sigma_db con 0124 y 0125",
+        "ok": 1424,
+        "fallos": 0,
+        "omitidas": 22,
+        "todo": 1,
+        "archivos": {},
+        "resumen": "DATABASE_URL=clon fiel de sigma_db con 0124 y 0125: 1424 aprobadas, 0 fallidas, 22 omitidas y 1 por hacer. Fallos: ninguno."
+      }
+    ],
+    "sigma_db": {
+      "nombre": "regresion-sigma_db",
+      "config": "Con backend/.env (sigma_db local, sin 0124 ni 0125)",
+      "ok": 1421,
+      "fallos": 3,
+      "omitidas": 22,
+      "todo": 1,
+      "archivos": {
+        "qa-cp-sprint2.spec.ts": 3
+      },
+      "resumen": "Con backend/.env (sigma_db local, sin 0124 ni 0125): 1421 aprobadas, 3 fallidas, 22 omitidas y 1 por hacer. Fallos: qa-cp-sprint2.spec.ts 3."
+    },
+    "obs": [
+      "OBS-59",
+      "OBS-60"
+    ],
+    "casos": [
+      {
+        "id": "CP-151",
+        "prueba": "test_sig378_correo_con_rol_y_starttls",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-152",
+        "prueba": "test_sig378_vigencia_exacta_y_vencimiento",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-153",
+        "prueba": "test_sig379_acepta_clave_inicia_sesion_una_vez",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-154",
+        "prueba": "test_sig380_reenvio_y_revocacion",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-155",
+        "prueba": "test_sig380_permisos_entre_organizaciones",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-156",
+        "prueba": "test_sig380_cupo_25_concurrente_revocacion_y_vencimiento",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-157",
+        "prueba": "SIG-378/379 · emitir en el panel, aceptar, iniciar sesión y rechazar el enlace usado",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-158",
+        "prueba": "SIG-380 · reenviar y revocar desde el panel",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-159",
+        "prueba": "SIG-380 · cupo agotado, rechazo del enlace vencido y liberación de la reserva",
+        "estado": "Aprobado"
+      },
+      {
+        "id": "CP-160",
+        "prueba": "SIG-380 · un administrador no puede abrir el panel de otra organización",
+        "estado": "Aprobado"
+      }
+    ],
+    "retencion_base": "11 de 11"
+  }
+}
