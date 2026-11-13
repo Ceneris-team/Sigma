@@ -18,6 +18,7 @@ import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
 import { EliminarUsuarioModal } from '../EliminarUsuarioModal';
 import { InvitarUsuarioModal } from '../InvitarUsuarioModal';
+import { InvitacionesPanel } from '../InvitacionesPanel';
 import { ResetPasswordModal } from '../ResetPasswordModal';
 import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
@@ -36,6 +37,7 @@ export function UsuariosTab() {
   const [modalOpen, setModalOpen] = useState(false);
   const [invitando, setInvitando] = useState(false);
   const [invitacionEnviada, setInvitacionEnviada] = useState<string | null>(null);
+  const [revisionInvitaciones, setRevisionInvitaciones] = useState(0);
   const [editando, setEditando] = useState<UsuarioEspacio | null>(null);
   const [resetando, setResetando] = useState<UsuarioEspacio | null>(null);
   const [eliminando, setEliminando] = useState<UsuarioEspacio | null>(null);
@@ -206,6 +208,7 @@ export function UsuariosTab() {
         </table>
       </GlassCard>
 
+      <InvitacionesPanel key={`${espacio.id}:${revisionInvitaciones}`} espacioId={espacio.id} />
       <UsuarioFormModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={handleCrear} />
       {invitando && (
         <InvitarUsuarioModal
@@ -213,6 +216,7 @@ export function UsuariosTab() {
           onClose={() => setInvitando(false)}
           onSent={(email) => {
             setInvitacionEnviada(email);
+            setRevisionInvitaciones((valor) => valor + 1);
             setInvitando(false);
           }}
         />

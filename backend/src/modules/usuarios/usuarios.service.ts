@@ -15,6 +15,7 @@ import { personal, roles, sesiones, usuarios, usuarioProgramaRol } from '../../d
 import { programas } from '../../db/schema/proyectos';
 import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
+import { bloquearCupo, exigirCupo, type UsuariosTransaction } from './cupo-usuarios';
 import { ROL_OWNER, esOwner, puedeAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
@@ -40,7 +41,6 @@ export interface UsuarioResponse {
 
 const BCRYPT_ROUNDS = 12;
 type UsuariosDb = PostgresJsDatabase<typeof schema>;
-type UsuariosTransaction = Parameters<Parameters<UsuariosDb['transaction']>[0]>[0];
 
 /** Rol que obliga a tener ficha de personal: es quien firma fichas en campo y
  *  debe poder asignarse al equipo de un proyecto desde Cronograma. */
@@ -132,9 +132,11 @@ export class UsuariosService {
     const rolDb = ROL_FRONTEND_A_DB[dto.rol];
     const rolId = await this._resolverRolId(rolDb);
 
-    const id = await this.db.transaction((tx) =>
-      this.registrarCuenta({ ...dto, email, programaId: programa.id, rolId, rolDb }, tx),
-    );
+    const id = await this.db.transaction(async (tx) => {
+      const plan = await bloquearCupo(tx, programa.id);
+      await exigirCupo(tx, programa.id, plan);
+      return this.registrarCuenta({ ...dto, email, programaId: programa.id, rolId, rolDb }, tx);
+    });
     return this._obtenerPorId(id);
   }
 

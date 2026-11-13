@@ -7,6 +7,7 @@ import type {
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
+import { apiFetch } from '@/lib/api';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -75,6 +76,26 @@ export async function emitirInvitacionReal(
     body: JSON.stringify({ ...input, programa }),
   });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo enviar la invitación'));
+}
+
+export interface InvitacionOrganizacion {
+  id: string;
+  email: string;
+  rol: RolUsuarioEspacio;
+  expiraEn: string;
+  estado: 'pendiente' | 'aceptada' | 'revocada' | 'vencida';
+}
+
+export function fetchInvitacionesReales(programa: string) {
+  return apiFetch<InvitacionOrganizacion[]>(`/usuarios/invitaciones?programa=${encodeURIComponent(programa)}`);
+}
+
+export function gestionarInvitacionReal(programa: string, id: string, accion: 'reenviar' | 'revocar') {
+  const ruta = `/usuarios/invitaciones/${encodeURIComponent(id)}`;
+  const query = `?programa=${encodeURIComponent(programa)}`;
+  return accion === 'reenviar'
+    ? apiFetch<void>(`${ruta}/reenviar${query}`, { method: 'POST' })
+    : apiFetch<void>(`${ruta}${query}`, { method: 'DELETE' });
 }
 
 export async function editarUsuarioReal(

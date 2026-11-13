@@ -30,6 +30,8 @@ import {
   editarUsuarioReal,
   eliminarUsuarioReal,
   emitirInvitacionReal,
+  fetchInvitacionesReales,
+  gestionarInvitacionReal,
   fetchUsuariosReales,
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
@@ -497,6 +499,18 @@ export async function invitarUsuarioEspacio(
   input: Parameters<typeof emitirInvitacionReal>[0],
 ): Promise<void> {
   await emitirInvitacionReal(input, await codigoDeEspacioOError(espacioId));
+}
+
+export async function fetchInvitacionesEspacio(espacioId: string) {
+  return fetchInvitacionesReales(await codigoDeEspacioOError(espacioId));
+}
+
+export async function gestionarInvitacionEspacio(
+  espacioId: string,
+  id: string,
+  accion: 'reenviar' | 'revocar',
+) {
+  return gestionarInvitacionReal(await codigoDeEspacioOError(espacioId), id, accion);
 }
 
 export async function cambiarRolUsuario(

@@ -18,6 +18,7 @@ export const invitacionesOrganizacion = pgTable(
       .default(sql`statement_timestamp() + interval '72 hours'`)
       .notNull(),
     consumidaEn: timestamp('consumida_en', { withTimezone: true, mode: 'string' }),
+    revocadaEn: timestamp('revocada_en', { withTimezone: true, mode: 'string' }),
   },
   (t) => [
     unique('invitaciones_organizacion_destino_key').on(t.tenantId, t.email),

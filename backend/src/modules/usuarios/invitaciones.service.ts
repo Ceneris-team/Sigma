@@ -6,7 +6,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { esOwner, exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
 import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
@@ -15,14 +15,15 @@ import { DB } from '../../db/tokens';
 import { AuthCorreoService } from '../auth/auth-correo.service';
 import { validarContrasena } from '../auth/recuperacion-contrasena';
 import { generarTokenOpaco, hashToken } from '../auth/sesiones';
+import { bloquearCupo, exigirCupo, type UsuariosTransaction } from './cupo-usuarios';
 import { AceptarInvitacionDto } from './dto/aceptar-invitacion.dto';
 import { EmitirInvitacionDto } from './dto/emitir-invitacion.dto';
-import { ROL_FRONTEND_A_DB, ROL_FRONTEND_VALUES } from './usuarios.constants';
+import { ROL_FRONTEND_A_DB, ROL_FRONTEND_VALUES, rolDbAFrontend } from './usuarios.constants';
 import { ROL_REQUIERE_PERSONAL, UsuariosService } from './usuarios.service';
 
 const { invitacionesOrganizacion, organizaciones, programas, roles, usuarios } = schema;
 type Database = PostgresJsDatabase<typeof schema>;
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+const invitaciones = invitacionesOrganizacion;
 const MENSAJE_INVITACION_INVALIDA = 'El enlace de invitación ya no es válido.';
 const ROLES_INVITABLES = new Set<string>(Object.values(ROL_FRONTEND_A_DB));
 
@@ -30,6 +31,7 @@ function tokenVigente(token: string) {
   return and(
     eq(invitacionesOrganizacion.tokenHash, hashToken(token)),
     isNull(invitacionesOrganizacion.consumidaEn),
+    isNull(invitacionesOrganizacion.revocadaEn),
     sql`${invitacionesOrganizacion.expiraEn} > clock_timestamp()`,
   );
 }
@@ -42,9 +44,9 @@ export class InvitacionesService {
     private readonly usuariosService: UsuariosService,
   ) {}
 
-  async emitir(dto: EmitirInvitacionDto, actor: Actor) {
-    const destino = dto.programa
-      ? eq(programas.codigo, codigoProgramaEfectivo(dto.programa))
+  private async resolverOrganizacion(programa: string | undefined, actor: Actor) {
+    const destino = programa
+      ? eq(programas.codigo, codigoProgramaEfectivo(programa))
       : actor.programaId || (esOwner(actor) && programaActual()?.id);
     if (!destino) {
       throw new BadRequestException('Indica el programa o entra desde un espacio.');
@@ -63,10 +65,18 @@ export class InvitacionesService {
       .limit(1);
     if (!organizacion) throw new NotFoundException('Organización no encontrada.');
     exigirAdministrarPrograma(actor, organizacion);
+    return organizacion;
+  }
+
+  private exigirOrganizacionActiva(organizacion: { programaActivo: boolean; estado: string }) {
     if (!organizacion.programaActivo || organizacion.estado === 'inactivo') {
       throw new BadRequestException('La organización no admite invitaciones mientras esté inactiva.');
     }
+  }
 
+  async emitir(dto: EmitirInvitacionDto, actor: Actor) {
+    const organizacion = await this.resolverOrganizacion(dto.programa, actor);
+    this.exigirOrganizacionActiva(organizacion);
     if (!ROL_FRONTEND_VALUES.includes(dto.rol)) {
       throw new BadRequestException('Rol de invitación no válido.');
     }
@@ -78,52 +88,121 @@ export class InvitacionesService {
     if (!rol) throw new BadRequestException('Rol de invitación no disponible.');
 
     const email = dto.email.trim().toLowerCase();
-    const [usuario] = await this.db
+    return this.db.transaction(async (tx) => {
+      const plan = await bloquearCupo(tx, organizacion.id);
+      await this.exigirCorreoDisponible(tx, email);
+      await exigirCupo(tx, organizacion.id, plan, { exigeLimite: true });
+      const token = generarTokenOpaco();
+      const tokenHash = hashToken(token);
+      const [invitacion] = await tx
+        .insert(invitaciones)
+        .values({ tenantId: organizacion.id, email, rolId: rol.id, tokenHash })
+        .onConflictDoUpdate({
+          target: [invitaciones.tenantId, invitaciones.email],
+          set: { rolId: rol.id, ...this.nuevaVigencia(tokenHash), revocadaEn: null },
+          setWhere: and(isNull(invitaciones.consumidaEn), sql`
+            (${invitaciones.revocadaEn} IS NOT NULL OR ${invitaciones.expiraEn} <= clock_timestamp())
+          `),
+        })
+        .returning({ id: invitaciones.id, expiraEn: invitaciones.expiraEn });
+      if (!invitacion) {
+        throw new ConflictException('Ya existe una invitación para ese correo. Revisa su estado en el panel.');
+      }
+      await this.enviarCorreo(email, organizacion.nombre, token);
+      return { ...invitacion, email, rol: dto.rol };
+    });
+  }
+
+  async listar(programa: string | undefined, actor: Actor) {
+    const organizacion = await this.resolverOrganizacion(programa, actor);
+    const filas = await this.db.select({
+      id: invitaciones.id,
+      email: invitaciones.email,
+      rol: roles.nombre,
+      expiraEn: invitaciones.expiraEn,
+      estado: sql<'aceptada' | 'revocada' | 'vencida' | 'pendiente'>`case
+        when ${invitaciones.consumidaEn} is not null then 'aceptada'
+        when ${invitaciones.revocadaEn} is not null then 'revocada'
+        when ${invitaciones.expiraEn} <= clock_timestamp() then 'vencida'
+        else 'pendiente' end`,
+    }).from(invitaciones)
+      .innerJoin(roles, eq(roles.id, invitaciones.rolId))
+      .where(eq(invitaciones.tenantId, organizacion.id))
+      .orderBy(desc(invitaciones.emitidaEn), desc(invitaciones.id));
+    return filas.map((fila) => ({ ...fila, rol: rolDbAFrontend(fila.rol) }));
+  }
+
+  async reenviar(id: string, programa: string | undefined, actor: Actor) {
+    const organizacion = await this.resolverOrganizacion(programa, actor);
+    this.exigirOrganizacionActiva(organizacion);
+    await this.db.transaction(async (tx) => {
+      const plan = await bloquearCupo(tx, organizacion.id);
+      const [fila] = await tx.select({
+        email: invitaciones.email,
+        rol: roles.nombre,
+        rolActivo: roles.activo,
+        consumidaEn: invitaciones.consumidaEn,
+        revocadaEn: invitaciones.revocadaEn,
+      }).from(invitaciones)
+        .innerJoin(roles, eq(roles.id, invitaciones.rolId))
+        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
+      if (!fila) throw new NotFoundException('Invitación no encontrada.');
+      if (fila.consumidaEn || fila.revocadaEn) {
+        throw new ConflictException('Solo se pueden reenviar invitaciones pendientes o vencidas.');
+      }
+      if (!fila.rolActivo || !ROLES_INVITABLES.has(fila.rol)) {
+        throw new BadRequestException('Rol de invitación no disponible.');
+      }
+      await this.exigirCorreoDisponible(tx, fila.email);
+      await exigirCupo(tx, organizacion.id, plan, { exigeLimite: true, excluirInvitacion: id });
+      const token = generarTokenOpaco();
+      await tx.update(invitaciones).set(this.nuevaVigencia(hashToken(token)))
+        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
+      await this.enviarCorreo(fila.email, organizacion.nombre, token);
+    });
+  }
+
+  async revocar(id: string, programa: string | undefined, actor: Actor) {
+    const organizacion = await this.resolverOrganizacion(programa, actor);
+    await this.db.transaction(async (tx) => {
+      await bloquearCupo(tx, organizacion.id);
+      const [fila] = await tx.select({
+        consumidaEn: invitaciones.consumidaEn,
+        revocadaEn: invitaciones.revocadaEn,
+      }).from(invitaciones)
+        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
+      if (!fila) throw new NotFoundException('Invitación no encontrada.');
+      if (fila.consumidaEn) throw new ConflictException('La invitación ya fue aceptada.');
+      if (fila.revocadaEn) return;
+      await tx.update(invitaciones).set({ revocadaEn: sql`clock_timestamp()` })
+        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
+    });
+  }
+
+  private nuevaVigencia(tokenHash: string) {
+    return {
+      tokenHash,
+      emitidaEn: sql`statement_timestamp()`,
+      expiraEn: sql`statement_timestamp() + interval '72 hours'`,
+    };
+  }
+
+  private async exigirCorreoDisponible(tx: UsuariosTransaction, email: string) {
+    const [usuario] = await tx
       .select({ id: usuarios.id })
       .from(usuarios)
       .where(sql`lower(${usuarios.email}) = ${email}`)
       .limit(1);
     if (usuario) throw new ConflictException('Ese correo no está disponible para una invitación.');
+  }
 
-    const token = generarTokenOpaco();
-    const tokenHash = hashToken(token);
-    const [invitacion] = await this.db
-      .insert(invitacionesOrganizacion)
-      .values({ tenantId: organizacion.id, email, rolId: rol.id, tokenHash })
-      .onConflictDoUpdate({
-        target: [invitacionesOrganizacion.tenantId, invitacionesOrganizacion.email],
-        set: {
-          rolId: rol.id,
-          tokenHash,
-          emitidaEn: sql`statement_timestamp()`,
-          expiraEn: sql`statement_timestamp() + interval '72 hours'`,
-          consumidaEn: null,
-        },
-        setWhere: sql`${invitacionesOrganizacion.expiraEn} <= clock_timestamp()`,
-      })
-      .returning({
-        id: invitacionesOrganizacion.id,
-        expiraEn: invitacionesOrganizacion.expiraEn,
-      });
-    if (!invitacion) {
-      throw new ConflictException('Ya existe una invitación vigente para ese correo.');
-    }
-
+  private async enviarCorreo(email: string, organizacion: string, token: string) {
     try {
-      await this.correo.enviarInvitacion({ email, organizacion: organizacion.nombre, token });
+      await this.correo.enviarInvitacion({ email, organizacion, token });
     } catch {
-      // Si falló el envío, se puede reintentar. Solo se retira esta emisión.
-      await this.db.delete(invitacionesOrganizacion).where(
-        and(
-          eq(invitacionesOrganizacion.id, invitacion.id),
-          eq(invitacionesOrganizacion.tokenHash, tokenHash),
-          isNull(invitacionesOrganizacion.consumidaEn),
-        ),
-      );
+      // La transacción conserva el enlace anterior si falla el reenvío.
       throw new ServiceUnavailableException('No se pudo enviar el correo de invitación. Intenta nuevamente.');
     }
-
-    return { ...invitacion, email, rol: dto.rol };
   }
 
   async consultar(token: string) {
@@ -156,6 +235,10 @@ export class InvitacionesService {
 
   async aceptar(dto: AceptarInvitacionDto): Promise<void> {
     await this.db.transaction(async (tx) => {
+      const [candidata] = await tx.select({ tenantId: invitaciones.tenantId })
+        .from(invitaciones).where(tokenVigente(dto.token));
+      if (!candidata) throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
+      const plan = await bloquearCupo(tx, candidata.tenantId);
       const invitacion = await this.consumir(dto.token, tx);
       const motivo = validarContrasena(dto.contrasena, invitacion.email);
       if (motivo) throw new BadRequestException(motivo);
@@ -176,12 +259,8 @@ export class InvitacionesService {
         throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
       }
 
-      const [cuenta] = await tx
-        .select({ id: usuarios.id })
-        .from(usuarios)
-        .where(sql`lower(${usuarios.email}) = ${invitacion.email}`)
-        .limit(1);
-      if (cuenta) throw new ConflictException('El correo de la invitación ya está asociado a una cuenta.');
+      await this.exigirCorreoDisponible(tx, invitacion.email);
+      await exigirCupo(tx, invitacion.tenantId, plan, { exigeLimite: true });
 
       await this.usuariosService.registrarCuenta({
         ...destino,
@@ -195,7 +274,7 @@ export class InvitacionesService {
     });
   }
 
-  private async consumir(token: string, tx: Transaction) {
+  private async consumir(token: string, tx: UsuariosTransaction) {
     const [invitacion] = await tx
       .update(invitacionesOrganizacion)
       .set({ consumidaEn: sql`clock_timestamp()` })
