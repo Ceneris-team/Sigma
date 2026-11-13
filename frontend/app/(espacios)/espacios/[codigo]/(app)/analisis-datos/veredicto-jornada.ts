@@ -17,6 +17,7 @@ const NOMBRE_LIMITE: Record<
   string
 > = {
   evacuacion: "nivel de evacuación",
+  twa: "límite TWA ajustado a la jornada",
   superior: "punto de ajuste",
   inferior: "límite inferior",
 };
@@ -47,11 +48,23 @@ export function fraseVeredicto(j: VeredictoJornada): string {
 
   switch (j.estado) {
     case "no_conforme": {
+      // Sobreexposición de todo el turno sin alarma de evacuación.
+      if (g.tipoLimite === "twa") {
+        const alarmas =
+          j.alarmas > 0
+            ? ` Además hubo ${cuantas(j.alarmas, "alarma", "alarmas")} en el punto de ajuste.`
+            : " Ninguna lectura hizo saltar la alarma.";
+        return `El TWA de ${nombre} fue ${valor}, por encima de su límite de ${limite} ajustado a la jornada: hubo sobreexposición y la jornada no es conforme.${alarmas}`;
+      }
       const otras =
         j.alarmas > 1
           ? ` Hubo ${cuantas(j.alarmas, "alarma", "alarmas")} en la jornada, ${cuantas(j.alarmasEvacuacion, "de evacuación", "de evacuación")}.`
           : "";
-      return `${nombre} ${verbo} ${valor} a las ${hora(g.hora)}, más allá del nivel de evacuación de ${limite}: la jornada no es conforme.${otras}`;
+      const twa =
+        j.gasesTwaExcedido.length > 0
+          ? ` Además, el TWA de ${j.gasesTwaExcedido.map(gasLabel).join(", ")} superó su límite ajustado a la jornada.`
+          : "";
+      return `${nombre} ${verbo} ${valor} a las ${hora(g.hora)}, más allá del nivel de evacuación de ${limite}: la jornada no es conforme.${otras}${twa}`;
     }
     case "con_alarmas": {
       const donde =

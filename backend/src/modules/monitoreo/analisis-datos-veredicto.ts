@@ -13,6 +13,8 @@ import { CORTE_ALARMA_MIN, sqlAlarmas } from './analisis-datos-alarmas';
 import { CADENCIA_MIN, num } from './analisis-datos-valores';
 import { evaluarCalidad } from './calidad-medicion';
 import { rangoFlota } from './flota-gases';
+import { mapJornadaExposicion } from './analisis-datos-jornada-twa';
+import { GASES_SIN_EXPOSICION } from './analisis-datos-serie';
 
 export type {
   EstadoJornada,
@@ -83,7 +85,51 @@ export type FilaGasJornada = {
   limite_inferior: number | null;
   limite_superior: number | null;
   evacuacion: number | null;
+  /** Primera y última lectura del gas en el día, `YYYY-MM-DDTHH:mm:ss`. */
+  inicio: string;
+  fin: string;
+  /** Lectura × segundos vigente (negativos en 0), igual que `sqlExposicion`. */
+  dosis: number;
+  limite_twa: number | null;
 };
+
+/**
+ * El TWA del gas en su jornada, si es confiable y pasa de su límite ajustado
+ * al largo del turno. Usa `mapJornadaExposicion`, la misma función de la
+ * tabla de jornadas del detalle: el veredicto y el KPI no pueden dar dos
+ * números distintos. Mismo criterio que el KPI: `>` estricto.
+ */
+export function excesoTwa(g: FilaGasJornada): GasCriticoJornada | null {
+  if (GASES_SIN_EXPOSICION.has(g.gas)) return null;
+  const j = mapJornadaExposicion(
+    {
+      fecha: g.fecha,
+      inicio: g.inicio,
+      fin: g.fin,
+      lecturas: Number(g.lecturas),
+      dosis: Number(g.dosis),
+      jornada_min: Number(g.periodo_min),
+      cobertura_min: Number(g.cobertura_min),
+      cadencia_min: num(g.cadencia_min),
+    },
+    num(g.limite_twa),
+  );
+  if (!j.confiable || j.twa === null || j.limiteTwa === null) return null;
+  if (!(j.twa > j.limiteTwa)) return null;
+  return {
+    gas: g.gas,
+    unidad: g.unidad,
+    valor: Math.round(j.twa * 1000) / 1000,
+    hora: g.fin,
+    limite: j.limiteTwa,
+    tipoLimite: 'twa',
+    sentido: 'sobre',
+    porcentaje:
+      j.porcentajeDelLimite === null
+        ? null
+        : Math.round(j.porcentajeDelLimite * 10) / 10,
+  };
+}
 
 /** Lo que de una alarma pesa en el veredicto. */
 export type AlarmaJornada = {
@@ -109,10 +155,17 @@ function porcentaje(
   return Number.isFinite(r) && r >= 0 ? Math.round(r * 1000) / 10 : null;
 }
 
-/** Ver `GasCriticoJornada`. */
+/**
+ * Ver `GasCriticoJornada`. El orden es el de la gravedad: una alarma de
+ * evacuación, luego un TWA excedido (sobreexposición de todo el turno) y
+ * después las alarmas del punto de ajuste.
+ */
 export function gasCritico(
   gases: FilaGasJornada[],
   alarmas: AlarmaJornada[],
+  excesos: GasCriticoJornada[] = gases
+    .map(excesoTwa)
+    .filter((e): e is GasCriticoJornada => e !== null),
 ): GasCriticoJornada | null {
   const peor = [...alarmas].sort(
     (a, b) =>
@@ -120,6 +173,10 @@ export function gasCritico(
       (porcentaje(Number(b.pico), Number(b.umbral), b.sentido) ?? 0) -
         (porcentaje(Number(a.pico), Number(a.umbral), a.sentido) ?? 0),
   )[0];
+  const peorTwa = [...excesos].sort(
+    (a, b) => (b.porcentaje ?? 0) - (a.porcentaje ?? 0),
+  )[0];
+  if (peorTwa && peor?.nivel !== 'alta') return peorTwa;
   if (peor) {
     const umbral = Number(peor.umbral);
     return {
@@ -192,8 +249,10 @@ export type RegistroJornada = {
 export function estadoJornada(
   alarmas: Pick<AlarmaJornada, 'nivel'>[],
   gasesIncompletos: string[],
+  gasesTwaExcedido: string[] = [],
 ): EstadoJornada {
-  if (alarmas.some((a) => a.nivel === 'alta')) return 'no_conforme';
+  if (alarmas.some((a) => a.nivel === 'alta') || gasesTwaExcedido.length > 0)
+    return 'no_conforme';
   if (alarmas.length > 0) return 'con_alarmas';
   if (gasesIncompletos.length > 0) return 'incompleta';
   return 'conforme';
@@ -250,15 +309,20 @@ export function armarJornadas(
       )
       .map((f) => f.gas)
       .sort();
+    const excesos = filas
+      .map(excesoTwa)
+      .filter((e): e is GasCriticoJornada => e !== null);
+    const gasesTwaExcedido = excesos.map((e) => e.gas).sort();
+    const delRegistro = monitorista.get(k) || null;
+    const delExport = masFrecuente(
+      filas.map((f) => f.usuario?.trim() ?? '').filter((u) => u !== ''),
+    );
     return {
       equipo,
       fecha,
-      trabajador:
-        monitorista.get(k) ||
-        masFrecuente(
-          filas.map((f) => f.usuario?.trim() ?? '').filter((u) => u !== ''),
-        ),
-      estado: estadoJornada(delDia, gasesIncompletos),
+      trabajador: delRegistro ?? delExport,
+      trabajadorOrigen: delRegistro ? 'registro' : delExport ? 'export' : null,
+      estado: estadoJornada(delDia, gasesIncompletos, gasesTwaExcedido),
       gases: filas.map((f) => f.gas).sort(),
       lecturas: filas.reduce((s, f) => s + Number(f.lecturas), 0),
       primeraLectura: filas.map((f) => f.primera).sort()[0],
@@ -269,7 +333,8 @@ export function armarJornadas(
       alarmas: delDia.length,
       alarmasEvacuacion: delDia.filter((a) => a.nivel === 'alta').length,
       gasesIncompletos,
-      gasCritico: gasCritico(filas, delDia),
+      gasesTwaExcedido,
+      gasCritico: gasCritico(filas, delDia, excesos),
     };
   });
   return jornadas.sort(
@@ -343,12 +408,19 @@ export async function consultarJornadas(
         WHERE l.programa_id = ${programaId} AND NOT l.es_prueba
           AND l.fecha_local >= ${inicio}::timestamp AND l.fecha_local < ${fin}::timestamp
       ), pasos AS (
-        SELECT equipo, dia, gas,
-          EXTRACT(EPOCH FROM (LEAD(t) OVER (PARTITION BY equipo, dia, gas ORDER BY t) - t)) / 60.0 AS minutos
-        FROM (SELECT DISTINCT equipo, dia, gas, t FROM l) x
+        -- Lo mismo que \`dur\` de \`cteIntervalos\`: cada lectura vale hasta la
+        -- siguiente del mismo día, con tope en la cadencia; la última, 0. Los
+        -- negativos no restan dosis (deriva del cero, no gas).
+        SELECT equipo, dia, gas, GREATEST(v, 0) AS vc,
+          EXTRACT(EPOCH FROM (LEAD(t) OVER w - t)) / 60.0 AS minutos,
+          CASE WHEN LEAD(t) OVER w IS NULL THEN 0
+               ELSE LEAST(EXTRACT(EPOCH FROM (LEAD(t) OVER w - t)), ${CADENCIA_MIN} * 60.0) END AS dt
+        FROM l
+        WINDOW w AS (PARTITION BY equipo, dia, gas ORDER BY t)
       ), calidad AS (
         SELECT equipo, dia, gas,
-          COALESCE(SUM(LEAST(minutos, ${CADENCIA_MIN})) FILTER (WHERE minutos IS NOT NULL), 0)::float8 AS cobertura_min,
+          (COALESCE(SUM(dt), 0) / 60.0)::float8 AS cobertura_min,
+          COALESCE(SUM(vc * dt), 0)::float8 AS dosis,
           COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos >= 1),
             percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos) FILTER (WHERE minutos > 0))::float8 AS cadencia_min
         FROM pasos GROUP BY equipo, dia, gas
@@ -368,7 +440,11 @@ export async function consultarJornadas(
         to_char((ARRAY_AGG(l.t ORDER BY l.v, l.t))[1], 'YYYY-MM-DD"T"HH24:MI:SS') AS minimo_en,
         MIN(u.limite_inferior)::float8 AS limite_inferior,
         MIN(u.limite_superior)::float8 AS limite_superior,
-        MIN(u.evacuacion)::float8 AS evacuacion
+        MIN(u.evacuacion)::float8 AS evacuacion,
+        to_char(MIN(l.t), 'YYYY-MM-DD"T"HH24:MI:SS') AS inicio,
+        to_char(MAX(l.t), 'YYYY-MM-DD"T"HH24:MI:SS') AS fin,
+        MIN(c.dosis) AS dosis,
+        MIN(u.twa)::float8 AS limite_twa
       FROM l JOIN calidad c ON c.equipo = l.equipo AND c.dia = l.dia AND c.gas = l.gas
       LEFT JOIN gas_umbrales u ON u.programa_id = ${programaId} AND u.gas = l.gas
       GROUP BY l.equipo, l.dia, l.gas

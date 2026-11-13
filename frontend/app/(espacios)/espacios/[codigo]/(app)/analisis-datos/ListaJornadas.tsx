@@ -31,7 +31,8 @@ export const ESTADO_JORNADA: Record<
   no_conforme: {
     etiqueta: "No conforme",
     tono: "rojo",
-    explicacion: "Algún gas llegó al nivel de evacuación.",
+    explicacion:
+      "Algún gas llegó al nivel de evacuación o superó su TWA ajustado a la jornada.",
   },
   con_alarmas: {
     etiqueta: "Con alarmas",
@@ -82,7 +83,9 @@ export function TarjetaVeredicto({ jornada: j }: { jornada: VeredictoJornada }) 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-lg font-semibold">{e.etiqueta}</span>
         <span className="text-[13px] text-[var(--lg-on-surface-variant)]">
-          {j.equipo} · {fmtDia(j.fecha)} · {j.trabajador ?? "Trabajador sin registrar"}
+          {j.equipo} · {fmtDia(j.fecha)} ·{" "}
+          {j.trabajador ?? "Trabajador sin registrar"}
+          {j.trabajadorOrigen === "export" && " (según el export)"}
         </span>
       </div>
       {g && (
@@ -99,8 +102,10 @@ export function TarjetaVeredicto({ jornada: j }: { jornada: VeredictoJornada }) 
               {textoValorLimite(g)}
               {g.porcentaje !== null && (
                 <span className="ml-2 text-[12px] font-normal text-[var(--lg-on-surface-variant)]">
-                  {fmtValor(g.porcentaje, 0)} % del límite · a las{" "}
-                  {g.hora.slice(11, 16)}
+                  {fmtValor(g.porcentaje, 0)} % del límite ·{" "}
+                  {g.tipoLimite === "twa"
+                    ? "TWA de la jornada"
+                    : `a las ${g.hora.slice(11, 16)}`}
                 </span>
               )}
             </dd>
@@ -342,6 +347,16 @@ export function ListaJornadas({
                       {j.trabajador ?? (
                         <span className="text-[var(--lg-on-surface-variant)]">
                           Sin registrar
+                        </span>
+                      )}
+                      {/* Del export es a quien estaba asignado el equipo, no
+                          necesariamente quien lo llevó ese día. */}
+                      {j.trabajadorOrigen === "export" && (
+                        <span
+                          className="block text-[11px] text-[var(--lg-on-surface-variant)]"
+                          title="Sin registro de la jornada: es el usuario asignado al detector en el export, no necesariamente quien lo llevó."
+                        >
+                          según el export
                         </span>
                       )}
                     </td>

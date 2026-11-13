@@ -430,7 +430,9 @@ export interface FlotaGases {
 
 /**
  * Cómo salió una jornada (equipo + día), de peor a mejor:
- * - `no_conforme`: algún gas llegó al nivel de evacuación (alarma `alta`).
+ * - `no_conforme`: algún gas llegó al nivel de evacuación (alarma `alta`) o
+ *   tuvo un TWA confiable por encima de su límite ajustado a la jornada:
+ *   sobreexposición aunque ninguna lectura hiciera saltar la alarma.
  * - `con_alarmas`: hubo alarmas, todas en el punto de ajuste (`baja`).
  * - `incompleta`: sin alarmas, pero algún gas no tiene medición suficiente
  *   para sus indicadores (`CalidadMedicion.indicadoresDisponibles`): no se
@@ -447,6 +449,8 @@ export type EstadoJornada =
  * El gas que decide el veredicto y su peor valor frente al límite que cruzó o
  * al que más se acercó:
  * - con alarmas, el pico de la más grave (primero las de evacuación);
+ * - sin alarma de evacuación pero con TWA excedido, el TWA del día frente a
+ *   su límite ajustado (`tipoLimite: 'twa'`, `hora` = última lectura);
  * - sin alarmas, el gas tóxico con el máximo más cerca de su límite superior.
  *   El O₂ (que tiene límite inferior) solo entra si no hay otro: su 20.9 %vol
  *   está siempre al 93 % del 19.5 y taparía al gas que de verdad se acercó.
@@ -458,8 +462,8 @@ export interface GasCriticoJornada {
   /** Instante del valor, `YYYY-MM-DDTHH:mm:ss`. */
   hora: string;
   limite: number | null;
-  /** Qué límite: el de evacuación, el punto de ajuste superior o el inferior. */
-  tipoLimite: 'evacuacion' | 'superior' | 'inferior' | null;
+  /** Qué límite: evacuación, punto de ajuste superior o inferior, o TWA ajustado. */
+  tipoLimite: 'evacuacion' | 'twa' | 'superior' | 'inferior' | null;
   sentido: SentidoAlarma;
   /** Valor / límite (o límite / valor cuando el gas baja), en %. */
   porcentaje: number | null;
@@ -472,6 +476,11 @@ export interface VeredictoJornada {
   fecha: string;
   /** El monitorista del registro de la jornada o, sin registro, el usuario del export. */
   trabajador: string | null;
+  /**
+   * De dónde salió `trabajador`. El usuario del export es a quien estaba
+   * asignado el equipo, no necesariamente quien lo llevó ese día.
+   */
+  trabajadorOrigen: 'registro' | 'export' | null;
   estado: EstadoJornada;
   gases: string[];
   lecturas: number;
@@ -483,6 +492,8 @@ export interface VeredictoJornada {
   alarmasEvacuacion: number;
   /** Gases sin medición suficiente para sus indicadores. */
   gasesIncompletos: string[];
+  /** Gases con TWA confiable por encima de su límite ajustado a la jornada. */
+  gasesTwaExcedido: string[];
   /** `null` solo si el día no tiene ninguna lectura con valor. */
   gasCritico: GasCriticoJornada | null;
 }

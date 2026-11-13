@@ -7,6 +7,7 @@ import { AnalisisDatosService } from './analisis-datos.service';
 import {
   armarJornadas,
   estadoJornada,
+  excesoTwa,
   filtrarJornadas,
   gasCritico,
   type AlarmaJornada,
@@ -56,6 +57,11 @@ function gas(
     limite_inferior: o2 ? 19.5 : null,
     limite_superior: o2 ? 23.5 : 10,
     evacuacion: o2 ? null : 15,
+    inicio: `${fecha}T06:00:00`,
+    fin: `${fecha}T14:00:00`,
+    // 1 ppm (o 20.9 %vol) durante las 8 h medidas.
+    dosis: (o2 ? 20.9 : 1) * 480 * 60,
+    limite_twa: o2 ? null : 10,
     lecturas: 100,
     primera: '06:00',
     ultima: '14:00',
@@ -155,11 +161,75 @@ describe('HU-08 estado de conformidad por jornada (SIG-374)', () => {
         { equipo: 'C', fecha: '2026-10-01', monitorista: '   ' },
       ],
     );
-    expect(jornadas.map((j) => j.trabajador)).toEqual([
-      'Juan Pérez',
-      'Ana Q.',
-      null,
+    expect(jornadas.map((j) => [j.trabajador, j.trabajadorOrigen])).toEqual([
+      ['Juan Pérez', 'registro'],
+      ['Ana Q.', 'export'],
+      [null, null],
     ]);
+  });
+});
+
+describe('HU-08 TWA de la jornada en el veredicto', () => {
+  /** H₂S a `ppm` constantes durante `min` minutos medidos. */
+  const h2s = (ppm: number, min = 480, extra: Partial<FilaGasJornada> = {}) =>
+    gas('A', '2026-10-01', 'H2S', {
+      maximo: ppm,
+      dosis: ppm * min * 60,
+      periodo_min: min,
+      cobertura_min: min,
+      limite_twa: 5,
+      ...extra,
+    });
+
+  it('un TWA confiable sobre el límite es un exceso, con el mismo valor que el KPI', () => {
+    expect(excesoTwa(h2s(6))).toEqual({
+      gas: 'H2S',
+      unidad: 'ppm',
+      valor: 6,
+      hora: '2026-10-01T14:00:00',
+      limite: 5,
+      tipoLimite: 'twa',
+      sentido: 'sobre',
+      porcentaje: 120,
+    });
+  });
+
+  it('igual al límite, no confiable, sin límite o en O₂ no es exceso', () => {
+    expect(excesoTwa(h2s(5))).toBeNull();
+    // 5 h medidas: el TWA no es confiable (pide 6 h).
+    expect(excesoTwa(h2s(9, 300))).toBeNull();
+    expect(excesoTwa(h2s(6, 480, { limite_twa: null }))).toBeNull();
+    expect(
+      excesoTwa(gas('A', '2026-10-01', 'O2', { limite_twa: 5 })),
+    ).toBeNull();
+  });
+
+  it('el límite se ajusta a un turno largo: 12 h a 3 ppm superan un TWA de 5', () => {
+    // Brief & Scala con 12 h: factor 0.5 → límite 2.5 ppm.
+    expect(excesoTwa(h2s(3, 720))).toMatchObject({
+      valor: 3,
+      limite: 2.5,
+      tipoLimite: 'twa',
+    });
+  });
+
+  it('sin alarmas, un TWA excedido hace la jornada no conforme', () => {
+    expect(estadoJornada([], [], ['H2S'])).toBe('no_conforme');
+    const [j] = armarJornadas([h2s(6)], [], []);
+    expect(j).toMatchObject({
+      estado: 'no_conforme',
+      gasesTwaExcedido: ['H2S'],
+      gasCritico: { gas: 'H2S', tipoLimite: 'twa', valor: 6, limite: 5 },
+    });
+  });
+
+  it('el TWA excedido pasa delante de una alarma del punto de ajuste, no de una de evacuación', () => {
+    const baja = alarma('A', '2026-10-01', 'baja');
+    const alta = alarma('A', '2026-10-01', 'alta');
+    expect(gasCritico([h2s(6)], [baja])).toMatchObject({ tipoLimite: 'twa' });
+    expect(gasCritico([h2s(6)], [baja, alta])).toMatchObject({
+      tipoLimite: 'evacuacion',
+    });
   });
 });
 
@@ -336,7 +406,7 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
     });
     await cx.unsafe(`
       CREATE TABLE gas_lecturas (programa_id uuid, equipo text, gas text, unidad text, fecha_local timestamp, valor numeric, eventos text[], usuario text, es_prueba boolean DEFAULT false);
-      CREATE TABLE gas_umbrales (programa_id uuid, gas text, limite_inferior numeric, limite_superior numeric, evacuacion numeric);
+      CREATE TABLE gas_umbrales (programa_id uuid, gas text, limite_inferior numeric, limite_superior numeric, evacuacion numeric, twa numeric);
       CREATE TABLE gas_registro_seguridad (programa_id uuid, equipo text, fecha date, monitorista text);
       CREATE INDEX ON gas_lecturas (programa_id, equipo, gas, fecha_local);
     `);
@@ -359,7 +429,7 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
     await cx.unsafe(
       'TRUNCATE gas_lecturas, gas_umbrales, gas_registro_seguridad',
     );
-    await cx`INSERT INTO gas_umbrales VALUES (${programa}, 'H2S', NULL, 10, 15), (${programa}, 'O2', 19.5, 23.5, NULL)`;
+    await cx`INSERT INTO gas_umbrales VALUES (${programa}, 'H2S', NULL, 10, 15, 10), (${programa}, 'O2', 19.5, 23.5, NULL, NULL)`;
   });
 
   /** Lecturas cada 5 min de `desde` durante `minutos`, con `pico` en `picoEn` si se pide. */
@@ -503,14 +573,35 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
     expect(porTrabajador.trabajadores).toEqual(['Ana Torres', 'Luis Rojas']);
   });
 
+  it('un turno de 8 h sobre el TWA sin ninguna alarma sale no conforme', async () => {
+    await cx`UPDATE gas_umbrales SET twa = 5 WHERE gas = 'H2S'`;
+    await jornada('SOBRE', '2026-10-01', { base: 6, minutos: 480 });
+    await jornada('BAJO', '2026-10-01', { base: 4, minutos: 480 });
+    const r = await servicio.jornadas({});
+    expect(r.jornadas.map((j) => [j.equipo, j.estado, j.alarmas])).toEqual([
+      ['BAJO', 'conforme', 0],
+      ['SOBRE', 'no_conforme', 0],
+    ]);
+    expect(r.jornadas[1].gasCritico).toEqual({
+      gas: 'H2S',
+      unidad: 'ppm',
+      valor: 6,
+      hora: '2026-10-01T16:00:00',
+      limite: 5,
+      tipoLimite: 'twa',
+      sentido: 'sobre',
+      porcentaje: 120,
+    });
+  });
+
   it('toma el monitorista del registro de seguridad', async () => {
     await jornada('A', '2026-10-01', { usuario: 'Usuario del export' });
     await jornada('B', '2026-10-01', { usuario: 'Usuario del export' });
     await cx`INSERT INTO gas_registro_seguridad VALUES (${programa}, 'A', '2026-10-01', 'Juan Pérez')`;
     const r = await servicio.jornadas({});
-    expect(r.jornadas.map((j) => j.trabajador)).toEqual([
-      'Juan Pérez',
-      'Usuario del export',
+    expect(r.jornadas.map((j) => [j.trabajador, j.trabajadorOrigen])).toEqual([
+      ['Juan Pérez', 'registro'],
+      ['Usuario del export', 'export'],
     ]);
   });
 
