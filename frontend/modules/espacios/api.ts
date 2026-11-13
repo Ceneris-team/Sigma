@@ -29,6 +29,7 @@ import {
   crearUsuarioReal,
   editarUsuarioReal,
   eliminarUsuarioReal,
+  emitirInvitacionReal,
   fetchUsuariosReales,
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
@@ -489,6 +490,13 @@ export async function crearUsuarioEspacio(
   input: CrearUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
   return crearUsuarioReal(input, await codigoDeEspacioOError(espacioId));
+}
+
+export async function invitarUsuarioEspacio(
+  espacioId: string,
+  input: Parameters<typeof emitirInvitacionReal>[0],
+): Promise<void> {
+  await emitirInvitacionReal(input, await codigoDeEspacioOError(espacioId));
 }
 
 export async function cambiarRolUsuario(

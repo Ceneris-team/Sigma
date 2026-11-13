@@ -17,6 +17,7 @@ import type {
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
 import { EliminarUsuarioModal } from '../EliminarUsuarioModal';
+import { InvitarUsuarioModal } from '../InvitarUsuarioModal';
 import { ResetPasswordModal } from '../ResetPasswordModal';
 import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
@@ -33,6 +34,8 @@ export function UsuariosTab() {
     useUsuariosEspacio(espacio.id);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [invitando, setInvitando] = useState(false);
+  const [invitacionEnviada, setInvitacionEnviada] = useState<string | null>(null);
   const [editando, setEditando] = useState<UsuarioEspacio | null>(null);
   const [resetando, setResetando] = useState<UsuarioEspacio | null>(null);
   const [eliminando, setEliminando] = useState<UsuarioEspacio | null>(null);
@@ -79,18 +82,30 @@ export function UsuariosTab() {
 
   return (
     <div>
-      <header className="mb-8 flex items-center justify-between gap-4">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-[var(--lg-primary)] mb-1 tracking-widest uppercase">
             {espacio.nombre}
           </p>
           <h2 className="text-4xl font-bold text-[var(--lg-on-surface)] leading-none">Usuarios permitidos</h2>
         </div>
-        <GlassButton onClick={() => setModalOpen(true)}>
-          <span className="material-symbols-outlined text-base">add</span>
-          Nuevo usuario
-        </GlassButton>
+        <div className="flex flex-wrap gap-2">
+          <GlassButton variant="ghost" onClick={() => setModalOpen(true)}>
+            <span className="material-symbols-outlined text-base">add</span>
+            Nuevo usuario
+          </GlassButton>
+          <GlassButton onClick={() => setInvitando(true)}>
+            <span className="material-symbols-outlined text-base">mail</span>
+            Invitar usuario
+          </GlassButton>
+        </div>
       </header>
+
+      {invitacionEnviada && (
+        <p role="status" className="mb-4 text-sm text-[var(--lg-on-surface)]">
+          Invitación enviada a {invitacionEnviada}.
+        </p>
+      )}
 
       {errorRol && (
         <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -192,6 +207,16 @@ export function UsuariosTab() {
       </GlassCard>
 
       <UsuarioFormModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={handleCrear} />
+      {invitando && (
+        <InvitarUsuarioModal
+          espacioId={espacio.id}
+          onClose={() => setInvitando(false)}
+          onSent={(email) => {
+            setInvitacionEnviada(email);
+            setInvitando(false);
+          }}
+        />
+      )}
       <UsuarioEditModal
         open={editando !== null}
         usuario={editando}

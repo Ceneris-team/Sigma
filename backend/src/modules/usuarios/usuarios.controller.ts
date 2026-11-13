@@ -3,6 +3,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { EmitirInvitacionDto } from './dto/emitir-invitacion.dto';
+import { InvitacionesService } from './invitaciones.service';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { UsuariosService } from './usuarios.service';
@@ -20,7 +22,17 @@ const ROLES_GESTION_USUARIOS = ROLES_ADMINISTRAN_PROGRAMA;
 
 @Controller('usuarios')
 export class UsuariosController {
-  constructor(private readonly usuariosService: UsuariosService) {}
+  constructor(
+    private readonly usuariosService: UsuariosService,
+    private readonly invitacionesService: InvitacionesService,
+  ) {}
+
+  @Post('invitaciones')
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  invitar(@Body() dto: EmitirInvitacionDto, @CurrentUser() user: JwtPayload) {
+    return this.invitacionesService.emitir(dto, user);
+  }
 
   /** GET /usuarios?programa=<código> — owner y administradores. Expone emails y
    *  roles, así que ya no lo lista cualquier sesión: el owner ve el programa

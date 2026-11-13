@@ -67,6 +67,7 @@ const RUTAS_SIN_REFRESCO = [
   '/auth/logout',
   '/auth/recuperar-contrasena',
   '/auth/restablecer-contrasena',
+  '/auth/invitaciones/',
 ];
 
 export async function apiFetch<T>(

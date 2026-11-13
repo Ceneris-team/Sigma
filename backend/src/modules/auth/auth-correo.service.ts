@@ -68,6 +68,32 @@ export class AuthCorreoService {
     return this.esProduccion() ? null : 'http://localhost:3000';
   }
 
+  async enviarInvitacion(params: {
+    email: string;
+    organizacion: string;
+    token: string;
+  }): Promise<void> {
+    const base = this.urlApp();
+    if (!base || !this.transporter) {
+      throw new Error('APP_URL o SMTP sin configurar para el envío de invitaciones.');
+    }
+
+    // El fragmento queda en el navegador y no viaja en la petición HTTP.
+    const enlace = `${base}/login/aceptar-invitacion#token=${encodeURIComponent(params.token)}`;
+    await this.transporter.sendMail({
+      from: this.remitente,
+      to: params.email,
+      subject: 'SIGMA — Invitación a una organización',
+      text: [
+        `Te invitaron a unirte a ${params.organizacion} en SIGMA.`,
+        '',
+        'Abre este enlace para aceptar. Vence en 72 horas y solo se puede usar una vez.',
+        '',
+        enlace,
+      ].join('\n'),
+    });
+  }
+
   async enviarEnlaceRecuperacion(params: {
     email: string;
     nombres: string;

@@ -39,10 +39,12 @@ export interface UsuarioResponse {
 }
 
 const BCRYPT_ROUNDS = 12;
+type UsuariosDb = PostgresJsDatabase<typeof schema>;
+type UsuariosTransaction = Parameters<Parameters<UsuariosDb['transaction']>[0]>[0];
 
 /** Rol que obliga a tener ficha de personal: es quien firma fichas en campo y
  *  debe poder asignarse al equipo de un proyecto desde Cronograma. */
-const ROL_REQUIERE_PERSONAL = 'monitorista';
+export const ROL_REQUIERE_PERSONAL = 'monitorista';
 
 const MENSAJE_SIN_PERSONAL =
   'Un monitorista necesita DNI: con él se crea su ficha de personal, que es lo que permite ' +
@@ -130,36 +132,48 @@ export class UsuariosService {
     const rolDb = ROL_FRONTEND_A_DB[dto.rol];
     const rolId = await this._resolverRolId(rolDb);
 
-    // Antes del hash: bcrypt con 12 rondas es caro y no vale la pena pagarlo
-    // para una petición que va a ser rechazada.
-    const dni = dto.dni?.trim();
+    const id = await this.db.transaction((tx) =>
+      this.registrarCuenta({ ...dto, email, programaId: programa.id, rolId, rolDb }, tx),
+    );
+    return this._obtenerPorId(id);
+  }
+
+  /** Alta compartida por el administrador y por la aceptación de invitaciones. */
+  async registrarCuenta(
+    datos: Pick<CreateUsuarioDto, 'nombres' | 'apellidos' | 'email' | 'contrasena' | 'dni'> & {
+      programaId: string;
+      rolId: string;
+      rolDb: string;
+    },
+    tx: UsuariosTransaction,
+  ): Promise<string> {
+    const { email, programaId, rolId, rolDb } = datos;
+    const dni = datos.dni?.trim();
     if (rolDb === ROL_REQUIERE_PERSONAL && !dni) {
       throw new BadRequestException(MENSAJE_SIN_PERSONAL);
     }
     const personalId = dni
-      ? await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos, programa.id)
+      ? await this._resolverFichaPorDni(dni, datos.nombres, datos.apellidos, programaId, undefined, tx)
       : null;
-
-    const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
-
-    const [creado] = await this.db
+    const passwordHash = await hash(datos.contrasena, BCRYPT_ROUNDS);
+    const [creado] = await tx
       .insert(usuarios)
       .values({
         rolId,
-        nombres: dto.nombres.trim(),
-        apellidos: dto.apellidos.trim(),
+        nombres: datos.nombres.trim(),
+        apellidos: datos.apellidos.trim(),
         email,
         passwordHash,
         activo: true,
-        programaId: programa.id,
+        programaId,
         personalId,
       })
+      .onConflictDoNothing()
       .returning({ id: usuarios.id });
+    if (!creado) throw new ConflictException('El correo o el DNI ya está asociado a una cuenta.');
 
-    // Nace con su membresía, para que la tabla no quede coja desde el alta.
-    await this._sincronizarMembresia(creado.id, rolId);
-
-    return this._obtenerPorId(creado.id);
+    await tx.insert(usuarioProgramaRol).values({ usuarioId: creado.id, tenantId: programaId, programaId, rolId });
+    return creado.id;
   }
 
   async actualizar(id: string, dto: UpdateUsuarioDto, actor: Actor | null): Promise<UsuarioResponse> {
@@ -366,6 +380,7 @@ export class UsuariosService {
     apellidos: string,
     programaId: string | null,
     excluirUsuarioId?: string,
+    db = this.db as UsuariosDb | UsuariosTransaction,
   ): Promise<string> {
     if (!programaId) throw new BadRequestException('Selecciona una organización para registrar personal.');
     const dniNorm = dni.trim();
@@ -376,7 +391,7 @@ export class UsuariosService {
     const nombresNorm = nombres.trim().slice(0, 100);
     const apellidosNorm = apellidos.trim().slice(0, 100);
 
-    const [ficha] = await this.db
+    const [ficha] = await db
       .select({
         id: personal.id,
         activo: personal.activo,
@@ -388,9 +403,10 @@ export class UsuariosService {
       .limit(1);
 
     if (!ficha) {
-      const [creada] = await this.db
+      const [creada] = await db
         .insert(personal)
         .values({
+          tenantId: programaId,
           dni: dniNorm,
           nombres: nombresNorm,
           apellidos: apellidosNorm,
@@ -400,7 +416,11 @@ export class UsuariosService {
           disponibilidad: 'disponible',
           programaOrigenId: programaId,
         })
+        .onConflictDoNothing({ target: [personal.tenantId, personal.dni] })
         .returning({ id: personal.id });
+      if (!creada) {
+        throw new ConflictException('El DNI acaba de registrarse. Intenta nuevamente.');
+      }
       return creada.id;
     }
 
@@ -414,7 +434,7 @@ export class UsuariosService {
     const condicion = excluirUsuarioId
       ? and(eq(usuarios.personalId, ficha.id), ne(usuarios.id, excluirUsuarioId))
       : eq(usuarios.personalId, ficha.id);
-    const [ocupado] = await this.db
+    const [ocupado] = await db
       .select({ nombres: usuarios.nombres, apellidos: usuarios.apellidos })
       .from(usuarios)
       .where(and(condicion, isNotNull(usuarios.personalId)))
@@ -429,7 +449,7 @@ export class UsuariosService {
     // persona vuelve a estar operativa. El nombre solo se pisa en las fichas que
     // nacieron de este mismo flujo; las de RR. HH. mandan sobre lo que se tipee.
     const esFichaDePanel = ficha.cargo === CARGO_MONITORISTA;
-    await this.db
+    await db
       .update(personal)
       .set({
         ...(ficha.activo ? {} : { activo: true, disponibilidad: 'disponible' as const }),

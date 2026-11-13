@@ -64,6 +64,19 @@ export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa
   return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
 }
 
+export async function emitirInvitacionReal(
+  input: { email: string; rol: Exclude<RolUsuarioEspacio, 'owner'> },
+  programa: string,
+): Promise<void> {
+  const res = await fetch(`${API}/usuarios/invitaciones`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, programa }),
+  });
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo enviar la invitación'));
+}
+
 export async function editarUsuarioReal(
   usuarioId: string,
   input: EditarUsuarioEspacioInput,

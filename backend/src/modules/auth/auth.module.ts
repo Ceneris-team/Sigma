@@ -58,6 +58,7 @@ import { MonitoristaScopeGuard } from './guards/monitorista-scope.guard';
   ],
   exports: [
     AuthService,
+    AuthCorreoService,
     JwtAuthGuard,
     RolesGuard,
     MonitoristaScopeGuard,
