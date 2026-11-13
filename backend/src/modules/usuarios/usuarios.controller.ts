@@ -1,8 +1,23 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { EmitirInvitacionDto } from './dto/emitir-invitacion.dto';
+import { InvitacionesService } from './invitaciones.service';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { UsuariosService } from './usuarios.service';
@@ -20,7 +35,51 @@ const ROLES_GESTION_USUARIOS = ROLES_ADMINISTRAN_PROGRAMA;
 
 @Controller('usuarios')
 export class UsuariosController {
-  constructor(private readonly usuariosService: UsuariosService) {}
+  constructor(
+    private readonly usuariosService: UsuariosService,
+    private readonly invitacionesService: InvitacionesService,
+  ) {}
+
+  @Post('invitaciones')
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  invitar(@Body() dto: EmitirInvitacionDto, @CurrentUser() user: JwtPayload) {
+    return this.invitacionesService.emitir(dto, user);
+  }
+
+  @Get('invitaciones')
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  listarInvitaciones(
+    @Query('programa') programa: string | undefined,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.invitacionesService.listar(programa, user);
+  }
+
+  @Post('invitaciones/:id/reenviar')
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  reenviarInvitacion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('programa') programa: string | undefined,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.invitacionesService.reenviar(id, programa, user);
+  }
+
+  @Delete('invitaciones/:id')
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revocarInvitacion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('programa') programa: string | undefined,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.invitacionesService.revocar(id, programa, user);
+  }
 
   /** GET /usuarios?programa=<código> — owner y administradores. Expone emails y
    *  roles, así que ya no lo lista cualquier sesión: el owner ve el programa

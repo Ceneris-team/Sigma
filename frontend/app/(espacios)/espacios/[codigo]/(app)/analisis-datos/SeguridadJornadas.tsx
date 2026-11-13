@@ -182,8 +182,9 @@ function pendientes(j: JornadaSeguridad): string[] {
   if (!r?.monitorista?.trim()) falta.push("trabajador");
   if (j.alarmas.some((a) => a.nivel === "alta") && !r?.evacuacion)
     falta.push("evacuación");
-  // Una evacuación sin destinatario no sostiene el aviso (CP-025). La API ya
-  // no la acepta; esto cubre los registros guardados antes de exigirlo.
+  // Una evacuación sin destinatario no sostiene el aviso (CP-025). La API la
+  // guarda como borrador pero no deja cerrarla; esto la mantiene "sin cerrar"
+  // y cubre también los registros guardados antes de exigirlo.
   if (r?.evacuacion && !r.comunicadoA) falta.push("a quién se comunicó");
   if (r?.evacuacion && (!r.evacuacionHora || !r.comunicacionHora))
     falta.push("hora de evacuación y de comunicación");

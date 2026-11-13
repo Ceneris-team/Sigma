@@ -76,7 +76,7 @@ export const STEL_MIN = 15;
  * el sistema podría elegir un tramo y luego rotularlo con otro criterio.
  */
 /** Gases que se evalúan por mínimo/máximo instantáneo, no por media de exposición. */
-const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
+export const GASES_SIN_EXPOSICION = new Set(['O2', 'LEL']);
 
 /**
  * La cadena de CTEs sobre la que se calcula toda la serie: el promedio por

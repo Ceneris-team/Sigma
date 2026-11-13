@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="5.117" timestamp="2026-11-13T11:10:32.921015-05:00" hostname="DESKTOP-5O982IS"><testcase classname="backend.qa.sigma.playwright_hu18.test_hu18" name="test_sig378_correo_con_rol_y_starttls" time="0.625"><failure message="AssertionError: El correo recibido omite el rol Gabinete asignado&#10;assert False">org = &lt;function org.&lt;locals&gt;.crear at 0x000002212FB4C4A0&gt;
+
+    def test_sig378_correo_con_rol_y_starttls(org):
+        _, codigo, _, admin = org()
+        email = codigo.lower() + f".{EJECUCION}.rol@hu18.test"
+        assert emitir(admin, codigo, email).json()["rol"] == "gabinete"
+        mensaje = correo(email)
+        assert mensaje["tls"] is True
+        assert codigo in mensaje["texto"]
+        assert "72 horas" in mensaje["texto"] and "una vez" in mensaje["texto"]
+        assert token(mensaje)
+        texto = re.sub(r"#token=[\w-]+", "#token=OMITIDO", mensaje["texto"])
+        print(f"SMTP TLS={mensaje['tls']} · Para: {mensaje['para']} · Asunto: {mensaje['asunto']}\n{texto}")
+        contiene_rol = "gabinete" in (texto + mensaje["html"]).lower()
+&gt;       assert contiene_rol, "El correo recibido omite el rol Gabinete asignado"
+E       AssertionError: El correo recibido omite el rol Gabinete asignado
+E       assert False
+
+backend\qa\sigma\playwright_hu18\test_hu18.py:129: AssertionError</failure></testcase><testcase classname="backend.qa.sigma.playwright_hu18.test_hu18" name="test_sig378_vigencia_exacta_y_vencimiento" time="0.369" /><testcase classname="backend.qa.sigma.playwright_hu18.test_hu18" name="test_sig379_acepta_clave_inicia_sesion_una_vez" time="1.078" /><testcase classname="backend.qa.sigma.playwright_hu18.test_hu18" name="test_sig380_reenvio_y_revocacion" time="0.598" /><testcase classname="backend.qa.sigma.playwright_hu18.test_hu18" name="test_sig380_permisos_entre_organizaciones" time="0.539" /><testcase classname="backend.qa.sigma.playwright_hu18.test_hu18" name="test_sig380_cupo_25_concurrente_revocacion_y_vencimiento" time="1.147" /></testsuite></testsuites>

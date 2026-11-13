@@ -44,6 +44,7 @@ export type UsuarioAuth = {
 export type LoginResponse = {
   accessToken: string;
   tokenType: string;
-  expiresIn: string;
+  /** Segundos de vida del JWT de acceso (HU-19). Antes era "8h". */
+  expiresIn: number | string;
   usuario: UsuarioAuth;
 };

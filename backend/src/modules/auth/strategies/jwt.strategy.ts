@@ -3,9 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { Request } from 'express';
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
-import { usuarios } from '../../../db/schema';
+import { sesiones, usuarios } from '../../../db/schema';
+import { emitidoAntesDeRevocar } from '../sesiones';
+
+/** Un `sid` que no es UUID haría fallar la consulta con un 500 en vez de un 401. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import type { JwtPayload } from '../jwt-payload.interface';
 import { permisosCaducados } from '../permisos-version';
 import { rolVigente } from '../alias-roles';
@@ -30,13 +34,26 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload): Promise<JwtPayload> {
+    // La sesión del token (HU-19) se trae en la MISMA consulta que ya se hacía
+    // para la cuenta: comprobarla no cuesta un viaje más a la base.
     const usuario = await db
       .select({
         id:              usuarios.id,
         activo:          usuarios.activo,
         permisosVersion: usuarios.permisosVersion,
+        sesionesRevocadasEn: usuarios.sesionesRevocadasEn,
+        sesionActiva: sesiones.activa,
       })
       .from(usuarios)
+      .leftJoin(
+        sesiones,
+        and(
+          eq(sesiones.usuarioId, usuarios.id),
+          payload.sid && UUID.test(payload.sid)
+            ? eq(sesiones.id, payload.sid)
+            : sql`false`,
+        ),
+      )
       .where(eq(usuarios.id, payload.sub))
       .limit(1);
 
@@ -45,6 +62,22 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
     if (!usuario[0].activo) {
       throw new UnauthorizedException('Cuenta desactivada');
+    }
+
+    // Sesión cerrada (logout, "cerrar en todos los dispositivos", contraseña
+    // restablecida o refresh reutilizado): el acceso deja de valer al momento,
+    // sin esperar a que caduque.
+    if (payload.sid && usuario[0].sesionActiva !== true) {
+      throw new UnauthorizedException(
+        'La sesión fue cerrada. Vuelve a iniciar sesión.',
+      );
+    }
+    // Tokens sin `sid` (emitidos antes de HU-19, de 8 h) y cualquiera anterior
+    // a un "cerrar todas" o a un restablecimiento de contraseña.
+    if (emitidoAntesDeRevocar(payload.iat, usuario[0].sesionesRevocadasEn)) {
+      throw new UnauthorizedException(
+        'La sesión fue cerrada. Vuelve a iniciar sesión.',
+      );
     }
     // El bloqueo por intentos fallidos (HU-15) NO se mira aquí: frena nuevos
     // inicios de sesión, no las sesiones ya abiertas. Si las cortara, bastaría

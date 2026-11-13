@@ -1,0 +1,858 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu08\\playwright.config.js",
+    "rootDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/backend/qa/sigma/playwright_hu08",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:/Users/COMERC~1/AppData/Local/Temp/claude/0476465264b4f349/5a7d70b3-71cf-4efc-9ccb-c0a7f697c711/scratchpad/hu08/playwright.json"
+        }
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "C:/Users/COMERC~1/AppData/Local/Temp/claude/0476465264b4f349/5a7d70b3-71cf-4efc-9ccb-c0a7f697c711/scratchpad/hu08/playwright",
+          "open": "never"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/COMERC~1/AppData/Local/Temp/claude/0476465264b4f349/5a7d70b3-71cf-4efc-9ccb-c0a7f697c711/scratchpad/hu08/resultados",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/backend/qa/sigma/playwright_hu08",
+        "testIgnore": [],
+        "testMatch": [
+          "hu08.spec.js"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.56.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "hu08.spec.js",
+      "file": "hu08.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "CP-169 · el endpoint por HTTP real",
+          "file": "hu08.spec.js",
+          "line": 33,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sin sesión responde 401",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 46,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:00:50.736Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-b4b801ac4690b222ef73",
+              "file": "hu08.spec.js",
+              "line": 34,
+              "column": 3
+            },
+            {
+              "title": "entradas inválidas responden 400 con su mensaje y nunca 500",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6740,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:00:50.809Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-169-·-el-endpoint--19e49--con-su-mensaje-y-nunca-500\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-ee50518360467040dacd",
+              "file": "hu08.spec.js",
+              "line": 39,
+              "column": 3
+            },
+            {
+              "title": "la respuesta del espacio trae las 6 jornadas de la siembra y el rango por defecto",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6553,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:00:58.430Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-169-·-el-endpoint--c4bac-mbra-y-el-rango-por-defecto\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-11bbb96143af5a2a3311",
+              "file": "hu08.spec.js",
+              "line": 54,
+              "column": 3
+            },
+            {
+              "title": "pedir otro espacio con X-Programa no entrega jornadas ajenas",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6251,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:01:05.002Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-169-·-el-endpoint--7927d--no-entrega-jornadas-ajenas\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-abbc9575d70a305961fb",
+              "file": "hu08.spec.js",
+              "line": 68,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-170 · CA-1: la lista muestra los cuatro estados",
+          "file": "hu08.spec.js",
+          "line": 85,
+          "column": 6,
+          "specs": [
+            {
+              "title": "6 jornadas, leyenda con los conteos y origen del trabajador",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8141,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:01:11.282Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-170-·-CA-1-la-list-cc9f2-eos-y-origen-del-trabajador\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-f61aaa0fa47dcc72722d",
+              "file": "hu08.spec.js",
+              "line": 86,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-171 · CA-2: tarjeta de veredicto con gas crítico, valor y frase",
+          "file": "hu08.spec.js",
+          "line": 112,
+          "column": 6,
+          "specs": [
+            {
+              "title": "QA-0801 01 oct. 2026: Conforme, H₂S",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9197,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:01:19.442Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-171-·-CA-2-tarjeta-1cf8d-01-01-oct-2026-Conforme-H₂S\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-3a61ab0515c68c50cd22",
+              "file": "hu08.spec.js",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "QA-0802 01 oct. 2026: Con alarmas, H₂S",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8837,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:01:28.665Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-171-·-CA-2-tarjeta-6ade3-01-oct-2026-Con-alarmas-H₂S\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-5aeb7804145afe8abbba",
+              "file": "hu08.spec.js",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "QA-0801 02 oct. 2026: No conforme, H₂S",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8725,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:01:37.528Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-171-·-CA-2-tarjeta-7488a-02-oct-2026-No-conforme-H₂S\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-7459e70d1cb267f3899b",
+              "file": "hu08.spec.js",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "QA-0803 02 oct. 2026: Incompleta, H₂S",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8285,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:01:46.272Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-171-·-CA-2-tarjeta-6c963--02-oct-2026-Incompleta-H₂S\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-4d2ca5ef0fd5c5959bdf",
+              "file": "hu08.spec.js",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "QA-0802 03 oct. 2026: Con alarmas, O₂",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7674,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:01:54.575Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-171-·-CA-2-tarjeta-d4a71--03-oct-2026-Con-alarmas-O₂\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-e9733928e1ec0fb36b69",
+              "file": "hu08.spec.js",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "QA-0804 03 oct. 2026: No conforme, H₂S",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8446,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:02.265Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-171-·-CA-2-tarjeta-e9cc8-03-oct-2026-No-conforme-H₂S\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-9061c53f4fceec763e5c",
+              "file": "hu08.spec.js",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "la frase no llama a la IA: no hay peticiones al asistente al elegir jornadas",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "lecturas de análisis guardado (soloCache)",
+                      "description": "10"
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9780,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:10.726Z",
+                      "annotations": [
+                        {
+                          "type": "lecturas de análisis guardado (soloCache)",
+                          "description": "10"
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-171-·-CA-2-tarjeta-c760e-sistente-al-elegir-jornadas\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-55a0cc69e52712b7b2c2",
+              "file": "hu08.spec.js",
+              "line": 181,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-172 · CA-3: elegir una jornada abre su detalle",
+          "file": "hu08.spec.js",
+          "line": 206,
+          "column": 6,
+          "specs": [
+            {
+              "title": "equipo, gas crítico y día quedan aplicados y la página baja al detalle",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7287,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:20.523Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-172-·-CA-3-elegir--50051-y-la-página-baja-al-detalle\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-e71309f56a63999be6b9",
+              "file": "hu08.spec.js",
+              "line": 207,
+              "column": 3
+            },
+            {
+              "title": "clic en la fila (no en el botón) también abre la jornada",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7027,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:27.826Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-172-·-CA-3-elegir--4fdab-tón-también-abre-la-jornada\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-f5f7f1aad45d6dd98fd8",
+              "file": "hu08.spec.js",
+              "line": 227,
+              "column": 3
+            },
+            {
+              "title": "recargar con la jornada en la URL vuelve a mostrar su veredicto",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8086,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:34.868Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-172-·-CA-3-elegir--ddc97-elve-a-mostrar-su-veredicto\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-9a399b1c8e9c55371c3b",
+              "file": "hu08.spec.js",
+              "line": 236,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-173 · el KPI de TWA coincide con el veredicto",
+          "file": "hu08.spec.js",
+          "line": 248,
+          "column": 6,
+          "specs": [
+            {
+              "title": "QA-0804 03/10: el KPI muestra 6 ppm en rojo, como la tarjeta",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8506,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:42.974Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-173-·-el-KPI-de-TW-177fc-ppm-en-rojo-como-la-tarjeta\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-f156b06f1f9b31eddacc",
+              "file": "hu08.spec.js",
+              "line": 249,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-174 · CA-4: filtros por fecha, equipo y trabajador",
+          "file": "hu08.spec.js",
+          "line": 269,
+          "column": 6,
+          "specs": [
+            {
+              "title": "cada filtro reduce la lista y las opciones no se vacían",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7841,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:51.496Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-174-·-CA-4-filtros-860f9-y-las-opciones-no-se-vacían\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-94ceb52c32d894eae058",
+              "file": "hu08.spec.js",
+              "line": 270,
+              "column": 3
+            },
+            {
+              "title": "un rango de más de 31 días muestra el error del backend, no un 500",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7387,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T19:02:59.352Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\0476465264b4f349\\5a7d70b3-71cf-4efc-9ccb-c0a7f697c711\\scratchpad\\hu08\\resultados\\hu08-CP-174-·-CA-4-filtros-0abd1-error-del-backend-no-un-500\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1d4fa88f3f04e3da3e2a-823d0b60586d135374a1",
+              "file": "hu08.spec.js",
+              "line": 309,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-13T19:00:49.632Z",
+    "duration": 137450.772,
+    "expected": 18,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

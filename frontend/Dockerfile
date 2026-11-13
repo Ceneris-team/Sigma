@@ -11,6 +11,10 @@ ENV NEXT_TELEMETRY_DISABLED=1 BUILD_STANDALONE=true
 # La URL es interna y pública en su naturaleza; nunca es una credencial.
 ENV BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL}
 COPY frontend/ ./
+# modules/monitoreo/analisis-datos.api.ts reexporta los tipos del contrato del
+# backend (HT-88) con la ruta relativa ../../../backend/src/...; desde /app eso
+# es /backend/src/... Solo son tipos: no llegan a la imagen de runtime.
+COPY backend/src/modules/monitoreo/analisis-datos.contrato.ts /backend/src/modules/monitoreo/analisis-datos.contrato.ts
 RUN npm run build
 
 FROM ${NODE_IMAGE} AS runtime
