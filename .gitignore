@@ -2,6 +2,8 @@
 # DEPENDENCIAS
 #################################
 node_modules
+/backend/docker/generated/
+/.artifacts/ht30/
 **/node_modules
 
 #################################
@@ -101,6 +103,7 @@ pids
 backend/qa/**/_local/
 backend/qa/**/*.png
 backend/qa/**/*.html
+/.artifacts/hu29/
 
 # Archivos de bloqueo de Office (Excel/Word abiertos)
 ~$*

@@ -1,0 +1,25 @@
+{
+  "documento_paginas": 21,
+  "rf": 40,
+  "rnf": 18,
+  "fuentes": 38,
+  "referencias_hu_ht": 78,
+  "referencias_hu_enlazadas": 48,
+  "legado_min": 34,
+  "claves_unicas": 58,
+  "errores_excel": [],
+  "controles": [
+    "IDs del catálogo presentes en PDF",
+    "Fuentes existentes y con huella SHA256",
+    "Relaciones HU/HT sin IDs de requisitos inexistentes",
+    "Resumen Excel recalculado y valores contrastados",
+    "Tablas con filtros y listas de decisión exportadas",
+    "Páginas PDF rasterizadas para inspección visual"
+  ],
+  "limites": [
+    "No se ejecutaron pruebas de aplicación ni se consultó Jira",
+    "Cobertura completa del backlog pendiente",
+    "Prioridades y metas RNF propuestas",
+    "Conformidad con catálogo externo pendiente"
+  ]
+}

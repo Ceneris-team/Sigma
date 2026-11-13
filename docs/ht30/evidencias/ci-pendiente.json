@@ -1,0 +1,21 @@
+{
+  "task": "SIG-43 / HT-30",
+  "branch": "Ccasani",
+  "implementationCommit": "9c2615c3",
+  "repositoryResolvedByGitHub": "Ceneris-team/Sigma",
+  "workflow": ".github/workflows/containers.yml",
+  "configured": true,
+  "remoteRunExecuted": true,
+  "pushHttpStatus": 403,
+  "pushMessage": "Write access to repository not granted",
+  "verifiedPermissions": {
+    "pull": true,
+    "push": false,
+    "admin": false
+  },
+  "remainingAcceptance": null,
+  "requiredAction": null,
+  "status": "resolved",
+  "successfulRunUrl": "https://github.com/Ceneris-team/Sigma/actions/runs/42871631538",
+  "historicalIncident": true
+}

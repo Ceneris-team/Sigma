@@ -1,0 +1,2666 @@
+{
+  "project": "SIGMA",
+  "version": "1.0",
+  "date": "2026-11-10",
+  "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+  "branch": "Ccasani",
+  "requirements": [
+    {
+      "id": "RF-01",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Acceder y cerrar sesión",
+      "statement": "El sistema debe autenticar usuarios, emitir una sesión y permitir su cierre.",
+      "acceptance": "Un usuario válido accede; credenciales inválidas se rechazan; cerrar sesión invalida su acceso autenticado.",
+      "sources": [
+        "F11"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-02",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Seleccionar el espacio de trabajo",
+      "statement": "El usuario debe acceder únicamente a los espacios autorizados y operar con el rol de su membresía.",
+      "acceptance": "Cambiar de espacio actualiza rol y permisos; una membresía ausente impide entrar.",
+      "sources": [
+        "F11",
+        "F13"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-03",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Configurar módulos y navegación",
+      "statement": "La administración debe habilitar módulos por espacio y controlar su visibilidad por rol.",
+      "acceptance": "Deshabilitar un módulo lo retira de navegación e impide sus operaciones de API.",
+      "sources": [
+        "F12",
+        "F38"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-04",
+      "type": "RF",
+      "domain": "SM y SaaS",
+      "title": "Administrar proyectos",
+      "statement": "El sistema debe registrar proyectos con sede, programa, responsables y estado, conservando su historial.",
+      "acceptance": "Crear y modificar un proyecto conserva pertenencia e historial y permite consultar su estado.",
+      "sources": [
+        "F04"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-05",
+      "type": "RF",
+      "domain": "SM",
+      "title": "Planificar el cronograma",
+      "statement": "El sistema debe planificar días de traslado, inducción, campo, gabinete y descanso.",
+      "acceptance": "El consolidado reproduce fechas y bloques registrados; una reprogramación conserva su trazabilidad.",
+      "sources": [
+        "F05"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-06",
+      "type": "RF",
+      "domain": "SM",
+      "title": "Gestionar disponibilidad y ausencias",
+      "statement": "El sistema debe registrar ausencias y considerar sus estados al validar disponibilidad de personal.",
+      "acceptance": "Un caso de ausencia bloqueante se identifica para su fecha y no se asigna como disponibilidad libre.",
+      "sources": [
+        "F06",
+        "F08"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-07",
+      "type": "RF",
+      "domain": "SM",
+      "title": "Controlar metas y headcount",
+      "statement": "El sistema debe importar y consultar headcounts por proyecto para apoyar la planificación de evaluaciones.",
+      "acceptance": "Una importación válida se vincula al proyecto correcto y sus cantidades se consultan sin mezclar espacios.",
+      "sources": [
+        "F35"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-08",
+      "type": "RF",
+      "domain": "SM y CV",
+      "title": "Administrar equipos",
+      "statement": "El sistema debe registrar ubicación, estado, certificados y asignación o devolución de equipos.",
+      "acceptance": "La asignación y devolución actualizan su estado e historial y permiten consultar certificados.",
+      "sources": [
+        "F07"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-09",
+      "type": "RF",
+      "domain": "SM y CV",
+      "title": "Capturar fichas por agente",
+      "statement": "El sistema debe registrar datos comunes y específicos del agente, con trabajador o punto según corresponda.",
+      "acceptance": "Una ficha personal exige sus datos aplicables; una ficha por área no obliga a inventar un trabajador.",
+      "sources": [
+        "F08",
+        "F37"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-10",
+      "type": "RF",
+      "domain": "SM y CV",
+      "title": "Guardar borradores",
+      "statement": "El sistema debe permitir conservar una ficha incompleta y continuar su edición.",
+      "acceptance": "Reabrir el borrador reproduce datos y referencias capturados sin convertirlo en aprobado.",
+      "sources": [
+        "F08",
+        "F37"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-11",
+      "type": "RF",
+      "domain": "CV",
+      "title": "Completar campo y oficina",
+      "statement": "El sistema debe permitir el traspaso de la captura de campo a oficina y conservar las versiones de cada etapa.",
+      "acceptance": "El traspaso identifica autor y fecha; la versión de campo sigue consultable tras completar oficina.",
+      "sources": [
+        "F02",
+        "F37"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-12",
+      "type": "RF",
+      "domain": "SM y CV",
+      "title": "Revisar y aprobar fichas",
+      "statement": "Los roles autorizados deben revisar, corregir y aprobar fichas conforme al flujo del preset.",
+      "acceptance": "Aprobar cambia la disponibilidad de exportación; una corrección registra actor y fecha; observar solo se ofrece donde el flujo lo admite.",
+      "sources": [
+        "F08",
+        "F09"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-13",
+      "type": "RF",
+      "domain": "CV",
+      "title": "Firmar documentos finales",
+      "statement": "El sistema debe registrar la firma propia y aplicar la firma final cuando el preset la requiera.",
+      "acceptance": "Solo el rol autorizado firma; los documentos reflejan la firma según las reglas del formato.",
+      "sources": [
+        "F02",
+        "F08",
+        "F09"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-14",
+      "type": "RF",
+      "domain": "SM y CV",
+      "title": "Adjuntar evidencia de campo",
+      "statement": "El sistema debe vincular fotos, firmas y archivos de instrumentos a su ficha.",
+      "acceptance": "Abrir la ficha recupera los adjuntos correctos; quitar uno no elimina evidencia de otra ficha.",
+      "sources": [
+        "F08",
+        "F37"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-15",
+      "type": "RF",
+      "domain": "CV",
+      "title": "Validar el padrón SAP",
+      "statement": "El sistema debe permitir contrastar al colaborador y su área con el padrón SAP del espacio.",
+      "acceptance": "La consulta recupera al colaborador correcto y permite conservar el área real declarada en campo.",
+      "sources": [
+        "F02"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-16",
+      "type": "RF",
+      "domain": "CV",
+      "title": "Administrar catálogos",
+      "statement": "El rol autorizado debe mantener las opciones de formularios por agente y espacio.",
+      "acceptance": "Una opción editada aparece en el formulario correspondiente y no modifica los catálogos de otro espacio.",
+      "sources": [
+        "F02",
+        "F13"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-17",
+      "type": "RF",
+      "domain": "SM y CV",
+      "title": "Generar documentos por preset",
+      "statement": "El sistema debe generar documentos con el motor del preset y el formato del cliente.",
+      "acceptance": "Una ficha de muestra produce Excel/PDF aplicables con campos, fotos y firmas en sus posiciones acordadas.",
+      "sources": [
+        "F02",
+        "F09"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-18",
+      "type": "RF",
+      "domain": "CV",
+      "title": "Consolidar la Base de Datos",
+      "statement": "El sistema debe consolidar fichas aprobadas y permitir correcciones de columnas sin alterar la ficha fuente.",
+      "acceptance": "Un override cambia la salida consolidada y la ficha original conserva su contenido.",
+      "sources": [
+        "F10",
+        "F37"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-19",
+      "type": "RF",
+      "domain": "CV y SaaS",
+      "title": "Exportar Excel por agente",
+      "statement": "El sistema debe permitir seleccionar columnas y filtros por agente, solicitar una exportación y descargarla al finalizar.",
+      "acceptance": "El archivo respeta columnas y filtros; la solicitud muestra estado y notifica al usuario autorizado.",
+      "sources": [
+        "F26"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-20",
+      "type": "RF",
+      "domain": "SM y CV",
+      "title": "Capturar sin conexión",
+      "statement": "El sistema debe conservar fichas, fotos y firmas offline y sincronizarlas al recuperar conectividad.",
+      "acceptance": "Guardar, cerrar y reabrir conserva el pendiente; la sincronización confirmada evita una ficha duplicada.",
+      "sources": [
+        "F15",
+        "F32"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-21",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Importar archivos de detectores",
+      "statement": "El sistema debe reconocer los formatos Blackline y Crowcon y exigir los archivos obligatorios aplicables.",
+      "acceptance": "Un lote completo importa sus series; uno incompleto es rechazado; el tipo se reconoce por estructura.",
+      "sources": [
+        "F17",
+        "F18"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-22",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Conservar procedencia y reimportación",
+      "statement": "El sistema debe conservar el origen de las lecturas y permitir eliminar importaciones con recálculo coherente.",
+      "acceptance": "Reimportar no infla las mediciones; eliminar una importación retira sus aportes sin borrar otras fuentes válidas.",
+      "sources": [
+        "F17",
+        "F18"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-23",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Consultar series y rangos",
+      "statement": "El sistema debe filtrar por detector, gas y rango, mostrando lecturas y huecos temporales.",
+      "acceptance": "Los extremos del rango se respetan y un hueco no se representa como medición continua.",
+      "sources": [
+        "F17",
+        "F25"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-24",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Calcular exposición por jornada",
+      "statement": "El sistema debe calcular STEL y TWA con los intervalos medidos y la jornada de cada día.",
+      "acceptance": "Casos de referencia reproducen STEL/TWA; días distintos no comparten divisor y el tiempo sin lecturas no se inventa.",
+      "sources": [
+        "F17",
+        "F20",
+        "F25"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-25",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Identificar alarmas por episodio",
+      "statement": "El sistema debe identificar episodios reales y sus tiempos dentro del rango seleccionado.",
+      "acceptance": "La tabla y la curva muestran episodios coherentes; eventos de prueba y fin no se cuentan como alarmas nuevas.",
+      "sources": [
+        "F17",
+        "F21"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-26",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Configurar límites y auditarlos",
+      "statement": "Solo el permiso autorizado debe modificar umbrales vigentes, manteniendo valores del equipo separados y un historial del cambio.",
+      "acceptance": "Sin permiso se rechaza la edición; el cambio autorizado registra actor, fecha y valores anterior/nuevo.",
+      "sources": [
+        "F17",
+        "F18"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-27",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Justificar exposición y alarmas",
+      "statement": "El sistema debe conservar justificaciones por hora y por episodio como registros distintos.",
+      "acceptance": "Editar la justificación de una hora no sustituye la del episodio; ambas se recuperan en su contexto.",
+      "sources": [
+        "F17"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-28",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Registrar jornada y comunicación",
+      "statement": "El sistema debe guardar jornada, portador y datos de evacuación/comunicación aplicables.",
+      "acceptance": "Un borrador permite avance parcial; las horas inválidas se rechazan y el cierre exige los datos obligatorios.",
+      "sources": [
+        "F18",
+        "F24"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-29",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Cerrar y reabrir jornadas por cambios",
+      "statement": "El sistema debe cerrar una jornada validada e invalidar el cierre cuando cambien hechos relevantes.",
+      "acceptance": "Una jornada cerrada rechaza edición ordinaria; cambios de lecturas, justificaciones o límites reabren según la regla documentada.",
+      "sources": [
+        "F24"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-30",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Advertir cobertura insuficiente",
+      "statement": "El sistema debe informar cadencia, tiempo medido y confiabilidad, y exigir confirmación para una cadencia insuficiente.",
+      "acceptance": "La previsualización no escribe; la importación no confirmada responde con conflicto; las advertencias siguen tras confirmar.",
+      "sources": [
+        "F20"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-31",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Administrar detectores",
+      "statement": "El sistema debe mantener serie, marca, modelo, calibración y último bump por espacio.",
+      "acceptance": "La serie es única dentro del espacio; reimportar eventos antiguos no retrocede el último bump ni sustituye datos manuales del certificado.",
+      "sources": [
+        "F22"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-32",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Consultar flota por excepciones",
+      "statement": "El sistema debe resumir detectores con alarmas, tiempo fuera de límite, jornadas pendientes o problemas de certificado.",
+      "acceptance": "Un rango de hasta 31 días muestra una fila por detector con lecturas válidas; gases simultáneos no duplican duración.",
+      "sources": [
+        "F23"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-33",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Generar reporte y Excel de alarmas",
+      "statement": "El sistema debe exportar el reporte técnico y los episodios del rango con los filtros aplicados.",
+      "acceptance": "El Excel contiene una fila por episodio y coincide con el rango de pantalla; el PDF conserva la información requerida.",
+      "sources": [
+        "F17",
+        "F33"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-34",
+      "type": "RF",
+      "domain": "Gases Minsur",
+      "title": "Asistir la comunicación de resultados",
+      "statement": "El asistente debe interpretar hechos calculados, informar limitaciones y recomendar comunicación sin decidir controles operativos.",
+      "acceptance": "Si faltan datos, lo declara; sin proveedor usa reglas locales; cambiar hechos invalida la caché del análisis.",
+      "sources": [
+        "F21"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-35",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Administrar membresías y roles temporales",
+      "statement": "El sistema debe administrar membresías y reasignaciones temporales autorizadas, con vigencia y trazabilidad.",
+      "acceptance": "Una reasignación cambia permisos durante su vigencia y al vencer restablece el comportamiento previsto.",
+      "sources": [
+        "F02",
+        "F13"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-36",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Aplicar retención y bloqueo legal",
+      "statement": "El sistema debe configurar retención por espacio y respetar bloqueos legales al ejecutar una depuración.",
+      "acceptance": "Una política vencida identifica recursos elegibles; un bloqueo vigente impide su eliminación y queda trazado.",
+      "sources": [
+        "F31"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-37",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Versionar configuración del agente",
+      "statement": "El sistema deberá conservar la versión de agente usada por cada ficha.",
+      "acceptance": "Una ficha anterior mantiene su contrato tras publicar una versión nueva; se verifica con dos versiones del mismo agente.",
+      "sources": [
+        "F01"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Requisito de backlog visible; detalle y aceptación pendientes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-38",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Configurar plantillas por tenant y agente",
+      "statement": "La administración deberá configurar las plantillas de entregables por tenant y agente.",
+      "acceptance": "Dos tenants pueden usar plantillas distintas para el mismo agente sin modificar sus documentos entre sí.",
+      "sources": [
+        "F01"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Requisito de backlog visible; detalle y aceptación pendientes",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-39",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Presentar una vista para clientes",
+      "statement": "El sistema deberá ofrecer la vista de clientes indicada en HU-57.",
+      "acceptance": "Definir con Producto el público, acceso, contenido y resultado esperado antes de aceptar la vista.",
+      "sources": [
+        "F01"
+      ],
+      "priority": "Media",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Título de backlog; especificación pendiente",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RF-40",
+      "type": "RF",
+      "domain": "SaaS",
+      "title": "Optimizar la presentación del análisis",
+      "statement": "El sistema deberá revisar el contenido de la vista de análisis de datos conforme a HU-56.",
+      "acceptance": "Producto valida el contenido y recorrido objetivo; el cambio conserva cálculos y permisos existentes.",
+      "sources": [
+        "F01"
+      ],
+      "priority": "Media",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Título de backlog; especificación pendiente",
+      "verification": "Revisión funcional con datos de prueba"
+    },
+    {
+      "id": "RNF-01",
+      "type": "RNF",
+      "domain": "Rendimiento",
+      "title": "Tiempo de respuesta del recorrido",
+      "statement": "Se propone p95 de respuesta HTTP menor o igual a 2 s para operaciones interactivas bajo un escenario acordado de 75 usuarios simultáneos.",
+      "acceptance": "Definir hardware, mezcla SM/CV/Minsur, datos, pausas y duración; medir p95 y errores por operación. Exportaciones pesadas se reportan aparte.",
+      "sources": [
+        "F34"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Meta propuesta; no es SLA",
+      "verification": "Prueba de carga reproducible y comparación por endpoint"
+    },
+    {
+      "id": "RNF-02",
+      "type": "RNF",
+      "domain": "Rendimiento",
+      "title": "Generación pesada controlada",
+      "statement": "La exportación masiva debe desacoplarse de la respuesta interactiva y controlar su concurrencia.",
+      "acceptance": "La solicitud devuelve identificador/estado y genera en segundo plano; medir duración, memoria y comportamiento ante reinicio. El límite de tiempo final queda por acordar.",
+      "sources": [
+        "F26"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Carga concurrente y prueba de interrupción"
+    },
+    {
+      "id": "RNF-03",
+      "type": "RNF",
+      "domain": "Disponibilidad",
+      "title": "Disponibilidad mensual",
+      "statement": "Se propone disponibilidad mensual de 99,5 % del acceso autenticado y consulta principal, con exclusiones acordadas y registradas.",
+      "acceptance": "Definir ventana de medición, sondeo y mantenimiento; calcular minutos disponibles / minutos comprometidos. No hay SLA aprobado en las fuentes.",
+      "sources": [
+        "F01",
+        "F34"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Meta propuesta; requiere responsable operativo",
+      "verification": "Monitoreo externo y reporte mensual"
+    },
+    {
+      "id": "RNF-04",
+      "type": "RNF",
+      "domain": "Disponibilidad",
+      "title": "Recuperación de respaldos",
+      "statement": "Se proponen RPO de 24 h y RTO de 4 h para la base y archivos necesarios para restablecer la operación.",
+      "acceptance": "Restaurar en entorno aislado un respaldo verificable; comprobar fichas, archivos y acceso y registrar pérdida temporal y tiempo real.",
+      "sources": [
+        "F01"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Meta propuesta; política por acordar",
+      "verification": "Simulacro de restauración con evidencia"
+    },
+    {
+      "id": "RNF-05",
+      "type": "RNF",
+      "domain": "Seguridad",
+      "title": "Sesiones protegidas",
+      "statement": "La sesión debe usar cookie HttpOnly, política Secure coherente con HTTPS y validación del servidor.",
+      "acceptance": "No exponer JWT en respuestas normales ni almacenamiento JS; una sesión inválida o cerrada no ejecuta operaciones privadas.",
+      "sources": [
+        "F11"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas de API y revisión de cookies"
+    },
+    {
+      "id": "RNF-06",
+      "type": "RNF",
+      "domain": "Seguridad",
+      "title": "Autorización en el servidor",
+      "statement": "Cada operación privada debe exigir sesión, pertenencia, módulo y permiso aplicables, aunque se invoque fuera de la interfaz.",
+      "acceptance": "Invocar API directamente con roles insuficientes y módulos deshabilitados no modifica ni divulga datos.",
+      "sources": [
+        "F29",
+        "F38"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Matriz de acceso positiva y negativa"
+    },
+    {
+      "id": "RNF-07",
+      "type": "RNF",
+      "domain": "Seguridad",
+      "title": "Protección ante intentos de acceso",
+      "statement": "El acceso debe aplicar límites de intentos fallidos y bloqueo temporal conforme a configuración validada.",
+      "acceptance": "Probar umbral, expiración, intentos desde IP y cuenta y recuperación sin revelar si existe una identidad.",
+      "sources": [
+        "F11",
+        "F33"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas del limitador y de autenticación"
+    },
+    {
+      "id": "RNF-08",
+      "type": "RNF",
+      "domain": "Seguridad",
+      "title": "Gestión de secretos",
+      "statement": "Los secretos deben mantenerse fuera del código y cargarse antes de inicializar conexiones.",
+      "acceptance": "Escaneo del cambio no encuentra valores reales; arranque obtiene configuración autorizada y falla de forma explícita si falta una variable obligatoria.",
+      "sources": [
+        "F30",
+        "F36"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Escaneo de secretos y prueba de arranque controlada"
+    },
+    {
+      "id": "RNF-09",
+      "type": "RNF",
+      "domain": "Seguridad",
+      "title": "Archivos privados por pertenencia",
+      "statement": "Los documentos y adjuntos privados deben descargarse con autorización de su recurso y organización.",
+      "acceptance": "Una URL ajena o una solicitud sin sesión no entrega el archivo; la descarga propia autorizada sí funciona.",
+      "sources": [
+        "F31",
+        "F29"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas HTTP con archivos de dos tenants"
+    },
+    {
+      "id": "RNF-10",
+      "type": "RNF",
+      "domain": "Multi tenancy",
+      "title": "Aislamiento de lectura y escritura",
+      "statement": "Una organización no debe consultar ni modificar datos de otra mediante IDs, cabeceras, parámetros o reintentos.",
+      "acceptance": "Probar dos tenants reales de prueba, contexto ausente y owner con espacio seleccionado; no se filtran filas ni adjuntos ajenos.",
+      "sources": [
+        "F13",
+        "F14",
+        "F29"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas de aislamiento por API y SQL"
+    },
+    {
+      "id": "RNF-11",
+      "type": "RNF",
+      "domain": "Multi tenancy",
+      "title": "Integridad de pertenencia",
+      "statement": "Las filas de negocio deben tener tenant obligatorio e inmutable y relaciones entre padres e hijos de la misma organización.",
+      "acceptance": "Insertar raíz sin dueño o enlazar padres de otro tenant falla; la migración revierte ante un conflicto sin asignación arbitraria.",
+      "sources": [
+        "F13"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas de migración y restricciones compuestas"
+    },
+    {
+      "id": "RNF-12",
+      "type": "RNF",
+      "domain": "Integridad",
+      "title": "Auditoría y concurrencia",
+      "statement": "Las acciones auditables deben identificar actor, fecha y cambio, y evitar sobrescrituras obsoletas en los contratos versionados.",
+      "acceptance": "Intentar alterar auditoría inmutable se rechaza; una versión obsoleta de jornada recibe conflicto sin perder datos.",
+      "sources": [
+        "F17",
+        "F24"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas de auditoría y dos clientes concurrentes"
+    },
+    {
+      "id": "RNF-13",
+      "type": "RNF",
+      "domain": "Integridad",
+      "title": "Idempotencia de sincronización",
+      "statement": "Los reintentos con la misma identidad de solicitud no deben duplicar la operación dentro del alcance del contrato idempotente.",
+      "acceptance": "Simular pérdida de respuesta y reintentar; se recupera el resultado coherente y una clave ajena no comparte resultados.",
+      "sources": [
+        "F32"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Reintentos, concurrencia y separación por tenant"
+    },
+    {
+      "id": "RNF-14",
+      "type": "RNF",
+      "domain": "Seguridad",
+      "title": "Cifrado de fichas offline",
+      "statement": "Los registros offline deben cifrarse con AES-GCM y una clave no exportable del dispositivo, sin fallback a texto plano.",
+      "acceptance": "El registro almacenado no contiene la ficha legible; un cambio del contenido o contexto autenticado impide descifrar; falta de WebCrypto genera error visible.",
+      "sources": [
+        "F15",
+        "F16"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas de cifrado y revisión de IndexedDB"
+    },
+    {
+      "id": "RNF-15",
+      "type": "RNF",
+      "domain": "Privacidad",
+      "title": "Datos enviados al asistente",
+      "statement": "El proveedor de IA debe recibir solo hechos necesarios y nombres seudonimizados, sin monitoristas ni acompañantes.",
+      "acceptance": "Inspeccionar payload simulado; no contiene nombres reales conocidos ni lecturas crudas; las respuestas se restauran solo en el contexto autorizado.",
+      "sources": [
+        "F21"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Pruebas de payload y aislamiento de caché"
+    },
+    {
+      "id": "RNF-16",
+      "type": "RNF",
+      "domain": "Calidad",
+      "title": "Integridad de cálculos y formatos",
+      "statement": "Los indicadores y documentos deben ser consistentes con datos, reglas y formato de referencia del programa.",
+      "acceptance": "Comparar casos de referencia de STEL/TWA y documentos completos; una falta de cobertura no se presenta como resultado seguro. La norma aplicable debe validarse por cliente.",
+      "sources": [
+        "F02",
+        "F17",
+        "F20"
+      ],
+      "priority": "Crítica",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Casos numéricos y revisión visual de Excel/PDF"
+    },
+    {
+      "id": "RNF-17",
+      "type": "RNF",
+      "domain": "Mantenibilidad",
+      "title": "Verificación reproducible",
+      "statement": "Los cambios deben contar con controles de CI y evidencias que distingan ejecución actual de resultados históricos.",
+      "acceptance": "El pipeline ejecuta controles declarados y conserva sus resultados; una falla obligatoria impide marcar verificación satisfactoria.",
+      "sources": [
+        "F27"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Observado en fuentes",
+      "verification": "Revisión y ejecución del workflow en un PR autorizado"
+    },
+    {
+      "id": "RNF-18",
+      "type": "RNF",
+      "domain": "Operación",
+      "title": "Despliegue y recuperación documentados",
+      "statement": "La entrega deberá documentar instalación, configuración, respaldo, verificación y rollback para ambientes reproducibles.",
+      "acceptance": "Un operador reproduce el procedimiento en un entorno de prueba y comprueba restauración/rollback con la versión identificada.",
+      "sources": [
+        "F01",
+        "F03",
+        "F27"
+      ],
+      "priority": "Alta",
+      "priority_status": "Propuesta para revisión del equipo",
+      "status": "Requisito propuesto con tareas de roadmap",
+      "verification": "Ejecución guiada por un operador en entorno aislado"
+    }
+  ],
+  "sources": [
+    {
+      "id": "F01",
+      "title": "Encargo HT-12 y capturas del backlog",
+      "path": "docs/requerimientos/insumos/HT12_Encargo_y_capturas.md",
+      "kind": "Entrada del usuario",
+      "locator": "Procedimiento, criterios y transcripción de capturas; incorporación local, fuera del commit base",
+      "sha256": "a3f3c4454aa83a3adb9b6426c4cfc504d75c2c93ab4fef949abfb3a3d8ee51ad",
+      "baseline": "Entrada incorporada en HT-12; fuera del commit base",
+      "url": ""
+    },
+    {
+      "id": "F02",
+      "title": "Resumen histórico de Cerro Verde",
+      "path": "RESUMEN_PROYECTO_CERRO_VERDE.md",
+      "kind": "Documentación histórica secundaria",
+      "locator": "Secciones 1, 3 a 10 y 16; contrastar rutas con código actual",
+      "sha256": "277e08d9403e6d729a4bc22268fd1302bb7a96824ad645ac986c7f2793d9a27a",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/RESUMEN_PROYECTO_CERRO_VERDE.md"
+    },
+    {
+      "id": "F03",
+      "title": "Arquitectura general y arranque local",
+      "path": "README.md",
+      "kind": "Documentación técnica",
+      "locator": "Archivo completo",
+      "sha256": "2e9b19840bc40551c67b473291c8f8e4d536c07b591d07a86722803742726bb4",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/README.md"
+    },
+    {
+      "id": "F04",
+      "title": "Esquema de proyectos y programas",
+      "path": "backend/src/db/schema/proyectos.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "f34875ed3558ffe882e35d549b332b87c538a31ae00893405f50def8373baee7",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/db/schema/proyectos.ts"
+    },
+    {
+      "id": "F05",
+      "title": "Planificación del cronograma",
+      "path": "backend/src/modules/cronograma/cronograma.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "0497d2891f0176bfae7e326dd16bc6fb2a5537ede842f7bc6779af10bb168714",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/cronograma/cronograma.service.ts"
+    },
+    {
+      "id": "F06",
+      "title": "Personal y ausencias",
+      "path": "backend/src/modules/ausencias/ausencias.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "cde6583c554978ce6e31d2b4014023fdea9b34ed5465552bd5bb7e73c4818347",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/ausencias/ausencias.service.ts"
+    },
+    {
+      "id": "F07",
+      "title": "Inventario y asignación de equipos",
+      "path": "backend/src/modules/equipos/equipos.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "40369cef40ceeef080f8bca3418eb560c3b85aa5bd124953f8bbd30b59eddf13",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/equipos/equipos.service.ts"
+    },
+    {
+      "id": "F08",
+      "title": "Fichas y transiciones de monitoreo",
+      "path": "backend/src/modules/monitoreo/monitoreo.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "40002658919f7e8e1773ce3e9ffd18866fc11c1dc7137aa3f9ee1e5a8c2c9dd8",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/monitoreo/monitoreo.service.ts"
+    },
+    {
+      "id": "F09",
+      "title": "Presets y motores de documentos",
+      "path": "backend/src/common/preset-programa.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "3b98b9f86303a50b8e97042b09f204b0838d01fbee9a4fec61b5212bdd7d7fef",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/common/preset-programa.ts"
+    },
+    {
+      "id": "F10",
+      "title": "Base de datos de cadenas",
+      "path": "backend/src/modules/monitoreo/base-datos.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "ba2477366f860b98bccc575f73dcd5262e79f724caf7635b9ca2960bb750783e",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/monitoreo/base-datos.service.ts"
+    },
+    {
+      "id": "F11",
+      "title": "Autenticación y cookie de sesión",
+      "path": "backend/src/modules/auth/auth.controller.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "83706bc8cc0b287032a3ef7b5368549b4eefe4701d38ff36861e306952383ae6",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/auth/auth.controller.ts"
+    },
+    {
+      "id": "F12",
+      "title": "Módulos y navegación por espacio",
+      "path": "frontend/lib/modulos-rutas.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "d89ec1d3920f666eb3ba0f3a40b4c19b2a202041991ada5c9f9479d906dc63cb",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/frontend/lib/modulos-rutas.ts"
+    },
+    {
+      "id": "F13",
+      "title": "Organizaciones y pertenencia obligatoria",
+      "path": "docs/ht-20-organizaciones-tenant.md",
+      "kind": "Especificación técnica",
+      "locator": "Modelo, restricciones, backfill y comprobación",
+      "sha256": "c6f7eafb9792e25fd706ed8017c3097002d375654999330b18c0e2568d22cac0",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/ht-20-organizaciones-tenant.md"
+    },
+    {
+      "id": "F14",
+      "title": "Filtros de contexto de organización",
+      "path": "backend/src/common/programa-contexto.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "92260323b09c6ae729fb860d193820003a039bf60d637c6a6e352414c9a4c564",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/common/programa-contexto.ts"
+    },
+    {
+      "id": "F15",
+      "title": "Guardado offline cifrado",
+      "path": "frontend/lib/offline/almacen-offline.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "c3c6ad77247cf272f2f96ac4bdda11ec6930fe9676393abeea41e018b9ae2783",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/frontend/lib/offline/almacen-offline.ts"
+    },
+    {
+      "id": "F16",
+      "title": "Cifrado del almacenamiento local",
+      "path": "frontend/lib/offline/cifrado.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "0cb8d8acdd331108ddb2c5c15e24a39cd3165f7185bcfd86edca356779ba1f51",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/frontend/lib/offline/cifrado.ts"
+    },
+    {
+      "id": "F17",
+      "title": "RTM previa de Minsur",
+      "path": "backend/qa/minsur/05_Matriz_Trazabilidad_RTM/Matriz_de_Trazabilidad_RTM.xlsx",
+      "kind": "Matriz histórica de QA",
+      "locator": "Hoja RTM; conservar IDs MIN:RQ y no asumir vigencia normativa",
+      "sha256": "3a895715e62bb74b99cba56658d3c2e316310278b3511fc3eaca8f400fab1448",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/qa/minsur/05_Matriz_Trazabilidad_RTM/Matriz_de_Trazabilidad_RTM.xlsx"
+    },
+    {
+      "id": "F18",
+      "title": "Correspondencias de historias MIN y SIG",
+      "path": "backend/qa/minsur/README.md",
+      "kind": "Registro de QA",
+      "locator": "Tabla MIN Sprint 2, SIG-737 y advertencia de IDs ambiguos",
+      "sha256": "c5573871defd3f554401697375f13ebf03fc2273748e500c23ee64ec567a913f",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/qa/minsur/README.md"
+    },
+    {
+      "id": "F19",
+      "title": "Reglas comunes de trazabilidad",
+      "path": "backend/qa/_marco/README.md",
+      "kind": "Estándar interno",
+      "locator": "Secciones 1, 2 y 4",
+      "sha256": "856fa9e14d8a2bd970a47c71c89ecfd8723e819f6e9dd5430306f184347a3cfe",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/qa/_marco/README.md"
+    },
+    {
+      "id": "F20",
+      "title": "Cobertura y cadencia de gases",
+      "path": "docs/hu-14-cobertura-cadencia.md",
+      "kind": "Especificación técnica",
+      "locator": "SIG-767 a SIG-770; valores configurables y confiabilidad",
+      "sha256": "46429b912f9a351126c31a3590bc04c4d76669c8ee8cbe20efc6a3ab25264342",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/hu-14-cobertura-cadencia.md"
+    },
+    {
+      "id": "F21",
+      "title": "Asistente de comunicación",
+      "path": "docs/hu-20-recomendacion-comunicacion.md",
+      "kind": "Especificación técnica",
+      "locator": "SIG-779 a SIG-782; hechos, anonimización y respaldo local",
+      "sha256": "02b54338942f77aa94d94feef876b1b8621fca93b851840d9f991cab399dd3e9",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/hu-20-recomendacion-comunicacion.md"
+    },
+    {
+      "id": "F22",
+      "title": "Catálogo de detectores",
+      "path": "backend/docs/hu22-detectores.md",
+      "kind": "Especificación técnica",
+      "locator": "Archivo completo",
+      "sha256": "7c9e344a6ac44e8c6fd219bd78ad8c48f14d66fe241bc52b0c64b2121a39720b",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/docs/hu22-detectores.md"
+    },
+    {
+      "id": "F23",
+      "title": "Vista de flota por excepciones",
+      "path": "backend/docs/hu23-flota.md",
+      "kind": "Especificación técnica",
+      "locator": "Archivo completo",
+      "sha256": "531afe4183ea3a7575d4d80607e9621e2bd5ab92e81f7eb11970efbce739db3d",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/docs/hu23-flota.md"
+    },
+    {
+      "id": "F24",
+      "title": "Cierre de jornadas de gases",
+      "path": "docs/adr/0115-jornada-gases-borrador-y-cierre.md",
+      "kind": "Decisión documentada pendiente de aceptación funcional",
+      "locator": "Archivo completo",
+      "sha256": "c4d836d6bd0b72259d8a50010ff6d40dd4c2c0491c58bb16b5cff4c18adc0fbd",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/adr/0115-jornada-gases-borrador-y-cierre.md"
+    },
+    {
+      "id": "F25",
+      "title": "Jornadas calculadas por día",
+      "path": "docs/ht-91-jornadas-por-dia.md",
+      "kind": "Especificación técnica",
+      "locator": "Archivo completo",
+      "sha256": "22c94a33f458bce465b56323cacf1034ce436e2d0ef7df45abff22884476ac20",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/ht-91-jornadas-por-dia.md"
+    },
+    {
+      "id": "F26",
+      "title": "Exportación Excel por agente",
+      "path": "backend/src/modules/monitoreo/exportacion-excel.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "709d2ccaced0fa88bef837206eea674702d47bab9826830d5a8bb5ea2f0a0241",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/monitoreo/exportacion-excel.service.ts"
+    },
+    {
+      "id": "F27",
+      "title": "Plan de CI",
+      "path": "docs/ht-18-integracion-continua.md",
+      "kind": "Especificación técnica",
+      "locator": "Archivo completo",
+      "sha256": "8a6960ad1f50142a8185f9826b90371e892459ceb5804e7bfe9ce0978339ae37",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/ht-18-integracion-continua.md"
+    },
+    {
+      "id": "F28",
+      "title": "Registro de decisiones de arquitectura",
+      "path": "docs/adr/SIGMA_IndiceADR_v1.0.md",
+      "kind": "Documento de arquitectura",
+      "locator": "Línea base histórica 4409cb1; estados de propuesta no equivalen a aprobación",
+      "sha256": "1f3ca852942cafcc894fe6867e76639450c40cb333cc357e8aea561477d39b44",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/adr/SIGMA_IndiceADR_v1.0.md"
+    },
+    {
+      "id": "F29",
+      "title": "Prueba de acceso a módulos",
+      "path": "backend/qa/sigma/03_Evidencias/SIG-34_HT-03-T04_Sprint1_2026-10-22.md",
+      "kind": "Evidencia histórica de QA",
+      "locator": "Archivo completo",
+      "sha256": "9070f4e58c78fb35f9d13225f4d154301ec433cbc3b9ccc9b2b09f4cbb229e16",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/qa/sigma/03_Evidencias/SIG-34_HT-03-T04_Sprint1_2026-10-22.md"
+    },
+    {
+      "id": "F30",
+      "title": "Inventario y rotación de secretos",
+      "path": "docs/seguridad/inventario-secretos.md",
+      "kind": "Registro operativo histórico",
+      "locator": "Rotaciones y pendientes; no incluye valores de secretos",
+      "sha256": "12db56c83e80c1c0387b7b723960e4470c403547d2702b94fc52ba493e33a8f2",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/docs/seguridad/inventario-secretos.md"
+    },
+    {
+      "id": "F31",
+      "title": "Políticas de retención",
+      "path": "backend/src/modules/retencion/retencion.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "409f2d6a425e74a6eb64899a5109f1a345449ef933a6262e0349be62dbc91fd7",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/retencion/retencion.service.ts"
+    },
+    {
+      "id": "F32",
+      "title": "Idempotencia del API",
+      "path": "backend/src/common/idempotencia/idempotencia.interceptor.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "b799dcde7b82970c520e899fd63ca04f0e9b4f331969ade5b26eb52d9f2fe234",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/common/idempotencia/idempotencia.interceptor.ts"
+    },
+    {
+      "id": "F33",
+      "title": "Resumen de historias SIG",
+      "path": "backend/qa/sigma/README.md",
+      "kind": "Registro de QA",
+      "locator": "Archivo completo",
+      "sha256": "35afac23273472140684584c2df73e0d9a2b86c51dcc1527a83d92232c5e11b2",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/qa/sigma/README.md"
+    },
+    {
+      "id": "F34",
+      "title": "Pruebas de estrés SaaS",
+      "path": "backend/qa/sigma/03_Evidencias/Informe_Prueba_de_Estres_SIGMA_SaaS_2026-10-15.html",
+      "kind": "Evidencia histórica de rendimiento",
+      "locator": "Resultados condicionados por servidor, recorrido y concurrencia; no son SLA",
+      "sha256": "39796b060bf73b8c64779cb487f37d538262387f65732319cc725bdddf3c52de",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/qa/sigma/03_Evidencias/Informe_Prueba_de_Estres_SIGMA_SaaS_2026-10-15.html"
+    },
+    {
+      "id": "F35",
+      "title": "Metas y headcount",
+      "path": "backend/src/modules/headcounts/headcounts.service.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "3405d07afac5824b0a75286c321efa43d9c522eb9079b63b7bdf8db0ee9f67e2",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/modules/headcounts/headcounts.service.ts"
+    },
+    {
+      "id": "F36",
+      "title": "Carga de secretos antes del arranque",
+      "path": "backend/src/main.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "2c1057199c54cd1228606a33dd501a4c7134e88069f9c68bd90a9e7ee5b0a97a",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/main.ts"
+    },
+    {
+      "id": "F37",
+      "title": "Esquema de fichas y trazabilidad",
+      "path": "backend/src/db/schema/monitoreo.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "559259952fa0622042a213802e874177b46822e3cd4a6e08f76003ace55e1974",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/db/schema/monitoreo.ts"
+    },
+    {
+      "id": "F38",
+      "title": "Guard global de módulos",
+      "path": "backend/src/common/guards/modulo-activo.guard.ts",
+      "kind": "Código observado",
+      "locator": "Archivo completo",
+      "sha256": "269b39e07c665abd499514f97fc754fd07404bedfe7a3d0c25c77af261864f59",
+      "baseline": "b508a6f5738318411f46e1af022685cca6873903",
+      "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/blob/b508a6f5738318411f46e1af022685cca6873903/backend/src/common/guards/modulo-activo.guard.ts"
+    }
+  ],
+  "stories": [
+    {
+      "key": "SIG-41",
+      "label": "HT-12",
+      "title": "Consolidar los requerimientos funcionales y no funcionales",
+      "kind": "HT",
+      "requirements": [
+        "RNF-17"
+      ],
+      "source": "F01",
+      "note": "Historia documental; gobierna este catálogo"
+    },
+    {
+      "key": "SIG-27",
+      "label": "HU-01",
+      "title": "Calcular el TWA de cada jornada",
+      "kind": "HU",
+      "requirements": [
+        "RF-24",
+        "RNF-16"
+      ],
+      "source": "F33",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-31",
+      "label": "HU-02",
+      "title": "Consultar alarmas por rango horario",
+      "kind": "HU",
+      "requirements": [
+        "RF-23",
+        "RF-25"
+      ],
+      "source": "F33",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-33",
+      "label": "HU-04",
+      "title": "Registrar destinatario de comunicación de evacuación",
+      "kind": "HU",
+      "requirements": [
+        "RF-28"
+      ],
+      "source": "F33",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-29",
+      "label": "HU-05",
+      "title": "Controlar edición de umbrales y auditoría",
+      "kind": "HU",
+      "requirements": [
+        "RF-26",
+        "RNF-06",
+        "RNF-12"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-37",
+      "label": "HU-09",
+      "title": "Exportar alarmas por rango a Excel",
+      "kind": "HU",
+      "requirements": [
+        "RF-33"
+      ],
+      "source": "F33",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-36",
+      "label": "HU-15",
+      "title": "Bloquear temporalmente intentos fallidos",
+      "kind": "HU",
+      "requirements": [
+        "RNF-07"
+      ],
+      "source": "F33",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-737",
+      "label": "HU-19",
+      "title": "Registrar la jornada",
+      "kind": "HU",
+      "requirements": [
+        "RF-28",
+        "RF-29"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-43",
+      "label": "HT-30",
+      "title": "Contenerizar backend y frontend",
+      "kind": "HT",
+      "requirements": [
+        "RNF-18"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-105",
+      "label": "HU-29",
+      "title": "Configurar plantillas por tenant y agente",
+      "kind": "HU",
+      "requirements": [
+        "RF-38",
+        "RF-17"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-832",
+      "label": "HU-56",
+      "title": "Optimizar contenido de análisis de datos",
+      "kind": "HU",
+      "requirements": [
+        "RF-40"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-833",
+      "label": "HU-57",
+      "title": "Crear landing de vista para clientes",
+      "kind": "HU",
+      "requirements": [
+        "RF-39"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-68",
+      "label": "HU-26",
+      "title": "Conservar versión de agente de cada ficha",
+      "kind": "HU",
+      "requirements": [
+        "RF-37"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-49",
+      "label": "HT-19",
+      "title": "Provisionar ambientes mediante infraestructura como código",
+      "kind": "HT",
+      "requirements": [
+        "RNF-18"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-53",
+      "label": "HT-27",
+      "title": "Automatizar respaldos y probar restauración",
+      "kind": "HT",
+      "requirements": [
+        "RNF-04"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-56",
+      "label": "HT-32",
+      "title": "Automatizar despliegue con aprobación y versión",
+      "kind": "HT",
+      "requirements": [
+        "RNF-18",
+        "RNF-17"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-302",
+      "label": "HT-69-T01",
+      "title": "Documentar requisitos instalación configuración y carga inicial",
+      "kind": "HT",
+      "requirements": [
+        "RNF-18"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "SIG-303",
+      "label": "HT-69-T02",
+      "title": "Preparar verificación smoke test y rollback",
+      "kind": "HT",
+      "requirements": [
+        "RNF-18"
+      ],
+      "source": "F01",
+      "note": "Título visible en captura; criterios y estado no consultados en Jira"
+    },
+    {
+      "key": "MIN-9",
+      "label": "HU-02",
+      "title": "Importar exportaciones de Crowcon",
+      "kind": "HU",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-18",
+      "label": "HU-07",
+      "title": "Eliminar una importación",
+      "kind": "HU",
+      "requirements": [
+        "RF-22"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-17",
+      "label": "HU-30",
+      "title": "Vaciar importaciones del módulo",
+      "kind": "HU",
+      "requirements": [
+        "RF-22"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-32",
+      "label": "HU-36",
+      "title": "Filtrar rango con fecha y hora",
+      "kind": "HU",
+      "requirements": [
+        "RF-23"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-39",
+      "label": "HU-17",
+      "title": "Auditar cambios de límites",
+      "kind": "HU",
+      "requirements": [
+        "RF-26",
+        "RNF-12"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-54",
+      "label": "HT-03",
+      "title": "Permisos propios del módulo",
+      "kind": "HT",
+      "requirements": [
+        "RNF-06"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-53",
+      "label": "HT-02",
+      "title": "Aislamiento por programa activo",
+      "kind": "HT",
+      "requirements": [
+        "RNF-10"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-52",
+      "label": "HT-01",
+      "title": "Separar módulo de Cerro Verde",
+      "kind": "HT",
+      "requirements": [
+        "RF-03",
+        "RNF-10"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-55",
+      "label": "HT-08",
+      "title": "Revisar alta de invitados en demos",
+      "kind": "HT",
+      "requirements": [
+        "RF-02",
+        "RNF-11"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-56",
+      "label": "HT-11",
+      "title": "Arranque sin tocar otros programas",
+      "kind": "HT",
+      "requirements": [
+        "RNF-10",
+        "RNF-18"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN-57",
+      "label": "HT-12",
+      "title": "Actualizar librería xlsx del frontend",
+      "kind": "HT",
+      "requirements": [
+        "RNF-17"
+      ],
+      "source": "F18",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HU-14",
+      "title": "Cobertura y cadencia insuficientes",
+      "kind": "HU",
+      "requirements": [
+        "RF-30",
+        "RNF-16"
+      ],
+      "source": "F20",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HU-20",
+      "title": "Recomendación de comunicación",
+      "kind": "HU",
+      "requirements": [
+        "RF-34",
+        "RNF-15"
+      ],
+      "source": "F21",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HU-22",
+      "title": "Catálogo de detectores",
+      "kind": "HU",
+      "requirements": [
+        "RF-31"
+      ],
+      "source": "F22",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HU-23",
+      "title": "Vista de flota",
+      "kind": "HU",
+      "requirements": [
+        "RF-32"
+      ],
+      "source": "F23",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HU-27",
+      "title": "Fichas offline cifradas",
+      "kind": "HU",
+      "requirements": [
+        "RF-20",
+        "RNF-14",
+        "RNF-13"
+      ],
+      "source": "F15",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HU-35",
+      "title": "Exportación Excel por agente",
+      "kind": "HU",
+      "requirements": [
+        "RF-19",
+        "RNF-02"
+      ],
+      "source": "F26",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HU-SA86",
+      "title": "Borrador y cierre de jornadas",
+      "kind": "HU",
+      "requirements": [
+        "RF-28",
+        "RF-29",
+        "RNF-12"
+      ],
+      "source": "F24",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HT-20",
+      "title": "Organizaciones y pertenencia obligatoria",
+      "kind": "HT",
+      "requirements": [
+        "RNF-10",
+        "RNF-11"
+      ],
+      "source": "F13",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HT-18",
+      "title": "Integración continua",
+      "kind": "HT",
+      "requirements": [
+        "RNF-17"
+      ],
+      "source": "F27",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HT-91",
+      "title": "Jornadas por día en rangos largos",
+      "kind": "HT",
+      "requirements": [
+        "RF-24"
+      ],
+      "source": "F25",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HT-28",
+      "title": "Documentar arquitectura y deuda técnica",
+      "kind": "HT",
+      "requirements": [
+        "RNF-17"
+      ],
+      "source": "F28",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG:clave pendiente",
+      "label": "HT-16",
+      "title": "Inventario y protección de secretos",
+      "kind": "HT",
+      "requirements": [
+        "RNF-08"
+      ],
+      "source": "F30",
+      "note": "Etiqueta documentada; clave Jira del padre por confirmar. No es una clave creada."
+    },
+    {
+      "key": "SIG-34",
+      "label": "HT-03",
+      "title": "Acceso al módulo por espacio",
+      "kind": "HT",
+      "requirements": [
+        "RF-03",
+        "RNF-06",
+        "RNF-10"
+      ],
+      "source": "F29",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "SIG-30",
+      "label": "HT-07",
+      "title": "Plan de pruebas y automatización",
+      "kind": "HT",
+      "requirements": [
+        "RNF-17"
+      ],
+      "source": "F33",
+      "note": "Relación reconstruida para HT-12; validación de Producto pendiente"
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-01",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-24",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-26",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-25",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-02",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-03",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-09",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-23",
+        "RF-30"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-34",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-23",
+        "RF-30"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-10",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-23",
+        "RF-24",
+        "RF-27",
+        "RF-33"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-12",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-24",
+        "RF-25"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-04",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RF-24",
+        "RF-34"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-33",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-24"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-31",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-25"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-16",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-26"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-17",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-26",
+        "RNF-12"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-15",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-26"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-32",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-27"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-13",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RF-27"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-19",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-28"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-20",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-28",
+        "RF-34"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-21",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-33"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-12",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RF-33"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-07",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RF-34",
+        "RNF-15"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-09",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RF-23"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-36",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-23"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-07",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-22"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-30",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-22"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-14",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-30"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-03",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RNF-06"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-08",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-23",
+        "RF-28"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HU-35",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HU",
+      "requirements": [
+        "RF-23",
+        "RF-28"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-02",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RNF-10"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-01",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RF-03"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-08",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RNF-11"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    },
+    {
+      "key": "MIN legado:sin clave",
+      "label": "HT-11",
+      "title": "Referencia histórica de RTM Minsur",
+      "kind": "HT",
+      "requirements": [
+        "RNF-10",
+        "RNF-18"
+      ],
+      "source": "F17",
+      "note": "No equiparar automáticamente con Jira: MIN:HT-12 de la RTM es exportación; MIN-57 es actualización de xlsx."
+    }
+  ],
+  "legacy": [
+    {
+      "id": "MIN:RQ-01",
+      "original": "Importar el export de formato largo del detector Blackline y convertirlo en serie temporal.",
+      "backlog": "HU-01",
+      "cases": "CP-003, CP-007",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "locator": "RTM!A2:K2",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-02",
+      "original": "Exigir los tres exports obligatorios por jornada antes de darla por completa.",
+      "backlog": "HU-24, HU-26",
+      "cases": "CP-002, CP-003",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "locator": "RTM!A3:K3",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-03",
+      "original": "Reconocer el tipo de export por sus columnas y no por el nombre del archivo.",
+      "backlog": "HU-25",
+      "cases": "CP-001, CP-004, CP-005",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "locator": "RTM!A4:K4",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-04",
+      "original": "Importar el CSV del detector Crowcon, tomando el identificador del nombre del archivo.",
+      "backlog": "HU-02, HU-03",
+      "cases": "CP-006",
+      "requirements": [
+        "RF-21"
+      ],
+      "source": "F17",
+      "locator": "RTM!A5:K5",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-05",
+      "original": "Normalizar las lecturas a una malla fija de 5 minutos y tratar el intervalo sin lectura como corte.",
+      "backlog": "HU-09, HU-34",
+      "cases": "CP-007, CP-008",
+      "requirements": [
+        "RF-23",
+        "RF-30"
+      ],
+      "source": "F17",
+      "locator": "RTM!A6:K6",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-06",
+      "original": "Calcular el promedio por hora con mínimo, máximo y cobertura.",
+      "backlog": "HU-10",
+      "cases": "CP-010",
+      "requirements": [
+        "RF-23",
+        "RF-24"
+      ],
+      "source": "F17",
+      "locator": "RTM!A7:K7",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-07",
+      "original": "Calcular el STEL como media móvil de 15 minutos ponderada por tiempo sobre lecturas crudas.",
+      "backlog": "HU-12, HT-04",
+      "cases": "CP-011, CP-012",
+      "requirements": [
+        "RF-24"
+      ],
+      "source": "F17",
+      "locator": "RTM!A8:K8",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-08",
+      "original": "Calcular el TWA del día de mayor dosis e indicar su confiabilidad.",
+      "backlog": "HU-33, HT-04",
+      "cases": "CP-013, CP-014",
+      "requirements": [
+        "RF-24"
+      ],
+      "source": "F17",
+      "locator": "RTM!A9:K9",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-09",
+      "original": "Detectar los episodios de alarma con su hora exacta y fusionar los cruces separados por menos de 10 minutos.",
+      "backlog": "HU-31",
+      "cases": "CP-015, CP-016, CP-017",
+      "requirements": [
+        "RF-25"
+      ],
+      "source": "F17",
+      "locator": "RTM!A10:K10",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-10",
+      "original": "Mantener los límites por gas configurables: alarma baja, alarma alta y holgura.",
+      "backlog": "HU-16",
+      "cases": "CP-018",
+      "requirements": [
+        "RF-26"
+      ],
+      "source": "F17",
+      "locator": "RTM!A11:K11",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-11",
+      "original": "Retirar la referencia normativa de un límite cuando se edita su valor.",
+      "backlog": "HU-16, HU-17",
+      "cases": "CP-019",
+      "requirements": [
+        "RF-26"
+      ],
+      "source": "F17",
+      "locator": "RTM!A12:K12",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-12",
+      "original": "Mostrar los límites que trae el export del equipo solo para comparar, sin aplicarlos nunca.",
+      "backlog": "HU-15",
+      "cases": "CP-020, CP-046",
+      "requirements": [
+        "RF-26"
+      ],
+      "source": "F17",
+      "locator": "RTM!A13:K13",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-13",
+      "original": "Permitir escribir una justificación por hora y conservarla.",
+      "backlog": "HU-10",
+      "cases": "CP-021",
+      "requirements": [
+        "RF-27"
+      ],
+      "source": "F17",
+      "locator": "RTM!A14:K14",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-14",
+      "original": "Permitir escribir una justificación por episodio de alarma, independiente de la hora que lo contiene.",
+      "backlog": "HU-32, HT-13",
+      "cases": "CP-022",
+      "requirements": [
+        "RF-27"
+      ],
+      "source": "F17",
+      "locator": "RTM!A15:K15",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-15",
+      "original": "Registrar horas de inicio y fin de la jornada, trabajador portador y acompañante.",
+      "backlog": "HU-19",
+      "cases": "CP-023, CP-024, CP-065, CP-067",
+      "requirements": [
+        "RF-28"
+      ],
+      "source": "F17",
+      "locator": "RTM!A16:K16",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-16",
+      "original": "Exigir la declaracion de evacuacion y de la persona a quien se comunico cuando se cruza la alarma alta.",
+      "backlog": "HU-19, HU-20",
+      "cases": "CP-025, CP-066",
+      "requirements": [
+        "RF-28"
+      ],
+      "source": "F17",
+      "locator": "RTM!A17:K17",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-17",
+      "original": "Generar el reporte técnico en PDF con la estructura del reporte de alarmas C1.",
+      "backlog": "HU-21",
+      "cases": "CP-026, CP-027",
+      "requirements": [
+        "RF-33"
+      ],
+      "source": "F17",
+      "locator": "RTM!A18:K18",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-18",
+      "original": "Exportar la tabla hora a hora a Excel.",
+      "backlog": "HU-10, HT-12",
+      "cases": "CP-028",
+      "requirements": [
+        "RF-33"
+      ],
+      "source": "F17",
+      "locator": "RTM!A19:K19",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-19",
+      "original": "El asistente de IA recibe solo hechos ya calculados, nunca lecturas crudas.",
+      "backlog": "HT-07",
+      "cases": "CP-029",
+      "requirements": [
+        "RF-34",
+        "RNF-15"
+      ],
+      "source": "F17",
+      "locator": "RTM!A20:K20",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-20",
+      "original": "Responder con un motor de reglas local cuando el proveedor de IA no está disponible.",
+      "backlog": "HU-20",
+      "cases": "CP-030",
+      "requirements": [
+        "RF-34"
+      ],
+      "source": "F17",
+      "locator": "RTM!A21:K21",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-21",
+      "original": "Regenerar el análisis cacheado cuando los hechos cambian.",
+      "backlog": "HT-04",
+      "cases": "CP-031",
+      "requirements": [
+        "RF-34"
+      ],
+      "source": "F17",
+      "locator": "RTM!A22:K22",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-22",
+      "original": "Dibujar la malla de 5 minutos sobre eje de categorias.",
+      "backlog": "HU-09, HT-09",
+      "cases": "CP-037",
+      "requirements": [
+        "RF-23"
+      ],
+      "source": "F17",
+      "locator": "RTM!A23:K23",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-23",
+      "original": "Dibujar el gráfico de exposicion en tiempo real, mostrando cada episodio con su duración real.",
+      "backlog": "HU-12, HU-31",
+      "cases": "CP-032, CP-045",
+      "requirements": [
+        "RF-25"
+      ],
+      "source": "F17",
+      "locator": "RTM!A24:K24",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-24",
+      "original": "Filtrar por equipo, gas, rango de fechas y escala del eje.",
+      "backlog": "HU-36",
+      "cases": "CP-033, CP-044",
+      "requirements": [
+        "RF-23"
+      ],
+      "source": "F17",
+      "locator": "RTM!A25:K25",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-25",
+      "original": "Permitir eliminar una importación y recalcular en consecuencia.",
+      "backlog": "HU-07, HU-30",
+      "cases": "CP-034",
+      "requirements": [
+        "RF-22"
+      ],
+      "source": "F17",
+      "locator": "RTM!A26:K26",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-26",
+      "original": "Informar la cobertura de la jornada y los tramos sin lectura.",
+      "backlog": "HU-14, HU-34",
+      "cases": "CP-009",
+      "requirements": [
+        "RF-30"
+      ],
+      "source": "F17",
+      "locator": "RTM!A27:K27",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-27",
+      "original": "Restringir por rol quien puede editar umbrales y completar el registro de la jornada.",
+      "backlog": "HT-03",
+      "cases": "CP-035, CP-036",
+      "requirements": [
+        "RNF-06"
+      ],
+      "source": "F17",
+      "locator": "RTM!A28:K28",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-28",
+      "original": "Mostrar el resumen por gas y el estado general de la jornada.",
+      "backlog": "HU-08, HU-35",
+      "cases": "CP-038",
+      "requirements": [
+        "RF-23",
+        "RF-28"
+      ],
+      "source": "F17",
+      "locator": "RTM!A29:K29",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-29",
+      "original": "Mostrar los límites permisibles junto a la curva aunque queden muy por encima de lo medido, sin aplastar la curva.",
+      "backlog": "Sin HU (mejora de sprint)",
+      "cases": "CP-039, CP-040, CP-041, CP-042, CP-043, CP-047",
+      "requirements": [
+        "RF-23"
+      ],
+      "source": "F17",
+      "locator": "RTM!A30:K30",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-30",
+      "original": "Auditar cada cambio de los límites vigentes: quién, cuándo y de cuánto a cuánto, sin poder alterarlo después.",
+      "backlog": "HU-17",
+      "cases": "CP-048",
+      "requirements": [
+        "RF-26",
+        "RNF-12"
+      ],
+      "source": "F17",
+      "locator": "RTM!A31:K31",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-31",
+      "original": "Aislar los datos por programa activo: un programa no lee los de otro por id, por ?programa= ni por cabecera.",
+      "backlog": "HT-02",
+      "cases": "CP-051",
+      "requirements": [
+        "RNF-10"
+      ],
+      "source": "F17",
+      "locator": "RTM!A32:K32",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-32",
+      "original": "El módulo Análisis de datos vive en el espacio de Minsur, separado de Cerro Verde.",
+      "backlog": "HT-01",
+      "cases": "CP-052",
+      "requirements": [
+        "RF-03"
+      ],
+      "source": "F17",
+      "locator": "RTM!A33:K33",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-33",
+      "original": "El personal de una cuenta queda en su programa y no se enlaza por DNI a un trabajador de otro.",
+      "backlog": "HT-08",
+      "cases": "CP-049",
+      "requirements": [
+        "RNF-11"
+      ],
+      "source": "F17",
+      "locator": "RTM!A34:K34",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    },
+    {
+      "id": "MIN:RQ-34",
+      "original": "Los procesos automáticos y de arranque no modifican datos de otros programas.",
+      "backlog": "HT-11",
+      "cases": "CP-050",
+      "requirements": [
+        "RNF-10",
+        "RNF-18"
+      ],
+      "source": "F17",
+      "locator": "RTM!A35:K35",
+      "note": "Mapeo temático; texto histórico no equivale a norma vigente. HU/HT sin clave conserva contexto MIN legado."
+    }
+  ],
+  "gaps": [
+    [
+      "P-01",
+      "Inventario completo del backlog",
+      "No hay exportación completa de Jira. Las capturas indican actividades filtradas.",
+      "Scrum Master y Producto",
+      "Exportar HU/HT de SM CV y SIGMA; reconciliar claves y retirar ambigüedades."
+    ],
+    [
+      "P-02",
+      "Fuentes originales de clientes",
+      "Resumen CV y RTM MIN son fuentes secundarias; no se adjuntaron formatos y actas originales de SM/CV.",
+      "Producto y responsables del cliente",
+      "Cotejar requisitos con actas y formatos oficiales y registrar aceptación."
+    ],
+    [
+      "P-03",
+      "Norma de gases por cliente",
+      "La RTM histórica cita SSOst0026; no se verificó su aplicabilidad actual a Minsur.",
+      "Producto y responsable de higiene ocupacional",
+      "Confirmar estándar y versión sin trasladar automáticamente normas entre clientes."
+    ],
+    [
+      "P-04",
+      "Metas de servicio",
+      "p95, disponibilidad, RPO y RTO se proponen en este documento; no hay SLA aprobado.",
+      "Producto Operación y QA",
+      "Acordar escenario umbrales exclusiones y periodicidad de medición."
+    ],
+    [
+      "P-05",
+      "Catálogo externo número 34",
+      "No se dispone del CSV ni de la plantilla original.",
+      "Responsable documental",
+      "Comparar con la estructura local propuesta y registrar diferencias; no declarar conformidad externa."
+    ],
+    [
+      "P-06",
+      "Prioridades y aceptación",
+      "La prioridad del catálogo es una propuesta técnica por riesgo; no expresa un acuerdo del equipo.",
+      "Producto y Scrum Master",
+      "Revisar prioridad y fuente por requisito; registrar aprobador fecha y evidencia."
+    ],
+    [
+      "P-07",
+      "Títulos de roadmap",
+      "HU-26 HU-29 HU-56 y HU-57 solo tienen título en las capturas.",
+      "Producto y Desarrollo",
+      "Completar criterios del padre y confirmar los enlaces propuestos."
+    ],
+    [
+      "P-08",
+      "Validación de implementación",
+      "No se ejecutaron pruebas funcionales carga restauración ni comprobación de producción en HT-12.",
+      "QA y Operación",
+      "Actualizar la RTM de pruebas desde esta base sin trasladar estados de pruebas históricas."
+    ]
+  ]
+}

@@ -14,3 +14,4 @@ export * from './retencion';
 export * from './organizaciones';
 export * from './alcance';
 export * from './exportaciones';
+export * from './plantillas-entregables';

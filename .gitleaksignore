@@ -23,3 +23,10 @@ bc1bcd753f1ed2ffbb3d74085704fb58324c4f4b:backend/README.md:generic-api-key:5
 # su copia en matias-deploy); ya se reescribió sin el texto.
 4de28bc0cf79087ca5cc1299ba38437eb7250391:docs/seguridad/inventario-secretos.md:generic-api-key:65
 e860e69dcfadc6f1462d4e00adc9926c1c600310:docs/seguridad/inventario-secretos.md:generic-api-key:65
+
+# HT-30: falso positivo revisado. La URL interpola encodeURIComponent(password);
+# password se lee del volumen en ejecución y no hay una contraseña literal.
+# Solo se exceptúa esta coincidencia histórica, no el archivo ni el commit completo.
+1d6da2745a0486a233afa9845e65d9fb22b0039c:backend/docker/runtime-env.cjs:postgres-url-con-clave:15
+# Misma coincidencia en el historial original conservado como respaldo.
+9c2615c3335a988ed13dca480def684962435b91:backend/docker/runtime-env.cjs:postgres-url-con-clave:15
