@@ -16,7 +16,10 @@ import type { Request, Response } from 'express';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService, type TokensSesion } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { RecuperarContrasenaDto, RestablecerContrasenaDto } from './dto/recuperar-contrasena.dto';
+import {
+  RecuperarContrasenaDto,
+  RestablecerContrasenaDto,
+} from './dto/recuperar-contrasena.dto';
 import { REFRESH_COOKIE } from './sesiones';
 import { CambiarProgramaDto } from './dto/cambiar-programa.dto';
 import { GuardarFirmaDto } from './dto/guardar-firma.dto';
@@ -48,11 +51,11 @@ function cookieSecure(): boolean {
 
 function cookieOptions(maxAgeMs: number) {
   return {
-    httpOnly: true,                    // JS no puede leerla → XSS-safe
-    secure:   cookieSecure(),          // HTTPS obligatorio salvo override
-    sameSite: 'lax' as const,          // protege contra CSRF en navegación normal
-    maxAge:   maxAgeMs,
-    path:     '/',
+    httpOnly: true, // JS no puede leerla → XSS-safe
+    secure: cookieSecure(), // HTTPS obligatorio salvo override
+    sameSite: 'lax' as const, // protege contra CSRF en navegación normal
+    maxAge: maxAgeMs,
+    path: '/',
   };
 }
 
@@ -63,7 +66,11 @@ function cookieOptions(maxAgeMs: number) {
  * renovar el acceso al navegar entre páginas (frontend/proxy.ts).
  */
 function ponerCookiesSesion(res: Response, tokens: TokensSesion) {
-  res.cookie(TOKEN_COOKIE, tokens.accessToken, cookieOptions(tokens.expiresIn * 1000));
+  res.cookie(
+    TOKEN_COOKIE,
+    tokens.accessToken,
+    cookieOptions(tokens.expiresIn * 1000),
+  );
   if (tokens.refreshToken && tokens.refreshExpiraEn) {
     const ms = Math.max(0, tokens.refreshExpiraEn.getTime() - Date.now());
     res.cookie(REFRESH_COOKIE, tokens.refreshToken, cookieOptions(ms));
@@ -77,7 +84,8 @@ function limpiarCookiesSesion(res: Response) {
 
 function leerCookie(req: Request, nombre: string): string | null {
   // `req.cookies` es `any` en los tipos de Express: se fija aquí su forma real.
-  const cookies = (req as unknown as { cookies?: Record<string, string> }).cookies;
+  const cookies = (req as unknown as { cookies?: Record<string, string> })
+    .cookies;
   return cookies?.[nombre] || null;
 }
 
@@ -127,10 +135,15 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const refreshToken = leerCookie(req, REFRESH_COOKIE);
     if (!refreshToken) {
-      throw new UnauthorizedException('No hay una sesión que renovar. Inicia sesión.');
+      throw new UnauthorizedException(
+        'No hay una sesión que renovar. Inicia sesión.',
+      );
     }
     try {
       const tokens = await this.authService.refresh(refreshToken);
@@ -160,7 +173,11 @@ export class AuthController {
     @Body() dto: CambiarProgramaDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.cambiarPrograma(user.sub, dto.codigo, user.sid);
+    const result = await this.authService.cambiarPrograma(
+      user.sub,
+      dto.codigo,
+      user.sid,
+    );
 
     ponerCookiesSesion(res, result);
 
@@ -183,11 +200,11 @@ export class AuthController {
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    await this.authService.logout(leerCookie(req, REFRESH_COOKIE), extractToken(req));
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.authService.logout(
+      leerCookie(req, REFRESH_COOKIE),
+      extractToken(req),
+    );
     limpiarCookiesSesion(res);
     return { message: 'Sesión cerrada correctamente' };
   }
@@ -214,9 +231,14 @@ export class AuthController {
     @CurrentUser() user: JwtPayload,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { cerradas } = await this.authService.cerrarTodasLasSesiones(user.sub);
+    const { cerradas } = await this.authService.cerrarTodasLasSesiones(
+      user.sub,
+    );
     limpiarCookiesSesion(res);
-    return { cerradas, message: 'Se cerró la sesión en todos los dispositivos.' };
+    return {
+      cerradas,
+      message: 'Se cerró la sesión en todos los dispositivos.',
+    };
   }
 
   /**
@@ -244,7 +266,10 @@ export class AuthController {
     @Body() dto: RestablecerContrasenaDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.restablecerContrasena(dto.token, dto.password);
+    const result = await this.authService.restablecerContrasena(
+      dto.token,
+      dto.password,
+    );
     // Si este navegador tenía una sesión abierta, ya no vale.
     limpiarCookiesSesion(res);
     return result;

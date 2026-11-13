@@ -42,14 +42,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         activo:          usuarios.activo,
         permisosVersion: usuarios.permisosVersion,
         sesionesRevocadasEn: usuarios.sesionesRevocadasEn,
-        sesionActiva:    sesiones.activa,
+        sesionActiva: sesiones.activa,
       })
       .from(usuarios)
       .leftJoin(
         sesiones,
         and(
           eq(sesiones.usuarioId, usuarios.id),
-          payload.sid && UUID.test(payload.sid) ? eq(sesiones.id, payload.sid) : sql`false`,
+          payload.sid && UUID.test(payload.sid)
+            ? eq(sesiones.id, payload.sid)
+            : sql`false`,
         ),
       )
       .where(eq(usuarios.id, payload.sub))
@@ -66,12 +68,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // restablecida o refresh reutilizado): el acceso deja de valer al momento,
     // sin esperar a que caduque.
     if (payload.sid && usuario[0].sesionActiva !== true) {
-      throw new UnauthorizedException('La sesión fue cerrada. Vuelve a iniciar sesión.');
+      throw new UnauthorizedException(
+        'La sesión fue cerrada. Vuelve a iniciar sesión.',
+      );
     }
     // Tokens sin `sid` (emitidos antes de HU-19, de 8 h) y cualquiera anterior
     // a un "cerrar todas" o a un restablecimiento de contraseña.
     if (emitidoAntesDeRevocar(payload.iat, usuario[0].sesionesRevocadasEn)) {
-      throw new UnauthorizedException('La sesión fue cerrada. Vuelve a iniciar sesión.');
+      throw new UnauthorizedException(
+        'La sesión fue cerrada. Vuelve a iniciar sesión.',
+      );
     }
     // El bloqueo por intentos fallidos (HU-15) NO se mira aquí: frena nuevos
     // inicios de sesión, no las sesiones ya abiertas. Si las cortara, bastaría

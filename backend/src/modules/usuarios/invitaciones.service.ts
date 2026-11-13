@@ -8,20 +8,36 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { esOwner, exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
-import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
+import {
+  esOwner,
+  exigirAdministrarPrograma,
+  type Actor,
+} from '../../common/acceso-programa';
+import {
+  codigoProgramaEfectivo,
+  programaActual,
+} from '../../common/programa-contexto';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
 import { AuthCorreoService } from '../auth/auth-correo.service';
 import { validarContrasena } from '../auth/recuperacion-contrasena';
 import { generarTokenOpaco, hashToken } from '../auth/sesiones';
-import { bloquearCupo, exigirCupo, type UsuariosTransaction } from './cupo-usuarios';
+import {
+  bloquearCupo,
+  exigirCupo,
+  type UsuariosTransaction,
+} from './cupo-usuarios';
 import { AceptarInvitacionDto } from './dto/aceptar-invitacion.dto';
 import { EmitirInvitacionDto } from './dto/emitir-invitacion.dto';
-import { ROL_FRONTEND_A_DB, ROL_FRONTEND_VALUES, rolDbAFrontend } from './usuarios.constants';
+import {
+  ROL_FRONTEND_A_DB,
+  ROL_FRONTEND_VALUES,
+  rolDbAFrontend,
+} from './usuarios.constants';
 import { ROL_REQUIERE_PERSONAL, UsuariosService } from './usuarios.service';
 
-const { invitacionesOrganizacion, organizaciones, programas, roles, usuarios } = schema;
+const { invitacionesOrganizacion, organizaciones, programas, roles, usuarios } =
+  schema;
 type Database = PostgresJsDatabase<typeof schema>;
 const invitaciones = invitacionesOrganizacion;
 const MENSAJE_INVITACION_INVALIDA = 'El enlace de invitación ya no es válido.';
@@ -44,12 +60,17 @@ export class InvitacionesService {
     private readonly usuariosService: UsuariosService,
   ) {}
 
-  private async resolverOrganizacion(programa: string | undefined, actor: Actor) {
+  private async resolverOrganizacion(
+    programa: string | undefined,
+    actor: Actor,
+  ) {
     const destino = programa
       ? eq(programas.codigo, codigoProgramaEfectivo(programa))
       : actor.programaId || (esOwner(actor) && programaActual()?.id);
     if (!destino) {
-      throw new BadRequestException('Indica el programa o entra desde un espacio.');
+      throw new BadRequestException(
+        'Indica el programa o entra desde un espacio.',
+      );
     }
 
     const [organizacion] = await this.db
@@ -63,14 +84,20 @@ export class InvitacionesService {
       .innerJoin(organizaciones, eq(programas.tenantId, organizaciones.id))
       .where(typeof destino === 'string' ? eq(programas.id, destino) : destino)
       .limit(1);
-    if (!organizacion) throw new NotFoundException('Organización no encontrada.');
+    if (!organizacion)
+      throw new NotFoundException('Organización no encontrada.');
     exigirAdministrarPrograma(actor, organizacion);
     return organizacion;
   }
 
-  private exigirOrganizacionActiva(organizacion: { programaActivo: boolean; estado: string }) {
+  private exigirOrganizacionActiva(organizacion: {
+    programaActivo: boolean;
+    estado: string;
+  }) {
     if (!organizacion.programaActivo || organizacion.estado === 'inactivo') {
-      throw new BadRequestException('La organización no admite invitaciones mientras esté inactiva.');
+      throw new BadRequestException(
+        'La organización no admite invitaciones mientras esté inactiva.',
+      );
     }
   }
 
@@ -83,7 +110,12 @@ export class InvitacionesService {
     const [rol] = await this.db
       .select({ id: roles.id, etiqueta: roles.etiqueta })
       .from(roles)
-      .where(and(eq(roles.nombre, ROL_FRONTEND_A_DB[dto.rol]), eq(roles.activo, true)))
+      .where(
+        and(
+          eq(roles.nombre, ROL_FRONTEND_A_DB[dto.rol]),
+          eq(roles.activo, true),
+        ),
+      )
       .limit(1);
     if (!rol) throw new BadRequestException('Rol de invitación no disponible.');
 
@@ -99,14 +131,23 @@ export class InvitacionesService {
         .values({ tenantId: organizacion.id, email, rolId: rol.id, tokenHash })
         .onConflictDoUpdate({
           target: [invitaciones.tenantId, invitaciones.email],
-          set: { rolId: rol.id, ...this.nuevaVigencia(tokenHash), revocadaEn: null },
-          setWhere: and(isNull(invitaciones.consumidaEn), sql`
+          set: {
+            rolId: rol.id,
+            ...this.nuevaVigencia(tokenHash),
+            revocadaEn: null,
+          },
+          setWhere: and(
+            isNull(invitaciones.consumidaEn),
+            sql`
             (${invitaciones.revocadaEn} IS NOT NULL OR ${invitaciones.expiraEn} <= clock_timestamp())
-          `),
+          `,
+          ),
         })
         .returning({ id: invitaciones.id, expiraEn: invitaciones.expiraEn });
       if (!invitacion) {
-        throw new ConflictException('Ya existe una invitación para ese correo. Revisa su estado en el panel.');
+        throw new ConflictException(
+          'Ya existe una invitación para ese correo. Revisa su estado en el panel.',
+        );
       }
       await this.enviarCorreo(email, organizacion.nombre, rol.etiqueta, token);
       return { ...invitacion, email, rol: dto.rol };
@@ -115,17 +156,19 @@ export class InvitacionesService {
 
   async listar(programa: string | undefined, actor: Actor) {
     const organizacion = await this.resolverOrganizacion(programa, actor);
-    const filas = await this.db.select({
-      id: invitaciones.id,
-      email: invitaciones.email,
-      rol: roles.nombre,
-      expiraEn: invitaciones.expiraEn,
-      estado: sql<'aceptada' | 'revocada' | 'vencida' | 'pendiente'>`case
+    const filas = await this.db
+      .select({
+        id: invitaciones.id,
+        email: invitaciones.email,
+        rol: roles.nombre,
+        expiraEn: invitaciones.expiraEn,
+        estado: sql<'aceptada' | 'revocada' | 'vencida' | 'pendiente'>`case
         when ${invitaciones.consumidaEn} is not null then 'aceptada'
         when ${invitaciones.revocadaEn} is not null then 'revocada'
         when ${invitaciones.expiraEn} <= clock_timestamp() then 'vencida'
         else 'pendiente' end`,
-    }).from(invitaciones)
+      })
+      .from(invitaciones)
       .innerJoin(roles, eq(roles.id, invitaciones.rolId))
       .where(eq(invitaciones.tenantId, organizacion.id))
       .orderBy(desc(invitaciones.emitidaEn), desc(invitaciones.id));
@@ -137,29 +180,53 @@ export class InvitacionesService {
     this.exigirOrganizacionActiva(organizacion);
     await this.db.transaction(async (tx) => {
       const plan = await bloquearCupo(tx, organizacion.id);
-      const [fila] = await tx.select({
-        email: invitaciones.email,
-        rol: roles.nombre,
-        rolEtiqueta: roles.etiqueta,
-        rolActivo: roles.activo,
-        consumidaEn: invitaciones.consumidaEn,
-        revocadaEn: invitaciones.revocadaEn,
-      }).from(invitaciones)
+      const [fila] = await tx
+        .select({
+          email: invitaciones.email,
+          rol: roles.nombre,
+          rolEtiqueta: roles.etiqueta,
+          rolActivo: roles.activo,
+          consumidaEn: invitaciones.consumidaEn,
+          revocadaEn: invitaciones.revocadaEn,
+        })
+        .from(invitaciones)
         .innerJoin(roles, eq(roles.id, invitaciones.rolId))
-        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
+        .where(
+          and(
+            eq(invitaciones.id, id),
+            eq(invitaciones.tenantId, organizacion.id),
+          ),
+        );
       if (!fila) throw new NotFoundException('Invitación no encontrada.');
       if (fila.consumidaEn || fila.revocadaEn) {
-        throw new ConflictException('Solo se pueden reenviar invitaciones pendientes o vencidas.');
+        throw new ConflictException(
+          'Solo se pueden reenviar invitaciones pendientes o vencidas.',
+        );
       }
       if (!fila.rolActivo || !ROLES_INVITABLES.has(fila.rol)) {
         throw new BadRequestException('Rol de invitación no disponible.');
       }
       await this.exigirCorreoDisponible(tx, fila.email);
-      await exigirCupo(tx, organizacion.id, plan, { exigeLimite: true, excluirInvitacion: id });
+      await exigirCupo(tx, organizacion.id, plan, {
+        exigeLimite: true,
+        excluirInvitacion: id,
+      });
       const token = generarTokenOpaco();
-      await tx.update(invitaciones).set(this.nuevaVigencia(hashToken(token)))
-        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
-      await this.enviarCorreo(fila.email, organizacion.nombre, fila.rolEtiqueta, token);
+      await tx
+        .update(invitaciones)
+        .set(this.nuevaVigencia(hashToken(token)))
+        .where(
+          and(
+            eq(invitaciones.id, id),
+            eq(invitaciones.tenantId, organizacion.id),
+          ),
+        );
+      await this.enviarCorreo(
+        fila.email,
+        organizacion.nombre,
+        fila.rolEtiqueta,
+        token,
+      );
     });
   }
 
@@ -167,16 +234,31 @@ export class InvitacionesService {
     const organizacion = await this.resolverOrganizacion(programa, actor);
     await this.db.transaction(async (tx) => {
       await bloquearCupo(tx, organizacion.id);
-      const [fila] = await tx.select({
-        consumidaEn: invitaciones.consumidaEn,
-        revocadaEn: invitaciones.revocadaEn,
-      }).from(invitaciones)
-        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
+      const [fila] = await tx
+        .select({
+          consumidaEn: invitaciones.consumidaEn,
+          revocadaEn: invitaciones.revocadaEn,
+        })
+        .from(invitaciones)
+        .where(
+          and(
+            eq(invitaciones.id, id),
+            eq(invitaciones.tenantId, organizacion.id),
+          ),
+        );
       if (!fila) throw new NotFoundException('Invitación no encontrada.');
-      if (fila.consumidaEn) throw new ConflictException('La invitación ya fue aceptada.');
+      if (fila.consumidaEn)
+        throw new ConflictException('La invitación ya fue aceptada.');
       if (fila.revocadaEn) return;
-      await tx.update(invitaciones).set({ revocadaEn: sql`clock_timestamp()` })
-        .where(and(eq(invitaciones.id, id), eq(invitaciones.tenantId, organizacion.id)));
+      await tx
+        .update(invitaciones)
+        .set({ revocadaEn: sql`clock_timestamp()` })
+        .where(
+          and(
+            eq(invitaciones.id, id),
+            eq(invitaciones.tenantId, organizacion.id),
+          ),
+        );
     });
   }
 
@@ -194,15 +276,25 @@ export class InvitacionesService {
       .from(usuarios)
       .where(sql`lower(${usuarios.email}) = ${email}`)
       .limit(1);
-    if (usuario) throw new ConflictException('Ese correo no está disponible para una invitación.');
+    if (usuario)
+      throw new ConflictException(
+        'Ese correo no está disponible para una invitación.',
+      );
   }
 
-  private async enviarCorreo(email: string, organizacion: string, rol: string, token: string) {
+  private async enviarCorreo(
+    email: string,
+    organizacion: string,
+    rol: string,
+    token: string,
+  ) {
     try {
       await this.correo.enviarInvitacion({ email, organizacion, rol, token });
     } catch {
       // La transacción conserva el enlace anterior si falla el reenvío.
-      throw new ServiceUnavailableException('No se pudo enviar el correo de invitación. Intenta nuevamente.');
+      throw new ServiceUnavailableException(
+        'No se pudo enviar el correo de invitación. Intenta nuevamente.',
+      );
     }
   }
 
@@ -214,15 +306,20 @@ export class InvitacionesService {
         rol: roles.nombre,
       })
       .from(invitacionesOrganizacion)
-      .innerJoin(organizaciones, eq(organizaciones.id, invitacionesOrganizacion.tenantId))
+      .innerJoin(
+        organizaciones,
+        eq(organizaciones.id, invitacionesOrganizacion.tenantId),
+      )
       .innerJoin(programas, eq(programas.id, invitacionesOrganizacion.tenantId))
       .innerJoin(roles, eq(roles.id, invitacionesOrganizacion.rolId))
-      .where(and(
-        tokenVigente(token),
-        ne(organizaciones.estado, 'inactivo'),
-        eq(programas.activo, true),
-        eq(roles.activo, true),
-      ))
+      .where(
+        and(
+          tokenVigente(token),
+          ne(organizaciones.estado, 'inactivo'),
+          eq(programas.activo, true),
+          eq(roles.activo, true),
+        ),
+      )
       .limit(1);
     if (!invitacion || !ROLES_INVITABLES.has(invitacion.rol)) {
       throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
@@ -236,9 +333,12 @@ export class InvitacionesService {
 
   async aceptar(dto: AceptarInvitacionDto): Promise<void> {
     await this.db.transaction(async (tx) => {
-      const [candidata] = await tx.select({ tenantId: invitaciones.tenantId })
-        .from(invitaciones).where(tokenVigente(dto.token));
-      if (!candidata) throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
+      const [candidata] = await tx
+        .select({ tenantId: invitaciones.tenantId })
+        .from(invitaciones)
+        .where(tokenVigente(dto.token));
+      if (!candidata)
+        throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
       const plan = await bloquearCupo(tx, candidata.tenantId);
       const invitacion = await this.consumir(dto.token, tx);
       const motivo = validarContrasena(dto.contrasena, invitacion.email);
@@ -249,12 +349,14 @@ export class InvitacionesService {
         .from(programas)
         .innerJoin(organizaciones, eq(organizaciones.id, programas.tenantId))
         .innerJoin(roles, eq(roles.id, invitacion.rolId))
-        .where(and(
-          eq(programas.id, invitacion.tenantId),
-          ne(organizaciones.estado, 'inactivo'),
-          eq(programas.activo, true),
-          eq(roles.activo, true),
-        ))
+        .where(
+          and(
+            eq(programas.id, invitacion.tenantId),
+            ne(organizaciones.estado, 'inactivo'),
+            eq(programas.activo, true),
+            eq(roles.activo, true),
+          ),
+        )
         .limit(1);
       if (!destino || !ROLES_INVITABLES.has(destino.rolDb)) {
         throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
@@ -263,15 +365,18 @@ export class InvitacionesService {
       await this.exigirCorreoDisponible(tx, invitacion.email);
       await exigirCupo(tx, invitacion.tenantId, plan, { exigeLimite: true });
 
-      await this.usuariosService.registrarCuenta({
-        ...destino,
-        email: invitacion.email,
-        rolId: invitacion.rolId,
-        nombres: dto.nombres,
-        apellidos: dto.apellidos,
-        contrasena: dto.contrasena,
-        dni: destino.rolDb === ROL_REQUIERE_PERSONAL ? dto.dni : undefined,
-      }, tx);
+      await this.usuariosService.registrarCuenta(
+        {
+          ...destino,
+          email: invitacion.email,
+          rolId: invitacion.rolId,
+          nombres: dto.nombres,
+          apellidos: dto.apellidos,
+          contrasena: dto.contrasena,
+          dni: destino.rolDb === ROL_REQUIERE_PERSONAL ? dto.dni : undefined,
+        },
+        tx,
+      );
     });
   }
 

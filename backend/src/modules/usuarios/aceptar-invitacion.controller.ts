@@ -1,7 +1,17 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
-import { AceptarInvitacionDto, TokenInvitacionDto } from './dto/aceptar-invitacion.dto';
+import {
+  AceptarInvitacionDto,
+  TokenInvitacionDto,
+} from './dto/aceptar-invitacion.dto';
 import { InvitacionesService } from './invitaciones.service';
 
 @Controller('auth/invitaciones')

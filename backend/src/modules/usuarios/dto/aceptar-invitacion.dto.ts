@@ -2,7 +2,9 @@ import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class TokenInvitacionDto {
   @IsString()
-  @Matches(/^[A-Za-z0-9_-]{43}$/, { message: 'El enlace de invitación no es válido.' })
+  @Matches(/^[A-Za-z0-9_-]{43}$/, {
+    message: 'El enlace de invitación no es válido.',
+  })
   token!: string;
 }
 

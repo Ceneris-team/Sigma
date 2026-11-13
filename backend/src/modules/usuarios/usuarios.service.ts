@@ -11,12 +11,27 @@ import { eq, ne, and, isNotNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { personal, roles, sesiones, usuarios, usuarioProgramaRol } from '../../db/schema/auth';
+import {
+  personal,
+  roles,
+  sesiones,
+  usuarios,
+  usuarioProgramaRol,
+} from '../../db/schema/auth';
 import { programas } from '../../db/schema/proyectos';
 import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
-import { bloquearCupo, exigirCupo, type UsuariosTransaction } from './cupo-usuarios';
-import { ROL_OWNER, esOwner, puedeAdministrarPrograma, type Actor } from '../../common/acceso-programa';
+import {
+  bloquearCupo,
+  exigirCupo,
+  type UsuariosTransaction,
+} from './cupo-usuarios';
+import {
+  ROL_OWNER,
+  esOwner,
+  puedeAdministrarPrograma,
+  type Actor,
+} from '../../common/acceso-programa';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -129,20 +144,26 @@ export class UsuariosService {
     const email = normalizarEmail(dto.email);
     await this._verificarEmailDisponible(email);
 
-    const rolDb = ROL_FRONTEND_A_DB[dto.rol];
+    const rolDb: string = ROL_FRONTEND_A_DB[dto.rol];
     const rolId = await this._resolverRolId(rolDb);
 
     const id = await this.db.transaction(async (tx) => {
       const plan = await bloquearCupo(tx, programa.id);
       await exigirCupo(tx, programa.id, plan);
-      return this.registrarCuenta({ ...dto, email, programaId: programa.id, rolId, rolDb }, tx);
+      return this.registrarCuenta(
+        { ...dto, email, programaId: programa.id, rolId, rolDb },
+        tx,
+      );
     });
     return this._obtenerPorId(id);
   }
 
   /** Alta compartida por el administrador y por la aceptación de invitaciones. */
   async registrarCuenta(
-    datos: Pick<CreateUsuarioDto, 'nombres' | 'apellidos' | 'email' | 'contrasena' | 'dni'> & {
+    datos: Pick<
+      CreateUsuarioDto,
+      'nombres' | 'apellidos' | 'email' | 'contrasena' | 'dni'
+    > & {
       programaId: string;
       rolId: string;
       rolDb: string;
@@ -155,7 +176,14 @@ export class UsuariosService {
       throw new BadRequestException(MENSAJE_SIN_PERSONAL);
     }
     const personalId = dni
-      ? await this._resolverFichaPorDni(dni, datos.nombres, datos.apellidos, programaId, undefined, tx)
+      ? await this._resolverFichaPorDni(
+          dni,
+          datos.nombres,
+          datos.apellidos,
+          programaId,
+          undefined,
+          tx,
+        )
       : null;
     const passwordHash = await hash(datos.contrasena, BCRYPT_ROUNDS);
     const [creado] = await tx
@@ -172,9 +200,17 @@ export class UsuariosService {
       })
       .onConflictDoNothing()
       .returning({ id: usuarios.id });
-    if (!creado) throw new ConflictException('El correo o el DNI ya está asociado a una cuenta.');
+    if (!creado)
+      throw new ConflictException(
+        'El correo o el DNI ya está asociado a una cuenta.',
+      );
 
-    await tx.insert(usuarioProgramaRol).values({ usuarioId: creado.id, tenantId: programaId, programaId, rolId });
+    await tx.insert(usuarioProgramaRol).values({
+      usuarioId: creado.id,
+      tenantId: programaId,
+      programaId,
+      rolId,
+    });
     return creado.id;
   }
 
@@ -237,7 +273,11 @@ export class UsuariosService {
     // conexión de este servicio: los dos drivers de drizzle no comparten tipo.
     await this.db
       .update(sesiones)
-      .set({ activa: false, cerradaEn: sql`now()`, motivoCierre: 'contrasena_admin' })
+      .set({
+        activa: false,
+        cerradaEn: sql`now()`,
+        motivoCierre: 'contrasena_admin',
+      })
       .where(and(eq(sesiones.usuarioId, id), eq(sesiones.activa, true)));
 
     return this._obtenerPorId(id);
@@ -421,7 +461,9 @@ export class UsuariosService {
         .onConflictDoNothing({ target: [personal.tenantId, personal.dni] })
         .returning({ id: personal.id });
       if (!creada) {
-        throw new ConflictException('El DNI acaba de registrarse. Intenta nuevamente.');
+        throw new ConflictException(
+          'El DNI acaba de registrarse. Intenta nuevamente.',
+        );
       }
       return creada.id;
     }

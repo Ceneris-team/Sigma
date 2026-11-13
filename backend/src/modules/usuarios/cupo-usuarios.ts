@@ -3,13 +3,21 @@ import { eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 
-const { organizaciones, usuarios, usuarioProgramaRol, invitacionesOrganizacion } = schema;
+const {
+  organizaciones,
+  usuarios,
+  usuarioProgramaRol,
+  invitacionesOrganizacion,
+} = schema;
 type Database = PostgresJsDatabase<typeof schema>;
-export type UsuariosTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type UsuariosTransaction = Parameters<
+  Parameters<Database['transaction']>[0]
+>[0];
 
 export async function bloquearCupo(tx: UsuariosTransaction, tenantId: string) {
   // Todas las operaciones que reservan o consumen cupo toman este bloqueo primero.
-  const [organizacion] = await tx.select({ plan: organizaciones.plan })
+  const [organizacion] = await tx
+    .select({ plan: organizaciones.plan })
     .from(organizaciones)
     .where(eq(organizaciones.id, tenantId))
     .for('no key update');
@@ -24,16 +32,28 @@ function limiteConfigurado(plan: string): number | undefined {
     const limites: unknown = JSON.parse(config);
     if (limites && typeof limites === 'object' && !Array.isArray(limites)) {
       const valores = limites as Record<string, unknown>;
-      if (!Object.values(valores).every((valor) =>
-        typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0)) {
+      if (
+        !Object.values(valores).every(
+          (valor) =>
+            typeof valor === 'number' &&
+            Number.isSafeInteger(valor) &&
+            valor >= 0,
+        )
+      ) {
         throw new Error('Límite inválido');
       }
-      return Object.prototype.hasOwnProperty.call(valores, plan) ? valores[plan] as number : porDefecto;
+      return Object.prototype.hasOwnProperty.call(valores, plan)
+        ? (valores[plan] as number)
+        : porDefecto;
     }
   } catch {
-    throw new ServiceUnavailableException('La configuración de cupos por plan no es válida.');
+    throw new ServiceUnavailableException(
+      'La configuración de cupos por plan no es válida.',
+    );
   }
-  throw new ServiceUnavailableException('La configuración de cupos por plan no es válida.');
+  throw new ServiceUnavailableException(
+    'La configuración de cupos por plan no es válida.',
+  );
 }
 
 export async function exigirCupo(
@@ -45,7 +65,9 @@ export async function exigirCupo(
   const limite = plan === undefined ? undefined : limiteConfigurado(plan);
   if (limite === undefined) {
     if (opciones.exigeLimite) {
-      throw new ServiceUnavailableException('El plan de esta organización aún no tiene un cupo de usuarios configurado.');
+      throw new ServiceUnavailableException(
+        'El plan de esta organización aún no tiene un cupo de usuarios configurado.',
+      );
     }
     return;
   }
@@ -69,6 +91,8 @@ export async function exigirCupo(
     )::int AS ocupados
   `);
   if (fila.ocupados >= limite) {
-    throw new ConflictException('Se alcanzó el límite de usuarios del plan de esta organización.');
+    throw new ConflictException(
+      'Se alcanzó el límite de usuarios del plan de esta organización.',
+    );
   }
 }

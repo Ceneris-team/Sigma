@@ -12,7 +12,7 @@
  * Los títulos usan CP-SIG229-nn porque en qa/sigma ya existe otra «HU-19»
  * (la jornada SSOst0026, SIG-824).
  */
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import * as dotenv from 'dotenv';
@@ -26,7 +26,8 @@ const API = process.env.QA_SIG229_API;
 const BUZON = process.env.QA_SIG229_BUZON ?? '';
 const suite = API ? describe : describe.skip;
 
-const PASS = 'QaSig229x1';
+// Clave de las cuentas de prueba, distinta en cada ejecución: no queda escrita en el repositorio.
+const PASS = `Qa${randomBytes(6).toString('hex')}9x`;
 const DOMINIO = '@sig229.test';
 let sql: postgres.Sql;
 let ipSeq = 1;
@@ -56,7 +57,11 @@ function cabeceras(jar: Jar = {}, ip = nuevaIp()) {
     .filter(([, v]) => v)
     .map(([k, v]) => `${k}=${v}`)
     .join('; ');
-  return { 'Content-Type': 'application/json', 'X-Forwarded-For': ip, ...(c ? { Cookie: c } : {}) };
+  return {
+    'Content-Type': 'application/json',
+    'X-Forwarded-For': ip,
+    ...(c ? { Cookie: c } : {}),
+  };
 }
 const post = (path: string, jar: Jar = {}, body?: unknown, ip?: string) =>
   fetch(API + path, {
@@ -64,7 +69,8 @@ const post = (path: string, jar: Jar = {}, body?: unknown, ip?: string) =>
     headers: cabeceras(jar, ip),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-const get = (path: string, jar: Jar) => fetch(API + path, { headers: cabeceras(jar) });
+const get = (path: string, jar: Jar) =>
+  fetch(API + path, { headers: cabeceras(jar) });
 
 async function login(email: string, password = PASS) {
   const r = await post('/auth/login', {}, { email, password });
@@ -72,7 +78,9 @@ async function login(email: string, password = PASS) {
   return { r, jar: cookies(r), body };
 }
 function payload(token: string) {
-  return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as Record<string, any>;
+  return JSON.parse(
+    Buffer.from(token.split('.')[1], 'base64url').toString(),
+  ) as { sid: string; exp: number; iat: number };
 }
 const sha = (t: string) => createHash('sha256').update(t).digest('hex');
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -96,10 +104,22 @@ function correosPara(email: string) {
   return readdirSync(BUZON)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => JSON.parse(readFileSync(join(BUZON, f), 'utf8')) as Record<string, any>)
-    .filter((m) => Date.parse(m.recibido) >= inicioEjecucion && String(m.para).includes(email));
+    .map(
+      (f) =>
+        JSON.parse(readFileSync(join(BUZON, f), 'utf8')) as Record<string, any>,
+    )
+    .filter(
+      (m) =>
+        Date.parse(m.recibido) >= inicioEjecucion &&
+        String(m.para).includes(email),
+    );
 }
-async function esperarCorreo(email: string, asunto: RegExp, previos = 0, ms = 10_000) {
+async function esperarCorreo(
+  email: string,
+  asunto: RegExp,
+  previos = 0,
+  ms = 10_000,
+) {
   const fin = Date.now() + ms;
   while (Date.now() < fin) {
     const lista = correosPara(email).filter((m) => asunto.test(m.asunto));
@@ -127,12 +147,14 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
     it('CP-SIG229-01 · cuatro fallos dan 401, el quinto bloquea (403) y la contraseña buena sigue bloqueada', async () => {
       const u = await crearUsuario('bloqueo');
       const codigos: number[] = [];
-      for (let i = 0; i < 5; i++) codigos.push((await login(u.email, 'Incorrecta9')).r.status);
+      for (let i = 0; i < 5; i++)
+        codigos.push((await login(u.email, 'Incorrecta9')).r.status);
       expect(codigos).toEqual([401, 401, 401, 401, 403]);
       const buena = await login(u.email);
       expect(buena.r.status).toBe(403);
       expect(buena.body.message).toMatch(/bloqueada.*15 minuto/);
-      const [f] = await sql`select intentos_fallidos, bloqueado_hasta from usuarios where id = ${u.id}`;
+      const [f] =
+        await sql`select intentos_fallidos, bloqueado_hasta from usuarios where id = ${u.id}`;
       expect(f.intentos_fallidos).toBe(5);
       const min = (new Date(f.bloqueado_hasta).getTime() - Date.now()) / 60_000;
       expect(min).toBeGreaterThan(14);
@@ -144,10 +166,12 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       for (let i = 0; i < 5; i++) await login(u.email, 'Incorrecta9');
       await sql`update usuarios set bloqueado_hasta = now() - interval '1 second' where id = ${u.id}`;
       expect((await login(u.email, 'Incorrecta9')).r.status).toBe(401);
-      const [a] = await sql`select intentos_fallidos from usuarios where id = ${u.id}`;
+      const [a] =
+        await sql`select intentos_fallidos from usuarios where id = ${u.id}`;
       expect(a.intentos_fallidos).toBe(1);
       expect((await login(u.email)).r.status).toBe(200);
-      const [b] = await sql`select intentos_fallidos, bloqueado_hasta from usuarios where id = ${u.id}`;
+      const [b] =
+        await sql`select intentos_fallidos, bloqueado_hasta from usuarios where id = ${u.id}`;
       expect(b.intentos_fallidos).toBe(0);
       expect(b.bloqueado_hasta).toBeNull();
     });
@@ -157,7 +181,13 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const abierta = await login(u.email);
       for (let i = 0; i < 5; i++) await login(u.email, 'Incorrecta9');
       expect((await get('/auth/me', abierta.jar)).status).toBe(200);
-      expect((await post('/auth/refresh', { sigma_refresh: abierta.jar.sigma_refresh })).status).toBe(200);
+      expect(
+        (
+          await post('/auth/refresh', {
+            sigma_refresh: abierta.jar.sigma_refresh,
+          })
+        ).status,
+      ).toBe(200);
     });
   });
 
@@ -176,7 +206,8 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       expect(setCookieCrudo(a.r, 'sigma_token')).toMatch(/HttpOnly/i);
       expect(setCookieCrudo(a.r, 'sigma_refresh')).toMatch(/HttpOnly/i);
       expect(setCookieCrudo(a.r, 'sigma_refresh')).toMatch(/Max-Age=60479\d/);
-      const [s] = await sql`select token_hash, activa, usuario_id from sesiones where id = ${p.sid}`;
+      const [s] =
+        await sql`select token_hash, activa, usuario_id from sesiones where id = ${p.sid}`;
       expect(s.token_hash).toBe(sha(a.jar.sigma_refresh));
       expect(s.token_hash).not.toContain(a.jar.sigma_refresh);
       expect(s.activa).toBe(true);
@@ -189,7 +220,9 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const p = payload(a.jar.sigma_token);
       await esperar(Math.max(0, p.exp * 1000 - Date.now()) + 1500);
       expect((await get('/auth/me', a.jar)).status).toBe(401);
-      const r = await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh });
+      const r = await post('/auth/refresh', {
+        sigma_refresh: a.jar.sigma_refresh,
+      });
       expect(r.status).toBe(200);
       const nuevo = cookies(r);
       expect((await get('/auth/me', nuevo)).status).toBe(200);
@@ -199,12 +232,16 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
     it('CP-SIG229-06 · cada refresh rota el token; el anterior dentro de la gracia solo emite acceso', async () => {
       const u = await crearUsuario('rota');
       const a = await login(u.email);
-      const r1 = await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh });
+      const r1 = await post('/auth/refresh', {
+        sigma_refresh: a.jar.sigma_refresh,
+      });
       const j1 = cookies(r1);
       expect(r1.status).toBe(200);
       expect(j1.sigma_refresh).toBeTruthy();
       expect(j1.sigma_refresh).not.toBe(a.jar.sigma_refresh);
-      const r2 = await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh });
+      const r2 = await post('/auth/refresh', {
+        sigma_refresh: a.jar.sigma_refresh,
+      });
       expect(r2.status).toBe(200);
       expect(cookies(r2).sigma_refresh).toBeUndefined();
       expect(cookies(r2).sigma_token).toBeTruthy();
@@ -214,25 +251,50 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const u = await crearUsuario('reuso');
       const a = await login(u.email);
       const sid = payload(a.jar.sigma_token).sid;
-      const j1 = cookies(await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh }));
+      const j1 = cookies(
+        await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh }),
+      );
       await sql`update sesiones set rotada_en = now() - interval '31 seconds' where id = ${sid}`;
-      const robo = await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh });
+      const robo = await post('/auth/refresh', {
+        sigma_refresh: a.jar.sigma_refresh,
+      });
       expect(robo.status).toBe(401);
-      expect(setCookieCrudo(robo, 'sigma_refresh')).toMatch(/Expires=Thu, 01 Jan 1970/);
-      const [s] = await sql`select activa, motivo_cierre from sesiones where id = ${sid}`;
+      expect(setCookieCrudo(robo, 'sigma_refresh')).toMatch(
+        /Expires=Thu, 01 Jan 1970/,
+      );
+      const [s] =
+        await sql`select activa, motivo_cierre from sesiones where id = ${sid}`;
       expect(s).toEqual({ activa: false, motivo_cierre: 'reuso_refresh' });
       expect((await get('/auth/me', j1)).status).toBe(401);
-      expect((await post('/auth/refresh', { sigma_refresh: j1.sigma_refresh })).status).toBe(401);
+      expect(
+        (await post('/auth/refresh', { sigma_refresh: j1.sigma_refresh }))
+          .status,
+      ).toBe(401);
     });
 
     it('CP-SIG229-08 · refresh sin cookie o inventado responde 401', async () => {
       expect((await post('/auth/refresh')).status).toBe(401);
-      expect((await post('/auth/refresh', { sigma_refresh: 'inventado' })).status).toBe(401);
+      expect(
+        (await post('/auth/refresh', { sigma_refresh: 'inventado' })).status,
+      ).toBe(401);
     });
 
     it('CP-SIG229-09 · un JWT firmado con sid que no es UUID da 401, no 500', async () => {
       const u = await crearUsuario('sidmalo');
-      const t = sign({ sub: u.id, email: u.email, rolNombre: 'monitorista', rolId: 'x', permisos: [], programaId: null, programaCodigo: null, sid: 'no-es-uuid' }, process.env.JWT_SECRET!, { expiresIn: 60 });
+      const t = sign(
+        {
+          sub: u.id,
+          email: u.email,
+          rolNombre: 'monitorista',
+          rolId: 'x',
+          permisos: [],
+          programaId: null,
+          programaCodigo: null,
+          sid: 'no-es-uuid',
+        },
+        process.env.JWT_SECRET!,
+        { expiresIn: 60 },
+      );
       expect((await get('/auth/me', { sigma_token: t })).status).toBe(401);
     });
 
@@ -240,7 +302,10 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const u = await crearUsuario('vencida');
       const a = await login(u.email);
       await sql`update sesiones set expira_en = now() - interval '1 second' where id = ${payload(a.jar.sigma_token).sid}`;
-      expect((await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh })).status).toBe(401);
+      expect(
+        (await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh }))
+          .status,
+      ).toBe(401);
     });
   });
 
@@ -250,17 +315,25 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const u = await crearUsuario('todas');
       const d1 = await login(u.email);
       const d2 = await login(u.email);
-      const lista = (await (await get('/auth/sesiones', d1.jar)).json()) as any[];
+      const lista = (await (await get('/auth/sesiones', d1.jar)).json()) as {
+        actual: boolean;
+      }[];
       expect(lista).toHaveLength(2);
       expect(lista.filter((s) => s.actual)).toHaveLength(1);
       const ct = await post('/auth/sesiones/cerrar-todas', d1.jar);
       expect(ct.status).toBe(200);
-      expect(((await ct.json()) as any).cerradas).toBe(2);
-      expect(setCookieCrudo(ct, 'sigma_token')).toMatch(/Expires=Thu, 01 Jan 1970/);
+      expect(((await ct.json()) as { cerradas: number }).cerradas).toBe(2);
+      expect(setCookieCrudo(ct, 'sigma_token')).toMatch(
+        /Expires=Thu, 01 Jan 1970/,
+      );
       expect((await get('/auth/me', d2.jar)).status).toBe(401);
-      expect((await post('/auth/refresh', { sigma_refresh: d2.jar.sigma_refresh })).status).toBe(401);
+      expect(
+        (await post('/auth/refresh', { sigma_refresh: d2.jar.sigma_refresh }))
+          .status,
+      ).toBe(401);
       expect((await get('/auth/me', d1.jar)).status).toBe(401);
-      const [x] = await sql`select count(*)::int n from sesiones where usuario_id = ${u.id} and motivo_cierre = 'cerrar_todas'`;
+      const [x] =
+        await sql`select count(*)::int n from sesiones where usuario_id = ${u.id} and motivo_cierre = 'cerrar_todas'`;
       expect(x.n).toBe(2);
     });
 
@@ -272,11 +345,28 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const u = await crearUsuario('legado');
       const iat = Math.floor(Date.now() / 1000) - 120;
       // Como un token real de antes de HU-19: rolId real y sin `sid`.
-      const [rol] = await sql`select rol_id from usuarios where id = ${u.id}`;
-      const viejo = sign({ sub: u.id, email: u.email, rolNombre: 'monitorista', rolId: rol.rol_id, permisos: [], programaId: null, programaCodigo: null, iat }, process.env.JWT_SECRET!, { expiresIn: 3600 });
+      const [rol] = await sql<
+        { rol_id: string }[]
+      >`select rol_id from usuarios where id = ${u.id}`;
+      const viejo = sign(
+        {
+          sub: u.id,
+          email: u.email,
+          rolNombre: 'monitorista',
+          rolId: rol.rol_id,
+          permisos: [],
+          programaId: null,
+          programaCodigo: null,
+          iat,
+        },
+        process.env.JWT_SECRET!,
+        { expiresIn: 3600 },
+      );
       expect((await get('/auth/me', { sigma_token: viejo })).status).toBe(200);
       const d = await login(u.email);
-      expect((await post('/auth/sesiones/cerrar-todas', d.jar)).status).toBe(200);
+      expect((await post('/auth/sesiones/cerrar-todas', d.jar)).status).toBe(
+        200,
+      );
       expect((await get('/auth/me', { sigma_token: viejo })).status).toBe(401);
     });
 
@@ -284,9 +374,14 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const u = await crearUsuario('logout');
       const a = await login(u.email);
       const b = await login(u.email);
-      const r = await post('/auth/logout', { sigma_refresh: a.jar.sigma_refresh });
+      const r = await post('/auth/logout', {
+        sigma_refresh: a.jar.sigma_refresh,
+      });
       expect(r.status).toBe(200);
-      expect((await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh })).status).toBe(401);
+      expect(
+        (await post('/auth/refresh', { sigma_refresh: a.jar.sigma_refresh }))
+          .status,
+      ).toBe(401);
       expect((await get('/auth/me', a.jar)).status).toBe(401);
       expect((await get('/auth/me', b.jar)).status).toBe(200);
       expect((await post('/auth/logout')).status).toBe(200);
@@ -304,7 +399,13 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       });
       expect(r.status).toBe(200);
       expect((await get('/auth/me', sesionU.jar)).status).toBe(401);
-      expect((await post('/auth/refresh', { sigma_refresh: sesionU.jar.sigma_refresh })).status).toBe(401);
+      expect(
+        (
+          await post('/auth/refresh', {
+            sigma_refresh: sesionU.jar.sigma_refresh,
+          })
+        ).status,
+      ).toBe(401);
       expect((await login(u.email, 'NuevaAdmin2026')).r.status).toBe(200);
     });
   });
@@ -315,18 +416,29 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
 
     it('CP-SIG229-16 · el correo llega por STARTTLS con un enlace de un solo uso hacia APP_URL, y en la base solo queda el hash', async () => {
       const u = await crearUsuario('recupera');
-      const r = await post('/auth/recuperar-contrasena', {}, { email: u.email.toUpperCase() });
+      const r = await post(
+        '/auth/recuperar-contrasena',
+        {},
+        { email: u.email.toUpperCase() },
+      );
       expect(r.status).toBe(200);
-      expect(((await r.json()) as any).message).toMatch(GENERICO);
+      expect(((await r.json()) as { message: string }).message).toMatch(
+        GENERICO,
+      );
       const m = await esperarCorreo(u.email, /Restablecer/);
       expect(m).not.toBeNull();
       expect(m!.tls).toBe(true);
       expect(m!.texto).toMatch(/vence en 30 minutos/);
-      const enlace = /http:\/\/localhost:3000\/login\/restablecer\?token=([A-Za-z0-9_-]{43})/.exec(m!.texto);
+      const enlace =
+        /http:\/\/localhost:3000\/login\/restablecer\?token=([A-Za-z0-9_-]{43})/.exec(
+          m!.texto,
+        );
       expect(enlace).not.toBeNull();
-      const [f] = await sql`select token_reset, token_reset_expira from usuarios where id = ${u.id}`;
+      const [f] =
+        await sql`select token_reset, token_reset_expira from usuarios where id = ${u.id}`;
       expect(f.token_reset).toBe(sha(decodeURIComponent(enlace![1])));
-      const min = (new Date(f.token_reset_expira).getTime() - Date.now()) / 60_000;
+      const min =
+        (new Date(f.token_reset_expira).getTime() - Date.now()) / 60_000;
       expect(min).toBeGreaterThan(29);
       expect(min).toBeLessThanOrEqual(30);
     });
@@ -335,7 +447,9 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const email = `nadie${DOMINIO}`;
       const r = await post('/auth/recuperar-contrasena', {}, { email });
       expect(r.status).toBe(200);
-      expect(((await r.json()) as any).message).toMatch(GENERICO);
+      expect(((await r.json()) as { message: string }).message).toMatch(
+        GENERICO,
+      );
       expect(await esperarCorreo(email, /./, 0, 2500)).toBeNull();
     });
 
@@ -347,7 +461,10 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       expect(await esperarCorreo(u.email, /Restablecer/, 1, 2500)).toBeNull();
       const i = await crearUsuario('inactiva');
       await sql`update usuarios set activo = false where id = ${i.id}`;
-      expect((await post('/auth/recuperar-contrasena', {}, { email: i.email })).status).toBe(200);
+      expect(
+        (await post('/auth/recuperar-contrasena', {}, { email: i.email }))
+          .status,
+      ).toBe(200);
       expect(await esperarCorreo(i.email, /./, 0, 2500)).toBeNull();
     });
 
@@ -357,18 +474,38 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       for (let i = 0; i < 5; i++) await login(u.email, 'Incorrecta9');
       await post('/auth/recuperar-contrasena', {}, { email: u.email });
       const m = await esperarCorreo(u.email, /Restablecer/);
-      const token = decodeURIComponent(/token=([A-Za-z0-9_-]+)/.exec(m!.texto)![1]);
-      const ok = await post('/auth/restablecer-contrasena', {}, { token, password: 'Recuperada2026' });
+      const token = decodeURIComponent(
+        /token=([A-Za-z0-9_-]+)/.exec(m!.texto)![1],
+      );
+      const ok = await post(
+        '/auth/restablecer-contrasena',
+        {},
+        { token, password: 'Recuperada2026' },
+      );
       expect(ok.status).toBe(200);
-      expect(((await ok.json()) as any).message).toMatch(/se cerraron todas tus sesiones/);
+      expect(((await ok.json()) as { message: string }).message).toMatch(
+        /se cerraron todas tus sesiones/,
+      );
       expect((await get('/auth/me', abierta.jar)).status).toBe(401);
-      expect((await post('/auth/refresh', { sigma_refresh: abierta.jar.sigma_refresh })).status).toBe(401);
+      expect(
+        (
+          await post('/auth/refresh', {
+            sigma_refresh: abierta.jar.sigma_refresh,
+          })
+        ).status,
+      ).toBe(401);
       expect((await login(u.email)).r.status).toBe(401);
       const nueva = await login(u.email, 'Recuperada2026');
       expect(nueva.r.status).toBe(200);
       expect((await get('/auth/me', nueva.jar)).status).toBe(200);
-      expect(await esperarCorreo(u.email, /contraseña se cambió/)).not.toBeNull();
-      const otra = await post('/auth/restablecer-contrasena', {}, { token, password: 'OtraVez2026' });
+      expect(
+        await esperarCorreo(u.email, /contraseña se cambió/),
+      ).not.toBeNull();
+      const otra = await post(
+        '/auth/restablecer-contrasena',
+        {},
+        { token, password: 'OtraVez2026' },
+      );
       expect(otra.status).toBe(400);
     });
 
@@ -384,11 +521,18 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
         ['a1'.repeat(37), /72 bytes/],
       ];
       for (const [password, motivo] of casos) {
-        const r = await post('/auth/restablecer-contrasena', {}, { token, password });
+        const r = await post(
+          '/auth/restablecer-contrasena',
+          {},
+          { token, password },
+        );
         expect(r.status).toBe(400);
-        expect(((await r.json()) as any).message).toMatch(motivo);
+        expect(((await r.json()) as { message: string }).message).toMatch(
+          motivo,
+        );
       }
-      const [f] = await sql`select token_reset from usuarios where id = ${u.id}`;
+      const [f] =
+        await sql`select token_reset from usuarios where id = ${u.id}`;
       expect(f.token_reset).toBe(sha(token));
     });
 
@@ -396,20 +540,55 @@ suite('SIG-229 · HU-19 por HTTP real', () => {
       const u = await crearUsuario('vencido');
       const token = 'tokenVencido' + Date.now();
       await sql`update usuarios set token_reset = ${sha(token)}, token_reset_expira = now() - interval '1 second' where id = ${u.id}`;
-      expect((await post('/auth/restablecer-contrasena', {}, { token, password: 'Valida2026x' })).status).toBe(400);
-      expect((await post('/auth/restablecer-contrasena', {}, { token: 'inventado', password: 'Valida2026x' })).status).toBe(400);
+      expect(
+        (
+          await post(
+            '/auth/restablecer-contrasena',
+            {},
+            { token, password: 'Valida2026x' },
+          )
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await post(
+            '/auth/restablecer-contrasena',
+            {},
+            { token: 'inventado', password: 'Valida2026x' },
+          )
+        ).status,
+      ).toBe(400);
     });
 
     it('CP-SIG229-22 · recuperar y restablecer tienen límite por IP (429 al pasar de 30 por minuto)', async () => {
       const ip = nuevaIp();
       const codigos: number[] = [];
       for (let i = 0; i < 31; i++) {
-        codigos.push((await post('/auth/recuperar-contrasena', {}, { email: `flood${i}${DOMINIO}` }, ip)).status);
+        codigos.push(
+          (
+            await post(
+              '/auth/recuperar-contrasena',
+              {},
+              { email: `flood${i}${DOMINIO}` },
+              ip,
+            )
+          ).status,
+        );
       }
       expect(codigos.slice(0, 30).every((c) => c === 200)).toBe(true);
       expect(codigos[30]).toBe(429);
       const r: number[] = [];
-      for (let i = 0; i < 31; i++) r.push((await post('/auth/restablecer-contrasena', {}, { token: 'x', password: 'y' }, ip)).status);
+      for (let i = 0; i < 31; i++)
+        r.push(
+          (
+            await post(
+              '/auth/restablecer-contrasena',
+              {},
+              { token: 'x', password: 'y' },
+              ip,
+            )
+          ).status,
+        );
       expect(r[30]).toBe(429);
     });
   });

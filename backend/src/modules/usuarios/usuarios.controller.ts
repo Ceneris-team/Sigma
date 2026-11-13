@@ -1,4 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
@@ -37,7 +50,10 @@ export class UsuariosController {
   @Get('invitaciones')
   @Roles(...ROLES_GESTION_USUARIOS)
   @UseGuards(RolesGuard)
-  listarInvitaciones(@Query('programa') programa: string | undefined, @CurrentUser() user: JwtPayload) {
+  listarInvitaciones(
+    @Query('programa') programa: string | undefined,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.invitacionesService.listar(programa, user);
   }
 

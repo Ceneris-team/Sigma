@@ -29,17 +29,18 @@ dotenv.config({ quiet: true });
 
 describe('CP-166 · el controlador rechaza parámetros que no son texto', () => {
   const llamadas: unknown[] = [];
-  const controlador = Object.assign(
-    Object.create(AnalisisDatosController.prototype) as AnalisisDatosController,
-    {
-      analisisDatosService: {
-        jornadas: (p: unknown) => {
-          llamadas.push(p);
-          return Promise.resolve(p);
-        },
+  // Sin Nest: el servicio es privado, así que se coloca aparte del tipo.
+  const controlador = Object.create(
+    AnalisisDatosController.prototype,
+  ) as AnalisisDatosController;
+  Object.assign(controlador, {
+    analisisDatosService: {
+      jornadas: (p: unknown) => {
+        llamadas.push(p);
+        return Promise.resolve(p);
       },
     },
-  );
+  });
 
   it('un parámetro repetido (?desde=a&desde=b) da 400 y no llega al servicio', () => {
     expect(() =>
@@ -127,7 +128,9 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       equipo,
       gas,
       unidad: gas === 'O2' ? '%vol' : 'ppm',
-      fecha_local: new Date(Date.parse(`${inicio.replace(' ', 'T')}:00Z`) + i * 300_000)
+      fecha_local: new Date(
+        Date.parse(`${inicio.replace(' ', 'T')}:00Z`) + i * 300_000,
+      )
         .toISOString()
         .slice(0, 19)
         .replace('T', ' '),
@@ -137,7 +140,12 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
     }));
     await cx`INSERT INTO gas_lecturas ${cx(filas, 'programa_id', 'equipo', 'gas', 'unidad', 'fecha_local', 'valor', 'usuario', 'es_prueba')}`;
   }
-  const registro = (equipo: string, fecha: string, monitorista: string | null, p = programa) =>
+  const registro = (
+    equipo: string,
+    fecha: string,
+    monitorista: string | null,
+    p = programa,
+  ) =>
     cx`INSERT INTO gas_registro_seguridad VALUES (${p}, ${equipo}, ${fecha}, ${monitorista})`;
 
   /** Las 6 jornadas de `playwright_hu08/sembrar.cjs`. */
@@ -145,17 +153,85 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
     await lecturas('QA-0801', '2026-10-01 08:00', 'H2S', 1.2, 25, { 10: 3.4 });
     await lecturas('QA-0801', '2026-10-01 08:00', 'O2', 20.9, 25);
     await registro('QA-0801', '2026-10-01', 'Ana Torres');
-    await lecturas('QA-0802', '2026-10-01 08:00', 'H2S', 2, 25, { 12: 12.5, 13: 11 }, { usuario: 'Luis Rojas' });
-    await lecturas('QA-0802', '2026-10-01 08:00', 'O2', 20.8, 25, {}, { usuario: 'Luis Rojas' });
-    await lecturas('QA-0801', '2026-10-02 08:00', 'H2S', 2, 25, { 8: 9, 9: 17.8, 10: 12 });
+    await lecturas(
+      'QA-0802',
+      '2026-10-01 08:00',
+      'H2S',
+      2,
+      25,
+      { 12: 12.5, 13: 11 },
+      { usuario: 'Luis Rojas' },
+    );
+    await lecturas(
+      'QA-0802',
+      '2026-10-01 08:00',
+      'O2',
+      20.8,
+      25,
+      {},
+      { usuario: 'Luis Rojas' },
+    );
+    await lecturas('QA-0801', '2026-10-02 08:00', 'H2S', 2, 25, {
+      8: 9,
+      9: 17.8,
+      10: 12,
+    });
     await lecturas('QA-0801', '2026-10-02 08:00', 'O2', 20.9, 25);
     await registro('QA-0801', '2026-10-02', 'Ana Torres');
-    await lecturas('QA-0803', '2026-10-02 08:00', 'H2S', 0.5, 7, {}, { usuario: 'Carlos Díaz' });
-    await lecturas('QA-0803', '2026-10-02 08:00', 'O2', 20.9, 25, {}, { usuario: 'Carlos Díaz' });
-    await lecturas('QA-0802', '2026-10-03 08:00', 'H2S', 0.8, 25, {}, { usuario: 'Luis Rojas' });
-    await lecturas('QA-0802', '2026-10-03 08:00', 'O2', 20.9, 25, { 6: 19.3 }, { usuario: 'Luis Rojas' });
-    await lecturas('QA-0804', '2026-10-03 08:00', 'H2S', 6, 145, {}, { usuario: 'Marta Quispe' });
-    await lecturas('QA-0804', '2026-10-03 08:00', 'O2', 20.9, 145, {}, { usuario: 'Marta Quispe' });
+    await lecturas(
+      'QA-0803',
+      '2026-10-02 08:00',
+      'H2S',
+      0.5,
+      7,
+      {},
+      { usuario: 'Carlos Díaz' },
+    );
+    await lecturas(
+      'QA-0803',
+      '2026-10-02 08:00',
+      'O2',
+      20.9,
+      25,
+      {},
+      { usuario: 'Carlos Díaz' },
+    );
+    await lecturas(
+      'QA-0802',
+      '2026-10-03 08:00',
+      'H2S',
+      0.8,
+      25,
+      {},
+      { usuario: 'Luis Rojas' },
+    );
+    await lecturas(
+      'QA-0802',
+      '2026-10-03 08:00',
+      'O2',
+      20.9,
+      25,
+      { 6: 19.3 },
+      { usuario: 'Luis Rojas' },
+    );
+    await lecturas(
+      'QA-0804',
+      '2026-10-03 08:00',
+      'H2S',
+      6,
+      145,
+      {},
+      { usuario: 'Marta Quispe' },
+    );
+    await lecturas(
+      'QA-0804',
+      '2026-10-03 08:00',
+      'O2',
+      20.9,
+      145,
+      {},
+      { usuario: 'Marta Quispe' },
+    );
   }
 
   describe('CP-161 · CA-1/CA-2: las 6 jornadas de la siembra de QA', () => {
@@ -176,24 +252,46 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
     it('gas crítico, valor frente al límite y trabajador de cada jornada', async () => {
       await siembraQa();
       const j = Object.fromEntries(
-        (await servicio.jornadas({})).jornadas.map((x) => [`${x.fecha} ${x.equipo}`, x]),
+        (await servicio.jornadas({})).jornadas.map((x) => [
+          `${x.fecha} ${x.equipo}`,
+          x,
+        ]),
       );
       expect(j['2026-10-01 QA-0801']).toMatchObject({
         trabajador: 'Ana Torres',
         trabajadorOrigen: 'registro',
         alarmas: 0,
-        gasCritico: { gas: 'H2S', valor: 3.4, limite: 10, tipoLimite: 'superior', porcentaje: 34 },
+        gasCritico: {
+          gas: 'H2S',
+          valor: 3.4,
+          limite: 10,
+          tipoLimite: 'superior',
+          porcentaje: 34,
+        },
       });
       expect(j['2026-10-01 QA-0802']).toMatchObject({
         trabajador: 'Luis Rojas',
         trabajadorOrigen: 'export',
         alarmasEvacuacion: 0,
-        gasCritico: { gas: 'H2S', valor: 12.5, limite: 10, tipoLimite: 'superior', hora: '2026-10-01T09:00:00', porcentaje: 125 },
+        gasCritico: {
+          gas: 'H2S',
+          valor: 12.5,
+          limite: 10,
+          tipoLimite: 'superior',
+          hora: '2026-10-01T09:00:00',
+          porcentaje: 125,
+        },
       });
       expect(j['2026-10-02 QA-0801']).toMatchObject({
         trabajador: 'Ana Torres',
         alarmasEvacuacion: 1,
-        gasCritico: { gas: 'H2S', valor: 17.8, limite: 15, tipoLimite: 'evacuacion', hora: '2026-10-02T08:45:00' },
+        gasCritico: {
+          gas: 'H2S',
+          valor: 17.8,
+          limite: 15,
+          tipoLimite: 'evacuacion',
+          hora: '2026-10-02T08:45:00',
+        },
       });
       expect(j['2026-10-02 QA-0803']).toMatchObject({
         trabajador: 'Carlos Díaz',
@@ -205,13 +303,27 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       expect(j['2026-10-03 QA-0802']).toMatchObject({
         alarmas: 1,
         alarmasEvacuacion: 0,
-        gasCritico: { gas: 'O2', valor: 19.3, limite: 19.5, tipoLimite: 'inferior', sentido: 'bajo', hora: '2026-10-03T08:30:00' },
+        gasCritico: {
+          gas: 'O2',
+          valor: 19.3,
+          limite: 19.5,
+          tipoLimite: 'inferior',
+          sentido: 'bajo',
+          hora: '2026-10-03T08:30:00',
+        },
       });
       expect(j['2026-10-03 QA-0804']).toMatchObject({
         trabajador: 'Marta Quispe',
         alarmas: 0,
         gasesTwaExcedido: ['H2S'],
-        gasCritico: { gas: 'H2S', valor: 6, limite: 5, tipoLimite: 'twa', sentido: 'sobre', porcentaje: 120 },
+        gasCritico: {
+          gas: 'H2S',
+          valor: 6,
+          limite: 5,
+          tipoLimite: 'twa',
+          sentido: 'sobre',
+          porcentaje: 120,
+        },
       });
     });
   });
@@ -231,7 +343,9 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       await lecturas('EVAC', '2026-10-01 08:00', 'H2S', 1, 25, { 5: 15 });
       await lecturas('CASI', '2026-10-01 08:00', 'H2S', 1, 25, { 5: 14.9 });
       const r = await servicio.jornadas({});
-      expect(r.jornadas.map((j) => [j.equipo, j.estado, j.alarmasEvacuacion])).toEqual([
+      expect(
+        r.jornadas.map((j) => [j.equipo, j.estado, j.alarmasEvacuacion]),
+      ).toEqual([
         ['CASI', 'con_alarmas', 0],
         ['EVAC', 'no_conforme', 1],
       ]);
@@ -241,7 +355,9 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       await lecturas('HORA', '2026-10-01 08:00', 'H2S', 1, 13); // 08:00–09:00
       await lecturas('CORTA', '2026-10-01 08:00', 'H2S', 1, 12); // 08:00–08:55
       const r = await servicio.jornadas({});
-      expect(r.jornadas.map((j) => [j.equipo, j.estado, j.gasesIncompletos])).toEqual([
+      expect(
+        r.jornadas.map((j) => [j.equipo, j.estado, j.gasesIncompletos]),
+      ).toEqual([
         ['CORTA', 'incompleta', ['H2S']],
         ['HORA', 'conforme', []],
       ]);
@@ -250,7 +366,10 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
     it('una alarma pesa más que una medición corta', async () => {
       await lecturas('CORTA', '2026-10-01 08:00', 'H2S', 1, 6, { 2: 11 });
       const [j] = (await servicio.jornadas({})).jornadas;
-      expect(j).toMatchObject({ estado: 'con_alarmas', gasesIncompletos: ['H2S'] });
+      expect(j).toMatchObject({
+        estado: 'con_alarmas',
+        gasesIncompletos: ['H2S'],
+      });
     });
 
     it('TWA igual a su límite es conforme; un poco por encima, no conforme (> estricto)', async () => {
@@ -268,7 +387,11 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       await cx`UPDATE gas_umbrales SET twa = 5 WHERE gas = 'H2S'`;
       await lecturas('A', '2026-10-01 06:00', 'H2S', 6, 97, { 40: 11 });
       const [j] = (await servicio.jornadas({})).jornadas;
-      expect(j).toMatchObject({ estado: 'no_conforme', alarmas: 1, alarmasEvacuacion: 0 });
+      expect(j).toMatchObject({
+        estado: 'no_conforme',
+        alarmas: 1,
+        alarmasEvacuacion: 0,
+      });
       expect(j.gasCritico).toMatchObject({ tipoLimite: 'twa', limite: 5 });
     });
 
@@ -278,7 +401,11 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       const [j] = (await servicio.jornadas({})).jornadas;
       expect(j.estado).toBe('no_conforme');
       expect(j.gasesTwaExcedido).toEqual(['H2S']);
-      expect(j.gasCritico).toMatchObject({ tipoLimite: 'evacuacion', valor: 16, limite: 15 });
+      expect(j.gasCritico).toMatchObject({
+        tipoLimite: 'evacuacion',
+        valor: 16,
+        limite: 15,
+      });
     });
 
     it('un TWA no confiable (cadencia de 10 min) no hace la jornada no conforme', async () => {
@@ -298,41 +425,92 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       await lecturas('A', '2026-10-01 08:00', 'H2S', 1, 25);
       await lecturas('A', '2026-10-01 08:00', 'O2', 20.9, 25, { 3: 23.4 });
       const [j] = (await servicio.jornadas({})).jornadas;
-      expect(j.gasCritico).toMatchObject({ gas: 'H2S', valor: 1, limite: 10, porcentaje: 10 });
+      expect(j.gasCritico).toMatchObject({
+        gas: 'H2S',
+        valor: 1,
+        limite: 10,
+        porcentaje: 10,
+      });
     });
 
     it('con solo O₂ toma su mínimo frente al límite inferior', async () => {
       await lecturas('A', '2026-10-01 08:00', 'O2', 20.9, 25, { 7: 20.1 });
       const [j] = (await servicio.jornadas({})).jornadas;
-      expect(j.gasCritico).toMatchObject({ gas: 'O2', valor: 20.1, limite: 19.5, tipoLimite: 'inferior', sentido: 'bajo' });
+      expect(j.gasCritico).toMatchObject({
+        gas: 'O2',
+        valor: 20.1,
+        limite: 19.5,
+        tipoLimite: 'inferior',
+        sentido: 'bajo',
+      });
     });
 
     it('entre dos alarmas de evacuación gana la que más se pasó', async () => {
-      await lecturas('A', '2026-10-01 08:00', 'H2S', 1, 25, { 3: 16, 15: 22.5 });
+      await lecturas('A', '2026-10-01 08:00', 'H2S', 1, 25, {
+        3: 16,
+        15: 22.5,
+      });
       const [j] = (await servicio.jornadas({})).jornadas;
       expect(j.alarmasEvacuacion).toBe(2);
-      expect(j.gasCritico).toMatchObject({ valor: 22.5, limite: 15, porcentaje: 150, hora: '2026-10-01T09:15:00' });
+      expect(j.gasCritico).toMatchObject({
+        valor: 22.5,
+        limite: 15,
+        porcentaje: 150,
+        hora: '2026-10-01T09:15:00',
+      });
     });
 
     it('un gas sin umbral configurado sale sin límite ni porcentaje', async () => {
       await lecturas('A', '2026-10-01 08:00', 'CO', 4, 25);
       const [j] = (await servicio.jornadas({})).jornadas;
-      expect(j.gasCritico).toMatchObject({ gas: 'CO', valor: 4, limite: null, tipoLimite: null, porcentaje: null });
+      expect(j.gasCritico).toMatchObject({
+        gas: 'CO',
+        valor: 4,
+        limite: null,
+        tipoLimite: null,
+        porcentaje: null,
+      });
       expect(j.estado).toBe('conforme');
     });
   });
 
   describe('CP-164 · trabajador y su origen', () => {
     it('el registro gana al export; registro en blanco o nulo cae al export', async () => {
-      await lecturas('REG', '2026-10-01 08:00', 'H2S', 1, 13, {}, { usuario: 'Usuario X' });
+      await lecturas(
+        'REG',
+        '2026-10-01 08:00',
+        'H2S',
+        1,
+        13,
+        {},
+        { usuario: 'Usuario X' },
+      );
       await registro('REG', '2026-10-01', '  Juan Pérez  ');
-      await lecturas('BLANCO', '2026-10-01 08:00', 'H2S', 1, 13, {}, { usuario: 'Usuario X' });
+      await lecturas(
+        'BLANCO',
+        '2026-10-01 08:00',
+        'H2S',
+        1,
+        13,
+        {},
+        { usuario: 'Usuario X' },
+      );
       await registro('BLANCO', '2026-10-01', '   ');
-      await lecturas('NULO', '2026-10-01 08:00', 'H2S', 1, 13, {}, { usuario: 'Usuario X' });
+      await lecturas(
+        'NULO',
+        '2026-10-01 08:00',
+        'H2S',
+        1,
+        13,
+        {},
+        { usuario: 'Usuario X' },
+      );
       await registro('NULO', '2026-10-01', null);
       await lecturas('NADIE', '2026-10-01 08:00', 'H2S', 1, 13);
       const r = await servicio.jornadas({});
-      expect(r.jornadas.map((j) => [j.equipo, j.trabajador, j.trabajadorOrigen])).toEqual([
+      expect(
+        r.jornadas.map((j) => [j.equipo, j.trabajador, j.trabajadorOrigen]),
+      ).toEqual([
         ['BLANCO', 'Usuario X', 'export'],
         ['NADIE', null, null],
         ['NULO', 'Usuario X', 'export'],
@@ -341,11 +519,22 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
     });
 
     it('el registro de otro día o de otro espacio no se usa', async () => {
-      await lecturas('A', '2026-10-02 08:00', 'H2S', 1, 13, {}, { usuario: 'Del export' });
+      await lecturas(
+        'A',
+        '2026-10-02 08:00',
+        'H2S',
+        1,
+        13,
+        {},
+        { usuario: 'Del export' },
+      );
       await registro('A', '2026-10-01', 'De ayer');
       await registro('A', '2026-10-02', 'De otro espacio', otro);
       const [j] = (await servicio.jornadas({})).jornadas;
-      expect([j.trabajador, j.trabajadorOrigen]).toEqual(['Del export', 'export']);
+      expect([j.trabajador, j.trabajadorOrigen]).toEqual([
+        'Del export',
+        'export',
+      ]);
     });
   });
 
@@ -353,29 +542,52 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
     it('equipo exacto; trabajador sin mayúsculas ni espacios; opciones de todo el rango', async () => {
       await siembraQa();
       const porEquipo = await servicio.jornadas({ equipo: 'QA-0801' });
-      expect(porEquipo.jornadas.map((j) => j.fecha)).toEqual(['2026-10-02', '2026-10-01']);
-      expect(porEquipo.equipos).toEqual(['QA-0801', 'QA-0802', 'QA-0803', 'QA-0804']);
-      expect(porEquipo.trabajadores).toEqual(['Ana Torres', 'Carlos Díaz', 'Luis Rojas', 'Marta Quispe']);
+      expect(porEquipo.jornadas.map((j) => j.fecha)).toEqual([
+        '2026-10-02',
+        '2026-10-01',
+      ]);
+      expect(porEquipo.equipos).toEqual([
+        'QA-0801',
+        'QA-0802',
+        'QA-0803',
+        'QA-0804',
+      ]);
+      expect(porEquipo.trabajadores).toEqual([
+        'Ana Torres',
+        'Carlos Díaz',
+        'Luis Rojas',
+        'Marta Quispe',
+      ]);
 
-      const porTrabajador = await servicio.jornadas({ trabajador: '  luis ROJAS ' });
+      const porTrabajador = await servicio.jornadas({
+        trabajador: '  luis ROJAS ',
+      });
       expect(porTrabajador.jornadas.map((j) => [j.fecha, j.equipo])).toEqual([
         ['2026-10-03', 'QA-0802'],
         ['2026-10-01', 'QA-0802'],
       ]);
 
-      const ambos = await servicio.jornadas({ equipo: 'QA-0801', trabajador: 'Marta Quispe' });
+      const ambos = await servicio.jornadas({
+        equipo: 'QA-0801',
+        trabajador: 'Marta Quispe',
+      });
       expect(ambos.jornadas).toEqual([]);
       expect(ambos.equipos).toHaveLength(4);
     });
 
     it('el filtro de equipo distingue mayúsculas (se elige de la lista)', async () => {
       await siembraQa();
-      expect((await servicio.jornadas({ equipo: 'qa-0801' })).jornadas).toEqual([]);
+      expect((await servicio.jornadas({ equipo: 'qa-0801' })).jornadas).toEqual(
+        [],
+      );
     });
 
     it('las opciones se calculan sobre el rango pedido, no sobre todo el histórico', async () => {
       await siembraQa();
-      const r = await servicio.jornadas({ desde: '2026-10-03', hasta: '2026-10-03' });
+      const r = await servicio.jornadas({
+        desde: '2026-10-03',
+        hasta: '2026-10-03',
+      });
       expect(r.equipos).toEqual(['QA-0802', 'QA-0804']);
       expect(r.trabajadores).toEqual(['Luis Rojas', 'Marta Quispe']);
     });
@@ -394,27 +606,48 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       await lecturas('A', '2026-09-01 08:00', 'H2S', 1, 13);
       await lecturas('A', '2026-10-05 08:00', 'H2S', 1, 13);
       const soloHasta = await servicio.jornadas({ hasta: '2026-10-01' });
-      expect([soloHasta.desde, soloHasta.hasta]).toEqual(['2026-09-01', '2026-10-01']);
+      expect([soloHasta.desde, soloHasta.hasta]).toEqual([
+        '2026-09-01',
+        '2026-10-01',
+      ]);
       expect(soloHasta.jornadas.map((j) => j.fecha)).toEqual(['2026-09-01']);
       const soloDesde = await servicio.jornadas({ desde: '2026-09-10' });
-      expect([soloDesde.desde, soloDesde.hasta]).toEqual(['2026-09-10', '2026-10-05']);
+      expect([soloDesde.desde, soloDesde.hasta]).toEqual([
+        '2026-09-10',
+        '2026-10-05',
+      ]);
     });
 
     it('31 días se aceptan; 32 dan 400 con el mensaje acordado', async () => {
       await lecturas('A', '2026-10-01 08:00', 'H2S', 1, 13);
-      await expect(servicio.jornadas({ desde: '2026-09-01', hasta: '2026-10-01' })).resolves.toBeDefined();
-      await expect(servicio.jornadas({ desde: '2026-08-31', hasta: '2026-10-01' })).rejects.toThrow(
+      await expect(
+        servicio.jornadas({ desde: '2026-09-01', hasta: '2026-10-01' }),
+      ).resolves.toBeDefined();
+      await expect(
+        servicio.jornadas({ desde: '2026-08-31', hasta: '2026-10-01' }),
+      ).rejects.toThrow(
         new BadRequestException('La lista de jornadas admite hasta 31 días.'),
       );
     });
 
     it.each([
-      [{ desde: '2026-02-30', hasta: '2026-03-01' }, 'Selecciona fechas válidas de inicio y fin (YYYY-MM-DD).'],
-      [{ desde: '01/10/2026', hasta: '2026-10-02' }, 'Selecciona fechas válidas de inicio y fin (YYYY-MM-DD).'],
-      [{ desde: '2026-10-02', hasta: '2026-10-01' }, 'La fecha de fin debe ser igual o posterior al inicio.'],
+      [
+        { desde: '2026-02-30', hasta: '2026-03-01' },
+        'Selecciona fechas válidas de inicio y fin (YYYY-MM-DD).',
+      ],
+      [
+        { desde: '01/10/2026', hasta: '2026-10-02' },
+        'Selecciona fechas válidas de inicio y fin (YYYY-MM-DD).',
+      ],
+      [
+        { desde: '2026-10-02', hasta: '2026-10-01' },
+        'La fecha de fin debe ser igual o posterior al inicio.',
+      ],
     ])('%j → 400 «%s»', async (params, mensaje) => {
       await lecturas('A', '2026-10-01 08:00', 'H2S', 1, 13);
-      await expect(servicio.jornadas(params)).rejects.toThrow(new BadRequestException(mensaje));
+      await expect(servicio.jornadas(params)).rejects.toThrow(
+        new BadRequestException(mensaje),
+      );
     });
 
     it('solo «desde» posterior a la última lectura: 400 que habla de la fecha de fin', async () => {
@@ -427,7 +660,11 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
 
     it('un espacio sin lecturas devuelve la lista vacía y sin rango', async () => {
       expect(await servicio.jornadas({ equipo: 'X' })).toEqual({
-        desde: null, hasta: null, jornadas: [], equipos: [], trabajadores: [],
+        desde: null,
+        hasta: null,
+        jornadas: [],
+        equipos: [],
+        trabajadores: [],
       });
     });
   });
@@ -435,7 +672,12 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
   describe('CP-167 · CA-1: alarma que cruza la medianoche', () => {
     it('cuenta en el día en que empezó; el día siguiente no la repite', async () => {
       // 22:00 → 02:00, sobre el punto de ajuste de 23:55 a 00:10.
-      await lecturas('NOCHE', '2026-10-01 22:00', 'H2S', 1, 49, { 23: 12, 24: 12, 25: 12, 26: 12 });
+      await lecturas('NOCHE', '2026-10-01 22:00', 'H2S', 1, 49, {
+        23: 12,
+        24: 12,
+        25: 12,
+        26: 12,
+      });
       const r = await servicio.jornadas({});
       expect(r.jornadas.map((j) => [j.fecha, j.estado, j.alarmas])).toEqual([
         ['2026-10-02', 'conforme', 0],
@@ -466,7 +708,8 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
           return {
             ms: Math.round(performance.now() - t0),
             jornadas: r.jornadas.length,
-            conAlarmas: r.jornadas.filter((j) => j.estado === 'con_alarmas').length,
+            conAlarmas: r.jornadas.filter((j) => j.estado === 'con_alarmas')
+              .length,
             bytes: JSON.stringify(r).length,
           };
         };
@@ -479,7 +722,16 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
         mkdirSync(dirname(destino), { recursive: true });
         writeFileSync(
           destino,
-          JSON.stringify({ fecha: new Date().toISOString(), lecturas: 160 * 2 * 31 * 144, dia, mes }, null, 2),
+          JSON.stringify(
+            {
+              fecha: new Date().toISOString(),
+              lecturas: 160 * 2 * 31 * 144,
+              dia,
+              mes,
+            },
+            null,
+            2,
+          ),
         );
       },
       600_000,
@@ -488,15 +740,51 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
 
   describe('CP-168 · aislamiento por espacio y lecturas de prueba', () => {
     it('no mezcla jornadas, alarmas ni trabajadores de otro espacio o de prueba', async () => {
-      await lecturas('MIO', '2026-10-01 08:00', 'H2S', 1, 13, {}, { usuario: 'Mío' });
-      await lecturas('MIO', '2026-10-01 08:00', 'H2S', 16, 13, {}, { p: otro, usuario: 'Ajeno' });
-      await lecturas('AJENO', '2026-10-02 08:00', 'H2S', 16, 13, {}, { p: otro, usuario: 'Ajeno' });
-      await lecturas('MIO', '2026-10-03 08:00', 'H2S', 16, 13, {}, { prueba: true, usuario: 'Prueba' });
+      await lecturas(
+        'MIO',
+        '2026-10-01 08:00',
+        'H2S',
+        1,
+        13,
+        {},
+        { usuario: 'Mío' },
+      );
+      await lecturas(
+        'MIO',
+        '2026-10-01 08:00',
+        'H2S',
+        16,
+        13,
+        {},
+        { p: otro, usuario: 'Ajeno' },
+      );
+      await lecturas(
+        'AJENO',
+        '2026-10-02 08:00',
+        'H2S',
+        16,
+        13,
+        {},
+        { p: otro, usuario: 'Ajeno' },
+      );
+      await lecturas(
+        'MIO',
+        '2026-10-03 08:00',
+        'H2S',
+        16,
+        13,
+        {},
+        { prueba: true, usuario: 'Prueba' },
+      );
       const r = await servicio.jornadas({});
-      expect(r.jornadas.map((j) => [j.equipo, j.fecha, j.estado, j.trabajador])).toEqual([
-        ['MIO', '2026-10-01', 'conforme', 'Mío'],
+      expect(
+        r.jornadas.map((j) => [j.equipo, j.fecha, j.estado, j.trabajador]),
+      ).toEqual([['MIO', '2026-10-01', 'conforme', 'Mío']]);
+      expect([r.equipos, r.trabajadores, r.hasta]).toEqual([
+        ['MIO'],
+        ['Mío'],
+        '2026-10-01',
       ]);
-      expect([r.equipos, r.trabajadores, r.hasta]).toEqual([['MIO'], ['Mío'], '2026-10-01']);
     });
   });
 });

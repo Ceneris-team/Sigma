@@ -77,7 +77,9 @@ export class AuthCorreoService {
   }): Promise<void> {
     const base = this.urlApp();
     if (!base || !this.transporter) {
-      throw new Error('APP_URL o SMTP sin configurar para el envío de invitaciones.');
+      throw new Error(
+        'APP_URL o SMTP sin configurar para el envío de invitaciones.',
+      );
     }
 
     // El fragmento queda en el navegador y no viaja en la petición HTTP.

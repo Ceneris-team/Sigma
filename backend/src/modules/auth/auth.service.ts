@@ -74,9 +74,15 @@ export class AuthService {
   ) {}
 
   /** Firma el JWT de acceso con la vida corta de la política (HU-19). */
-  private firmarAcceso(payload: JwtPayload): { accessToken: string; expiresIn: number } {
+  private firmarAcceso(payload: JwtPayload): {
+    accessToken: string;
+    expiresIn: number;
+  } {
     const expiresIn = politicaSesion().accesoMinutos * 60;
-    return { accessToken: this.jwtService.sign(payload, { expiresIn }), expiresIn };
+    return {
+      accessToken: this.jwtService.sign(payload, { expiresIn }),
+      expiresIn,
+    };
   }
 
   /**
@@ -240,13 +246,13 @@ export class AuthService {
 
     // 9. JWT de acceso, corto y atado a la sesión por `sid`
     const payload: JwtPayload = {
-      sid:            sesion.sid,
-      sub:            usuario.id,
-      email:          usuario.email,
-      rolNombre:      rolEfectivo.rolNombre,
-      rolId:          rolEfectivo.rolId,
-      permisos:       listaPermisos,   // ← esto es lo que faltaba
-      programaId:     usuario.programaId ?? null,
+      sid: sesion.sid,
+      sub: usuario.id,
+      email: usuario.email,
+      rolNombre: rolEfectivo.rolNombre,
+      rolId: rolEfectivo.rolId,
+      permisos: listaPermisos, // ← esto es lo que faltaba
+      programaId: usuario.programaId ?? null,
       programaCodigo: usuario.programaCodigo ?? null,
       permisosVersion: usuario.permisosVersion,
     };
@@ -298,7 +304,11 @@ export class AuthService {
    * La cabecera sigue funcionando igual para no romper el frontend; esto es el
    * camino nuevo, y el que hay que usar cuando los roles por programa difieran.
    */
-  async cambiarPrograma(usuarioId: string, codigoPrograma: string, sid?: string) {
+  async cambiarPrograma(
+    usuarioId: string,
+    codigoPrograma: string,
+    sid?: string,
+  ) {
     const codigo = codigoPrograma.trim().toUpperCase();
     if (!codigo) throw new BadRequestException('Falta el código del programa.');
 
@@ -395,11 +405,16 @@ export class AuthService {
    * JWT de acceso (aunque haya caducado: la firma se sigue comprobando) o con
    * los dos. Sin ninguno válido no hace nada.
    */
-  async logout(refreshToken: string | null, accessToken: string | null): Promise<void> {
+  async logout(
+    refreshToken: string | null,
+    accessToken: string | null,
+  ): Promise<void> {
     if (refreshToken) await cerrarSesionPorRefresh(db, refreshToken, 'logout');
     if (accessToken) {
       try {
-        const payload = this.jwtService.verify<JwtPayload>(accessToken, { ignoreExpiration: true });
+        const payload = this.jwtService.verify<JwtPayload>(accessToken, {
+          ignoreExpiration: true,
+        });
         if (payload.sid) await cerrarSesion(db, payload.sid, 'logout');
       } catch {
         // Firma inválida: no hay sesión que cerrar.
@@ -417,14 +432,24 @@ export class AuthService {
   async refresh(refreshToken: string): Promise<TokensSesion> {
     const rotacion = await rotarRefresh(db, refreshToken);
     if (rotacion.tipo === 'reuso') {
-      this.logger.warn('Refresh token reutilizado tras su rotación: sesión cerrada por seguridad.');
-      throw new UnauthorizedException('La sesión se cerró por seguridad. Vuelve a iniciar sesión.');
+      this.logger.warn(
+        'Refresh token reutilizado tras su rotación: sesión cerrada por seguridad.',
+      );
+      throw new UnauthorizedException(
+        'La sesión se cerró por seguridad. Vuelve a iniciar sesión.',
+      );
     }
     if (rotacion.tipo === 'invalida') {
-      throw new UnauthorizedException('La sesión venció o fue cerrada. Vuelve a iniciar sesión.');
+      throw new UnauthorizedException(
+        'La sesión venció o fue cerrada. Vuelve a iniciar sesión.',
+      );
     }
 
-    const payload = await this.construirPayload(rotacion.usuarioId, rotacion.programaId, rotacion.sid);
+    const payload = await this.construirPayload(
+      rotacion.usuarioId,
+      rotacion.programaId,
+      rotacion.sid,
+    );
     if (!payload) {
       await cerrarSesion(db, rotacion.sid, 'cuenta_inactiva');
       throw new UnauthorizedException('Cuenta desactivada.');
@@ -432,7 +457,12 @@ export class AuthService {
 
     const { accessToken, expiresIn } = this.firmarAcceso(payload);
     return rotacion.tipo === 'rotada'
-      ? { accessToken, expiresIn, refreshToken: rotacion.refreshToken, refreshExpiraEn: rotacion.expiraEn }
+      ? {
+          accessToken,
+          expiresIn,
+          refreshToken: rotacion.refreshToken,
+          refreshExpiraEn: rotacion.expiraEn,
+        }
       : { accessToken, expiresIn };
   }
 
@@ -462,7 +492,8 @@ export class AuthService {
     if (!usuario || !usuario.activo) return null;
 
     const esOwner = usuario.rolGlobalNombre === 'owner';
-    let programaId = programaIdSesion ?? (esOwner ? null : (usuario.programaId ?? null));
+    let programaId =
+      programaIdSesion ?? (esOwner ? null : (usuario.programaId ?? null));
     if (programaId && !esOwner && programaId !== usuario.programaId) {
       const [membresia] = await db
         .select({ id: usuarioProgramaRol.id })
@@ -488,7 +519,10 @@ export class AuthService {
 
     const rol = await this.resolverRolEnPrograma(usuarioId, programaId);
     if (!rol) return null;
-    const permisosDelRol = await this.cargarPermisosDeRol(rol.rolId, rol.rolNombre);
+    const permisosDelRol = await this.cargarPermisosDeRol(
+      rol.rolId,
+      rol.rolNombre,
+    );
 
     return {
       sid,
@@ -509,8 +543,14 @@ export class AuthService {
     return filas.map((f) => ({ ...f, actual: f.id === sidActual }));
   }
 
-  async cerrarTodasLasSesiones(usuarioId: string): Promise<{ cerradas: number }> {
-    const cerradas = await revocarSesionesDeUsuario(db, usuarioId, 'cerrar_todas');
+  async cerrarTodasLasSesiones(
+    usuarioId: string,
+  ): Promise<{ cerradas: number }> {
+    const cerradas = await revocarSesionesDeUsuario(
+      db,
+      usuarioId,
+      'cerrar_todas',
+    );
     return { cerradas };
   }
 
@@ -532,13 +572,18 @@ export class AuthService {
           minutos: politica.minutos,
         })
         .catch((err: unknown) =>
-          this.logger.error(`No se pudo enviar el enlace de recuperación: ${String(err)}`),
+          this.logger.error(
+            `No se pudo enviar el enlace de recuperación: ${String(err)}`,
+          ),
         );
     }
     return { message: MENSAJE_RECUPERACION_ENVIADA };
   }
 
-  async restablecerContrasena(token: string, password: string): Promise<{ message: string }> {
+  async restablecerContrasena(
+    token: string,
+    password: string,
+  ): Promise<{ message: string }> {
     const cuenta = await cuentaDelToken(db, token);
     if (!cuenta) throw new BadRequestException(MENSAJE_ENLACE_INVALIDO);
 
@@ -552,13 +597,19 @@ export class AuthService {
     await revocarSesionesDeUsuario(db, consumida.id, 'restablecer_contrasena');
 
     void this.correo
-      .enviarAvisoContrasenaCambiada({ email: consumida.email, nombres: consumida.nombres })
+      .enviarAvisoContrasenaCambiada({
+        email: consumida.email,
+        nombres: consumida.nombres,
+      })
       .catch((err: unknown) =>
-        this.logger.error(`No se pudo enviar el aviso de contraseña cambiada: ${String(err)}`),
+        this.logger.error(
+          `No se pudo enviar el aviso de contraseña cambiada: ${String(err)}`,
+        ),
       );
 
     return {
-      message: 'Tu contraseña se actualizó y se cerraron todas tus sesiones. Ya puedes iniciar sesión.',
+      message:
+        'Tu contraseña se actualizó y se cerraron todas tus sesiones. Ya puedes iniciar sesión.',
     };
   }
 
