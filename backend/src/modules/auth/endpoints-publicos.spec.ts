@@ -22,6 +22,8 @@ const LISTA_BLANCA = [
   'POST /auth/recuperar-contrasena', // HU-19: con límite por IP; responde igual exista o no el correo
   'POST /auth/refresh', // HU-19: su credencial es la cookie sigma_refresh
   'POST /auth/restablecer-contrasena', // HU-19: su credencial es el token del enlace enviado por correo
+  'POST /auth/invitaciones/consultar', // HU-18: su credencial es el token del enlace de invitación; con ThrottlerGuard
+  'POST /auth/invitaciones/aceptar', // HU-18: su credencial es el token del enlace de invitación, de un solo uso
   'POST /ausencias/sync', // integración RRHH, autenticada con RrhhApiKeyGuard
   'GET /health', // sondeo de nginx/pm2; no devuelve dato de negocio alguno
 ].sort();
@@ -126,13 +128,16 @@ describe('superficie pública del API', () => {
     // Un GET público expone lectura; un POST/PATCH/PUT/DELETE público deja
     // escribir a cualquiera. Cada uno tiene su propia credencial: /auth/login
     // es la puerta de entrada, /ausencias/sync va con API key y los de HU-19
-    // con la cookie de refresh o el token del enlace de recuperación.
+    // con la cookie de refresh o el token del enlace de recuperación; los de
+    // HU-18, con el token del enlace de invitación.
     const escritura = publicos
       .filter((p) => /^(POST|PATCH|PUT|DELETE)/.test(p.firma))
       .map((p) => p.firma)
       .sort();
     expect(escritura).toEqual([
       'POST /ausencias/sync',
+      'POST /auth/invitaciones/aceptar',
+      'POST /auth/invitaciones/consultar',
       'POST /auth/login',
       'POST /auth/logout',
       'POST /auth/recuperar-contrasena',
