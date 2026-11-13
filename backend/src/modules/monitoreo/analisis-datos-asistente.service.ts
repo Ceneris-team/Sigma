@@ -1205,37 +1205,56 @@ function fechaSegura(fecha: string | null | undefined): string | null {
 }
 
 /** Los mensajes escritos a mano se reducen a intenciones de una lista cerrada. */
-function intencionSegura(texto: string): string {
+function intencionSegura(texto: string): string | null {
   const normalizado = texto
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+    .toLowerCase()
+    .trim();
+  // Una consulta de identidad puede contener palabras técnicas en el nombre.
+  if (/\b(?:quien es|quienes son)\b/.test(normalizado)) return null;
+  if (
+    /^[¡¿\s]*(?:hola|gracias|muchas gracias|adios|buenos dias|buenas tardes|buenas noches)[.!¡?¿\s]*$/.test(
+      normalizado,
+    )
+  )
+    return 'saludo';
+
   const temas: Array<[RegExp, string]> = [
-    [/\bpico\b|\bmaxim/, 'pico'],
+    [/\bpicos?\b|\bmaxim/, 'pico'],
     [/\bminim/, 'mínimo'],
     [/\btwa\b/, 'TWA'],
     [/\bstel\b/, 'STEL'],
     [/\balarma/, 'alarmas'],
-    [/\blimit|\bumbral/, 'límites'],
+    [/\blimit|\bumbral|\bnorma(?:tiva)?\b/, 'límites'],
     [/\bexposicion|\briesgo|\bgrave/, 'exposición'],
-    [/\bestab|\btendencia/, 'tendencia'],
-    [/\bcobertura|\blectura|\bhueco/, 'cobertura'],
-    [/\bcomunic|\bavis|\bevacua/, 'comunicación'],
-    [/\bgases|\binventario|\btodo\b|\bresumen/, 'resumen'],
-    [/\bhola|\bgracias|\badios/, 'saludo'],
+    [/\bestabl|\btendencia/, 'tendencia'],
+    [/\bcobertura|\blectura|\bhueco|\bderiva de cero\b/, 'cobertura'],
+    [/\bcomunic|\bavis|\bevacua|\bmonitorista\b/, 'comunicación'],
+    [
+      /\bgases\b|\binventario\b|\bmonitoreo\b|\bmediciones\b|\bresumen\b|^[¿\s]*todo[?\s]*$/,
+      'resumen',
+    ],
   ];
-  return (
-    temas
-      .filter(([patron]) => patron.test(normalizado))
-      .map(([, tema]) => tema)
-      .join(', ') || 'consulta general'
-  );
+  const intenciones = temas
+    .filter(([patron]) => patron.test(normalizado))
+    .map(([, tema]) => tema);
+  // NO también es una palabra en español. Solo se reconoce como gas en mayúsculas.
+  const palabras: string[] = texto.match(/\b[a-z][a-z0-9]*\b/gi) ?? [];
+  const gases = palabras
+    .filter((palabra) => palabra.toLowerCase() !== 'no' || palabra === 'NO')
+    .map(gasSeguro)
+    .filter((gas) => gas !== 'GAS');
+  if (gases.length)
+    intenciones.push(`gas solicitado: ${[...new Set(gases)].join(', ')}`);
+  return intenciones.join(', ') || null;
 }
 
 const SYSTEM_CHAT = `Eres el asistente de análisis de gases medidos con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
 
 Cómo conversas:
 - Recibes solo el tema normalizado de la pregunta actual y el contexto técnico. No recibes texto libre ni historial de la conversación. Si el tema es ambiguo, pide que elijan un dato concreto.
+- Si el tema indica un gas solicitado, usa ese gas aunque haya otro abierto en pantalla.
 - Responde exactamente lo que se pregunta. Si la pregunta es de sí o no ("¿el equipo es estable?"), empieza con la respuesta ("Sí, …" / "No del todo: …") y luego la cifra que lo sustenta.
 - Si la pregunta es ambigua y la respuesta cambia según cómo se entienda, haz UNA pregunta corta para aclararla en vez de adivinar.
 - Saludos, agradecimientos o despedidas: contesta en una frase natural y ofrece en qué seguir.
@@ -1532,6 +1551,24 @@ export class AnalisisDatosAsistenteService {
     mensajes: MensajeChat[],
     actor?: ActorAsistente | null,
   ): Promise<RespuestaChat> {
+    const pregunta =
+      mensajes.filter((m) => m.rol === 'usuario').at(-1)?.texto ?? '';
+    const tema = intencionSegura(pregunta);
+    if (!tema) {
+      return {
+        motor: 'reglas',
+        modelo: null,
+        texto:
+          'Solo puedo responder preguntas sobre el monitoreo de gases de este equipo. ¿Qué dato quieres revisar?',
+        aviso: null,
+        privacidad: null,
+        herramientas: [],
+        sugerencias: ['¿Qué gases se midieron?', '¿Hubo alarmas?'],
+        reintentable: false,
+        letra: null,
+        ia: await this.estadoPrograma(),
+      };
+    }
     const equipo = params.equipo.trim();
     const gases = await this.analisisDatos.estadoGases({
       equipo,
@@ -1618,7 +1655,7 @@ export class AnalisisDatosAsistenteService {
     const turnos: TurnoIA[] = [
       {
         rol: 'usuario',
-        texto: `${contexto}\n\nTema solicitado: ${intencionSegura(mensajes.filter((m) => m.rol === 'usuario').at(-1)?.texto ?? '')}.`,
+        texto: `${contexto}\n\nTema solicitado: ${tema}.`,
       },
     ];
     const herramientas = declararHerramientas(
