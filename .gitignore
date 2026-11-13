@@ -104,3 +104,7 @@ backend/qa/**/*.html
 
 # Archivos de bloqueo de Office (Excel/Word abiertos)
 ~$*
+
+# Python: bytecode generado al correr pytest
+__pycache__/
+*.pyc

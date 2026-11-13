@@ -23,13 +23,14 @@ QA_RESP = "Jorge Luis Sacayco Rojas"
 TITULO = "Invitar usuarios a la organización"
 VERSION = "2.7"
 
+# Redacción exacta de los criterios de SIG-78 en Jira (la RTM se alineó a ella el 13/11/2026).
 CRITERIOS = [
-    "Envío de la invitación por correo con el rol, enlace de un solo uso y vencimiento exacto de 72 horas.",
-    "Aceptación con contraseña elegida, inicio de sesión, rol y organización correctos.",
-    "Reenvío con enlace nuevo e invalidación del anterior, revocación y permisos entre organizaciones.",
-    "Límite de 25 cupos del plan estándar contando invitaciones vigentes, último cupo con solicitudes simultáneas y liberación al revocar o vencer.",
+    "La invitación incluye un enlace de un solo uso que vence en 72 horas.",
+    "El usuario define su contraseña al aceptar.",
+    "Se pueden reenviar y revocar invitaciones.",
+    "El número de usuarios respeta el límite del plan.",
 ]
-SUBTAREA = {1: "SIG-378", 2: "SIG-379", 3: "SIG-380", 4: "SIG-380"}
+SUBTAREA = {1: "SIG-378", 2: "SIG-379", 3: "SIG-378, SIG-380", 4: "SIG-380"}
 
 # (prueba, CA, herramienta, título del caso, resultado esperado)
 CASOS = [
