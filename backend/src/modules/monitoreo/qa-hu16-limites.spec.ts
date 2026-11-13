@@ -402,29 +402,22 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       expect(error).toBeNull();
     });
 
-    it(
-      'inferior mayor que superior (25 > 22.5) se rechaza con 400 y un mensaje',
-      async () => {
-        const { error, base, despues } = await intenta({
-          limiteInferior: 25,
-          limiteSuperior: 22.5,
-        });
-        expect(error).toMatchObject({ status: 400 });
-        expect(despues).toEqual(base);
-      },
-    );
+    it('inferior mayor que superior (25 > 22.5) se rechaza con 400 y un mensaje', async () => {
+      const { error, base, despues } = await intenta({
+        limiteInferior: 25,
+        limiteSuperior: 22.5,
+      });
+      expect(error).toMatchObject({ status: 400 });
+      expect(despues).toEqual(base);
+    });
 
-    it(
-      'inferior igual a superior (20 = 20) se rechaza con 400',
-      async () => {
-        const { error } = await intenta({
-          limiteInferior: 20,
-          limiteSuperior: 20,
-        });
-        expect(error).toMatchObject({ status: 400 });
-      },
-    );
-
+    it('inferior igual a superior (20 = 20) se rechaza con 400', async () => {
+      const { error } = await intenta({
+        limiteInferior: 20,
+        limiteSuperior: 20,
+      });
+      expect(error).toMatchObject({ status: 400 });
+    });
   });
 
   describe('CP-HU16-04 · alarma baja (acción) menor que alarma alta (evacuación)', () => {
@@ -446,28 +439,21 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       expect(error).toBeNull();
     });
 
-    it(
-      'acción 20 mayor que evacuación 15 se rechaza con 400',
-      async () => {
-        const { error } = await intenta({
-          limiteSuperior: 20,
-          evacuacion: 15,
-        });
-        expect(error).toMatchObject({ status: 400 });
-      },
-    );
+    it('acción 20 mayor que evacuación 15 se rechaza con 400', async () => {
+      const { error } = await intenta({
+        limiteSuperior: 20,
+        evacuacion: 15,
+      });
+      expect(error).toMatchObject({ status: 400 });
+    });
 
-    it(
-      'acción igual a evacuación (15 = 15) se rechaza con 400',
-      async () => {
-        const { error } = await intenta({
-          limiteSuperior: 15,
-          evacuacion: 15,
-        });
-        expect(error).toMatchObject({ status: 400 });
-      },
-    );
-
+    it('acción igual a evacuación (15 = 15) se rechaza con 400', async () => {
+      const { error } = await intenta({
+        limiteSuperior: 15,
+        evacuacion: 15,
+      });
+      expect(error).toMatchObject({ status: 400 });
+    });
   });
 
   describe('CP-HU16-05 · criterio 3: la primera importación siembra el SSOst0026 con su fuente', () => {
@@ -523,7 +509,10 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       const { editado, restituido } = await enDosProgramas(async (e) => {
         await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 });
         const editado = await e.umbral(e.programaId, 'H2S');
-        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, fuenteNorma: 'SSOst0026 6.1.5.A' });
+        await e.svc.guardarUmbral('H2S', {
+          ...H2S_NORMA,
+          fuenteNorma: 'SSOst0026 6.1.5.A',
+        });
         return { editado, restituido: await e.umbral(e.programaId, 'H2S') };
       });
       expect(editado.fuente_norma).toBeNull();
@@ -533,7 +522,10 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
     it('la respuesta distingue una fuente propia de la referencia SSOst0026', async () => {
       const respuesta = await enDosProgramas((e) =>
         e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA, twa: 5, evacuacion: 30, fuenteNorma: 'Procedimiento interno',
+          ...H2S_NORMA,
+          twa: 5,
+          evacuacion: 30,
+          fuenteNorma: 'Procedimiento interno',
         }),
       );
       expect(respuesta.fuenteNorma).toBe('Procedimiento interno');

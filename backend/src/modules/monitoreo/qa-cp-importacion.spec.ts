@@ -58,7 +58,9 @@ afterAll(async () => {
 
 const EQUIPO = '3571044063';
 const OTRO_EQUIPO = '3571099999';
-const DETECTOR_CROWCON = [{ clave: 'archivo:0', numeroSerie: 'QA-CROWCON-01', registrar: true }];
+const DETECTOR_CROWCON = [
+  { clave: 'archivo:0', numeroSerie: 'QA-CROWCON-01', registrar: true },
+];
 
 /** Un libro de una sola hoja: encabezado y filas, como sale de la consola. */
 async function libro(
@@ -265,9 +267,15 @@ async function enProgramaVacio<T>(
       }
       throw new Deshacer(
         await programaContextoStorage.run(
-          { id: programa.id, codigo: codigoContexto ?? codigo, esDemo: true, plantillaCodigo: null },
+          {
+            id: programa.id,
+            codigo: codigoContexto ?? codigo,
+            esDemo: true,
+            plantillaCodigo: null,
+          },
           async () => {
-            const [tipo] = await tx.execute(sql`INSERT INTO tipos_equipo (nombre, programa_id)
+            const [tipo] =
+              await tx.execute(sql`INSERT INTO tipos_equipo (nombre, programa_id)
               VALUES ('Detector de gases', ${programa.id}) RETURNING id`);
             await tx.execute(sql`INSERT INTO equipos (tipo_equipo_id, numero_serie, marca, programa_id)
               VALUES (${tipo.id}, ${EQUIPO}, 'Blackline', ${programa.id})`);
@@ -299,22 +307,41 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
           SELECT limite_inferior::float8 AS minimo, limite_superior::float8 AS maximo,
                  fuente_norma, limite_inferior_equipo::float8 AS minimo_equipo
           FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'O2'
-        `)) as unknown as Array<{ minimo: number | null; maximo: number | null; fuente_norma: string | null; minimo_equipo: number | null }>;
+        `)) as unknown as Array<{
+          minimo: number | null;
+          maximo: number | null;
+          fuente_norma: string | null;
+          minimo_equipo: number | null;
+        }>;
         return umbral;
       });
-      expect(fila).toEqual({ minimo: null, maximo: null, fuente_norma: null, minimo_equipo: O2_LOW_EQUIPO });
+      expect(fila).toEqual({
+        minimo: null,
+        maximo: null,
+        fuente_norma: null,
+        minimo_equipo: O2_LOW_EQUIPO,
+      });
     });
 
     it('MINSUR siembra SSOst0026 con su fuente al importar un gas por primera vez', async () => {
-      const fila = await enProgramaVacio(async (svc, tx, programaId) => {
-        await svc.importarLote(await jornadaCompleta(), null);
-        const [umbral] = (await tx.execute(sql`
+      const fila = await enProgramaVacio(
+        async (svc, tx, programaId) => {
+          await svc.importarLote(await jornadaCompleta(), null);
+          const [umbral] = (await tx.execute(sql`
           SELECT limite_inferior::float8 AS minimo, limite_superior::float8 AS maximo,
                  fuente_norma, limite_inferior_equipo::float8 AS minimo_equipo
           FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'O2'
-        `)) as unknown as Array<{ minimo: number | null; maximo: number | null; fuente_norma: string | null; minimo_equipo: number | null }>;
-        return umbral;
-      }, false, 'MINSUR');
+        `)) as unknown as Array<{
+            minimo: number | null;
+            maximo: number | null;
+            fuente_norma: string | null;
+            minimo_equipo: number | null;
+          }>;
+          return umbral;
+        },
+        false,
+        'MINSUR',
+      );
       expect(fila).toEqual({
         minimo: 19.5,
         maximo: 23.5,
@@ -324,20 +351,32 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
     });
 
     it('una importación posterior conserva los límites propios de MINSUR', async () => {
-      const fila = await enProgramaVacio(async (svc, tx, programaId) => {
-        await tx.execute(sql`
+      const fila = await enProgramaVacio(
+        async (svc, tx, programaId) => {
+          await tx.execute(sql`
           INSERT INTO gas_umbrales
             (programa_id, gas, unidad, limite_inferior, limite_superior, umbral_cambio, fuente_norma)
           VALUES (${programaId}, 'O2', '%vol', 18.5, 23, 0.5, 'Procedimiento propio de prueba')
         `);
-        await svc.importarLote(await jornadaCompleta(), null);
-        const [umbral] = (await tx.execute(sql`
+          await svc.importarLote(await jornadaCompleta(), null);
+          const [umbral] = (await tx.execute(sql`
           SELECT limite_inferior::float8 AS minimo, limite_superior::float8 AS maximo, fuente_norma
           FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'O2'
-        `)) as unknown as Array<{ minimo: number; maximo: number; fuente_norma: string }>;
-        return umbral;
-      }, false, 'MINSUR');
-      expect(fila).toEqual({ minimo: 18.5, maximo: 23, fuente_norma: 'Procedimiento propio de prueba' });
+        `)) as unknown as Array<{
+            minimo: number;
+            maximo: number;
+            fuente_norma: string;
+          }>;
+          return umbral;
+        },
+        false,
+        'MINSUR',
+      );
+      expect(fila).toEqual({
+        minimo: 18.5,
+        maximo: 23,
+        fuente_norma: 'Procedimiento propio de prueba',
+      });
     });
 
     it('reconoce los cinco, y la lectura que traen tres archivos se guarda una sola vez', async () => {
@@ -1070,7 +1109,8 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
             `)) as unknown as { id: string }[];
             // Desde bb498d0c (HU-03) el detector debe estar en el catálogo del
             // programa para importar sin confirmación, igual que en enProgramaVacio.
-            const [tipo] = await tx.execute(sql`INSERT INTO tipos_equipo (nombre, programa_id)
+            const [tipo] =
+              await tx.execute(sql`INSERT INTO tipos_equipo (nombre, programa_id)
               VALUES ('Detector de gases', ${p.id}) RETURNING id`);
             await tx.execute(sql`INSERT INTO equipos (tipo_equipo_id, numero_serie, marca, programa_id)
               VALUES (${tipo.id}, ${EQUIPO}, 'Blackline', ${p.id})`);
@@ -1094,7 +1134,9 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
               fn,
             );
 
-          await en(idA, async () => svcA.importarLote(await jornadaCompleta(), null));
+          await en(idA, async () =>
+            svcA.importarLote(await jornadaCompleta(), null),
+          );
           const a = await cuenta(idA);
           const vacioB = await cuenta(idB);
 
@@ -1102,7 +1144,9 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
           const loteB = await en(idB, async () =>
             svcB.importarLote(await jornadaCompleta(), null),
           );
-          expect(loteB.archivos.filter((x) => x.error === null)).toHaveLength(5);
+          expect(loteB.archivos.filter((x) => x.error === null)).toHaveLength(
+            5,
+          );
           const b = await cuenta(idB);
           const resumenA = (await svcA.resumen()).importaciones.length;
           const resumenB = (await svcB.resumen()).importaciones.length;

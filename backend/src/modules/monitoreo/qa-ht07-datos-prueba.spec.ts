@@ -11,6 +11,9 @@
  * personal real: correos, DNI, nombres, teléfonos, tarjetas, RUC, contraseñas y
  * programas reales.
  */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return --
+   El fixture se recorre sin tipar a propósito: la prueba revisa el JSON tal cual
+   está en el archivo, incluso las claves que un tipo dejaría afuera. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -27,7 +30,8 @@ const crudo = readFileSync(RUTA, 'utf8');
 const datos = JSON.parse(crudo);
 
 const CODIGOS_REALES = ['MINSUR', 'CV', 'SM', 'TARMA', 'CERRO VERDE'];
-const DOMINIOS_REALES = /@(gmail|hotmail|outlook|yahoo|live|icloud)\.|\.(com|pe|org|net)\b/i;
+const DOMINIOS_REALES =
+  /@(gmail|hotmail|outlook|yahoo|live|icloud)\.|\.(com|pe|org|net)\b/i;
 
 /** Algoritmo de Luhn: lo cumple todo número de tarjeta válido. */
 function luhn(digitos: string): boolean {
@@ -94,8 +98,8 @@ describe('SIG-188 · datos de prueba anonimizados', () => {
     });
 
     it('el actor de cada caso es un usuario del archivo', () => {
-      [...datos.aislamiento, ...datos.offline].forEach(
-        (c: { actor: string }) => expect(emails).toContain(c.actor),
+      [...datos.aislamiento, ...datos.offline].forEach((c: { actor: string }) =>
+        expect(emails).toContain(c.actor),
       );
     });
 
@@ -114,7 +118,9 @@ describe('SIG-188 · datos de prueba anonimizados', () => {
     });
 
     it('el DNI usado por OFF-01 existe en el personal del programa de su actor', () => {
-      const off01 = datos.offline.find((c: { id: string }) => c.id === 'OFF-01');
+      const off01 = datos.offline.find(
+        (c: { id: string }) => c.id === 'OFF-01',
+      );
       const persona = datos.personal.find(
         (p: { dni: string }) => p.dni === off01.datos.dniPersonal,
       );
@@ -188,12 +194,10 @@ describe('SIG-188 · datos de prueba anonimizados', () => {
     });
 
     it('los nombres y apellidos son rotulados como sintéticos', () => {
-      datos.personal.forEach(
-        (p: { nombres: string; apellidos: string }) => {
-          expect(p.nombres).toMatch(/^Persona /);
-          expect(p.apellidos).toMatch(/^Sintetica /);
-        },
-      );
+      datos.personal.forEach((p: { nombres: string; apellidos: string }) => {
+        expect(p.nombres).toMatch(/^Persona /);
+        expect(p.apellidos).toMatch(/^Sintetica /);
+      });
     });
 
     it('los programas son QA-x y están marcados como demo', () => {
