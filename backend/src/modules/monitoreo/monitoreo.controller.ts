@@ -109,6 +109,7 @@ import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
+import { VersionAgenteExportService } from './version-agente-export.service';
 import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
 import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
 import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto';
@@ -118,6 +119,7 @@ import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto'
 export class MonitoreoController {
   constructor(
     private readonly monitoreoService: MonitoreoService,
+    private readonly versionExport: VersionAgenteExportService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly dosimetriaPdfService: DosimetriaPdfService,
     private readonly vibracionPdfExtraccionService: VibracionPdfExtraccionService,
@@ -287,7 +289,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
@@ -305,7 +307,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.DS-01.1, renderizada a PDF (A3 vertical, una página). */
@@ -320,7 +322,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.dosimetriaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.VB-01, renderizada a PDF (A3 horizontal, una página). */
@@ -335,7 +337,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.vibracionCvPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
@@ -353,7 +355,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.DS-01.1 de Polvo, renderizada a PDF (A3 vertical, una página). */
@@ -368,7 +370,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.polvoPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Arsénico CV en el formato oficial CEN.DS-01.1 (Excel). */
@@ -386,7 +388,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.DS-01.1 de Arsénico, renderizada a PDF (carta apaisado, una página). */
@@ -401,7 +403,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.arsenicoPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Gases VOC CV en el formato oficial CEN.DS-01.1 (Excel). */
@@ -419,7 +421,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.DS-01.1 de Gases VOC, renderizada a PDF (carta apaisado, una página). */
@@ -434,7 +436,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.gasesVocPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Gases SO2 y H2S CV en el formato oficial CEN.DS-01.1 (Excel). */
@@ -452,7 +454,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.DS-01.1 de Gases SO2 y H2S, renderizada a PDF (A3 horizontal, una página). */
@@ -467,7 +469,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.gasesSo2H2sPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Ácido Inorgánico Volátil CV en el formato oficial (Excel). */
@@ -485,7 +487,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena de Ácido Inorgánico Volátil, renderizada a PDF (A3 vertical, una página). */
@@ -500,7 +502,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.acidoInorganicoVolatilPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Gases VOC Blackline CV en el formato oficial CEN.GAS-01.1 (Excel). */
@@ -518,7 +520,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.GAS-01.1 de Gases VOC Blackline, renderizada a PDF (A3 vertical, una página). */
@@ -533,7 +535,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.gasesVocBlacklinePdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Iluminación CV en el formato oficial CEN.SN-01 (Excel). */
@@ -551,7 +553,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.SN-01 de Iluminación, renderizada a PDF. */
@@ -566,7 +568,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.iluminacionCvPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Sonometría CV en el formato oficial CEN.SN-01 (Excel). */
@@ -584,7 +586,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.SN-01 de Sonometría, renderizada a PDF. */
@@ -599,7 +601,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.sonometriaCvPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Humos Metálicos CV en el formato oficial del cliente (Excel). */
@@ -617,7 +619,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena de Humos Metálicos, renderizada a PDF (A3 vertical, una página). */
@@ -632,7 +634,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.humosMetalicosPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Plomo CV en el formato oficial CEN.DS-01.1 (Excel). */
@@ -650,7 +652,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena CEN.DS-01.1 de Plomo, renderizada a PDF (A3 vertical, una página). */
@@ -665,7 +667,7 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } = await this.plomoPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) CV en el formato oficial (Excel). */
@@ -684,7 +686,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /**
@@ -708,7 +710,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena de Metales Pesados, renderizada a PDF (A4 apaisado, una página). */
@@ -724,7 +726,7 @@ export class MonitoreoController {
       await this.metalesPesadosPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** La misma cadena de Neblina Ácida, renderizada a PDF (A3 vertical, una página). */
@@ -740,7 +742,7 @@ export class MonitoreoController {
       await this.neblinaAcidaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-    res.send(buffer);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   @Post('dosimetria/extraer-pdf')
@@ -1249,7 +1251,7 @@ export class MonitoreoController {
       'Content-Disposition',
       `inline; filename="${fileNameAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
     );
-    res.send(pdfBuffer);
+    res.send(await this.versionExport.anotar(fichaId, Buffer.from(pdfBuffer), fileName));
   }
 
   private async estamparMarcaAguaBorrador(buffer: Buffer): Promise<Uint8Array> {

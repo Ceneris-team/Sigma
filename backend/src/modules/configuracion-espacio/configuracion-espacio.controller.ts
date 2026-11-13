@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Put,
+  Post,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -23,6 +24,8 @@ import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { CambiarModuloDto, FijarModulosDto } from './dto/modulos-programa.dto';
 import { FijarRolesModulosDto } from './dto/roles-modulos.dto';
 import { FijarAgentesDto } from './dto/agentes-programa.dto';
+import { VersionesAgenteService } from '../agentes/versiones-agente.service';
+import { PublicarVersionAgenteDto } from '../agentes/versiones-agente.dto';
 
 /**
  * Configuración de espacios: módulos, visibilidad por rol, agentes, preset y
@@ -41,7 +44,17 @@ import { FijarAgentesDto } from './dto/agentes-programa.dto';
 @UseGuards(JwtAuthGuard, PermisosGuard, RolesGuard)
 @Roles(...ROLES_ADMINISTRAN_PROGRAMA)
 export class ConfiguracionEspacioController {
-  constructor(private readonly service: ConfiguracionEspacioService) {}
+  constructor(private readonly service: ConfiguracionEspacioService, private readonly versiones: VersionesAgenteService) {}
+
+  @Get(':codigo/agentes/:id/versiones')
+  versionesAgente(@Param('codigo') codigo: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload) {
+    return this.versiones.historial(codigo, id, user);
+  }
+
+  @Post(':codigo/agentes/:id/versiones')
+  publicarVersionAgente(@Param('codigo') codigo: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PublicarVersionAgenteDto, @CurrentUser() user: JwtPayload) {
+    return this.versiones.publicar(codigo, id, dto, user);
+  }
 
   /** GET /configuracion-espacio — todos los programas activos (selector de espacios). Solo el owner. */
   @Get()

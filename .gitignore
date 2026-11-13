@@ -105,3 +105,4 @@ backend/qa/**/*.pdf
 backend/qa/**/*.png
 backend/qa/**/*.html
 /.artifacts/hu29/
+/.artifacts/hu26/

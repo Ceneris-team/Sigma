@@ -1,3 +1,4 @@
+import { nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 import { optionalUploadPath } from '../../common/upload-path';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -343,7 +344,7 @@ export class PolvoExportService {
         proyectoNombre: proyectos.nombre,
         clienteRazonSocial: clientes.razonSocial,
         sedeNombre: sedesMineras.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         codSap: personal.codSap,
       })
       .from(fichasMonitoreo)

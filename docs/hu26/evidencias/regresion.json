@@ -1,0 +1,9 @@
+{
+  "fecha": "2026-11-12T17:57:57.248Z",
+  "comando": "npx jest --runInBand --testPathPatterns=version-agente-export|ficha-completitud|qa-hu05-auditoria|reglas-configuracion|preset-export",
+  "aprobadas": 39,
+  "omitidas": 6,
+  "suitesAprobadas": 4,
+  "suitesOmitidas": 1,
+  "nota": "La suite qa-hu05-auditoria requiere un entorno adicional y no se presenta como aprobada."
+}

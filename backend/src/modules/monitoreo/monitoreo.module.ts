@@ -64,6 +64,7 @@ import { GasesVocBlacklineExportService } from './gases-voc-blackline-export.ser
 import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-export.service';
 import { SonometriaCvExportService } from './sonometria-cv-export.service';
 import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service';
+import { VersionAgenteExportService } from './version-agente-export.service';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     ExportacionExcelController,
   ],
   providers: [
+    VersionAgenteExportService,
     MonitoreoService,
     CodigosFichaService,
     MonitoreoDosimetriaService,

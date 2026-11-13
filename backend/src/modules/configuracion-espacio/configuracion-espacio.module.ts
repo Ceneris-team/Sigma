@@ -4,11 +4,12 @@ import { AuthModule } from '../auth/auth.module';
 import { ConfiguracionEspacioController } from './configuracion-espacio.controller';
 import { ConfiguracionEspacioService } from './configuracion-espacio.service';
 import { ModulosActivosService } from './modulos-activos.service';
+import { VersionesAgenteService } from '../agentes/versiones-agente.service';
 
 @Module({
   imports: [DrizzleModule, AuthModule],
   controllers: [ConfiguracionEspacioController],
-  providers: [ConfiguracionEspacioService, ModulosActivosService],
+  providers: [ConfiguracionEspacioService, ModulosActivosService, VersionesAgenteService],
   // ProgramasService lo usa para sembrar la configuración de un programa nuevo.
   // ModulosActivosService lo usa el ModuloActivoGuard global (app.module).
   exports: [ConfiguracionEspacioService, ModulosActivosService],

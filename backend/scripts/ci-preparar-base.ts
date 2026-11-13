@@ -20,6 +20,7 @@ import postgres from 'postgres';
 import { sembrarRbacBase } from './rbac-sembrar';
 
 const TRIGGERS = [
+  '0122_versiones_agente_ficha.sql',
   '0121_plantillas_entregables.sql',
   '0110_auditoria_acciones_inmutable.sql',
   '0115_gas_jornada_cierre.sql',
