@@ -1,0 +1,39 @@
+El formato de salida es unaligned.
+RESET
+=== A1: vistas en public (una vista del dueño ejecuta con los permisos del dueño y puede saltarse RLS)
+vista retencion_recursos_vivos | owner=qa | security_invoker=(no) | sigma_app_puede_leer=true
+=== A2: funciones SECURITY DEFINER en public
+=== A3: tablas SIN tenant_id y su visibilidad sin contexto (RLS no las cubre)
+_manual_migrations filas_visibles_sin_contexto=136 | rls=false
+alertas_emo filas_visibles_sin_contexto=0 | rls=false
+auditoria_acciones filas_visibles_sin_contexto=31 | rls=false
+idempotencia_solicitudes filas_visibles_sin_contexto=0 | rls=false
+modulo_dependencias filas_visibles_sin_contexto=0 | rls=false
+modulos filas_visibles_sin_contexto=2 | rls=false
+organizaciones filas_visibles_sin_contexto=8 | rls=false
+permisos filas_visibles_sin_contexto=33 | rls=false
+presets_ficha filas_visibles_sin_contexto=0 | rls=false
+push_tokens filas_visibles_sin_contexto=0 | rls=false
+roles filas_visibles_sin_contexto=7 | rls=false
+roles_permisos filas_visibles_sin_contexto=85 | rls=false
+sesiones filas_visibles_sin_contexto=4 | rls=false
+usuarios filas_visibles_sin_contexto=7 | rls=false
+=== A4: datos sensibles de otras organizaciones en tablas globales, sin contexto
+usuarios visibles=7 | con password_hash=7
+sesiones visibles=4 | con token_hash=4
+auditoria_acciones visibles=31
+push_tokens visibles=0
+=== A5: SET ROLE sigma_plataforma desde sigma_app (la política plataforma_total deja ver todo)
+BEGIN
+SET
+como sigma_plataforma, sin contexto: proyectos=4 gas_lecturas=1137 programas=2
+ROLLBACK
+=== A6: sigma_app puede cambiar app.tenant_id a voluntad (el aislamiento depende de que el backend lo fije bien)
+be693524-66db-4d6a-b003-4207339cd023
+tras fijar MINSUR a mano: proyectos=4
+RESET
+=== A7: otros privilegios
+puede_setval_secuencias=true ejemplo=gas_lecturas_id_seq
+privilegios_sobre_auditoria_acciones=INSERT,SELECT,UPDATE,DELETE
+privilegios_sobre_usuarios=INSERT,SELECT,UPDATE,DELETE
+tablas_con_grant_TRUNCATE_a_sigma_app=0

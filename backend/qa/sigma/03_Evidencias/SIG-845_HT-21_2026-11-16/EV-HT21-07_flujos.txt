@@ -1,0 +1,24 @@
+OK    L-sm.admin · login de sm.admin → esperado: 2xx con cookie | obtenido: 200 con cookie
+OK    L-minsur.admin · login de minsur.admin → esperado: 2xx con cookie | obtenido: 200 con cookie
+OK    L-minsur.higienista · login de minsur.higienista → esperado: 2xx con cookie | obtenido: 200 con cookie
+OK    L-minsur.soporte · login de minsur.soporte → esperado: 2xx con cookie | obtenido: 200 con cookie
+OK    L-qa.owner · login de qa.owner → esperado: 2xx con cookie | obtenido: 200 con cookie
+OK    L-mala · login con clave equivocada → esperado: 401 | obtenido: 401
+OK    P-sm.admin · GET /programas como sm.admin → esperado: 1 espacio (el suyo) | obtenido: 200, 1
+OK    P-minsur.admin · GET /programas como minsur.admin → esperado: 1 espacio (el suyo) | obtenido: 200, 1
+OK    P-qa.owner · GET /programas como qa.owner → esperado: 2 espacios (todos) | obtenido: 200, 2
+OK    PE-SM · GET /personal como sm.admin → esperado: 3 trabajadores de SM (99988801-03) | obtenido: 200; DNIs QA845: 99988801,99988802,99988803
+OK    PE-MN · GET /personal como minsur.admin → esperado: 2 trabajadores de MINSUR (99988811-12) | obtenido: 200; DNIs QA845: 99988811,99988812
+OK    EX-sm.admin · GET /personal/export como sm.admin (antes exportaba todas las organizaciones) → esperado: 3 trabajadores, ninguno de la otra organización | obtenido: 200; 3 DNIs: 99988801,99988802,99988803
+OK    EX-minsur.admin · GET /personal/export como minsur.admin (antes exportaba todas las organizaciones) → esperado: 2 trabajadores, ninguno de la otra organización | obtenido: 200; 2 DNIs: 99988811,99988812
+OK    PA-SM · GET /personal/proyectos-asignables como sm.admin (SM no tiene proyectos) → esperado: 0 | obtenido: 200, 0
+OK    PA-MN · GET /personal/proyectos-asignables como minsur.admin → esperado: los de MINSUR (BD: 4 proyectos) | obtenido: 200, 4
+OK    RM-sm.admin · GET /monitoreo/fichas/revisadas-mias como sm.admin → esperado: 0 fichas | obtenido: 200, 0
+OK    RM-minsur.soporte · GET /monitoreo/fichas/revisadas-mias como minsur.soporte → esperado: 0 fichas | obtenido: 200, 0
+OK    CL-1 · sm.admin crea un cliente → esperado: 201 y tenant_id = SM | obtenido: 201; tenant=SM
+OK    CL-2 · minsur.admin no ve el cliente de SM en su lista → esperado: no aparece | obtenido: 200; no aparece
+OK    CL-3 · minsur.admin intenta borrar el cliente de SM → esperado: 404 (y sigue existiendo) | obtenido: 404; sigue=1
+OK    CL-4 · sm.admin borra su cliente (baja lógica) → esperado: 2xx y queda inactivo | obtenido: 200; activo=f
+OK    OW-SM · owner con X-Programa de SM: GET /personal → esperado: 3 trabajadores de SM | obtenido: 200; 3 DNIs: 99988801,99988802,99988803
+FALLA OW-MINSUR · owner con X-Programa de MINSUR: GET /personal → esperado: 2 trabajadores de MINSUR | obtenido: 200; 0 DNIs: 
+OK    CC-1 · 60 peticiones simultáneas de SM y MINSUR a GET /personal → esperado: 0 con datos de la otra organización | obtenido: 60 peticiones, 0 con cruce o error

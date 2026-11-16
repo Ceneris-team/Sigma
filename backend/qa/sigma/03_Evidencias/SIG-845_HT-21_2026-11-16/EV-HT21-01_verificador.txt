@@ -1,0 +1,17 @@
+
+> backend@0.0.1 db:verificar:organizaciones
+> ts-node scripts/verificar-organizaciones.ts
+
+┌─────────┬────────────────────────────────────────┬──────────────────────────────┬────────────┬────────────┐
+│ (index) │ id                                     │ nombre                       │ plan       │ estado     │
+├─────────┼────────────────────────────────────────┼──────────────────────────────┼────────────┼────────────┤
+│ 0       │ 'be693524-66db-4d6a-b003-4207339cd023' │ 'Minsur (entorno local)'     │ 'estandar' │ 'activo'   │
+│ 1       │ 'e9a065f7-5040-48a6-81eb-5fee7669b3a1' │ 'QA concurrencia'            │ 'estandar' │ 'inactivo' │
+│ 2       │ 'dd73bf02-e323-4091-9cc3-73314fe27a73' │ 'QA concurrencia'            │ 'estandar' │ 'inactivo' │
+│ 3       │ '77f83ae1-9da7-4a3e-8dc9-6682f647019b' │ 'QA concurrencia'            │ 'estandar' │ 'inactivo' │
+│ 4       │ '3dd4dabf-c8c5-4698-a029-ec70dc14f2e7' │ 'QA concurrencia'            │ 'estandar' │ 'inactivo' │
+│ 5       │ 'ff1db2be-1027-4947-8522-44bd8443d61e' │ 'QA concurrencia'            │ 'estandar' │ 'inactivo' │
+│ 6       │ 'a5e20477-2e88-4bf6-96c1-cc40bc53a305' │ 'QA concurrencia'            │ 'estandar' │ 'inactivo' │
+│ 7       │ '6d765758-1d36-4595-8f1f-d4a7171011ed' │ 'San Martín (entorno local)' │ 'estandar' │ 'activo'   │
+└─────────┴────────────────────────────────────────┴──────────────────────────────┴────────────┴────────────┘
+HT-20 OK: 61 tablas y 88 relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.

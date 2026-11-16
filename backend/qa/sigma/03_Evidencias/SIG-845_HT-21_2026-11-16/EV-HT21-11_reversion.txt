@@ -1,0 +1,4 @@
+ANTES de revertir: politicas=142 rls_activo=71 roles=2 funciones_rls=2
+TRAS .down (0128 y 0127): politicas=0 rls_activo=0 roles=0 funciones_rls=0
+TRAS volver a aplicar 0127 y 0128: politicas=142 rls_activo=71 roles=2 funciones_rls=2
+datos intactos: personal=5 gas_lecturas=1137

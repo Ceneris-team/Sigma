@@ -1,0 +1,52 @@
+El formato de salida es unaligned.
+=== CA-2: el rol
+rolsuper=false rolbypassrls=false rolcreaterole=false rolcreatedb=false rolinherit=false
+objetos_propios_en_public=0
+crear_en_public=false
+miembro_de=sigma_plataforma
+=== CA-1: tablas con tenant_id vs tablas con RLS y politica
+con_tenant_id=71
+con_RLS_activo=71
+con_politica_tenant_aislamiento=71
+tablas_con_tenant_id_SIN_RLS_o_sin_politica=(ninguna)
+FORCE_RLS_activo_en=0
+=== CA-3: sin contexto de tenant -> 0 filas
+RESET
+sin_contexto (RESET) proyectos=0
+sin_contexto (RESET) fichas_monitoreo=0
+sin_contexto (RESET) personal=0
+sin_contexto (RESET) gas_lecturas=0
+sin_contexto (RESET) programas=0
+sin_contexto (RESET) retencion_recursos=0
+sin_contexto (RESET) gas_archivos_originales=0
+sin_contexto (RESET) ausencias=0
+SET
+sin_contexto (cadena vacia) proyectos=0
+=== con el tenant de una organizacion solo se ven las propias (se compara con el recuento real hecho como administrador)
+SET
+SM proyectos=0 personal=0 fichas=0 programas=1 filas_de_otro_tenant_en_proyectos=0
+SET
+MINSUR proyectos=4 personal=0 fichas=11 programas=1 gas_lecturas=1137
+=== Errores
+RESET
+SET
+E1 tenant que no es UUID -> 22P02 invalid input syntax for type uuid: "esto-no-es-un-uuid"
+DO
+SET
+E2 INSERT de MINSUR con tenant SM -> 23503 HT-20: referencia sin organización retencion_recursos.programa_id
+DO
+E2b INSERT con programa de MINSUR sin tenant_id y tenant SM -> 23503 HT-20: referencia sin organización retencion_recursos.programa_id
+DO
+RESET
+E3 INSERT sin contexto -> 23503 HT-20: referencia sin organización retencion_recursos.programa_id
+E4 UPDATE sin contexto -> 0 filas afectadas
+E5 DELETE sin contexto -> 0 filas afectadas
+E6 UPDATE proyectos sin contexto -> 0 filas afectadas
+E7 TRUNCATE -> 42501 permission denied for table retencion_recursos
+DO
+SET
+E8 UPDATE de filas de MINSUR con tenant SM -> 0 filas afectadas
+E9 mover filas propias a otro tenant (UPDATE tenant_id) -> 0 filas afectadas
+DO
+WARNING:  there is no transaction in progress
+ROLLBACK

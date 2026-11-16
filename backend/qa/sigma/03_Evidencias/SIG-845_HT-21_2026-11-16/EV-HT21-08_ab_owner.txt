@@ -1,0 +1,10 @@
+[sigma_app (RLS)  :3011] X-Programa=SM     -> 200 99988801,99988802,99988803
+[sigma_app (RLS)  :3011] X-Programa=MINSUR -> 200 
+[sigma_app (RLS)  :3011] sin header        -> 200 99988801,99988802,99988803
+[sigma_app (RLS)  :3011] cambiar-programa MINSUR (200) y luego /personal sin header -> 200 99988811,99988812
+[sigma_app (RLS)  :3011] tras cambiar-programa + X-Programa=MINSUR -> 200 99988811,99988812
+[superusuario     :3012] X-Programa=SM     -> 200 99988801,99988802,99988803
+[superusuario     :3012] X-Programa=MINSUR -> 200 99988801,99988802,99988803
+[superusuario     :3012] sin header        -> 200 99988801,99988802,99988803
+[superusuario     :3012] cambiar-programa MINSUR (200) y luego /personal sin header -> 200 99988811,99988812
+[superusuario     :3012] tras cambiar-programa + X-Programa=MINSUR -> 200 99988811,99988812

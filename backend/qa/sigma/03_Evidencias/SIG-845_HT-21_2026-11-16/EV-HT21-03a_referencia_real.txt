@@ -1,0 +1,3 @@
+REAL SM proyectos=0 personal=0 fichas=0 programas=1
+REAL MINSUR proyectos=4 personal=0 fichas=11 gas_lecturas=1137
+REAL total proyectos=4 personal=0 gas_lecturas=1137 programas=2

@@ -1,0 +1,18 @@
+El formato de salida es unaligned.
+RESET
+SIN contexto: retencion_recursos (tabla)=0 | retencion_recursos_vivos (vista)=13
+ERROR:  column "tenant_id" does not exist
+LÍNEA 1: ...xt || ':' || n, ' ; '), '(ninguna)') FROM (SELECT tenant_id,...
+                                                             ^
+SET
+Con contexto SM (no tiene datos de retencion): tabla=0 | vista=13
+RESET
+=== auditoria_acciones: sigma_app tiene DELETE/UPDATE, Â¿sigue siendo inmutable?
+BEGIN
+DELETE auditoria_acciones -> P0001 La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.
+DO
+UPDATE auditoria_acciones -> P0001 La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.
+DO
+ROLLBACK
+=== columnas de auditoria_acciones (si trae tenant/programa)
+id, usuario_id, accion, tabla_afectada, registro_id, datos_antes, datos_despues, ip_origen, created_at

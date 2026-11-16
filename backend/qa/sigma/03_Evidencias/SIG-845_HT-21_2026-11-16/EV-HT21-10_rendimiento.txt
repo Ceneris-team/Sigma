@@ -1,0 +1,4 @@
+/personal  | sigma_app (RLS): mediana 10.9 ms, p95 16.9 ms | superusuario: mediana 10.9 ms, p95 17.1 ms | diferencia de la mediana: -0.0 ms
+/proyectos  | sigma_app (RLS): mediana 5.3 ms, p95 9.2 ms | superusuario: mediana 4.7 ms, p95 8.5 ms | diferencia de la mediana: 0.6 ms
+/clientes  | sigma_app (RLS): mediana 4.6 ms, p95 8.2 ms | superusuario: mediana 3.9 ms, p95 8.2 ms | diferencia de la mediana: 0.6 ms
+(300 peticiones secuenciales por ruta y servidor, equipo local, datos pequeños: orientativo, no sustituye a k6)

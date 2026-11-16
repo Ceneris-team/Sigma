@@ -1,0 +1,4 @@
+vista sin contexto=13
+vista con tenant SM=13
+vista con tenant MINSUR=13
+vista como sigma_plataforma=13
