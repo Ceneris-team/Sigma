@@ -24,6 +24,7 @@ import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { leerEleccionesDetectores } from './detectores-importacion';
+import { leerEscenario } from './analisis-datos-simulacion';
 import {
   disposicionOriginal,
   nombreOriginalMultipart,
@@ -118,6 +119,7 @@ export class AnalisisDatosController {
     @Query('desde') desde: string | undefined,
     @Query('hasta') hasta: string | undefined,
     @Query('comparar') comparar: string | undefined,
+    @Query('escenario') escenario: string | undefined,
   ) {
     if (!equipo?.trim() || !gas?.trim())
       throw new BadRequestException('Indica equipo y gas.');
@@ -127,6 +129,7 @@ export class AnalisisDatosController {
       desde: desde?.trim() || undefined,
       hasta: hasta?.trim() || undefined,
       comparar: comparar === '1' || comparar === 'true',
+      escenario: leerEscenario(escenario),
     });
   }
 

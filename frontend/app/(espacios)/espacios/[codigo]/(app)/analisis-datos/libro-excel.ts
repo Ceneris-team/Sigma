@@ -1,6 +1,7 @@
 import type * as ExcelJSTipos from "exceljs";
 import type { Umbral } from "@/modules/monitoreo/analisis-datos.api";
 import type { HojaLibro } from "./exportar-horas";
+import { ROTULO_SIMULACION } from "./simulacion";
 
 /**
  * Escribe el libro de `libroHoras()` con formato: banda de título, filtros
@@ -116,14 +117,17 @@ function escribirHoja(
       // "2 alarmas empezaron en el rango." o el aviso de que faltan.
       const c = r.getCell(1);
       const falta = String(datos[0]).startsWith("El rango trae más");
+      // HU-18: el aviso de escenario simulado, en ámbar como lo que falta.
+      const simulado = String(datos[0]).startsWith(ROTULO_SIMULACION);
+      const ambar = falta || simulado;
       ws.mergeCells(i + 1, 1, i + 1, ncol);
       c.font = {
         name: FUENTE,
         size: 11,
         bold: true,
-        color: argb(falta ? TONO.ambar.texto : C.acentoOscuro),
+        color: argb(ambar ? TONO.ambar.texto : C.acentoOscuro),
       };
-      if (falta) c.fill = relleno(TONO.ambar.fondo);
+      if (ambar) c.fill = relleno(TONO.ambar.fondo);
       c.alignment = { vertical: "middle", indent: 1 };
       continue;
     }
