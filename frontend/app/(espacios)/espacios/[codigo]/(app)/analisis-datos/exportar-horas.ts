@@ -1,7 +1,9 @@
 import type {
   EpisodioAlarma,
   Serie,
+  SimulacionSerie,
 } from "@/modules/monitoreo/analisis-datos.api";
+import { ROTULO_SIMULACION, textoCambio } from "./simulacion";
 import {
   coberturaParcial,
   evaluarBloque,
@@ -38,6 +40,8 @@ export interface FiltrosExport {
   /** El rango de la tabla; `hasta` no se incluye, como en la consulta. */
   rango: { desde: string; hasta: string };
   bloqueMin: number;
+  /** HU-18: el export sale de un escenario simulado y lo dice en cada hoja. */
+  simulacion?: SimulacionSerie | null;
 }
 
 /** Una fila de la tabla con lo que no sale de la fila misma. */
@@ -134,8 +138,27 @@ export function notaFin(hasta: string): string {
  * horas van en celdas aparte, desde y hasta, para poder copiarlas.
  */
 export function filasFiltros(filtros: FiltrosExport): Celda[][] {
+  const sim = filtros.simulacion;
   return [
-    ["Detalle hora a hora · alarmas por rango"],
+    [
+      sim
+        ? `Detalle hora a hora · alarmas por rango · ${ROTULO_SIMULACION}`
+        : "Detalle hora a hora · alarmas por rango",
+    ],
+    // HU-18: lo primero que se lee, antes que los filtros.
+    ...(sim
+      ? [
+          [
+            `${ROTULO_SIMULACION}: los estados se evaluaron con límites de prueba, no con los vigentes. No se guardó nada.`,
+          ],
+          ...(sim.cambios.length === 0
+            ? [["Escenario", "Igual a lo vigente"]]
+            : sim.cambios.map((c) => [
+                "Escenario",
+                textoCambio(c, filtros.unidad),
+              ])),
+        ]
+      : []),
     ["Equipo", filtros.equipo],
     ["Gas", gasLabel(filtros.gas)],
     ["Unidad", explicarUnidad(filtros.unidad)],
@@ -309,7 +332,8 @@ const horaArchivo = (iso: string) =>
 /** Nombre del archivo: equipo, gas y rango, para no pisar otra descarga. */
 export function nombreArchivoHoras(filtros: FiltrosExport): string {
   const { equipo, gas, rango } = filtros;
-  return `hora-a-hora-${equipo}-${gas}-${horaArchivo(rango.desde)}_a_${horaArchivo(rango.hasta)}.xlsx`;
+  const prefijo = filtros.simulacion ? "SIMULADO-" : "";
+  return `${prefijo}hora-a-hora-${equipo}-${gas}-${horaArchivo(rango.desde)}_a_${horaArchivo(rango.hasta)}.xlsx`;
 }
 
 /**

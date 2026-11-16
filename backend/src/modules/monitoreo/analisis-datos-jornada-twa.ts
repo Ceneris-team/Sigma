@@ -89,10 +89,17 @@ export function mapJornadaExposicion(
   fila: FilaJornadaExposicion,
   limiteBase: number | null,
   aplicaExposicion = true,
+  /**
+   * HU-18: jornada de un escenario simulado. Sustituye a las horas del Excel
+   * en el reparto de la dosis y en el ajuste del límite; la calidad de la
+   * medición sigue saliendo de lo que de verdad se midió.
+   */
+  horasSimuladas: number | null = null,
 ): JornadaExposicion {
   const jornadaMin = Number(fila.jornada_min);
   const coberturaMin = Number(fila.cobertura_min);
-  const jornadaHoras = horasJornada(jornadaMin);
+  const minCalculo = horasSimuladas !== null ? horasSimuladas * 60 : jornadaMin;
+  const jornadaHoras = horasJornada(minCalculo);
   const factor = aplicaExposicion ? factorJornada(jornadaHoras) : 1;
   const calidad = evaluarCalidad(
     jornadaMin,
@@ -101,7 +108,7 @@ export function mapJornadaExposicion(
   );
   const twa =
     aplicaExposicion && calidad.indicadoresDisponibles
-      ? twaDia(Number(fila.dosis), jornadaMin)
+      ? twaDia(Number(fila.dosis), minCalculo)
       : null;
   const limiteTwa =
     aplicaExposicion && limiteBase !== null
@@ -116,7 +123,7 @@ export function mapJornadaExposicion(
     lecturas: Number(fila.lecturas),
     jornadaMin,
     jornadaHoras,
-    horasReparto: horasReparto(jornadaMin),
+    horasReparto: horasReparto(minCalculo),
     coberturaMin,
     factorJornada: factor,
     limiteTwaBase: limiteBase,
@@ -149,13 +156,23 @@ export function mapJornadaExposicion(
  * acababa en 2.92 ppm en vez de 4.375, el valor que da consultándolo solo.
  * Así cada curva acaba en el TWA de su día, consulte el rango que se consulte.
  */
-export function sqlTwaAcumulado(): SQL {
+export function sqlTwaAcumulado(horasSimuladas: number | null = null): SQL {
+  // HU-18: con una jornada simulada todos los días se reparten sobre ella,
+  // igual que `mapJornadaExposicion`, y la curva acaba en el TWA simulado.
+  if (horasSimuladas !== null)
+    return sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t)
+      / (${horasReparto(horasSimuladas * 60)}::float8 * 3600.0)`;
   return sql`SUM(vc * dt) OVER (PARTITION BY date_trunc('day', t) ORDER BY t)
       / GREATEST(EXTRACT(EPOCH FROM (MAX(t) OVER (PARTITION BY date_trunc('day', t)) - MIN(t) OVER (PARTITION BY date_trunc('day', t)))), ${JORNADA_NORMA_H} * 3600.0)`;
 }
 
 /** `factorJornada` en SQL: el límite dibujado y los puntos que se conservan también son propios de cada día. */
-export function sqlLimiteTwaJornada(limiteBase: number | null): SQL {
+export function sqlLimiteTwaJornada(
+  limiteBase: number | null,
+  horasSimuladas: number | null = null,
+): SQL {
+  if (horasSimuladas !== null)
+    return sql`ROUND((${limiteBase}::numeric * ${factorJornada(horasSimuladas)}::numeric)::numeric, 3)`;
   const horas = sql`(EXTRACT(EPOCH FROM (MAX(t) OVER (PARTITION BY t::date) - MIN(t) OVER (PARTITION BY t::date))) / 3600.0)`;
   return sql`ROUND((${limiteBase}::numeric * CASE WHEN ${horas} <= ${JORNADA_NORMA_H}::numeric THEN 1
     ELSE GREATEST(${FACTOR_JORNADA_MINIMO}::numeric,

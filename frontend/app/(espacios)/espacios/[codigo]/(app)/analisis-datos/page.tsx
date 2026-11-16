@@ -27,6 +27,7 @@ import {
   type AlertaImportacion,
   type Cobertura,
   type EpisodioAlarma,
+  type EscenarioSimulado,
   type OrigenLecturas,
   type Resumen,
   type Serie,
@@ -95,6 +96,7 @@ import {
   type Ventana,
 } from "./grafico";
 import { serieConLimites } from "./limites";
+import { BotonSimular, ModoSimulacion } from "./ModoSimulacion";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 
 /**
@@ -174,17 +176,35 @@ function AnalisisDatosContenido() {
   // Rango visible del zoom de la vista «Por hora», en tiempo.
   const [ventana, setVentana] = useState<Ventana | null>(null);
 
-  const [serie, setSerie] = useState<Serie | null>(null);
+  // La serie con los límites vigentes. Lo que se pinta es `serie`, más abajo:
+  // la simulada mientras el modo simulación está abierto (HU-18).
+  const [serieVigente, setSerie] = useState<Serie | null>(null);
+  // HU-18: modo simulación. La serie simulada lleva la clave de la serie con
+  // la que se pidió: si cambian equipo, gas o fechas, deja de valer.
+  const [simulando, setSimulando] = useState(false);
+  const [simulada, setSimulada] = useState<{
+    clave: string;
+    serie: Serie;
+  } | null>(null);
+  const [aplicandoSim, setAplicandoSim] = useState(false);
+  const [errorSim, setErrorSim] = useState<string | null>(null);
   // Justificación en edición: hora + texto; null cuando no se edita ninguna.
   const [edicionJust, setEdicionJust] = useState<EdicionJust>(null);
   const [guardandoJust, setGuardandoJust] = useState(false);
   const [errorJust, setErrorJust] = useState<string | null>(null);
 
+  // La justificación es de la serie real: en simulación la tabla no deja
+  // escribirla (HU-18), y si se escribe va a la vigente.
   const guardarJust = (hora: string, texto: string) => {
-    if (!serie) return;
+    if (!serieVigente) return;
     setGuardandoJust(true);
     setErrorJust(null);
-    guardarJustificacion({ equipo: serie.equipo, gas: serie.gas, hora, texto })
+    guardarJustificacion({
+      equipo: serieVigente.equipo,
+      gas: serieVigente.gas,
+      hora,
+      texto,
+    })
       .then((j) => {
         setSerie((prev) =>
           prev
@@ -286,6 +306,15 @@ function AnalisisDatosContenido() {
   const claveSerie = claveDatos;
   const cargandoSerie = claveSerie !== "" && claveSerie !== claveCargada;
 
+  // HU-18: lo que se pinta. Un escenario es de una serie (otro gas tiene
+  // otros límites): la simulada solo vale para la clave con que se pidió, y
+  // al cambiar equipo, gas o fechas la pantalla vuelve sola a lo vigente.
+  // Va antes del ajuste de estado de abajo para que el React Compiler la
+  // trate como derivada del estado.
+  const serieSimulada =
+    simulando && simulada?.clave === claveSerie ? simulada.serie : null;
+  const serie = serieSimulada ?? serieVigente;
+
   // Otra serie: el zoom anterior no significa nada sobre ella (ajuste de
   // estado durante el render, sin efecto).
   const [claveVentana, setClaveVentana] = useState(claveDatos);
@@ -293,6 +322,33 @@ function AnalisisDatosContenido() {
     setClaveVentana(claveDatos);
     setVentana(null);
   }
+
+  /** HU-18: recalcula la serie con el escenario. El backend no guarda nada. */
+  const aplicarEscenario = (escenario: EscenarioSimulado) => {
+    if (!claveSerie) return;
+    const clave = claveSerie;
+    setAplicandoSim(true);
+    setErrorSim(null);
+    obtenerSerie({
+      equipo,
+      gas,
+      desde: desde || undefined,
+      hasta: hasta || undefined,
+      escenario,
+    })
+      .then((s) => setSimulada({ clave, serie: s }))
+      .catch((e) =>
+        setErrorSim(getErrorMessage(e, "No se pudo calcular el escenario.")),
+      )
+      .finally(() => setAplicandoSim(false));
+  };
+
+  /** HU-18: salir del modo es soltar la serie simulada; no hay nada que deshacer. */
+  const salirSimulacion = () => {
+    setSimulando(false);
+    setSimulada(null);
+    setErrorSim(null);
+  };
 
   const cargarSerie = useCallback(() => {
     if (!claveSerie) return Promise.resolve();
@@ -611,9 +667,15 @@ function AnalisisDatosContenido() {
               <button
                 type="button"
                 onClick={() => void descargarReporte()}
-                disabled={generandoReporte}
+                // HU-18: el PDF se arma con los límites vigentes de todos los
+                // gases; en simulación diría lo que la pantalla no muestra.
+                disabled={generandoReporte || simulando}
                 className={btnSecundario}
-                title="PDF con el formato del reporte de alarmas que hoy se entrega a mano"
+                title={
+                  simulando
+                    ? "El reporte técnico usa los límites vigentes. Sal de la simulación para generarlo, o exporta el escenario simulado desde Alarmas por rango."
+                    : "PDF con el formato del reporte de alarmas que hoy se entrega a mano"
+                }
               >
                 <IconFileTypePdf size={16} />
                 {generandoReporte ? "Generando…" : "Reporte técnico"}
@@ -726,6 +788,28 @@ function AnalisisDatosContenido() {
 
           {gasesDelEquipo.length > 1 && <ResumenGases estados={estadosGas} />}
 
+          {/* HU-18: «¿qué pasaría si?» sobre la serie elegida. */}
+          {serieVigente && claveSerie === claveCargada && (
+            simulando ? (
+              <ModoSimulacion
+                key={claveSerie}
+                vigente={serieVigente}
+                simulada={serieSimulada}
+                aplicando={aplicandoSim}
+                error={errorSim}
+                onAplicar={aplicarEscenario}
+                onSalir={salirSimulacion}
+              />
+            ) : (
+              <div className="-mt-2 flex justify-end">
+                <BotonSimular
+                  deshabilitado={!serieVigente.horas.some((h) => h.lecturas > 0)}
+                  onActivar={() => setSimulando(true)}
+                />
+              </div>
+            )
+          )}
+
           <PestanasJornada
             activa={pestana}
             onCambiar={(tab) => cambiarPestana(tab, equipo, gas)}
@@ -821,15 +905,24 @@ function AnalisisDatosContenido() {
                     horasInflexion={horasInflexion}
                   />
 
-                  <AsistenteIA
-                    key={claveSerie}
-                    params={{
-                      equipo: serie.equipo,
-                      gas: serie.gas,
-                      desde: desde || undefined,
-                      hasta: hasta || undefined,
-                    }}
-                  />
+                  {/* El asistente analiza la serie vigente: en simulación
+                      hablaría de otros límites que los de la pantalla. */}
+                  {simulando ? (
+                    <Aviso tono="info">
+                      El asistente IA analiza la serie con los límites vigentes;
+                      sal de la simulación para usarlo.
+                    </Aviso>
+                  ) : (
+                    <AsistenteIA
+                      key={claveSerie}
+                      params={{
+                        equipo: serie.equipo,
+                        gas: serie.gas,
+                        desde: desde || undefined,
+                        hasta: hasta || undefined,
+                      }}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -950,6 +1043,7 @@ function AnalisisDatosContenido() {
                     hasta: hasta || (serieActual?.hasta ?? ""),
                   }}
                   justificacionPorAlarma={justificacionPorAlarma}
+                  simulacion={serie.simulacion}
                   edicion={edicionJust}
                   guardando={guardandoJust}
                   error={errorJust}
@@ -970,6 +1064,14 @@ function AnalisisDatosContenido() {
                 hidden={pestana !== "registro"}
                 tabIndex={0}
               >
+                {simulando && (
+                  <div className="mb-3">
+                    <Aviso tono="info">
+                      El registro de la jornada trabaja siempre con los límites
+                      vigentes: la simulación no cambia sus alarmas.
+                    </Aviso>
+                  </div>
+                )}
                 <SeguridadJornadas
                   equipo={serie.equipo}
                   gas={gas}

@@ -27,6 +27,10 @@ export class UploadDownloadService {
     const permiso = categoria === 'sustentos' ? 'cronograma:registrar_dias'
       : categoria === 'certificados' ? 'equipos:ver'
       : categoria === 'headcounts' ? 'proyectos:ver'
+      // HT-14 F-10: respaldos de ausencias (certificados médicos) y
+      // habilitaciones (Anexo 4 · Certificado de Aptitud) son datos de salud:
+      // solo quien puede editar al personal, no quien solo lo consulta.
+      : categoria === 'ausencias' || categoria === 'habilitaciones' ? 'personal:editar'
       : categoria === 'portadas' ? null : 'campo:fichas_ver';
     if (permiso && actor.rolNombre !== 'owner') {
       const opciones = permiso === 'campo:fichas_ver' ? [permiso, 'campo:fichas_revisar'] : [permiso];
@@ -73,6 +77,11 @@ export class UploadDownloadService {
         SELECT e.programa_id FROM certificados_calibracion c JOIN equipos e ON e.id = c.equipo_id WHERE c.archivo_pdf_url = ${url}
         UNION ALL
         SELECT p.programa_id FROM proyecto_headcount_importaciones h JOIN proyectos p ON p.id = h.proyecto_id WHERE h.archivo_url = ${url}
+        UNION ALL
+        -- tenant_id = id del programa (programas_tenant_identidad_check, HT-20).
+        SELECT a.tenant_id FROM ausencias a WHERE a.documento_respaldo_url = ${url}
+        UNION ALL
+        SELECT h.tenant_id FROM personal_habilitaciones h WHERE h.archivo_pdf_url = ${url}
       ) entidades WHERE programa_id = ${actor.programaId}::uuid LIMIT 1
     `);
     if (!resultado.rows.length) throw new NotFoundException();

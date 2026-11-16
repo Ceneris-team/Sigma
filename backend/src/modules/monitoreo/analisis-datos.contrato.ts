@@ -771,6 +771,11 @@ export interface Serie {
   fuentes: FuenteSerie[];
   /** Una curva de lecturas crudas por archivo. `null` si no se pidió comparar. */
   comparacion: CurvaFuente[] | null;
+  /**
+   * HU-18: con qué escenario se calculó. `null` = con lo vigente. Mientras no
+   * sea `null`, `umbral`, los estados y los indicadores son simulados.
+   */
+  simulacion: SimulacionSerie | null;
 }
 
 export interface ParamsSerie {
@@ -780,6 +785,56 @@ export interface ParamsSerie {
   hasta?: string;
   /** Añade una curva por archivo de origen para contrastarlos entre sí. */
   comparar?: boolean;
+  /**
+   * HU-18: calcula la serie con este escenario en lugar de lo vigente. Solo
+   * en memoria: no se guarda nada (SIG-812).
+   */
+  escenario?: EscenarioSimulado;
+}
+
+// ── Simulación «¿qué pasaría si?» (HU-18, SIG-746) ───────────────────────────
+
+/**
+ * Las variables que el higienista puede probar sobre una serie sin guardarlas
+ * (SIG-811). Son los límites que deciden los estados —puntos de ajuste,
+ * evacuación, STEL, TWA— y la jornada sobre la que se reparte el TWA. Nada
+ * más: las lecturas, la holgura, el umbral de cambio, la tolerancia de deriva
+ * y los límites del equipo no se simulan.
+ */
+export type VariableSimulable =
+  | 'limiteInferior'
+  | 'limiteSuperior'
+  | 'evacuacion'
+  | 'stel'
+  | 'twa'
+  | 'jornadaHoras';
+
+/**
+ * Un escenario: lo que cambia frente a lo vigente. Cada campo:
+ * - ausente (`undefined`): se queda el valor vigente;
+ * - `null`: el escenario quita ese límite (o, en `jornadaHoras`, usa las
+ *   horas del Excel);
+ * - un número: el valor a probar.
+ *
+ * `twa` es el límite de 8 h, sin ajustar al turno: el ajuste por jornada se
+ * aplica después, igual que a los vigentes.
+ */
+export type EscenarioSimulado = Partial<
+  Record<VariableSimulable, number | null>
+>;
+
+/** Un valor que el escenario cambió, para mostrar vigente frente a simulado. */
+export interface CambioSimulado {
+  variable: VariableSimulable;
+  /** Lo vigente: el límite configurado, o las horas del Excel en la jornada. */
+  vigente: number | null;
+  simulado: number | null;
+}
+
+/** Marca de una serie calculada con un escenario y no con lo vigente. */
+export interface SimulacionSerie {
+  escenario: EscenarioSimulado;
+  cambios: CambioSimulado[];
 }
 
 // ── Seguridad: lo que registra la persona, no el detector ────────────────────

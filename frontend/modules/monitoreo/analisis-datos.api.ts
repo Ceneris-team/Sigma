@@ -71,6 +71,10 @@ import type {
   UmbralNorma,
   VeredictoJornada,
   CampoUmbralEditable,
+  CambioSimulado,
+  EscenarioSimulado,
+  SimulacionSerie,
+  VariableSimulable,
   EstadoCuota,
   EstadoModeloIA,
 } from "../../../backend/src/modules/monitoreo/analisis-datos.contrato";
@@ -150,6 +154,10 @@ export type {
   UmbralEquipo,
   UmbralNorma,
   VeredictoJornada,
+  CambioSimulado,
+  EscenarioSimulado,
+  SimulacionSerie,
+  VariableSimulable,
 };
 
 /** Campo editable de los límites vigentes (los del equipo no se editan). */
@@ -169,6 +177,8 @@ export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   if (params.desde) q.set("desde", params.desde);
   if (params.hasta) q.set("hasta", params.hasta);
   if (params.comparar) q.set("comparar", "1");
+  // HU-18: el escenario solo viaja en la consulta; el backend no lo guarda.
+  if (params.escenario) q.set("escenario", JSON.stringify(params.escenario));
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
 

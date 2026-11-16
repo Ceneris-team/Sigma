@@ -12,6 +12,7 @@ import {
 } from './calidad-medicion';
 import {
   factorJornada,
+  horasJornada,
   horasReparto,
   mapJornadaExposicion,
   sqlLimiteTwaJornada,
@@ -35,6 +36,12 @@ import type {
   Umbral,
 } from './analisis-datos.contrato';
 import { mapUmbral, SIN_REFERENCIA } from './analisis-datos-umbrales';
+import {
+  aplicarEscenario,
+  cambiosEscenario,
+  normalizarEscenario,
+  validarEscenario,
+} from './analisis-datos-simulacion';
 import { origenGuardado } from './analisis-datos-parsers';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
@@ -269,7 +276,7 @@ export async function consultarSerie(
       and(eq(gasUmbrales.programaId, programaId), eq(gasUmbrales.gas, gas)),
     )
     .limit(1);
-  const umbral: Umbral = umbralFila
+  const vigente: Umbral = umbralFila
     ? mapUmbral(umbralFila)
     : {
         gas,
@@ -279,6 +286,23 @@ export async function consultarSerie(
         equipo: null,
         norma: null,
       };
+  const aplicaExposicion = !GASES_SIN_EXPOSICION.has(gas);
+
+  // HU-18 (SIG-812): el escenario se aplica a una copia del umbral, en
+  // memoria. Todo lo que sigue —horas fuera de límite, STEL, TWA, curvas y
+  // puntos que cruzan— se calcula con esa copia por el mismo camino que lo
+  // vigente. Esta función solo lee: `gas_umbrales` y las lecturas no cambian.
+  const escenario = params.escenario
+    ? normalizarEscenario(params.escenario)
+    : null;
+  if (escenario) {
+    const error = validarEscenario(escenario, vigente, aplicaExposicion);
+    if (error) throw new BadRequestException(error);
+  }
+  const umbral: Umbral = escenario
+    ? aplicarEscenario(vigente, escenario)
+    : vigente;
+  const horasSimuladas = escenario?.jornadaHoras ?? null;
 
   // Filtro común: lecturas de la serie en el rango.
   const filtro = sql`
@@ -319,7 +343,6 @@ export async function consultarSerie(
     horas_desde_anterior: number | null;
   }>(sqlHoras(intervalos));
 
-  const aplicaExposicion = !GASES_SIN_EXPOSICION.has(gas);
   const justificaciones = await db
     .select({ hora: gasJustificaciones.hora, texto: gasJustificaciones.texto })
     .from(gasJustificaciones)
@@ -394,7 +417,7 @@ export async function consultarSerie(
   // Sin redondear: 05:35:58→18:23:26 son 767.47 min, y pasados por
   // `redondear` (767.5) la pantalla mostraba 12 h 48 min en vez de 12 h 47.
   const jornadas = (expo?.jornadas ?? []).map((d) =>
-    mapJornadaExposicion(d, umbral.twa, aplicaExposicion),
+    mapJornadaExposicion(d, umbral.twa, aplicaExposicion, horasSimuladas),
   );
   // El escalar se conserva para clientes anteriores, como referencia explícita
   // a la jornada con mayor proporción de su propio límite, no a la suma del rango.
@@ -521,7 +544,7 @@ export async function consultarSerie(
   // cada curva acaba en su propio TWA, y la del día elegido en el mismo
   // número del rótulo.
   const acumSql = aplicaExposicion
-    ? sqlTwaAcumulado()
+    ? sqlTwaAcumulado(horasSimuladas)
     : gas === 'LEL'
       ? sql`MAX(v) OVER (ORDER BY t)`
       : sql`MIN(v) OVER (ORDER BY t)`;
@@ -534,7 +557,7 @@ export async function consultarSerie(
     WITH ${intervalos},
     trazos AS (
       SELECT t, v, media15, (${acumSql})::float8 AS acum,
-             (${sqlLimiteTwaJornada(twaNorma)})::float8 AS limite_twa,
+             (${sqlLimiteTwaJornada(twaNorma, horasSimuladas)})::float8 AS limite_twa,
              ROW_NUMBER() OVER (ORDER BY t) AS rn, COUNT(*) OVER () AS total,
              ROW_NUMBER() OVER (PARTITION BY t::date ORDER BY t) AS primera_dia,
              ROW_NUMBER() OVER (PARTITION BY t::date ORDER BY t DESC) AS ultima_dia,
@@ -852,6 +875,17 @@ export async function consultarSerie(
           importacionId: f.importacion_id,
           puntos: curvas.get(f.importacion_id) ?? [],
         }))
+      : null,
+    simulacion: escenario
+      ? {
+          escenario,
+          // `jornadaMin` es siempre lo medido: de ahí sale la jornada vigente.
+          cambios: cambiosEscenario(
+            vigente,
+            escenario,
+            referencia ? horasJornada(referencia.jornadaMin) : null,
+          ),
+        }
       : null,
   };
 }

@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   ValidateIf,
 } from 'class-validator';
 
@@ -16,6 +17,16 @@ export class SyncAusenciaRrhhDto {
   @ValidateIf((o: SyncAusenciaRrhhDto) => !o.personalId)
   @IsString()
   dni?: string;
+
+  /**
+   * Código del programa (organización) del trabajador. El DNI es único solo
+   * dentro de cada organización (HT-20): sin este dato, un DNI repetido en
+   * dos organizaciones se rechaza con 409 en vez de elegir una al azar.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  programaCodigo?: string;
 
   @IsOptional()
   @IsUUID()

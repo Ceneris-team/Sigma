@@ -26,6 +26,7 @@ const TRIGGERS = [
   '0117_organizaciones_tenant.sql',
   '0116_gas_archivos_originales.sql',
   '0117_retencion_legal.sql',
+  '0126_tenant_archivos_retencion.sql', // HT-14: trigger que deriva el tenant de originales y retención
 ];
 
 async function main() {

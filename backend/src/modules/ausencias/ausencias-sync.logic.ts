@@ -8,6 +8,31 @@ export type EstadoAusenciaSync =
   | 'aprobada'
   | 'rechazada';
 
+/** Trabajador que coincide con el DNI o el id del webhook, con su organización. */
+export interface CandidatoTrabajadorSync {
+  id: string;
+  tenantId: string;
+}
+
+export type EleccionTrabajadorSync =
+  | { tipo: 'encontrado'; personalId: string }
+  | { tipo: 'no_encontrado' }
+  | { tipo: 'ambiguo' };
+
+/**
+ * Desde HT-20 el DNI es único solo dentro de cada organización. Si la
+ * búsqueda devuelve trabajadores de más de una organización, el webhook no
+ * puede saber a cuál corresponde la ausencia: no se elige ninguno.
+ */
+export function elegirTrabajadorSync(
+  candidatos: CandidatoTrabajadorSync[],
+): EleccionTrabajadorSync {
+  if (candidatos.length === 0) return { tipo: 'no_encontrado' };
+  const organizaciones = new Set(candidatos.map((c) => c.tenantId));
+  if (candidatos.length > 1 || organizaciones.size > 1) return { tipo: 'ambiguo' };
+  return { tipo: 'encontrado', personalId: candidatos[0].id };
+}
+
 export function esEstadoBloqueante(estado: string): boolean {
   return estado === 'aprobada';
 }

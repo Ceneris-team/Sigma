@@ -15,6 +15,7 @@ import type {
   EpisodioAlarma,
   HoraAgregada,
   Serie,
+  SimulacionSerie,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvVacio } from "@/components/cerro-verde/CvPanelUi";
 import {
@@ -49,6 +50,7 @@ import {
   textoDuracion,
 } from "./exportar-horas";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
+import { ROTULO_SIMULACION } from "./simulacion";
 import { fmtCambio, fmtDia, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosTabla } from "./Glosario";
 import {
@@ -123,6 +125,11 @@ interface PropsTabla {
   fechas: { desde: string; hasta: string };
   /** Justificación de cada alarma (`claveAlarmaTabla`) según el registro de la jornada. */
   justificacionPorAlarma: Map<string, string | null>;
+  /**
+   * HU-18: la serie es un escenario simulado. La tabla evalúa los bloques con
+   * él, no deja escribir justificaciones y el Excel sale marcado.
+   */
+  simulacion?: SimulacionSerie | null;
   edicion: EdicionJust;
   guardando: boolean;
   error: string | null;
@@ -145,12 +152,21 @@ export function TablaHoras(props: PropsTabla) {
   );
   return (
     <Tarjeta titulo="Alarmas por rango">
-      <p className="-mt-2 mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
-        Análisis técnico: cada bloque se evalúa contra los límites vigentes del programa
-        para identificar exactamente cuándo y por cuánto se excedió el umbral.
-        La pestaña Registro de la jornada contiene el sustento
-        operativo; esta tabla es el respaldo técnico que lo fundamenta.
-      </p>
+      {props.simulacion ? (
+        <p className="-mt-2 mb-3 rounded-lg border border-dashed border-violet-500 bg-violet-50 px-3 py-2 text-[12px] leading-relaxed text-violet-900 dark:bg-violet-950/40 dark:text-violet-100">
+          <b>{ROTULO_SIMULACION}.</b> El estado de cada bloque se evalúa con el
+          escenario, no con los límites vigentes. Las alarmas listadas son las
+          que registró el detector y las justificaciones no se editan en
+          simulación. El Excel sale marcado como escenario simulado.
+        </p>
+      ) : (
+        <p className="-mt-2 mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
+          Análisis técnico: cada bloque se evalúa contra los límites vigentes del programa
+          para identificar exactamente cuándo y por cuánto se excedió el umbral.
+          La pestaña Registro de la jornada contiene el sustento
+          operativo; esta tabla es el respaldo técnico que lo fundamenta.
+        </p>
+      )}
       {!inicial ? (
         <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
       ) : (
@@ -170,6 +186,7 @@ function TablaPorBloques({
   serie,
   fechas,
   justificacionPorAlarma,
+  simulacion = null,
   edicion,
   guardando,
   error,
@@ -257,6 +274,7 @@ function TablaPorBloques({
         fechas,
         rango: rango.rango,
         bloqueMin,
+        simulacion,
       },
     )
       .catch(() =>
@@ -390,6 +408,7 @@ function TablaPorBloques({
                           )}
                           abierto={abiertos.has(g.f.inicio)}
                           onAlternar={() => alternar(g.f.inicio)}
+                          soloLectura={simulacion !== null}
                           edicion={edicion}
                           guardando={guardando}
                           error={error}
@@ -438,6 +457,7 @@ function Fila({
   medido,
   abierto,
   onAlternar,
+  soloLectura,
   edicion,
   guardando,
   error,
@@ -461,6 +481,8 @@ function Fila({
   medido: { desde: string; hasta: string } | null;
   abierto: boolean;
   onAlternar: () => void;
+  /** HU-18: en simulación las justificaciones se ven pero no se escriben. */
+  soloLectura: boolean;
   edicion: EdicionJust;
   guardando: boolean;
   error: string | null;
@@ -618,6 +640,7 @@ function Fila({
           <Justificacion
             h={hora}
             alarmas={alarmasFila}
+            soloLectura={soloLectura}
             edicion={edicion}
             guardando={guardando}
             error={error}
@@ -907,6 +930,7 @@ function EstadoJustificacionAlarmas({
 function Justificacion({
   h,
   alarmas,
+  soloLectura,
   edicion,
   guardando,
   error,
@@ -915,6 +939,7 @@ function Justificacion({
 }: {
   h: HoraAgregada;
   alarmas: ResumenAlarmasHora | null;
+  soloLectura: boolean;
   edicion: EdicionJust;
   guardando: boolean;
   error: string | null;
@@ -922,7 +947,7 @@ function Justificacion({
   onGuardar: (hora: string, texto: string) => void;
 }) {
   const puedeConfigurar = usePuedeConfigurarGases();
-  if (!puedeConfigurar)
+  if (!puedeConfigurar || soloLectura)
     return h.justificacion ? (
       <span className="whitespace-pre-wrap text-[12px]">{h.justificacion}</span>
     ) : alarmas ? (
