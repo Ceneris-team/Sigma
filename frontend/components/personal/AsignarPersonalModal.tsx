@@ -16,8 +16,9 @@ import {
 } from '@tabler/icons-react';
 import type { PersonalElegibilidadItem } from '@/modules/personal/types';
 import { useDebounce } from '@/lib/use-debounce';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // Cantidad de filas renderizadas inicialmente y por cada carga adicional al hacer scroll.
 const LOTE_RENDER = 50;

@@ -36,7 +36,7 @@ import {
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Lo que devuelve el backend ────────────────────────────────────────────
 

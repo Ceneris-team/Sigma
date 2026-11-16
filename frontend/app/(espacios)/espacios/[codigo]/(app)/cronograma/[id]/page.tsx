@@ -48,6 +48,7 @@ import {
   type ConflictosReprogramacion,
 } from '@/modules/proyectos/historial.api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { getApiUrl } from '@/lib/api-url';
 
 const AsignarEquiposModal = dynamic(
   () => import('@/components/equipos/AsignarEquiposModal'),
@@ -64,7 +65,7 @@ const AsignarPersonalModal = dynamic(
   { ssr: false },
 );
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 

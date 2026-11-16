@@ -16,8 +16,9 @@ import {
   IconCircleCheck,
 } from '@tabler/icons-react';
 import type { TipoUbicacion } from '@/modules/equipos/types';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 

@@ -9,8 +9,9 @@ import {
   IconFileOff,
 } from '@tabler/icons-react';
 import type { CertificadoHistorial, Equipo } from '@/modules/equipos/types';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 function formatFecha(fecha: string) {
   return new Date(fecha + 'T00:00:00').toLocaleDateString('es-PE', {

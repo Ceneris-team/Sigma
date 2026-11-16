@@ -34,6 +34,7 @@ import { PanelDetalle } from './_components/PanelDetalle';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_MONITORISTA, ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { getApiUrl } from '@/lib/api-url';
 
 // ── Helpers visuales ──────────────────────────────────────────────────────────
 
@@ -130,7 +131,7 @@ export function EquiposPageContent() {
   const [equipoFetchadoUrl, setEquipoFetchadoUrl] = useState<Equipo | null>(null);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/tipos`)
+    fetch(`${getApiUrl()}/equipos/tipos`)
       .then(r => r.ok ? r.json() : [])
       .then(data => setTipos(Array.isArray(data) ? data : []))
       .catch(console.error);
@@ -945,7 +946,7 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
                     </p>
                   </div>
                   <a
-                    href={`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}${c.archivoPdfUrl}`}
+                    href={`${getApiUrl()}${c.archivoPdfUrl}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={e => e.stopPropagation()}

@@ -28,6 +28,7 @@ import {
   type EppFichaValor,
 } from '../epp-dinamico.config';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -987,7 +988,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
             Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
-            <Link href="/campo/sincronizacion" className="underline font-semibold">
+            <Link href={enEspacio('/campo/sincronizacion')} className="underline font-semibold">
               Sincronización Offline
             </Link>
             .
