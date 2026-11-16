@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
 import { DB } from './tokens';
+import { postgresJsConRls } from './pools-rls';
 
 // Nota: DB es el simbolo de inyeccion. Se define UNA VEZ en db/tokens
 // y se importa en cada service que lo necesite.
@@ -18,7 +19,8 @@ const drizzleProvider = {
       max: 10,          // pool de 10 conexiones
       idle_timeout: 30, // cerrar conexiones idle después de 30s
     });
-    return drizzle(sql, { schema });
+    // HT-21: cada consulta fija app.tenant_id y el rol en su conexión (RLS).
+    return drizzle({ client: postgresJsConRls(sql), schema });
   },
 };
 

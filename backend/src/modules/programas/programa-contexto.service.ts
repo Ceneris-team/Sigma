@@ -5,6 +5,7 @@ import * as schema from '../../db/schema';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import type { ProgramaContexto } from '../../common/programa-contexto';
+import { comoPlataforma } from '../../db/contexto-rls';
 
 const CACHE_TTL_MS = 60_000;
 
@@ -54,14 +55,17 @@ export class ProgramaContextoService {
   }
 
   private async recargar(): Promise<void> {
-    const filas = await this.db
-      .select({
-        id: programas.id,
-        codigo: programas.codigo,
-        esDemo: programas.esDemo,
-        plantillaCodigo: programas.plantillaCodigo,
-      })
-      .from(programas);
+    // HT-21: se resuelve ANTES de saber el tenant de la petición.
+    const filas = await comoPlataforma('resolver el espacio de la petición', () =>
+      this.db
+        .select({
+          id: programas.id,
+          codigo: programas.codigo,
+          esDemo: programas.esDemo,
+          plantillaCodigo: programas.plantillaCodigo,
+        })
+        .from(programas),
+    );
 
     const porId = new Map<string, ProgramaContexto>();
     const porCodigo = new Map<string, ProgramaContexto>();

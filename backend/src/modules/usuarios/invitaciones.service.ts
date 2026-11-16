@@ -19,6 +19,7 @@ import {
 } from '../../common/programa-contexto';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
+import { comoPlataforma, comoTenant } from '../../db/contexto-rls';
 import { AuthCorreoService } from '../auth/auth-correo.service';
 import { validarContrasena } from '../auth/recuperacion-contrasena';
 import { generarTokenOpaco, hashToken } from '../auth/sesiones';
@@ -332,6 +333,19 @@ export class InvitacionesService {
   }
 
   async aceptar(dto: AceptarInvitacionDto): Promise<void> {
+    // HT-21: quien acepta no tiene sesión ni tenant. Solo el token se busca en
+    // todas las organizaciones; el alta corre con el tenant de la invitación.
+    const [porToken] = await comoPlataforma('aceptar invitación: ubicar el token', () =>
+      this.db
+        .select({ tenantId: invitaciones.tenantId })
+        .from(invitaciones)
+        .where(tokenVigente(dto.token)),
+    );
+    if (!porToken) throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
+    await comoTenant(porToken.tenantId, () => this.aceptarEnTenant(dto));
+  }
+
+  private async aceptarEnTenant(dto: AceptarInvitacionDto): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [candidata] = await tx
         .select({ tenantId: invitaciones.tenantId })

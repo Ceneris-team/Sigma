@@ -44,9 +44,61 @@ export async function verificarOrganizaciones(
   return errores;
 }
 
+/**
+ * HT-21 (SIG-258): toda tabla base con tenant_id, esté o no en el manifiesto,
+ * debe tener RLS activo y la política tenant_aislamiento sobre tenant_id.
+ */
+export async function verificarRls(sql: postgres.Sql): Promise<string[]> {
+  const filas = await sql<
+    {
+      tabla: string;
+      rls: boolean;
+      usando: string | null;
+      check: string | null;
+    }[]
+  >`
+    SELECT c.relname AS tabla, c.relrowsecurity AS rls, p.qual AS usando, p.with_check AS check
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+      JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+      LEFT JOIN pg_policies p ON p.schemaname = 'public' AND p.tablename = c.relname
+                             AND p.policyname = 'tenant_aislamiento'
+     WHERE c.relkind IN ('r', 'p')
+     ORDER BY c.relname`;
+  const errores: string[] = [];
+  for (const f of filas) {
+    if (!f.rls) errores.push(`${f.tabla}: RLS desactivado`);
+    const predicado = 'sigma_tenant_permitido(tenant_id)';
+    if (!f.usando?.includes(predicado) || !f.check?.includes(predicado))
+      errores.push(
+        `${f.tabla}: falta la política tenant_aislamiento (USING y WITH CHECK)`,
+      );
+  }
+  if (!filas.length) errores.push('No hay tablas con tenant_id');
+
+  // SIG-259 (0128): rol de la app sin BYPASSRLS y plataforma por política propia.
+  const sinPlataforma = await sql<{ tabla: string }[]>`
+    SELECT t.tablename AS tabla FROM pg_policies t
+     WHERE t.schemaname = 'public' AND t.policyname = 'tenant_aislamiento'
+       AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public'
+                        AND p.tablename = t.tablename AND p.policyname = 'plataforma_total')`;
+  for (const f of sinPlataforma)
+    errores.push(`${f.tabla}: falta la política plataforma_total (0128)`);
+  const roles = await sql<
+    { rolname: string; rolsuper: boolean; rolbypassrls: boolean }[]
+  >`SELECT rolname, rolsuper, rolbypassrls FROM pg_roles
+     WHERE rolname IN ('sigma_app', 'sigma_plataforma')`;
+  if (roles.length < 2)
+    errores.push('Faltan los roles sigma_app/sigma_plataforma (0128)');
+  for (const r of roles)
+    if (r.rolsuper || r.rolbypassrls)
+      errores.push(`${r.rolname}: no debe ser superusuario ni tener BYPASSRLS`);
+  return errores;
+}
+
 async function main() {
   dotenv.config({ path: join(__dirname, '..', '.env'), quiet: true });
-  const url = process.env.DATABASE_URL;
+  const url = process.env.DATABASE_URL_ADMIN || process.env.DATABASE_URL;
   if (!url)
     throw new Error(
       'Falta DATABASE_URL. Usa el mecanismo habitual de secretos del entorno.',
@@ -57,12 +109,14 @@ async function main() {
       const errores = await verificarOrganizaciones(
         tx as unknown as postgres.Sql,
       );
+      // HT-21: la base real debe tener RLS (0127); test:ht20 usa drizzle-kit push y no lo crea.
+      errores.push(...(await verificarRls(tx as unknown as postgres.Sql)));
       if (errores.length) throw new Error(errores.join('\n'));
       console.table(
         await tx`SELECT id, nombre, plan, estado FROM organizaciones ORDER BY nombre`,
       );
       console.log(
-        `HT-20 OK: ${TABLAS_NEGOCIO.length} tablas y ${REFERENCIAS_TENANT.length} relaciones verificadas.`,
+        `HT-20 OK: ${TABLAS_NEGOCIO.length} tablas y ${REFERENCIAS_TENANT.length} relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.`,
       );
     });
   } finally {

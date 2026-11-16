@@ -20,8 +20,8 @@ Son prioridades relativas de esta revisión, pendientes del equipo.
 | DT-001 | Tres servicios superan 4 000 líneas. | Mantenibilidad observada. | P2 | Abierta. | Desarrollo Core / Arquitecto. |
 | DT-002 | Contratos/formularios específicos y JSONB sin motor declarativo universal. | Evolución y consistencia. | P2 | Relevamiento parcial; propuesta. | Campo / Backend / Frontend. |
 | DT-003 | Fragmentos de dibujo y orquestación PDF repetidos. | Duplicación parcial observada. | P2 | Abierta. | Exportaciones / QA. |
-| DT-004 | Aislamiento depende de aplicación; RLS no identificado en fuentes. | Endurecimiento propuesto. | P1 | Pendiente de diseño/aprobación. | Arquitecto / BD. |
-| DT-005 | Dos pools y estrategias de acceso a PostgreSQL. | Consistencia técnica observada. | P1 | Abierta para diseño común. | Backend / BD. |
+| DT-004 | Aislamiento depende de aplicación; RLS no identificado en fuentes. | Endurecimiento propuesto. | P1 | Implementada en código por [ADR-006](../adr/SIGMA_ADR006RLSTenant_v1.0.md) (HT-21); se cierra al desplegar con `sigma_app` y `test:ht21` en verde en producción. | Arquitecto / BD. |
+| DT-005 | Dos pools y estrategias de acceso a PostgreSQL. | Consistencia técnica observada. | P1 | En curso: los dos pools comparten el contrato de contexto RLS ([ADR-006](../adr/SIGMA_ADR006RLSTenant_v1.0.md)); consolidarlos sigue abierto. | Backend / BD. |
 | DT-006 | Colas locales con ámbitos y reintentos diferentes. | Consistencia offline observada. | P1 | Requiere pruebas de aislamiento y entrega. | Campo / Frontend / Backend. |
 | DT-007 | Trabajos durables del servidor sin contrato verificado. | Capacidad propuesta. | P2 | Pendiente de medición y diseño. | Backend / Operación. |
 | DT-008 | Pasarela sin alcance comercial confirmado. | Definición pendiente, no defecto implementado. | P3 | Diferida. | Producto / Comercial / Arquitecto. |

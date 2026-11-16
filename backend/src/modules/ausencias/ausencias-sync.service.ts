@@ -19,6 +19,7 @@ import {
   proyectos,
 } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
+import { comoPlataforma, comoTenant } from '../../db/contexto-rls';
 import { AusenciasEmailService } from './ausencias-email.service';
 import { SyncAusenciaRrhhDto } from './dto/sync-ausencia-rrhh.dto';
 import {
@@ -61,7 +62,19 @@ export class AusenciasSyncService {
       throw new BadRequestException('Debe indicar personalId o dni.');
     }
 
-    const personalId = await this._resolverPersonalId(dto);
+    // HT-21: sin sesión no hay tenant. Ubicar al trabajador cruza
+    // organizaciones; todo lo demás corre con el tenant del trabajador.
+    const { personalId, tenantId } = await comoPlataforma(
+      'webhook RRHH: ubicar al trabajador',
+      () => this._resolverPersonalId(dto),
+    );
+    return comoTenant(tenantId, () => this._sincronizar(dto, personalId));
+  }
+
+  private async _sincronizar(
+    dto: SyncAusenciaRrhhDto,
+    personalId: string,
+  ): Promise<SyncAusenciaRrhhResponse> {
     const [trabajador] = await this.db
       .select({
         id: personal.id,
@@ -187,7 +200,9 @@ export class AusenciasSyncService {
    * La da `programaCodigo` si el emisor la envía; si no, el DNI tiene que
    * existir en una sola organización (ver `elegirTrabajadorSync`).
    */
-  private async _resolverPersonalId(dto: SyncAusenciaRrhhDto): Promise<string> {
+  private async _resolverPersonalId(
+    dto: SyncAusenciaRrhhDto,
+  ): Promise<{ personalId: string; tenantId: string }> {
     let tenantId: string | null = null;
     if (dto.programaCodigo) {
       const [programa] = await this.db
@@ -229,7 +244,8 @@ export class AusenciasSyncService {
           : `Trabajador con DNI ${dto.dni} no encontrado.`,
       );
     }
-    return eleccion.personalId;
+    const elegido = candidatos.find((c) => c.id === eleccion.personalId)!;
+    return { personalId: elegido.id, tenantId: elegido.tenantId };
   }
 
   private async _buscarAusenciaExistente(

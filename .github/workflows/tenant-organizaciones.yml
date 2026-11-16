@@ -47,6 +47,16 @@ jobs:
         run: npx drizzle-kit push --force
       - name: Backfill legado, rollback, integridad y escrituras con Drizzle
         run: npm run test:ht20
+      - name: RLS por tenant y rol de la app (HT-21, 0127 y 0128)
+        run: |
+          npm run db:migrate -- 0127_rls_tenant.sql
+          npm run db:migrate -- 0128_rol_aplicacion_rls.sql
+      - name: Sin contexto de tenant, 0 filas (HT-21)
+        run: |
+          # Clave de un solo uso para esta base desechable; no se guarda en ningún lado.
+          export SIGMA_APP_DB_PASSWORD="$(openssl rand -hex 24)"
+          npm run db:rol-app
+          npm run test:ht21
       - name: Verificación independiente de pertenencia
         run: npm run db:verificar:organizaciones
       - name: Contexto, permisos e importación

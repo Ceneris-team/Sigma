@@ -56,7 +56,9 @@
     "db:personal:unificar": "ts-node scripts/unificar-personal-duplicado.ts",
     "qa:cuentas-estres": "node scripts/qa-cuentas-estres.mjs",
     "db:verificar:organizaciones": "ts-node scripts/verificar-organizaciones.ts",
-    "test:ht20": "ts-node scripts/qa-ht20-organizaciones.ts"
+    "db:rol-app": "ts-node scripts/habilitar-rol-app.ts",
+    "test:ht20": "ts-node scripts/qa-ht20-organizaciones.ts",
+    "test:ht21": "ts-node scripts/qa-ht21-rls.ts"
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1155.0",

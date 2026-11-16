@@ -34,6 +34,7 @@ import { promises as fs } from 'fs';
 import { resolve } from 'path';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
+import { comoPlataforma } from '../../db/contexto-rls';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
 import {
   agentesMonitoreo,
@@ -93,15 +94,18 @@ export class ExportacionExcelService implements OnModuleInit {
    *  como error para que quien la pidió sepa que debe volver a pedirla. */
   async onModuleInit(): Promise<void> {
     try {
-      await this.db
-        .update(exportacionesExcel)
-        .set({
-          estado: 'error',
-          error:
-            'Se interrumpió porque el servidor se reinició. Vuelve a pedir la exportación.',
-          terminadoEn: new Date().toISOString(),
-        })
-        .where(inArray(exportacionesExcel.estado, ['pendiente', 'procesando']));
+      // HT-21: al arrancar no hay petición; se cierran las de todos los espacios.
+      await comoPlataforma('arranque: cerrar exportaciones interrumpidas', () =>
+        this.db
+          .update(exportacionesExcel)
+          .set({
+            estado: 'error',
+            error:
+              'Se interrumpió porque el servidor se reinició. Vuelve a pedir la exportación.',
+            terminadoEn: new Date().toISOString(),
+          })
+          .where(inArray(exportacionesExcel.estado, ['pendiente', 'procesando'])),
+      );
     } catch (e) {
       // Una BD sin la migración 0120 no debe tumbar el arranque del API.
       this.logger.warn(

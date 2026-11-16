@@ -8,11 +8,12 @@ Estado del índice: publicado para revisión; conformidad con catálogo externo 
 
 | ID | Documento | Estado de decisión | Implementación | Sustituye / sustituida por |
 |---|---|---|---|---|
-| ADR-001 | [Aislamiento y RLS](SIGMA_ADR001RLS_v1.0.md) | Propuesta, pendiente de arquitectura. | Filtros existentes; RLS no identificado en fuentes. | Ninguna. |
+| ADR-001 | [Aislamiento y RLS](SIGMA_ADR001RLS_v1.0.md) | Propuesta; sustituida por ADR-006 (2026-11-16). | La propuesta se implementó en ADR-006. | Sustituida por ADR-006. |
 | ADR-002 | [Formularios y presets](SIGMA_ADR002Formularios_v1.0.md) | Implementada observada, pendiente de ratificación. | Formularios específicos y selección por capacidades. | Ninguna. |
 | ADR-003 | [Servicio común de PDF](SIGMA_ADR003PDF_v1.0.md) | Propuesta, pendiente de arquitectura y QA. | Consolidación parcial de Excel→PDF; servicio integral pendiente. | Ninguna. |
 | ADR-004 | [Colas offline y trabajos durables](SIGMA_ADR004Colas_v1.0.md) | Propuesta, pendiente de medición y revisión. | Colas locales y cron; broker durable no identificado. | Ninguna. |
 | ADR-005 | [Pasarela de pago](SIGMA_ADR005Pasarela_v1.0.md) | Diferida; alcance comercial por confirmar. | No se identificó integración de cobro. | Ninguna. |
+| ADR-006 | [RLS por tenant y rol de aplicación](SIGMA_ADR006RLSTenant_v1.0.md) · HT-21, catálogo #69 (declarado) | Implementada, pendiente de aceptación del Arquitecto. | En código (0127, 0128, contexto por conexión); probada en local y CI; no desplegada. | Sustituye a ADR-001. |
 | ADR 0115 (legado) | [Borrador y cierre de jornadas](0115-jornada-gases-borrador-y-cierre.md) | «Decisión implementada; aceptación funcional del responsable pendiente», según su documento. | Implementación y migración descritas en el ADR existente. | Ninguna declarada. |
 
 «Implementada observada» describe el repositorio, no una aprobación formal.

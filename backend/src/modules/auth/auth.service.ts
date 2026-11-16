@@ -50,6 +50,7 @@ import {
   validarContrasena,
 } from './recuperacion-contrasena';
 import { AuthCorreoService } from './auth-correo.service';
+import { comoPlataforma } from '../../db/contexto-rls';
 
 /** Mismo costo que el alta y el reseteo de usuarios (usuarios.service.ts). */
 const BCRYPT_ROUNDS = 12;
@@ -156,7 +157,16 @@ export class AuthService {
   }
 
   // ── Login ──────────────────────────────────────────────────────────────────
-  async login(dto: LoginDto, ipOrigen?: string, userAgent?: string) {
+  // HT-21: login, cambio de espacio y refresh deciden A QUÉ programa pertenece
+  // la sesión, así que todavía no hay tenant: leen programas y membresías de
+  // todas las organizaciones con el rol de plataforma. Siempre por usuario.
+  login(dto: LoginDto, ipOrigen?: string, userAgent?: string) {
+    return comoPlataforma('login: programa y rol del usuario', () =>
+      this.iniciarSesion(dto, ipOrigen, userAgent),
+    );
+  }
+
+  private async iniciarSesion(dto: LoginDto, ipOrigen?: string, userAgent?: string) {
     // 1. Buscar usuario con su rol
     const resultado = await db
       .select({
@@ -304,7 +314,13 @@ export class AuthService {
    * La cabecera sigue funcionando igual para no romper el frontend; esto es el
    * camino nuevo, y el que hay que usar cuando los roles por programa difieran.
    */
-  async cambiarPrograma(
+  cambiarPrograma(usuarioId: string, codigoPrograma: string, sid?: string) {
+    return comoPlataforma('cambiar de espacio: validar membresía', () =>
+      this.cambiarProgramaSesion(usuarioId, codigoPrograma, sid),
+    );
+  }
+
+  private async cambiarProgramaSesion(
     usuarioId: string,
     codigoPrograma: string,
     sid?: string,
@@ -429,7 +445,13 @@ export class AuthService {
    * cambiaron el rol, el token nuevo ya lo trae: el refresco sustituye al
    * "vuelve a iniciar sesión" de `permisos-version.ts`.
    */
-  async refresh(refreshToken: string): Promise<TokensSesion> {
+  refresh(refreshToken: string): Promise<TokensSesion> {
+    return comoPlataforma('refresh: permisos del espacio de la sesión', () =>
+      this.refrescarSesion(refreshToken),
+    );
+  }
+
+  private async refrescarSesion(refreshToken: string): Promise<TokensSesion> {
     const rotacion = await rotarRefresh(db, refreshToken);
     if (rotacion.tipo === 'reuso') {
       this.logger.warn(

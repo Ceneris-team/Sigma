@@ -16,6 +16,7 @@ import {
   gasUmbrales,
 } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
+import { comoPlataforma } from '../../db/contexto-rls';
 import { programaActual } from '../../common/programa-contexto';
 import { consultarDetectores, guardarDetector } from './detectores';
 import {
@@ -189,7 +190,12 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
    */
   async onApplicationBootstrap(): Promise<void> {
     try {
-      const n = (await this.marcarColaDeBump(null, null)).size;
+      // HT-21: al arrancar no hay petición; se marcan todos los programas.
+      const n = (
+        await comoPlataforma('arranque: marcar cola del bump', () =>
+          this.marcarColaDeBump(null, null),
+        )
+      ).size;
       if (n > 0)
         this.logger.log(`Cola del bump: ${n} lecturas marcadas como prueba.`);
     } catch (e) {
