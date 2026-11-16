@@ -496,6 +496,7 @@ const contenidoBinario = customType<{ data: Buffer; driverData: Buffer }>({ data
 
 /** HU-05: sobrevive a la eliminación de la importación, sin caducidad automática. */
 export const gasArchivosOriginales = pgTable("gas_archivos_originales", {
+	tenantId: columnaTenant(), // 0126 (HT-14)
 	id: uuid().primaryKey().notNull(),
 	importacionId: uuid("importacion_id").unique(),
 	programaId: uuid("programa_id").notNull(),
@@ -507,6 +508,8 @@ export const gasArchivosOriginales = pgTable("gas_archivos_originales", {
 	creadoPor: uuid("creado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	...restriccionesTenant('gas_archivos_originales', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId], [table.importacionId, gasImportaciones.id, gasImportaciones.tenantId]]),
+	indiceTenant('gas_archivos_originales', table.tenantId),
 	index("idx_gas_originales_programa").on(table.programaId, table.createdAt),
 	foreignKey({ columns: [table.importacionId], foreignColumns: [gasImportaciones.id], name: "gas_archivos_originales_importacion_id_fkey" }).onDelete("set null"),
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_archivos_originales_programa_id_fkey" }).onDelete("cascade"),

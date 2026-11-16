@@ -1,6 +1,7 @@
 // HU-10 — webhook sync RRHH, bloqueo disponibilidad y notificación líder
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -13,6 +14,7 @@ import { personal } from '../../db/schema/auth';
 import { ausencias, personalHistorialDisponibilidad } from '../../db/schema/personal';
 import {
   proyectoMetasMonitoreo,
+  programas,
   proyectoPersonal,
   proyectos,
 } from '../../db/schema/proyectos';
@@ -26,6 +28,7 @@ import {
 } from './ausencias-impacto.logic';
 import {
   disponibilidadPorTipoAusencia,
+  elegirTrabajadorSync,
   esEstadoBloqueante,
   esEstadoCancelado,
   mapEstadoSync,
@@ -179,19 +182,54 @@ export class AusenciasSyncService {
     };
   }
 
+  /**
+   * El webhook entra sin sesión, así que no hay organización en el contexto.
+   * La da `programaCodigo` si el emisor la envía; si no, el DNI tiene que
+   * existir en una sola organización (ver `elegirTrabajadorSync`).
+   */
   private async _resolverPersonalId(dto: SyncAusenciaRrhhDto): Promise<string> {
-    if (dto.personalId) return dto.personalId;
-
-    const [row] = await this.db
-      .select({ id: personal.id })
-      .from(personal)
-      .where(eq(personal.dni, dto.dni!))
-      .limit(1);
-
-    if (!row) {
-      throw new NotFoundException(`Trabajador con DNI ${dto.dni} no encontrado.`);
+    let tenantId: string | null = null;
+    if (dto.programaCodigo) {
+      const [programa] = await this.db
+        .select({ tenantId: programas.tenantId })
+        .from(programas)
+        .where(eq(programas.codigo, dto.programaCodigo))
+        .limit(1);
+      if (!programa) {
+        throw new NotFoundException(
+          `Organización con código ${dto.programaCodigo} no encontrada.`,
+        );
+      }
+      tenantId = programa.tenantId;
     }
-    return row.id;
+
+    const candidatos = await this.db
+      .select({ id: personal.id, tenantId: personal.tenantId })
+      .from(personal)
+      .where(
+        and(
+          dto.personalId
+            ? eq(personal.id, dto.personalId)
+            : eq(personal.dni, dto.dni!),
+          tenantId ? eq(personal.tenantId, tenantId) : undefined,
+        ),
+      )
+      .limit(2);
+
+    const eleccion = elegirTrabajadorSync(candidatos);
+    if (eleccion.tipo === 'ambiguo') {
+      throw new ConflictException(
+        `El DNI ${dto.dni} existe en más de una organización: indique programaCodigo.`,
+      );
+    }
+    if (eleccion.tipo === 'no_encontrado') {
+      throw new NotFoundException(
+        dto.personalId
+          ? 'Trabajador no encontrado en la organización indicada.'
+          : `Trabajador con DNI ${dto.dni} no encontrado.`,
+      );
+    }
+    return eleccion.personalId;
   }
 
   private async _buscarAusenciaExistente(
@@ -219,7 +257,13 @@ export class AusenciasSyncService {
           refExternaRrhh: ausencias.refExternaRrhh,
         })
         .from(ausencias)
-        .where(eq(ausencias.refExternaRrhh, dto.idExternoRrhh))
+        // Por trabajador: el id externo de RRHH no es único entre organizaciones.
+        .where(
+          and(
+            eq(ausencias.refExternaRrhh, dto.idExternoRrhh),
+            eq(ausencias.personalId, personalId),
+          ),
+        )
         .limit(1);
       return row ?? null;
     }

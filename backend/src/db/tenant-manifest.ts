@@ -73,6 +73,13 @@ export const TABLAS_TENANT_POSTERIORES_A_0117 = [
   'exportacion_columnas_agente', // 0120, HU-35
   'exportaciones_excel', // 0120, HU-35
   'invitaciones_organizacion', // 0124, SIG-378
+  // Nacieron después de 0117 solo con programa_id; 0126 (HT-14) les da tenant.
+  'gas_archivos_originales', // 0116 → 0126
+  'retencion_politicas', // 0117_retencion_legal → 0126
+  'retencion_bloqueos',
+  'retencion_recursos',
+  'retencion_ejecuciones',
+  'retencion_archivos_pendientes',
 ] as const;
 
 /** Los actores (usuarios) no determinan el dueño de los datos. */

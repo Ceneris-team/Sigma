@@ -80,4 +80,24 @@ describe('Descargas privadas', () => {
   it.each(['/uploads/../package.json', '/uploads/a/../../package.json', '/uploads/%2e%2e/a', '/uploads/a\\b', 'https://example.com/a', '/uploads/inexistente.png'])(
     'rechaza rutas inseguras o ausentes: %s', (url) => { expect(() => uploadPath(url)).toThrow(NotFoundException); },
   );
+
+  // HT-14 F-10: certificados médicos y de aptitud.
+  describe.each(['/uploads/ausencias/certificado.pdf', '/uploads/habilitaciones/anexo4.pdf'])('documento de salud %s', (url) => {
+    it('quien solo ve personal o fichas no lo descarga', async () => {
+      await expect(service.autorizar(url, { ...actor, permisos: ['personal:ver', 'campo:fichas_ver', 'campo:fichas_revisar'] }))
+        .rejects.toBeInstanceOf(NotFoundException);
+      expect(db.execute).not.toHaveBeenCalled();
+    });
+    it('con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo', async () => {
+      jest.mocked(db.execute).mockResolvedValue({ rows: [{}] } as never);
+      await expect(service.autorizar(url, { ...actor, permisos: ['personal:editar'] })).resolves.toBeUndefined();
+      const consulta = JSON.stringify(jest.mocked(db.execute).mock.calls[0][0]);
+      expect(consulta).toContain('FROM ausencias a WHERE a.documento_respaldo_url');
+      expect(consulta).toContain('FROM personal_habilitaciones h WHERE h.archivo_pdf_url');
+    });
+    it('de otra organización devuelve 404', async () => {
+      jest.mocked(db.execute).mockResolvedValue({ rows: [] } as never);
+      await expect(service.autorizar(url, { ...actor, permisos: ['personal:editar'] })).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
 });

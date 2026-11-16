@@ -47,6 +47,8 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
     }
     await cx.unsafe('CREATE TABLE auditoria_acciones (LIKE public.auditoria_acciones INCLUDING ALL)');
     await cx.unsafe(archivo('0116_gas_archivos_originales.sql'));
+    // 0126 (HT-14): el original también tiene dueño.
+    await cx.unsafe('ALTER TABLE gas_archivos_originales ADD COLUMN IF NOT EXISTS tenant_id uuid');
     await cx`INSERT INTO programas VALUES (${programa},'QA',NULL),(${otro},'OTRO',NULL)`;
     db = drizzle(cx,{schema});
     svc = new AnalisisDatosService(db);
