@@ -65,15 +65,22 @@ export function estaBloqueado(
   );
 }
 
-/** Minutos que faltan para que venza el bloqueo, redondeados hacia arriba (mínimo 1). */
+/**
+ * Minutos que faltan para que venza el bloqueo, redondeados hacia arriba
+ * (mínimo 1, máximo la duración del bloqueo).
+ *
+ * El tope corrige la OBS-20: `bloqueado_hasta` lo fija now() de PostgreSQL y
+ * aquí se compara con el reloj de Node. Si la base va unos milisegundos
+ * adelantada, al 5º fallo quedaban 15 min y unos ms, y el redondeo mostraba
+ * "16 minuto(s)".
+ */
 export function minutosRestantes(
   bloqueadoHasta: string,
   ahora = new Date(),
+  maximo = politicaBloqueo().minutos,
 ): number {
-  return Math.max(
-    1,
-    Math.ceil((new Date(bloqueadoHasta).getTime() - ahora.getTime()) / 60_000),
-  );
+  const restanteMs = new Date(bloqueadoHasta).getTime() - ahora.getTime();
+  return Math.min(maximo, Math.max(1, Math.ceil(restanteMs / 60_000)));
 }
 
 export interface EstadoIntentos {
