@@ -1,0 +1,11 @@
+          table_name           | tiene_tenant | fks 
+-------------------------------+--------------+-----
+ gas_archivos_originales       | f            |   3
+ retencion_archivos_pendientes | f            |   2
+ retencion_bloqueos            | f            |   3
+ retencion_ejecuciones         | f            |   2
+ retencion_politicas           | f            |   2
+ retencion_recursos            | f            |   1
+ retencion_recursos_vivos      | f            |   0
+(7 filas)
+

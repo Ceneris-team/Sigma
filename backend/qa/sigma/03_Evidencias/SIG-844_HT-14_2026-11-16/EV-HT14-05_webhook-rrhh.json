@@ -1,0 +1,107 @@
+[
+ {
+  "id": "E1",
+  "prueba": "DNI en dos organizaciones y sin programaCodigo",
+  "esperado": "{\"status\":409,\"nuevas\":0}",
+  "obtenido": "409 {\"message\":\"El DNI 99999901 existe en más de una organización: indique programaCodigo.\",\"error\":\"Conflict\",\"statusCode\":409} | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "E2",
+  "prueba": "programaCodigo inexistente (NOEXISTE)",
+  "esperado": "{\"status\":404,\"nuevas\":0}",
+  "obtenido": "404 {\"message\":\"Organización con código NOEXISTE no encontrada.\",\"error\":\"Not Found\",\"statusCode\":404} | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "E3",
+  "prueba": "trabajador de SM (DNI 99999902) con programaCodigo MINSUR",
+  "esperado": "{\"status\":404,\"nuevas\":0}",
+  "obtenido": "404 {\"message\":\"Trabajador con DNI 99999902 no encontrado.\",\"error\":\"Not Found\",\"statusCode\":404} | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "E4",
+  "prueba": "sin cabecera x-api-key",
+  "esperado": "{\"status\":401,\"nuevas\":0}",
+  "obtenido": "401 {\"message\":\"API key de RRHH inválida.\",\"error\":\"Unauthorized\",\"statusCode\":401} | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "E5",
+  "prueba": "x-api-key incorrecta",
+  "esperado": "{\"status\":401,\"nuevas\":0}",
+  "obtenido": "401 {\"message\":\"API key de RRHH inválida.\",\"error\":\"Unauthorized\",\"statusCode\":401} | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "E6",
+  "prueba": "programaCodigo de 21 caracteres",
+  "esperado": "{\"status\":400,\"nuevas\":0}",
+  "obtenido": "400 {\"message\":[\"programaCodigo must be shorter than or equal to 20 characters\"],\"error\":\"Bad Request\",\"statusCode\":400} | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "E7",
+  "prueba": "sin dni ni personalId",
+  "esperado": "{\"status\":400,\"nuevas\":0}",
+  "obtenido": "400 {\"message\":[\"personalId must be a UUID\",\"dni must be a string\"],\"error\":\"Bad Request\",\"statusCode\":400} | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "F1",
+  "prueba": "idExternoRrhh QA844-EXT-1 con código SM",
+  "esperado": "{\"status\":200,\"nuevas\":1}",
+  "obtenido": "200 {\"id\":\"56bb294a-2e02-42f9-9d45-f7363b7d8b9d\",\"fuente\":\"sync_rrhh\",\"estado\":\"pendiente\",\"disponibilidad\":\"disponible\",\"disponibilidadBloqueada\":false,\"notificaci | ausencias nuevas: 1",
+  "ok": true
+ },
+ {
+  "id": "F2",
+  "prueba": "mismo idExternoRrhh con código MINSUR",
+  "esperado": "{\"status\":200,\"nuevas\":1}",
+  "obtenido": "200 {\"id\":\"eff9a769-915d-4ab8-8519-756adb56587d\",\"fuente\":\"sync_rrhh\",\"estado\":\"pendiente\",\"disponibilidad\":\"ausente\",\"disponibilidadBloqueada\":false,\"notificacionE | ausencias nuevas: 1",
+  "ok": true
+ },
+ {
+  "id": "F3",
+  "prueba": "cada ausencia queda en su organización; la de SM no se tocó (2 filas, una por organización, tenant correcto)",
+  "esperado": "MINSUR y SM, una fila cada una, tenant=organización del trabajador",
+  "obtenido": "99999901|MINSUR|true|pendiente ; 99999901|SM|true|pendiente",
+  "ok": true
+ },
+ {
+  "id": "F4",
+  "prueba": "actualizar (upsert) la de MINSUR a «aprobada» con el mismo idExternoRrhh",
+  "esperado": "{\"status\":200,\"nuevas\":0}",
+  "obtenido": "200 {\"id\":\"eff9a769-915d-4ab8-8519-756adb56587d\",\"fuente\":\"sync_rrhh\",\"estado\":\"aprobada\",\"disponibilidad\":\"ausente\",\"disponibilidadBloqueada\":true,\"notificacionEnv | ausencias nuevas: 0",
+  "ok": true
+ },
+ {
+  "id": "F5",
+  "prueba": "la ausencia de SM queda intacta cuando se actualiza la de MINSUR",
+  "esperado": "SM igual; MINSUR = aprobada",
+  "obtenido": "SM antes=pendiente|2031-03-10|2026-11-16 13:42:18.206-05 | SM despues=pendiente|2031-03-10|2026-11-16 13:42:18.206-05 | MINSUR=aprobada",
+  "ok": true
+ },
+ {
+  "id": "H1",
+  "prueba": "cabecera alternativa x-rrhh-api-key",
+  "esperado": "{\"status\":200,\"nuevas\":1}",
+  "obtenido": "200 {\"id\":\"1e4a5fe5-b6c5-4a88-be0f-322be5605478\",\"fuente\":\"sync_rrhh\",\"estado\":\"pendiente\",\"disponibilidad\":\"disponible\",\"disponibilidadBloqueada\":false,\"notificaci | ausencias nuevas: 1",
+  "ok": true
+ },
+ {
+  "id": "H2",
+  "prueba": "Authorization: Bearer <llave>",
+  "esperado": "{\"status\":200,\"nuevas\":1}",
+  "obtenido": "200 {\"id\":\"3d3d7fb8-028f-4d50-9974-565de66acb25\",\"fuente\":\"sync_rrhh\",\"estado\":\"pendiente\",\"disponibilidad\":\"disponible\",\"disponibilidadBloqueada\":false,\"notificaci | ausencias nuevas: 1",
+  "ok": true
+ },
+ {
+  "id": "H3",
+  "prueba": "DNI en una sola organización y sin programaCodigo (compatibilidad)",
+  "esperado": "{\"status\":200,\"nuevas\":1}",
+  "obtenido": "200 {\"id\":\"ffa27b75-7968-47b8-9fbd-68324d432d2d\",\"fuente\":\"sync_rrhh\",\"estado\":\"pendiente\",\"disponibilidad\":\"disponible\",\"disponibilidadBloqueada\":false,\"notificaci | ausencias nuevas: 1",
+  "ok": true
+ }
+]

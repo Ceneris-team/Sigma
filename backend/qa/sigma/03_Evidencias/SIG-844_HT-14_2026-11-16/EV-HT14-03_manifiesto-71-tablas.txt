@@ -1,0 +1,4 @@
+{"TABLAS_NEGOCIO":61,"POSTERIORES_A_0117":10,"suma":71,"duplicadas":[]}
+BD: 71 manifiesto: 71
+en BD y no en manifiesto: (ninguna)
+en manifiesto y no en BD: (ninguna)

@@ -1,0 +1,79 @@
+[
+ {
+  "id": "D1",
+  "prueba": "certificado de ausencia de SM · sm.admin (administrador de SM)",
+  "esperado": 200,
+  "obtenido": "200 | 69 bytes | application/pdf | cache-control: private, no-store | nosniff: nosniff",
+  "ok": true
+ },
+ {
+  "id": "D2",
+  "prueba": "certificado de ausencia de SM · minsur.admin (administrador de OTRA organización)",
+  "esperado": 404,
+  "obtenido": "404",
+  "ok": true
+ },
+ {
+  "id": "D3",
+  "prueba": "certificado de ausencia de MINSUR · minsur.admin (administrador)",
+  "esperado": 200,
+  "obtenido": "200 | 69 bytes | application/pdf | cache-control: private, no-store | nosniff: nosniff",
+  "ok": true
+ },
+ {
+  "id": "D4",
+  "prueba": "certificado de ausencia de MINSUR · minsur.higienista (supervisor: ve personal, no lo edita)",
+  "esperado": 404,
+  "obtenido": "404",
+  "ok": true
+ },
+ {
+  "id": "D5",
+  "prueba": "certificado de ausencia de MINSUR · minsur.soporte (sin permiso de personal)",
+  "esperado": 404,
+  "obtenido": "404",
+  "ok": true
+ },
+ {
+  "id": "D6",
+  "prueba": "certificado de ausencia de MINSUR · sm.admin (administrador de OTRA organización)",
+  "esperado": 404,
+  "obtenido": "404",
+  "ok": true
+ },
+ {
+  "id": "D7",
+  "prueba": "certificado de ausencia de MINSUR · sin sesión",
+  "esperado": 401,
+  "obtenido": "401",
+  "ok": true
+ },
+ {
+  "id": "D8",
+  "prueba": "certificado de aptitud (habilitación) de MINSUR · minsur.admin (administrador)",
+  "esperado": 200,
+  "obtenido": "200 | 69 bytes | application/pdf | cache-control: private, no-store | nosniff: nosniff",
+  "ok": true
+ },
+ {
+  "id": "D9",
+  "prueba": "certificado de aptitud de MINSUR · sm.admin (otra organización)",
+  "esperado": 404,
+  "obtenido": "404",
+  "ok": true
+ },
+ {
+  "id": "D9b",
+  "prueba": "certificado de aptitud de MINSUR · minsur.higienista (supervisor, sin personal:editar)",
+  "esperado": 404,
+  "obtenido": "404",
+  "ok": true
+ },
+ {
+  "id": "D10",
+  "prueba": "archivo inexistente · sm.admin",
+  "esperado": 404,
+  "obtenido": "404",
+  "ok": true
+ }
+]

@@ -1,0 +1,15 @@
+OK    E1 · DNI en dos organizaciones y sin programaCodigo → 409 {"message":"El DNI 99999901 existe en más de una organización: indique programaCodigo.","error":"Conflict","statusCode":409} | ause
+OK    E2 · programaCodigo inexistente (NOEXISTE) → 404 {"message":"Organización con código NOEXISTE no encontrada.","error":"Not Found","statusCode":404} | ausencias nuevas: 0
+OK    E3 · trabajador de SM (DNI 99999902) con programaCodigo MINSUR → 404 {"message":"Trabajador con DNI 99999902 no encontrado.","error":"Not Found","statusCode":404} | ausencias nuevas: 0
+OK    E4 · sin cabecera x-api-key → 401 {"message":"API key de RRHH inválida.","error":"Unauthorized","statusCode":401} | ausencias nuevas: 0
+OK    E5 · x-api-key incorrecta → 401 {"message":"API key de RRHH inválida.","error":"Unauthorized","statusCode":401} | ausencias nuevas: 0
+OK    E6 · programaCodigo de 21 caracteres → 400 {"message":["programaCodigo must be shorter than or equal to 20 characters"],"error":"Bad Request","statusCode":400} | ausencias nuevas: 0
+OK    E7 · sin dni ni personalId → 400 {"message":["personalId must be a UUID","dni must be a string"],"error":"Bad Request","statusCode":400} | ausencias nuevas: 0
+OK    F1 · idExternoRrhh QA844-EXT-1 con código SM → 200 {"id":"56bb294a-2e02-42f9-9d45-f7363b7d8b9d","fuente":"sync_rrhh","estado":"pendiente","disponibilidad":"disponible","disponibilidadBloquea
+OK    F2 · mismo idExternoRrhh con código MINSUR → 200 {"id":"eff9a769-915d-4ab8-8519-756adb56587d","fuente":"sync_rrhh","estado":"pendiente","disponibilidad":"ausente","disponibilidadBloqueada":f
+OK    F3 · cada ausencia queda en su organización; la de SM no se tocó (2 filas, una por organización, tenant correcto) → 99999901|MINSUR|true|pendiente ; 99999901|SM|true|pendiente
+OK    F4 · actualizar (upsert) la de MINSUR a «aprobada» con el mismo idExternoRrhh → 200 {"id":"eff9a769-915d-4ab8-8519-756adb56587d","fuente":"sync_rrhh","estado":"aprobada","disponibilidad":"a
+OK    F5 · la ausencia de SM queda intacta cuando se actualiza la de MINSUR → SM antes=pendiente|2031-03-10|2026-11-16 13:42:18.206-05 | SM despues=pendiente|2031-03-10|2026-11-16 13:42:18.206-05 |
+OK    H1 · cabecera alternativa x-rrhh-api-key → 200 {"id":"1e4a5fe5-b6c5-4a88-be0f-322be5605478","fuente":"sync_rrhh","estado":"pendiente","disponibilidad":"disponible","disponibilidadBloqueada":f
+OK    H2 · Authorization: Bearer <llave> → 200 {"id":"3d3d7fb8-028f-4d50-9974-565de66acb25","fuente":"sync_rrhh","estado":"pendiente","disponibilidad":"disponible","disponibilidadBloqueada":false,"
+OK    H3 · DNI en una sola organización y sin programaCodigo (compatibilidad) → 200 {"id":"ffa27b75-7968-47b8-9fbd-68324d432d2d","fuente":"sync_rrhh","estado":"pendiente","disponibilidad":"disponi

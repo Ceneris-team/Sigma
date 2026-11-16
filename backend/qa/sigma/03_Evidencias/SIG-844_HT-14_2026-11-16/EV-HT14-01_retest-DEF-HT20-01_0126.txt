@@ -1,0 +1,25 @@
+El formato de salida es unaligned.
+BEGIN
+CREATE TABLE
+6d765758-1d36-4595-8f1f-d4a7171011ed
+be693524-66db-4d6a-b003-4207339cd023
+INSERT 0 1
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+UPDATE 2
+===== RESULTADO SIG-844 / retest DEF-HT20-01 =====
+T1 | OK    | tenant_id nulo o distinto del dueño del programa (6 tablas) | esperado: 0 | obtenido: 0
+T2 | OK    | insert sin tenant_id: el trigger copia el dueño del programa (SM) | esperado: 6d765758-1d36-4595-8f1f-d4a7171011ed | obtenido: 6d765758-1d36-4595-8f1f-d4a7171011ed
+T3 | OK    | original de SM enlazado a importacion de MINSUR (DEF-HT20-01) | esperado: rechazado | obtenido: 23514 | HT-20: gas_archivos_originales.importacion_id cruza organizaciones
+T4 | OK    | recurso de SM con tenant_id de MINSUR escrito a mano | esperado: rechazado | obtenido: 23514 | HT-20: retencion_recursos.programa_id cruza organizaciones
+T5 | OK    | pendiente de SM apuntando a un recurso de MINSUR | esperado: rechazado | obtenido: 23514 | HT-20: retencion_archivos_pendientes.recurso_registro_id cruza organizaciones
+T6 | OK    | mover una fila de MINSUR a SM cambiando tenant_id | esperado: rechazado | obtenido: 23514 | HT-20: no se permite cambiar de organización una fila de retencion_recursos
+T7 | OK    | control positivo: original y importacion de MINSUR | esperado: guardado | obtenido: guardado
+T8 | OK    | control positivo: original sin importacion (NULL) | esperado: guardado | obtenido: guardado
+ROLLBACK
+(todo revertido: ROLLBACK)

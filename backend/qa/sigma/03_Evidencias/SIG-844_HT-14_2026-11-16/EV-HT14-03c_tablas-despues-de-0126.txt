@@ -1,0 +1,10 @@
+          table_name           | tiene_tenant | not_null 
+-------------------------------+--------------+----------
+ gas_archivos_originales       | t            | t
+ retencion_archivos_pendientes | t            | t
+ retencion_bloqueos            | t            | t
+ retencion_ejecuciones         | t            | t
+ retencion_politicas           | t            | t
+ retencion_recursos            | t            | t
+(6 filas)
+

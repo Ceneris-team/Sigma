@@ -1,0 +1,4 @@
+BEGIN
+INSERT 0 1
+ANTES de 0126: original de SM enlazado a importacion de MINSUR -> ACEPTADO, filas insertadas: 1
+ROLLBACK

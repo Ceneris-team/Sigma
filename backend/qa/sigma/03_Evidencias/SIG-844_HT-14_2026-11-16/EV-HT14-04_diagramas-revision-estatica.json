@@ -1,0 +1,80 @@
+[
+ {
+  "doc": "SIGMA_DFDDatosSensibles_v1.0.md",
+  "n": 1,
+  "tipo": "flowchart",
+  "lineas": 18,
+  "subgraph": 0,
+  "alt": 0,
+  "end": 0,
+  "parentesis_desbalance": 0,
+  "corchetes_desbalance": 0,
+  "comillas_impares": 0,
+  "ok": true
+ },
+ {
+  "doc": "SIGMA_DFDDatosSensibles_v1.0.md",
+  "n": 2,
+  "tipo": "flowchart",
+  "lineas": 26,
+  "subgraph": 0,
+  "alt": 0,
+  "end": 0,
+  "parentesis_desbalance": 0,
+  "corchetes_desbalance": 0,
+  "comillas_impares": 0,
+  "ok": true
+ },
+ {
+  "doc": "SIGMA_MapaIntegraciones_v1.0.md",
+  "n": 1,
+  "tipo": "flowchart",
+  "lineas": 32,
+  "subgraph": 3,
+  "alt": 0,
+  "end": 3,
+  "parentesis_desbalance": 0,
+  "corchetes_desbalance": 0,
+  "comillas_impares": 0,
+  "ok": true
+ },
+ {
+  "doc": "SIGMA_ModeloAuthNAuthZ_v1.0.md",
+  "n": 1,
+  "tipo": "sequenceDiagram",
+  "lineas": 20,
+  "subgraph": 0,
+  "alt": 1,
+  "end": 1,
+  "parentesis_desbalance": 0,
+  "corchetes_desbalance": 0,
+  "comillas_impares": 0,
+  "ok": true
+ },
+ {
+  "doc": "SIGMA_ModeloAuthNAuthZ_v1.0.md",
+  "n": 2,
+  "tipo": "flowchart",
+  "lineas": 9,
+  "subgraph": 0,
+  "alt": 0,
+  "end": 0,
+  "parentesis_desbalance": 0,
+  "corchetes_desbalance": 0,
+  "comillas_impares": 0,
+  "ok": true
+ },
+ {
+  "doc": "SIGMA_ModeloConceptual_v1.0.md",
+  "n": 1,
+  "tipo": "erDiagram",
+  "lineas": 27,
+  "subgraph": 0,
+  "alt": 0,
+  "end": 0,
+  "parentesis_desbalance": 0,
+  "corchetes_desbalance": 0,
+  "comillas_impares": 0,
+  "ok": true
+ }
+]

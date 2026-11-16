@@ -1,0 +1,11 @@
+OK    D1 · certificado de ausencia de SM · sm.admin (administrador de SM) → esperado 200, obtenido 200 | 69 bytes | application/pdf | cache-control: private, no-store | nosniff: nosniff
+OK    D2 · certificado de ausencia de SM · minsur.admin (administrador de OTRA organización) → esperado 404, obtenido 404
+OK    D3 · certificado de ausencia de MINSUR · minsur.admin (administrador) → esperado 200, obtenido 200 | 69 bytes | application/pdf | cache-control: private, no-store | nosniff: nosniff
+OK    D4 · certificado de ausencia de MINSUR · minsur.higienista (supervisor: ve personal, no lo edita) → esperado 404, obtenido 404
+OK    D5 · certificado de ausencia de MINSUR · minsur.soporte (sin permiso de personal) → esperado 404, obtenido 404
+OK    D6 · certificado de ausencia de MINSUR · sm.admin (administrador de OTRA organización) → esperado 404, obtenido 404
+OK    D7 · certificado de ausencia de MINSUR · sin sesión → esperado 401, obtenido 401
+OK    D8 · certificado de aptitud (habilitación) de MINSUR · minsur.admin (administrador) → esperado 200, obtenido 200 | 69 bytes | application/pdf | cache-control: private, no-store | nosniff: nosniff
+OK    D9 · certificado de aptitud de MINSUR · sm.admin (otra organización) → esperado 404, obtenido 404
+OK    D9b · certificado de aptitud de MINSUR · minsur.higienista (supervisor, sin personal:editar) → esperado 404, obtenido 404
+OK    D10 · archivo inexistente · sm.admin → esperado 404, obtenido 404
