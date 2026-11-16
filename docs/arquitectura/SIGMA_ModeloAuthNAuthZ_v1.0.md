@@ -196,4 +196,4 @@ reutilización de conexiones A→B.
 | Criterio HT-14 | Resultado | Evidencia |
 |---|---|---|
 | CA3 · AuthN/AuthZ con JWT, refresh, SSO, roles y RLS | Cumplido como documento. JWT, refresh y roles **implementados**; SSO y RLS documentados como **propuestos** porque no están en el código. | Secciones 1.2, 1.3, 2.2 y 2.3. |
-| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-01 (ver modelo conceptual). | Plantilla de arquitectura v1.0. |
+| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-HT14-01 (ver modelo conceptual). | Plantilla de arquitectura v1.0. |

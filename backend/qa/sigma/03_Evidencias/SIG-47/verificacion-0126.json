@@ -1,0 +1,47 @@
+{
+  "fecha": "2026-11-16",
+  "base": "sigma_db",
+  "migracion": "0126_tenant_archivos_retencion.sql",
+  "aplicada": true,
+  "tablas": {
+    "gas_archivos_originales": {
+      "filas": 0,
+      "nulos": 0,
+      "distinto_programa": 0,
+      "trigger_ht20": true
+    },
+    "retencion_politicas": {
+      "filas": 0,
+      "nulos": 0,
+      "distinto_programa": 0,
+      "trigger_ht20": true
+    },
+    "retencion_bloqueos": {
+      "filas": 0,
+      "nulos": 0,
+      "distinto_programa": 0,
+      "trigger_ht20": true
+    },
+    "retencion_recursos": {
+      "filas": 633,
+      "nulos": 0,
+      "distinto_programa": 0,
+      "trigger_ht20": true
+    },
+    "retencion_ejecuciones": {
+      "filas": 0,
+      "nulos": 0,
+      "distinto_programa": 0,
+      "trigger_ht20": true
+    },
+    "retencion_archivos_pendientes": {
+      "filas": 0,
+      "nulos": 0,
+      "distinto_programa": 0,
+      "trigger_ht20": true
+    }
+  },
+  "trigger_deriva_tenant": true,
+  "cruce_rechazado": "23514",
+  "nota": "Comprobaciones de escritura dentro de una transacción con ROLLBACK: no quedaron filas."
+}

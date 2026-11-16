@@ -136,4 +136,4 @@ sistema y lo sube. Todas usan HTTPS `multipart/form-data` con la sesión del usu
 | Criterio HT-14 | Resultado | Evidencia |
 |---|---|---|
 | CA2 · Integraciones con protocolo, frecuencia y responsable | Cumplido para las 12 integraciones observadas; responsables por rol, personas por asignar. | Tablas INT-01 a INT-12. |
-| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-01 (ver modelo conceptual). | Plantilla de arquitectura v1.0. |
+| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-HT14-01 (ver modelo conceptual). | Plantilla de arquitectura v1.0. |

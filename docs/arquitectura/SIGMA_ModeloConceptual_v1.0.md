@@ -151,7 +151,7 @@ Se marcan aquí para que el DFD (SIG-257) use las mismas entidades.
 
 ## Observaciones
 
-- **OBS-01 · Catálogo y plantilla oficial no recibidos.** El criterio 5 se cumple con
+- **OBS-HT14-01 · Catálogo y plantilla oficial no recibidos.** El criterio 5 se cumple con
   la convención `SIGMA_TipoDocumento_vX.Y`, la carpeta `docs/arquitectura` y la
   [plantilla local](../01_Plantillas_y_Estandares/SIGMA_PlantillaArquitectura_v1.0.md).
   Los números #63–66, la carpeta definitiva y la plantilla oficial de
@@ -163,4 +163,4 @@ Se marcan aquí para que el DFD (SIG-257) use las mismas entidades.
 | Criterio HT-14 | Resultado | Evidencia |
 |---|---|---|
 | CA1 · Modelo conceptual con Organización como raíz | Cumplido en el documento. | Vista conceptual y principios 1–5. |
-| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-01: convención `SIGMA_TipoDocumento_vX.Y` aplicada; carpeta `docs/arquitectura` y plantilla local provisionales hasta recibir el catálogo y la plantilla oficial. | Plantilla de arquitectura v1.0. |
+| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-HT14-01: convención `SIGMA_TipoDocumento_vX.Y` aplicada; carpeta `docs/arquitectura` y plantilla local provisionales hasta recibir el catálogo y la plantilla oficial. | Plantilla de arquitectura v1.0. |

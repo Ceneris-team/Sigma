@@ -25,6 +25,6 @@ SIG-844 (validación de criterios, evidencias y defectos) la ejecuta QA por sepa
 
 ## Observaciones
 
-- **OBS-01** · El catálogo de entregables y la plantilla oficial no se han recibido:
+- **OBS-HT14-01** · El catálogo de entregables y la plantilla oficial no se han recibido:
   la carpeta `docs/arquitectura`, el prefijo `SIGMA` y los números #63–66 son
   organización local, pendiente de cotejo con el CSV original.

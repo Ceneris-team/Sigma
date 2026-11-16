@@ -126,4 +126,4 @@ flowchart TB
 | Criterio HT-14 | Resultado | Evidencia |
 |---|---|---|
 | CA4 · DFD que marca los datos de salud y las firmas | Cumplido: marcas 🩺 y ✍️ en niveles 0 y 1, colores en procesos/almacenes y tabla F-01 a F-12 con controles. | Diagramas y tabla de flujos. |
-| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-01 (ver modelo conceptual). | Plantilla de arquitectura v1.0. |
+| CA5 · Nombre, carpeta y plantilla | Cumplido con observación OBS-HT14-01 (ver modelo conceptual). | Plantilla de arquitectura v1.0. |
