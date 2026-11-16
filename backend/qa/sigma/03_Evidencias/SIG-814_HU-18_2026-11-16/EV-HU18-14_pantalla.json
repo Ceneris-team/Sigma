@@ -1,0 +1,147 @@
+{
+ "antes": {
+  "gas_umbrales": "3 filas, md5 1921cc3126c0f582ffc678425fda4bb0",
+  "gas_lecturas": "1137 filas, md5 252c928af14aa0cd16d9cca2d5dfe4f4",
+  "gas_importaciones": "6 filas, md5 7c6561709e56ba39a9f35d4dcb6dc184",
+  "gas_justificaciones": "0 filas, md5 -",
+  "gas_alarma_justificaciones": "2 filas, md5 edb1dac87127f9783b6a9eda0795dbfc",
+  "gas_archivos_originales": "2 filas, md5 3acf8f5c48b18a356a5e3c1853f6b4b4",
+  "gas_analisis_ia": "3 filas, md5 f875f4fa1f72dc67904f1ad6d13fdc09",
+  "gas_detectores": "9 filas, md5 3731124d683c6d6872b1021088b454af",
+  "gas_registro_seguridad": "1 filas, md5 f821b5bc049f56d3669297a2531ca6d9",
+  "auditoria_acciones": "31"
+ },
+ "despues": {
+  "gas_umbrales": "3 filas, md5 1921cc3126c0f582ffc678425fda4bb0",
+  "gas_lecturas": "1137 filas, md5 252c928af14aa0cd16d9cca2d5dfe4f4",
+  "gas_importaciones": "6 filas, md5 7c6561709e56ba39a9f35d4dcb6dc184",
+  "gas_justificaciones": "0 filas, md5 -",
+  "gas_alarma_justificaciones": "2 filas, md5 edb1dac87127f9783b6a9eda0795dbfc",
+  "gas_archivos_originales": "2 filas, md5 3acf8f5c48b18a356a5e3c1853f6b4b4",
+  "gas_analisis_ia": "3 filas, md5 f875f4fa1f72dc67904f1ad6d13fdc09",
+  "gas_detectores": "9 filas, md5 3731124d683c6d6872b1021088b454af",
+  "gas_registro_seguridad": "1 filas, md5 f821b5bc049f56d3669297a2531ca6d9",
+  "auditoria_acciones": "31"
+ },
+ "resultados": [
+  {
+   "id": "UI-1",
+   "prueba": "serie vigente de H₂S (QA-EQ-008)",
+   "esperado": "1 hora fuera; TWA 1.24; fuente SSOst0026; Reporte técnico activo; botón Simular visible",
+   "obtenido": "fuera 1 h: true; TWA 1.24: true; fuente: true; reporte activo: true; Simular: true",
+   "ok": true
+  },
+  {
+   "id": "UI-2",
+   "prueba": "activar el modo simulación",
+   "esperado": "panel con los 5 valores vigentes; Reporte técnico deshabilitado; asistente IA avisa",
+   "obtenido": "campos: limiteSuperior=10, evacuacion=15, stel=15, twa=10, jornadaHoras=8; reporte deshabilitado: true; aviso IA: true",
+   "ok": true
+  },
+  {
+   "id": "UI-3",
+   "prueba": "CA-1: alarma baja de 10 a 0.5 ppm",
+   "esperado": "9 horas fuera; fuente «Escenario simulado»; tabla Vigente/Simulado 1 → 9; cambios listados",
+   "obtenido": "9 h fuera: true; fuente: true; tabla: true; cambios: true",
+   "ok": true
+  },
+  {
+   "id": "UI-4",
+   "prueba": "CA-1: jornada de 8 a 12 h (oráculo: TWA 0.825 ppm, límite ajustado 5 ppm)",
+   "esperado": "jornada 8 → 12; TWA 1.24 → 0.83 (o 0.82); límite 10 → 5",
+   "obtenido": "jornada 8→12; TWA 1.24→0.83; límite 10→5",
+   "ok": true
+  },
+  {
+   "id": "UI-5a",
+   "prueba": "error: alarma baja 16 > alarma alta 15",
+   "esperado": "mensaje claro; los resultados no cambian (siguen con jornada 12 h)",
+   "obtenido": "mensaje: Aplicar escenario Volver a los valores vigentes La alarma baja o de acción (16) debe ser menor que la alarma alta o de evacuación (15).; sigue 8→12: true",
+   "ok": true
+  },
+  {
+   "id": "UI-5b",
+   "prueba": "error: jornada de 30 h",
+   "esperado": "mensaje «entre 1 y 24 h»",
+   "obtenido": " Aplicar escenario Volver a los valores vigentes La jornada debe estar entre 1 y 24 h.",
+   "ok": true
+  },
+  {
+   "id": "UI-5c",
+   "prueba": "error: texto «abc» en el campo STEL",
+   "esperado": "mensaje que pide un número",
+   "obtenido": " Aplicar escenario Volver a los valores vigentes STEL: escribe un número.",
+   "ok": true
+  },
+  {
+   "id": "UI-5d",
+   "prueba": "error: límite negativo",
+   "esperado": "mensaje «no puede ser negativo»",
+   "obtenido": " Aplicar escenario Volver a los valores vigentes Alarma baja (punto de ajuste): el límite no puede ser negativo.",
+   "ok": true
+  },
+  {
+   "id": "UI-6a",
+   "prueba": "CA-1 y CA-3: la tabla de alarmas avisa que es un escenario y evalúa con él",
+   "esperado": "texto «ESCENARIO SIMULADO…»; columna «acepta < 0.5»; 9 bloques «Sobre máximo»",
+   "obtenido": "aviso: true; acepta < 0.5: true; bloques sobre máximo: 9",
+   "ok": true
+  },
+  {
+   "id": "UI-6b",
+   "prueba": "CA-3: Excel exportado durante la simulación",
+   "esperado": "archivo «SIMULADO-…xlsx»; cada hoja con «ESCENARIO SIMULADO» y los cambios",
+   "obtenido": "archivo SIMULADO-hora-a-hora-QA-EQ-008-H2S-2026-10-30_0600_a_2026-10-30_1500.xlsx; hojas: Alarmas (simulado=true, cambios=true) | H₂S hora a hora (simulado=true, cambios=true)",
+   "ok": true
+  },
+  {
+   "id": "UI-6c",
+   "prueba": "CA-3: el «Reporte técnico» (PDF) queda deshabilitado en simulación (OBS-68, decisión del PO)",
+   "esperado": "botón deshabilitado con explicación",
+   "obtenido": "deshabilitado: true; explicación: El reporte técnico usa los límites vigentes. Sal de la simulación para generarlo, o exporta el escenario simulado desde Alarmas por rango.",
+   "ok": true
+  },
+  {
+   "id": "UI-7",
+   "prueba": "el Registro de la jornada durante la simulación",
+   "esperado": "aviso de que usa límites vigentes (informativo): ¿los campos quedan bloqueados?",
+   "obtenido": "aviso: true; campos: 5 editables y 0 bloqueados; «Guardar borrador» activo: true",
+   "ok": true
+  },
+  {
+   "id": "UI-8",
+   "prueba": "cambiar de gas (H₂S → SO₂) durante la simulación",
+   "esperado": "la simulación no se arrastra al otro gas: vuelven los valores vigentes",
+   "obtenido": "panel de simulación abierto: true; fuente simulada visible: false; campos del panel: limiteSuperior=2, evacuacion=5, stel=5, twa=2, jornadaHoras=8",
+   "ok": true
+  },
+  {
+   "id": "UI-9",
+   "prueba": "CA-2: salir de la simulación",
+   "esperado": "vuelven los límites vigentes: 1 hora fuera, TWA 1.24, fuente SSOst0026, sin rótulo de escenario; Reporte técnico activo",
+   "obtenido": "1 h fuera: true; TWA 1.24: true; fuente vigente: true; sin «ESCENARIO SIMULADO»: true; panel cerrado: true; reporte activo: true",
+   "ok": true
+  },
+  {
+   "id": "UI-10",
+   "prueba": "reabrir la simulación después de salir",
+   "esperado": "empieza con los valores vigentes, no con el escenario anterior",
+   "obtenido": "limiteSuperior=10, evacuacion=15, stel=15, twa=10, jornadaHoras=8",
+   "ok": true
+  },
+  {
+   "id": "UI-11",
+   "prueba": "Excel exportado SIN simulación",
+   "esperado": "nombre normal y sin la marca de simulado",
+   "obtenido": "archivo hora-a-hora-QA-EQ-008-H2S-2026-10-30_0600_a_2026-10-30_1500.xlsx; marca simulada: false",
+   "ok": true
+  },
+  {
+   "id": "UI-12",
+   "prueba": "CA-2: tras todo el recorrido (activar, cambiar, errores, exportar, salir) nada cambió en la base",
+   "esperado": "sin diferencias en umbrales, lecturas, justificaciones, registro de seguridad ni auditoría",
+   "obtenido": "sin diferencias en 10 tablas",
+   "ok": true
+  }
+ ]
+}

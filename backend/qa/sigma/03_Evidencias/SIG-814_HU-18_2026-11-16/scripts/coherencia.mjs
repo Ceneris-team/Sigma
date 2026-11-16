@@ -1,0 +1,12 @@
+import { abrir, simular } from './uilib.mjs';
+const { b, p } = await abrir();
+const txt = async () => (await p.locator('body').innerText()).replace(/[\t ]+/g, ' ').replace(/\n+/g, ' | ');
+const ext = (t, re) => (t.match(re) || ['(no aparece)'])[0];
+let t = await txt();
+console.log('VIGENTE  tarjeta por gas :', ext(t, /H₂S \d+ horas? fuera de límite/), '| resumen:', ext(t, /H₂S fuera de límite en \d+ horas?/), '| selector de gas:', await p.locator('select', { has: p.locator('option', { hasText: /lecturas/ }) }).last().evaluate(e => [...e.options].map(o => o.text)[0]));
+await simular(p, { limiteSuperior: 0.5 });
+t = await txt();
+const tarj = ext(t, /RESULTADO POR GAS[^|]*\| [^|]*\| [^|]*/);
+console.log('SIMULADO tarjeta por gas :', ext(t, /H₂S \d+ horas? fuera de límite/), '| resumen:', ext(t, /H₂S fuera de límite en \d+ horas?/), '| selector de gas:', await p.locator('select', { has: p.locator('option', { hasText: /lecturas/ }) }).last().evaluate(e => [...e.options].map(o => o.text)[0]));
+console.log('veredicto por jornada (tabla superior) QA-EQ-008:', ext(t, /30 oct\. 2026 06:00 – 14:00 QA-EQ-008[^|]*\|[^|]*\|[^|]*\|[^|]*/));
+await b.close();

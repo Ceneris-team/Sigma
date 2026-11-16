@@ -1,0 +1,238 @@
+{
+ "antes": {
+  "gas_umbrales": "3 filas, md5 1921cc3126c0f582ffc678425fda4bb0",
+  "gas_lecturas": "1137 filas, md5 252c928af14aa0cd16d9cca2d5dfe4f4",
+  "gas_importaciones": "6 filas, md5 7c6561709e56ba39a9f35d4dcb6dc184",
+  "gas_justificaciones": "0 filas, md5 -",
+  "gas_alarma_justificaciones": "2 filas, md5 edb1dac87127f9783b6a9eda0795dbfc",
+  "gas_archivos_originales": "2 filas, md5 3acf8f5c48b18a356a5e3c1853f6b4b4",
+  "gas_analisis_ia": "3 filas, md5 f875f4fa1f72dc67904f1ad6d13fdc09",
+  "gas_detectores": "9 filas, md5 3731124d683c6d6872b1021088b454af",
+  "gas_registro_seguridad": "1 filas, md5 f821b5bc049f56d3669297a2531ca6d9",
+  "auditoria_acciones": "31"
+ },
+ "despues": {
+  "gas_umbrales": "3 filas, md5 1921cc3126c0f582ffc678425fda4bb0",
+  "gas_lecturas": "1137 filas, md5 252c928af14aa0cd16d9cca2d5dfe4f4",
+  "gas_importaciones": "6 filas, md5 7c6561709e56ba39a9f35d4dcb6dc184",
+  "gas_justificaciones": "0 filas, md5 -",
+  "gas_alarma_justificaciones": "2 filas, md5 edb1dac87127f9783b6a9eda0795dbfc",
+  "gas_archivos_originales": "2 filas, md5 3acf8f5c48b18a356a5e3c1853f6b4b4",
+  "gas_analisis_ia": "3 filas, md5 f875f4fa1f72dc67904f1ad6d13fdc09",
+  "gas_detectores": "9 filas, md5 3731124d683c6d6872b1021088b454af",
+  "gas_registro_seguridad": "1 filas, md5 f821b5bc049f56d3669297a2531ca6d9",
+  "auditoria_acciones": "31"
+ },
+ "resultados": [
+  {
+   "id": "PRE",
+   "prueba": "las lecturas crudas existen para el oráculo",
+   "esperado": "lecturas H2S de QA-EQ-008",
+   "obtenido": "97 lecturas",
+   "ok": true
+  },
+  {
+   "id": "S1",
+   "prueba": "serie sin escenario: es lo vigente",
+   "esperado": "simulacion = null; fuente «SSOst0026 6.1.5.A»; 1 hora fuera con alarma baja 10",
+   "obtenido": "200; simulacion=null; fuente=SSOst0026 6.1.5.A; horas fuera=1",
+   "ok": true
+  },
+  {
+   "id": "S1b",
+   "prueba": "el oráculo reproduce el TWA vigente",
+   "esperado": "1.2375 ppm",
+   "obtenido": "1.2375 ppm",
+   "ok": true
+  },
+  {
+   "id": "S2",
+   "prueba": "alarma baja de 10 a 0.5 ppm: todas las 9 horas quedan fuera de límite",
+   "esperado": "simulacion con 1 cambio; umbral 0.5; fuente «Escenario simulado»; 9 horas fuera",
+   "obtenido": "200; cambios=[{\"variable\":\"limiteSuperior\",\"vigente\":10,\"simulado\":0.5}]; umbral=0.5; fuente=Escenario simulado; horas fuera=9",
+   "ok": true
+  },
+  {
+   "id": "S2b",
+   "prueba": "quitar la alarma baja (null): ninguna hora fuera",
+   "esperado": "0 horas fuera",
+   "obtenido": "200; 0",
+   "ok": true
+  },
+  {
+   "id": "S2c",
+   "prueba": "límite justo igual al pico (12.4): ¿la lectura que lo iguala cuenta como fuera? (se documenta el comportamiento)",
+   "esperado": "informativo",
+   "obtenido": "200; horas fuera=1",
+   "ok": true
+  },
+  {
+   "id": "S4",
+   "prueba": "jornada de 12 h: el TWA se reparte entre 12 h y el límite se ajusta (factor 0.5)",
+   "esperado": "TWA 0.825 ppm; límite ajustado 5",
+   "obtenido": "200; TWA=0.825; límite=5; factor=0.5; horas=12",
+   "ok": true
+  },
+  {
+   "id": "S5",
+   "prueba": "límite TWA de 10 a 1 ppm: el porcentaje del límite se recalcula",
+   "esperado": "123.75 % del límite",
+   "obtenido": "200; 123.75 %",
+   "ok": true
+  },
+  {
+   "id": "S6",
+   "prueba": "STEL 5 y alarma alta 11 a la vez",
+   "esperado": "umbral con stel 5 y evacuación 11; 2 cambios",
+   "obtenido": "200; stel=5; evac=11; cambios=2",
+   "ok": true
+  },
+  {
+   "id": "S7",
+   "prueba": "un valor igual al vigente no cuenta como cambio",
+   "esperado": "cambios = []",
+   "obtenido": "200; []",
+   "ok": true
+  },
+  {
+   "id": "S8",
+   "prueba": "gas por instantáneo (O2): el límite inferior sí se puede simular",
+   "esperado": "200 y 1 cambio",
+   "obtenido": "200; [{\"variable\":\"limiteInferior\",\"vigente\":19.5,\"simulado\":20}]",
+   "ok": true
+  },
+  {
+   "id": "E1",
+   "prueba": "error: alarma baja ≥ evacuación (16 > 15)",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"La alarma baja o de acción (16) debe ser menor que la alarma alta o de evacuación (15).\"",
+   "ok": true
+  },
+  {
+   "id": "E2",
+   "prueba": "error: jornada de 30 h",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"La jornada debe estar entre 1 y 24 h.\"",
+   "ok": true
+  },
+  {
+   "id": "E2b",
+   "prueba": "error: jornada de 0 h",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"La jornada debe estar entre 1 y 24 h.\"",
+   "ok": true
+  },
+  {
+   "id": "E3",
+   "prueba": "error: texto en un campo",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"TWA (8 h): el valor debe ser un número.\"",
+   "ok": true
+  },
+  {
+   "id": "E4",
+   "prueba": "error: variable que no se puede simular (holgura)",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"«holgura» no es una variable simulable. Se pueden simular: limiteInferior, limiteSuperior, evacuacion, stel, twa, jornadaHoras.\"",
+   "ok": true
+  },
+  {
+   "id": "E5",
+   "prueba": "error: límite negativo",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"Alarma baja (punto de ajuste): el límite no puede ser negativo.\"",
+   "ok": true
+  },
+  {
+   "id": "E6",
+   "prueba": "error: JSON roto",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"El escenario no es un JSON válido.\"",
+   "ok": true
+  },
+  {
+   "id": "E7",
+   "prueba": "error: escenario que es una lista",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"El escenario debe ser un objeto con los valores a simular.\"",
+   "ok": true
+  },
+  {
+   "id": "E8",
+   "prueba": "error: escenario de más de 500 caracteres",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"El escenario es demasiado largo.\"",
+   "ok": true
+  },
+  {
+   "id": "E9",
+   "prueba": "error: límite inferior ≥ alarma baja",
+   "esperado": "400 con motivo",
+   "obtenido": "400 \"El límite inferior (11) debe ser menor que el límite superior (10).\"",
+   "ok": true
+  },
+  {
+   "id": "E10",
+   "prueba": "error: STEL en un gas que no es por exposición (O2)",
+   "esperado": "400 «no aplica»",
+   "obtenido": "400 \"STEL no aplica a O2: se evalúa por valores instantáneos.\"",
+   "ok": true
+  },
+  {
+   "id": "E11",
+   "prueba": "sin sesión",
+   "esperado": "401",
+   "obtenido": "401",
+   "ok": true
+  },
+  {
+   "id": "R1",
+   "prueba": "el mismo escenario dos veces da lo mismo",
+   "esperado": "idéntico",
+   "obtenido": "idéntico",
+   "ok": true
+  },
+  {
+   "id": "R2",
+   "prueba": "20 peticiones simultáneas (10 con escenario, 10 con lo vigente): no se mezclan",
+   "esperado": "10 con 9 horas fuera y simulación; 10 con 1 hora y sin simulación",
+   "obtenido": "simulados correctos=10; vigentes correctos=10",
+   "ok": true
+  },
+  {
+   "id": "R3",
+   "prueba": "después de tantas simulaciones, lo vigente sigue igual",
+   "esperado": "idéntico a la primera lectura",
+   "obtenido": "idéntico",
+   "ok": true
+  },
+  {
+   "id": "N1",
+   "prueba": "ninguna tabla cambió (umbrales, lecturas, importaciones, justificaciones, originales, IA, detectores, seguridad, auditoría)",
+   "esperado": "sin diferencias",
+   "obtenido": "sin diferencias en 10 tablas",
+   "ok": true
+  },
+  {
+   "id": "P1",
+   "prueba": "el supervisor puede simular pero NO configurar umbrales",
+   "esperado": "simular 200 · guardar límites 403",
+   "obtenido": "simular 200 · PUT umbrales 403",
+   "ok": true
+  },
+  {
+   "id": "N2",
+   "prueba": "el intento de guardar sin permiso tampoco cambió nada",
+   "esperado": "sin diferencias",
+   "obtenido": "sin diferencias",
+   "ok": true
+  },
+  {
+   "id": "P2",
+   "prueba": "PDF técnico por API con ?escenario (informativo, OBS-68): ¿lo ignora o falla?",
+   "esperado": "informativo",
+   "obtenido": "200 application/pdf 6543 bytes",
+   "ok": true
+  }
+ ]
+}

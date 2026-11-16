@@ -1,0 +1,17 @@
+{
+ "nombre": "SIMULADO-hora-a-hora-QA-EQ-008-H2S-2026-10-30_0600_a_2026-10-30_1500.xlsx",
+ "hojas": [
+  {
+   "hoja": "Alarmas",
+   "filas": 17,
+   "simulado": true,
+   "cambios": true
+  },
+  {
+   "hoja": "H₂S hora a hora",
+   "filas": 22,
+   "simulado": true,
+   "cambios": true
+  }
+ ]
+}

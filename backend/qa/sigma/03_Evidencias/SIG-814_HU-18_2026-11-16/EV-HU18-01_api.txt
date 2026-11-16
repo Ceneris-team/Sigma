@@ -1,0 +1,30 @@
+OK    PRE · las lecturas crudas existen para el oráculo → esperado: lecturas H2S de QA-EQ-008 | obtenido: 97 lecturas
+OK    S1 · serie sin escenario: es lo vigente → esperado: simulacion = null; fuente «SSOst0026 6.1.5.A»; 1 hora fuera con alarma baja 10 | obtenido: 200; simulacion=null; fuente=SSOst0026 6.1.5.A; horas fuera=1
+OK    S1b · el oráculo reproduce el TWA vigente → esperado: 1.2375 ppm | obtenido: 1.2375 ppm
+OK    S2 · alarma baja de 10 a 0.5 ppm: todas las 9 horas quedan fuera de límite → esperado: simulacion con 1 cambio; umbral 0.5; fuente «Escenario simulado»; 9 horas fuera | obtenido: 200; cambios=[{"variable":"limiteSuperior","vigente":10,"simulado":0.5}]; umbral=0.5; fuente=Escenario simula
+OK    S2b · quitar la alarma baja (null): ninguna hora fuera → esperado: 0 horas fuera | obtenido: 200; 0
+OK    S2c · límite justo igual al pico (12.4): ¿la lectura que lo iguala cuenta como fuera? (se documenta el comportamiento) → esperado: informativo | obtenido: 200; horas fuera=1
+OK    S4 · jornada de 12 h: el TWA se reparte entre 12 h y el límite se ajusta (factor 0.5) → esperado: TWA 0.825 ppm; límite ajustado 5 | obtenido: 200; TWA=0.825; límite=5; factor=0.5; horas=12
+OK    S5 · límite TWA de 10 a 1 ppm: el porcentaje del límite se recalcula → esperado: 123.75 % del límite | obtenido: 200; 123.75 %
+OK    S6 · STEL 5 y alarma alta 11 a la vez → esperado: umbral con stel 5 y evacuación 11; 2 cambios | obtenido: 200; stel=5; evac=11; cambios=2
+OK    S7 · un valor igual al vigente no cuenta como cambio → esperado: cambios = [] | obtenido: 200; []
+OK    S8 · gas por instantáneo (O2): el límite inferior sí se puede simular → esperado: 200 y 1 cambio | obtenido: 200; [{"variable":"limiteInferior","vigente":19.5,"simulado":20}]
+OK    E1 · error: alarma baja ≥ evacuación (16 > 15) → esperado: 400 con motivo | obtenido: 400 "La alarma baja o de acción (16) debe ser menor que la alarma alta o de evacuación (15)."
+OK    E2 · error: jornada de 30 h → esperado: 400 con motivo | obtenido: 400 "La jornada debe estar entre 1 y 24 h."
+OK    E2b · error: jornada de 0 h → esperado: 400 con motivo | obtenido: 400 "La jornada debe estar entre 1 y 24 h."
+OK    E3 · error: texto en un campo → esperado: 400 con motivo | obtenido: 400 "TWA (8 h): el valor debe ser un número."
+OK    E4 · error: variable que no se puede simular (holgura) → esperado: 400 con motivo | obtenido: 400 "«holgura» no es una variable simulable. Se pueden simular: limiteInferior, limiteSuperior, evacuacion, stel, twa, jornadaHoras."
+OK    E5 · error: límite negativo → esperado: 400 con motivo | obtenido: 400 "Alarma baja (punto de ajuste): el límite no puede ser negativo."
+OK    E6 · error: JSON roto → esperado: 400 con motivo | obtenido: 400 "El escenario no es un JSON válido."
+OK    E7 · error: escenario que es una lista → esperado: 400 con motivo | obtenido: 400 "El escenario debe ser un objeto con los valores a simular."
+OK    E8 · error: escenario de más de 500 caracteres → esperado: 400 con motivo | obtenido: 400 "El escenario es demasiado largo."
+OK    E9 · error: límite inferior ≥ alarma baja → esperado: 400 con motivo | obtenido: 400 "El límite inferior (11) debe ser menor que el límite superior (10)."
+OK    E10 · error: STEL en un gas que no es por exposición (O2) → esperado: 400 «no aplica» | obtenido: 400 "STEL no aplica a O2: se evalúa por valores instantáneos."
+OK    E11 · sin sesión → esperado: 401 | obtenido: 401
+OK    R1 · el mismo escenario dos veces da lo mismo → esperado: idéntico | obtenido: idéntico
+OK    R2 · 20 peticiones simultáneas (10 con escenario, 10 con lo vigente): no se mezclan → esperado: 10 con 9 horas fuera y simulación; 10 con 1 hora y sin simulación | obtenido: simulados correctos=10; vigentes correctos=10
+OK    R3 · después de tantas simulaciones, lo vigente sigue igual → esperado: idéntico a la primera lectura | obtenido: idéntico
+OK    N1 · ninguna tabla cambió (umbrales, lecturas, importaciones, justificaciones, originales, IA, detectores, seguridad, auditoría) → esperado: sin diferencias | obtenido: sin diferencias en 10 tablas
+OK    P1 · el supervisor puede simular pero NO configurar umbrales → esperado: simular 200 · guardar límites 403 | obtenido: simular 200 · PUT umbrales 403
+OK    N2 · el intento de guardar sin permiso tampoco cambió nada → esperado: sin diferencias | obtenido: sin diferencias
+OK    P2 · PDF técnico por API con ?escenario (informativo, OBS-68): ¿lo ignora o falla? → esperado: informativo | obtenido: 200 application/pdf 6543 bytes
