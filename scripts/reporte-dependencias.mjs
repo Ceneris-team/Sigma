@@ -140,4 +140,17 @@ if (trivy === null) {
 }
 
 salida.push('## Detalle de desactualizadas', '', ...detalle);
+
+// HT-31 CA-3: el reporte alimenta la evidencia de seguridad (entregable LOC-13).
+// Se escribe "entregable 113" y no "#113": en el issue, GitHub enlazaría la issue 113.
+// En Actions se arma el enlace absoluto; en local queda la ruta del archivo.
+const EVIDENCIA = 'docs/seguridad/evidencia-seguridad-pipeline.md';
+const { GITHUB_SERVER_URL: servidor, GITHUB_REPOSITORY: repo } = process.env;
+const enlace =
+  servidor && repo ? `[\`${EVIDENCIA}\`](${servidor}/${repo}/blob/develop/${EVIDENCIA})` : `\`${EVIDENCIA}\``;
+salida.push(
+  '---',
+  '',
+  `> Este reporte alimenta la **evidencia de seguridad del pipeline** (entregable local LOC-13; entregable 113 del catálogo externo): ${enlace}.`,
+);
 process.stdout.write(salida.join('\n') + '\n');

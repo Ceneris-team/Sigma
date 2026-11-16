@@ -11,3 +11,4 @@ LOC-09,No confirmado,Índice y límites de entrega,docs/requerimientos/SIGMA_Ent
 LOC-10,No confirmado,Manifiesto de archivos,docs/entregas/HT-12_v2.0/SIGMA_ManifiestoEntrega_v2.0.json,Raíz del paquete,SHA256 por archivo,Generado al empaquetar
 LOC-11,Anexo de LOC-01,Reconciliación del export Jira,docs/requerimientos/SIGMA_ReconciliacionBacklog_v2.0.csv,03_Trazabilidad,Clave Jira única,160 padres con enlace
 LOC-12,Anexo de LOC-01,Proyección documental de Jira,docs/requerimientos/insumos/SIGMA_BacklogSIG_v2.0.csv,04_Fuentes,Sin columnas personales ni comentarios,160 padres y 4 subtareas de HT-12
+LOC-13,#113 y #81 por confirmar,Evidencia de seguridad del pipeline (SCA/SAST),docs/seguridad/evidencia-seguridad-pipeline.md,—,HT-31 (SIG-46); fuentes: reporte semanal; Trivy; Semgrep; Dependabot,Versión elaborada; confirmación del PO pendiente

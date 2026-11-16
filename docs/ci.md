@@ -57,6 +57,12 @@ vulnerabilidades HIGH/CRITICAL, y publica el reporte en el resumen de la
 ejecución, en el artifact `reporte-dependencias` y como comentario en el issue
 *Reporte semanal de dependencias*. Se puede lanzar a mano desde Actions.
 
+**Evidencia de seguridad:** los resultados de estos controles se reúnen en
+[`docs/seguridad/evidencia-seguridad-pipeline.md`](seguridad/evidencia-seguridad-pipeline.md)
+(entregable local LOC-13, referencia externa 113 por confirmar), que indica
+dónde queda cada resultado y cómo armar la evidencia de un periodo. El reporte
+semanal termina con un enlace a ese documento.
+
 ## Protección de `main`
 
 En GitHub: **Settings → Branches → Add branch ruleset**, selecciona `main` y
