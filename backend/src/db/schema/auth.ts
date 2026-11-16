@@ -152,6 +152,12 @@ export const usuarios = pgTable("usuarios", {
 	// se compara en cada petición, así un cambio de rol deja de tardar las 8
 	// horas que dura el token. Ver 0091_usuarios_permisos_version.sql
 	permisosVersion: integer("permisos_version").default(1).notNull(),
+    // HU-19: un JWT emitido antes de esta marca ya no vale (cerrar todas las
+    // sesiones, restablecer la contraseña). Ver 0123_sesiones_refresh_rotativo.sql
+    sesionesRevocadasEn: timestamp('sesiones_revocadas_en', {
+      withTimezone: true,
+      mode: 'string',
+    }),
 }, (table) => [
 	index("idx_usuarios_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops")),
 	index("idx_usuarios_programa").using("btree", table.programaId.asc().nullsLast().op("uuid_ops")),
@@ -226,6 +232,21 @@ export const sesiones = pgTable("sesiones", {
 	expiraEn: timestamp("expira_en", { withTimezone: true, mode: 'string' }).notNull(),
 	creadaEn: timestamp("creada_en", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	cerradaEn: timestamp("cerrada_en", { withTimezone: true, mode: 'string' }),
+    // HU-19 refresh rotativo. Ver 0123_sesiones_refresh_rotativo.sql y
+    // modules/auth/sesiones.ts.
+    tokenHashAnterior: varchar('token_hash_anterior', { length: 255 }),
+    rotadaEn: timestamp('rotada_en', { withTimezone: true, mode: 'string' }),
+    ultimoUsoEn: timestamp('ultimo_uso_en', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    expiraAbsolutaEn: timestamp('expira_absoluta_en', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    // Espacio activo de la sesión. Sin FK declarada, por lo mismo que `usuarios.programa_id`.
+    programaId: uuid('programa_id'),
+    motivoCierre: varchar('motivo_cierre', { length: 30 }),
 }, (table) => [
 	index("idx_sesiones_expira").using("btree", table.expiraEn.asc().nullsLast().op("timestamptz_ops")).where(sql`(activa = true)`),
 	index("idx_sesiones_usuario").using("btree", table.usuarioId.asc().nullsLast().op("uuid_ops"), table.activa.asc().nullsLast().op("bool_ops")),

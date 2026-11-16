@@ -1,0 +1,293 @@
+{
+  "cp": [
+    "CP-161",
+    "CP-162",
+    "CP-163",
+    "CP-164",
+    "CP-165",
+    "CP-166",
+    "CP-167",
+    "CP-168",
+    "CP-169",
+    "CP-170",
+    "CP-171",
+    "CP-172",
+    "CP-173",
+    "CP-174"
+  ],
+  "rq": {
+    "1": "RQ-62",
+    "2": "RQ-63",
+    "3": "RQ-64",
+    "4": "RQ-65"
+  },
+  "rg": [
+    "RG-076",
+    "RG-077"
+  ],
+  "nf": "NF-13",
+  "def": [
+    "DEF-21"
+  ],
+  "obs": [
+    "OBS-61",
+    "OBS-62",
+    "OBS-63",
+    "OBS-64",
+    "OBS-65",
+    "OBS-66",
+    "OBS-67"
+  ],
+  "aprobados": 14,
+  "total": 14,
+  "totales": {
+    "API": [
+      31,
+      31
+    ],
+    "UI": [
+      18,
+      18
+    ]
+  },
+  "regresion": [
+    {
+      "nombre": "regresion-sin-bd",
+      "config": "Configuración por defecto (sin DATABASE_URL, la del CI)",
+      "ok": 861,
+      "fallos": 1,
+      "omitidas": 651,
+      "todo": 1,
+      "archivos": {
+        "qa-cp-ejecucion.spec.ts": 1
+      },
+      "resumen": "Configuración por defecto (sin DATABASE_URL, la del CI): 861 aprobadas, 1 fallidas, 651 omitidas y 1 por hacer. Fallos: qa-cp-ejecucion.spec.ts 1."
+    },
+    {
+      "nombre": "regresion-con-bd",
+      "config": "DATABASE_URL=sigma_db local, en serie (--runInBand)",
+      "ok": 1485,
+      "fallos": 5,
+      "omitidas": 23,
+      "todo": 1,
+      "archivos": {
+        "exposicion-jornadas.spec.ts": 1,
+        "qa-cp-sprint2.spec.ts": 3,
+        "qa-cp-ejecucion.spec.ts": 1
+      },
+      "resumen": "DATABASE_URL=sigma_db local, en serie (--runInBand): 1485 aprobadas, 5 fallidas, 23 omitidas y 1 por hacer. Fallos: exposicion-jornadas.spec.ts 1, qa-cp-sprint2.spec.ts 3, qa-cp-ejecucion.spec.ts 1."
+    }
+  ],
+  "metricas": {
+    "fecha": "2026-11-13T19:04:36.632Z",
+    "lecturas": 1428480,
+    "dia": {
+      "ms": 866,
+      "jornadas": 160,
+      "conAlarmas": 16,
+      "bytes": 73173
+    },
+    "mes": {
+      "ms": 16037,
+      "jornadas": 4960,
+      "conAlarmas": 496,
+      "bytes": 2147493
+    }
+  },
+  "casos": [
+    {
+      "id": "CP-161",
+      "ca": 1,
+      "herramienta": "API",
+      "titulo": "Las 6 jornadas de la siembra de QA salen con su estado, gas crítico y trabajador",
+      "pruebas": 2,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-162",
+      "ca": 1,
+      "herramienta": "API",
+      "titulo": "Bordes y precedencia del estado",
+      "pruebas": 8,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-163",
+      "ca": 2,
+      "herramienta": "API",
+      "titulo": "Gas crítico y valor frente al límite",
+      "pruebas": 4,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-164",
+      "ca": 2,
+      "herramienta": "API",
+      "titulo": "Trabajador y su origen",
+      "pruebas": 2,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-165",
+      "ca": 4,
+      "herramienta": "API",
+      "titulo": "Filtros de equipo y trabajador contra la base",
+      "pruebas": 3,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-166",
+      "ca": 4,
+      "herramienta": "API",
+      "titulo": "Rango de fechas y errores 400",
+      "pruebas": 10,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-167",
+      "ca": 1,
+      "herramienta": "API",
+      "titulo": "Alarma que cruza la medianoche",
+      "pruebas": 1,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-168",
+      "ca": 1,
+      "herramienta": "API",
+      "titulo": "Aislamiento por espacio y lecturas de prueba",
+      "pruebas": 1,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-169",
+      "ca": 4,
+      "herramienta": "UI",
+      "titulo": "Endpoint por HTTP real con la sesión del login",
+      "pruebas": 4,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-170",
+      "ca": 1,
+      "herramienta": "UI",
+      "titulo": "La lista muestra los cuatro estados",
+      "pruebas": 1,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-171",
+      "ca": 2,
+      "herramienta": "UI",
+      "titulo": "Tarjeta de veredicto de cada jornada",
+      "pruebas": 7,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-172",
+      "ca": 3,
+      "herramienta": "UI",
+      "titulo": "Elegir una jornada abre su detalle",
+      "pruebas": 3,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-173",
+      "ca": 3,
+      "herramienta": "UI",
+      "titulo": "El KPI de TWA coincide con el veredicto",
+      "pruebas": 1,
+      "estado": "Aprobado"
+    },
+    {
+      "id": "CP-174",
+      "ca": 4,
+      "herramienta": "UI",
+      "titulo": "Filtros por fecha, equipo y trabajador en pantalla",
+      "pruebas": 2,
+      "estado": "Aprobado"
+    }
+  ],
+  "observaciones": [
+    {
+      "id": "OBS-61",
+      "caso": "CP-161",
+      "texto": "Las reglas de los cuatro estados y la prioridad del gas crítico (evacuación > TWA > punto de ajuste; O₂ solo si no hay otro gas) las acordaron Dev y QA el 13/11; el PO aún no las validó.",
+      "sugerencia": "Que el PO confirme las reglas. Si cambia alguna, QA reprueba CP-161 a CP-163.",
+      "decide": "PO"
+    },
+    {
+      "id": "OBS-62",
+      "caso": "CP-170",
+      "texto": "Una sola subida de H₂S que pasa el punto de ajuste y la evacuación cuenta como 2 alarmas: QA-0801 02/10 muestra «2 alarmas» y la frase dice «Hubo 2 alarmas en la jornada, 1 de evacuación».",
+      "sugerencia": "Que el PO decida si se cuentan episodios (1) o cruces de nivel (2), como hoy.",
+      "decide": "PO"
+    },
+    {
+      "id": "OBS-63",
+      "caso": "CP-174",
+      "texto": "Con un rango de más de 31 días aparece el error, pero la lista de abajo sigue con el rango anterior (03 set.–03 oct.) mientras «Desde» dice 01/08/2026.",
+      "sugerencia": "Vaciar o atenuar la lista mientras el rango pedido no es válido.",
+      "decide": "Dev"
+    },
+    {
+      "id": "OBS-64",
+      "caso": "CP-166",
+      "texto": "Si se pide solo «desde» posterior a la última lectura, el 400 dice «La fecha de fin debe ser igual o posterior al inicio», aunque el usuario no eligió fecha de fin. En pantalla el selector limita la fecha, pero se puede teclear.",
+      "sugerencia": "Mensaje propio, por ejemplo «No hay lecturas desde esa fecha».",
+      "decide": "Dev"
+    },
+    {
+      "id": "OBS-65",
+      "caso": "CP-171",
+      "texto": "En la tarjeta del TWA, el porcentaje «120» queda al final de la línea y «% del límite · TWA de la jornada» pasa a la siguiente.",
+      "sugerencia": "Mantener número y unidad juntos (whitespace-nowrap) o poner el porcentaje en su propia línea.",
+      "decide": "Dev"
+    },
+    {
+      "id": "OBS-66",
+      "caso": "NF-13",
+      "texto": "Volumen: con 160 detectores y 2 gases, 31 días (1 428 480 lecturas) tardan 16,0 s y devuelven 2,1 MB; un día, 0,9 s. No hay meta acordada ni paginación.",
+      "sugerencia": "Que el PO fije una meta; si 16 s no sirve, paginar o resumir en el backend. Relacionada con OBS-20 (flota).",
+      "decide": "PO"
+    },
+    {
+      "id": "OBS-67",
+      "caso": "CP-169",
+      "texto": "La HU habla de «supervisor o cliente». El endpoint exige campo.fichas_revisar (administrador, líder, gabinete y supervisor). No existe un rol «cliente», y solo_lectura recibe 403. QA probó con el líder.",
+      "sugerencia": "Que el PO diga qué rol usa el cliente; si es solo_lectura, darle el permiso de lectura del panel.",
+      "decide": "PO"
+    }
+  ],
+  "ronda2": {
+    "commit": "1f9ad49b",
+    "rg": [
+      "RG-078",
+      "RG-079"
+    ],
+    "regresion": [
+      {
+        "nombre": "regresion-sin-bd",
+        "config": "Configuración por defecto (sin DATABASE_URL, la del CI)",
+        "ok": 862,
+        "fallos": 0,
+        "omitidas": 651,
+        "todo": 1,
+        "archivos": {},
+        "resumen": "Configuración por defecto (sin DATABASE_URL, la del CI): 862 aprobadas, 0 fallidas, 651 omitidas y 1 por hacer. Fallos: ninguno."
+      },
+      {
+        "nombre": "regresion-con-bd",
+        "config": "DATABASE_URL=sigma_db local, en serie (--runInBand)",
+        "ok": 1487,
+        "fallos": 3,
+        "omitidas": 23,
+        "todo": 1,
+        "archivos": {
+          "qa-cp-sprint2.spec.ts": 3
+        },
+        "resumen": "DATABASE_URL=sigma_db local, en serie (--runInBand): 1487 aprobadas, 3 fallidas, 23 omitidas y 1 por hacer. Fallos: qa-cp-sprint2.spec.ts 3."
+      }
+    ]
+  }
+}

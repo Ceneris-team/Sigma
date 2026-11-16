@@ -54,6 +54,13 @@ export function KpiGrid({
   horasInflexion: number;
 }) {
   const u = serie.umbral;
+  // El TWA se compara con el límite de SU jornada, ajustado al largo del
+  // turno (Brief & Scala), como hacen la tabla «TWA por jornada» y el
+  // veredicto (HU-08). Contra `u.twa` a secas, 12 h a 6 ppm con un TWA de
+  // 10 salían normales cuando el límite real del turno es 5.
+  const limiteTwa =
+    serie.jornadas?.find((j) => j.fecha === expo.twa?.fecha)?.limiteTwa ??
+    u.twa;
   const { codigo } = useParams<{ codigo: string }>();
   // HU-12: los límites se configuran en su propia pantalla, con su propio
   // permiso (CP-035); aquí solo el acceso. Los permisos viven en localStorage:
@@ -159,7 +166,7 @@ export function KpiGrid({
           tono={
             !expo.aplicaExposicion
               ? "apagado"
-              : expo.twa && u.twa !== null && expo.twa.valor > u.twa
+              : expo.twa && limiteTwa !== null && expo.twa.valor > limiteTwa
                 ? "peligro"
                 : expo.twa && !expo.twa.confiable
                   ? "alerta"
@@ -772,6 +779,7 @@ function EditorUmbral({
   const guardar = async () => {
     const num = (s: string): number | null =>
       s.trim() === "" ? null : Number(s);
+    const toleranciaDeriva = num(valores.toleranciaDeriva) ?? 0;
     const input: GuardarUmbralInput = {
       limiteInferior: num(valores.limiteInferior),
       limiteSuperior: num(valores.limiteSuperior),
@@ -780,7 +788,7 @@ function EditorUmbral({
       stel: num(valores.stel),
       twa: num(valores.twa),
       umbralCambio: num(valores.umbralCambio) ?? 0,
-      toleranciaDeriva: num(valores.toleranciaDeriva) ?? 0,
+      toleranciaDeriva,
       // Sin edición explícita, el backend conserva la fuente si los límites
       // son iguales y la retira si cambian. Evita perderla al editar y revertir.
       fuenteNorma: fuenteEditada ? fuenteNorma.trim() || null : undefined,
@@ -793,7 +801,7 @@ function EditorUmbral({
       setError("Revisa los valores: deben ser números.");
       return;
     }
-    if (input.toleranciaDeriva < 0) {
+    if (toleranciaDeriva < 0) {
       setError("La tolerancia de deriva no puede ser negativa.");
       return;
     }

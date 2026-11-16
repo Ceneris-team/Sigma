@@ -14,6 +14,20 @@ Sistema de gestión para el proyecto San Martín, compuesto por:
 - npm o pnpm
 - PostgreSQL en ejecución
 
+## Ejecución local con Docker
+
+Con Docker Desktop o Docker Engine y Compose disponibles, desde la raíz:
+
+```powershell
+docker compose up -d --build --wait --wait-timeout 240
+```
+
+La aplicación queda en `http://localhost:3000`, con PostgreSQL, Redis y datos
+ficticios aislados. No utiliza los `.env` ni la base de datos del equipo.
+Las credenciales se generan en el primer arranque y se conservan en un volumen.
+Consulta [la guía de contenedores y verificaciones de HT-30](docs/ht30/README.md)
+para acceder, detener el entorno y repetir las comprobaciones.
+
 ---
 
 # 🧩 Configuracion local
@@ -76,6 +90,8 @@ npm run dev
 ```
 
 ## Documentación de arquitectura
+
+Plantillas configurables de cadenas e informes: [guía y validación de HU-29](docs/hu29/README.md).
 
 - [Índice de ADRs](docs/adr/SIGMA_IndiceADR_v1.0.md).
 - [Registro de deuda técnica](docs/deuda-tecnica/SIGMA_RegistroDeudaTecnica_v1.0.md).

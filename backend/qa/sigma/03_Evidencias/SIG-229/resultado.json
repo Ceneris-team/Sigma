@@ -1,0 +1,272 @@
+{
+  "casos": [
+    {
+      "id": "CP-SIG229-01",
+      "titulo": "cuatro fallos dan 401, el quinto bloquea (403) y la contraseña buena sigue bloqueada",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 1
+    },
+    {
+      "id": "CP-SIG229-02",
+      "titulo": "vencido el bloqueo, el siguiente fallo cuenta desde 1 y un login correcto deja el contador en 0",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 1
+    },
+    {
+      "id": "CP-SIG229-03",
+      "titulo": "el bloqueo frena nuevos inicios de sesión, no la sesión ya abierta",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 1
+    },
+    {
+      "id": "CP-SIG229-04",
+      "titulo": "el login emite acceso corto con sid y refresh opaco, ambos HttpOnly, y en la base solo queda el hash",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-05",
+      "titulo": "el acceso caduca a su hora (401) y el refresh lo renueva sin volver a pedir la contraseña",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-06",
+      "titulo": "cada refresh rota el token; el anterior dentro de la gracia solo emite acceso",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-07",
+      "titulo": "reutilizar un refresh ya rotado fuera de la gracia cierra la sesión entera",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-08",
+      "titulo": "refresh sin cookie o inventado responde 401",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-09",
+      "titulo": "un JWT firmado con sid que no es UUID da 401, no 500",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-10",
+      "titulo": "la sesión vence a los 7 días sin uso: un refresh vencido da 401",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-11",
+      "titulo": "GET /auth/sesiones lista las abiertas y marca la actual; cerrar-todas deja fuera a los demás",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 3
+    },
+    {
+      "id": "CP-SIG229-12",
+      "titulo": "cerrar-todas sin sesión responde 401",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 3
+    },
+    {
+      "id": "CP-SIG229-13",
+      "titulo": "un JWT sin sid emitido antes de cerrar-todas deja de valer",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 3
+    },
+    {
+      "id": "CP-SIG229-14",
+      "titulo": "logout cierra solo este dispositivo, también con el acceso caducado",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 3
+    },
+    {
+      "id": "CP-SIG229-15",
+      "titulo": "el reseteo de contraseña por un administrador cierra las sesiones del usuario",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 3
+    },
+    {
+      "id": "CP-SIG229-16",
+      "titulo": "el correo llega por STARTTLS con un enlace de un solo uso hacia APP_URL, y en la base solo queda el hash",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-17",
+      "titulo": "un correo sin cuenta recibe la misma respuesta y no se envía nada",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-18",
+      "titulo": "un segundo pedido antes de 60 s no envía otro correo; una cuenta inactiva no recibe enlace",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-19",
+      "titulo": "el enlace restablece la contraseña, desbloquea, cierra todas las sesiones, avisa por correo y no sirve dos veces",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-20",
+      "titulo": "la política de contraseña rechaza corta, sin números, igual al correo y de más de 72 bytes (400)",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-21",
+      "titulo": "token vencido o inventado responde 400",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-22",
+      "titulo": "recuperar y restablecer tienen límite por IP (429 al pasar de 30 por minuto)",
+      "estado": "Aprobado",
+      "herramienta": "API",
+      "archivo": "qa-hu19-sesion.spec.ts",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-23",
+      "titulo": "login → «¿Olvidaste tu contraseña?» → correo → enlace → contraseña nueva → entra",
+      "estado": "Aprobado",
+      "herramienta": "UI",
+      "archivo": "sig229.spec.js",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-24",
+      "titulo": "un enlace sin token muestra el error y ofrece pedir otro",
+      "estado": "Aprobado",
+      "herramienta": "UI",
+      "archivo": "sig229.spec.js",
+      "ca": 4
+    },
+    {
+      "id": "CP-SIG229-25",
+      "titulo": "con la pestaña abierta el temporizador renueva antes de que venza el acceso de 1 minuto",
+      "estado": "Aprobado",
+      "herramienta": "UI",
+      "archivo": "sig229.spec.js",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-26",
+      "titulo": "sin cookie de acceso, el proxy la renueva al navegar y la página abre sin pasar por el login",
+      "estado": "Aprobado",
+      "herramienta": "UI",
+      "archivo": "sig229.spec.js",
+      "ca": 2
+    },
+    {
+      "id": "CP-SIG229-27",
+      "titulo": "el botón de la barra lateral cierra este navegador y deja fuera al otro",
+      "estado": "Aprobado",
+      "herramienta": "UI",
+      "archivo": "sig229.spec.js",
+      "ca": 3
+    },
+    {
+      "id": "CP-SIG229-28",
+      "titulo": "si el usuario cancela la confirmación, la sesión sigue abierta",
+      "estado": "Aprobado",
+      "herramienta": "UI",
+      "archivo": "sig229.spec.js",
+      "ca": 3
+    }
+  ],
+  "regresion": [
+    {
+      "modo": "defecto",
+      "config": "Configuración por defecto",
+      "aprobados": 1420,
+      "fallos": 0,
+      "omitidos": 22,
+      "todo": 1,
+      "suitesFallidas": [],
+      "porHacer": [
+        "SIG-193 CA8 · validación del stakeholder sobre un archivo real Pendiente de negocio: el higienista / el PO validan el resultado con un export real (no se automatiza)"
+      ],
+      "observacion": "Ninguna",
+      "resumen": "Configuración por defecto: 1420 aprobadas, 0 fallidas, 22 omitidas y 1 por hacer."
+    },
+    {
+      "modo": "ci",
+      "config": "QA_EXIGIR_FRONTEND=1",
+      "aprobados": 1419,
+      "fallos": 1,
+      "omitidos": 22,
+      "todo": 1,
+      "suitesFallidas": [
+        {
+          "archivo": "qa-hu23-flota.spec.ts",
+          "fallos": 1
+        }
+      ],
+      "porHacer": [
+        "SIG-193 CA8 · validación del stakeholder sobre un archivo real Pendiente de negocio: el higienista / el PO validan el resultado con un export real (no se automatiza)"
+      ],
+      "observacion": "OBS-49",
+      "resumen": "QA_EXIGIR_FRONTEND=1: 1419 aprobadas, 1 fallidas, 22 omitidas y 1 por hacer. HU-23, qa-hu23-flota.spec.ts (OBS-49)."
+    }
+  ],
+  "criterios": [
+    "Bloqueo temporal tras cinco intentos fallidos de inicio de sesión.",
+    "Acceso de corta duración y renovación con refresh token rotativo.",
+    "Cierre de sesión en todos los dispositivos de la cuenta.",
+    "Recuperación de contraseña mediante correo electrónico."
+  ],
+  "nota_regresion": "Configuración por defecto: 1420 aprobadas, 0 fallidas, 22 omitidas y 1 por hacer. QA_EXIGIR_FRONTEND=1: 1419 aprobadas, 1 fallidas, 22 omitidas y 1 por hacer. HU-23, qa-hu23-flota.spec.ts (OBS-49).",
+  "nota_base": "Base e4055ce6, qa-hu23-flota.spec.ts: 42 aprobadas, 1 fallidas. Se reprodujo el fallo del caso CP-HU23-13 (OBS-49).",
+  "obs_api": "OBS-55"
+}

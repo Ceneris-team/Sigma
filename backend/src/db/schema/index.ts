@@ -12,5 +12,7 @@ export * from './relations';
 export * from './retencion';
 
 export * from './organizaciones';
+export * from './invitaciones';
 export * from './alcance';
 export * from './exportaciones';
+export * from './plantillas-entregables';

@@ -1,0 +1,123 @@
+{
+  "fecha": "11/11/2026, 2:14:41 p. m.",
+  "commit": "2d06fb1a",
+  "resultados": [
+    {
+      "caso": "CP-106",
+      "comprobacion": "Ningún archivo de código compara con el nombre de un fabricante",
+      "comando": "Búsqueda de 'crowcon'/'blackline' entre comillas en monitoreo/*.ts e ia/*.ts, sin specs, comentarios, los dos parsers ni el contrato",
+      "esperado": "0 coincidencias",
+      "obtenido": "0 coincidencias en 110 archivos revisados",
+      "aprobado": true,
+      "extracto": "Sin coincidencias."
+    },
+    {
+      "caso": "CP-106",
+      "comprobacion": "Agregar 'hanwei' al contrato sin registrar su parser no compila",
+      "comando": "Se añade | 'hanwei' a OrigenLecturas y se corre npx tsc --noEmit -p tsconfig.json (backend); luego se restaura",
+      "esperado": "tsc falla y el error apunta al registro (analisis-datos-parsers.ts) nombrando hanwei",
+      "obtenido": "tsc salió con código 2; error en el registro: sí",
+      "aprobado": true,
+      "extracto": "src/modules/monitoreo/analisis-datos-parsers.ts(44,7): error TS2322: Type 'true' is not assignable to type '\"hanwei\"'.\r\n../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/formato.ts(24,14): error TS2741: Property 'hanwei' is missing in type '{ blackline: { nombre: string; extension: string; detalle: string; cadenciaMin: number; }; crowcon: { nombre: string; extension: string; detalle: string; cadenciaMin: number; }; }' but required in type 'Record<OrigenLecturas, { nombre: string; extension: string; detalle: string; cadenciaMin: number; }>'.\r\n../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/formato.ts(127,14): error TS2741: Property 'hanwei' is missing in type '{ blackline: ({ tipo: \"largo\"; nombre: string; archivo: string; obligatorio: true; trae: string; } | { tipo: \"device-log\"; nombre: string; archivo: string; obligatorio: true; trae: string; } | { tipo: \"device-report\"; nombre: string; archivo: string; obligatorio: true; trae: string; } | { ...; } | { ...; })[]; crowc...' but required in type 'Record<OrigenLecturas, CasillaExport[]>'.\r\n"
+    },
+    {
+      "caso": "CP-106",
+      "comprobacion": "Un tipo de export nuevo sin parser que lo produzca no compila",
+      "comando": "Se añade | 'hanwei-log' a TipoExport y se corre npx tsc --noEmit -p tsconfig.json; luego se restaura",
+      "esperado": "tsc falla en analisis-datos-parsers.ts nombrando hanwei-log",
+      "obtenido": "tsc salió con código 2; error en el registro: sí",
+      "aprobado": true,
+      "extracto": "src/modules/monitoreo/analisis-datos-parsers.ts(47,7): error TS2322: Type 'true' is not assignable to type '\"hanwei-log\"'.\r\n../frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/formato.ts(50,14): error TS2741: Property '\"hanwei-log\"' is missing in type '{ \"device-log\": { nombre: string; aporta: string; }; \"device-report\": { nombre: string; aporta: string; }; largo: { nombre: string; aporta: string; }; \"pivot-promedio\": { nombre: string; aporta: string; }; \"pivot-twa\": { ...; }; crowcon: { ...; }; desconocido: { ...; }; }' but required in type 'Record<TipoExport, { nombre: string; aporta: string; }>'.\r\n"
+    },
+    {
+      "caso": "CP-106",
+      "comprobacion": "El frontend también avisa de que falta darle nombre al fabricante nuevo",
+      "comando": "Misma mutación del contrato y npx tsc --noEmit -p tsconfig.json en frontend/; luego se restaura",
+      "esperado": "tsc del frontend falla (el selector de marca no conoce hanwei)",
+      "obtenido": "tsc salió con código 2",
+      "aprobado": true,
+      "extracto": "app/(espacios)/espacios/[codigo]/(app)/analisis-datos/formato.ts(24,14): error TS2741: Property 'hanwei' is missing in type '{ blackline: { nombre: string; extension: string; detalle: string; cadenciaMin: number; }; crowcon: { nombre: string; extension: string; detalle: string; cadenciaMin: number; }; }' but required in type 'Record<OrigenLecturas, { nombre: string; extension: string; detalle: string; cadenciaMin: number; }>'.\r\napp/(espacios)/espacios/[codigo]/(app)/analisis-datos/formato.ts(127,14): error TS2741: Property 'hanwei' is missing in type '{ blackline: ({ tipo: \"largo\"; nombre: string; archivo: string; obligatorio: true; trae: string; } | { tipo: \"device-log\"; nombre: string; archivo: string; obligatorio: true; trae: string; } | { tipo: \"device-report\"; nombre: string; archivo: string; obligatorio: true; trae: string; } | { ...; } | { ...; })[]; crowc...' but required in type 'Record<OrigenLecturas, CasillaExport[]>'.\r\n"
+    },
+    {
+      "caso": "CP-110",
+      "comprobacion": "backend compila con los tipos de analisis-datos.contrato.ts",
+      "comando": "npx tsc --noEmit -p tsconfig.json (backend/)",
+      "esperado": "Código 0, sin errores",
+      "obtenido": "Código 0",
+      "aprobado": true,
+      "extracto": "Sin salida: sin errores."
+    },
+    {
+      "caso": "CP-110",
+      "comprobacion": "frontend compila con los tipos de analisis-datos.contrato.ts",
+      "comando": "npx tsc --noEmit -p tsconfig.json (frontend/)",
+      "esperado": "Código 0, sin errores",
+      "obtenido": "Código 0",
+      "aprobado": true,
+      "extracto": "Sin salida: sin errores."
+    },
+    {
+      "caso": "CP-115",
+      "comprobacion": "Lint del módulo de análisis (backend), Prettier incluido",
+      "comando": "npx eslint \"src/modules/monitoreo/analisis-datos*.ts\" src/modules/monitoreo/detectores-importacion.ts",
+      "esperado": "0 errores",
+      "obtenido": "32 archivos, 0 errores, 0 avisos",
+      "aprobado": true,
+      "extracto": "32 archivos revisados."
+    },
+    {
+      "caso": "CP-115",
+      "comprobacion": "Lint de la pantalla de análisis y su API (frontend)",
+      "comando": "npx eslint \"app/(espacios)/espacios/[codigo]/(app)/analisis-datos\" modules/monitoreo",
+      "esperado": "Código 0",
+      "obtenido": "Código 0",
+      "aprobado": true,
+      "extracto": "Sin salida: sin errores ni avisos."
+    },
+    {
+      "caso": "CP-116",
+      "comprobacion": "Mutación detectada: Cruce estricto: <= pasa a < en el límite inferior (TS y SQL)",
+      "comando": "analisis-datos-cruce.ts mutado; npx jest --ci --runInBand \"analisis-datos-cruce\"; archivo restaurado",
+      "esperado": "Jest falla (código distinto de 0)",
+      "obtenido": "Tests:       3 failed, 1 passed, 4 total · código 1",
+      "aprobado": true,
+      "extracto": "    × tocar el límite ya es cruzarlo (O₂ en 19.5 contra 19.5) (4 ms)\n    × una hora está fuera si su mínimo toca el suelo o su máximo el techo (1 ms)\n    × en todas las combinaciones de valor, límite y nulos (306 ms)\n  ● CP-108 · HT-88 · cruce de límites en TypeScript › tocar el límite ya es cruzarlo (O₂ en 19.5 contra 19.5)\n  ● CP-108 · HT-88 · cruce de límites en TypeScript › una hora está fuera si su mínimo toca el suelo o su máximo el techo\n  ● CP-108 · HT-88 · el cruce en SQL da lo mismo que las expresiones que reemplazó › en todas las combinaciones de valor, límite y nulos\nTests:       3 failed, 1 passed, 4 total"
+    },
+    {
+      "caso": "CP-116",
+      "comprobacion": "Mutación detectada: Fecha: se acepta una hora mayor que 23 en Device Report y Crowcon",
+      "comando": "analisis-datos-parseo-comun.ts mutado; npx jest --ci --runInBand \"analisis-datos-regresion-origenes\"; archivo restaurado",
+      "esperado": "Jest falla (código distinto de 0)",
+      "obtenido": "Tests:       1 failed, 11 passed, 12 total · código 1",
+      "aprobado": true,
+      "extracto": "    × DATA 3571044063.xlsx (17 ms)\n  ● CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor › DATA 3571044063.xlsx\nTests:       1 failed, 11 passed, 12 total"
+    },
+    {
+      "caso": "CP-116",
+      "comprobacion": "Mutación detectada: Jornada del TWA: la norma pasa de 8 h a 7 h",
+      "comando": "analisis-datos-jornada-twa.ts mutado; npx jest --ci --runInBand \"qa-cp-(jornada|exposicion)\"; archivo restaurado",
+      "esperado": "Jest falla (código distinto de 0)",
+      "obtenido": "Tests:       8 failed, 61 passed, 69 total · código 1",
+      "aprobado": true,
+      "extracto": "  ● Console\n  ● HT-91 · serie con varias jornadas › devuelve tres TWA y elige la referencia con su límite diario, sin sumar la duración del rango\n  ● Console\n  ● CP-013 · el TWA sale del día de mayor dosis › la dosis es lectura × tiempo vigente, y el TWA la reparte sobre la jornada\n  ● CP-013 · el TWA sale del día de mayor dosis › el TWA de un día no cambia porque la consulta abarque más días\n  ● CP-013 · el TWA sale del día de mayor dosis › SIG-27: serie() devuelve el mismo TWA usando la cobertura del día, no el periodo consultado\n  ● CP-013 · el TWA sale del día de mayor dosis › con jornadas de 7 h y 12 h, cada día acaba en su propio TWA, solo o en el rango\n  ● CP-014 · el TWA de una jornada corta se marca, no se oculta › con 5 h medidas, el TWA sale pero no es confiable\n  ● CP-014 · el TWA de una jornada corta se marca, no se oculta › la jornada corta se rotula con sus 5 h y se divide entre 8\n  ● SIG-754 · la jornada del TWA son las horas del Excel importado › la curva del gráfico acaba en el mismo TWA que el KPI\nTests:       8 failed, 61 passed, 69 total"
+    },
+    {
+      "caso": "CP-116",
+      "comprobacion": "Mutación detectada: Registro: Crowcon deja de reconocer los .csv",
+      "comando": "analisis-datos-parser-crowcon.ts mutado; npx jest --ci --runInBand \"analisis-datos-(parsers|regresion-origenes)\"; archivo restaurado",
+      "esperado": "Jest falla (código distinto de 0)",
+      "obtenido": "Tests:       4 failed, 26 passed, 30 total · código 1",
+      "aprobado": true,
+      "extracto": "  ● CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor › turno-crowcon.csv\n  ● CP-107 · HT-88 · SIG-794 · cada origen se lee igual que antes del refactor › TURNO.CSV\n  ● CP-104 · HT-88 · registro de parsers de la aplicación › el CSV va a Crowcon y todo lo demás a Blackline, que es el parser por defecto\n  ● CP-105 · HT-88 · un fabricante nuevo solo necesita su parser › sus archivos van a su parser y los demás siguen donde estaban\nTests:       4 failed, 26 passed, 30 total"
+    },
+    {
+      "caso": "CP-116",
+      "comprobacion": "El código de producción queda igual que antes de las mutaciones",
+      "comando": "git status --porcelain -- src (backend/)",
+      "esperado": "0 archivos de código con cambios (solo pueden aparecer specs de QA)",
+      "obtenido": "0 archivos de código con cambios · 5 specs/instantáneas con los IDs de caso de QA, sin commit",
+      "aprobado": true,
+      "extracto": "M backend/src/modules/monitoreo/__snapshots__/analisis-datos-regresion-origenes.spec.ts.snap\n M backend/src/modules/monitoreo/analisis-datos-cruce.spec.ts\n M backend/src/modules/monitoreo/analisis-datos-parsers.spec.ts\n M backend/src/modules/monitoreo/analisis-datos-regresion-origenes.spec.ts\n M backend/src/modules/monitoreo/analisis-datos-umbrales-referencia.contrato.spec.ts"
+    }
+  ]
+}

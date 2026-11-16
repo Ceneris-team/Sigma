@@ -1,0 +1,16 @@
+{
+  "fecha": "2026-11-13T19:04:36.632Z",
+  "lecturas": 1428480,
+  "dia": {
+    "ms": 866,
+    "jornadas": 160,
+    "conAlarmas": 16,
+    "bytes": 73173
+  },
+  "mes": {
+    "ms": 16037,
+    "jornadas": 4960,
+    "conAlarmas": 496,
+    "bytes": 2147493
+  }
+}

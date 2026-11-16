@@ -1,0 +1,5 @@
+# Imágenes de revisión y dependencias del entorno; no forman parte de la entrega.
+node_modules/
+*.png
+*.ndjson
+__pycache__/

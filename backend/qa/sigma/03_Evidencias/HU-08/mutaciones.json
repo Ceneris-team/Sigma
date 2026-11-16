@@ -1,0 +1,13 @@
+{
+  "fecha": "2026-11-13",
+  "spec": "src/modules/monitoreo/qa-hu08-veredicto.spec.ts",
+  "archivo_mutado": "src/modules/monitoreo/analisis-datos-veredicto.ts",
+  "commit": "cee99109",
+  "mutaciones": [
+    {"id": "M1", "cambio": "excesoTwa: j.twa > j.limiteTwa pasa a >=", "resultado": "detectada", "falla": "CP-162 TWA igual a su límite es conforme"},
+    {"id": "M2", "cambio": "estadoJornada: incompleta se evalúa antes que con_alarmas", "resultado": "detectada", "falla": "CP-162 una alarma pesa más que una medición corta"},
+    {"id": "M3", "cambio": "filtrarJornadas: equipo sin distinguir mayúsculas", "resultado": "detectada", "falla": "CP-165 el filtro de equipo distingue mayúsculas"},
+    {"id": "M4", "cambio": "gasCritico: el TWA pasa delante de la evacuación", "resultado": "detectada", "falla": "CP-162 TWA excedido más evacuación"}
+  ],
+  "archivo_restaurado": true
+}

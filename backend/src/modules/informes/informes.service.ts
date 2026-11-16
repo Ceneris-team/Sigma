@@ -1,4 +1,8 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { PlantillasEntregablesService } from '../plantillas-entregables/plantillas-entregables.service';
+import { EntregablePdfService, datosInforme } from '../plantillas-entregables/entregable-pdf.service';
+import type { PlantillaResuelta } from '../plantillas-entregables/plantilla.model';
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { eq, and, desc, sql, inArray, notInArray } from 'drizzle-orm';
@@ -104,7 +108,16 @@ export class InformesService {
     private readonly monitoreoService: MonitoreoService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
     private readonly reportesCampoService: ReportesCampoService,
+    private readonly plantillas: PlantillasEntregablesService,
+    private readonly entregablePdf: EntregablePdfService,
   ) {}
+
+  private async pdfConPlantilla(payload: InformePayload, plantilla: PlantillaResuelta) {
+    if (plantilla.versionBase || plantilla.versionAgente) {
+      return this.entregablePdf.generar(plantilla, datosInforme(payload), payload.esPrevisualizacion);
+    }
+    return this.entregablePdf.registrarVersion(await this.pdfGenerator.generarPdf(payload), plantilla);
+  }
 
   private _resolverFuenteExposicion(
     datosAgente: Record<string, unknown> | null | undefined,
@@ -633,13 +646,14 @@ export class InformesService {
       .where(eq(proyectos.id, proyectoId))
       .limit(1);
 
-    const pdfBuffer = await this.pdfGenerator.generarPdf(payload);
+    const plantillaSnapshot = await this.plantillas.actual('informe', agenteId);
+    const pdfBuffer = await this.pdfConPlantilla(payload, plantillaSnapshot);
 
     // 5. Guardar archivo
     const fechaStr = new Date().toISOString().split('T')[0];
     const safeAgente = (agente?.nombre ?? 'agente').replace(/[^a-zA-Z0-9]/g, '_');
     const safeProy = (proy?.codigo || proy?.nombre || 'proyecto').replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30);
-    const fileName = `Informe_Tecnico_${safeProy}_${safeAgente}_${fechaStr}.pdf`;
+    const fileName = `Informe_Tecnico_${safeProy}_${safeAgente}_${fechaStr}_${randomUUID()}.pdf`;
     const filePath = path.join(UPLOAD_DIR, fileName);
 
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
@@ -697,6 +711,7 @@ export class InformesService {
       .values({
         informeId,
         numeroVersion: versionNum,
+        plantillaSnapshot,
         archivoUrl: `/uploads/informes/${fileName}`,
         archivoNombre: fileName,
         formato: 'pdf',
@@ -728,7 +743,8 @@ export class InformesService {
   async previsualizarInforme(dto: PrevisualizarInformeDto, usuarioNombre: string) {
     const { proyectoId, agenteId } = dto;
     const payload = await this.armarPayloadInforme(proyectoId, agenteId, usuarioNombre, true);
-    const pdfBuffer = await this.pdfGenerator.generarPdf(payload);
+    const plantilla = await this.plantillas.actual('informe', agenteId);
+    const pdfBuffer = await this.pdfConPlantilla(payload, plantilla);
     return { pdfBuffer, totalFichas: payload.fichas.length };
   }
 
@@ -785,6 +801,7 @@ export class InformesService {
       .select({
         id: informeVersiones.id,
         archivoNombre: informeVersiones.archivoNombre,
+        plantillaSnapshot: informeVersiones.plantillaSnapshot,
       })
       .from(informeVersiones)
       .where(eq(informeVersiones.informeId, informe.id))
@@ -795,10 +812,16 @@ export class InformesService {
       return { actualizado: false, motivo: 'sin_version_pdf' };
     }
 
+    if (version.plantillaSnapshot) {
+      return { actualizado: false, motivo: 'documento_versionado_genere_nueva_version' };
+    }
+
     const payload = await this.armarPayloadInforme(ficha.proyectoId, ficha.agenteId, generadoPor);
-    const pdfBuffer = await this.pdfGenerator.generarPdf(payload);
+    const plantillaSnapshot = await this.plantillas.inicial('informe', ficha.agenteId);
+    const pdfBuffer = await this.pdfConPlantilla(payload, plantillaSnapshot);
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
     await fs.writeFile(path.join(UPLOAD_DIR, version.archivoNombre), pdfBuffer);
+    await this.db.update(informeVersiones).set({ plantillaSnapshot }).where(eq(informeVersiones.id, version.id));
 
     const ahora = new Date().toISOString();
     await this.db
@@ -988,7 +1011,7 @@ export class InformesService {
         estado: informes.estado,
       })
       .from(informes)
-      .where(eq(informes.id, version.informeId))
+      .where(and(eq(informes.id, version.informeId), proyectoDelPrograma(informes.proyectoId)))
       .limit(1);
 
     if (!informe) throw new NotFoundException('Informe no encontrado');
@@ -996,7 +1019,7 @@ export class InformesService {
     const fileName = version.archivoNombre;
     const filePath = path.join(UPLOAD_DIR, fileName);
 
-    if (informe.estado !== 'aprobado') {
+    if (informe.estado !== 'aprobado' && !version.plantillaSnapshot) {
       const agenteId = await this.resolverAgenteIdDesdeInforme(informe);
       if (agenteId) {
         const payload = await this.armarPayloadInforme(
@@ -1004,9 +1027,11 @@ export class InformesService {
           agenteId,
           'SIGMA — descarga con datos actualizados',
         );
-        const buffer = await this.pdfGenerator.generarPdf(payload);
+        const plantillaSnapshot = await this.plantillas.inicial('informe', agenteId);
+        const buffer = await this.pdfConPlantilla(payload, plantillaSnapshot);
         await fs.mkdir(UPLOAD_DIR, { recursive: true });
         await fs.writeFile(filePath, buffer);
+        await this.db.update(informeVersiones).set({ plantillaSnapshot }).where(eq(informeVersiones.id, version.id));
         return { buffer, fileName, contentType: 'application/pdf' };
       }
     }
@@ -1035,9 +1060,10 @@ export class InformesService {
     const [informe] = await this.db
       .select()
       .from(informes)
-      .where(eq(informes.id, version.informeId))
+      .where(and(eq(informes.id, version.informeId), proyectoDelPrograma(informes.proyectoId)))
       .limit(1);
 
+    if (!informe) throw new NotFoundException('Versión no encontrada');
     return { ...version, informe };
   }
 

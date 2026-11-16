@@ -2,33 +2,35 @@ import { BadRequestException } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 
 export interface ParamsFlota { desde: string; hasta: string; soloExcepciones?: boolean }
-export type MotivoFlota = 'alarmas' | 'fuera_limite' | 'sin_registro' | 'calibracion_vencida' | 'sin_certificado';
-export interface DetectorFlota {
-  equipo: string;
-  gas: string;
-  gases: string[];
-  alarmas: number;
-  horasFueraLimite: number;
-  jornadasSinRegistrar: number;
-  estadoCalibracion: 'vigente' | 'por_vencer' | 'vencida' | 'sin_certificado';
-  fechaProximaCalibracion: string | null;
-  motivos: MotivoFlota[];
-}
-export interface FlotaGases {
-  desde: string; hasta: string; totalEquipos: number; equiposConExcepciones: number; equipos: DetectorFlota[];
-}
+import type { DetectorFlota, MotivoFlota } from './analisis-datos.contrato';
+export type { DetectorFlota, FlotaGases, MotivoFlota } from './analisis-datos.contrato';
 
 /** Días inclusivos del reloj del detector, igual que los filtros de su serie. */
-export function rangoFlota(desde: string, hasta: string) {
-  const fecha = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '')
-    && !Number.isNaN(Date.parse(v + 'T00:00:00Z'))
-    && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
-  if (!fecha(desde) || !fecha(hasta)) throw new BadRequestException('Selecciona fechas válidas de inicio y fin (YYYY-MM-DD).');
+export function rangoFlota(
+  desde: string,
+  hasta: string,
+  vista = 'La vista de flota',
+) {
+  const fecha = (v: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(v ?? '') &&
+    !Number.isNaN(Date.parse(v + 'T00:00:00Z')) &&
+    new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
+  if (!fecha(desde) || !fecha(hasta))
+    throw new BadRequestException(
+      'Selecciona fechas válidas de inicio y fin (YYYY-MM-DD).',
+    );
   const inicio = Date.parse(desde + 'T00:00:00Z');
   const fin = Date.parse(hasta + 'T00:00:00Z') + 86_400_000;
-  if (fin <= inicio) throw new BadRequestException('La fecha de fin debe ser igual o posterior al inicio.');
-  if (fin - inicio > 31 * 86_400_000) throw new BadRequestException('La vista de flota admite hasta 31 días.');
-  return { inicio: desde + 'T00:00:00', fin: new Date(fin).toISOString().slice(0, 19) };
+  if (fin <= inicio)
+    throw new BadRequestException(
+      'La fecha de fin debe ser igual o posterior al inicio.',
+    );
+  if (fin - inicio > 31 * 86_400_000)
+    throw new BadRequestException(`${vista} admite hasta 31 días.`);
+  return {
+    inicio: desde + 'T00:00:00',
+    fin: new Date(fin).toISOString().slice(0, 19),
+  };
 }
 
 export function motivosFlota(d: Omit<DetectorFlota, 'motivos'>): MotivoFlota[] {

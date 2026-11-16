@@ -1,4 +1,6 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { PlantillasEntregablesService } from '../plantillas-entregables/plantillas-entregables.service';
+import { EntregablePdfService, datosCadena } from '../plantillas-entregables/entregable-pdf.service';
 import { eq, and, asc, desc, sql, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { createHash } from 'crypto';
@@ -105,6 +107,8 @@ export class CadenasCustodiaService {
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly pdfService: CadenasCustodiaPdfService,
     private readonly codigosFichaService: CodigosFichaService,
+    private readonly plantillas: PlantillasEntregablesService,
+    private readonly entregablePdf: EntregablePdfService,
   ) {}
 
   /**
@@ -262,6 +266,7 @@ export class CadenasCustodiaService {
         generadoEn: cadenasCustodia.generadoEn,
         firmadoEn: cadenasCustodia.firmadoEn,
         hashDocumento: cadenasCustodia.hashDocumento,
+        plantillaSnapshot: cadenasCustodia.plantillaSnapshot,
         updatedAt: cadenasCustodia.updatedAt,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
@@ -404,25 +409,9 @@ export class CadenasCustodiaService {
       agenteNombre: cadenaCompleta.agenteNombre ?? '(sin agente)',
     };
     const pdfBuffer = await this.pdfService.generar(pdfData as any);
-
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-    const fileName = `${codigo}.pdf`;
-    const filePath = path.join(UPLOAD_DIR, fileName);
-    await fs.writeFile(filePath, pdfBuffer);
-
-    const hash = createHash('sha256').update(pdfBuffer).digest('hex');
-
-    await this.db
-      .update(cadenasCustodia)
-      .set({
-        archivoPdfUrl: `/uploads/cadenas-custodia/${fileName}`,
-        archivoPdfNombre: fileName,
-        hashDocumento: hash,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(cadenasCustodia.id, cadena.id));
-
-    return { ...cadenaCompleta, hashDocumento: hash, archivoPdfUrl: `/uploads/cadenas-custodia/${fileName}` };
+    // Ruta común: aplica configuración efectiva y conserva su revisión en PDF y BD.
+    await this._guardarPdfBuffer(cadena.id, codigo, pdfBuffer);
+    return this.obtener(cadena.id);
   }
 
   async firmar(id: string, usuarioId: string) {
@@ -667,6 +656,11 @@ export class CadenasCustodiaService {
   }
 
   private async _guardarPdfBuffer(cadenaId: string, codigo: string, pdfBuffer: Buffer) {
+    const cadena = await this.obtener(cadenaId);
+    const plantillaSnapshot = cadena.plantillaSnapshot ?? await this.plantillas.actual('cadena', cadena.agenteId);
+    pdfBuffer = plantillaSnapshot.versionBase || plantillaSnapshot.versionAgente
+      ? await this.entregablePdf.generar(plantillaSnapshot, datosCadena(cadena))
+      : await this.entregablePdf.registrarVersion(pdfBuffer, plantillaSnapshot);
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
     const fileName = `${codigo}.pdf`;
     const filePath = path.join(UPLOAD_DIR, fileName);
@@ -678,6 +672,7 @@ export class CadenasCustodiaService {
         archivoPdfUrl: `/uploads/cadenas-custodia/${fileName}`,
         archivoPdfNombre: fileName,
         hashDocumento: hash,
+        plantillaSnapshot,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(cadenasCustodia.id, cadenaId));

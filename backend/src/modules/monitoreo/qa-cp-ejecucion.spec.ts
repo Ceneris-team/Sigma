@@ -402,9 +402,12 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 28 endpoints incluyen identificación, originales, catálogo, flota y configuración', () => {
+  it('los 29 endpoints incluyen identificación, originales, catálogo, flota, configuración y veredicto por jornada', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(28);
+    expect(rutas.length).toBe(29);
+    // HU-08: el veredicto por jornada hereda el permiso de lectura de la clase.
+    expect(rutas).toContain('jornadas');
+    expect(permisoDe(proto.jornadas)).toBeUndefined();
     // HU-12: la pantalla de Configuración solo se alimenta con gases_configurar.
     for (const r of ['historialConfiguracion', 'derivaCero'])
       expect(permisoDe(proto[r])).toEqual({

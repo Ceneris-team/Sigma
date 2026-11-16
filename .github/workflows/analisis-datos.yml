@@ -4,7 +4,8 @@
 # de aislamiento (guards, acceso-programa, programa-contexto, medidor-cuota) contra un
 # Postgres vacío. Sin base, la mitad de los casos (los cálculos SQL de STEL,
 # TWA y hora a hora, la importación y el aislamiento por programa) se omiten
-# en vez de correr; aquí corren todos.
+# en vez de correr; aquí corren todos. También instala el frontend, porque qa-ht03
+# prueba frontend/proxy.ts (OBS-13); con QA_EXIGIR_FRONTEND, si falta, falla.
 name: Análisis de datos
 
 on:
@@ -14,11 +15,18 @@ on:
       - 'backend/**'
       # CP-028 arma el Excel con el código del frontend (exportar-horas.ts).
       - 'frontend/app/**/analisis-datos/**'
+      # OBS-13: qa-ht03 prueba el proxy de la página contra el código real.
+      - 'frontend/proxy.ts'
+      - 'frontend/lib/modulos-rutas.ts'
+      - 'frontend/package-lock.json'
       - '.github/workflows/analisis-datos.yml'
   pull_request:
     paths:
       - 'backend/**'
       - 'frontend/app/**/analisis-datos/**'
+      - 'frontend/proxy.ts'
+      - 'frontend/lib/modulos-rutas.ts'
+      - 'frontend/package-lock.json'
       - '.github/workflows/analisis-datos.yml'
   workflow_dispatch:
 
@@ -47,6 +55,8 @@ jobs:
       TZ: America/Lima
       NODE_ENV: test
       JWT_SECRET: ci-solo-pruebas
+      # OBS-13: sin frontend/node_modules la suite qa-ht03 falla en vez de omitir el proxy.
+      QA_EXIGIR_FRONTEND: '1'
 
     defaults:
       run:
@@ -59,9 +69,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
 
       - run: npm ci
+
+      # OBS-13: qa-ht03 carga frontend/proxy.ts con next/server; sin esto sus
+      # pruebas de la página se omitían en GitHub Actions.
+      - name: Dependencias del frontend
+        working-directory: frontend
+        run: npm ci
 
       - name: Esquema
         run: npx drizzle-kit push --force

@@ -129,9 +129,36 @@ export function useAuth() {
     router.replace('/login');
   }, [router]);
 
+  /**
+   * Cierra la sesión en todos los dispositivos (HU-19, SIG-228), este
+   * incluido, previa confirmación. Devuelve false si el usuario se arrepintió
+   * o el servidor no respondió.
+   */
+  const cerrarSesionEnTodos = useCallback(async (): Promise<boolean> => {
+    const ok = window.confirm(
+      'Se cerrará tu sesión en todos los dispositivos, también en este. ' +
+        'Tendrás que volver a iniciar sesión en cada uno. ¿Continuar?',
+    );
+    if (!ok) return false;
+    try {
+      await authService.cerrarTodasLasSesiones();
+    } catch (err) {
+      window.alert(
+        err instanceof ApiError && err.status === 0
+          ? 'Sin conexión con el servidor: no se pudieron cerrar las sesiones. Inténtalo de nuevo.'
+          : 'No se pudieron cerrar las sesiones. Inténtalo de nuevo.',
+      );
+      return false;
+    }
+    setUsuario(null);
+    router.replace('/login');
+    return true;
+  }, [router]);
+
   return {
     login,
     logout,
+    cerrarSesionEnTodos,
     loading,
     error,
     isAuthenticated: !!usuario,

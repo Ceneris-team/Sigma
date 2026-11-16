@@ -1,4 +1,5 @@
 import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
+import type { PlantillaResuelta } from '../../modules/plantillas-entregables/plantilla.model';
 import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, primaryKey, unique, uniqueIndex, check, jsonb, bigint, bigserial, char, customType } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
@@ -300,6 +301,7 @@ export const informes = pgTable("informes", {
 ]);
 
 export const informeVersiones = pgTable("informe_versiones", {
+	plantillaSnapshot: jsonb('plantilla_snapshot').$type<PlantillaResuelta>(),
 	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	informeId: uuid("informe_id").notNull(),
@@ -339,6 +341,7 @@ export const informeVersiones = pgTable("informe_versiones", {
 // ── CADENAS DE CUSTODIA (Requerimiento #11) ───────────────────────────────────
 
 export const cadenasCustodia = pgTable("cadenas_custodia", {
+	plantillaSnapshot: jsonb('plantilla_snapshot').$type<PlantillaResuelta>(),
 	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
@@ -689,8 +692,10 @@ export const gasUmbrales = pgTable("gas_umbrales", {
 	stel: numeric({ precision: 12, scale: 4 }),
 	twa: numeric({ precision: 12, scale: 4 }),
 	umbralCambio: numeric("umbral_cambio", { precision: 12, scale: 4 }).default('1').notNull(),
-	/** HU-12: lecturas por debajo de -tolerancia_deriva cuentan como deriva de cero. 0 = cualquier negativa. */
-	toleranciaDeriva: numeric("tolerancia_deriva", { precision: 12, scale: 4 }).default('0').notNull(),
+    /** HU-12: lecturas por debajo de -tolerancia_deriva cuentan como deriva de cero. 0 = cualquier negativa. */
+    toleranciaDeriva: numeric('tolerancia_deriva', { precision: 12, scale: 4 })
+      .default('0')
+      .notNull(),
 	/** De dónde salen estos valores: 'SSOst0026 6.1.5.A', 'Config. detectores C1'… */
 	fuenteNorma: varchar("fuente_norma", { length: 120 }),
 	/** Lo que trae el export de Blackline, para compararlo con los vigentes. Ojo: sus

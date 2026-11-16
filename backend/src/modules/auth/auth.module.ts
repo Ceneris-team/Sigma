@@ -10,6 +10,8 @@ import {
   politicaLimiteIp,
 } from './limite-login';
 import { AuthController } from './auth.controller';
+import { AuthCorreoService } from './auth-correo.service';
+import { politicaSesion } from './sesiones';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
@@ -22,8 +24,10 @@ import { MonitoristaScopeGuard } from './guards/monitorista-scope.guard';
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
+        // HU-19: el acceso es corto; AuthService firma con la vida de
+        // `politicaSesion()` (JWT_ACCESS_MINUTOS). Esto es solo el respaldo.
         signOptions: {
-          expiresIn: '8h',
+          expiresIn: politicaSesion().accesoMinutos * 60,
         },
       }),
       inject: [ConfigService],
@@ -46,6 +50,7 @@ import { MonitoristaScopeGuard } from './guards/monitorista-scope.guard';
   controllers: [AuthController],
   providers: [
     AuthService,
+    AuthCorreoService,
     JwtStrategy,
     JwtAuthGuard,
     RolesGuard,
@@ -53,6 +58,7 @@ import { MonitoristaScopeGuard } from './guards/monitorista-scope.guard';
   ],
   exports: [
     AuthService,
+    AuthCorreoService,
     JwtAuthGuard,
     RolesGuard,
     MonitoristaScopeGuard,

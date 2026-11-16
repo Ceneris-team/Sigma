@@ -7,14 +7,22 @@ import { gasAnalisisIa } from '../../db/schema/monitoreo';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import {
-  AnalisisDatosService,
-  CORTE_ALARMA_MIN,
+import { AnalisisDatosService } from './analisis-datos.service';
+import { CORTE_ALARMA_MIN } from './analisis-datos-alarmas';
+import { cruzaInferior, cruzaSuperior } from './analisis-datos-cruce';
+import { origenGuardado } from './analisis-datos-parsers';
+import type {
+  AnalisisAsistente as Analisis,
   HoraAgregada,
   JornadaSeguridad,
+  MensajeChat,
+  NivelRiesgo,
   ParamsSerie,
+  PrioridadRecomendacion,
+  Recomendacion,
+  RespuestaChat,
   Serie,
-} from './analisis-datos.service';
+} from './analisis-datos.contrato';
 import { PROVEEDOR_IA } from './ia/crear-proveedor-ia';
 import { EstadoIA, estadoIA, letraDe } from './ia/estado-ia';
 import {
@@ -58,38 +66,16 @@ import type { CalidadMedicion } from './calidad-medicion';
  */
 
 // ── Tipos que viajan al frontend ──────────────────────────────────────────────
+// Viven en analisis-datos.contrato.ts, compartido con el frontend.
 
-export type PrioridadRecomendacion = 'alta' | 'media' | 'baja';
-
-export interface Recomendacion {
-  prioridad: PrioridadRecomendacion;
-  titulo: string;
-  detalle: string;
-}
-
-export type NivelRiesgo = 'critico' | 'alto' | 'moderado' | 'bajo';
-
-export interface Analisis {
-  /** Quién redactó: el modelo de IA o las reglas locales. */
-  motor: 'ia' | 'reglas';
-  modelo: string | null;
-  /** Aviso cuando se cayó a reglas por un problema con la IA. */
-  aviso: string | null;
-  /** Advertencia de privacidad del proveedor (nivel gratuito de Gemini). Null si no aplica. */
-  privacidad: string | null;
-  riesgo: NivelRiesgo;
-  resumen: string;
-  hallazgos: string[];
-  recomendaciones: Recomendacion[];
-  /** Una sola decisión, en imperativo, para el responsable del área. */
-  decision: string;
-  /** Verdadero cuando el texto sale de la caché en BD: no se llamó (ni se pagó) a la IA. */
-  cacheado: boolean;
-  /** Cuándo se redactó el análisis guardado. Null si se acaba de generar. */
-  generadoEn: string | null;
-  /** Modelo de la cadena que lo redactó ("A", "B"…). Null si salió de reglas o de la caché. */
-  letra?: string | null;
-}
+export type {
+  AnalisisAsistente as Analisis,
+  MensajeChat,
+  NivelRiesgo,
+  PrioridadRecomendacion,
+  Recomendacion,
+  RespuestaChat,
+} from './analisis-datos.contrato';
 
 // ── Hechos que ve el modelo ───────────────────────────────────────────────────
 
@@ -441,12 +427,11 @@ export function construirHechos(
       hora: ev.t,
       evento: ev.evento,
       valor: redondear(ev.valor),
-      sentido:
-        umbral.limiteInferior !== null && ev.valor <= umbral.limiteInferior
-          ? ('bajo el limite inferior' as const)
-          : umbral.limiteSuperior !== null && ev.valor >= umbral.limiteSuperior
-            ? ('sobre el limite superior' as const)
-            : null,
+      sentido: cruzaInferior(ev.valor, umbral.limiteInferior)
+        ? ('bajo el limite inferior' as const)
+        : cruzaSuperior(ev.valor, umbral.limiteSuperior)
+          ? ('sobre el limite superior' as const)
+          : null,
     })),
   };
 
@@ -1186,7 +1171,7 @@ export function seudonimizarHechos(h: Hechos, s: Seudonimos): Hechos {
   return {
     ...h,
     equipo,
-    origen: h.origen === 'crowcon' ? 'crowcon' : 'blackline',
+    origen: origenGuardado(h.origen),
     gas: gasSeguro(h.gas),
     unidad: unidadSegura(h.unidad),
     detalleFuera: h.detalleFuera.map((d) => ({ ...d, justificacion: null })),
@@ -1220,37 +1205,56 @@ function fechaSegura(fecha: string | null | undefined): string | null {
 }
 
 /** Los mensajes escritos a mano se reducen a intenciones de una lista cerrada. */
-function intencionSegura(texto: string): string {
+function intencionSegura(texto: string): string | null {
   const normalizado = texto
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+    .toLowerCase()
+    .trim();
+  // Una consulta de identidad puede contener palabras técnicas en el nombre.
+  if (/\b(?:quien es|quienes son)\b/.test(normalizado)) return null;
+  if (
+    /^[¡¿\s]*(?:hola|gracias|muchas gracias|adios|buenos dias|buenas tardes|buenas noches)[.!¡?¿\s]*$/.test(
+      normalizado,
+    )
+  )
+    return 'saludo';
+
   const temas: Array<[RegExp, string]> = [
-    [/\bpico\b|\bmaxim/, 'pico'],
+    [/\bpicos?\b|\bmaxim/, 'pico'],
     [/\bminim/, 'mínimo'],
     [/\btwa\b/, 'TWA'],
     [/\bstel\b/, 'STEL'],
     [/\balarma/, 'alarmas'],
-    [/\blimit|\bumbral/, 'límites'],
+    [/\blimit|\bumbral|\bnorma(?:tiva)?\b/, 'límites'],
     [/\bexposicion|\briesgo|\bgrave/, 'exposición'],
-    [/\bestab|\btendencia/, 'tendencia'],
-    [/\bcobertura|\blectura|\bhueco/, 'cobertura'],
-    [/\bcomunic|\bavis|\bevacua/, 'comunicación'],
-    [/\bgases|\binventario|\btodo\b|\bresumen/, 'resumen'],
-    [/\bhola|\bgracias|\badios/, 'saludo'],
+    [/\bestabl|\btendencia/, 'tendencia'],
+    [/\bcobertura|\blectura|\bhueco|\bderiva de cero\b/, 'cobertura'],
+    [/\bcomunic|\bavis|\bevacua|\bmonitorista\b/, 'comunicación'],
+    [
+      /\bgases\b|\binventario\b|\bmonitoreo\b|\bmediciones\b|\bresumen\b|^[¿\s]*todo[?\s]*$/,
+      'resumen',
+    ],
   ];
-  return (
-    temas
-      .filter(([patron]) => patron.test(normalizado))
-      .map(([, tema]) => tema)
-      .join(', ') || 'consulta general'
-  );
+  const intenciones = temas
+    .filter(([patron]) => patron.test(normalizado))
+    .map(([, tema]) => tema);
+  // NO también es una palabra en español. Solo se reconoce como gas en mayúsculas.
+  const palabras: string[] = texto.match(/\b[a-z][a-z0-9]*\b/gi) ?? [];
+  const gases = palabras
+    .filter((palabra) => palabra.toLowerCase() !== 'no' || palabra === 'NO')
+    .map(gasSeguro)
+    .filter((gas) => gas !== 'GAS');
+  if (gases.length)
+    intenciones.push(`gas solicitado: ${[...new Set(gases)].join(', ')}`);
+  return intenciones.join(', ') || null;
 }
 
 const SYSTEM_CHAT = `Eres el asistente de análisis de gases medidos con detectores portátiles en una unidad minera del Perú. Conversas con supervisores e ingenieros de seguridad sobre UN equipo y UN rango de fechas, que ya fijó la pantalla.
 
 Cómo conversas:
 - Recibes solo el tema normalizado de la pregunta actual y el contexto técnico. No recibes texto libre ni historial de la conversación. Si el tema es ambiguo, pide que elijan un dato concreto.
+- Si el tema indica un gas solicitado, usa ese gas aunque haya otro abierto en pantalla.
 - Responde exactamente lo que se pregunta. Si la pregunta es de sí o no ("¿el equipo es estable?"), empieza con la respuesta ("Sí, …" / "No del todo: …") y luego la cifra que lo sustenta.
 - Si la pregunta es ambigua y la respuesta cambia según cómo se entienda, haz UNA pregunta corta para aclararla en vez de adivinar.
 - Saludos, agradecimientos o despedidas: contesta en una frase natural y ofrece en qué seguir.
@@ -1306,11 +1310,6 @@ export function separarSugerencias(texto: string): {
   return { texto: texto.slice(0, m.index).trim(), sugerencias };
 }
 
-export interface MensajeChat {
-  rol: 'usuario' | 'asistente';
-  texto: string;
-}
-
 /** Cuándo vuelve la IA tras un fallo: en segundos, mañana (cuota del día) o no se sabe. */
 type VuelveLaIA = 'pronto' | 'manana' | null;
 
@@ -1320,24 +1319,6 @@ export interface ParamsChat {
   gas?: string;
   desde?: string;
   hasta?: string;
-}
-
-export interface RespuestaChat {
-  motor: 'ia' | 'reglas';
-  modelo: string | null;
-  texto: string;
-  aviso: string | null;
-  privacidad: string | null;
-  /** Qué herramientas consultó el modelo, en orden: es la traza de dónde salen las cifras. */
-  herramientas: string[];
-  /** Lo que la persona podría responder a continuación; la pantalla lo ofrece como atajos. */
-  sugerencias: string[];
-  /** Verdadero cuando la IA falló por algo pasajero y tiene sentido volver a preguntar. */
-  reintentable: boolean;
-  /** Modelo de la cadena que respondió ("A", "B"…). Null si respondió el motor de reglas. */
-  letra: string | null;
-  /** Cómo queda la IA tras esta respuesta: quién atiende la siguiente y cuánto le queda. */
-  ia: EstadoIA;
 }
 
 /** Punto de partida del promedio: una vuelta de herramientas y la respuesta. */
@@ -1570,6 +1551,24 @@ export class AnalisisDatosAsistenteService {
     mensajes: MensajeChat[],
     actor?: ActorAsistente | null,
   ): Promise<RespuestaChat> {
+    const pregunta =
+      mensajes.filter((m) => m.rol === 'usuario').at(-1)?.texto ?? '';
+    const tema = intencionSegura(pregunta);
+    if (!tema) {
+      return {
+        motor: 'reglas',
+        modelo: null,
+        texto:
+          'Solo puedo responder preguntas sobre el monitoreo de gases de este equipo. ¿Qué dato quieres revisar?',
+        aviso: null,
+        privacidad: null,
+        herramientas: [],
+        sugerencias: ['¿Qué gases se midieron?', '¿Hubo alarmas?'],
+        reintentable: false,
+        letra: null,
+        ia: await this.estadoPrograma(),
+      };
+    }
     const equipo = params.equipo.trim();
     const gases = await this.analisisDatos.estadoGases({
       equipo,
@@ -1656,7 +1655,7 @@ export class AnalisisDatosAsistenteService {
     const turnos: TurnoIA[] = [
       {
         rol: 'usuario',
-        texto: `${contexto}\n\nTema solicitado: ${intencionSegura(mensajes.filter((m) => m.rol === 'usuario').at(-1)?.texto ?? '')}.`,
+        texto: `${contexto}\n\nTema solicitado: ${tema}.`,
       },
     ];
     const herramientas = declararHerramientas(

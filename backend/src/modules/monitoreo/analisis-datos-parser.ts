@@ -1,22 +1,24 @@
 import type { EventoDetector } from './detectores';
-
-export type OrigenLecturas = 'blackline' | 'crowcon';
+import type {
+  AporteExport,
+  OrigenLecturas,
+  TipoExport,
+} from './analisis-datos.contrato';
 
 /**
- * Cuál de los exports de la consola es el archivo. No es una etiqueta
- * decorativa: decide si sus filas entran como serie y qué aporta al conjunto.
- * Se reconoce por las columnas, nunca por el nombre — "PROMEDIO", "STEL" y
- * "TWA" no son nombres de Blackline sino los que alguien escribió al armar el
- * pivot en la consola, y cambian entre operadores.
+ * Interfaz común de los parsers de exports de detectores (HT-88). Cada
+ * fabricante tiene el suyo (`analisis-datos-parser-<marca>.ts`) y todos
+ * entregan lo mismo: `FilaLectura` con la hora local del detector y un hash
+ * que no depende del archivo. A partir de ahí la importación, la serie y las
+ * alarmas no saben de qué marca vino la lectura. Cómo dar de alta uno nuevo:
+ * `analisis-datos-parsers.ts`.
  */
-export type TipoExport =
-  | 'device-log'
-  | 'device-report'
-  | 'largo'
-  | 'pivot-promedio'
-  | 'pivot-twa'
-  | 'crowcon'
-  | 'desconocido';
+
+export type {
+  AporteExport,
+  OrigenLecturas,
+  TipoExport,
+} from './analisis-datos.contrato';
 
 export interface FilaLectura {
   gas: string;
@@ -72,23 +74,70 @@ export interface ResultadoParseo {
   nota?: string;
 }
 
+/**
+ * Exports de un fabricante que tienen que llegar juntos, por equipo. Sin uno
+ * de ellos la serie tiene huecos que no existieron (ver `faltantesPorOrigen`).
+ */
+export interface ExportsObligatorios {
+  tipos: readonly TipoExport[];
+  /** Cómo los llama la consola del fabricante, para decir qué falta. */
+  nombres: Partial<Record<TipoExport, string>>;
+  /** Por qué se exigen juntos; va al final del mensaje de rechazo. */
+  explicacion: string;
+}
+
 export interface ParserDetector {
+  /** Clave del fabricante; es lo que se guarda en `gas_importaciones.origen`. */
   origen: OrigenLecturas;
-  esCsv: boolean;
-  acepta(nombreArchivo: string): boolean;
+  /** Nombre comercial: la marca con que se registra el detector en el inventario. */
+  marca: string;
+  /**
+   * Qué tipos de export produce este parser y qué aporta cada uno. Un tipo
+   * pertenece a un solo fabricante; `analisis-datos-parsers.ts` lo comprueba.
+   */
+  aportes: Partial<Record<TipoExport, readonly AporteExport[]>>;
+  /**
+   * El export trae el número de serie del detector (Blackline). Si no
+   * (el CSV de Crowcon), la persona elige el detector al importar.
+   */
+  serieEnArchivo: boolean;
+  obligatorios?: ExportsObligatorios;
+  /**
+   * ¿Es este archivo de este fabricante? Se pregunta antes de parsear y debe
+   * ser barato: el nombre, o una mirada a los primeros bytes.
+   */
+  acepta(nombreArchivo: string, buffer?: Buffer): boolean;
   parsear(buffer: Buffer): ResultadoParseo | Promise<ResultadoParseo>;
+  /** Qué se esperaba encontrar, para cuando el archivo no deja ni una lectura. */
   mensajeSinDatos: string;
+  /** Si sus lecturas entran en la revisión de cadencia antes de importar. */
   comprobarCadencia(resultado: ResultadoParseo): boolean;
 }
 
-export type AporteExport = 'lecturas' | 'eventos' | 'exposicion' | 'limites';
+/**
+ * El tipo con que se exporta un parser: los métodos con la firma de la
+ * interfaz y, además, lo que ese parser declara de verdad (su origen, sus
+ * tipos de export y sus obligatorios). Lo segundo lo usa
+ * `analisis-datos-parsers.ts` para comprobar al compilar que cada origen y
+ * cada tipo tienen parser; lo primero evita que el tipo inferido de un método
+ * concreto (`acepta: () => true`) reemplace al de la interfaz (DEF-18).
+ */
+export type ParserDeclarado<P extends ParserDetector> = Omit<
+  ParserDetector,
+  'origen' | 'aportes' | 'obligatorios'
+> &
+  // Sin intersectar con los de la interfaz: `aportes` heredaría todas las
+  // claves de TipoExport y la comprobación del registro pasaría siempre.
+  Pick<P, 'origen' | 'aportes'> &
+  (P extends { obligatorios: infer O }
+    ? { obligatorios: O }
+    : { obligatorios?: undefined });
 
-export const APORTES: Record<TipoExport, AporteExport[]> = {
-  'device-log': ['lecturas', 'eventos'],
-  'device-report': ['lecturas', 'eventos'],
-  largo: ['lecturas', 'exposicion'],
-  'pivot-promedio': ['limites'],
-  'pivot-twa': ['limites'],
-  crowcon: ['lecturas'],
-  desconocido: [],
-};
+/** Declara un parser comprobando que cumple la interfaz común. */
+export function declararParser<const P extends ParserDetector>(
+  parser: P,
+): ParserDeclarado<P> {
+  // TypeScript no resuelve el tipo condicional sobre un P genérico; en el
+  // punto de llamada sí, y ahí se comprueba cada parser.
+  return parser as ParserDeclarado<P>;
+}

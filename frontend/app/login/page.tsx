@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth, rutaInicioParaUsuario } from '@/modules/auth/hooks/useAuth';
 import { authService } from '@/modules/auth/services/auth.service';
@@ -171,6 +172,9 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+              <Link href="/login/recuperar" className="forgot-link">
+                ¿Olvidaste tu contraseña?
+              </Link>
             </div>
 
             {error && (
@@ -428,6 +432,14 @@ export default function LoginPage() {
           transition: color 0.2s;
         }
         .field-toggle:hover { color: #e2e8f0; }
+
+        .forgot-link {
+          align-self: flex-end;
+          font-size: 12px; color: #94a3b8;
+          text-decoration: none;
+          transition: color 0.2s;
+        }
+        .forgot-link:hover { color: #22d3ee; }
 
         .error-box {
           display: flex; align-items: center; gap: 8px;

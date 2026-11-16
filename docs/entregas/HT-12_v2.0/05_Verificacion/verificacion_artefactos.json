@@ -1,0 +1,30 @@
+{
+  "version": "2.0",
+  "documento_paginas": 37,
+  "rf": 87,
+  "rnf": 28,
+  "fuentes": 39,
+  "referencias_hu_ht": 206,
+  "hu_sig": 68,
+  "hu_sig_enlazadas": 68,
+  "ht_sig": 92,
+  "ht_sig_enlazadas": 92,
+  "legado_min": 34,
+  "claves_unicas": 115,
+  "errores_excel": [],
+  "controles": [
+    "IDs del catálogo presentes en PDF",
+    "Fuentes existentes y con huella SHA256",
+    "Relaciones HU/HT sin IDs de requisitos inexistentes",
+    "Resumen Excel recalculado y valores contrastados",
+    "Tablas con filtros y listas de decisión exportadas",
+    "Páginas PDF rasterizadas para inspección visual"
+  ],
+  "limites": [
+    "No se ejecutaron pruebas de aplicación ni se modificó Jira",
+    "Cobertura limitada al export SIG aportado, sin extrapolar a otros proyectos",
+    "SIG-832 sin CA y SIG-742 con divergencia de contenido",
+    "SLA y algunos escenarios son ejemplos por acordar; RPO/RTO se toman de SIG-53",
+    "Cotejo con catálogo externo pendiente"
+  ]
+}

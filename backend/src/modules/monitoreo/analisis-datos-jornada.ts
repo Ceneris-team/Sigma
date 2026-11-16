@@ -20,7 +20,7 @@ import type {
   ParamsAlarmasRango,
   ParamsSeguridad,
   RegistroSeguridad,
-} from './analisis-datos.service';
+} from './analisis-datos.contrato';
 import {
   CORTE_ALARMA_MIN,
   sqlAlarmas,
