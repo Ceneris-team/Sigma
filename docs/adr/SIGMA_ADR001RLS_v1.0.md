@@ -2,6 +2,8 @@
 
 Versión: 1.0. Fecha: 2026-10-27. Historia: HT-28 / SIG-38.
 Estado de decisión: **propuesta, pendiente de aprobación de arquitectura**.
+**Sustituida por [ADR-006](SIGMA_ADR006RLSTenant_v1.0.md)** (HT-21, 2026-11-16), que
+la implementa. Salvo este aviso, el documento se conserva como registro de HT-28.
 Implementación: filtros y contexto en la aplicación; RLS no identificado en el código inspeccionado.
 Revisión: Arquitecto de Software y responsable de base de datos, por confirmar.
 Línea base: `4409cb1d542d1a27a7dc9ed3e089ff1d9c61ada8`.

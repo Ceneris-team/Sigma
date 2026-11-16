@@ -148,6 +148,8 @@ const MIGRATION_FILES = [
   '0124_invitaciones_organizacion.sql', // SIG-378: invitaciones de un uso con vigencia de 72 horas
   '0125_revocar_invitaciones.sql', // SIG-380: revocación de invitaciones
   '0126_tenant_archivos_retencion.sql', // HT-14 B-02: tenant_id en gas_archivos_originales y retencion_*
+  '0127_rls_tenant.sql', // HT-21 SIG-258: RLS y política tenant_aislamiento en todas las tablas con tenant_id
+  '0128_rol_aplicacion_rls.sql', // HT-21 SIG-259: rol sigma_app sin BYPASSRLS y rol sigma_plataforma
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -223,6 +225,8 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0124_invitaciones_organizacion.sql',
     '0125_revocar_invitaciones.sql',
     '0126_tenant_archivos_retencion.sql',
+    '0127_rls_tenant.sql',
+    '0128_rol_aplicacion_rls.sql',
   ];
   pendingNew.push(
     '0014_proyecto_alcance_servicio.sql',
@@ -258,7 +262,8 @@ async function runFile(sql: postgres.Sql, filePath: string, filename: string) {
 }
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  // HT-21: las migraciones corren con el dueño de las tablas, no con sigma_app.
+  const url = process.env.DATABASE_URL_ADMIN || process.env.DATABASE_URL;
   if (!url) {
     console.error('DATABASE_URL no definida en backend/.env');
     process.exit(1);

@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards, UseInterceptors } from '@nestjs/common';
+import { OwnerPlataformaInterceptor } from '../../common/owner-plataforma.interceptor';
 import { ProgramasService } from './programas.service';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
 import { CrearDemoDto } from './dto/crear-demo.dto';
@@ -21,6 +22,7 @@ const ROLES_BORRAR_PROGRAMA = ['owner'];
 const ROL_OWNER_PROGRAMAS = 'owner';
 
 @Controller('programas')
+@UseInterceptors(OwnerPlataformaInterceptor) // HT-21: el owner ve y administra todos los espacios
 export class ProgramasController {
   constructor(private readonly programasService: ProgramasService) {}
 

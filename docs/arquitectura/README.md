@@ -20,7 +20,7 @@ SIG-844 (validación de criterios, evidencias y defectos) la ejecuta QA por sepa
 | I-01 / A-03 / F-08 | `POST /ausencias/sync` buscaba el DNI sin filtrar por organización. | **Corregido**: `programaCodigo` opcional, 409 si el DNI es ambiguo, `idExternoRrhh` por trabajador. | Mapa de integraciones |
 | B-02 | `gas_archivos_originales` y `retencion_*` sin `tenant_id`. | **Corregido**: migración 0126 (aplicada en local; falta producción). | Modelo conceptual |
 | F-10 | Documentos de ausencias y habilitaciones sin descarga autorizada. | **Corregido** en descarga (`personal:editar` + organización activa). La carga no existe porque el módulo se retiró (0103): decisión de Producto. | DFD |
-| A-01 | RLS no implementado (ADR-001 propuesto). | Abierto: alcance de otra historia (RNF-19). | AuthN/AuthZ |
+| A-01 | RLS no implementado (ADR-001 propuesto). | **Implementado en código** por HT-21 ([ADR-006](../adr/SIGMA_ADR006RLSTenant_v1.0.md)): migraciones 0127 y 0128, sin desplegar en producción. | AuthN/AuthZ |
 | A-02 | SSO no implementado. | Abierto: alcance de RF-72 / SIG-143. | AuthN/AuthZ |
 
 ## Observaciones

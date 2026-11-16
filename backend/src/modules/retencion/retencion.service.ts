@@ -4,6 +4,7 @@ import { sql, SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
+import { comoPlataforma, comoTenant } from '../../db/contexto-rls';
 import { BloqueoRetencionDto, PoliticaRetencionDto, TipoRetencion, TIPOS_RETENCION } from './retencion.dto';
 import { eliminarArchivoRetenido } from './retencion-archivo';
 import { archivoProtegidoSql } from './archivo-protegido';
@@ -188,10 +189,13 @@ export class RetencionService {
     if (this.trabajando) return;
     this.trabajando = true;
     try {
-      const programas = await filas(this.db, sql`SELECT programa_id FROM retencion_politicas WHERE activa
-        UNION SELECT programa_id FROM retencion_archivos_pendientes WHERE estado IN ('pendiente','error')`);
+      // HT-21: la lista cruza organizaciones; cada ejecución corre con el tenant
+      // de su programa (programas.id = tenant_id), aislada de las demás.
+      const programas = await comoPlataforma('retención: programas con trabajo pendiente', () =>
+        filas(this.db, sql`SELECT programa_id FROM retencion_politicas WHERE activa
+          UNION SELECT programa_id FROM retencion_archivos_pendientes WHERE estado IN ('pendiente','error')`));
       for (const p of programas) {
-        try { await this.ejecutar(p.programa_id, 'cron', null); }
+        try { await comoTenant(p.programa_id, () => this.ejecutar(p.programa_id, 'cron', null)); }
         catch { this.logger.error('Falló una ejecución automática de retención; se reintentará.'); }
       }
     } finally { this.trabajando = false; }

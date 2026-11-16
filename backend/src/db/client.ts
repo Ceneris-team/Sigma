@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
 import * as dotenv from 'dotenv';
 import * as schema from './schema';
+import { PoolRls } from './pools-rls';
 
 // Cargar .env explícitamente antes de crear el pool
 dotenv.config();
@@ -12,7 +12,8 @@ dotenv.config();
 // 500. Ahora espera 15 s, y las conexiones abiertas no se cierran por estar
 // ociosas (idleTimeoutMillis: 0): las que abre `calentarPool` al arrancar siguen
 // listas en el próximo cambio de guardia en vez de abrirse todas a la vez.
-const pool = new Pool({
+// HT-21: PoolRls fija app.tenant_id y el rol en cada conexión que entrega (RLS).
+const pool = new PoolRls({
   connectionString: process.env.DATABASE_URL,
   max: 20,
   idleTimeoutMillis: 0,

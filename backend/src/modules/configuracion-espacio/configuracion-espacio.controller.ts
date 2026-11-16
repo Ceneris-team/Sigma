@@ -10,7 +10,9 @@ import {
   Patch,
   Put,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { OwnerPlataformaInterceptor } from '../../common/owner-plataforma.interceptor';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -38,6 +40,7 @@ import { FijarAgentesDto } from './dto/agentes-programa.dto';
  * respeten (gating) es la Fase 3.
  */
 @Controller('configuracion-espacio')
+@UseInterceptors(OwnerPlataformaInterceptor) // HT-21: el owner ve y administra todos los espacios
 @UseGuards(JwtAuthGuard, PermisosGuard, RolesGuard)
 @Roles(...ROLES_ADMINISTRAN_PROGRAMA)
 export class ConfiguracionEspacioController {
