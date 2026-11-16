@@ -13,8 +13,9 @@ import {
   cargarFirmaPropiaUsuario,
   olvidarFirmaCacheada,
 } from '../firmas-predefinidas';
+import { getApiUrl } from '@/lib/api-url';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API_URL = getApiUrl();
 
 export interface FirmaRolContexto {
   rolFirmante: string;

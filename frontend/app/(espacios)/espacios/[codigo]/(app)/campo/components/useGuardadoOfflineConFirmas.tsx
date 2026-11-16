@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { GuardadoOfflineModal } from './GuardadoOfflineModal';
 import {
   construirFichaOfflinePendiente,
@@ -57,7 +58,9 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
       setPendiente(null);
       // Aterrizar en "Sincronización Offline": la ficha recién guardada vive en
       // el dispositivo (cifrada), no en la API (que además está caída offline).
-      router.push('/campo/sincronizacion');
+      // Con la ruta del espacio (OBS-56): '/campo/sincronizacion' a secas no está
+      // en la caché del Service Worker y sin red mostraba "Sin conexión".
+      router.push(enEspacio('/campo/sincronizacion'));
     },
     [pendiente, router, guardando],
   );

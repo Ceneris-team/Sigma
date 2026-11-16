@@ -1,7 +1,8 @@
+import { getApiUrl } from '@/lib/api-url';
 // frontend/modules/proyectos/historial.api.ts
 // HU-49: Gestión de reprogramaciones y estados
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos ─────────────────────────────────────────────────────────────────
 

@@ -27,6 +27,7 @@ import { useErrorFichaModal } from '../components/ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -723,7 +724,7 @@ function EstresTermicoFrioForm() {
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
             Se sincronizará cuando haya conexión. Completa las firmas en{' '}
-            <Link href="/campo/sincronizacion" className="underline font-semibold">
+            <Link href={enEspacio('/campo/sincronizacion')} className="underline font-semibold">
               Sincronización Offline
             </Link>.
           </p>

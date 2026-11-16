@@ -4,6 +4,7 @@
 import { useSyncExternalStore, useCallback, useState, useEffect } from 'react';
 import type { Equipo, ResumenCalibracion, TipoUbicacion, AlertaCalibracion, TipoAlertaCalibracion } from './types';
 import { equiposService } from './equipos.service';
+import { getApiUrl } from '@/lib/api-url';
 
 /**
  * Recalcula el tipo de alerta (por_vencer/vencida) comparando `fechaVencimiento` con la fecha
@@ -151,7 +152,7 @@ export function useAlertasCalibracion() {
     setError(null);
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/alertas/calibracion`,
+        `${getApiUrl()}/equipos/alertas/calibracion`,
         { credentials: 'include' },
       );
       if (!res.ok) throw new Error('Error al obtener alertas de calibración.');
@@ -167,7 +168,7 @@ export function useAlertasCalibracion() {
   const marcarLeida = useCallback(async (alertaId: string) => {
     try {
       await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/alertas/calibracion/${alertaId}/leer`,
+        `${getApiUrl()}/equipos/alertas/calibracion/${alertaId}/leer`,
         { method: 'PATCH', credentials: 'include' },
       );
       // Actualizar estado local sin refetch completo

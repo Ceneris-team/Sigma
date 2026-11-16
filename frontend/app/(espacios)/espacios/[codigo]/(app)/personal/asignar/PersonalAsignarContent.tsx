@@ -16,13 +16,14 @@ import {
   IconSearch,
   IconUsers,
 } from '@tabler/icons-react';
+import { getApiUrl } from '@/lib/api-url';
 
 const AsignarPersonalModal = dynamic(
   () => import('@/components/personal/AsignarPersonalModal'),
   { ssr: false },
 );
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 

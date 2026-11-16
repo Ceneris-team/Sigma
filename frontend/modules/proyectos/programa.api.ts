@@ -1,8 +1,9 @@
+import { getApiUrl } from '@/lib/api-url';
 // frontend/modules/proyectos/programa.api.ts
 // Módulo "Crear proyectos para comenzar a modelar": alta/edición simplificada
 // de proyectos asociados a un programa (p. ej. Cerro Verde).
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 export interface ProyectoPrograma {
   id: string;

@@ -17,6 +17,7 @@ import type {
   UsuarioPanelItem,
   ProyectoAsignable,
 } from './types';
+import { getApiUrl } from '@/lib/api-url';
 
 export async function fetchPersonalList(
   filtros: { disponibilidad?: DisponibilidadPersonal; sedeId?: string; soloInactivos?: boolean } = {},
@@ -195,7 +196,7 @@ export async function registrarAjusteDescanso(
 
 /** Descarga Excel de personal activo (hoja «Activos»). */
 export async function descargarPersonalActivosExcel(): Promise<Blob> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const API_URL = getApiUrl();
   const res = await fetch(`${API_URL}/personal/export`, {
     method: 'GET',
     credentials: 'include',
@@ -216,7 +217,7 @@ export interface ImportarPersonalResult {
 
 /** Sube Excel de personal (hoja «Activos») y sincroniza trabajadores por DNI. */
 export async function importarPersonalDesdeExcel(archivo: File): Promise<ImportarPersonalResult> {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const API_URL = getApiUrl();
   const form = new FormData();
   form.append('archivo', archivo);
   const res = await fetch(`${API_URL}/personal/import`, {
