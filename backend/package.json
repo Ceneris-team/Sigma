@@ -58,7 +58,8 @@
     "db:verificar:organizaciones": "ts-node scripts/verificar-organizaciones.ts",
     "db:rol-app": "ts-node scripts/habilitar-rol-app.ts",
     "test:ht20": "ts-node scripts/qa-ht20-organizaciones.ts",
-    "test:ht21": "ts-node scripts/qa-ht21-rls.ts"
+    "test:ht21": "ts-node scripts/qa-ht21-rls.ts",
+    "test:ht22": "ts-node scripts/qa-ht22-aislamiento.ts"
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1155.0",
