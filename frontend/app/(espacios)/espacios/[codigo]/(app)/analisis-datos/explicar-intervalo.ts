@@ -1,5 +1,4 @@
 import type { IntervaloDesglose } from "./bloques-alarmas";
-import { fmtValor, gasLabel } from "./formato";
 
 /**
  * El desglose de un bloque contado en frases cortas, para quien no conoce los
@@ -22,7 +21,10 @@ const EVENTOS: Array<[RegExp, string]> = [
   [/^(high|low) threshold detected$/i, "el detector dio la alarma"],
   [/^(high|low) threshold ended$/i, "terminó la alarma"],
   [/^all sensor threshold events ended$/i, "terminaron todas las alarmas"],
-  [/^secondary mode peak reading$/i, "anotó un pico en modo secundario (no es alarma)"],
+  [
+    /^secondary mode peak reading$/i,
+    "anotó un pico en modo secundario (no es alarma)",
+  ],
   [/^peak reading$/i, "anotó el valor más extremo de la alarma"],
   [/^changed mode$/i, "cambió de modo de trabajo"],
   // Trabajador solo: el detector le pide cada cierto tiempo que confirme que
@@ -43,6 +45,10 @@ const EVENTOS: Array<[RegExp, string]> = [
   [/calibrat/i, "se calibró"],
 ];
 
+/** Los eventos que cuentan la alarma que la tarjeta del bloque ya detalla. */
+const EVENTO_DE_ALARMA =
+  /^((high|low) threshold (detected|ended)|all sensor threshold events ended|peak reading)$/i;
+
 function traducir(evento: string): string {
   const hit = EVENTOS.find(([re]) => re.test(evento.trim()));
   return hit ? hit[1] : `anotó «${evento}»`;
@@ -53,9 +59,6 @@ function listaHoras(horas: string[]): string {
   if (horas.length <= 1) return horas.join("");
   return `${horas.slice(0, -1).join(", ")} y ${horas[horas.length - 1]}`;
 }
-
-const duracion = (seg: number) =>
-  seg < 60 ? `${seg} s` : `${Math.floor(seg / 60)} min ${seg % 60} s`;
 
 /** Las frases de un intervalo, en orden: qué se midió, qué pasó y qué anotó el detector. */
 export function explicarIntervalo(
@@ -98,17 +101,14 @@ export function explicarIntervalo(
       );
   }
 
-  for (const a of d.alarmas) {
-    const verbo = a.sentido === "bajo" ? "bajó a" : "subió a";
-    frases.push(
-      `Alarma de ${gasLabel(a.gas)}: ${verbo} ${fmtValor(a.pico)} ${a.unidad} a las ${hora(a.picoEn)} (límite ${fmtValor(a.umbral)} ${a.unidad}) y duró ${duracion(a.duracionSeg)}.`,
-    );
-  }
-
   // El mismo evento varias veces seguidas ("Peak reading" a las 6:39:24 y a
   // las 6:39:28) va en una sola frase con sus horas.
   const porEvento = new Map<string, string[]>();
   for (const e of d.eventos) {
+    // Con la alarma ya detallada en su recuadro, "dio la alarma" / "valor más
+    // extremo" / "terminó la alarma" solo la repiten.
+    if (d.alarmas.length > 0 && EVENTO_DE_ALARMA.test(e.evento.trim()))
+      continue;
     const texto = traducir(e.evento);
     porEvento.set(texto, [...(porEvento.get(texto) ?? []), hora(e.t)]);
   }

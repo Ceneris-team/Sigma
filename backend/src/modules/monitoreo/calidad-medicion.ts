@@ -1,7 +1,15 @@
+import type {
+  AvisoCadencia,
+  CalidadMedicion,
+  RevisionCadencia,
+} from './analisis-datos.contrato';
+
 export const STEL_COBERTURA_MIN = 10;
 export const TWA_COBERTURA_MIN = 360;
-export const stelConfiable = (min: number | null) => (min ?? 0) >= STEL_COBERTURA_MIN;
-export const twaConfiable = (min: number | null) => (min ?? 0) >= TWA_COBERTURA_MIN;
+export const stelConfiable = (min: number | null) =>
+  (min ?? 0) >= STEL_COBERTURA_MIN;
+export const twaConfiable = (min: number | null) =>
+  (min ?? 0) >= TWA_COBERTURA_MIN;
 
 export function politicaCalidad(env: NodeJS.ProcessEnv = process.env) {
   const positivo = (valor: string | undefined, defecto: number) => {
@@ -14,72 +22,104 @@ export function politicaCalidad(env: NodeJS.ProcessEnv = process.env) {
   };
 }
 
-export interface CalidadMedicion {
-  indicadoresDisponibles: boolean;
-  intervaloMin: number;
-  periodoMin: number;
-  coberturaMedidaMin: number;
-  cadenciaMin: number | null;
-  cadenciaMaxMin: number;
-  cadenciaAdecuada: boolean;
-  motivos: string[];
-}
+export type {
+  AvisoCadencia,
+  CalidadMedicion,
+  RevisionCadencia,
+} from './analisis-datos.contrato';
 
-export function evaluarCalidad(periodoMin: number, coberturaMedidaMin: number, cadenciaMin: number | null,
-  politica = politicaCalidad()): CalidadMedicion {
+export function evaluarCalidad(
+  periodoMin: number,
+  coberturaMedidaMin: number,
+  cadenciaMin: number | null,
+  politica = politicaCalidad(),
+): CalidadMedicion {
   const motivos: string[] = [];
-  const indicadoresDisponibles = periodoMin >= politica.intervaloMin && coberturaMedidaMin >= politica.intervaloMin;
+  const indicadoresDisponibles =
+    periodoMin >= politica.intervaloMin &&
+    coberturaMedidaMin >= politica.intervaloMin;
   if (!indicadoresDisponibles)
-    motivos.push(`Indicadores no disponibles: hay ${Math.round(coberturaMedidaMin * 10) / 10} min medidos en un periodo de ${Math.round(periodoMin * 10) / 10} min; se requieren al menos ${politica.intervaloMin} min medidos.`);
-  const cadenciaAdecuada = cadenciaMin !== null && cadenciaMin <= politica.cadenciaMaxMin;
-  if (cadenciaMin === null) motivos.push('No hay suficientes lecturas para determinar la cadencia.');
+    motivos.push(
+      `Indicadores no disponibles: hay ${Math.round(coberturaMedidaMin * 10) / 10} min medidos en un periodo de ${Math.round(periodoMin * 10) / 10} min; se requieren al menos ${politica.intervaloMin} min medidos.`,
+    );
+  const cadenciaAdecuada =
+    cadenciaMin !== null && cadenciaMin <= politica.cadenciaMaxMin;
+  if (cadenciaMin === null)
+    motivos.push('No hay suficientes lecturas para determinar la cadencia.');
   else if (!cadenciaAdecuada)
-    motivos.push(`Cadencia insuficiente: una lectura cada ${Math.round(cadenciaMin * 100) / 100} min; el máximo aceptable configurado es ${politica.cadenciaMaxMin} min. Pueden perderse eventos cortos entre lecturas.`);
-  return { indicadoresDisponibles, ...politica, periodoMin, coberturaMedidaMin, cadenciaMin, cadenciaAdecuada, motivos };
+    motivos.push(
+      `Cadencia insuficiente: una lectura cada ${Math.round(cadenciaMin * 100) / 100} min; el máximo aceptable configurado es ${politica.cadenciaMaxMin} min. Pueden perderse eventos cortos entre lecturas.`,
+    );
+  return {
+    indicadoresDisponibles,
+    ...politica,
+    periodoMin,
+    coberturaMedidaMin,
+    cadenciaMin,
+    cadenciaAdecuada,
+    motivos,
+  };
 }
 
 /** Las ráfagas de segundos no deben ocultar la cadencia habitual del detector. */
 export function cadenciaHabitual(minutos: number[]): number | null {
   const validos = minutos.filter((n) => Number.isFinite(n) && n > 0);
   const habituales = validos.filter((n) => n >= 1);
-  const ordenados = (habituales.length ? habituales : validos).sort((a, b) => a - b);
+  const ordenados = (habituales.length ? habituales : validos).sort(
+    (a, b) => a - b,
+  );
   const mitad = Math.floor(ordenados.length / 2);
-  return ordenados.length === 0 ? null : ordenados.length % 2 ? ordenados[mitad] : (ordenados[mitad - 1] + ordenados[mitad]) / 2;
+  return ordenados.length === 0
+    ? null
+    : ordenados.length % 2
+      ? ordenados[mitad]
+      : (ordenados[mitad - 1] + ordenados[mitad]) / 2;
 }
 
-export interface AvisoCadencia {
-  archivo: string;
-  equipo: string;
-  gas: string;
-  fecha: string;
-  cadenciaMin: number;
-  cadenciaMaxMin: number;
-}
-export interface RevisionCadencia {
-  requiereConfirmacion: boolean;
-  advertencias: AvisoCadencia[];
-}
-
-export function revisarCadencia(archivos: Array<{ nombreArchivo: string; filas: Array<{
-  equipo: string; gas: string; fechaLocal: string; esPrueba: boolean;
-}> }>, politica = politicaCalidad()): RevisionCadencia {
+export function revisarCadencia(
+  archivos: Array<{
+    nombreArchivo: string;
+    filas: Array<{
+      equipo: string;
+      gas: string;
+      fechaLocal: string;
+      esPrueba: boolean;
+    }>;
+  }>,
+  politica = politicaCalidad(),
+): RevisionCadencia {
   const advertencias: AvisoCadencia[] = [];
   for (const archivo of archivos) {
-    const grupos = new Map<string, { equipo: string; gas: string; fecha: string; tiempos: Set<number> }>();
+    const grupos = new Map<
+      string,
+      { equipo: string; gas: string; fecha: string; tiempos: Set<number> }
+    >();
     for (const f of archivo.filas) {
       if (f.esPrueba) continue;
       const fecha = f.fechaLocal.slice(0, 10);
       const clave = JSON.stringify([f.equipo, f.gas, fecha]);
-      const grupo = grupos.get(clave) ?? { equipo: f.equipo, gas: f.gas, fecha, tiempos: new Set<number>() };
+      const grupo = grupos.get(clave) ?? {
+        equipo: f.equipo,
+        gas: f.gas,
+        fecha,
+        tiempos: new Set<number>(),
+      };
       const ms = Date.parse(f.fechaLocal.replace(' ', 'T') + 'Z');
       if (Number.isFinite(ms)) grupo.tiempos.add(ms);
       grupos.set(clave, grupo);
     }
     for (const { tiempos, ...grupo } of grupos.values()) {
       const ordenados = [...tiempos].sort((a, b) => a - b);
-      const cadenciaMin = cadenciaHabitual(ordenados.slice(1).map((t, i) => (t - ordenados[i]) / 60000));
+      const cadenciaMin = cadenciaHabitual(
+        ordenados.slice(1).map((t, i) => (t - ordenados[i]) / 60000),
+      );
       if (cadenciaMin !== null && cadenciaMin > politica.cadenciaMaxMin)
-        advertencias.push({ archivo: archivo.nombreArchivo, ...grupo, cadenciaMin, cadenciaMaxMin: politica.cadenciaMaxMin });
+        advertencias.push({
+          archivo: archivo.nombreArchivo,
+          ...grupo,
+          cadenciaMin,
+          cadenciaMaxMin: politica.cadenciaMaxMin,
+        });
     }
   }
   return { requiereConfirmacion: advertencias.length > 0, advertencias };

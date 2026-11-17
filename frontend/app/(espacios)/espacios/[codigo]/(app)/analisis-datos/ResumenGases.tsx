@@ -17,7 +17,7 @@ export function useEstadoGases(
   equipo: string,
   desde: string,
   hasta: string,
-  revisionUmbrales: number,
+  revisionUmbrales = 0,
 ): EstadoGas[] {
   const [estados, setEstados] = useState<EstadoGas[]>([]);
   const [claveCargada, setClaveCargada] = useState("");

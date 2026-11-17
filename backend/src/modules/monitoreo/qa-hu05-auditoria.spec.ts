@@ -61,6 +61,7 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
     for (const nombre of [
       '0078_gas_umbrales_equipo.sql',
       '0079_gas_umbrales_setpoints.sql',
+      '0121_gas_tolerancia_deriva.sql',
     ]) {
       for (const bloque of archivo(nombre).split(
         /-->\s*statement-breakpoint/,
@@ -110,6 +111,8 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
       stel: 9,
       twa: 5,
       umbralCambio: 3,
+      // HU-12: la tolerancia de deriva de cero se audita con los demás campos.
+      toleranciaDeriva: 0.5,
     };
     await servicio().guardarUmbral(' h2s ', cambiado, usuarioId, '10.0.0.7');
     const [a] = await cx`SELECT * FROM auditoria_acciones`;
@@ -119,15 +122,26 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
     expect(a.tabla_afectada).toBe('gas_umbrales');
     expect(new Date(a.created_at).getTime()).toBeGreaterThanOrEqual(inicio - 1000);
     expect(new Date(a.created_at).getTime()).toBeLessThanOrEqual(Date.now() + 1000);
-    expect(a.datos_antes).toEqual({ programaId, gas: 'H2S', fuenteNorma: null, ...input });
-    expect(a.datos_despues).toEqual({ programaId, gas: 'H2S', fuenteNorma: null, ...cambiado });
+    expect(a.datos_antes).toEqual({
+      programaId,
+      gas: 'H2S',
+      fuenteNorma: null,
+      ...input,
+      toleranciaDeriva: 0,
+    });
+    expect(a.datos_despues).toEqual({
+      programaId,
+      gas: 'H2S',
+      fuenteNorma: null,
+      ...cambiado,
+    });
     const [umbral] =
       await cx`SELECT id, limite_superior_equipo FROM gas_umbrales WHERE programa_id = ${programaId}`;
     expect(a.registro_id).toBe(umbral.id);
     expect(Number(umbral.limite_superior_equipo)).toBe(20);
     const [historial] = await servicio().historialUmbral('H2S');
     expect(historial.usuario).toBe('Configurador QA');
-    expect(historial.cambios).toHaveLength(7);
+    expect(historial.cambios).toHaveLength(8);
     expect(await servicio(otroPrograma).historialUmbral('H2S')).toEqual([]);
   });
 

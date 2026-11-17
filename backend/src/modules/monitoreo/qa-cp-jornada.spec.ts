@@ -234,32 +234,50 @@ const servicioDe = (tx: Tx, programaId: string): AnalisisDatosService =>
   );
 describeBase('HT-91 · serie con varias jornadas', () => {
   const dia = (fecha: string, minutos: number, valor = 4): Lectura[] =>
-    Array.from({ length: minutos / 5 + 1 }, (_, i) => [
-      new Date(`${fecha}T06:00:00Z`).getTime() + i * 300000,
-      valor,
-    ] as [number, number]).map(([t, v]) => [new Date(t).toISOString().slice(0, 19).replace('T', ' '), v]);
+    Array.from(
+      { length: minutos / 5 + 1 },
+      (_, i) =>
+        [new Date(`${fecha}T06:00:00Z`).getTime() + i * 300000, valor] as [
+          number,
+          number,
+        ],
+    ).map(([t, v]) => [
+      new Date(t).toISOString().slice(0, 19).replace('T', ' '),
+      v,
+    ]);
 
   it('devuelve tres TWA y elige la referencia con su límite diario, sin sumar la duración del rango', async () => {
-    await enJornada(H2S_NORMA, [
-      ...dia('2026-10-20', 480, 5), ...dia('2026-10-21', 720), ...dia('2026-10-22', 600),
-    ], async (tx, _f, id) => {
-      const servicio = servicioDe(tx, id);
-      const serie = await servicio.serie({ equipo: EQUIPO, gas: 'H2S' });
-      expect(serie.jornadas).toHaveLength(3);
-      expect(serie.jornadas.map((j) => j.jornadaHoras)).toEqual([8, 12, 10]);
-      expect(serie.jornadas.map((j) => j.twa)).toEqual([5, 4, 4]);
-      expect(serie.jornadas.map((j) => j.limiteTwa)).toEqual([10, 5, 7]);
-      expect(serie.exposicion.twa).toMatchObject({ fecha: '2026-10-21', valor: 4 });
-      expect(serie.jornadaHoras).toBe(12);
-      expect(serie.umbral.twa).toBe(5);
-      expect(serie.exposicion.periodoMin).toBeGreaterThan(24 * 60);
-    });
+    await enJornada(
+      H2S_NORMA,
+      [
+        ...dia('2026-10-20', 480, 5),
+        ...dia('2026-10-21', 720),
+        ...dia('2026-10-22', 600),
+      ],
+      async (tx, _f, id) => {
+        const servicio = servicioDe(tx, id);
+        const serie = await servicio.serie({ equipo: EQUIPO, gas: 'H2S' });
+        expect(serie.jornadas).toHaveLength(3);
+        expect(serie.jornadas.map((j) => j.jornadaHoras)).toEqual([8, 12, 10]);
+        expect(serie.jornadas.map((j) => j.twa)).toEqual([5, 4, 4]);
+        expect(serie.jornadas.map((j) => j.limiteTwa)).toEqual([10, 5, 7]);
+        expect(serie.exposicion.twa).toMatchObject({
+          fecha: '2026-10-21',
+          valor: 4,
+        });
+        expect(serie.jornadaHoras).toBe(12);
+        expect(serie.umbral.twa).toBe(5);
+        expect(serie.exposicion.periodoMin).toBeGreaterThan(24 * 60);
+      },
+    );
   });
 
   it('conserva la jornada insuficiente y no oculta el TWA ni las curvas del día completo', async () => {
-    const serie = await enJornada(H2S_NORMA, [
-      ...dia('2026-10-20', 30), ...dia('2026-10-21', 480),
-    ], (tx, _f, id) => servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }));
+    const serie = await enJornada(
+      H2S_NORMA,
+      [...dia('2026-10-20', 30), ...dia('2026-10-21', 480)],
+      (tx, _f, id) => servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }),
+    );
     expect(serie.jornadas[0]).toMatchObject({ twa: null, confiable: false });
     expect(serie.jornadas[0].motivo).toMatch(/60 min medidos/);
     expect(serie.jornadas[1]).toMatchObject({ twa: 4, confiable: true });
@@ -271,11 +289,17 @@ describeBase('HT-91 · serie con varias jornadas', () => {
 describeBase('HU-14 · calidad en la serie y registro de la jornada', () => {
   const datos = (minutos: number, paso = 5): Lectura[] =>
     Array.from({ length: Math.floor(minutos / paso) + 1 }, (_, i) => [
-      new Date(Date.UTC(2026, 9, 23, 6, i * paso)).toISOString().slice(0, 19).replace('T', ' '), 1,
+      new Date(Date.UTC(2026, 9, 23, 6, i * paso))
+        .toISOString()
+        .slice(0, 19)
+        .replace('T', ' '),
+      1,
     ]);
 
   it('oculta STEL, TWA y sus curvas con menos de una hora y explica el motivo', async () => {
-    const serie = await enJornada(H2S_NORMA, datos(55), (tx, _f, id) => servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }));
+    const serie = await enJornada(H2S_NORMA, datos(55), (tx, _f, id) =>
+      servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }),
+    );
     expect(serie.calidad.indicadoresDisponibles).toBe(false);
     expect(serie.calidad.motivos[0]).toMatch(/60 min medidos/);
     expect(serie.exposicion.stel).toBeNull();
@@ -287,18 +311,30 @@ describeBase('HU-14 · calidad en la serie y registro de la jornada', () => {
   });
 
   it('marca como no confiable el TWA de dos horas y refleja la calidad por gas en la jornada', async () => {
-    const { serie, jornadas } = await enJornada(H2S_NORMA, datos(120), async (tx, _f, id) => {
-      const servicio = servicioDe(tx, id);
-      return { serie: await servicio.serie({ equipo: EQUIPO, gas: 'H2S' }), jornadas: await servicio.seguridad({ equipo: EQUIPO }) };
-    });
+    const { serie, jornadas } = await enJornada(
+      H2S_NORMA,
+      datos(120),
+      async (tx, _f, id) => {
+        const servicio = servicioDe(tx, id);
+        return {
+          serie: await servicio.serie({ equipo: EQUIPO, gas: 'H2S' }),
+          jornadas: await servicio.seguridad({ equipo: EQUIPO }),
+        };
+      },
+    );
     expect(serie.calidad.indicadoresDisponibles).toBe(true);
     expect(serie.exposicion.stel?.confiable).toBe(true);
     expect(serie.exposicion.twa?.confiable).toBe(false);
-    expect(jornadas[0].calidadPorGas[0]).toMatchObject({ gas: 'H2S', calidad: { coberturaMedidaMin: 120, cadenciaMin: 5 } });
+    expect(jornadas[0].calidadPorGas[0]).toMatchObject({
+      gas: 'H2S',
+      calidad: { coberturaMedidaMin: 120, cadenciaMin: 5 },
+    });
   });
 
   it('una cadencia lenta confirmada sigue marcando STEL/TWA como no confiables', async () => {
-    const serie = await enJornada(H2S_NORMA, datos(120, 10), (tx, _f, id) => servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }));
+    const serie = await enJornada(H2S_NORMA, datos(120, 10), (tx, _f, id) =>
+      servicioDe(tx, id).serie({ equipo: EQUIPO, gas: 'H2S' }),
+    );
     expect(serie.calidad.cadenciaMin).toBe(10);
     expect(serie.calidad.indicadoresDisponibles).toBe(true);
     expect(serie.exposicion.stel?.confiable).toBe(false);
@@ -623,7 +659,12 @@ describeBase('CP-019 · un umbral editado deja de citar la norma', () => {
       [['2026-08-24 06:00:00', 3]],
       async (tx, _f, programaId) => {
         const guardado = await programaContextoStorage.run(
-          { id: programaId, codigo: 'CV', esDemo: false, plantillaCodigo: null },
+          {
+            id: programaId,
+            codigo: 'CV',
+            esDemo: false,
+            plantillaCodigo: null,
+          },
           () => servicioDe(tx, programaId).guardarUmbral('CO', input),
         );
         // Y lo que quedó escrito, para no creerle solo al valor de retorno.
@@ -695,142 +736,212 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
   it.each([
     { nombre: 'igual al máximo', minimo: 25 },
     { nombre: 'mayor que el máximo', minimo: 26 },
-  ])('rechaza un mínimo $nombre y conserva los valores previos', async ({ minimo }) => {
-    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      const error = await servicioDe(tx, programaId)
-        .guardarUmbral('CO', { ...base, limiteInferior: minimo }).catch((e) => e);
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect(error.getStatus()).toBe(400);
-      expect(error.message).toBe('El límite inferior debe ser menor que el límite superior.');
-      const [fila] = (await tx.execute(sql`
+  ])(
+    'rechaza un mínimo $nombre y conserva los valores previos',
+    async ({ minimo }) => {
+      await enJornada(
+        CO_NORMA,
+        [['2026-08-24 06:00:00', 3]],
+        async (tx, _f, programaId) => {
+          const error = await servicioDe(tx, programaId)
+            .guardarUmbral('CO', { ...base, limiteInferior: minimo })
+            .catch((e) => e);
+          expect(error).toBeInstanceOf(BadRequestException);
+          expect(error.getStatus()).toBe(400);
+          // 0dcaefe7 (DEF-02/DEF-03) suma los valores al mensaje.
+          expect(error.message).toBe(
+            `El límite inferior (${minimo}) debe ser menor que el límite superior (25).`,
+          );
+          const [fila] = (await tx.execute(sql`
         SELECT limite_inferior, limite_superior::float8 AS superior
         FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'CO'
       `)) as unknown as { limite_inferior: string | null; superior: number }[];
-      expect(fila).toEqual({ limite_inferior: null, superior: 25 });
-    });
-  });
+          expect(fila).toEqual({ limite_inferior: null, superior: 25 });
+        },
+      );
+    },
+  );
 
   it.each([
     { nombre: 'igual a la acción', evacuacion: 25 },
     { nombre: 'menor que la acción', evacuacion: 24 },
   ])('rechaza evacuación $nombre', async ({ evacuacion }) => {
-    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      const error = await servicioDe(tx, programaId)
-        .guardarUmbral('CO', { ...base, evacuacion }).catch((e) => e);
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect(error.getStatus()).toBe(400);
-      expect(error.message).toBe('La alarma baja (acción) debe ser menor que la alarma alta (evacuación).');
-    });
+    await enJornada(
+      CO_NORMA,
+      [['2026-08-24 06:00:00', 3]],
+      async (tx, _f, programaId) => {
+        const error = await servicioDe(tx, programaId)
+          .guardarUmbral('CO', { ...base, evacuacion })
+          .catch((e) => e);
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect(error.getStatus()).toBe(400);
+        expect(error.message).toBe(
+          `La alarma baja o de acción (25) debe ser menor que la alarma alta o de evacuación (${evacuacion}).`,
+        );
+      },
+    );
   });
 
   it('permite una evacuación sin alarma de acción cuando esta es opcional', async () => {
-    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      const guardado = await servicioDe(tx, programaId).guardarUmbral('CO', {
-        ...base,
-        limiteSuperior: null,
-      });
-      expect(guardado.limiteSuperior).toBeNull();
-      expect(guardado.evacuacion).toBe(50);
-    });
+    await enJornada(
+      CO_NORMA,
+      [['2026-08-24 06:00:00', 3]],
+      async (tx, _f, programaId) => {
+        const guardado = await servicioDe(tx, programaId).guardarUmbral('CO', {
+          ...base,
+          limiteSuperior: null,
+        });
+        expect(guardado.limiteSuperior).toBeNull();
+        expect(guardado.evacuacion).toBe(50);
+      },
+    );
   });
 
   it('al guardar una jornada larga conserva el TWA configurado y su fuente', async () => {
-    await enJornada(H2S_NORMA, [
-      ['2026-08-24 05:35:58', 1],
-      ['2026-08-24 18:23:26', 1],
-    ], async (tx, _f, programaId) => {
-      const servicio = servicioDe(tx, programaId);
-      const serie = await servicio.serie({ equipo: EQUIPO, gas: 'H2S' });
-      expect(serie.twaNorma).toBe(10);
-      expect(serie.umbral.twa).not.toBe(serie.twaNorma);
-      const [antes] = (await tx.execute(sql`
+    await enJornada(
+      H2S_NORMA,
+      [
+        ['2026-08-24 05:35:58', 1],
+        ['2026-08-24 18:23:26', 1],
+      ],
+      async (tx, _f, programaId) => {
+        const servicio = servicioDe(tx, programaId);
+        const serie = await servicio.serie({ equipo: EQUIPO, gas: 'H2S' });
+        expect(serie.twaNorma).toBe(10);
+        expect(serie.umbral.twa).not.toBe(serie.twaNorma);
+        const [antes] = (await tx.execute(sql`
         SELECT updated_at FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'H2S'
       `)) as unknown as { updated_at: Date }[];
 
-      const guardado = await servicio.guardarUmbral('H2S', {
-        limiteInferior: serie.umbral.limiteInferior,
-        limiteSuperior: serie.umbral.limiteSuperior,
-        evacuacion: serie.umbral.evacuacion,
-        holgura: serie.umbral.holgura,
-        stel: serie.umbral.stel,
-        twa: serie.twaNorma,
-        umbralCambio: serie.umbral.umbralCambio,
-        fuenteNorma: serie.umbral.fuenteNorma,
-      });
-      expect(guardado.twa).toBe(10);
-      expect(guardado.fuenteNorma).toBe(NORMA_CV);
+        const guardado = await servicio.guardarUmbral('H2S', {
+          limiteInferior: serie.umbral.limiteInferior,
+          limiteSuperior: serie.umbral.limiteSuperior,
+          evacuacion: serie.umbral.evacuacion,
+          holgura: serie.umbral.holgura,
+          stel: serie.umbral.stel,
+          twa: serie.twaNorma,
+          umbralCambio: serie.umbral.umbralCambio,
+          fuenteNorma: serie.umbral.fuenteNorma,
+        });
+        expect(guardado.twa).toBe(10);
+        expect(guardado.fuenteNorma).toBe(NORMA_CV);
 
-      const [fila] = (await tx.execute(sql`
+        const [fila] = (await tx.execute(sql`
         SELECT twa::float8 AS twa, fuente_norma, updated_at,
           (SELECT count(*)::int FROM auditoria_acciones a WHERE a.registro_id = gas_umbrales.id) AS auditorias
         FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'H2S'
-      `)) as unknown as { twa: number; fuente_norma: string | null; updated_at: Date; auditorias: number }[];
-      expect(fila).toEqual({ twa: 10, fuente_norma: NORMA_CV, updated_at: antes.updated_at, auditorias: 0 });
-    });
+      `)) as unknown as {
+          twa: number;
+          fuente_norma: string | null;
+          updated_at: Date;
+          auditorias: number;
+        }[];
+        expect(fila).toEqual({
+          twa: 10,
+          fuente_norma: NORMA_CV,
+          updated_at: antes.updated_at,
+          auditorias: 0,
+        });
+      },
+    );
   });
 
   it('guarda los siete campos válidos para el gas del programa', async () => {
-    const guardado = await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      const input: GuardarUmbralInput = {
-        limiteInferior: 1,
-        limiteSuperior: 20,
-        evacuacion: 40,
-        holgura: 2,
-        stel: 30,
-        twa: 15,
-        umbralCambio: 3,
-      };
-      const salida = await servicioDe(tx, programaId).guardarUmbral('CO', input);
-      expect(salida).toMatchObject(input);
-      return salida;
-    });
+    const guardado = await enJornada(
+      CO_NORMA,
+      [['2026-08-24 06:00:00', 3]],
+      async (tx, _f, programaId) => {
+        const input: GuardarUmbralInput = {
+          limiteInferior: 1,
+          limiteSuperior: 20,
+          evacuacion: 40,
+          holgura: 2,
+          stel: 30,
+          twa: 15,
+          umbralCambio: 3,
+        };
+        const salida = await servicioDe(tx, programaId).guardarUmbral(
+          'CO',
+          input,
+        );
+        expect(salida).toMatchObject(input);
+        return salida;
+      },
+    );
     expect(guardado.fuenteNorma).toBeNull();
   });
 
   it('registra la fuente aprobada y su cambio en el historial del programa', async () => {
-    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      const servicio = servicioDe(tx, programaId);
-      const guardado = await servicio.guardarUmbral('CO', {
-        ...base,
-        limiteSuperior: 20,
-        evacuacion: 40,
-        fuenteNorma: 'Procedimiento aprobado para este programa',
-      });
-      expect(guardado.fuenteNorma).toBe('Procedimiento aprobado para este programa');
-      const historial = await servicio.historialUmbral('CO');
-      expect(historial[0].cambioFuente).toEqual({
-        antes: NORMA_CV,
-        despues: 'Procedimiento aprobado para este programa',
-      });
-    });
+    await enJornada(
+      CO_NORMA,
+      [['2026-08-24 06:00:00', 3]],
+      async (tx, _f, programaId) => {
+        const servicio = servicioDe(tx, programaId);
+        const guardado = await servicio.guardarUmbral('CO', {
+          ...base,
+          limiteSuperior: 20,
+          evacuacion: 40,
+          fuenteNorma: 'Procedimiento aprobado para este programa',
+        });
+        expect(guardado.fuenteNorma).toBe(
+          'Procedimiento aprobado para este programa',
+        );
+        const historial = await servicio.historialUmbral('CO');
+        expect(historial[0].cambioFuente).toEqual({
+          antes: NORMA_CV,
+          despues: 'Procedimiento aprobado para este programa',
+        });
+      },
+    );
   });
 
   it('en MINSUR conserva una fuente propia al editar ajustes y la retira si cambian límites', async () => {
-    await enJornada(CO_NORMA, [['2026-08-24 06:00:00', 3]], async (tx, _f, programaId) => {
-      const servicio = servicioDe(tx, programaId);
-      await programaContextoStorage.run(
-        { id: programaId, codigo: 'MINSUR', esDemo: false, plantillaCodigo: null },
-        async () => {
-          const configurado = await servicio.guardarUmbral('CO', {
-            ...base,
-            fuenteNorma: 'Procedimiento interno Minsur de prueba',
-          });
-          expect(configurado.fuenteNorma).toBe('Procedimiento interno Minsur de prueba');
-          expect(configurado.norma).toBeNull();
+    await enJornada(
+      CO_NORMA,
+      [['2026-08-24 06:00:00', 3]],
+      async (tx, _f, programaId) => {
+        const servicio = servicioDe(tx, programaId);
+        await programaContextoStorage.run(
+          {
+            id: programaId,
+            codigo: 'MINSUR',
+            esDemo: false,
+            plantillaCodigo: null,
+          },
+          async () => {
+            const configurado = await servicio.guardarUmbral('CO', {
+              ...base,
+              fuenteNorma: 'Procedimiento interno Minsur de prueba',
+            });
+            expect(configurado.fuenteNorma).toBe(
+              'Procedimiento interno Minsur de prueba',
+            );
+            expect(configurado.norma).toBeNull();
 
-          const ajuste = await servicio.guardarUmbral('CO', { ...base, holgura: 2 });
-          expect(ajuste.fuenteNorma).toBe('Procedimiento interno Minsur de prueba');
+            const ajuste = await servicio.guardarUmbral('CO', {
+              ...base,
+              holgura: 2,
+            });
+            expect(ajuste.fuenteNorma).toBe(
+              'Procedimiento interno Minsur de prueba',
+            );
 
-          await expect(servicio.guardarUmbral('CO', {
-            ...base,
-            limiteSuperior: 30,
-            fuenteNorma: 'Procedimiento interno Minsur de prueba',
-          })).rejects.toBeInstanceOf(BadRequestException);
-          const cambiado = await servicio.guardarUmbral('CO', { ...base, limiteSuperior: 30 });
-          expect(cambiado.fuenteNorma).toBeNull();
-        },
-      );
-    });
+            await expect(
+              servicio.guardarUmbral('CO', {
+                ...base,
+                limiteSuperior: 30,
+                fuenteNorma: 'Procedimiento interno Minsur de prueba',
+              }),
+            ).rejects.toBeInstanceOf(BadRequestException);
+            const cambiado = await servicio.guardarUmbral('CO', {
+              ...base,
+              limiteSuperior: 30,
+            });
+            expect(cambiado.fuenteNorma).toBeNull();
+          },
+        );
+      },
+    );
   });
 });
 

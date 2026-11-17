@@ -6,12 +6,11 @@ import {
   obtenerAlarmasRango,
   type AlarmasRango,
   type BloqueMalla,
-  type EpisodioAlarma,
 } from "@/modules/monitoreo/analisis-datos.api";
 import {
   DURACIONES_BLOQUE_MIN,
   bloquesDeAlarmas,
-  contarPorGas,
+  resumenGases,
   errorRango,
   filasDeBloques,
   minutosEntre,
@@ -19,7 +18,7 @@ import {
   sumarMinutosHora,
   type FilaBloque,
 } from "./bloques-alarmas";
-import { fmtMinutos, gasLabel } from "./formato";
+import { fmtMinutos } from "./formato";
 import { Aviso, Chip, btnSecundario, inputCls, labelCls } from "./ui";
 
 type Duracion = (typeof DURACIONES_BLOQUE_MIN)[number] | "personalizada";
@@ -46,16 +45,6 @@ export const horaConSegundos = (t: string) =>
     second: "2-digit",
     timeZone: "UTC",
   });
-
-/**
- * De qué gases son las alarmas: "O₂" si son de uno solo, "O₂ 2 · H₂S 1" si
- * se mezclan.
- */
-function resumenGases(alarmas: EpisodioAlarma[]): string {
-  const porGas = contarPorGas(alarmas);
-  if (porGas.length === 1) return gasLabel(porGas[0][0]);
-  return porGas.map(([g, n]) => `${gasLabel(g)} ${n}`).join(" · ");
-}
 
 /** El contador de un bloque (CA5): cuántas alarmas empezaron en él, de qué gas, o "Sin alarmas". */
 export function ContadorAlarmas({ fila }: { fila: FilaBloque }) {

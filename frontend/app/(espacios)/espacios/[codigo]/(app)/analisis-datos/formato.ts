@@ -255,6 +255,21 @@ export function fmtDuracion(segundos: number): string {
   return `${Math.floor(min / 60)} h ${min % 60} min`;
 }
 
+/** Lo que significa cada unidad de los detectores, para quien no la conoce. */
+const UNIDAD_LARGA: Record<string, string> = {
+  ppm: "partes por millón",
+  "%vol": "porcentaje del volumen de aire",
+  "%lel": "porcentaje del límite inferior de explosividad",
+  "mg/m³": "miligramos por metro cúbico",
+  "mg/m3": "miligramos por metro cúbico",
+};
+
+/** "ppm = partes por millón"; la unidad tal cual si no se conoce. */
+export function explicarUnidad(unidad: string): string {
+  const larga = UNIDAD_LARGA[unidad.trim().toLowerCase()];
+  return larga ? `${unidad} = ${larga}` : unidad;
+}
+
 export function fmtEntero(n: number): string {
   return n.toLocaleString("es-PE");
 }

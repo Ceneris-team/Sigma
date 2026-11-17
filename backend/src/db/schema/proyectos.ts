@@ -1,5 +1,5 @@
 import { columnaTenant, indiceTenant, restriccionesTenant } from './tenant';
-import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, uniqueIndex, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
+import { type PgTableExtraConfigValue, pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, uniqueIndex, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma, motorExport, estadoEspacio } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -36,7 +36,7 @@ export const sedesMineras = pgTable("sedes_mineras", {
 	programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
+}, (table): PgTableExtraConfigValue[] => [
 	...restriccionesTenant('sedes_mineras', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
 	indiceTenant('sedes_mineras', table.tenantId),
 	uniqueIndex("sedes_mineras_nombre_programa_key").on(table.programaId, table.nombre),
@@ -159,7 +159,7 @@ export const programas = pgTable("programas", {
 	estado: estadoEspacio().default('activo').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
+}, (table): PgTableExtraConfigValue[] => [
 	...restriccionesTenant('programas', table.tenantId, table.id, []),
 	indiceTenant('programas', table.tenantId),
 	check('programas_tenant_identidad_check', sql`tenant_id = id`),

@@ -1,0 +1,69 @@
+{
+  "suites": 2,
+  "pruebas": 12,
+  "pasan": 12,
+  "fallan": 0,
+  "omitidas": 0,
+  "detalle": [
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\validar-entorno.spec.ts",
+      "prueba": "validarEntorno en desarrollo no exige nada",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\validar-entorno.spec.ts",
+      "prueba": "validarEntorno en producción acepta la configuración completa",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\validar-entorno.spec.ts",
+      "prueba": "validarEntorno en producción no arranca sin DATABASE_URL ni JWT_SECRET",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\validar-entorno.spec.ts",
+      "prueba": "validarEntorno en producción no arranca con un JWT_SECRET corto",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\validar-entorno.spec.ts",
+      "prueba": "validarEntorno un valor solo con espacios cuenta como ausente",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\cargar-secretos.spec.ts",
+      "prueba": "cargarSecretos sin AWS_SECRET_ID no consulta AWS: en local manda el .env",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\cargar-secretos.spec.ts",
+      "prueba": "cargarSecretos con AWS_SECRET_ID vuelca las claves del secreto y le ganan al .env",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\cargar-secretos.spec.ts",
+      "prueba": "cargarSecretos convierte números y booleanos a texto, como un .env",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\cargar-secretos.spec.ts",
+      "prueba": "cargarSecretos si AWS no responde, falla el arranque en vez de seguir con el .env",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\cargar-secretos.spec.ts",
+      "prueba": "cargarSecretos rechaza un secreto vacío, que no sea JSON o que no sea un objeto",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\cargar-secretos.spec.ts",
+      "prueba": "cargarSecretos rechaza claves cuyo valor no es un texto, sin cargar nada a medias",
+      "estado": "passed"
+    },
+    {
+      "archivo": "C:\\Users\\USUARIO\\AppData\\Local\\Temp\\claude\\E--trabajo-Plataforma-San-Martin\\e3a623e3-d777-4708-839d-62c51d0f7b7c\\scratchpad\\dev\\backend\\src\\config\\cargar-secretos.spec.ts",
+      "prueba": "cargarSecretos nunca devuelve valores, solo los nombres de las claves",
+      "estado": "passed"
+    }
+  ]
+}

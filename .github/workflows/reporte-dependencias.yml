@@ -26,9 +26,9 @@ jobs:
       TRIVY_VERSION: 0.76.2
       ISSUE_TITULO: Reporte semanal de dependencias
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
 
@@ -61,7 +61,7 @@ jobs:
           node scripts/reporte-dependencias.mjs entrada > reporte-dependencias.md
           cat reporte-dependencias.md >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: reporte-dependencias
           path: |
