@@ -110,6 +110,10 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	 */
 	programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    // HU-28 (0129): formulario del editor visual (NULL = formulario en código) y agente de la biblioteca del que se clonó.
+    formularioEsquema:
+      jsonb('formulario_esquema').$type<Record<string, unknown>>(),
+    clonadoDe: varchar('clonado_de', { length: 60 }),
 }, (table) => [
 	...restriccionesTenant('agentes_monitoreo', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
 	indiceTenant('agentes_monitoreo', table.tenantId),

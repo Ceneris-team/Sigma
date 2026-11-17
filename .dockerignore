@@ -21,6 +21,7 @@
 !backend/drizzle/0092_modulos_catalogo.sql
 !backend/drizzle/0121_plantillas_entregables.sql
 !backend/drizzle/0122_versiones_agente_ficha.sql
+!backend/drizzle/0129_editor_agentes.sql
 !backend/drizzle/0110_auditoria_acciones_inmutable.sql
 !backend/drizzle/0115_gas_jornada_cierre.sql
 !backend/drizzle/0117_organizaciones_tenant.sql
