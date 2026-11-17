@@ -106,4 +106,25 @@ ALTER TABLE "ausencias" ADD CONSTRAINT "ausencias_aprobado_rrhh_por_fkey" FOREIG
 ALTER TABLE "proyecto_equipos" ADD CONSTRAINT "proyecto_equipos_registrado_devolucion_por_fkey" FOREIGN KEY ("registrado_devolucion_por") REFERENCES "public"."usuarios"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "idx_personal_sede" ON "personal" USING btree ("sede_id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "idx_ausencias_estado" ON "ausencias" USING btree ("estado" enum_ops,"personal_id" uuid_ops) WHERE (estado IN ('pendiente', 'aprobado_lider', 'pendiente_rrhh'));--> statement-breakpoint
-CREATE INDEX "idx_proy_eq_devolucion" ON "proyecto_equipos" USING btree ("equipo_id" uuid_ops,"fecha_devolucion" date_ops) WHERE (fecha_devolucion IS NOT NULL);
+CREATE INDEX "idx_proy_eq_devolucion" ON "proyecto_equipos" USING btree ("equipo_id" uuid_ops,"fecha_devolucion" date_ops) WHERE (fecha_devolucion IS NOT NULL);--> statement-breakpoint
+
+-- HT-29: en las bases con datos, el diff 0006_overconfident_reaper del journal
+-- (hoy en drizzle/historico/) cambió estas tablas después de 0003. Ninguna
+-- migración manual lo repite, así que una base vacía quedaba con el historial
+-- de equipos antiguo, distinto del que usa la app (src/db/schema/equipos.ts).
+-- Este bloque solo corre en una base vacía, como el resto del esquema base.
+ALTER TABLE "equipos_historial_estado"
+  DROP COLUMN IF EXISTS "operatividad_anterior",
+  DROP COLUMN IF EXISTS "operatividad_nueva",
+  DROP COLUMN IF EXISTS "ubicacion_anterior",
+  DROP COLUMN IF EXISTS "ubicacion_nueva",
+  ADD COLUMN IF NOT EXISTS "campo_modificado" varchar(100),
+  ADD COLUMN IF NOT EXISTS "valor_anterior" varchar(255),
+  ADD COLUMN IF NOT EXISTS "valor_nuevo" varchar(255),
+  ALTER COLUMN "motivo" SET DATA TYPE varchar(500);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "idx_historial_equipo" ON "equipos_historial_estado" USING btree ("equipo_id");--> statement-breakpoint
+ALTER TABLE "tipos_equipo"
+  ALTER COLUMN "descripcion" SET DATA TYPE varchar(300),
+  ADD COLUMN IF NOT EXISTS "activo" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "certificados_calibracion" DROP CONSTRAINT IF EXISTS "certificados_calibracion_check";--> statement-breakpoint
+DROP INDEX IF EXISTS "idx_proy_eq_devolucion";
