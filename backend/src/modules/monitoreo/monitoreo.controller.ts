@@ -1251,7 +1251,13 @@ export class MonitoreoController {
       'Content-Disposition',
       `inline; filename="${fileNameAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
     );
-    res.send(await this.versionExport.anotar(fichaId, Buffer.from(pdfBuffer), fileName));
+    res.send(
+      await this.versionExport.anotar(
+        fichaId,
+        Buffer.from(pdfBuffer),
+        fileName,
+      ),
+    );
   }
 
   private async estamparMarcaAguaBorrador(buffer: Buffer): Promise<Uint8Array> {

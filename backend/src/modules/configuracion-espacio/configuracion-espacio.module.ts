@@ -9,7 +9,11 @@ import { VersionesAgenteService } from '../agentes/versiones-agente.service';
 @Module({
   imports: [DrizzleModule, AuthModule],
   controllers: [ConfiguracionEspacioController],
-  providers: [ConfiguracionEspacioService, ModulosActivosService, VersionesAgenteService],
+  providers: [
+    ConfiguracionEspacioService,
+    ModulosActivosService,
+    VersionesAgenteService,
+  ],
   // ProgramasService lo usa para sembrar la configuración de un programa nuevo.
   // ModulosActivosService lo usa el ModuloActivoGuard global (app.module).
   exports: [ConfiguracionEspacioService, ModulosActivosService],

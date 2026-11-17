@@ -40,7 +40,13 @@ export async function conservarDefinicionEnArchivo(
     for (const [clave, valor] of Object.entries(definicion))
       hoja.addRow([
         clave,
-        typeof valor === 'object' ? JSON.stringify(valor) : String(valor ?? ''),
+        typeof valor === 'object'
+          ? JSON.stringify(valor)
+          : typeof valor === 'string' ||
+              typeof valor === 'number' ||
+              typeof valor === 'boolean'
+            ? String(valor)
+            : '',
       ]);
     hoja.getColumn(1).width = 25;
     hoja.getColumn(2).width = 80;

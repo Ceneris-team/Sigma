@@ -44,15 +44,27 @@ import { PublicarVersionAgenteDto } from '../agentes/versiones-agente.dto';
 @UseGuards(JwtAuthGuard, PermisosGuard, RolesGuard)
 @Roles(...ROLES_ADMINISTRAN_PROGRAMA)
 export class ConfiguracionEspacioController {
-  constructor(private readonly service: ConfiguracionEspacioService, private readonly versiones: VersionesAgenteService) {}
+  constructor(
+    private readonly service: ConfiguracionEspacioService,
+    private readonly versiones: VersionesAgenteService,
+  ) {}
 
   @Get(':codigo/agentes/:id/versiones')
-  versionesAgente(@Param('codigo') codigo: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload) {
+  versionesAgente(
+    @Param('codigo') codigo: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.versiones.historial(codigo, id, user);
   }
 
   @Post(':codigo/agentes/:id/versiones')
-  publicarVersionAgente(@Param('codigo') codigo: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PublicarVersionAgenteDto, @CurrentUser() user: JwtPayload) {
+  publicarVersionAgente(
+    @Param('codigo') codigo: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PublicarVersionAgenteDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.versiones.publicar(codigo, id, dto, user);
   }
 
