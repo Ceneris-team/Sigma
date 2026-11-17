@@ -34,7 +34,7 @@ const get = (cookie, tipo = 'informe', agenteId = '') => json(`/plantillas-entre
 const save = (cookie, tipo, agenteId, ajustes, revision) => json('/plantillas-entregables/SM', cookie, { tipo, ...(agenteId ? { agenteId } : {}), ajustes, revision }, 'PUT');
 const hash = buffer => createHash('sha256').update(buffer).digest('hex');
 const sourceFiles = [
-  '.github/workflows/containers.yml', 'backend/drizzle/0121_plantillas_entregables.sql',
+  '.github/workflows/containers.yml', 'backend/drizzle/0121b_plantillas_entregables.sql',
   'backend/src/modules/plantillas-entregables/plantilla.model.ts',
   'backend/src/modules/plantillas-entregables/plantillas-entregables.service.ts',
   'backend/src/modules/plantillas-entregables/plantillas-entregables.controller.ts',

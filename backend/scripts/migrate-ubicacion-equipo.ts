@@ -15,7 +15,7 @@ if (!DATABASE_URL) {
   process.exit(1);
 }
 
-const migrationPath = path.join(__dirname, '..', 'drizzle', '0004_tipo_ubicacion_equipo.sql');
+const migrationPath = path.join(__dirname, '..', 'drizzle', 'historico', '0004_tipo_ubicacion_equipo.sql');
 const raw = fs.readFileSync(migrationPath, 'utf8');
 
 const statements = raw

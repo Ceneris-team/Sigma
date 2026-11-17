@@ -1,6 +1,12 @@
--- Current sql file was generated after introspecting the database
--- If you want to run this migration please uncomment this code before executing migrations
-/*
+-- Esquema base de SIGMA (introspección de drizzle-kit, mayo 2026).
+--
+-- HT-29: antes venía comentado y con clases de operador mal asignadas por la
+-- introspección (bool_ops sobre uuid, date_ops sobre texto...) y columnas de algunos UNIQUE
+-- en orden alfabético en vez del real. Ahora es
+-- ejecutable: lo aplica `npm run db:migrate` SOLO en una base vacía, como
+-- primer paso de la cadena. En una base existente se adopta sin ejecutarse
+-- (ver MIGRACIONES_BASE en src/db/migraciones.ts).
+
 CREATE TYPE "public"."disponibilidad_personal" AS ENUM('disponible', 'asignado', 'descanso', 'ausente', 'inactivo');--> statement-breakpoint
 CREATE TYPE "public"."estado_aptitud" AS ENUM('apto', 'apto_con_restricciones', 'no_apto');--> statement-breakpoint
 CREATE TYPE "public"."estado_ausencia" AS ENUM('pendiente', 'aprobada', 'rechazada');--> statement-breakpoint
@@ -34,7 +40,7 @@ CREATE TABLE "roles_permisos" (
 	"rol_id" uuid NOT NULL,
 	"permiso_id" uuid NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "roles_permisos_rol_id_permiso_id_key" UNIQUE("permiso_id","rol_id")
+	CONSTRAINT "roles_permisos_rol_id_permiso_id_key" UNIQUE("rol_id","permiso_id")
 );
 --> statement-breakpoint
 CREATE TABLE "permisos" (
@@ -43,7 +49,7 @@ CREATE TABLE "permisos" (
 	"accion" varchar(80) NOT NULL,
 	"descripcion" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "permisos_modulo_accion_key" UNIQUE("accion","modulo")
+	CONSTRAINT "permisos_modulo_accion_key" UNIQUE("modulo","accion")
 );
 --> statement-breakpoint
 CREATE TABLE "sesiones" (
@@ -320,7 +326,7 @@ CREATE TABLE "cronograma_dias" (
 	"registrado_por" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "cronograma_dias_proyecto_id_fecha_tipo_dia_key" UNIQUE("fecha","proyecto_id","tipo_dia")
+	CONSTRAINT "cronograma_dias_proyecto_id_fecha_tipo_dia_key" UNIQUE("proyecto_id","fecha","tipo_dia")
 );
 --> statement-breakpoint
 CREATE TABLE "proyecto_metas_monitoreo" (
@@ -332,7 +338,7 @@ CREATE TABLE "proyecto_metas_monitoreo" (
 	"dias_campo_estimados" numeric(6, 2),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "proyecto_metas_monitoreo_proyecto_id_agente_id_key" UNIQUE("agente_id","proyecto_id"),
+	CONSTRAINT "proyecto_metas_monitoreo_proyecto_id_agente_id_key" UNIQUE("proyecto_id","agente_id"),
 	CONSTRAINT "proyecto_metas_monitoreo_puntos_requeridos_check" CHECK (puntos_requeridos >= 0)
 );
 --> statement-breakpoint
@@ -526,28 +532,149 @@ ALTER TABLE "informes" ADD CONSTRAINT "informes_generado_por_fkey" FOREIGN KEY (
 ALTER TABLE "informe_versiones" ADD CONSTRAINT "informe_versiones_informe_id_fkey" FOREIGN KEY ("informe_id") REFERENCES "public"."informes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "informe_versiones" ADD CONSTRAINT "informe_versiones_generado_por_fkey" FOREIGN KEY ("generado_por") REFERENCES "public"."usuarios"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "informe_versiones" ADD CONSTRAINT "informe_versiones_aprobado_por_fkey" FOREIGN KEY ("aprobado_por") REFERENCES "public"."usuarios"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "idx_sesiones_expira" ON "sesiones" USING btree ("expira_en" timestamptz_ops) WHERE (activa = true);--> statement-breakpoint
-CREATE INDEX "idx_sesiones_usuario" ON "sesiones" USING btree ("usuario_id" bool_ops,"activa" bool_ops);--> statement-breakpoint
-CREATE INDEX "idx_auditoria_tabla" ON "auditoria_acciones" USING btree ("tabla_afectada" text_ops,"registro_id" uuid_ops);--> statement-breakpoint
-CREATE INDEX "idx_auditoria_usuario" ON "auditoria_acciones" USING btree ("usuario_id" uuid_ops,"created_at" timestamptz_ops);--> statement-breakpoint
-CREATE INDEX "idx_usuarios_personal" ON "usuarios" USING btree ("personal_id" uuid_ops);--> statement-breakpoint
-CREATE INDEX "idx_usuarios_rol" ON "usuarios" USING btree ("rol_id" uuid_ops);--> statement-breakpoint
-CREATE INDEX "idx_personal_disponibilidad" ON "personal" USING btree ("disponibilidad" enum_ops) WHERE (activo = true);--> statement-breakpoint
-CREATE INDEX "idx_emos_staging_estado" ON "emos_staging" USING btree ("estado_sync" enum_ops) WHERE (estado_sync = 'pendiente'::estado_sync);--> statement-breakpoint
-CREATE INDEX "idx_emos_personal" ON "emos" USING btree ("personal_id" bool_ops,"vigente" bool_ops);--> statement-breakpoint
-CREATE INDEX "idx_emos_vencimiento" ON "emos" USING btree ("fecha_vencimiento" date_ops) WHERE (estado_emo <> 'vencido'::estado_emo);--> statement-breakpoint
-CREATE INDEX "idx_ausencias_personal" ON "ausencias" USING btree ("personal_id" date_ops,"fecha_inicio" date_ops,"fecha_fin" date_ops);--> statement-breakpoint
-CREATE INDEX "idx_proyectos_estado" ON "proyectos" USING btree ("estado" enum_ops) WHERE (estado <> ALL (ARRAY['completado'::estado_proyecto, 'cerrado'::estado_proyecto]));--> statement-breakpoint
-CREATE INDEX "idx_proyectos_fechas" ON "proyectos" USING btree ("fecha_inicio" date_ops,"fecha_fin" date_ops);--> statement-breakpoint
-CREATE INDEX "idx_equipos_estado" ON "equipos" USING btree ("estado_operatividad" enum_ops,"estado_calibracion" enum_ops) WHERE (activo = true);--> statement-breakpoint
-CREATE INDEX "idx_equipos_proyecto" ON "equipos" USING btree ("proyecto_asignado_id" uuid_ops) WHERE (proyecto_asignado_id IS NOT NULL);--> statement-breakpoint
-CREATE INDEX "idx_calibracion_equipo" ON "certificados_calibracion" USING btree ("equipo_id" bool_ops,"vigente" bool_ops);--> statement-breakpoint
-CREATE INDEX "idx_calibracion_vencimiento" ON "certificados_calibracion" USING btree ("fecha_vencimiento" date_ops) WHERE (vigente = true);--> statement-breakpoint
-CREATE INDEX "idx_proy_personal_activo" ON "proyecto_personal" USING btree ("proyecto_id" uuid_ops,"personal_id" uuid_ops) WHERE (fecha_desasignacion IS NULL);--> statement-breakpoint
-CREATE INDEX "idx_proy_equipos_activo" ON "proyecto_equipos" USING btree ("proyecto_id" uuid_ops,"equipo_id" uuid_ops) WHERE (fecha_devolucion IS NULL);--> statement-breakpoint
-CREATE INDEX "idx_cronograma_dias_proy" ON "cronograma_dias" USING btree ("proyecto_id" date_ops,"tipo_dia" date_ops,"fecha" date_ops);--> statement-breakpoint
-CREATE INDEX "idx_fichas_offline" ON "fichas_monitoreo" USING btree ("pendiente_offline" bool_ops) WHERE (pendiente_offline = true);--> statement-breakpoint
-CREATE INDEX "idx_fichas_personal" ON "fichas_monitoreo" USING btree ("personal_id" date_ops,"fecha_campo" uuid_ops);--> statement-breakpoint
-CREATE INDEX "idx_fichas_proyecto_fecha" ON "fichas_monitoreo" USING btree ("proyecto_id" date_ops,"fecha_campo" uuid_ops,"agente_id" date_ops);--> statement-breakpoint
-CREATE INDEX "idx_informes_proyecto" ON "informes" USING btree ("proyecto_id" enum_ops,"tipo_informe" uuid_ops,"estado" enum_ops);
-*/
+CREATE INDEX "idx_sesiones_expira" ON "sesiones" USING btree ("expira_en") WHERE (activa = true);--> statement-breakpoint
+CREATE INDEX "idx_sesiones_usuario" ON "sesiones" USING btree ("usuario_id","activa");--> statement-breakpoint
+CREATE INDEX "idx_auditoria_tabla" ON "auditoria_acciones" USING btree ("tabla_afectada","registro_id");--> statement-breakpoint
+CREATE INDEX "idx_auditoria_usuario" ON "auditoria_acciones" USING btree ("usuario_id","created_at" DESC);--> statement-breakpoint
+CREATE INDEX "idx_usuarios_personal" ON "usuarios" USING btree ("personal_id");--> statement-breakpoint
+CREATE INDEX "idx_usuarios_rol" ON "usuarios" USING btree ("rol_id");--> statement-breakpoint
+CREATE INDEX "idx_personal_disponibilidad" ON "personal" USING btree ("disponibilidad") WHERE (activo = true);--> statement-breakpoint
+CREATE INDEX "idx_emos_staging_estado" ON "emos_staging" USING btree ("estado_sync") WHERE (estado_sync = 'pendiente'::estado_sync);--> statement-breakpoint
+CREATE INDEX "idx_emos_personal" ON "emos" USING btree ("personal_id","vigente");--> statement-breakpoint
+CREATE INDEX "idx_emos_vencimiento" ON "emos" USING btree ("fecha_vencimiento") WHERE (estado_emo <> 'vencido'::estado_emo);--> statement-breakpoint
+CREATE INDEX "idx_ausencias_personal" ON "ausencias" USING btree ("personal_id","fecha_inicio","fecha_fin");--> statement-breakpoint
+CREATE INDEX "idx_proyectos_estado" ON "proyectos" USING btree ("estado") WHERE (estado <> ALL (ARRAY['completado'::estado_proyecto, 'cerrado'::estado_proyecto]));--> statement-breakpoint
+CREATE INDEX "idx_proyectos_fechas" ON "proyectos" USING btree ("fecha_inicio","fecha_fin");--> statement-breakpoint
+CREATE INDEX "idx_equipos_estado" ON "equipos" USING btree ("estado_operatividad","estado_calibracion") WHERE (activo = true);--> statement-breakpoint
+CREATE INDEX "idx_equipos_proyecto" ON "equipos" USING btree ("proyecto_asignado_id") WHERE (proyecto_asignado_id IS NOT NULL);--> statement-breakpoint
+CREATE INDEX "idx_calibracion_equipo" ON "certificados_calibracion" USING btree ("equipo_id","vigente");--> statement-breakpoint
+CREATE INDEX "idx_calibracion_vencimiento" ON "certificados_calibracion" USING btree ("fecha_vencimiento") WHERE (vigente = true);--> statement-breakpoint
+CREATE INDEX "idx_proy_personal_activo" ON "proyecto_personal" USING btree ("proyecto_id","personal_id") WHERE (fecha_desasignacion IS NULL);--> statement-breakpoint
+CREATE INDEX "idx_proy_equipos_activo" ON "proyecto_equipos" USING btree ("proyecto_id","equipo_id") WHERE (fecha_devolucion IS NULL);--> statement-breakpoint
+CREATE INDEX "idx_cronograma_dias_proy" ON "cronograma_dias" USING btree ("proyecto_id","tipo_dia","fecha");--> statement-breakpoint
+CREATE INDEX "idx_fichas_offline" ON "fichas_monitoreo" USING btree ("pendiente_offline") WHERE (pendiente_offline = true);--> statement-breakpoint
+CREATE INDEX "idx_fichas_personal" ON "fichas_monitoreo" USING btree ("personal_id","fecha_campo");--> statement-breakpoint
+CREATE INDEX "idx_fichas_proyecto_fecha" ON "fichas_monitoreo" USING btree ("proyecto_id","fecha_campo","agente_id");--> statement-breakpoint
+CREATE INDEX "idx_informes_proyecto" ON "informes" USING btree ("proyecto_id","tipo_informe","estado");--> statement-breakpoint
+
+-- HT-29: lo que la introspección no capturó del sigma_schema.sql original y la
+-- cadena da por existente (0002 crea triggers con esta función). Igual que en
+-- las bases con datos: updated_at automático en las 15 tablas del esquema base.
+CREATE OR REPLACE FUNCTION public.fn_set_updated_at()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$;--> statement-breakpoint
+DO $$
+DECLARE t text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'ausencias', 'certificados_calibracion', 'clientes', 'cronograma_bloques',
+        'cronograma_dias', 'equipos', 'fichas_monitoreo', 'informes', 'personal',
+        'proyecto_equipos', 'proyecto_metas_monitoreo', 'proyecto_personal',
+        'proyectos', 'sedes_mineras', 'usuarios'
+    ] LOOP
+        EXECUTE format(
+            'CREATE TRIGGER %I BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION fn_set_updated_at()',
+            'trg_' || t || '_updated_at', t
+        );
+    END LOOP;
+END;
+$$;--> statement-breakpoint
+
+-- HT-29: funciones y triggers del sigma_schema.sql original que tampoco
+-- capturó la introspección y que tienen las bases con datos. fn_sync_ubicacion_equipo
+-- nace como esqueleto: su cuerpo real lo ponen 0007 y 0009.
+CREATE OR REPLACE FUNCTION public.fn_sync_ubicacion_equipo()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    RETURN NEW;
+END;
+$function$;--> statement-breakpoint
+CREATE OR REPLACE FUNCTION public.fn_alerta_facturacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    -- Alerta si fecha_fin supera el 7 de diciembre del mismo año
+    NEW.alerta_facturacion = NEW.fecha_fin > (DATE_TRUNC('year', NEW.fecha_fin) + INTERVAL '11 months 6 days')::DATE;
+    RETURN NEW;
+END;
+$function$;--> statement-breakpoint
+CREATE OR REPLACE FUNCTION public.fn_calcular_dias_campo()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    meta NUMERIC(5,2);
+BEGIN
+    meta = COALESCE(NEW.meta_puntos_por_dia, (
+        SELECT meta_puntos_por_dia FROM agentes_monitoreo WHERE id = NEW.agente_id
+    ));
+    IF meta > 0 THEN
+        NEW.dias_campo_estimados = ROUND(NEW.puntos_requeridos::NUMERIC / meta, 2);
+    END IF;
+    RETURN NEW;
+END;
+$function$;--> statement-breakpoint
+CREATE OR REPLACE FUNCTION public.fn_sync_calibracion_equipo()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    -- Desactivar certificados anteriores
+    IF NEW.vigente = TRUE THEN
+        UPDATE certificados_calibracion
+        SET    vigente = FALSE, updated_at = NOW()
+        WHERE  equipo_id = NEW.equipo_id
+          AND  id <> NEW.id
+          AND  vigente = TRUE;
+    END IF;
+
+    -- Actualizar estado en equipos
+    UPDATE equipos
+    SET
+        estado_calibracion = CASE
+            WHEN NEW.fecha_vencimiento < CURRENT_DATE              THEN 'vencida'::estado_calibracion
+            WHEN NEW.fecha_vencimiento <= CURRENT_DATE + INTERVAL '30 days' THEN 'por_vencer'::estado_calibracion
+            ELSE 'vigente'::estado_calibracion
+        END,
+        fecha_proxima_calibracion = NEW.fecha_vencimiento,
+        updated_at = NOW()
+    WHERE id = NEW.equipo_id;
+
+    RETURN NEW;
+END;
+$function$;--> statement-breakpoint
+CREATE OR REPLACE FUNCTION public.fn_sync_disponibilidad_personal()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.fecha_desasignacion IS NULL) THEN
+        UPDATE personal
+        SET    disponibilidad = 'asignado', updated_at = NOW()
+        WHERE  id = NEW.personal_id;
+    ELSIF TG_OP = 'UPDATE' AND NEW.fecha_desasignacion IS NOT NULL THEN
+        UPDATE personal
+        SET    disponibilidad = 'disponible', updated_at = NOW()
+        WHERE  id = NEW.personal_id
+          AND  NOT EXISTS (
+              SELECT 1 FROM proyecto_personal
+              WHERE  personal_id = NEW.personal_id
+                AND  id <> NEW.id
+                AND  fecha_desasignacion IS NULL
+          );
+    END IF;
+    RETURN NEW;
+END;
+$function$;--> statement-breakpoint
+CREATE TRIGGER trg_alerta_facturacion BEFORE INSERT OR UPDATE OF fecha_fin ON public.proyectos FOR EACH ROW EXECUTE FUNCTION fn_alerta_facturacion();--> statement-breakpoint
+CREATE TRIGGER trg_calcular_dias_campo BEFORE INSERT OR UPDATE OF puntos_requeridos, meta_puntos_por_dia ON public.proyecto_metas_monitoreo FOR EACH ROW EXECUTE FUNCTION fn_calcular_dias_campo();--> statement-breakpoint
+CREATE TRIGGER trg_sync_calibracion_equipo AFTER INSERT OR UPDATE ON public.certificados_calibracion FOR EACH ROW WHEN ((new.vigente = true)) EXECUTE FUNCTION fn_sync_calibracion_equipo();--> statement-breakpoint
+CREATE TRIGGER trg_sync_disponibilidad_personal AFTER INSERT OR UPDATE OF fecha_desasignacion ON public.proyecto_personal FOR EACH ROW EXECUTE FUNCTION fn_sync_disponibilidad_personal();--> statement-breakpoint
+CREATE TRIGGER trg_sync_ubicacion_equipo AFTER INSERT OR UPDATE OF fecha_devolucion ON public.proyecto_equipos FOR EACH ROW EXECUTE FUNCTION fn_sync_ubicacion_equipo();

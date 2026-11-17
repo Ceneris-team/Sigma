@@ -3,7 +3,7 @@
  * oficial.
  *
  * El proceso oficial es `npm run db:migrate` (`scripts/run-migrations.ts`):
- * aplica la lista `MIGRATION_FILES` en orden y anota cada archivo en
+ * aplica la lista de `src/db/migraciones.ts` en orden y anota cada archivo en
  * `_manual_migrations`. El journal de drizzle-kit se dejó de usar en 0008 para
  * todo el proyecto, así que "estar en el proceso" es estar en esa lista.
  *
@@ -16,6 +16,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from 'dotenv';
 import postgres from 'postgres';
+import { CADENA_MIGRACIONES } from '../../db/migraciones';
 
 // Como los demás specs con base: sin esto la idempotencia se omitía sin aviso.
 config({ quiet: true });
@@ -26,14 +27,9 @@ const ESPERADAS = Array.from({ length: 13 }, (_, i) =>
   String(74 + i).padStart(4, '0'),
 );
 
+/** HT-29: la lista que recorre `run-migrations.ts` vive en src/db/migraciones.ts. */
 function listaOficial(): string[] {
-  const fuente = readFileSync(
-    join(RAIZ, 'scripts', 'run-migrations.ts'),
-    'utf8',
-  );
-  const inicio = fuente.indexOf('const MIGRATION_FILES');
-  const bloque = fuente.slice(inicio, fuente.indexOf('];', inicio));
-  return [...bloque.matchAll(/'([^']+\.sql)'/g)].map((m) => m[1]);
+  return [...CADENA_MIGRACIONES];
 }
 
 /** El mismo corte en bloques que usa `run-migrations.ts`. */

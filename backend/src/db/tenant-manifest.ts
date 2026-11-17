@@ -75,7 +75,7 @@ export const TABLAS_TENANT_POSTERIORES_A_0117 = [
   'invitaciones_organizacion', // 0124, SIG-378
   // Nacieron después de 0117 solo con programa_id; 0126 (HT-14) les da tenant.
   'gas_archivos_originales', // 0116 → 0126
-  'retencion_politicas', // 0117_retencion_legal → 0126
+  'retencion_politicas', // 0117b_retencion_legal → 0126
   'retencion_bloqueos',
   'retencion_recursos',
   'retencion_ejecuciones',

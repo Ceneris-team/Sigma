@@ -120,6 +120,7 @@ UPDATE proyecto_metas_monitoreo p
 DO $$
 DECLARE
   copias int;
+  esperadas int;
   cruces text;
   otros text;
 BEGIN
@@ -129,8 +130,19 @@ BEGIN
      AND a.clave IN ('dosimetria', 'sonometria', 'iluminacion', 'humos-metalicos',
                      'gases-voc', 'vibracion-cuerpo-completo', 'vibracion-mano-brazo');
 
-  IF copias <> 7 THEN
-    RAISE EXCEPTION 'Cerro Verde debería tener las 7 copias de agente y tiene %.', copias;
+  -- HT-29: cada original de San Martín debe tener su copia. En las bases con
+  -- datos son las 7; en una base vacía el catálogo de SM aún no se sembró
+  -- (db:seed:agentes) y no hay nada que copiar.
+  SELECT COUNT(*) INTO esperadas
+    FROM agentes_monitoreo a JOIN programas g ON g.id = a.programa_id
+   WHERE g.codigo = 'SM' AND g.es_demo = FALSE
+     AND a.nombre IN ('Dosimetría', 'Sonometría', 'Iluminación', 'Humos Metálicos',
+                      'COV', 'Vibración Cuerpo Completo', 'Vibración Mano Brazo');
+
+  -- «Al menos»: en una base vacía Cerro Verde ya trae de sus propias
+  -- migraciones algunos de estos agentes sin que San Martín tenga el original.
+  IF copias < esperadas THEN
+    RAISE EXCEPTION 'Cerro Verde debería tener al menos % copias de agente y tiene %.', esperadas, copias;
   END IF;
 
   -- Lo que esta migración es responsable de dejar en cero: nada de CV puede

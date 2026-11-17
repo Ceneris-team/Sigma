@@ -32,6 +32,7 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "db:migrate": "ts-node scripts/run-migrations.ts",
+    "db:verificar-migraciones": "ts-node scripts/verificar-migraciones.ts",
     "gen:roles": "ts-node --transpile-only scripts/gen-roles.ts",
     "db:seed:roles": "ts-node scripts/seed-roles-base.ts",
     "db:usuario:demo": "ts-node scripts/crear-usuario-demo.ts",
