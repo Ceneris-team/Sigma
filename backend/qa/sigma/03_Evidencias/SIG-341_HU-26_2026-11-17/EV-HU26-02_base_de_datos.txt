@@ -1,0 +1,9 @@
+El formato de salida es unaligned.
+BEGIN
+DO
+ROLLBACK
+psql:db_hu26.sql:13: NOTICE:  D1|OK|La definición publicada es inmutable; publique una nueva versión
+psql:db_hu26.sql:13: NOTICE:  D2|OK|La definición publicada es inmutable; publique una nueva versión
+psql:db_hu26.sql:13: NOTICE:  D3|OK|La ficha conserva su agente y definición originales
+psql:db_hu26.sql:13: NOTICE:  D4|OK|La ficha conserva su agente y definición originales
+psql:db_hu26.sql:13: NOTICE:  D5|OK|Los cambios de definición requieren publicar una nueva versión

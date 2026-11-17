@@ -1,0 +1,18 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { chromium, pass } from './uilib.mjs';
+const b = await chromium.launch({ channel: 'msedge', headless: true });
+const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
+await p.goto('http://localhost:3002/login'); await p.fill('input[type="email"]', 'minsur.admin@local.test'); await p.fill('input[type="password"]', pass); await p.keyboard.press('Enter');
+await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 45000 }).catch(() => {});
+await p.goto('http://localhost:3002/espacios/MINSUR/campo?ficha_id=ce9bdc74-7cb5-4262-ae05-df5cf22d6b7c', { waitUntil: 'load' }); await p.waitForTimeout(5000);
+const aside = p.getByLabel('Versión del agente de esta ficha');
+await aside.locator('summary').first().click().catch(() => {}); await p.waitForTimeout(800);
+const t = (await aside.innerText()).replace(/\s+/g, ' ');
+await aside.screenshot({ path: 'img/EV-HU26-06_ficha_con_su_version.png' });
+const ok = /Versión de agente 1/.test(t) && /línea base/i.test(t) && !/QA SIG-341/.test(t);
+const res = JSON.parse(readFileSync('EV-HU26-07_pantalla.json', 'utf8')).filter((r) => r.id !== 'U3');
+res.push({ id: 'U3', prueba: 'CA-1 · la ficha vieja muestra en pantalla la versión con la que se llenó', esperado: 'versión 1, «Sistema · línea base», no la vigente', obtenido: t.slice(0, 280), ok });
+writeFileSync('EV-HU26-07_pantalla.json', JSON.stringify(res, null, 1));
+writeFileSync('EV-HU26-07_pantalla.txt', res.map((r) => `${r.ok ? 'OK   ' : 'FALLA'} ${r.id} · ${r.prueba} → esperado: ${r.esperado} | obtenido: ${r.obtenido}`).join('\n'));
+console.log(ok ? 'OK' : 'FALLA', t.slice(0, 300));
+await b.close();

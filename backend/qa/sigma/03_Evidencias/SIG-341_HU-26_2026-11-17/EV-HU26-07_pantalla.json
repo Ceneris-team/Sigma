@@ -1,0 +1,23 @@
+[
+ {
+  "id": "U1",
+  "prueba": "SIG-340 · el panel «Versiones de agentes» muestra el historial con autor y fecha",
+  "esperado": "versiones con «Mario Administrador» y «Sistema · línea base», fechas y motivos",
+  "obtenido": "panel: true; autor admin: true; línea base: true; motivo: true; texto: TRAZABILIDAD DE FICHAS Versiones de agentes Publica ajustes para las fichas nuevas. Cada ficha conserva la definición que usó al crearse. Agente de higiene Selecciona un agente Dosimetría QA-HU23 Agen",
+  "ok": true
+ },
+ {
+  "id": "U2",
+  "prueba": "SIG-339/340 · publicar desde la pantalla",
+  "esperado": "la versión nueva aparece en el historial con su motivo, autor y fecha",
+  "obtenido": "campos=[\"\",\"\"]; motivo nuevo en el historial: true; texto: TRAZABILIDAD DE FICHAS Versiones de agentes Publica ajustes para las fichas nuevas. Cada ficha conserva la definición que usó al crearse. Agente de higiene Sele",
+  "ok": true
+ },
+ {
+  "id": "U3",
+  "prueba": "CA-1 · la ficha vieja muestra en pantalla la versión con la que se llenó",
+  "esperado": "versión 1, «Sistema · línea base», no la vigente",
+  "obtenido": "Dosimetría · Versión de agente 1 Sistema · línea base · 17/11/2026, 11:52:19 a. m. Sin descripción. Esta ficha conserva la definición original. Las publicaciones nuevas no cambian sus datos. Línea base registrada al activar el versionado. No reconstruye definiciones anteriores.",
+  "ok": true
+ }
+]

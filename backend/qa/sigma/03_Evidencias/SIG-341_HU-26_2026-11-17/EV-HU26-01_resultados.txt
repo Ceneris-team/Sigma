@@ -1,0 +1,25 @@
+OK    X1 · exportar una ficha antes de publicar: el Excel lleva la hoja oculta con la definición → esperado: hoja oculta «Definición del agente» con Versión 1; PDF con «SIGMA agente v1» y el JSON adjunto; la hoja oficial intacta | obtenido: {"versionGuardadaEnLaFicha":1,"hoja":{"estado":"veryHidden","version":"Versión 1","descripcion":"null"},"pdfPalabrasClave":"SIGMA agente v1 977a2851-64ae-4ffc-b281-e3c3834d6f32","hojaOficialIntacta":true}
+OK    H1 · CA-3: historial de versiones del agente (antes de publicar) → esperado: v1 con autor «Sistema · línea base», fecha, motivo, origen y 8 fichas | obtenido: 200; versiones=5; v1: autor=Sistema · línea base; fecha=2026-11-17 11:52:19.726805-05; origen=linea_base; fichas=8
+OK    E1 · error: motivo vacío → esperado: 400 | obtenido: 400 "Escribe el motivo de la nueva versión."
+OK    E2 · error: sin cambios respecto a lo vigente → esperado: 400 | obtenido: 400 "No hay cambios para publicar."
+OK    E3 · error: meta de puntos 0 → esperado: 400 | obtenido: 400 ["metaPuntosPorDia must not be less than 0.01"]
+OK    E4 · error: descripción de más de 4000 caracteres → esperado: 400 | obtenido: 400 ["descripcion must be shorter than or equal to 4000 characters"]
+OK    E5 · error: versión esperada desactualizada → esperado: 409 | obtenido: 409 "Se publicó otra versión. Actualiza el historial antes de continuar."
+OK    E6 · error: agente que no existe → esperado: 404 | obtenido: 404 "Agente no encontrado en este espacio."
+OK    E7 · error: id que no es UUID → esperado: 400 | obtenido: 400 "Validation failed (uuid is expected)"
+OK    E8 · error: supervisor (no administra el espacio) → esperado: 403 o 404 | obtenido: 403 "Acceso denegado. Se requiere uno de estos roles: owner, administrador"
+OK    E9 · error: administrador de OTRO espacio (SM) sobre el agente de MINSUR → esperado: 403 o 404 | obtenido: 403 "Solo el owner o un administrador de Minsur (entorno local) pueden administrarlo."
+OK    E10 · error: sin sesión → esperado: 401 | obtenido: 401 "Token inválido o expirado"
+OK    E11 · el supervisor tampoco ve el historial de versiones (administración del espacio) → esperado: 403 o 404 | obtenido: 403
+OK    N0 · los intentos fallidos no cambiaron nada → esperado: misma huella de las 8 fichas y mismas versiones | obtenido: fichas iguales; versiones=5
+OK    P1 · publicar una versión nueva (descripción) con motivo → esperado: versión 6 con autor y fecha | obtenido: 201; {"id":"f67a2aaf-a17c-4218-954a-1623a35c33b4","version":6,"autor":"Mario Administrador","fecha":"2026-11-17 12:59:15.565703-05"}
+OK    CA2 · CA-2: publicar no modifica las fichas existentes → esperado: las 8 fichas iguales: versión, definición guardada y fecha de modificación | obtenido: idénticas
+OK    CA3 · CA-3: el historial muestra la nueva versión con autor, fecha y motivo; la v1 sigue con sus 8 fichas → esperado: nueva versión con autor (nombre del administrador), fecha, motivo; 0 fichas; v1 con 8 | obtenido: v6: autor=Mario Administrador; fecha=2026-11-17 12:59:15.565703-05; motivo=QA SIG-341: prueba de publicación; fichas=0 · v1 fichas=8
+OK    CA1a · CA-1: la ficha vieja sigue mostrando su versión (consulta) → esperado: versión 1 y la descripción de la v1, no la vigente | obtenido: 200; versión=1; descripción guardada=null (la de la v1); descripción vigente del agente="· QA SIG-341 concurrente 1 · QA SIG-341 concurrente 1 · QA S"
+OK    CA1b · CA-1: la ficha vieja se exporta con su versión después de publicar → esperado: Excel con hoja «Definición del agente» Versión 1 y la descripción de la v1 (no la vigente); PDF «SIGMA agente v1» | obtenido: {"versionGuardadaEnLaFicha":1,"hoja":{"estado":"veryHidden","version":"Versión 1","descripcion":"null"},"pdfPalabrasClave":"SIGMA agente v1 977a2851-64ae-4ffc-b281-e3c3834d6f32","hojaOficialIntacta":true}
+OK    P2 · dos administradores publican a la vez sobre la misma versión → esperado: una aceptada y otra 409; sin versiones duplicadas | obtenido: estados=201,409; versiones totales=7; duplicadas=0
+OK    D1 · base de datos: editar una versión publicada → esperado: rechazado con mensaje | obtenido: OK|La definición publicada es inmutable; publique una nueva versión
+OK    D2 · base de datos: borrar una versión publicada → esperado: rechazado con mensaje | obtenido: OK|La definición publicada es inmutable; publique una nueva versión
+OK    D3 · base de datos: alterar la definición guardada en una ficha → esperado: rechazado con mensaje | obtenido: OK|La ficha conserva su agente y definición originales
+OK    D4 · base de datos: reasignar una ficha vieja a la versión nueva → esperado: rechazado con mensaje | obtenido: OK|La ficha conserva su agente y definición originales
+OK    D5 · base de datos: cambiar la descripción del agente sin publicar → esperado: rechazado con mensaje | obtenido: OK|Los cambios de definición requieren publicar una nueva versión

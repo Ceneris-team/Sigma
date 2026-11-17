@@ -1,0 +1,6 @@
+
+C:\Proyectos\Sigma\frontend\app\(espacios)\espacios\[codigo]\(app)\analisis-datos\page.tsx
+  92:10  warning  'AsistenteIA' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (0 errors, 1 warning)
+

@@ -1,0 +1,4 @@
+N1|OK|ficha nueva quedó en la versión 7 (la vigente es 7)
+N2|OK|La nueva ficha debe usar la versión vigente
+N3|OK|definición guardada: versión 7
+N4|OK|editar otros campos de la ficha sigue permitido
