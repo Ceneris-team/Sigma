@@ -1,4 +1,5 @@
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { getApiUrl } from '@/lib/api-url';
+const API = getApiUrl();
 
 export interface SedeMineraAdmin {
   id: string;

@@ -155,7 +155,7 @@ export const informesService = {
   /* ── Descargar versión PDF ────────────────────────────────────────── */
   descargar: async (versionId: string, fileName: string): Promise<void> => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/informes/version/${versionId}/descargar`, {
+      const res = await fetch(`${getApiUrl()}/informes/version/${versionId}/descargar`, {
         method: 'GET',
         credentials: 'include',
       });

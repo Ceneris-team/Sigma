@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { SedeCatalogoHeaderSelect } from './SedeCatalogoHeaderSelect';
 import { fetchSedesCatalogo, type SedeMineraAdmin } from '@/modules/sedes/sedes.api';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 interface ProyectoSedeApi {
   estado: string;

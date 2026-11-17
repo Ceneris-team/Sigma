@@ -19,6 +19,7 @@ import {
 } from '@tabler/icons-react';
 import CrearProyectoModal from '@/components/proyectos/CrearProyectoModal';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { getApiUrl } from '@/lib/api-url';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 interface Sede    { id: string; nombre: string; ubicacion: string | null; diasTraslado: number; diasInduccion: number; }
@@ -63,7 +64,7 @@ const ESTADO_COLOR: Record<string, string> = {
   cerrado:          'bg-gray-100 text-gray-400 dark:bg-white/[0.05] dark:text-gray-600',
 };
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 /** Lee la respuesta como JSON; si la API no responde (offline) o devuelve un
  *  cuerpo no-JSON (p.ej. error 500 de proxy), retorna [] sin lanzar excepción. */

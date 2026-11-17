@@ -16,6 +16,7 @@ import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 function urlUpload(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -619,7 +620,7 @@ export function IluminacionCampoForm() {
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
             Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
-            <Link href="/campo/sincronizacion" className="underline font-semibold">
+            <Link href={enEspacio('/campo/sincronizacion')} className="underline font-semibold">
               Sincronización Offline
             </Link>
             .

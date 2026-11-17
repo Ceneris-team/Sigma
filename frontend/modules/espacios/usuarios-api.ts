@@ -8,8 +8,9 @@ import type {
   UsuarioEspacio,
 } from './types';
 import { apiFetch } from '@/lib/api';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 const OWNER_EMAIL = 'owner@sigma.pe';
 

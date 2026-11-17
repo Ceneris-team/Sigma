@@ -1,6 +1,7 @@
+import { getApiUrl } from '@/lib/api-url';
 // frontend/modules/cronograma/cronograma.api.ts
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos del cronograma consolidado (HU-20) ───────────────────────────
 

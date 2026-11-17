@@ -11,6 +11,7 @@ import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador } from '../useCargarBorrador';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -592,7 +593,7 @@ export function BiologicosCampoForm() {
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
             Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
-            <Link href="/campo/sincronizacion" className="underline font-semibold">
+            <Link href={enEspacio('/campo/sincronizacion')} className="underline font-semibold">
               Sincronización Offline
             </Link>
             .
