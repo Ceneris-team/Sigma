@@ -610,7 +610,12 @@ export class ConfiguracionEspacioService {
   async fijarAgentes(codigo: string, elegidos: AgenteProgramaDto[]): Promise<AgenteProgramaResponse[]> {
     const programa = await this._programa(codigo);
     const catalogo = await this.db
-      .select({ id: agentesMonitoreo.id, clave: agentesMonitoreo.clave })
+      .select({
+        id: agentesMonitoreo.id,
+        clave: agentesMonitoreo.clave,
+        nombre: agentesMonitoreo.nombre,
+        disenado: sql<boolean>`${agentesMonitoreo.formularioEsquema} IS NOT NULL`,
+      })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.programaId, programa.id));
     const idPorClave = new Map(catalogo.map((a) => [a.clave, a.id]));
@@ -619,6 +624,21 @@ export class ConfiguracionEspacioService {
     if (ajenos.length) {
       throw new UnprocessableEntityException(
         `Estos agentes no están en el catálogo de ${programa.nombre}: ${ajenos.join(', ')}.`,
+      );
+    }
+
+    // HU-28: un agente del editor visual todavía no tiene captura de campo.
+    const disenados = new Map(
+      catalogo.filter((a) => a.disenado).map((a) => [a.clave, a.nombre]),
+    );
+    const sinCaptura = elegidos.filter(
+      (e) => e.activo && disenados.has(e.clave),
+    );
+    if (sinCaptura.length) {
+      throw new UnprocessableEntityException(
+        `Estos agentes se diseñaron en el editor visual y aún no tienen captura en campo: ${sinCaptura
+          .map((e) => disenados.get(e.clave))
+          .join(', ')}. Se pueden versionar, pero no activar.`,
       );
     }
 
