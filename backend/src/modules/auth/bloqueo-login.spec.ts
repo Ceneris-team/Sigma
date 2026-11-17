@@ -83,6 +83,18 @@ describe('Política de bloqueo (HU-15)', () => {
       'Cuenta bloqueada por varios intentos fallidos. Intenta nuevamente en 15 minuto(s).',
     );
   });
+
+  it('OBS-20: un desfase de pocos segundos entre la base y Node no muestra 16 minutos', () => {
+    const ahora = new Date('2026-10-22T12:00:00.000Z');
+    // La base va 250 ms y 3 s adelantada respecto de Node al asignar el bloqueo.
+    expect(minutosRestantes('2026-10-22T12:15:00.250Z', ahora)).toBe(15);
+    expect(minutosRestantes('2026-10-22T12:15:03.000Z', ahora)).toBe(15);
+    // Con otra duración configurada, el tope es esa duración.
+    expect(minutosRestantes('2026-10-22T12:30:00.250Z', ahora, 30)).toBe(30);
+    expect(mensajeCuentaBloqueada('2026-10-22T12:15:00.250Z', ahora)).toBe(
+      'Cuenta bloqueada por varios intentos fallidos. Intenta nuevamente en 15 minuto(s).',
+    );
+  });
 });
 
 describeBase('Bloqueo atómico contra PostgreSQL (HU-15)', () => {

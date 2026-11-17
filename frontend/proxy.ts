@@ -1,6 +1,9 @@
 /**
  * Proxy (en Next 16 es el nuevo nombre de `middleware`, misma funcionalidad).
  *
+ * 0. Acceso caducado con refresh token (HU-19) → se renueva aquí y se repite
+ *    la navegación con las cookies nuevas. Refresh rechazado → /login.
+ *
  * 1. Sin cookie de sesión → /login?next=<destino>, antes de renderizar. Es una
  *    comprobación OPTIMISTA, no una autorización: solo se mira que la cookie
  *    EXISTA, no que su JWT sea válido. La autorización real la hacen los
@@ -34,10 +37,15 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { moduloDeRuta } from './lib/modulos-rutas';
+import { paginaError } from './lib/pagina-error';
 import { rutaEspacio, rutaLegada, separarRutaEspacio } from './lib/rutas-espacio';
 
 /** Cookie HttpOnly que emite POST /auth/login (backend: `TOKEN_COOKIE`). */
 const COOKIE_SESION = 'sigma_token';
+/** Refresh token rotativo de HU-19 (backend: `REFRESH_COOKIE`). */
+const COOKIE_REFRESH = 'sigma_refresh';
+/** Marca de 10 s: ya se renovó en esta navegación (evita un bucle de redirecciones). */
+const COOKIE_RENOVADO = 'sigma_renovado';
 /** Espacio abierto por el owner (lib/programa-activo: COOKIE_PROGRAMA). */
 const COOKIE_PROGRAMA = 'sigma_programa';
 const ROL_OWNER = 'owner';
@@ -113,11 +121,79 @@ function redirigir(request: NextRequest, destino: string): NextResponse {
   return res;
 }
 
+/** ¿El JWT de acceso sigue vigente (con 5 s de margen)? Sin `exp` legible, se da por bueno. */
+function accesoVigente(token: string | undefined): boolean {
+  if (!token) return false;
+  const exp = (decodificarJwt(token) as { exp?: number } | null)?.exp;
+  return typeof exp !== 'number' || exp * 1000 > Date.now() + 5_000;
+}
+
+/**
+ * Renueva el acceso en el servidor (HU-19) y repite la navegación con las
+ * cookies nuevas. Sin esto, abrir una página con el acceso caducado
+ * mandaría al login aunque la sesión siga viva, o serviría la página con un
+ * token que el backend ya no acepta.
+ *
+ * `null`: el backend no contestó (se sigue como antes, fallando abierto).
+ */
+async function renovarAcceso(
+  request: NextRequest,
+  refresh: string,
+): Promise<NextResponse | 'rechazado' | null> {
+  let res: Response;
+  try {
+    res = await fetch(`${BACKEND}/auth/refresh`, {
+      method: 'POST',
+      headers: {
+        Cookie: `${COOKIE_REFRESH}=${refresh}`,
+        'User-Agent': request.headers.get('user-agent') ?? '',
+      },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: 'no-store',
+    });
+  } catch {
+    return null;
+  }
+  if (res.status >= 500) return null;
+  if (!res.ok) return 'rechazado';
+
+  const repetir = redirigir(request, request.nextUrl.toString());
+  // Corta el bucle si el navegador no guarda las cookies (p. ej. Secure sobre http://).
+  // Va ANTES que las del backend: `cookies.set` reescribe toda la cabecera
+  // Set-Cookie y borraría las que se hubieran añadido a mano.
+  repetir.cookies.set(COOKIE_RENOVADO, '1', { maxAge: 10, path: '/', httpOnly: true, sameSite: 'lax' });
+  for (const cookie of res.headers.getSetCookie()) repetir.headers.append('Set-Cookie', cookie);
+  return repetir;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   // HU-57: la presentación es pública; las rutas del software conservan su sesión.
   if (pathname === '/') return NextResponse.next();
-  const token = request.cookies.get(COOKIE_SESION)?.value;
+  let token = request.cookies.get(COOKIE_SESION)?.value;
+  const refresh = request.cookies.get(COOKIE_REFRESH)?.value;
+
+  if (
+    !accesoVigente(token) &&
+    refresh &&
+    request.method === 'GET' &&
+    !request.cookies.get(COOKIE_RENOVADO)
+  ) {
+    const renovado = await renovarAcceso(request, refresh);
+    if (renovado === 'rechazado') {
+      // Sesión cerrada en otro dispositivo o vencida: al login, sin cookies viejas.
+      token = undefined;
+      const destino = request.nextUrl.clone();
+      destino.pathname = '/login';
+      destino.search = '';
+      destino.searchParams.set('next', pathname + search);
+      const res = redirigir(request, destino.toString());
+      res.cookies.delete(COOKIE_SESION);
+      res.cookies.delete(COOKIE_REFRESH);
+      return res;
+    }
+    if (renovado) return renovado;
+  }
 
   if (!token) {
     // Sin sesión: a /login, recordando a dónde quería ir para volver después
@@ -163,8 +239,19 @@ export async function proxy(request: NextRequest) {
   const visibles = await modulosVisibles(espacio.codigo, token, payload?.sub ?? token);
   // Gases requiere una comprobación positiva antes de abrir la página.
   if (!visibles && modulo === 'analisis_datos') {
-    return new NextResponse('No se pudo comprobar el acceso al módulo. Intenta nuevamente.', {
-      status: 503, headers: { 'Cache-Control': 'no-store' },
+    // OBS-53: la misma respuesta, ahora con el aspecto de SIGMA y salidas.
+    const html = paginaError({
+      codigo: 503,
+      titulo: 'No se pudo comprobar el acceso',
+      mensaje: 'No pudimos confirmar que este módulo esté habilitado en el espacio. Intenta nuevamente en unos segundos.',
+      acciones: [
+        { texto: 'Reintentar', href: pathname + search, principal: true },
+        { texto: 'Volver al inicio', href: rutaEspacio(espacio.codigo) },
+      ],
+    });
+    return new NextResponse(html, {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
   if (!visibles || visibles.includes(modulo)) return NextResponse.next();

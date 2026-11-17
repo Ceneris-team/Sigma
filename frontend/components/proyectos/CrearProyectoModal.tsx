@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import { IconAlertTriangle, IconLoader2, IconX } from '@tabler/icons-react';
+import { getApiUrl } from '@/lib/api-url';
 
 interface Cliente { id: string; razonSocial: string; ruc: string | null; }
 interface Sede    { id: string; nombre: string; ubicacion: string | null; }
@@ -20,7 +21,7 @@ interface Props {
   textoGuardar?: string;
 }
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 /** Valor del <select> que despliega el campo de texto para crear uno nuevo. */
 const OPCION_NUEVO = '__nuevo__';

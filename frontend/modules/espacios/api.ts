@@ -29,11 +29,14 @@ import {
   crearUsuarioReal,
   editarUsuarioReal,
   eliminarUsuarioReal,
+  emitirInvitacionReal,
+  fetchInvitacionesReales,
+  gestionarInvitacionReal,
   fetchUsuariosReales,
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Lo que devuelve el backend ────────────────────────────────────────────
 
@@ -489,6 +492,25 @@ export async function crearUsuarioEspacio(
   input: CrearUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
   return crearUsuarioReal(input, await codigoDeEspacioOError(espacioId));
+}
+
+export async function invitarUsuarioEspacio(
+  espacioId: string,
+  input: Parameters<typeof emitirInvitacionReal>[0],
+): Promise<void> {
+  await emitirInvitacionReal(input, await codigoDeEspacioOError(espacioId));
+}
+
+export async function fetchInvitacionesEspacio(espacioId: string) {
+  return fetchInvitacionesReales(await codigoDeEspacioOError(espacioId));
+}
+
+export async function gestionarInvitacionEspacio(
+  espacioId: string,
+  id: string,
+  accion: 'reenviar' | 'revocar',
+) {
+  return gestionarInvitacionReal(await codigoDeEspacioOError(espacioId), id, accion);
 }
 
 export async function cambiarRolUsuario(

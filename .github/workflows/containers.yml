@@ -22,8 +22,8 @@ jobs:
     env:
       HT30_REPORT_DIR: .artifacts/ht30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - uses: docker/setup-buildx-action@v3
@@ -75,7 +75,7 @@ jobs:
         run: node scripts/docker/record-evidence.mjs
       - name: Guardar evidencias sin valores de secretos
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ht30-contenedores
           path: |
@@ -86,7 +86,7 @@ jobs:
           retention-days: 30
       - name: Guardar evidencias ficticias de HU-29
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: hu29-plantillas
           path: |

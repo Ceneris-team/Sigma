@@ -132,8 +132,9 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
     await svc(p).conversar({ equipo: EQ, gas: 'SO2' }, [
       { rol: 'usuario', texto: 'a quién avisaron' },
       { rol: 'asistente', texto: `Se avisó a ${DEST} del equipo ${EQ}.` },
-      { rol: 'usuario', texto: `¿y ${DEST} cuándo?` },
+      { rol: 'usuario', texto: `¿cuándo avisaron a ${DEST}?` },
     ], actorSeguridad);
+    expect(pet).toHaveLength(1);
     expect(todo(pet)).not.toContain(DEST);
     expect(todo(pet)).not.toContain(EQ);
   });
@@ -141,14 +142,16 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
     'si falla seguridad, el historial con nombres no llega al proveedor',
     async () => {
       const { p, pet } = prov([{ texto: 'ok', llamadas: [], crudo: null }]);
+      const seguridad = jest.fn(() => Promise.reject(new Error('bd')));
       await svc(p, {
-        seguridad: () => Promise.reject(new Error('bd')),
+        seguridad,
       }).conversar({ equipo: EQ, gas: 'SO2' }, [
         { rol: 'usuario', texto: 'x' },
         { rol: 'asistente', texto: `Se avisó a ${DEST}.` },
-        { rol: 'usuario', texto: 'y' },
+        { rol: 'usuario', texto: '¿Cuándo se avisó?' },
       ], actorSeguridad);
-      expect(todo(pet)).not.toContain(DEST);
+      expect(seguridad).toHaveBeenCalled();
+      expect(pet).toHaveLength(0);
     },
   );
   it('sin lecturas en pantalla: historial con nombres', async () => {
@@ -156,8 +159,9 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
     await svc(p, { gases: [] }).conversar({ equipo: EQ }, [
       { rol: 'usuario', texto: 'x' },
       { rol: 'asistente', texto: `Se avisó a ${DEST}.` },
-      { rol: 'usuario', texto: 'y' },
+      { rol: 'usuario', texto: '¿Hubo alarmas?' },
     ], actorSeguridad);
+    expect(pet).toHaveLength(1);
     expect(todo(pet)).not.toContain(DEST);
   });
   it('justificación de la alarma (otra tabla) no viaja', async () => {
@@ -183,9 +187,11 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
   it('pregunta con el número de equipo y el chat con equipo en minúsculas', async () => {
     const { p, pet } = prov([{ texto: 'ok', llamadas: [], crudo: null }]);
     await svc(p).conversar({ equipo: EQ, gas: 'SO2' }, [
-      { rol: 'usuario', texto: `equipo ${EQ} y ${EQ.slice(0, 5)}` },
+      { rol: 'usuario', texto: `¿Cuál fue el pico del equipo ${EQ.toLowerCase()} y ${EQ.slice(0, 5)}?` },
     ]);
-    expect(todo(pet)).not.toContain(EQ);
+    expect(pet).toHaveLength(1);
+    expect(todo(pet).toLowerCase()).not.toContain(EQ.toLowerCase());
+    expect(todo(pet)).not.toContain(EQ.slice(0, 5));
   });
   it('el modelo no elige el equipo: un argumento equipo en la herramienta se ignora', async () => {
     const { p } = prov([
@@ -214,8 +220,9 @@ describe('QA · HT-90 flujos del chat y permisos', () => {
       p,
     );
     await s.conversar({ equipo: EQ, gas: 'SO2' }, [
-      { rol: 'usuario', texto: 'x' },
+      { rol: 'usuario', texto: '¿Cuál fue el pico?' },
     ]);
+    expect(serieMock).toHaveBeenCalled();
     for (const [a] of serieMock.mock.calls as unknown as Array<
       [{ equipo: string }]
     >)

@@ -17,8 +17,9 @@ import {
   IconChevronRight,
 } from '@tabler/icons-react';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos alineados con GET /proyectos/:id ────────────────────────────────────
 interface Proyecto {

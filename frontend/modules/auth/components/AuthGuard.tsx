@@ -6,6 +6,7 @@ import { authService } from '../services/auth.service';
 import { ROL_MONITORISTA, esRutaPermitidaParaMonitorista, esRutaDeProgramaPermitida } from '../monitorista-access';
 import { puedeEntrarARutaDeEspacios } from '../acceso-espacios';
 import { rutaInicioParaUsuario } from '../hooks/useAuth';
+import { useRefrescoSesion } from '../hooks/useRefrescoSesion';
 import type { UsuarioAuth } from '@/types/auth.types';
 
 /**
@@ -30,6 +31,9 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [rolNombre, setRolNombre] = useState<string | null>(null);
   const [motorPrograma, setMotorPrograma] = useState<string | null>(null);
   const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
+
+  // HU-19: el acceso dura minutos; se renueva solo mientras la app esté abierta.
+  useRefrescoSesion();
 
   // Verificamos la sesión UNA vez con /auth/me al montar.
   useEffect(() => {

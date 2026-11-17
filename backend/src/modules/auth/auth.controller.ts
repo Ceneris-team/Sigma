@@ -9,12 +9,18 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { AuthService } from './auth.service';
+import { AuthService, type TokensSesion } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import {
+  RecuperarContrasenaDto,
+  RestablecerContrasenaDto,
+} from './dto/recuperar-contrasena.dto';
+import { REFRESH_COOKIE } from './sesiones';
 import { CambiarProgramaDto } from './dto/cambiar-programa.dto';
 import { GuardarFirmaDto } from './dto/guardar-firma.dto';
 import { Public } from './decorators/public.decorator';
@@ -23,8 +29,9 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { JwtPayload } from './jwt-payload.interface';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 
+/** JWT de acceso, corto (HU-19: JWT_ACCESS_MINUTOS, 15 por defecto). */
 export const TOKEN_COOKIE = 'sigma_token';
-const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
+export { REFRESH_COOKIE };
 
 /**
  * `Secure` obliga a HTTPS: el navegador descarta la cookie si la página se
@@ -42,14 +49,44 @@ function cookieSecure(): boolean {
   return process.env.NODE_ENV === 'production';
 }
 
-function cookieOptions() {
+function cookieOptions(maxAgeMs: number) {
   return {
-    httpOnly: true,                    // JS no puede leerla → XSS-safe
-    secure:   cookieSecure(),          // HTTPS obligatorio salvo override
-    sameSite: 'lax' as const,          // protege contra CSRF en navegación normal
-    maxAge:   EIGHT_HOURS_MS,
-    path:     '/',
+    httpOnly: true, // JS no puede leerla → XSS-safe
+    secure: cookieSecure(), // HTTPS obligatorio salvo override
+    sameSite: 'lax' as const, // protege contra CSRF en navegación normal
+    maxAge: maxAgeMs,
+    path: '/',
   };
+}
+
+/**
+ * Pone las cookies de la sesión (HU-19). La de acceso vive lo que el JWT; la
+ * del refresh, hasta que vence la sesión. El refresh va con `path: '/'` y no
+ * restringido a /auth/refresh porque el proxy de Next también lo necesita para
+ * renovar el acceso al navegar entre páginas (frontend/proxy.ts).
+ */
+function ponerCookiesSesion(res: Response, tokens: TokensSesion) {
+  res.cookie(
+    TOKEN_COOKIE,
+    tokens.accessToken,
+    cookieOptions(tokens.expiresIn * 1000),
+  );
+  if (tokens.refreshToken && tokens.refreshExpiraEn) {
+    const ms = Math.max(0, tokens.refreshExpiraEn.getTime() - Date.now());
+    res.cookie(REFRESH_COOKIE, tokens.refreshToken, cookieOptions(ms));
+  }
+}
+
+function limpiarCookiesSesion(res: Response) {
+  res.clearCookie(TOKEN_COOKIE, { path: '/' });
+  res.clearCookie(REFRESH_COOKIE, { path: '/' });
+}
+
+function leerCookie(req: Request, nombre: string): string | null {
+  // `req.cookies` es `any` en los tipos de Express: se fija aquí su forma real.
+  const cookies = (req as unknown as { cookies?: Record<string, string> })
+    .cookies;
+  return cookies?.[nombre] || null;
 }
 
 @Controller('auth')
@@ -77,14 +114,45 @@ export class AuthController {
     const userAgent = req.headers['user-agent'];
     const result    = await this.authService.login(dto, ip, userAgent);
 
-    res.cookie(TOKEN_COOKIE, result.accessToken, cookieOptions());
+    ponerCookiesSesion(res, result);
 
-    // No exponemos el accessToken al cliente
+    // No exponemos el accessToken ni el refresh al cliente. `expiresIn` (en
+    // segundos) es lo que usa el frontend para refrescar antes de que caduque.
     return {
       tokenType: result.tokenType,
       expiresIn: result.expiresIn,
       usuario:   result.usuario,
     };
+  }
+
+  /**
+   * POST /auth/refresh (HU-19, SIG-227)
+   *
+   * Cambia el refresh token de la cookie por uno nuevo y emite otro JWT de
+   * acceso. Es público porque se llama justo cuando el acceso ya caducó; su
+   * credencial es la propia cookie `sigma_refresh`. Ver sesiones.ts.
+   */
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = leerCookie(req, REFRESH_COOKIE);
+    if (!refreshToken) {
+      throw new UnauthorizedException(
+        'No hay una sesión que renovar. Inicia sesión.',
+      );
+    }
+    try {
+      const tokens = await this.authService.refresh(refreshToken);
+      ponerCookiesSesion(res, tokens);
+      return { tokenType: 'Bearer', expiresIn: tokens.expiresIn };
+    } catch (err) {
+      limpiarCookiesSesion(res);
+      throw err;
+    }
   }
 
   /**
@@ -105,32 +173,106 @@ export class AuthController {
     @Body() dto: CambiarProgramaDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.cambiarPrograma(user.sub, dto.codigo);
+    const result = await this.authService.cambiarPrograma(
+      user.sub,
+      dto.codigo,
+      user.sid,
+    );
 
-    res.cookie(TOKEN_COOKIE, result.accessToken, cookieOptions());
+    ponerCookiesSesion(res, result);
 
     // Mismo criterio que en login: el token vive solo en la cookie.
     return {
       tokenType: result.tokenType,
+      expiresIn: result.expiresIn,
       rol: result.rol,
       programa: result.programa,
     };
   }
 
   /**
-   * POST /auth/logout — invalida sesión en BD y limpia cookie
+   * POST /auth/logout — cierra la sesión de ESTE dispositivo y limpia las cookies.
+   *
+   * Público (HU-19) para que funcione aunque el acceso ya haya caducado: con
+   * el guard, un logout a los 16 minutos respondía 401 y la sesión del
+   * servidor quedaba abierta. Solo puede cerrar la sesión cuyo token presenta.
    */
-  @UseGuards(JwtAuthGuard)
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout(
-    @Req() req: Request,
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.authService.logout(
+      leerCookie(req, REFRESH_COOKIE),
+      extractToken(req),
+    );
+    limpiarCookiesSesion(res);
+    return { message: 'Sesión cerrada correctamente' };
+  }
+
+  /**
+   * GET /auth/sesiones — sesiones abiertas del usuario en todos sus
+   * dispositivos, con la actual marcada (HU-19, SIG-228).
+   */
+  @UseGuards(JwtAuthGuard)
+  @Get('sesiones')
+  async listarSesiones(@CurrentUser() user: JwtPayload) {
+    return this.authService.listarSesiones(user.sub, user.sid);
+  }
+
+  /**
+   * POST /auth/sesiones/cerrar-todas — cierra la sesión en todos los
+   * dispositivos, este incluido (HU-19, SIG-228). Los JWT de acceso de las
+   * demás sesiones dejan de valer en su siguiente petición.
+   */
+  @UseGuards(JwtAuthGuard)
+  @Post('sesiones/cerrar-todas')
+  @HttpCode(HttpStatus.OK)
+  async cerrarTodas(
+    @CurrentUser() user: JwtPayload,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const token = extractToken(req);
-    if (token) await this.authService.logout(token);
-    res.clearCookie(TOKEN_COOKIE, { path: '/' });
-    return { message: 'Sesión cerrada correctamente' };
+    const { cerradas } = await this.authService.cerrarTodasLasSesiones(
+      user.sub,
+    );
+    limpiarCookiesSesion(res);
+    return {
+      cerradas,
+      message: 'Se cerró la sesión en todos los dispositivos.',
+    };
+  }
+
+  /**
+   * POST /auth/recuperar-contrasena — envía el enlace para restablecer la
+   * contraseña (HU-19, SIG-228). Responde lo mismo exista o no el correo.
+   * Mismo límite por IP que el login.
+   */
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Post('recuperar-contrasena')
+  @HttpCode(HttpStatus.OK)
+  async recuperarContrasena(@Body() dto: RecuperarContrasenaDto) {
+    return this.authService.solicitarRecuperacion(dto.email);
+  }
+
+  /**
+   * POST /auth/restablecer-contrasena — fija la contraseña nueva con el token
+   * del enlace y cierra todas las sesiones (HU-19, SIG-228).
+   */
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Post('restablecer-contrasena')
+  @HttpCode(HttpStatus.OK)
+  async restablecerContrasena(
+    @Body() dto: RestablecerContrasenaDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.restablecerContrasena(
+      dto.token,
+      dto.password,
+    );
+    // Si este navegador tenía una sesión abierta, ya no vale.
+    limpiarCookiesSesion(res);
+    return result;
   }
 
   /**

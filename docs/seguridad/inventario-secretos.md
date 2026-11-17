@@ -75,10 +75,13 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 - El token de ejemplo del badge de CircleCI en `backend/README.md` (plantilla de NestJS).
 - `SMTP_PASS: 'testpass'` en specs.
 - Los `QA_PASSWORD="…"` de ejemplo en los scripts de estrés.
+- `EV-SIG229_captura-api.png`, nombre de una captura de QA en el diccionario `capturas` de `backend/qa/sigma/playwright_sig229/actualizar_registros.py`. La excepción cubre la huella exacta del hallazgo histórico de `generic-api-key`.
 
 ### Revisión HT-30 (2026-11-10)
 
 El escaneo histórico señaló `backend/docker/runtime-env.cjs`, línea 15, del commit `9c2615c3335a988ed13dca480def684962435b91` mediante la regla `postgres-url-con-clave`. Se revisó la expresión: interpola `encodeURIComponent(password)` y obtiene `password` del archivo del volumen de secretos al arrancar; no contiene una clave literal. Se registra únicamente esa huella exacta en `.gitleaksignore`, manteniendo el escaneo de futuros cambios del archivo y del resto del commit.
+
+Nota de consolidación (2026-11-11): al agrupar los avances en tres commits, la misma expresión sin clave literal queda introducida por `1d6da2745a0486a233afa9845e65d9fb22b0039c`. Se actualizó únicamente su huella exacta en `.gitleaksignore`; las reglas de detección siguen activas.
 
 ## 4. Evidencia de producción (2026-10-22, solo lectura)
 

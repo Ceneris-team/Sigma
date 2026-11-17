@@ -344,7 +344,7 @@ export function AsistenteIA({
                     >
                       {e.motor === "ia"
                         ? etiquetaModelo(e.letra)
-                        : "Sin IA · resumen automático"}
+                        : "Reglas locales"}
                     </Chip>
                     {[...new Set(e.herramientas)].map((h) => (
                       <Chip

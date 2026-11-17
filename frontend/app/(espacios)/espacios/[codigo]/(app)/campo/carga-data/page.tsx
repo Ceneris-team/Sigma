@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { apiFetch, ApiError } from '@/lib/api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { getApiUrl } from '@/lib/api-url';
 
 interface FichaResumen {
   id: string;
@@ -109,7 +110,7 @@ interface SustentoFicha {
   };
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API_URL = getApiUrl();
 
 function recargarArchivos(fichaId: string) {
   return apiFetch<ArchivoEquipo[]>(`/monitoreo/fichas/${fichaId}/archivos-equipo`);

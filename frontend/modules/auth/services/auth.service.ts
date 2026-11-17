@@ -7,6 +7,8 @@ import { rolCanonico } from '@/modules/auth/roles.generated';
 import type { LoginDto, LoginResponse, PermisosMap, UsuarioAuth } from '@/types/auth.types';
 import { cachearCredencialOffline, verificarCredencialOffline } from '../offline-login';
 import { limpiarPantallasGuardadas } from '@/lib/offline/service-worker';
+import { borrarNavegacionOffline } from '@/lib/navegacion-offline';
+import { guardarExpiracionAcceso, olvidarExpiracionAcceso } from '@/lib/sesion-refresco';
 
 const USER_KEY     = 'sigma_user';
 const PERMISOS_KEY = 'sigma_permisos';
@@ -46,6 +48,8 @@ type MeResponse = {
 /** Respuesta de POST /auth/cambiar-programa. El token va en la cookie. */
 export type CambiarProgramaResponse = {
   tokenType: string;
+  /** Segundos de vida del acceso reemitido (HU-19). */
+  expiresIn?: number;
   rol: { nombre: string; etiqueta: string };
   programa: {
     codigo: string;
@@ -143,8 +147,22 @@ function clearStorage() {
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(PERMISOS_KEY);
   localStorage.removeItem(OFFLINE_SESSION_KEY);
+  // HU-27 (OBS-58): el menú guardado para abrir sin red es de este usuario.
+  borrarNavegacionOffline();
+  olvidarExpiracionAcceso();
   window.dispatchEvent(new Event(PERMISOS_ACTUALIZADOS));
 }
+
+/** Sesión abierta de la cuenta en algún dispositivo (GET /auth/sesiones, HU-19). */
+export type SesionAbierta = {
+  id: string;
+  ipOrigen: string | null;
+  userAgent: string | null;
+  creadaEn: string;
+  ultimoUsoEn: string | null;
+  expiraEn: string;
+  actual: boolean;
+};
 
 function guardarPermisos(permisos: PermisosMap) {
   localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
@@ -164,6 +182,8 @@ export const authService = {
       const usuario = normalizeUsuario(data.usuario) ?? data.usuario;
       localStorage.setItem(USER_KEY, JSON.stringify(usuario));
       localStorage.removeItem(OFFLINE_SESSION_KEY);
+      // HU-19: cuándo vence el acceso, para renovarlo antes (useRefrescoSesion).
+      guardarExpiracionAcceso(data.expiresIn);
 
       // Cargar permisos (también vía cookie, ya autenticado). Un 401 aquí no
       // puede ser la contraseña — el login de arriba ya pasó: significa que la
@@ -228,6 +248,7 @@ export const authService = {
       method: 'POST',
       body: { codigo },
     });
+    guardarExpiracionAcceso(data.expiresIn);
 
     try {
       const permisos = await apiFetch<PermisosMap>('/auth/permisos');
@@ -249,6 +270,40 @@ export const authService = {
     // HU-27: las pantallas que el Service Worker guardó para abrir sin red no
     // deben quedar para el siguiente usuario del dispositivo.
     limpiarPantallasGuardadas();
+  },
+
+  /**
+   * Cierra la sesión en TODOS los dispositivos, este incluido (HU-19,
+   * SIG-228). Los demás quedan fuera en su siguiente petición. Devuelve
+   * cuántas sesiones se cerraron.
+   */
+  async cerrarTodasLasSesiones(): Promise<number> {
+    const r = await apiFetch<{ cerradas: number }>('/auth/sesiones/cerrar-todas', { method: 'POST' });
+    clearStorage();
+    limpiarPantallasGuardadas();
+    return r.cerradas;
+  },
+
+  listarSesiones(): Promise<SesionAbierta[]> {
+    return apiFetch<SesionAbierta[]>('/auth/sesiones');
+  },
+
+  // ── Recuperación de contraseña por correo (HU-19, SIG-228) ───────────────
+  solicitarRecuperacion(email: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>('/auth/recuperar-contrasena', {
+      method: 'POST',
+      body: { email: email.trim() },
+    });
+  },
+
+  async restablecerContrasena(token: string, password: string): Promise<{ message: string }> {
+    const r = await apiFetch<{ message: string }>('/auth/restablecer-contrasena', {
+      method: 'POST',
+      body: { token, password },
+    });
+    // El backend cerró todas las sesiones: la caché local de este navegador tampoco vale.
+    clearStorage();
+    return r;
   },
 
   // Limpieza local sin backend — para 401/expirado.

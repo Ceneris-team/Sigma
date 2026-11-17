@@ -12,8 +12,9 @@ import {
   suscribirCambiosOffline,
   type MetaRegistro,
 } from '@/lib/offline/almacen-offline';
+import { getApiUrl } from '@/lib/api-url';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API_URL = getApiUrl();
 
 export const CACHE_KEYS = {
   agentes: 'campo_cache_v1_agentes',

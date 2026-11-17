@@ -7,8 +7,10 @@ import type {
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
+import { apiFetch } from '@/lib/api';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 const OWNER_EMAIL = 'owner@sigma.pe';
 
@@ -62,6 +64,39 @@ export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo crear el usuario'));
   const usuario = (await res.json()) as UsuarioEspacio;
   return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
+}
+
+export async function emitirInvitacionReal(
+  input: { email: string; rol: Exclude<RolUsuarioEspacio, 'owner'> },
+  programa: string,
+): Promise<void> {
+  const res = await fetch(`${API}/usuarios/invitaciones`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, programa }),
+  });
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo enviar la invitación'));
+}
+
+export interface InvitacionOrganizacion {
+  id: string;
+  email: string;
+  rol: RolUsuarioEspacio;
+  expiraEn: string;
+  estado: 'pendiente' | 'aceptada' | 'revocada' | 'vencida';
+}
+
+export function fetchInvitacionesReales(programa: string) {
+  return apiFetch<InvitacionOrganizacion[]>(`/usuarios/invitaciones?programa=${encodeURIComponent(programa)}`);
+}
+
+export function gestionarInvitacionReal(programa: string, id: string, accion: 'reenviar' | 'revocar') {
+  const ruta = `/usuarios/invitaciones/${encodeURIComponent(id)}`;
+  const query = `?programa=${encodeURIComponent(programa)}`;
+  return accion === 'reenviar'
+    ? apiFetch<void>(`${ruta}/reenviar${query}`, { method: 'POST' })
+    : apiFetch<void>(`${ruta}${query}`, { method: 'DELETE' });
 }
 
 export async function editarUsuarioReal(

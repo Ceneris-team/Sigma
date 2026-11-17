@@ -46,6 +46,8 @@ import {
 } from '../vibracion-cuerpo-completo-xlsx.parser';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 import { nuevoId } from '@/lib/uuid';
+import { getApiUrl } from '@/lib/api-url';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -390,7 +392,7 @@ function VibracionCuerpoCompletoForm() {
   const [mostrarEjeZ, setMostrarEjeZ] = useState(false);
 
   // --- Prueba de evidencia de software de Blaze ---
-  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const API_URL = getApiUrl();
   interface ImagenLocal { id: string; file: File; previewUrl: string }
   interface FotoServidor { id: string; fotoUrl: string; fotoNombre: string | null; orden: number; createdAt: string }
   const [imagenesLocales, setImagenesLocales] = useState<ImagenLocal[]>([]);
@@ -1931,7 +1933,7 @@ function VibracionCuerpoCompletoForm() {
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
             Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
-            <Link href="/campo/sincronizacion" className="underline font-semibold">
+            <Link href={enEspacio('/campo/sincronizacion')} className="underline font-semibold">
               Sincronización Offline
             </Link>
             .

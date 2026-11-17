@@ -911,7 +911,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       ]);
       const r = await asistente(proveedor).svc.conversar(
         { equipo: EQUIPO, gas: 'SO2' },
-        [{ rol: 'usuario', texto: '¿Y?' }],
+        [{ rol: 'usuario', texto: '¿Y el pico?' }],
       );
       expect(r.motor).toBe('reglas');
       expect(r.aviso).toMatch(/muchas consultas/);
@@ -926,7 +926,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       ]);
       const r = await asistente(proveedor).svc.conversar(
         { equipo: EQUIPO, gas: 'SO2' },
-        [{ rol: 'usuario', texto: '¿Y?' }],
+        [{ rol: 'usuario', texto: '¿Y el pico?' }],
       );
       expect(r.motor).toBe('reglas');
       expect(r.reintentable).toBe(false);
@@ -990,7 +990,32 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       });
     });
 
-    it('el prompt pide seguir el hilo y rechazar lo que está fuera de tema', async () => {
+    it.each([
+      'quien es matias leon pastuzo',
+      'Hola, dame una receta de ceviche',
+      '¿Quién es Máximo Torres?',
+      '¿Y?',
+    ])('responde localmente si la última pregunta carece de un tema del monitoreo: %s', async (texto) => {
+      const { proveedor, peticiones } = proveedorGuion([]);
+      const { svc, analisisDatos } = asistente(proveedor);
+      const r = await svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [
+        { rol: 'usuario', texto: '¿El equipo es estable?' },
+        { rol: 'asistente', texto: 'Sí.' },
+        { rol: 'usuario', texto },
+      ], actorSeguridad);
+
+      expect(r).toMatchObject({
+        motor: 'reglas',
+        texto: expect.stringContaining('monitoreo de gases de este equipo'),
+        herramientas: [],
+        reintentable: false,
+      });
+      expect(peticiones).toHaveLength(0);
+      expect(analisisDatos.estadoGases).not.toHaveBeenCalled();
+      expect(analisisDatos.seguridad).not.toHaveBeenCalled();
+    });
+
+    it('envía solo el tema reconocido y el gas pedido, aunque esté abierto otro gas', async () => {
       const { proveedor, peticiones } = proveedorGuion([
         {
           texto: 'Solo veo los datos de este equipo.',
@@ -1001,13 +1026,16 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       await asistente(proveedor).svc.conversar({ equipo: EQUIPO, gas: 'SO2' }, [
         { rol: 'usuario', texto: '¿El equipo es estable?' },
         { rol: 'asistente', texto: 'Sí.' },
-        { rol: 'usuario', texto: 'Dame una receta de ceviche' },
+        { rol: 'usuario', texto: '¿Cómo salió el H2S frente a la norma?' },
       ]);
       expect(peticiones[0].sistema).toMatch(/FUERA DE TEMA/);
       expect(peticiones[0].sistema).toMatch(/No recibes texto libre ni historial/);
       // El texto libre y las respuestas anteriores nunca viajan al proveedor.
       expect(peticiones[0].turnos).toHaveLength(1);
-      expect(JSON.stringify(peticiones[0])).not.toContain('ceviche');
+      expect(peticiones[0].turnos[0]).toMatchObject({
+        texto: expect.stringContaining('Tema solicitado: límites, gas solicitado: H2S.'),
+      });
+      expect(JSON.stringify(peticiones[0])).not.toContain('Cómo salió');
       expect(JSON.stringify(peticiones[0])).not.toContain('Sí.');
     });
   });
@@ -1105,7 +1133,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       const spy = jest.spyOn(globalThis, 'fetch');
       const r = await asistente(null).svc.conversar(
         { equipo: EQUIPO, gas: 'SO2' },
-        [{ rol: 'usuario', texto: '¿Y?' }],
+        [{ rol: 'usuario', texto: '¿Y el pico?' }],
       );
       expect(r.motor).toBe('reglas');
       expect(r.aviso).toMatch(/GEMINI_API_KEY/);
@@ -1345,7 +1373,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       ]);
       const r = await asistente(cadena).svc.conversar(
         { equipo: EQUIPO, gas: 'SO2' },
-        [{ rol: 'usuario', texto: '¿Y?' }],
+        [{ rol: 'usuario', texto: '¿Y el pico?' }],
       );
       expect(r.motor).toBe('reglas');
       expect(r.aviso).toMatch(/muchas consultas/);
@@ -1474,7 +1502,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       ]);
       const r = await asistente(proveedor).svc.conversar(
         { equipo: EQUIPO, gas: 'SO2' },
-        [{ rol: 'usuario', texto: '¿Y?' }],
+        [{ rol: 'usuario', texto: '¿Y el pico?' }],
       );
       expect(r.motor).toBe('reglas');
       expect(r.aviso).toMatch(/Se agotaron las consultas a la IA de hoy/);
@@ -1514,7 +1542,7 @@ describe('QA · proveedor de IA y chat de Análisis de Datos', () => {
       ]);
       const r = await asistente(cadena).svc.conversar(
         { equipo: EQUIPO, gas: 'SO2' },
-        [{ rol: 'usuario', texto: '¿Y?' }],
+        [{ rol: 'usuario', texto: '¿Y el pico?' }],
       );
       expect(r.aviso).toMatch(/muchas consultas.*unos 8 s/);
       expect(r.reintentable).toBe(true);

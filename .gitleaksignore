@@ -3,6 +3,9 @@
 # esconder un secreto vigente: un secreto nuevo se rota y se quita del código.
 # Detalle y motivo de cada uno en docs/seguridad/inventario-secretos.md (§3).
 
+# HU-19 / SIG-229: el valor marcado es el nombre de una captura PNG de QA.
+7d68dc129957ab8e6ea8b4605f7056266574cf0b:backend/qa/sigma/playwright_sig229/actualizar_registros.py:generic-api-key:83
+
 # Cookies de sesión (JWT) grabadas en los resultados de k6 de las pruebas de
 # estrés del 14 y 15/10 contra producción. Vencieron a las 8 h y quedan
 # inservibles al rotar JWT_SECRET (checklist de rotación, fila 7).

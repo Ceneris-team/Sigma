@@ -30,6 +30,11 @@ import type { ResultadoParseo } from './analisis-datos-parser';
 import { hashLectura } from './analisis-datos-parseo-comun';
 import { iso, rangoFechas } from './analisis-datos-valores';
 import { sqlAlarmas } from './analisis-datos-alarmas';
+import {
+  consultarJornadas,
+  type JornadasVeredicto,
+  type ParamsJornadas,
+} from './analisis-datos-veredicto';
 import { sqlFueraDeLimites } from './analisis-datos-cruce';
 import { AnalisisDatosJornada } from './analisis-datos-jornada';
 import { AnalisisDatosUmbrales, mapUmbral } from './analisis-datos-umbrales';
@@ -820,6 +825,11 @@ export class AnalisisDatosService implements OnApplicationBootstrap {
       input,
       usuarioId,
     );
+  }
+
+  /** HU-08: las jornadas del espacio con su estado de conformidad. */
+  async jornadas(params: ParamsJornadas): Promise<JornadasVeredicto> {
+    return consultarJornadas(this.db, await this.programaId(), params);
   }
 
   async seguridad(params: ParamsSeguridad): Promise<JornadaSeguridad[]> {

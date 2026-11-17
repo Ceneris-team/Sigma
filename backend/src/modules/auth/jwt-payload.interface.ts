@@ -23,6 +23,13 @@ export interface JwtPayload {
    * se siguen aceptando para no echar a nadie a media jornada. Caducan solos.
    */
   permisosVersion?: number;
+  /**
+   * Id de la fila de `sesiones` (HU-19). La estrategia JWT rechaza el token si
+   * esa sesión ya se cerró: logout, "cerrar en todos los dispositivos" o
+   * contraseña restablecida. Opcional solo por los tokens de 8 h emitidos
+   * antes de HU-19; esos los corta `usuarios.sesiones_revocadas_en`.
+   */
+  sid?: string;
   iat?: number;
   exp?: number;
 }

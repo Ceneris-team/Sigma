@@ -426,6 +426,92 @@ export interface FlotaGases {
   equipos: DetectorFlota[];
 }
 
+// ── Veredicto por jornada (HU-08) ────────────────────────────────────────────
+
+/**
+ * Cómo salió una jornada (equipo + día), de peor a mejor:
+ * - `no_conforme`: algún gas llegó al nivel de evacuación (alarma `alta`) o
+ *   tuvo un TWA confiable por encima de su límite ajustado a la jornada:
+ *   sobreexposición aunque ninguna lectura hiciera saltar la alarma.
+ * - `con_alarmas`: hubo alarmas, todas en el punto de ajuste (`baja`).
+ * - `incompleta`: sin alarmas, pero algún gas no tiene medición suficiente
+ *   para sus indicadores (`CalidadMedicion.indicadoresDisponibles`): no se
+ *   puede afirmar que fue conforme.
+ * - `conforme`: sin alarmas y con todos los gases medidos.
+ */
+export type EstadoJornada =
+  | 'conforme'
+  | 'con_alarmas'
+  | 'no_conforme'
+  | 'incompleta';
+
+/**
+ * El gas que decide el veredicto y su peor valor frente al límite que cruzó o
+ * al que más se acercó:
+ * - con alarmas, el pico de la más grave (primero las de evacuación);
+ * - sin alarma de evacuación pero con TWA excedido, el TWA del día frente a
+ *   su límite ajustado (`tipoLimite: 'twa'`, `hora` = última lectura);
+ * - sin alarmas, el gas tóxico con el máximo más cerca de su límite superior.
+ *   El O₂ (que tiene límite inferior) solo entra si no hay otro: su 20.9 %vol
+ *   está siempre al 93 % del 19.5 y taparía al gas que de verdad se acercó.
+ */
+export interface GasCriticoJornada {
+  gas: string;
+  unidad: string;
+  valor: number;
+  /** Instante del valor, `YYYY-MM-DDTHH:mm:ss`. */
+  hora: string;
+  limite: number | null;
+  /** Qué límite: evacuación, punto de ajuste superior o inferior, o TWA ajustado. */
+  tipoLimite: 'evacuacion' | 'twa' | 'superior' | 'inferior' | null;
+  sentido: SentidoAlarma;
+  /** Valor / límite (o límite / valor cuando el gas baja), en %. */
+  porcentaje: number | null;
+}
+
+/** Una jornada con su veredicto, sin lecturas: lo que cabe en una fila de la lista. */
+export interface VeredictoJornada {
+  equipo: string;
+  /** `YYYY-MM-DD`, día del reloj del detector. */
+  fecha: string;
+  /** El monitorista del registro de la jornada o, sin registro, el usuario del export. */
+  trabajador: string | null;
+  /**
+   * De dónde salió `trabajador`. El usuario del export es a quien estaba
+   * asignado el equipo, no necesariamente quien lo llevó ese día.
+   */
+  trabajadorOrigen: 'registro' | 'export' | null;
+  estado: EstadoJornada;
+  gases: string[];
+  lecturas: number;
+  /** Primera y última lectura del día (`HH:MM`). */
+  primeraLectura: string;
+  ultimaLectura: string;
+  alarmas: number;
+  /** Las de nivel `alta`: las que hacen la jornada no conforme. */
+  alarmasEvacuacion: number;
+  /** Gases sin medición suficiente para sus indicadores. */
+  gasesIncompletos: string[];
+  /** Gases con TWA confiable por encima de su límite ajustado a la jornada. */
+  gasesTwaExcedido: string[];
+  /** `null` solo si el día no tiene ninguna lectura con valor. */
+  gasCritico: GasCriticoJornada | null;
+}
+
+export interface JornadasVeredicto {
+  /** Rango consultado (`YYYY-MM-DD`); `null` si no hay ninguna lectura. */
+  desde: string | null;
+  hasta: string | null;
+  /** De la más reciente a la más antigua, ya filtradas por equipo y trabajador. */
+  jornadas: VeredictoJornada[];
+  /**
+   * Opciones de los filtros: todos los equipos y trabajadores del rango, sin
+   * aplicar los filtros de equipo y trabajador, para poder cambiar de uno a otro.
+   */
+  equipos: string[];
+  trabajadores: string[];
+}
+
 // ── Serie ────────────────────────────────────────────────────────────────────
 
 export interface HoraAgregada {

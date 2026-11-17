@@ -12,6 +12,7 @@ import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls = 'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 const inputReadonly = 'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -396,7 +397,7 @@ export function UsoPantallasCampoForm() {
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
-          <p className="text-xs text-green-600 dark:text-green-500">Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde <Link href="/campo/sincronizacion" className="underline font-semibold">
+          <p className="text-xs text-green-600 dark:text-green-500">Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde <Link href={enEspacio('/campo/sincronizacion')} className="underline font-semibold">
               Sincronización Offline
             </Link>.</p>
         </div>

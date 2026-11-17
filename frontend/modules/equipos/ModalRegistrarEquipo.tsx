@@ -10,8 +10,9 @@ import {
 } from '@tabler/icons-react';
 import type { TipoUbicacion } from './types';
 import { UBICACION_OPTS } from './constants';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 interface TipoEquipo {

@@ -40,6 +40,7 @@ import {
   type Serie,
   type SerieDisponible,
   type EleccionDetector,
+  type VeredictoJornada,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { useTheme } from "@/modules/theme/ThemeContext";
 import {
@@ -88,6 +89,8 @@ import { PestanasJornada } from "./PestanasJornada";
 import { useDetalleJornada } from "./useDetalleJornada";
 import { ResumenGases, useEstadoGases } from "./ResumenGases";
 import { AsistenteLateral } from "./AsistenteLateral";
+import { AsistenteIA } from "./AsistenteIA";
+import { ListaJornadas } from "./ListaJornadas";
 import {
   construirOpcion,
   elementosGrafico,
@@ -547,6 +550,25 @@ function AnalisisDatosContenido() {
   const horasInflexion = horasConDatos.filter((h) => h.inflexion).length;
   const sinDatos = !cargandoResumen && !!resumen && resumen.series.length === 0;
 
+  // HU-08: la jornada que el detalle está mostrando es la que tiene el rango
+  // de un solo día; cualquier otro rango no es una jornada.
+  const jornadaElegida =
+    equipo && desde && desde.slice(0, 10) === hasta.slice(0, 10)
+      ? { equipo, fecha: desde.slice(0, 10) }
+      : null;
+  /** Abre el detalle de una jornada: su equipo, su gas crítico y su día. */
+  const abrirJornada = (j: VeredictoJornada) => {
+    setEquipo(j.equipo);
+    setGas(j.gasCritico?.gas ?? j.gases[0] ?? "");
+    setDesde(`${j.fecha}T00:00:00`);
+    setHasta(`${j.fecha}T23:59:59`);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("detalle-jornada")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
+
   return (
     <div
       className={`flex min-w-0 flex-col gap-5 ${asistenteAbierto && resumen?.series.length ? "xl:pr-[410px]" : ""}`}
@@ -686,6 +708,15 @@ function AnalisisDatosContenido() {
         />
       )}
 
+      {/* HU-08: lo primero al entrar es cómo salió cada jornada. */}
+      {resumen && resumen.series.length > 0 && (
+        <ListaJornadas
+          revision={resumen.importaciones.map((i) => i.id).join("|")}
+          elegida={jornadaElegida}
+          onAbrir={abrirJornada}
+        />
+      )}
+
       {resumen && resumen.importaciones.length > 0 && (
         <div className="flex flex-col gap-3">
           <ListaImportaciones
@@ -714,6 +745,8 @@ function AnalisisDatosContenido() {
 
       {resumen && resumen.series.length > 0 && (
         <>
+          {/* Destino de «abrir jornada» desde el veredicto (HU-08). */}
+          <div id="detalle-jornada" className="-mb-6 scroll-mt-4" />
           <BarraFiltros
             equipos={equipos}
             gases={gasesDelEquipo}

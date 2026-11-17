@@ -145,6 +145,9 @@ const MIGRATION_FILES = [
   '0122_versiones_agente_ficha.sql', // HU-26: definición versionada y ficha inmutable
   '0121_gas_tolerancia_deriva.sql', // HU-12: tolerancia de la deriva de cero por gas, editable en Configuración
   '0122_quitar_trigger_bloqueo_login.sql', // HU-15: el trigger heredado de sigma_schema.sql fijaba 30 min y pisaba la política configurable
+  '0123_sesiones_refresh_rotativo.sql', // HU-19: sesiones con refresh rotativo, cierre en todos los dispositivos y recuperación por correo
+  '0124_invitaciones_organizacion.sql', // SIG-378: invitaciones de un uso con vigencia de 72 horas
+  '0125_revocar_invitaciones.sql', // SIG-380: revocación de invitaciones
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -217,6 +220,9 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0122_versiones_agente_ficha.sql',
     '0121_gas_tolerancia_deriva.sql',
     '0122_quitar_trigger_bloqueo_login.sql',
+    '0123_sesiones_refresh_rotativo.sql',
+    '0124_invitaciones_organizacion.sql',
+    '0125_revocar_invitaciones.sql',
   ];
   pendingNew.push(
     '0014_proyecto_alcance_servicio.sql',
