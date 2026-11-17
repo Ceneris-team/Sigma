@@ -89,6 +89,11 @@ async function main() {
         );
       }
     }
+    // HU-26 (0122) es posterior a 0117: las fichas legadas no traían versión
+    // de agente. Su tabla ya se quitó arriba; sus columnas quedan opcionales.
+    await sql.unsafe(
+      `ALTER TABLE fichas_monitoreo ALTER COLUMN agente_version_id DROP NOT NULL, ALTER COLUMN agente_definicion DROP NOT NULL`,
+    );
     await sql.unsafe(`DROP TABLE organizaciones; ALTER TABLE personal ALTER COLUMN programa_origen_id DROP NOT NULL;
       ALTER TABLE personal ADD CONSTRAINT personal_dni_key UNIQUE(dni);
       ALTER TABLE personal_sap ADD CONSTRAINT personal_sap_cod_sap_key UNIQUE(cod_sap);
