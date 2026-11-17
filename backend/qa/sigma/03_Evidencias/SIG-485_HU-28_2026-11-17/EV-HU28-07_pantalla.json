@@ -1,0 +1,204 @@
+{
+  "fecha": "2026-11-17T21:32:26.881Z",
+  "navegador": "Microsoft Edge (Playwright)",
+  "agentes": [
+    "QA-T04-UI Sonometría 7jze6",
+    "QA-T04-UI Calor 7kfny"
+  ],
+  "ok": 24,
+  "total": 24,
+  "res": [
+    {
+      "id": "UI-01",
+      "ca": "CA-1",
+      "prueba": "El editor aparece en Configuración para el administrador",
+      "esperado": "panel visible",
+      "obtenido": "visible",
+      "ok": true
+    },
+    {
+      "id": "UI-02",
+      "ca": "CA-4",
+      "prueba": "La biblioteca muestra los 17 agentes y la vista previa de su formulario",
+      "esperado": "17 y vista previa",
+      "obtenido": "17 agentes",
+      "ok": true
+    },
+    {
+      "id": "UI-03",
+      "ca": "CA-4",
+      "prueba": "La copia se abre en el editor con v1, su origen e «Inactivo en campo»",
+      "esperado": "3 indicadores",
+      "obtenido": "3",
+      "ok": true
+    },
+    {
+      "id": "UI-04",
+      "ca": "CA-1",
+      "prueba": "Arrastrar «Lista de opciones» de la paleta al final de la sección 1",
+      "esperado": "un campo más, al final",
+      "obtenido": "11→12 · ⠿",
+      "ok": true
+    },
+    {
+      "id": "UI-05",
+      "ca": "CA-1",
+      "prueba": "La vista previa muestra el campo nuevo al instante",
+      "esperado": "visible",
+      "obtenido": "1",
+      "ok": true
+    },
+    {
+      "id": "UI-06",
+      "ca": "CA-1",
+      "prueba": "Arrastrar un campo de la sección 1 a otra sección",
+      "esperado": "queda primero en la sección 3",
+      "obtenido": "campo-resultado → campo-fecha",
+      "ok": true
+    },
+    {
+      "id": "UI-07",
+      "ca": "CA-1",
+      "prueba": "Arrastrar una sección y soltarla sobre otra",
+      "esperado": "«Resultados» pasa a ser la primera",
+      "obtenido": "Identificación → Resultados",
+      "ok": true
+    },
+    {
+      "id": "UI-08",
+      "ca": "CA-1",
+      "prueba": "La vista previa sigue el nuevo orden de secciones",
+      "esperado": "primera: Resultados",
+      "obtenido": "Resultados | Identificación | Equipo de medición",
+      "ok": true
+    },
+    {
+      "id": "UI-09",
+      "ca": "CA-1",
+      "prueba": "Agregar con clic (sin arrastrar) a la sección elegida",
+      "esperado": "Sí / No al final de la sección 2",
+      "obtenido": "⠿",
+      "ok": true
+    },
+    {
+      "id": "UI-10",
+      "ca": "CA-1",
+      "prueba": "Mover con el botón ↑",
+      "esperado": "sube una posición",
+      "obtenido": "campo-si_no",
+      "ok": true
+    },
+    {
+      "id": "UI-11",
+      "ca": "CA-1",
+      "prueba": "Cada movimiento se anuncia para lectores de pantalla",
+      "esperado": "mensaje",
+      "obtenido": "«Nuevo campo (sí / no)» ahora es el campo 4 de «Identificación».",
+      "ok": true
+    },
+    {
+      "id": "UI-12",
+      "ca": "CA-2",
+      "prueba": "Lista con una opción: error junto al campo y Publicar deshabilitado",
+      "esperado": "error visible y botón deshabilitado",
+      "obtenido": "mensaje=true deshabilitado=true",
+      "ok": true
+    },
+    {
+      "id": "UI-13",
+      "ca": "CA-2",
+      "prueba": "Clave repetida: se explica con qué campo choca",
+      "esperado": "mensaje «ya la usa»",
+      "obtenido": "La clave «fecha» ya la usa «Fecha de monitoreo».",
+      "ok": true
+    },
+    {
+      "id": "UI-14",
+      "ca": "CA-2",
+      "prueba": "Al corregir vuelve a ser válido y la vista previa muestra la lista",
+      "esperado": "Continuo, Intermitente, Impulsivo",
+      "obtenido": "Selecciona…, Continuo, Intermitente, Impulsivo",
+      "ok": true
+    },
+    {
+      "id": "UI-15",
+      "ca": "Seguridad",
+      "prueba": "Una etiqueta con HTML se muestra como texto, sin ejecutarse",
+      "esperado": "texto literal, sin alerta",
+      "obtenido": "texto=1 alertas=0",
+      "ok": true
+    },
+    {
+      "id": "UI-16",
+      "ca": "CA-1",
+      "prueba": "Al recargar sin publicar se recupera el borrador del navegador",
+      "esperado": "borrador con «Tipo de ruido»",
+      "obtenido": "aviso=true campo=1",
+      "ok": true
+    },
+    {
+      "id": "UI-17",
+      "ca": "CA-3",
+      "prueba": "Publicar como versión 2",
+      "esperado": "aviso y «Vigente: v2»",
+      "obtenido": "Versión 2 publicada. Las fichas existentes conservan la versión con la que se crearon.",
+      "ok": true
+    },
+    {
+      "id": "UI-18",
+      "ca": "CA-3",
+      "prueba": "Tras publicar ya no hay cambios pendientes ni borrador",
+      "esperado": "botón deshabilitado y sin borrador",
+      "obtenido": "sinCambios=true borrador=0",
+      "ok": true
+    },
+    {
+      "id": "UI-19",
+      "ca": "CA-3",
+      "prueba": "Dos pestañas publican sobre v2: la segunda recibe el aviso y puede recargar",
+      "esperado": "aviso y botón «Recargar el agente»",
+      "obtenido": "Se publicó otra versión. Recarga el agente antes de continuar. Recargar el agente · recargar=true",
+      "ok": true
+    },
+    {
+      "id": "UI-20",
+      "ca": "CA-3",
+      "prueba": "Al recargar, la segunda pestaña ve la versión 3",
+      "esperado": "Vigente: v3",
+      "obtenido": "Vigente: v3",
+      "ok": true
+    },
+    {
+      "id": "UI-21",
+      "ca": "CA-3",
+      "prueba": "El historial de versiones muestra v3, v2 y v1 con autor",
+      "esperado": "v3 · Vigente, v2, v1",
+      "obtenido": "Versión 3 · Vigente | Versión 2 | Versión 1",
+      "ok": true
+    },
+    {
+      "id": "UI-22",
+      "ca": "No regresión",
+      "prueba": "Un agente de formulario en código se muestra en solo lectura",
+      "esperado": "aviso, sin paleta ni Publicar",
+      "obtenido": "paleta=0 publicar=0",
+      "ok": true
+    },
+    {
+      "id": "UI-23",
+      "ca": "CA-1",
+      "prueba": "Crear un agente desde cero desde la pantalla",
+      "esperado": "abre en el editor con v1",
+      "obtenido": "«QA-T04-UI Calor 7kfny» se creó. Ajusta su formulario y publícalo como versión nueva.",
+      "ok": true
+    },
+    {
+      "id": "UI-24",
+      "ca": "Calidad",
+      "prueba": "Sin errores de JavaScript ni de hidratación en la página",
+      "esperado": "ninguno",
+      "obtenido": "ninguno",
+      "ok": true
+    }
+  ]
+}

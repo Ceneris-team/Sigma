@@ -1,0 +1,515 @@
+{
+  "fecha": "2026-11-17T21:28:34.905Z",
+  "agente": {
+    "id": "9a3d81ef-8785-4de2-9f3c-d644a471beea",
+    "clave": "qa-t04-vibracion-7fdc8",
+    "nombre": "QA-T04 Vibración 7fdc8",
+    "versionActual": 1
+  },
+  "clon": {
+    "id": "d26ef89f-1843-4ddc-83a4-bec183423fcb",
+    "clave": "qa-t04-silice-7fdc8",
+    "nombre": "QA-T04 Sílice 7fdc8",
+    "versionActual": 1
+  },
+  "ok": 62,
+  "total": 62,
+  "res": [
+    {
+      "id": "CP-01",
+      "ca": "No regresión",
+      "prueba": "Agentes de código: su definición vigente no cambió con la migración 0129",
+      "esperado": "0 diferencias",
+      "obtenido": "0 diferencias",
+      "ok": true
+    },
+    {
+      "id": "CP-02",
+      "ca": "No regresión",
+      "prueba": "Agentes de código siguen en motor formularios-codigo-v1 sin formulario",
+      "esperado": "formularios-codigo-v1:false",
+      "obtenido": "formularios-codigo-v1:false",
+      "ok": true
+    },
+    {
+      "id": "CP-03",
+      "ca": "CA-4",
+      "prueba": "La biblioteca global lista el catálogo oficial",
+      "esperado": "200 y 17 agentes",
+      "obtenido": "200 y 17",
+      "ok": true
+    },
+    {
+      "id": "CP-04",
+      "ca": "CA-4",
+      "prueba": "Cada formulario de partida de la biblioteca pasa la validación",
+      "esperado": "17/17 válidos",
+      "obtenido": "17/17",
+      "ok": true
+    },
+    {
+      "id": "CP-05",
+      "ca": "CA-4",
+      "prueba": "Clonar «Sílice» de la biblioteca",
+      "esperado": "201 con clave derivada",
+      "obtenido": "201 qa-t04-silice-7fdc8",
+      "ok": true
+    },
+    {
+      "id": "CP-06",
+      "ca": "CA-4",
+      "prueba": "La copia guarda origen, tipo y meta del catálogo y queda inactiva",
+      "esperado": "false|silice|puesto|5.00",
+      "obtenido": "false|silice|puesto|5.00",
+      "ok": true
+    },
+    {
+      "id": "CP-07",
+      "ca": "CA-4",
+      "prueba": "La copia nace con su versión 1 y el formulario (resultado en mg/m³)",
+      "esperado": "1|linea_base|Sistema · línea base|formularios-editor-v1|mg/m³",
+      "obtenido": "1|linea_base|Sistema · línea base|formularios-editor-v1|mg/m³",
+      "ok": true
+    },
+    {
+      "id": "CP-08",
+      "ca": "CA-4",
+      "prueba": "Clonar no modifica la biblioteca global (17 agentes, mismo formulario de Sílice)",
+      "esperado": "17 iguales",
+      "obtenido": "17 agentes, formulario igual=true, «en tu espacio»=false",
+      "ok": true
+    },
+    {
+      "id": "CP-09",
+      "ca": "CA-4",
+      "prueba": "Clonar con un nombre que ya existe",
+      "esperado": "409",
+      "obtenido": "409 Ya existe un agente con la clave «qa-t04-silice-7fdc8» en este espacio.",
+      "ok": true
+    },
+    {
+      "id": "CP-10",
+      "ca": "CA-4",
+      "prueba": "Clonar un agente que no está en la biblioteca",
+      "esperado": "404",
+      "obtenido": "404 Ese agente no está en la biblioteca global.",
+      "ok": true
+    },
+    {
+      "id": "CP-11",
+      "ca": "CA-4",
+      "prueba": "Clonar con clave en formato inválido",
+      "esperado": "400",
+      "obtenido": "400 [\"La clave usa minúsculas, números y guiones.\"]",
+      "ok": true
+    },
+    {
+      "id": "CP-12",
+      "ca": "CA-1",
+      "prueba": "Crear un agente desde cero",
+      "esperado": "201",
+      "obtenido": "201 qa-t04-vibracion-7fdc8",
+      "ok": true
+    },
+    {
+      "id": "CP-13",
+      "ca": "CA-1",
+      "prueba": "El agente nuevo trae formulario base editable según su referencia (fuente)",
+      "esperado": "editable, v1, incluye «fuente»",
+      "obtenido": "editable=true v=1 fecha,hora_inicio,hora_fin,fuente",
+      "ok": true
+    },
+    {
+      "id": "CP-14",
+      "ca": "CA-1",
+      "prueba": "Crear con el mismo nombre en otra capitalización",
+      "esperado": "409",
+      "obtenido": "409 Ya existe un agente con la clave «qa-t04-vibracion-7fdc8» en este espacio.",
+      "ok": true
+    },
+    {
+      "id": "CP-15",
+      "ca": "CA-1",
+      "prueba": "Crear con nombre de 1 carácter",
+      "esperado": "400",
+      "obtenido": "400 [\"nombre must be longer than or equal to 2 characters\"]",
+      "ok": true
+    },
+    {
+      "id": "CP-16",
+      "ca": "CA-1",
+      "prueba": "Crear con meta 0",
+      "esperado": "400",
+      "obtenido": "400 [\"metaPuntosPorDia must not be less than 0.01\"]",
+      "ok": true
+    },
+    {
+      "id": "CP-17",
+      "ca": "CA-1",
+      "prueba": "Crear con tipo de referencia inexistente",
+      "esperado": "400",
+      "obtenido": "400 [\"tipoReferencia must be one of the following values: puesto, area, fuente\"]",
+      "ok": true
+    },
+    {
+      "id": "CP-18",
+      "ca": "CA-1",
+      "prueba": "Crear con nombre sin letras ni números (clave vacía)",
+      "esperado": "400",
+      "obtenido": "400 \"No se pudo derivar una clave del nombre; indícala.\"",
+      "ok": true
+    },
+    {
+      "id": "CP-19",
+      "ca": "CA-2",
+      "prueba": "Validar: clave repetida",
+      "esperado": "inválido, error en secciones[1].campos[0].clave",
+      "obtenido": "200 valido=false secciones[1].campos[0].clave «La clave «fecha» ya la usa «Fecha de monitoreo».»",
+      "ok": true
+    },
+    {
+      "id": "CP-20",
+      "ca": "CA-2",
+      "prueba": "Validar: clave con mayúsculas y espacios",
+      "esperado": "inválido, error en secciones[0].campos[0].clave",
+      "obtenido": "200 valido=false secciones[0].campos[0].clave «La clave usa minúsculas, números y guion bajo, y empieza con letra.»",
+      "ok": true
+    },
+    {
+      "id": "CP-21",
+      "ca": "CA-2",
+      "prueba": "Validar: lista con una opción",
+      "esperado": "inválido, error en secciones[2].campos[1].opciones",
+      "obtenido": "200 valido=false secciones[2].campos[1].opciones «Una lista necesita al menos 2 opciones.»",
+      "ok": true
+    },
+    {
+      "id": "CP-22",
+      "ca": "CA-2",
+      "prueba": "Validar: lista con opciones repetidas",
+      "esperado": "inválido, error en secciones[2].campos[1].opciones",
+      "obtenido": "200 valido=false secciones[2].campos[1].opciones «La opción «NORMAL» está repetida.»",
+      "ok": true
+    },
+    {
+      "id": "CP-23",
+      "ca": "CA-2",
+      "prueba": "Validar: número con mínimo mayor que máximo",
+      "esperado": "inválido, error en secciones[2].campos[0].min",
+      "obtenido": "200 valido=false secciones[2].campos[0].min «El mínimo no puede ser mayor que el máximo.»",
+      "ok": true
+    },
+    {
+      "id": "CP-24",
+      "ca": "CA-2",
+      "prueba": "Validar: número con 9 decimales",
+      "esperado": "inválido, error en secciones[2].campos[0].decimales",
+      "obtenido": "200 valido=false secciones[2].campos[0].decimales «Decimales entre 0 y 4.»",
+      "ok": true
+    },
+    {
+      "id": "CP-25",
+      "ca": "CA-2",
+      "prueba": "Validar: sección sin título",
+      "esperado": "inválido, error en secciones[1].titulo",
+      "obtenido": "200 valido=false secciones[1].titulo «La sección necesita un título.»",
+      "ok": true
+    },
+    {
+      "id": "CP-26",
+      "ca": "CA-2",
+      "prueba": "Validar: sección sin campos",
+      "esperado": "inválido, error en secciones[1].campos",
+      "obtenido": "200 valido=false secciones[1].campos ««Equipo de medición» no tiene campos.»",
+      "ok": true
+    },
+    {
+      "id": "CP-27",
+      "ca": "CA-2",
+      "prueba": "Validar: formulario sin secciones",
+      "esperado": "inválido, error en secciones",
+      "obtenido": "200 valido=false secciones «Agrega al menos una sección.»",
+      "ok": true
+    },
+    {
+      "id": "CP-28",
+      "ca": "CA-2",
+      "prueba": "Validar: tipo de campo inexistente (firma)",
+      "esperado": "inválido, error en secciones[0].campos[0].tipo",
+      "obtenido": "200 valido=false secciones[0].campos[0].tipo «Tipo de campo no soportado.»",
+      "ok": true
+    },
+    {
+      "id": "CP-29",
+      "ca": "CA-2",
+      "prueba": "Validar: propiedad no permitida (script)",
+      "esperado": "inválido, error en secciones[0].campos[0]",
+      "obtenido": "200 valido=false secciones[0].campos[0] «Propiedades no permitidas: onload.»",
+      "ok": true
+    },
+    {
+      "id": "CP-30",
+      "ca": "CA-2",
+      "prueba": "Validar: unidad en un campo de fecha",
+      "esperado": "inválido, error en secciones[0].campos[0].unidad",
+      "obtenido": "200 valido=false secciones[0].campos[0].unidad ««unidad» no aplica a un campo de tipo fecha.»",
+      "ok": true
+    },
+    {
+      "id": "CP-31",
+      "ca": "CA-2",
+      "prueba": "Validar: etiqueta vacía",
+      "esperado": "inválido, error en secciones[0].campos[0].etiqueta",
+      "obtenido": "200 valido=false secciones[0].campos[0].etiqueta «El campo necesita una etiqueta.»",
+      "ok": true
+    },
+    {
+      "id": "CP-32",
+      "ca": "CA-2",
+      "prueba": "Validar: versión de esquema 2",
+      "esperado": "inválido, error en version",
+      "obtenido": "200 valido=false version «Versión de esquema no soportada (se espera 1).»",
+      "ok": true
+    },
+    {
+      "id": "CP-33",
+      "ca": "CA-2",
+      "prueba": "Validar: más de 200 campos",
+      "esperado": "inválido, error en secciones",
+      "obtenido": "200 valido=false secciones «Máximo 200 campos en el formulario.»",
+      "ok": true
+    },
+    {
+      "id": "CP-34",
+      "ca": "CA-2",
+      "prueba": "Validar algo que no es un objeto",
+      "esperado": "400",
+      "obtenido": "400",
+      "ok": true
+    },
+    {
+      "id": "CP-35",
+      "ca": "CA-2",
+      "prueba": "Validar el formulario base",
+      "esperado": "válido",
+      "obtenido": "200 valido=true",
+      "ok": true
+    },
+    {
+      "id": "CP-36",
+      "ca": "CA-2",
+      "prueba": "Publicar un esquema inválido saltándose la pantalla",
+      "esperado": "422 y ninguna versión nueva",
+      "obtenido": "422 versiones 1→1",
+      "ok": true
+    },
+    {
+      "id": "CP-37",
+      "ca": "CA-3",
+      "prueba": "Una ficha creada antes de publicar queda con la versión 1 y su formulario",
+      "esperado": "versión 1",
+      "obtenido": "1|b645bb312eda245333e7ffcff04548ba|2026-11-10 10:15:08.128074-05",
+      "ok": true
+    },
+    {
+      "id": "CP-38",
+      "ca": "CA-3",
+      "prueba": "Publicar sin cambios",
+      "esperado": "400",
+      "obtenido": "400 No hay cambios para publicar.",
+      "ok": true
+    },
+    {
+      "id": "CP-39",
+      "ca": "CA-3",
+      "prueba": "Publicar con motivo en blanco",
+      "esperado": "400",
+      "obtenido": "400 Escribe el motivo de la nueva versión.",
+      "ok": true
+    },
+    {
+      "id": "CP-40",
+      "ca": "CA-3",
+      "prueba": "Publicar el formulario ajustado como versión 2",
+      "esperado": "201 versión 2 con autor",
+      "obtenido": "201 v2 Mario Administrador",
+      "ok": true
+    },
+    {
+      "id": "CP-41",
+      "ca": "CA-3",
+      "prueba": "La ficha previa no cambió tras publicar v2",
+      "esperado": "1|b645bb312eda245333e7ffcff04548ba|2026-11-10 10:15:08.128074-05",
+      "obtenido": "1|b645bb312eda245333e7ffcff04548ba|2026-11-10 10:15:08.128074-05",
+      "ok": true
+    },
+    {
+      "id": "CP-42",
+      "ca": "CA-3",
+      "prueba": "Una ficha nueva toma la versión 2 con el campo agregado",
+      "esperado": "2|aceleracion",
+      "obtenido": "2|aceleracion",
+      "ok": true
+    },
+    {
+      "id": "CP-43",
+      "ca": "CA-3",
+      "prueba": "Publicar con la versión esperada desactualizada",
+      "esperado": "409",
+      "obtenido": "409 Se publicó otra versión. Recarga el agente antes de continuar.",
+      "ok": true
+    },
+    {
+      "id": "CP-44",
+      "ca": "CA-3",
+      "prueba": "Dos publicaciones simultáneas sobre la misma versión",
+      "esperado": "una 201 y otra 409, una sola v3",
+      "obtenido": "201,409 v3=1",
+      "ok": true
+    },
+    {
+      "id": "CP-45",
+      "ca": "CA-3",
+      "prueba": "Las dos fichas siguen con su versión tras publicar v3",
+      "esperado": "v1 y v2 sin cambios",
+      "obtenido": "1 y 2",
+      "ok": true
+    },
+    {
+      "id": "CP-46",
+      "ca": "CA-3",
+      "prueba": "El historial (HU-26) muestra v3, v2 y v1 con sus fichas",
+      "esperado": "v3:0 v2:1 v1:1",
+      "obtenido": "v3:0 v2:1 v1:1",
+      "ok": true
+    },
+    {
+      "id": "CP-47",
+      "ca": "CA-3",
+      "prueba": "La BD impide editar una versión publicada",
+      "esperado": "error de inmutabilidad",
+      "obtenido": "ERROR: La definición publicada es inmutable; publique una nueva versión",
+      "ok": true
+    },
+    {
+      "id": "CP-48",
+      "ca": "CA-3",
+      "prueba": "La BD impide cambiar el formulario guardado en una ficha",
+      "esperado": "error",
+      "obtenido": "ERROR: La ficha conserva su agente y definición originales",
+      "ok": true
+    },
+    {
+      "id": "CP-49",
+      "ca": "CA-3",
+      "prueba": "La BD impide cambiar el formulario sin publicar",
+      "esperado": "error de publicación",
+      "obtenido": "ERROR: Los cambios de definición requieren publicar una nueva versión",
+      "ok": true
+    },
+    {
+      "id": "CP-50",
+      "ca": "CA-3",
+      "prueba": "Publicar desde «Versiones de agentes» (HU-26) conserva el formulario",
+      "esperado": "editor-v1, 3 secciones, descripción nueva",
+      "obtenido": "201 formularios-editor-v1|3|Descripción ajustada en QA",
+      "ok": true
+    },
+    {
+      "id": "CP-51",
+      "ca": "Seguridad",
+      "prueba": "Supervisor en los 7 endpoints",
+      "esperado": "403 en todos",
+      "obtenido": "403,403,403,403,403,403,403",
+      "ok": true
+    },
+    {
+      "id": "CP-52",
+      "ca": "Seguridad",
+      "prueba": "Administrador de San Martín sobre el espacio MINSUR",
+      "esperado": "403 en todos",
+      "obtenido": "403,403,403,403,403,403,403",
+      "ok": true
+    },
+    {
+      "id": "CP-53",
+      "ca": "Seguridad",
+      "prueba": "Sin sesión",
+      "esperado": "401 en todos",
+      "obtenido": "401,401,401,401,401,401,401",
+      "ok": true
+    },
+    {
+      "id": "CP-54",
+      "ca": "Seguridad",
+      "prueba": "Admin de SM usa su propio espacio con el id de un agente de MINSUR",
+      "esperado": "404 al leer y al publicar",
+      "obtenido": "404 / 404",
+      "ok": true
+    },
+    {
+      "id": "CP-55",
+      "ca": "Seguridad",
+      "prueba": "Id de agente que no es UUID",
+      "esperado": "400",
+      "obtenido": "400",
+      "ok": true
+    },
+    {
+      "id": "CP-56",
+      "ca": "Seguridad",
+      "prueba": "Etiquetas con HTML se aceptan como texto (se escapan en pantalla, ver UI)",
+      "esperado": "válido como texto",
+      "obtenido": "200 valido=true",
+      "ok": true
+    },
+    {
+      "id": "CP-57",
+      "ca": "No regresión",
+      "prueba": "Un agente de código se abre en solo lectura",
+      "esperado": "editable=false, sin formulario",
+      "obtenido": "200 editable=false formulario=null",
+      "ok": true
+    },
+    {
+      "id": "CP-58",
+      "ca": "No regresión",
+      "prueba": "No se puede publicar un formulario diseñado en un agente de código",
+      "esperado": "422 y sin versión nueva",
+      "obtenido": "422 versiones 8→8",
+      "ok": true
+    },
+    {
+      "id": "CP-59",
+      "ca": "No regresión",
+      "prueba": "La BD impide convertir un agente de código aunque se simule la publicación",
+      "esperado": "error de motor",
+      "obtenido": "ERROR: El motor de formulario de un agente no se puede cambiar",
+      "ok": true
+    },
+    {
+      "id": "CP-60",
+      "ca": "No regresión",
+      "prueba": "Activar en campo un agente diseñado",
+      "esperado": "422 con explicación",
+      "obtenido": "422 Estos agentes se diseñaron en el editor visual y aún no tienen captura en campo: QA-T04 Vibración 7fdc8. Se pueden versionar, pero no activar.",
+      "ok": true
+    },
+    {
+      "id": "CP-61",
+      "ca": "No regresión",
+      "prueba": "Guardar un agente de código activo sigue funcionando",
+      "esperado": "200",
+      "obtenido": "200",
+      "ok": true
+    },
+    {
+      "id": "CP-62",
+      "ca": "No regresión",
+      "prueba": "El agente diseñado figura inactivo en el catálogo del espacio",
+      "esperado": "activo=false",
+      "obtenido": "activo=false",
+      "ok": true
+    }
+  ]
+}

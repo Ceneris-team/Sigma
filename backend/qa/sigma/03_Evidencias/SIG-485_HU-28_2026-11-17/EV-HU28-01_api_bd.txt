@@ -1,0 +1,188 @@
+OK   CP-01 [No regresión] Agentes de código: su definición vigente no cambió con la migración 0129
+      esperado: 0 diferencias
+      obtenido: 0 diferencias
+OK   CP-02 [No regresión] Agentes de código siguen en motor formularios-codigo-v1 sin formulario
+      esperado: formularios-codigo-v1:false
+      obtenido: formularios-codigo-v1:false
+OK   CP-03 [CA-4] La biblioteca global lista el catálogo oficial
+      esperado: 200 y 17 agentes
+      obtenido: 200 y 17
+OK   CP-04 [CA-4] Cada formulario de partida de la biblioteca pasa la validación
+      esperado: 17/17 válidos
+      obtenido: 17/17
+OK   CP-05 [CA-4] Clonar «Sílice» de la biblioteca
+      esperado: 201 con clave derivada
+      obtenido: 201 qa-t04-silice-7fdc8
+OK   CP-06 [CA-4] La copia guarda origen, tipo y meta del catálogo y queda inactiva
+      esperado: false|silice|puesto|5.00
+      obtenido: false|silice|puesto|5.00
+OK   CP-07 [CA-4] La copia nace con su versión 1 y el formulario (resultado en mg/m³)
+      esperado: 1|linea_base|Sistema · línea base|formularios-editor-v1|mg/m³
+      obtenido: 1|linea_base|Sistema · línea base|formularios-editor-v1|mg/m³
+OK   CP-08 [CA-4] Clonar no modifica la biblioteca global (17 agentes, mismo formulario de Sílice)
+      esperado: 17 iguales
+      obtenido: 17 agentes, formulario igual=true, «en tu espacio»=false
+OK   CP-09 [CA-4] Clonar con un nombre que ya existe
+      esperado: 409
+      obtenido: 409 Ya existe un agente con la clave «qa-t04-silice-7fdc8» en este espacio.
+OK   CP-10 [CA-4] Clonar un agente que no está en la biblioteca
+      esperado: 404
+      obtenido: 404 Ese agente no está en la biblioteca global.
+OK   CP-11 [CA-4] Clonar con clave en formato inválido
+      esperado: 400
+      obtenido: 400 ["La clave usa minúsculas, números y guiones."]
+OK   CP-12 [CA-1] Crear un agente desde cero
+      esperado: 201
+      obtenido: 201 qa-t04-vibracion-7fdc8
+OK   CP-13 [CA-1] El agente nuevo trae formulario base editable según su referencia (fuente)
+      esperado: editable, v1, incluye «fuente»
+      obtenido: editable=true v=1 fecha,hora_inicio,hora_fin,fuente
+OK   CP-14 [CA-1] Crear con el mismo nombre en otra capitalización
+      esperado: 409
+      obtenido: 409 Ya existe un agente con la clave «qa-t04-vibracion-7fdc8» en este espacio.
+OK   CP-15 [CA-1] Crear con nombre de 1 carácter
+      esperado: 400
+      obtenido: 400 ["nombre must be longer than or equal to 2 characters"]
+OK   CP-16 [CA-1] Crear con meta 0
+      esperado: 400
+      obtenido: 400 ["metaPuntosPorDia must not be less than 0.01"]
+OK   CP-17 [CA-1] Crear con tipo de referencia inexistente
+      esperado: 400
+      obtenido: 400 ["tipoReferencia must be one of the following values: puesto, area, fuente"]
+OK   CP-18 [CA-1] Crear con nombre sin letras ni números (clave vacía)
+      esperado: 400
+      obtenido: 400 "No se pudo derivar una clave del nombre; indícala."
+OK   CP-19 [CA-2] Validar: clave repetida
+      esperado: inválido, error en secciones[1].campos[0].clave
+      obtenido: 200 valido=false secciones[1].campos[0].clave «La clave «fecha» ya la usa «Fecha de monitoreo».»
+OK   CP-20 [CA-2] Validar: clave con mayúsculas y espacios
+      esperado: inválido, error en secciones[0].campos[0].clave
+      obtenido: 200 valido=false secciones[0].campos[0].clave «La clave usa minúsculas, números y guion bajo, y empieza con letra.»
+OK   CP-21 [CA-2] Validar: lista con una opción
+      esperado: inválido, error en secciones[2].campos[1].opciones
+      obtenido: 200 valido=false secciones[2].campos[1].opciones «Una lista necesita al menos 2 opciones.»
+OK   CP-22 [CA-2] Validar: lista con opciones repetidas
+      esperado: inválido, error en secciones[2].campos[1].opciones
+      obtenido: 200 valido=false secciones[2].campos[1].opciones «La opción «NORMAL» está repetida.»
+OK   CP-23 [CA-2] Validar: número con mínimo mayor que máximo
+      esperado: inválido, error en secciones[2].campos[0].min
+      obtenido: 200 valido=false secciones[2].campos[0].min «El mínimo no puede ser mayor que el máximo.»
+OK   CP-24 [CA-2] Validar: número con 9 decimales
+      esperado: inválido, error en secciones[2].campos[0].decimales
+      obtenido: 200 valido=false secciones[2].campos[0].decimales «Decimales entre 0 y 4.»
+OK   CP-25 [CA-2] Validar: sección sin título
+      esperado: inválido, error en secciones[1].titulo
+      obtenido: 200 valido=false secciones[1].titulo «La sección necesita un título.»
+OK   CP-26 [CA-2] Validar: sección sin campos
+      esperado: inválido, error en secciones[1].campos
+      obtenido: 200 valido=false secciones[1].campos ««Equipo de medición» no tiene campos.»
+OK   CP-27 [CA-2] Validar: formulario sin secciones
+      esperado: inválido, error en secciones
+      obtenido: 200 valido=false secciones «Agrega al menos una sección.»
+OK   CP-28 [CA-2] Validar: tipo de campo inexistente (firma)
+      esperado: inválido, error en secciones[0].campos[0].tipo
+      obtenido: 200 valido=false secciones[0].campos[0].tipo «Tipo de campo no soportado.»
+OK   CP-29 [CA-2] Validar: propiedad no permitida (script)
+      esperado: inválido, error en secciones[0].campos[0]
+      obtenido: 200 valido=false secciones[0].campos[0] «Propiedades no permitidas: onload.»
+OK   CP-30 [CA-2] Validar: unidad en un campo de fecha
+      esperado: inválido, error en secciones[0].campos[0].unidad
+      obtenido: 200 valido=false secciones[0].campos[0].unidad ««unidad» no aplica a un campo de tipo fecha.»
+OK   CP-31 [CA-2] Validar: etiqueta vacía
+      esperado: inválido, error en secciones[0].campos[0].etiqueta
+      obtenido: 200 valido=false secciones[0].campos[0].etiqueta «El campo necesita una etiqueta.»
+OK   CP-32 [CA-2] Validar: versión de esquema 2
+      esperado: inválido, error en version
+      obtenido: 200 valido=false version «Versión de esquema no soportada (se espera 1).»
+OK   CP-33 [CA-2] Validar: más de 200 campos
+      esperado: inválido, error en secciones
+      obtenido: 200 valido=false secciones «Máximo 200 campos en el formulario.»
+OK   CP-34 [CA-2] Validar algo que no es un objeto
+      esperado: 400
+      obtenido: 400
+OK   CP-35 [CA-2] Validar el formulario base
+      esperado: válido
+      obtenido: 200 valido=true
+OK   CP-36 [CA-2] Publicar un esquema inválido saltándose la pantalla
+      esperado: 422 y ninguna versión nueva
+      obtenido: 422 versiones 1→1
+OK   CP-37 [CA-3] Una ficha creada antes de publicar queda con la versión 1 y su formulario
+      esperado: versión 1
+      obtenido: 1|b645bb312eda245333e7ffcff04548ba|2026-11-10 10:15:08.128074-05
+OK   CP-38 [CA-3] Publicar sin cambios
+      esperado: 400
+      obtenido: 400 No hay cambios para publicar.
+OK   CP-39 [CA-3] Publicar con motivo en blanco
+      esperado: 400
+      obtenido: 400 Escribe el motivo de la nueva versión.
+OK   CP-40 [CA-3] Publicar el formulario ajustado como versión 2
+      esperado: 201 versión 2 con autor
+      obtenido: 201 v2 Mario Administrador
+OK   CP-41 [CA-3] La ficha previa no cambió tras publicar v2
+      esperado: 1|b645bb312eda245333e7ffcff04548ba|2026-11-10 10:15:08.128074-05
+      obtenido: 1|b645bb312eda245333e7ffcff04548ba|2026-11-10 10:15:08.128074-05
+OK   CP-42 [CA-3] Una ficha nueva toma la versión 2 con el campo agregado
+      esperado: 2|aceleracion
+      obtenido: 2|aceleracion
+OK   CP-43 [CA-3] Publicar con la versión esperada desactualizada
+      esperado: 409
+      obtenido: 409 Se publicó otra versión. Recarga el agente antes de continuar.
+OK   CP-44 [CA-3] Dos publicaciones simultáneas sobre la misma versión
+      esperado: una 201 y otra 409, una sola v3
+      obtenido: 201,409 v3=1
+OK   CP-45 [CA-3] Las dos fichas siguen con su versión tras publicar v3
+      esperado: v1 y v2 sin cambios
+      obtenido: 1 y 2
+OK   CP-46 [CA-3] El historial (HU-26) muestra v3, v2 y v1 con sus fichas
+      esperado: v3:0 v2:1 v1:1
+      obtenido: v3:0 v2:1 v1:1
+OK   CP-47 [CA-3] La BD impide editar una versión publicada
+      esperado: error de inmutabilidad
+      obtenido: ERROR: La definición publicada es inmutable; publique una nueva versión
+OK   CP-48 [CA-3] La BD impide cambiar el formulario guardado en una ficha
+      esperado: error
+      obtenido: ERROR: La ficha conserva su agente y definición originales
+OK   CP-49 [CA-3] La BD impide cambiar el formulario sin publicar
+      esperado: error de publicación
+      obtenido: ERROR: Los cambios de definición requieren publicar una nueva versión
+OK   CP-50 [CA-3] Publicar desde «Versiones de agentes» (HU-26) conserva el formulario
+      esperado: editor-v1, 3 secciones, descripción nueva
+      obtenido: 201 formularios-editor-v1|3|Descripción ajustada en QA
+OK   CP-51 [Seguridad] Supervisor en los 7 endpoints
+      esperado: 403 en todos
+      obtenido: 403,403,403,403,403,403,403
+OK   CP-52 [Seguridad] Administrador de San Martín sobre el espacio MINSUR
+      esperado: 403 en todos
+      obtenido: 403,403,403,403,403,403,403
+OK   CP-53 [Seguridad] Sin sesión
+      esperado: 401 en todos
+      obtenido: 401,401,401,401,401,401,401
+OK   CP-54 [Seguridad] Admin de SM usa su propio espacio con el id de un agente de MINSUR
+      esperado: 404 al leer y al publicar
+      obtenido: 404 / 404
+OK   CP-55 [Seguridad] Id de agente que no es UUID
+      esperado: 400
+      obtenido: 400
+OK   CP-56 [Seguridad] Etiquetas con HTML se aceptan como texto (se escapan en pantalla, ver UI)
+      esperado: válido como texto
+      obtenido: 200 valido=true
+OK   CP-57 [No regresión] Un agente de código se abre en solo lectura
+      esperado: editable=false, sin formulario
+      obtenido: 200 editable=false formulario=null
+OK   CP-58 [No regresión] No se puede publicar un formulario diseñado en un agente de código
+      esperado: 422 y sin versión nueva
+      obtenido: 422 versiones 8→8
+OK   CP-59 [No regresión] La BD impide convertir un agente de código aunque se simule la publicación
+      esperado: error de motor
+      obtenido: ERROR: El motor de formulario de un agente no se puede cambiar
+OK   CP-60 [No regresión] Activar en campo un agente diseñado
+      esperado: 422 con explicación
+      obtenido: 422 Estos agentes se diseñaron en el editor visual y aún no tienen captura en campo: QA-T04 Vibración 7fdc8. Se pueden versionar, pero no activar.
+OK   CP-61 [No regresión] Guardar un agente de código activo sigue funcionando
+      esperado: 200
+      obtenido: 200
+OK   CP-62 [No regresión] El agente diseñado figura inactivo en el catálogo del espacio
+      esperado: activo=false
+      obtenido: activo=false
+
+62/62 OK

@@ -1,0 +1,74 @@
+OK   UI-01 [CA-1] El editor aparece en Configuración para el administrador
+      esperado: panel visible
+      obtenido: visible
+OK   UI-02 [CA-4] La biblioteca muestra los 17 agentes y la vista previa de su formulario
+      esperado: 17 y vista previa
+      obtenido: 17 agentes
+OK   UI-03 [CA-4] La copia se abre en el editor con v1, su origen e «Inactivo en campo»
+      esperado: 3 indicadores
+      obtenido: 3
+OK   UI-04 [CA-1] Arrastrar «Lista de opciones» de la paleta al final de la sección 1
+      esperado: un campo más, al final
+      obtenido: 11→12 · ⠿
+OK   UI-05 [CA-1] La vista previa muestra el campo nuevo al instante
+      esperado: visible
+      obtenido: 1
+OK   UI-06 [CA-1] Arrastrar un campo de la sección 1 a otra sección
+      esperado: queda primero en la sección 3
+      obtenido: campo-resultado → campo-fecha
+OK   UI-07 [CA-1] Arrastrar una sección y soltarla sobre otra
+      esperado: «Resultados» pasa a ser la primera
+      obtenido: Identificación → Resultados
+OK   UI-08 [CA-1] La vista previa sigue el nuevo orden de secciones
+      esperado: primera: Resultados
+      obtenido: Resultados | Identificación | Equipo de medición
+OK   UI-09 [CA-1] Agregar con clic (sin arrastrar) a la sección elegida
+      esperado: Sí / No al final de la sección 2
+      obtenido: ⠿
+OK   UI-10 [CA-1] Mover con el botón ↑
+      esperado: sube una posición
+      obtenido: campo-si_no
+OK   UI-11 [CA-1] Cada movimiento se anuncia para lectores de pantalla
+      esperado: mensaje
+      obtenido: «Nuevo campo (sí / no)» ahora es el campo 4 de «Identificación».
+OK   UI-12 [CA-2] Lista con una opción: error junto al campo y Publicar deshabilitado
+      esperado: error visible y botón deshabilitado
+      obtenido: mensaje=true deshabilitado=true
+OK   UI-13 [CA-2] Clave repetida: se explica con qué campo choca
+      esperado: mensaje «ya la usa»
+      obtenido: La clave «fecha» ya la usa «Fecha de monitoreo».
+OK   UI-14 [CA-2] Al corregir vuelve a ser válido y la vista previa muestra la lista
+      esperado: Continuo, Intermitente, Impulsivo
+      obtenido: Selecciona…, Continuo, Intermitente, Impulsivo
+OK   UI-15 [Seguridad] Una etiqueta con HTML se muestra como texto, sin ejecutarse
+      esperado: texto literal, sin alerta
+      obtenido: texto=1 alertas=0
+OK   UI-16 [CA-1] Al recargar sin publicar se recupera el borrador del navegador
+      esperado: borrador con «Tipo de ruido»
+      obtenido: aviso=true campo=1
+OK   UI-17 [CA-3] Publicar como versión 2
+      esperado: aviso y «Vigente: v2»
+      obtenido: Versión 2 publicada. Las fichas existentes conservan la versión con la que se crearon.
+OK   UI-18 [CA-3] Tras publicar ya no hay cambios pendientes ni borrador
+      esperado: botón deshabilitado y sin borrador
+      obtenido: sinCambios=true borrador=0
+OK   UI-19 [CA-3] Dos pestañas publican sobre v2: la segunda recibe el aviso y puede recargar
+      esperado: aviso y botón «Recargar el agente»
+      obtenido: Se publicó otra versión. Recarga el agente antes de continuar. Recargar el agente · recargar=true
+OK   UI-20 [CA-3] Al recargar, la segunda pestaña ve la versión 3
+      esperado: Vigente: v3
+      obtenido: Vigente: v3
+OK   UI-21 [CA-3] El historial de versiones muestra v3, v2 y v1 con autor
+      esperado: v3 · Vigente, v2, v1
+      obtenido: Versión 3 · Vigente | Versión 2 | Versión 1
+OK   UI-22 [No regresión] Un agente de formulario en código se muestra en solo lectura
+      esperado: aviso, sin paleta ni Publicar
+      obtenido: paleta=0 publicar=0
+OK   UI-23 [CA-1] Crear un agente desde cero desde la pantalla
+      esperado: abre en el editor con v1
+      obtenido: «QA-T04-UI Calor 7kfny» se creó. Ajusta su formulario y publícalo como versión nueva.
+OK   UI-24 [Calidad] Sin errores de JavaScript ni de hidratación en la página
+      esperado: ninguno
+      obtenido: ninguno
+
+24/24 OK

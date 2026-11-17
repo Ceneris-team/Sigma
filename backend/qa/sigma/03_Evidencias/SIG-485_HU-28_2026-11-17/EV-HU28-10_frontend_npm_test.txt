@@ -1,0 +1,9 @@
+✔ rechaza fechas ilegibles y horas imposibles (0.3372ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1795.6589
