@@ -191,8 +191,8 @@ async function enDosProgramas<T>(
     await db.transaction(async (tx) => {
       const crear = async () => {
         const [p] = (await tx.execute(sql`
-          INSERT INTO programas (nombre, codigo)
-          VALUES ('QA HU-16', ${`QA-H16-${randomUUID().slice(0, 8)}`})
+          INSERT INTO programas (nombre, codigo, norma_gases)
+          VALUES ('QA HU-16', ${`QA-H16-${randomUUID().slice(0, 8)}`}, 'SSOst0026 6.1.5.A')
           RETURNING id`)) as unknown as { id: string }[];
         return p.id;
       };

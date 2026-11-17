@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '@/lib/api';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useCatalogoModulos, useUsuariosEspacio } from '@/modules/espacios/hooks';
-import { fetchPresetsFicha } from '@/modules/espacios/api';
+import { fetchNormasGases, fetchPresetsFicha, type NormaGases } from '@/modules/espacios/api';
 import { MODULO_FICHAS, type PresetFicha } from '@/modules/espacios/types';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
@@ -36,6 +36,30 @@ export function DetallesTab() {
       .then(setPresets)
       .catch(() => setPresets([]));
   }, [eligiendoFormato, presets.length]);
+
+  // HU-34: la norma de gases solo importa si el espacio tiene el módulo.
+  const conGases = espacio.modulos.includes('analisis_datos');
+  const [normas, setNormas] = useState<NormaGases[]>([]);
+  const [guardandoNorma, setGuardandoNorma] = useState(false);
+
+  useEffect(() => {
+    if (!conGases || normas.length) return;
+    fetchNormasGases()
+      .then(setNormas)
+      .catch(() => setNormas([]));
+  }, [conGases, normas.length]);
+
+  async function cambiarNorma(clave: string) {
+    setGuardandoNorma(true);
+    try {
+      await actualizar({ normaGases: clave || null });
+      setToast({ type: 'success', message: clave ? 'Norma de gases guardada' : 'Los gases nuevos nacerán sin límites' });
+    } catch (err) {
+      setToast({ type: 'error', message: getErrorMessage(err, 'No se pudo cambiar la norma de gases') });
+    } finally {
+      setGuardandoNorma(false);
+    }
+  }
 
   useEffect(() => {
     if (!toast) return;
@@ -263,6 +287,36 @@ export function DetallesTab() {
               </button>
             </div>
           </GlassCard>
+
+          {conGases && (
+            <GlassCard>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h3 className="text-lg font-medium text-[var(--lg-on-surface)]">Norma de gases</h3>
+                  <p className="mt-1 text-sm text-[var(--lg-on-surface-variant)]">
+                    Límites con los que nace cada gas la primera vez que se importa en este programa.
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--lg-on-surface-variant)]">
+                    No cambia los límites ya configurados: esos se editan en Análisis de gases.
+                  </p>
+                </div>
+                <select
+                  aria-label="Norma de gases del programa"
+                  value={espacio.normaGases ?? ''}
+                  onChange={(e) => cambiarNorma(e.target.value)}
+                  disabled={guardandoNorma}
+                  className="max-w-full rounded-lg border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-high)] px-3 py-2 text-sm text-[var(--lg-on-surface)] disabled:opacity-50"
+                >
+                  <option value="">Sin norma: los gases nacen sin límites</option>
+                  {normas.map((n) => (
+                    <option key={n.clave} value={n.clave}>
+                      {n.etiqueta}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </GlassCard>
+          )}
 
           <GlassCard>
             <div className="flex justify-between items-center mb-6">

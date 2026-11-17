@@ -87,12 +87,13 @@ function cambioUmbralDesde(f: {
   };
 }
 
-/** Referencia usada al iniciar los límites de MINSUR por primera vez. */
+/** Cita de SSOst0026 §6.1.5.A; también es su clave en `NORMAS_GASES`. */
 export const REFERENCIA_SSO = 'SSOst0026 6.1.5.A';
 
 /**
  * Valores de referencia de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**.
- * Se aplican a los gases cubiertos al importarlos por primera vez en MINSUR.
+ * Se aplican a los gases cubiertos al importarlos por primera vez en un
+ * espacio cuya `programas.norma_gases` es `REFERENCIA_SSO` (HU-34).
  * El STEL y el TWA de H2S y SO2 vienen del D.S. 024-2016-EM.
  *
  * El LEL no está en el estándar: sus valores son los que tienen configurados
@@ -214,6 +215,46 @@ export const SIN_REFERENCIA: UmbralSembrado = {
   umbralCambio: 1,
   fuenteNorma: null,
 };
+
+/** Una norma que un espacio puede elegir para sembrar sus límites de gases. */
+export interface NormaGases {
+  clave: string;
+  etiqueta: string;
+  /** Valores por gas; un gas ausente nace sin límites. */
+  valores: Readonly<Record<string, UmbralSembrado>>;
+}
+
+/**
+ * Normas elegibles en `programas.norma_gases` (HU-34 · SIG-298). Un espacio la
+ * elige desde PATCH /configuracion-espacio/:codigo; la norma solo decide con
+ * qué valores nace un gas en su primera importación y nunca pisa un límite ya
+ * configurado en `gas_umbrales`.
+ *
+ * Solo entran los gases que el estándar cubre: el LEL de la tabla de arriba es
+ * configuración de equipos y no se siembra.
+ */
+export const NORMAS_GASES: Readonly<Record<string, NormaGases>> = {
+  [REFERENCIA_SSO]: {
+    clave: REFERENCIA_SSO,
+    etiqueta: 'SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A',
+    valores: Object.fromEntries(
+      Object.entries(UMBRALES_REFERENCIA).filter(
+        ([, r]) => r.fuenteNorma === REFERENCIA_SSO,
+      ),
+    ),
+  },
+};
+
+/**
+ * Límites con que nace `gas` en un espacio con la norma `norma`. Sin norma, o
+ * si la norma no cubre el gas, `SIN_REFERENCIA`.
+ */
+export function referenciaDeNorma(
+  norma: string | null | undefined,
+  gas: string,
+): UmbralSembrado {
+  return (norma ? NORMAS_GASES[norma]?.valores[gas] : undefined) ?? SIN_REFERENCIA;
+}
 
 /**
  * Los límites tienen que ser coherentes entre sí (HU-16, criterio 2): el

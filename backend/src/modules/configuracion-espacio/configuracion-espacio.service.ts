@@ -38,6 +38,7 @@ import {
 import type { MotorExport } from '../../common/preset-programa';
 import { ModulosActivosService } from './modulos-activos.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
+import { NORMAS_GASES } from '../monitoreo/analisis-datos-umbrales';
 import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
 import { AgenteProgramaDto } from './dto/agentes-programa.dto';
 
@@ -117,6 +118,8 @@ export interface ModuloCatalogoResponse {
 export interface EspacioResponse extends PresetEspacio {
   id: string;
   iaHabilitada: boolean;
+  /** Norma con que nacen los límites de gases (HU-34); null = sin siembra. */
+  normaGases: string | null;
   codigo: string;
   nombre: string;
   ubicacion: string | null;
@@ -164,6 +167,7 @@ export interface OpcionesSiembra {
 const SELECT_ESPACIO = {
   id: programas.id,
   iaHabilitada: programas.iaHabilitada,
+  normaGases: programas.normaGases,
   codigo: programas.codigo,
   nombre: programas.nombre,
   ubicacion: programas.ubicacion,
@@ -275,6 +279,15 @@ export class ConfiguracionEspacioService {
       .orderBy(asc(presetsFicha.orden), asc(presetsFicha.etiqueta));
   }
 
+  /** Normas elegibles en `programas.norma_gases` (HU-34), con los gases que cubren. */
+  listarNormasGases(): { clave: string; etiqueta: string; gases: string[] }[] {
+    return Object.values(NORMAS_GASES).map((n) => ({
+      clave: n.clave,
+      etiqueta: n.etiqueta,
+      gases: Object.keys(n.valores).sort(),
+    }));
+  }
+
   /** Fila del preset por su clave; 422 si no existe o está inactivo. */
   async presetPorClave(clave: string, ejecutor: Ejecutor = this.db) {
     const [preset] = await ejecutor
@@ -299,6 +312,7 @@ export class ConfiguracionEspacioService {
     if (dto.imagenUrl !== undefined) cambios.imagenUrl = dto.imagenUrl;
     if (dto.estado !== undefined) cambios.estado = dto.estado;
     if (dto.iaHabilitada !== undefined) cambios.iaHabilitada = dto.iaHabilitada;
+    if (dto.normaGases !== undefined) cambios.normaGases = dto.normaGases;
     const cambiaPreset = dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha;
 
     if (Object.keys(cambios).length || cambiaPreset) {

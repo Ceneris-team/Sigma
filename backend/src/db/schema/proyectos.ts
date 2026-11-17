@@ -133,6 +133,11 @@ export const programas = pgTable("programas", {
 	esDemo: boolean("es_demo").default(false).notNull(),
 	/** El envío de datos al proveedor externo requiere habilitación explícita por programa. */
 	iaHabilitada: boolean("ia_habilitada").default(false).notNull(),
+	/**
+	 * Norma con la que nacen los límites de un gas en su primera importación
+	 * (0129, HU-34). Clave de `NORMAS_GASES`; NULL = el gas nace sin límites.
+	 */
+	normaGases: varchar("norma_gases", { length: 60 }),
 	/** Código del programa del que el demo copió módulos y catálogos. */
 	plantillaCodigo: varchar("plantilla_codigo", { length: 20 }),
 	/**

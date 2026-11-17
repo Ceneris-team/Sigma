@@ -163,6 +163,8 @@ export const MIGRACIONES: readonly string[] = [
   '0126_tenant_archivos_retencion.sql', // HT-14 B-02: tenant_id en gas_archivos_originales y retencion_*
   '0127_rls_tenant.sql', // HT-21 SIG-258: RLS y política tenant_aislamiento en todas las tablas con tenant_id
   '0128_rol_aplicacion_rls.sql', // HT-21 SIG-259: rol sigma_app sin BYPASSRLS y rol sigma_plataforma
+  '0129_programa_norma_gases.sql', // HU-34 SIG-298: la norma con que nacen los límites de gases es configuración del espacio, no un if de MINSUR
+  '0130_migrar_gases_cv_a_minsur.sql', // HU-34 SIG-299: los datos de gases de la copia de CV pasan a MINSUR, con trazabilidad en gas_migracion_espacio
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

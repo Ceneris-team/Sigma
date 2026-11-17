@@ -62,6 +62,15 @@ export class ConfiguracionEspacioController {
     return this.service.listarPresets();
   }
 
+  /**
+   * GET /configuracion-espacio/normas-gases — normas que un espacio puede
+   * elegir en `normaGases` (HU-34): clave, etiqueta y gases que cubre.
+   */
+  @Get('normas-gases')
+  normasGases() {
+    return this.service.listarNormasGases();
+  }
+
   /** GET /configuracion-espacio/modulos — catálogo de módulos con sus dependencias. */
   @Get('modulos')
   catalogo() {

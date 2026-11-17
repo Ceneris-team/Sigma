@@ -80,6 +80,7 @@ export const TABLAS_TENANT_POSTERIORES_A_0117 = [
   'retencion_recursos',
   'retencion_ejecuciones',
   'retencion_archivos_pendientes',
+  'gas_migracion_espacio', // 0130, HU-34: trazabilidad CV → MINSUR
 ] as const;
 
 /** Los actores (usuarios) no determinan el dueño de los datos. */

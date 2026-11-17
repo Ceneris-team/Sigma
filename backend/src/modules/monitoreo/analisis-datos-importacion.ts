@@ -28,15 +28,9 @@ import {
 } from './analisis-datos-parsers';
 import { cruzaInferior, cruzaSuperior } from './analisis-datos-cruce';
 import { EVENTOS_PRUEBA, prioridadEventoSql } from './analisis-datos-eventos';
-import {
-  mapUmbral,
-  REFERENCIA_SSO,
-  SIN_REFERENCIA,
-  texto,
-  UMBRALES_REFERENCIA,
-} from './analisis-datos-umbrales';
+import { programas } from '../../db/schema/proyectos';
+import { mapUmbral, referenciaDeNorma, texto } from './analisis-datos-umbrales';
 import { iso } from './analisis-datos-valores';
-import { programaActual } from '../../common/programa-contexto';
 import type {
   AlertaImportacion,
   EliminacionImportacion,
@@ -325,18 +319,20 @@ export class AnalisisDatosImportacion {
         ...new Set([...filas.map((f) => f.gas), ...porGas.keys()]),
       ];
       const ahora = new Date().toISOString();
+      // HU-34: la norma con que nace un gas es configuración del espacio
+      // (programas.norma_gases), no un código de cliente. Solo cuenta en la
+      // primera importación del gas: el insert de abajo no pisa uno existente.
+      const [espacio] = await tx
+        .select({ normaGases: programas.normaGases })
+        .from(programas)
+        .where(eq(programas.id, programaId))
+        .limit(1);
       for (const gas of gases) {
         const lim = porGas.get(gas) ?? null;
         const unidad =
           filas.find((f) => f.gas === gas)?.unidad ?? lim?.unidad ?? '';
-        // La primera importación de MINSUR inicia los gases cubiertos con la
-        // referencia solicitada. Un gas ajeno al estándar queda sin límites.
-        const candidato = UMBRALES_REFERENCIA[gas];
-        const ref =
-          programaActual()?.codigo.toUpperCase() === 'MINSUR' &&
-          candidato?.fuenteNorma === REFERENCIA_SSO
-            ? candidato
-            : SIN_REFERENCIA;
+        // Un gas que la norma del espacio no cubre queda sin límites.
+        const ref = referenciaDeNorma(espacio?.normaGases, gas);
         const valores = {
           programaId,
           gas,

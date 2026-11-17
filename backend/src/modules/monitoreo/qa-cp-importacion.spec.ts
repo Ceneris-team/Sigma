@@ -29,6 +29,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { sql } from 'drizzle-orm';
 import { programaContextoStorage } from '../../common/programa-contexto';
 import { AnalisisDatosService, CADENCIA_MIN } from './analisis-datos.service';
+import { REFERENCIA_SSO } from './analisis-datos-umbrales';
 
 dotenv.config({ quiet: true });
 
@@ -249,13 +250,15 @@ const servicioDe = (tx: Tx, programaId: string): AnalisisDatosService =>
 async function enProgramaVacio<T>(
   fn: (svc: AnalisisDatosService, tx: Tx, programaId: string) => Promise<T>,
   conUmbralAprobado = false,
-  codigoContexto?: string,
+  /** HU-34: norma del espacio (programas.norma_gases); sin ella no hay siembra. */
+  normaGases: string | null = null,
 ): Promise<T> {
   const codigo = `QA-IMP-${randomUUID().slice(0, 8)}`;
   try {
     await db.transaction(async (tx) => {
       const [programa] = (await tx.execute(sql`
-        INSERT INTO programas (nombre, codigo, es_demo) VALUES ('QA importación', ${codigo}, TRUE)
+        INSERT INTO programas (nombre, codigo, es_demo, norma_gases)
+        VALUES ('QA importación', ${codigo}, TRUE, ${normaGases})
         RETURNING id
       `)) as unknown as { id: string }[];
       if (conUmbralAprobado) {
@@ -269,7 +272,7 @@ async function enProgramaVacio<T>(
         await programaContextoStorage.run(
           {
             id: programa.id,
-            codigo: codigoContexto ?? codigo,
+            codigo,
             esDemo: true,
             plantillaCodigo: null,
           },
@@ -323,7 +326,7 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
       });
     });
 
-    it('MINSUR siembra SSOst0026 con su fuente al importar un gas por primera vez', async () => {
+    it('el espacio con norma SSOst0026 la siembra con su fuente al importar un gas por primera vez', async () => {
       const fila = await enProgramaVacio(
         async (svc, tx, programaId) => {
           await svc.importarLote(await jornadaCompleta(), null);
@@ -340,7 +343,7 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
           return umbral;
         },
         false,
-        'MINSUR',
+        REFERENCIA_SSO,
       );
       expect(fila).toEqual({
         minimo: 19.5,
@@ -350,7 +353,7 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
       });
     });
 
-    it('una importación posterior conserva los límites propios de MINSUR', async () => {
+    it('una importación posterior conserva los límites propios del espacio', async () => {
       const fila = await enProgramaVacio(
         async (svc, tx, programaId) => {
           await tx.execute(sql`
@@ -370,7 +373,7 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
           return umbral;
         },
         false,
-        'MINSUR',
+        REFERENCIA_SSO,
       );
       expect(fila).toEqual({
         minimo: 18.5,

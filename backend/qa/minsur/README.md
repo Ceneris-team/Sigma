@@ -94,6 +94,30 @@ RQ-15 y RQ-16 vuelven a **Aprobado**. Del libro faltan aún CP-053 a CP-064
 > 3. Quitar el caso en esta tabla y, si es CP-065 o CP-066, su `describe` en
 >    `qa-cp-registro.spec.ts`.
 
+## SIG-58 · HU-34 · Operar el módulo de gases en el espacio de Minsur (17/11/2026)
+
+Historia del tablero SIG sobre el módulo de gases; sus casos quedan aquí, con la
+clave SIG anotada, igual que HU-19.
+
+| Clave | Subtarea | Qué se cambió | Caso | Estado |
+|---|---|---|---|---|
+| SIG-298 | T01 · Espacio y gases por configuración | La norma con que nacen los límites deja de ser un `if` sobre el código `MINSUR`: es `programas.norma_gases` (migración `0129`), se elige en Detalles del panel del espacio o con `PATCH /configuracion-espacio/:codigo` y el catálogo sale de `GET /configuracion-espacio/normas-gases`. MINSUR queda con SSOst0026 6.1.5.A. | CP-068 | Pendiente |
+| SIG-299 | T02 · Migrar los datos de la copia de CV | Migración `0130`: copia a MINSUR las diez tablas `gas_*` de CV, fusiona las lecturas con el mismo hash, conserva la configuración que MINSUR ya tenía, anota cada fila en `gas_migracion_espacio` y borra de CV lo trasladado. Tiene `.down.sql`. | CP-069 | Pendiente |
+| SIG-300 | T03 · Trazabilidad y soloDemo | RTM: RQ-40 nuevo y la columna Origen de las filas SSOst0026 pasa a «Norma del espacio Minsur (…)»; la Portada ya no atribuye los criterios a Cerro Verde. Casos CP-068 a CP-070 en el libro (filas 57 a 59). `soloDemo` no queda en el frontend; se quitó el último comentario que lo citaba. | CP-070 | Pendiente |
+
+Numeración: RQ-35 a RQ-39 y CP-053 a CP-064 siguen reservados para el asistente
+con IA, por eso HU-34 toma RQ-40 y CP-068.
+
+En la base local del 17/11 la migración trasladó 1 447 filas: 714 lecturas
+fusionadas y 1 copiada, 5 importaciones, 715 fuentes, 7 límites copiados y 3
+conservados, 1 detector y 1 registro de jornada conservados. CV quedó sin filas
+de gases. La reversión se probó y devolvió los conteos iniciales.
+
+> **⚠ Riesgo para el PO:** «su norma» hoy es SSOst0026, el estándar que traía la
+> copia de Cerro Verde. Si Minsur tiene una propia, hay que cargarla en
+> `NORMAS_GASES` y elegirla en el espacio; los límites ya sembrados no se tocan
+> solos.
+
 ## Lo que falta
 
 1. Acordar con el Product Owner las nueve metas de estrés, o dejar firmada la aceptación del riesgo (Plan §11).
