@@ -118,7 +118,7 @@ export function Kpi({
   tono = "normal",
   ayuda,
 }: {
-  etiqueta: string;
+  etiqueta: React.ReactNode;
   valor: string;
   unidad?: string;
   detalle?: React.ReactNode;

@@ -10,6 +10,7 @@ import {
   fmtMinutos,
   fmtValor,
 } from "./formato";
+import { nombreSigla } from "./siglas";
 import type { EscalaEje } from "./ui";
 import {
   COLOR_MINIMO,
@@ -527,7 +528,7 @@ function areasExposicion(
     fontSize: 10,
   });
   const textoStel = expo.stel
-    ? `STEL 15 min · ${fmtValor(expo.stel.valor)} ${unidad} (${expo.stel.inicio.slice(11, 16)}–${sumarMinutos(expo.stel.inicio, 15).slice(11, 16)})${expo.stel.confiable ? "" : " (parcial)"}`
+    ? `${nombreSigla("STEL")} · ${fmtValor(expo.stel.valor)} ${unidad} (${expo.stel.inicio.slice(11, 16)}–${sumarMinutos(expo.stel.inicio, 15).slice(11, 16)})${expo.stel.confiable ? "" : " (parcial)"}`
     : null;
   let stelEnTwa = false;
   if (expo.twa) {
@@ -540,7 +541,7 @@ function areasExposicion(
           xAxis: i0,
           itemStyle: { color: colores.exposicion, opacity: 0.06 },
           label: etiqueta(
-            `TWA de la jornada · ${fmtDia(expo.twa.fecha)} · ${fmtValor(expo.twa.valor)} ${unidad}${expo.twa.confiable ? "" : " (parcial)"}${stelEnTwa ? `   ·   ${textoStel}` : ""}`,
+            `${nombreSigla("TWA")} · ${fmtDia(expo.twa.fecha)} · ${fmtValor(expo.twa.valor)} ${unidad}${expo.twa.confiable ? "" : " (parcial)"}${stelEnTwa ? `   ·   ${textoStel}` : ""}`,
           ),
         },
         { xAxis: i1 },

@@ -8,6 +8,7 @@ import { ORIGEN, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { irAGrafico } from "./destacar";
 import { ID_GRAFICO_COMBINADO, idGraficoTrazo } from "./grafico-exposicion";
 import { Aviso, Chip, Colapsable } from "./ui";
+import { nombreSigla } from "./siglas";
 
 /**
  * Glosario del módulo: qué significa cada indicador, cómo se calcula aquí y
@@ -62,7 +63,7 @@ export function terminosKpi(serie: Serie): Termino[] {
     },
     {
       clave: "stel",
-      titulo: "STEL · 15 min",
+      titulo: nombreSigla("STEL"),
       que: (
         <>
           {b("Short-Term Exposure Limit")}: máximo promedio admisible en{" "}
@@ -77,7 +78,7 @@ export function terminosKpi(serie: Serie): Termino[] {
     },
     {
       clave: "twa",
-      titulo: "TWA · jornada",
+      titulo: nombreSigla("TWA"),
       que: (
         <>
           {b("Time-Weighted Average")}: el promedio de la jornada, la «dosis»
@@ -282,7 +283,17 @@ let cerrarActivo: (() => void) | null = null;
  * borde de la rejilla; va en un portal para no anidarse en el <p> de la
  * etiqueta). Se cierra con Esc, clic fuera o al hacer scroll.
  */
-export function Ayuda({ termino }: { termino: Termino }) {
+export function Ayuda({
+  termino,
+  children,
+}: {
+  termino: Termino;
+  /**
+   * Disparador propio en lugar del ⓘ: el texto mismo, subrayado con puntos
+   * (así se leen las siglas). Sin él se pinta el ⓘ de siempre.
+   */
+  children?: React.ReactNode;
+}) {
   const [pos, setPos] = useState<{
     top: number;
     left: number;
@@ -361,14 +372,14 @@ export function Ayuda({ termino }: { termino: Termino }) {
 
   return (
     <span
-      className="relative inline-flex"
+      className={children ? "relative inline" : "relative inline-flex"}
       onMouseEnter={() => (abierto ? cancelarCierre() : abrir())}
       onMouseLeave={programarCierre}
     >
       <button
         ref={boton}
         type="button"
-        aria-label={`Qué significa ${termino.titulo}`}
+        aria-label={children ? undefined : `Qué significa ${termino.titulo}`}
         aria-expanded={abierto}
         aria-controls={id}
         onClick={() => {
@@ -380,9 +391,13 @@ export function Ayuda({ termino }: { termino: Termino }) {
         }}
         onFocus={() => !abierto && abrir()}
         onBlur={() => !fijado && cerrar()}
-        className="inline-flex rounded-full text-[var(--lg-on-surface-variant)] opacity-60 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-none"
+        className={
+          children
+            ? "inline cursor-help text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] underline decoration-dotted decoration-1 underline-offset-[3px] focus:outline-none focus-visible:rounded-sm focus-visible:ring-1 focus-visible:ring-current"
+            : "inline-flex rounded-full text-[var(--lg-on-surface-variant)] opacity-60 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-none"
+        }
       >
-        <IconHelpCircle size={13} />
+        {children ?? <IconHelpCircle size={13} />}
       </button>
       {abierto &&
         pos &&

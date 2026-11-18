@@ -2,6 +2,7 @@
 
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtDia, fmtMinutos } from "./formato";
+import { nombreSigla } from "./siglas";
 
 /**
  * Los tramos sin ninguna lectura, en una línea bajo el gráfico. En el gráfico
@@ -48,7 +49,7 @@ export function AvisoHuecos({ serie }: { serie: Serie }) {
       Ningún archivo trae lecturas ahí: la línea gris punteada solo une los
       extremos, no es medición
       {serie.tipoAcumulado === "twa" &&
-        `, y ${uno ? "ese tramo no entra" : "esos tramos no entran"} en el STEL ni en el TWA`}
+        `, y ${uno ? "ese tramo no entra" : "esos tramos no entran"} en el ${nombreSigla("STEL", { enFrase: true })} ni en el ${nombreSigla("TWA", { enFrase: true })}`}
       .
       {encendido > 0 &&
         " Con el detector encendido sin grabar, lo más probable es que se quedara sin señal: conviene preguntarle al trabajador qué hacía en ese horario y anotarlo en la justificación de la hora."}

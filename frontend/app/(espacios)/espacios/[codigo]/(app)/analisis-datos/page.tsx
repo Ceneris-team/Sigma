@@ -51,6 +51,9 @@ import {
 } from "./grafico-exposicion";
 import { AvisoHuecos } from "./AvisoHuecos";
 import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
+import { Sigla } from "./Sigla";
+import { AvisosAgrupados } from "./AvisosAgrupados";
+import type { AvisoCalidad } from "./avisos-calidad";
 import {
   Aviso,
   Colapsable,
@@ -844,56 +847,88 @@ function AnalisisDatosContenido() {
                     )
                   )}
 
-                  {/* Avisos sobre la calidad del dato */}
-                  {((puedeConfigurar && expo.negativas > 0) ||
-                    (cobertura !== null && cobertura < 50) ||
-                    !expo.aplicaExposicion ||
-                    (horasFuera.length === 0 && alarmas.length > 0)) && (
-                    <div className="flex flex-col gap-2">
-                      {/* Sin horas fuera no hay banner que la lleve. */}
-                      {horasFuera.length === 0 && alarmas.length > 0 && (
-                        <Aviso tono="alarma">
-                          <FraseAlarma alarmas={alarmas} unidad={unidad} />
-                        </Aviso>
-                      )}
-                      {/* Diagnóstico del sensor: es de Configuración (HU-12). */}
-                      {puedeConfigurar && expo.negativas > 0 && (
-                        <Aviso tono="red">
-                          El sensor de {gasLabel(gas)} del equipo {serie.equipo}{" "}
-                          reporta <b>{expo.negativas}</b> lecturas negativas
-                          {expo.minimo
-                            ? ` (mínimo ${fmtValor(expo.minimo.valor)} ${unidad} el ${fmtHora(expo.minimo.hora)})`
-                            : ""}
-                          : señal de deriva de cero. Conviene calibrarlo antes
-                          de usar su dato.{" "}
-                          <Link
-                            className="underline"
-                            href={`${rutaEspacio(codigo, "/analisis-datos/configuracion")}?seccion=deriva`}
-                          >
-                            Ver la deriva en Configuración
-                          </Link>
-                        </Aviso>
-                      )}
-                      {cobertura !== null && cobertura < 50 && (
-                        <Aviso tono="amber">
-                          Muestreo irregular: solo el <b>{cobertura}%</b> de los
-                          intervalos de {serie.cadenciaMin} min del periodo
-                          tiene lectura ({fmtMinutos(expo.coberturaMin)} de{" "}
-                          {fmtMinutos(expo.periodoMin)}).
-                          {expo.aplicaExposicion
-                            ? " STEL y TWA se calculan sobre el tiempo muestreado y solo son orientativos."
-                            : ""}
-                        </Aviso>
-                      )}
-                      {!expo.aplicaExposicion && (
-                        <Aviso tono="info">
-                          {gasLabel(gas)} se evalúa por mínimo y máximo
-                          instantáneo, no por media de exposición: TWA y STEL no
-                          aplican.
-                        </Aviso>
-                      )}
-                    </div>
-                  )}
+                  {/* Avisos sobre la calidad del dato. HU-11 (SIG-615): dos a
+                      la vista, los más graves; el resto, plegados. */}
+                  <AvisosAgrupados
+                    avisos={[
+                      // Sin horas fuera no hay banner que la lleve.
+                      horasFuera.length === 0 &&
+                        alarmas.length > 0 && {
+                          clave: "alarma",
+                          tono: "alarma",
+                          contenido: (
+                            <FraseAlarma alarmas={alarmas} unidad={unidad} />
+                          ),
+                        },
+                      // Diagnóstico del sensor: es de Configuración (HU-12).
+                      puedeConfigurar &&
+                        expo.negativas > 0 && {
+                          clave: "deriva",
+                          tono: "red",
+                          contenido: (
+                            <>
+                              El sensor de {gasLabel(gas)} del equipo{" "}
+                              {serie.equipo} reporta <b>{expo.negativas}</b>{" "}
+                              lecturas negativas
+                              {expo.minimo
+                                ? ` (mínimo ${fmtValor(expo.minimo.valor)} ${unidad} el ${fmtHora(expo.minimo.hora)})`
+                                : ""}
+                              : señal de deriva de cero. Conviene calibrarlo
+                              antes de usar su dato.{" "}
+                              <Link
+                                className="underline"
+                                href={`${rutaEspacio(codigo, "/analisis-datos/configuracion")}?seccion=deriva`}
+                              >
+                                Ver la deriva en Configuración
+                              </Link>
+                            </>
+                          ),
+                        },
+                      // Por qué la serie no es del todo confiable, según el
+                      // backend (antes, una lista dentro de la rejilla de KPIs).
+                      ...(serie.calidad?.motivos ?? []).map(
+                        (motivo, i): AvisoCalidad<React.ReactNode> => ({
+                          clave: `motivo-${i}`,
+                          tono: "amber",
+                          contenido: motivo,
+                        }),
+                      ),
+                      cobertura !== null &&
+                        cobertura < 50 && {
+                          clave: "muestreo",
+                          tono: "amber",
+                          contenido: (
+                            <>
+                              Muestreo irregular: solo el <b>{cobertura}%</b>{" "}
+                              de los intervalos de {serie.cadenciaMin} min del
+                              periodo tiene lectura (
+                              {fmtMinutos(expo.coberturaMin)} de{" "}
+                              {fmtMinutos(expo.periodoMin)}).
+                              {expo.aplicaExposicion && (
+                                <>
+                                  {" "}
+                                  El <Sigla s="STEL" enFrase /> y el{" "}
+                                  <Sigla s="TWA" enFrase /> se calculan sobre el
+                                  tiempo muestreado y solo son orientativos.
+                                </>
+                              )}
+                            </>
+                          ),
+                        },
+                      !expo.aplicaExposicion && {
+                        clave: "sin-exposicion",
+                        tono: "info",
+                        contenido: (
+                          <>
+                            {gasLabel(gas)} se evalúa por mínimo y máximo
+                            instantáneo, no por media de exposición: el{" "}
+                            <Sigla s="TWA" enFrase /> y el{" "}
+                            <Sigla s="STEL" enFrase /> no aplican.
+                          </>
+                        ),
+                      },
+                    ]}
+                  />
 
                   <KpiGrid
                     serie={serie}

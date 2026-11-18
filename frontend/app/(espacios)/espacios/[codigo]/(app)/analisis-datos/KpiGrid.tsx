@@ -22,10 +22,10 @@ import { TwaPorJornada } from "./TwaPorJornada";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosKpi } from "./Glosario";
+import { Sigla, nombreSigla } from "./Sigla";
 import type { OrigenLimites } from "./limites";
 import {
   Chip,
-  Aviso,
   Kpi,
   btnEnlace,
   btnPrimario,
@@ -77,15 +77,8 @@ export function KpiGrid({
   };
   return (
     <div className="flex flex-col gap-4">
-      {serie.calidad?.motivos.length ? (
-        <Aviso tono="amber">
-          <ul>
-            {serie.calidad.motivos.map((motivo) => (
-              <li key={motivo}>{motivo}</li>
-            ))}
-          </ul>
-        </Aviso>
-      ) : null}
+      {/* Los motivos de calidad (serie.calidad.motivos) se avisan arriba,
+          agrupados con el resto (HU-11, SIG-615). */}
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--lg-overlay-border)] py-4 md:grid-cols-4 xl:grid-cols-7">
         <Kpi
           etiqueta="Pico"
@@ -122,7 +115,7 @@ export function KpiGrid({
           }
         />
         <Kpi
-          etiqueta="STEL · 15 min"
+          etiqueta={<Sigla s="STEL" />}
           ayuda={ayuda("stel")}
           valor={
             expo.aplicaExposicion ? fmtValor(expo.stel?.valor ?? null) : "n/a"
@@ -147,9 +140,12 @@ export function KpiGrid({
         />
         <Kpi
           etiqueta={
-            (serie.jornadas?.length ?? 0) > 1
-              ? "TWA · jornada de referencia"
-              : `TWA · ${fmtMinutos(serie.jornadaHoras * 60)}`
+            <span>
+              <Sigla s="TWA" />
+              {(serie.jornadas?.length ?? 0) > 1
+                ? " · de referencia"
+                : ` · ${fmtMinutos(serie.jornadaHoras * 60)}`}
+            </span>
           }
           ayuda={ayuda("twa")}
           valor={
@@ -372,8 +368,8 @@ export function PanelLimites({
               [cotas.inferior, umbral.limiteInferior],
               [cotas.superior, umbral.limiteSuperior],
               ["Alarma alta · evacuación", umbral.evacuacion],
-              ["STEL", umbral.stel],
-              ["TWA configurado", twaConfigurado],
+              [nombreSigla("STEL"), umbral.stel],
+              [`${nombreSigla("TWA")} configurado`, twaConfigurado],
             ]}
           />
           {editados && norma && (
@@ -388,8 +384,8 @@ export function PanelLimites({
                   [cotas.inferior, norma.limiteInferior],
                   [cotas.superior, norma.limiteSuperior],
                   ["Alarma alta · evacuación", norma.evacuacion],
-                  ["STEL", norma.stel],
-                  ["TWA", norma.twa],
+                  [nombreSigla("STEL"), norma.stel],
+                  [nombreSigla("TWA"), norma.twa],
                 ]}
               />
             </div>
@@ -469,8 +465,8 @@ function HistorialLimites({ umbral }: { umbral: Umbral }) {
     limiteSuperior: cotas.superior,
     evacuacion: "Alarma alta · evacuación",
     holgura: "Margen de alerta",
-    stel: "STEL",
-    twa: "TWA",
+    stel: nombreSigla("STEL"),
+    twa: nombreSigla("TWA"),
     umbralCambio: "Umbral de cambio",
     toleranciaDeriva: ETIQUETA_TOLERANCIA_DERIVA,
   };
@@ -883,15 +879,15 @@ function EditorUmbral({
         {campo(
           "evacuacion",
           "Alarma alta · evacuación",
-          "Nivel al que se retira a quien no lleva EPP para permanecer.",
+          "Nivel al que se retira a quien no lleva equipo de protección personal (EPP) para permanecer.",
         )}
         {campo(
           "holgura",
           "Margen de aviso",
           "Línea tenue antes del punto de ajuste, para verlo venir.",
         )}
-        {campo("stel", "STEL", "Media de 15 min de referencia.")}
-        {campo("twa", "TWA", "Media de la jornada de referencia.")}
+        {campo("stel", nombreSigla("STEL"), "Límite del promedio más alto en 15 minutos seguidos.")}
+        {campo("twa", nombreSigla("TWA"), "Límite del promedio del turno, escrito para 8 horas.")}
         {campo(
           "umbralCambio",
           "Umbral de cambio",

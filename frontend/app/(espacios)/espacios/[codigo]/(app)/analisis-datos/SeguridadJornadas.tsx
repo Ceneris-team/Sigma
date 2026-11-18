@@ -25,6 +25,7 @@ import {
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
 import { fmtDia, fmtDuracion, fmtEntero, fmtValor, gasLabel } from "./formato";
+import { nombreSigla } from "./siglas";
 import {
   Aviso,
   Chip,
@@ -290,7 +291,7 @@ function Alarma({
           tono={alta ? "rojo" : "ambar"}
           title={
             alta
-              ? "Nivel de evacuación: se retira del área a quien no lleve EPP para permanecer en ella."
+              ? "Nivel de evacuación: se retira del área a quien no lleve equipo de protección personal (EPP) para permanecer en ella."
               : "Punto de ajuste: hay que actuar sobre la causa."
           }
         >
@@ -1120,7 +1121,7 @@ export function SeguridadJornadas({
                         </button>
                         <p className="min-w-0 flex-1 text-[12px] text-[var(--lg-on-surface-variant)]">
                           {horasSinTocar
-                            ? `Son las horas del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo. Cambiarlas no quita ni agrega lecturas: los gráficos, el STEL y el TWA usan siempre todo lo que grabó el detector.`
+                            ? `Son las horas del detector: se encendió a las ${j.primeraLectura} y se apagó a las ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas). Corrígelas si el turno empezó antes de encenderlo o siguió después de apagarlo. Cambiarlas no quita ni agrega lecturas: los gráficos, el ${nombreSigla("STEL", { enFrase: true })} y el ${nombreSigla("TWA", { enFrase: true })} usan siempre todo lo que grabó el detector.`
                             : `Horas escritas a mano. El detector estuvo encendido de ${j.primeraLectura} a ${j.ultimaLectura} (${fmtEntero(j.lecturas)} lecturas); los cálculos siguen usando todas.`}
                         </p>
                       </div>

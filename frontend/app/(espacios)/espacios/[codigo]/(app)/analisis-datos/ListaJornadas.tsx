@@ -11,6 +11,7 @@ import {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CvError, CvEsqueleto, CvVacio } from "@/components/cerro-verde/CvPanelUi";
 import { fmtDia, fmtValor, gasLabel } from "./formato";
+import { nombreSigla } from "./siglas";
 import { Chip, Tarjeta, btnSecundario, inputCls, labelCls } from "./ui";
 import { fraseVeredicto, textoValorLimite } from "./veredicto-jornada";
 
@@ -32,7 +33,7 @@ export const ESTADO_JORNADA: Record<
     etiqueta: "No conforme",
     tono: "rojo",
     explicacion:
-      "Algún gas llegó al nivel de evacuación o superó su TWA ajustado a la jornada.",
+      `Algún gas llegó al nivel de evacuación o superó su ${nombreSigla("TWA", { enFrase: true })} ajustado a la jornada.`,
   },
   con_alarmas: {
     etiqueta: "Con alarmas",
@@ -104,7 +105,7 @@ export function TarjetaVeredicto({ jornada: j }: { jornada: VeredictoJornada }) 
                 <span className="ml-2 text-[12px] font-normal text-[var(--lg-on-surface-variant)]">
                   {fmtValor(g.porcentaje, 0)} % del límite ·{" "}
                   {g.tipoLimite === "twa"
-                    ? "TWA de la jornada"
+                    ? nombreSigla("TWA", { enFrase: true })
                     : `a las ${g.hora.slice(11, 16)}`}
                 </span>
               )}

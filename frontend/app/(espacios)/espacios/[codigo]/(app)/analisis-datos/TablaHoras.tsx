@@ -672,7 +672,7 @@ const CHIP_TIPO: Record<TipoAlarma, { tono: "rojo" | "ambar"; title: string }> =
     evacuacion: {
       tono: "rojo",
       title:
-        "Nivel de evacuación (alarma alta, SSOst0026): se retira del área a quien no lleve EPP para permanecer en ella.",
+        "Nivel de evacuación (alarma alta, SSOst0026): se retira del área a quien no lleve equipo de protección personal (EPP) para permanecer en ella.",
     },
     alto: {
       tono: "ambar",

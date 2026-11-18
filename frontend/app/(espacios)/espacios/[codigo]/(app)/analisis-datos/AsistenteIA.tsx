@@ -111,7 +111,7 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
   const sugerencias = [
     `¿Cuál fue el pico del ${gas} y a qué hora?`,
     `¿Cuántas alarmas tuvo el ${gas} y cuánto duraron?`,
-    `¿El ${gas} pasó el TWA o el STEL?`,
+    `¿El ${gas} pasó el promedio de la jornada (TWA) o el de 15 minutos (STEL)?`,
     "¿Qué gases salieron de su límite?",
   ];
   const yaResumido = hilo.some((e) => e.tipo === "analisis");

@@ -8,6 +8,7 @@ import {
 } from "./marcadores";
 import { COLORES, type ElementosGrafico, type Tema } from "./grafico";
 import type { EscalaEje } from "./ui";
+import { Sigla } from "./Sigla";
 
 /**
  * Qué mira el eje Y y por qué el gráfico sale así. El mismo dato cambia de
@@ -110,7 +111,7 @@ export function ClaveGrafico({
 }) {
   const c = COLORES[theme];
   const e = elementos;
-  const items: Array<{ muestra: React.ReactNode; texto: string }> = [
+  const items: Array<{ muestra: React.ReactNode; texto: React.ReactNode }> = [
     {
       muestra: <Muestra tipo="linea" color={c.promedio} />,
       texto: "Promedio de cada hora",
@@ -192,14 +193,14 @@ export function ClaveGrafico({
       muestra: <Muestra tipo="punteada" color={c.limite} />,
       texto: e.limitesDelEquipo
         ? "Equipo, en rojo: el segundo techo del export, el más alto"
-        : "Evacuación: alarma alta, se retira a quien no lleve EPP",
+        : <>Evacuación: alarma alta, se retira a quien no lleve <Sigla s="EPP" enFrase /></>,
     });
   if (e.stelTwa)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
       texto: e.limitesDelEquipo
-        ? "STEL / TWA Limit del export"
-        : "STEL / TWA de referencia (límite)",
+        ? <><Sigla s="STEL" /> / <Sigla s="TWA" enFrase />: «STEL / TWA Limit» del export</>
+        : <>Límite del <Sigla s="STEL" enFrase /> / <Sigla s="TWA" enFrase /></>,
     });
   // Los límites que no cupieron sí dejan rastro: la raya del borde con ↑/↓.
   // Es lo único que se puede cruzar sin que signifique nada, así que se dice.
@@ -215,7 +216,7 @@ export function ClaveGrafico({
         <Muestra tipo="area" color={c.exposicion} borde={c.exposicion} />
       ),
       texto:
-        "Ventana medida: cuarto de hora del STEL y día del TWA, con su valor",
+        <>Ventana medida: cuarto de hora del <Sigla s="STEL" enFrase /> y día del <Sigla s="TWA" enFrase />, con su valor</>,
     });
   if (e.zonaFueraLimite)
     items.push({
@@ -239,12 +240,13 @@ export function ClaveGrafico({
         <p>{textoEje(escala, e)}</p>
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-[var(--lg-on-surface-variant)]">
-        {items.map((i) => (
-          <li key={i.texto} className="inline-flex items-center gap-2">
+        {items.map((i, n) => (
+          // El texto puede llevar siglas con su ayuda: no sirve de key.
+          <li key={n} className="inline-flex items-center gap-2">
             <span className="inline-flex w-5 items-center justify-center">
               {i.muestra}
             </span>
-            {i.texto}
+            <span>{i.texto}</span>
           </li>
         ))}
       </ul>

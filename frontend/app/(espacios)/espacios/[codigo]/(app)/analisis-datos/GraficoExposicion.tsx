@@ -8,6 +8,7 @@ import {
 } from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
+import { Sigla } from "./Sigla";
 import { COLORES, type Tema } from "./grafico";
 import type {
   ClaseLimite,
@@ -660,8 +661,8 @@ function NotaJornada({
       {serie.jornadaMin > 16 * 60 ? (
         <>
           El rango elegido cubre <b>{fmtMinutos(serie.jornadaMin)}</b>: es más
-          de un turno, y el TWA se compara por jornada. El valor es el del día
-          de mayor dosis, repartida sobre las{" "}
+          de un turno, y el <Sigla s="TWA" enFrase /> se compara por jornada. El
+          valor es el del día de mayor dosis, repartida sobre las{" "}
           <b>{fmtMinutos(serie.jornadaHoras * 60)}</b> de ese día, y el
           acumulado vuelve a cero cada día. Da lo mismo que consultando ese día
           solo.
@@ -823,7 +824,7 @@ function TarjetaCombinada({
             .map(({ limite: l, alcanzado, esAcumulado }) =>
               alcanzado === null
                 ? l.etiqueta
-                : `${margenLimite(alcanzado, l, porAbajo, serie.unidad)} (${esAcumulado ? "acumulado" : l.clase === "stel" ? "STEL máx" : porAbajo ? "mín" : "máx"} ${fmtValor(alcanzado)} ${serie.unidad})`,
+                : `${margenLimite(alcanzado, l, porAbajo, serie.unidad)} (${esAcumulado ? "acumulado" : l.clase === "stel" ? "promedio de 15 min (STEL) máx." : porAbajo ? "mín" : "máx"} ${fmtValor(alcanzado)} ${serie.unidad})`,
             )
             .join(" · ")}
           .{" "}
