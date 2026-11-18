@@ -61,6 +61,7 @@ const nextConfig: NextConfig = {
   },
   // Evita que Next.js/Turbopack procese el barrel completo de 12K íconos
   experimental: {
+    agentUpgrade: "security",
     optimizePackageImports: ["@tabler/icons-react"],
     // Next 16.2 activa por defecto el caché persistente de Turbopack en dev.
     // Al restaurarlo en un segundo arranque, todas las rutas dinámicas
