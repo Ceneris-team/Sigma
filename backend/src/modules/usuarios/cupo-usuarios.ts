@@ -56,6 +56,30 @@ export function limiteConfigurado(plan: string): number | undefined {
   );
 }
 
+/**
+ * HU-46: planes a los que el owner puede pasar una organización. Son los que
+ * tienen cupo definido: 'estandar' (25 por defecto) y las claves de
+ * LIMITES_USUARIOS_POR_PLAN. Un plan sin cupo no se ofrece, porque con
+ * `exigeLimite` sus invitaciones responderían 503.
+ */
+export function planesConfigurados(): string[] {
+  const planes = new Set<string>(['estandar']);
+  const config = process.env.LIMITES_USUARIOS_POR_PLAN;
+  if (config) {
+    try {
+      const limites: unknown = JSON.parse(config);
+      if (limites && typeof limites === 'object' && !Array.isArray(limites)) {
+        for (const plan of Object.keys(limites)) {
+          if (plan.trim()) planes.add(plan);
+        }
+      }
+    } catch {
+      // Configuración rota: limiteConfigurado ya responde 503 donde importa.
+    }
+  }
+  return [...planes].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
 export async function exigirCupo(
   tx: UsuariosTransaction,
   tenantId: string,

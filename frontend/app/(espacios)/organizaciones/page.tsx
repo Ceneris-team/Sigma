@@ -2,9 +2,12 @@
 
 // HU-46 (SIG-594): panel de superadministración de Ceneris. El owner consulta
 // todas las organizaciones (tenants) con su plan, estado y uso, y las filtra.
-// Cambiar plan, suspender o reactivar llega en SIG-595; MRR y churn en SIG-596.
+// SIG-595: cambia el plan, suspende o reactiva, y ve el historial auditado.
+// MRR y churn llegan en SIG-596.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { DialogoOperacion, type Operacion } from './DialogoOperacion';
+import { HistorialAuditoria } from './HistorialAuditoria';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { getErrorMessage } from '@/lib/api';
 import { setProgramaActivo } from '@/lib/programa-activo';
@@ -16,8 +19,12 @@ import {
   fetchOrganizaciones,
   type FiltrosOrganizaciones,
   type ListadoOrganizaciones,
+  type OrganizacionListado,
   type TipoOrganizacion,
 } from '@/modules/organizaciones/api';
+
+const CLASE_ACCION =
+  'rounded-md px-2 py-1 text-xs whitespace-nowrap hover:bg-[var(--lg-primary)]/10 text-[var(--lg-primary)]';
 
 const CLASE_CAMPO =
   'h-10 rounded-lg border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container)] px-3 text-sm text-[var(--lg-on-surface)] focus:outline-none focus:border-[var(--lg-primary)]';
@@ -26,7 +33,8 @@ const COLOR_ESTADO: Record<string, string> = {
   activo: 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10',
   en_construccion: 'text-amber-500 border-amber-500/40 bg-amber-500/10',
   completado: 'text-sky-500 border-sky-500/40 bg-sky-500/10',
-  inactivo: 'text-[var(--lg-error)] border-[var(--lg-error)]/40 bg-[var(--lg-error)]/10',
+  inactivo: 'text-[var(--lg-on-surface-variant)] border-[var(--lg-outline-variant)] bg-transparent',
+  suspendido: 'text-[var(--lg-error)] border-[var(--lg-error)]/40 bg-[var(--lg-error)]/10',
 };
 
 function fecha(iso: string | null): string {
@@ -45,6 +53,17 @@ export default function OrganizacionesPage() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
+
+  // SIG-595: operación en curso, historial abierto y aviso tras guardar.
+  const [operacion, setOperacion] = useState<{ tipo: Operacion; org: OrganizacionListado } | null>(null);
+  const [historial, setHistorial] = useState<OrganizacionListado | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  function terminarOperacion(texto: string) {
+    setOperacion(null);
+    setAviso(texto);
+    setIntento((n) => n + 1);
+  }
 
   // El panel no es de ningún espacio: como en el selector, sin espacio activo.
   useEffect(() => {
@@ -177,6 +196,18 @@ export default function OrganizacionesPage() {
           )}
         </form>
 
+        {aviso && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm mb-4"
+          >
+            <span>{aviso}</span>
+            <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso">
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>close</span>
+            </button>
+          </div>
+        )}
+
         {error && (
           <div role="alert" className="rounded-xl border border-[var(--lg-error)]/40 bg-[var(--lg-error)]/10 p-4 text-sm mb-4">
             <p>{error}</p>
@@ -220,6 +251,14 @@ export default function OrganizacionesPage() {
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${COLOR_ESTADO[o.estado] ?? ''}`}>
                         {ETIQUETA_ESTADO[o.estado] ?? o.estado}
                       </span>
+                      {o.suspension && (
+                        <div
+                          className="mt-1 max-w-[16rem] truncate text-xs text-[var(--lg-on-surface-variant)]"
+                          title={o.suspension.motivo}
+                        >
+                          {o.suspension.motivo}
+                        </div>
+                      )}
                     </td>
                     <td className={`px-4 py-3 text-right tabular-nums ${lleno ? 'text-[var(--lg-error)] font-medium' : ''}`}>
                       {o.uso.usuarios}
@@ -229,13 +268,39 @@ export default function OrganizacionesPage() {
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">{o.uso.proyectos}</td>
                     <td className="px-4 py-3 text-[var(--lg-on-surface-variant)]">{fecha(o.uso.ultimoAcceso)}</td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        href={rutaPanelEspacio(o.codigo)}
-                        className="text-[var(--lg-primary)] hover:underline whitespace-nowrap"
-                      >
-                        Abrir panel
-                      </Link>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1" aria-label={`Acciones de ${o.nombre}`}>
+                        <button
+                          type="button"
+                          className={CLASE_ACCION}
+                          onClick={() => setOperacion({ tipo: 'plan', org: o })}
+                        >
+                          Cambiar plan
+                        </button>
+                        {o.suspension ? (
+                          <button
+                            type="button"
+                            className={CLASE_ACCION}
+                            onClick={() => setOperacion({ tipo: 'reactivar', org: o })}
+                          >
+                            Reactivar
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`${CLASE_ACCION} !text-[var(--lg-error)] hover:!bg-[var(--lg-error)]/10`}
+                            onClick={() => setOperacion({ tipo: 'suspender', org: o })}
+                          >
+                            Suspender
+                          </button>
+                        )}
+                        <button type="button" className={CLASE_ACCION} onClick={() => setHistorial(o)}>
+                          Historial
+                        </button>
+                        <Link href={rutaPanelEspacio(o.codigo)} className={CLASE_ACCION}>
+                          Abrir panel
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -262,6 +327,18 @@ export default function OrganizacionesPage() {
           )}
         </div>
       </main>
+
+      {operacion && datos && (
+        <DialogoOperacion
+          key={`${operacion.tipo}-${operacion.org.id}`}
+          operacion={operacion.tipo}
+          organizacion={operacion.org}
+          planesDisponibles={datos.opciones.planesDisponibles}
+          onCerrar={() => setOperacion(null)}
+          onHecho={terminarOperacion}
+        />
+      )}
+      {historial && <HistorialAuditoria organizacion={historial} onCerrar={() => setHistorial(null)} />}
     </div>
   );
 }

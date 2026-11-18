@@ -24,6 +24,7 @@ function org(
     visibleEnSelector: true,
     creadaEn: '2026-01-01T00:00:00.000Z',
     uso: { usuarios: 0, cupoUsuarios: 25, proyectos: 0, ultimoAcceso: null },
+    suspension: null,
     ...parcial,
   };
 }
@@ -99,6 +100,7 @@ describe('HU-46 SIG-594: listado y filtros de organizaciones', () => {
       'en_construccion',
       'completado',
       'inactivo',
+      'suspendido',
     ]);
   });
 

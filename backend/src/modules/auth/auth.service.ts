@@ -20,6 +20,11 @@ import {
   presetsFicha,
 } from '../../db/schema';
 import { LoginDto } from './dto/login.dto';
+import {
+  bloqueaPorSuspension,
+  mensajeOrganizacionSuspendida,
+  suspensionDelPrograma,
+} from './organizacion-suspendida';
 import type { JwtPayload } from './jwt-payload.interface';
 import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firma.util';
 import { archivoProtegidoSql } from '../retencion/archivo-protegido';
@@ -226,6 +231,14 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
 
+    // 5b. Organización suspendida por el owner (HU-46). Va después de validar
+    // la contraseña: a quien no la sabe no se le dice si la organización existe.
+    // No cuenta como acceso: ni reinicia el contador ni toca el último acceso.
+    const suspension = await suspensionDelPrograma(usuario.programaId);
+    if (bloqueaPorSuspension(usuario.rolNombre, suspension?.suspendidaEn)) {
+      throw new ForbiddenException(mensajeOrganizacionSuspendida(suspension?.nombre));
+    }
+
     // 6. Login exitoso — contador a 0, sin bloqueo y último acceso
     await registrarLoginExitoso(db, usuario.id);
 
@@ -374,6 +387,12 @@ export class AuthService {
       if (!membresia) {
         throw new ForbiddenException(`No tienes acceso al espacio ${programa.codigo}.`);
       }
+    }
+
+    // HU-46: a un espacio suspendido solo entra el owner.
+    const suspension = await suspensionDelPrograma(programa.id);
+    if (bloqueaPorSuspension(usuario.rolGlobalNombre, suspension?.suspendidaEn)) {
+      throw new ForbiddenException(mensajeOrganizacionSuspendida(suspension?.nombre));
     }
 
     const rolEfectivo = await this.resolverRolEnPrograma(usuarioId, programa.id);
@@ -538,6 +557,14 @@ export class AuthService {
           .where(eq(programas.id, programaId))
           .limit(1)
       : [];
+
+    // HU-46: el refresh no reemite un token que JwtStrategy iba a rechazar.
+    // Se lanza en vez de devolver null: null cierra la sesión como "cuenta
+    // desactivada", y al reactivar la organización debe volver a valer.
+    const suspension = esOwner ? null : await suspensionDelPrograma(programaId);
+    if (bloqueaPorSuspension(usuario.rolGlobalNombre, suspension?.suspendidaEn)) {
+      throw new UnauthorizedException(mensajeOrganizacionSuspendida(suspension?.nombre));
+    }
 
     const rol = await this.resolverRolEnPrograma(usuarioId, programaId);
     if (!rol) return null;

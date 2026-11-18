@@ -5,8 +5,12 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { Request } from 'express';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
-import { sesiones, usuarios } from '../../../db/schema';
+import { organizaciones, sesiones, usuarios } from '../../../db/schema';
 import { emitidoAntesDeRevocar } from '../sesiones';
+import {
+  bloqueaPorSuspension,
+  mensajeOrganizacionSuspendida,
+} from '../organizacion-suspendida';
 
 /** Un `sid` que no es UUID haría fallar la consulta con un 500 en vez de un 401. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,8 +47,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         permisosVersion: usuarios.permisosVersion,
         sesionesRevocadasEn: usuarios.sesionesRevocadasEn,
         sesionActiva: sesiones.activa,
+        // HU-46: la organización del token, en la misma consulta.
+        organizacionNombre: organizaciones.nombre,
+        organizacionSuspendidaEn: organizaciones.suspendidaEn,
       })
       .from(usuarios)
+      .leftJoin(
+        organizaciones,
+        payload.programaId && UUID.test(payload.programaId)
+          ? eq(organizaciones.id, payload.programaId)
+          : sql`false`,
+      )
       .leftJoin(
         sesiones,
         and(
@@ -79,6 +92,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         'La sesión fue cerrada. Vuelve a iniciar sesión.',
       );
     }
+    // Organización suspendida por el owner (HU-46): corta al momento todas
+    // sus sesiones; el owner sigue entrando para administrarla.
+    if (
+      bloqueaPorSuspension(
+        payload.rolNombre,
+        usuario[0].organizacionSuspendidaEn,
+      )
+    ) {
+      throw new UnauthorizedException(
+        mensajeOrganizacionSuspendida(usuario[0].organizacionNombre),
+      );
+    }
+
     // El bloqueo por intentos fallidos (HU-15) NO se mira aquí: frena nuevos
     // inicios de sesión, no las sesiones ya abiertas. Si las cortara, bastaría
     // fallar 5 veces con el correo de alguien para sacarlo de su sesión.
