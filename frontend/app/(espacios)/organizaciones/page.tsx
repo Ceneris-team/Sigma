@@ -3,11 +3,12 @@
 // HU-46 (SIG-594): panel de superadministración de Ceneris. El owner consulta
 // todas las organizaciones (tenants) con su plan, estado y uso, y las filtra.
 // SIG-595: cambia el plan, suspende o reactiva, y ve el historial auditado.
-// MRR y churn llegan en SIG-596.
+// SIG-596: indicadores de MRR, churn y tenants activos sobre el listado.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { DialogoOperacion, type Operacion } from './DialogoOperacion';
 import { HistorialAuditoria } from './HistorialAuditoria';
+import { IndicadoresNegocio } from './IndicadoresNegocio';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { getErrorMessage } from '@/lib/api';
 import { setProgramaActivo } from '@/lib/programa-activo';
@@ -128,6 +129,9 @@ export default function OrganizacionesPage() {
             </p>
           )}
         </div>
+
+        {/* Se recargan tras cada operación: suspender o cambiar el plan mueve el MRR. */}
+        <IndicadoresNegocio version={intento} />
 
         <form
           role="search"

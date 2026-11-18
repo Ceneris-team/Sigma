@@ -137,3 +137,63 @@ export function motivoValido(motivo: string): boolean {
   const t = motivo.trim();
   return t.length >= MOTIVO_MIN && t.length <= MOTIVO_MAX;
 }
+
+// ── SIG-596: indicadores del negocio ────────────────────────────────────────
+
+export interface Churn {
+  /** Fracción entre 0 y 1; null si no había activos al empezar el mes. */
+  tasa: number | null;
+  bajas: number;
+  base: number;
+}
+
+export interface PuntoMes {
+  mes: string;
+  enCurso: boolean;
+  tenantsActivos: number;
+  mrr: number | null;
+  altas: number;
+  churn: Churn;
+}
+
+export interface Indicadores {
+  moneda: string;
+  preciosConfigurados: boolean;
+  configuracionInvalida: boolean;
+  planesSinPrecio: string[];
+  actual: {
+    tenantsActivos: number;
+    mrr: number | null;
+    churnMesActual: Churn;
+    churnUltimoMesCerrado: Churn;
+  };
+  serie: PuntoMes[];
+  historiaDesde: string | null;
+  generadoEn: string;
+}
+
+export function fetchIndicadores(meses = 6): Promise<Indicadores> {
+  return apiFetch<Indicadores>(`/organizaciones/indicadores?meses=${meses}`);
+}
+
+export function formatoDinero(valor: number, moneda: string): string {
+  try {
+    return new Intl.NumberFormat('es-PE', { style: 'currency', currency: moneda, maximumFractionDigits: 0 }).format(valor);
+  } catch {
+    // Código de moneda que Intl no conoce: número con el código delante.
+    return `${moneda} ${new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 }).format(valor)}`;
+  }
+}
+
+export function formatoPorcentaje(tasa: number | null): string {
+  if (tasa === null) return '—';
+  return `${new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 }).format(tasa * 100)} %`;
+}
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** '2026-11' → 'nov 2026'. */
+export function etiquetaMes(mes: string): string {
+  const [anio, m] = mes.split('-');
+  return `${MESES[Number(m) - 1] ?? m} ${anio}`;
+}

@@ -22,6 +22,7 @@ import {
   type AutorOperacion,
 } from './organizaciones.service';
 import { ListarOrganizacionesDto } from './dto/listar-organizaciones.dto';
+import { IndicadoresDto } from './dto/indicadores.dto';
 import {
   CambiarPlanDto,
   MotivoOperacionDto,
@@ -46,6 +47,15 @@ export class OrganizacionesController {
   @Get()
   listar(@Query() filtros: ListarOrganizacionesDto) {
     return this.organizaciones.listar(filtros);
+  }
+
+  /**
+   * GET /organizaciones/indicadores?meses=6 — SIG-596: MRR, churn y tenants
+   * activos de hoy y de los últimos meses (1 a 24).
+   */
+  @Get('indicadores')
+  indicadores(@Query() q: IndicadoresDto) {
+    return this.organizaciones.indicadores(q.meses ?? 6);
   }
 
   /** GET /organizaciones/:id/auditoria — SIG-595: historial de operaciones. */

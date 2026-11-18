@@ -9,6 +9,11 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
+import {
+  calcularIndicadores,
+  leerPrecios,
+  type Indicadores,
+} from './organizaciones-indicadores.logic';
 import { comoPlataforma } from '../../db/contexto-rls';
 import {
   limiteConfigurado,
@@ -229,6 +234,53 @@ export class OrganizacionesService {
         );
         return nueva;
       },
+    );
+  }
+
+  /**
+   * SIG-596: MRR, churn y tenants activos, hoy y en los últimos `meses`.
+   * Solo organizaciones reales: los demos no facturan. Las definiciones
+   * están en organizaciones-indicadores.logic.
+   */
+  async indicadores(meses: number, ahora = new Date()): Promise<Indicadores> {
+    const { eventos, historiaDesde } = await comoPlataforma(
+      'owner: panel Ceneris, indicadores',
+      async () => {
+        const filas = await this.db.execute<{
+          organizacion_id: string;
+          activa: boolean;
+          plan: string;
+          desde: string | Date;
+        }>(sql`
+          SELECT a.organizacion_id, a.activa, a.plan, a.desde
+          FROM organizaciones_actividad a
+          JOIN programas p ON p.id = a.organizacion_id AND NOT p.es_demo
+          ORDER BY a.desde
+        `);
+        // Desde cuándo hay historia real: el día que se aplicó 0134.
+        const [migracion] = await this.db.execute<{
+          applied_at: string | Date;
+        }>(sql`
+          SELECT applied_at FROM _manual_migrations
+          WHERE filename = '0134_organizaciones_actividad.sql'
+        `);
+        return { eventos: filas, historiaDesde: migracion?.applied_at ?? null };
+      },
+    );
+    return calcularIndicadores(
+      eventos.map((f) => ({
+        organizacionId: f.organizacion_id,
+        activa: f.activa,
+        plan: f.plan,
+        desde: new Date(f.desde),
+      })),
+      leerPrecios(
+        process.env.PRECIOS_PLANES_MENSUALES,
+        process.env.MONEDA_PLANES,
+      ),
+      ahora,
+      meses,
+      historiaDesde ? new Date(historiaDesde) : null,
     );
   }
 
