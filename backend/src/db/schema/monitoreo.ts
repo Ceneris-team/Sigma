@@ -4,6 +4,7 @@ import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
+import { agenteDefinicionVersiones } from './versiones-agente';
 import { proyectos, agentesMonitoreo, sedesMineras, programas } from "./proyectos"
 import { equipos } from "./equipos"
 
@@ -16,6 +17,14 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	datosAgente: jsonb("datos_agente").default({}).notNull(),
 	equipoId: uuid("equipo_id"),
 	agenteId: uuid("agente_id").notNull(),
+    /** HU-26: el trigger fija la revisión vigente en todos los caminos de captura. */
+    agenteVersionId: uuid('agente_version_id')
+      .notNull()
+      .$defaultFn(() => sql`NULL::uuid`),
+    agenteDefinicion: jsonb('agente_definicion')
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .$defaultFn(() => sql`NULL::jsonb`),
 	fechaCampo: date("fecha_campo").notNull(),
 	horaInicio: time("hora_inicio").notNull(),
 	horaFin: time("hora_fin").notNull(),
@@ -59,6 +68,15 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 }, (table) => [
 	...restriccionesTenant('fichas_monitoreo', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.personalId, personal.id, personal.tenantId], [table.equipoId, equipos.id, equipos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId], [table.cadenaCustodiaId, cadenasCustodia.id, cadenasCustodia.tenantId]]),
 	indiceTenant('fichas_monitoreo', table.tenantId),
+    foreignKey({
+      name: 'fk_ficha_version_agente_tenant',
+      columns: [table.agenteVersionId, table.agenteId, table.tenantId],
+      foreignColumns: [
+        agenteDefinicionVersiones.id,
+        agenteDefinicionVersiones.agenteId,
+        agenteDefinicionVersiones.tenantId,
+      ],
+    }),
 	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
 	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops")),
 	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops"), table.agenteId.asc().nullsLast().op("uuid_ops")),

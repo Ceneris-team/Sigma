@@ -1,3 +1,8 @@
+import {
+  nombreAgenteDeFicha,
+  nombreAgenteDeCadena,
+} from '../agentes/definicion-ficha.sql';
+import { conservarDefinicionEnArchivo } from '../monitoreo/version-agente-export.service';
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PlantillasEntregablesService } from '../plantillas-entregables/plantillas-entregables.service';
 import { EntregablePdfService, datosCadena } from '../plantillas-entregables/entregable-pdf.service';
@@ -240,7 +245,7 @@ export class CadenasCustodiaService {
         archivoPdfNombre: cadenasCustodia.archivoPdfNombre,
         generadoEn: cadenasCustodia.generadoEn,
         firmadoEn: cadenasCustodia.firmadoEn,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeCadena,
       })
       .from(cadenasCustodia)
       .leftJoin(agentesMonitoreo, eq(cadenasCustodia.agenteId, agentesMonitoreo.id))
@@ -271,7 +276,7 @@ export class CadenasCustodiaService {
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         sedeNombre: sedesMineras.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeCadena,
       })
       .from(cadenasCustodia)
       .leftJoin(proyectos, eq(cadenasCustodia.proyectoId, proyectos.id))
@@ -661,6 +666,18 @@ export class CadenasCustodiaService {
     pdfBuffer = plantillaSnapshot.versionBase || plantillaSnapshot.versionAgente
       ? await this.entregablePdf.generar(plantillaSnapshot, datosCadena(cadena))
       : await this.entregablePdf.registrarVersion(pdfBuffer, plantillaSnapshot);
+    const definiciones = await this.db.execute<{
+      fichaId: string;
+      definicion: Record<string, unknown>;
+    }>(sql`SELECT f.id AS "fichaId", f.agente_definicion AS definicion
+      FROM fichas_monitoreo f WHERE f.cadena_custodia_id=${cadenaId}
+      OR EXISTS (SELECT 1 FROM cadena_custodia_items i WHERE i.cadena_custodia_id=${cadenaId} AND i.ficha_id=f.id)`);
+    if (definiciones.length)
+      pdfBuffer = await conservarDefinicionEnArchivo(pdfBuffer, 'cadena.pdf', {
+        version: 'por-ficha',
+        cadenaId,
+        fichas: definiciones,
+      });
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
     const fileName = `${codigo}.pdf`;
     const filePath = path.join(UPLOAD_DIR, fileName);
@@ -1206,7 +1223,7 @@ export class CadenasCustodiaService {
       .select({
         cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
         codigoCadena: fichasMonitoreo.codigoCadena,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         estado: fichasMonitoreo.estado,
       })
       .from(fichasMonitoreo)

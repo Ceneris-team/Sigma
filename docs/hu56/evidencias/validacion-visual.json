@@ -1,0 +1,88 @@
+{
+  "fecha": "2026-11-11T15:59:57.044Z",
+  "rama": "Ccasani",
+  "base": "e6dafec7c34c9cba609d786c5c25f18f36f9390e",
+  "entorno": "sigma-hu29 local, datos ficticios HU56",
+  "url": "http://localhost:3002/espacios/MINSUR/analisis-datos?equipo=HU56-DEMO-01&gas=H2S&tab=graficos&grafico=grafico-media15",
+  "iaExterna": false,
+  "comprobaciones": [
+    {
+      "nombre": "Panel visible a la derecha sin desplazamiento inicial",
+      "aprobado": true
+    },
+    {
+      "nombre": "Consulta del asistente sin desplazar la página",
+      "aprobado": true
+    },
+    {
+      "nombre": "Cerrar y reabrir conserva la conversación",
+      "aprobado": true
+    },
+    {
+      "nombre": "Conversación disponible al cambiar de pestaña",
+      "aprobado": true
+    },
+    {
+      "nombre": "Carrusel avanza al gráfico STEL",
+      "aprobado": true
+    },
+    {
+      "nombre": "Carrusel accesible con teclado (End)",
+      "aprobado": true
+    },
+    {
+      "nombre": "Panel móvil dentro del viewport de 390x844",
+      "aprobado": true,
+      "nota": "El layout global existente mantiene navegación lateral; el panel no se sale del viewport."
+    },
+    {
+      "nombre": "Escape cierra el panel y devuelve el foco al botón",
+      "aprobado": true
+    },
+    {
+      "nombre": "Aviso de IA no disponible comprensible sin claves técnicas",
+      "aprobado": true
+    },
+    {
+      "nombre": "Comparar orígenes recarga datos sin borrar la conversación",
+      "aprobado": true
+    },
+    {
+      "nombre": "Cambiar de gas reinicia el hilo y evita respuestas del gas anterior",
+      "aprobado": true
+    },
+    {
+      "nombre": "Cambiar de detector actualiza el contexto del panel",
+      "aprobado": true
+    },
+    {
+      "nombre": "Rango de URL restaurado en el contexto del asistente",
+      "aprobado": true
+    },
+    {
+      "nombre": "Asistente visible en Alarmas por rango",
+      "aprobado": true
+    },
+    {
+      "nombre": "Rango invertido muestra error y bloquea consultas del asistente",
+      "aprobado": true
+    },
+    {
+      "nombre": "Enlace de ayuda abre Gráficos y selecciona STEL en el carrusel",
+      "aprobado": true
+    },
+    {
+      "nombre": "Panel fijo visible al desplazar la página sobre el gráfico",
+      "aprobado": true
+    },
+    {
+      "nombre": "Resumen y conversación usan un aviso breve sin nombres de claves del servidor",
+      "aprobado": true
+    }
+  ],
+  "limites": [
+    "Navegación global móvil conserva barra lateral existente y puede desbordar el fondo.",
+    "Semilla sin archivos originales: no valida importación real ni comparación por archivo.",
+    "No acredita respuestas de un proveedor externo de IA."
+  ]
+}

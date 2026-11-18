@@ -21,6 +21,8 @@ import { sembrarRbacBase } from './rbac-sembrar';
 
 const TRIGGERS = [
   '0121b_plantillas_entregables.sql',
+  '0131_versiones_agente_ficha.sql',
+  '0132_editor_agentes.sql', // después de 0131: amplía definicion_agente_actual
   '0110_auditoria_acciones_inmutable.sql',
   '0115_gas_jornada_cierre.sql',
   '0117_organizaciones_tenant.sql',

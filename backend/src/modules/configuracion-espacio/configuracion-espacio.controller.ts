@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Put,
+  Post,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -25,6 +26,15 @@ import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { CambiarModuloDto, FijarModulosDto } from './dto/modulos-programa.dto';
 import { FijarRolesModulosDto } from './dto/roles-modulos.dto';
 import { FijarAgentesDto } from './dto/agentes-programa.dto';
+import { VersionesAgenteService } from '../agentes/versiones-agente.service';
+import { PublicarVersionAgenteDto } from '../agentes/versiones-agente.dto';
+import { EditorAgentesService } from '../agentes/editor-agentes.service';
+import {
+  ClonarAgenteDto,
+  CrearAgenteEditorDto,
+  PublicarFormularioDto,
+  ValidarFormularioDto,
+} from '../agentes/editor-agentes.dto';
 
 /**
  * Configuración de espacios: módulos, visibilidad por rol, agentes, preset y
@@ -44,7 +54,98 @@ import { FijarAgentesDto } from './dto/agentes-programa.dto';
 @UseGuards(JwtAuthGuard, PermisosGuard, RolesGuard)
 @Roles(...ROLES_ADMINISTRAN_PROGRAMA)
 export class ConfiguracionEspacioController {
-  constructor(private readonly service: ConfiguracionEspacioService) {}
+  constructor(
+    private readonly service: ConfiguracionEspacioService,
+    private readonly versiones: VersionesAgenteService,
+    private readonly editor: EditorAgentesService,
+  ) {}
+
+  // ── HU-28: editor visual de agentes ─────────────────────────────────────
+
+  @Get(':codigo/editor-agentes')
+  agentesEditor(
+    @Param('codigo') codigo: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.editor.listar(codigo, user);
+  }
+
+  @Get(':codigo/editor-agentes/biblioteca')
+  bibliotecaAgentes(
+    @Param('codigo') codigo: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.editor.biblioteca(codigo, user);
+  }
+
+  /** Valida sin guardar. 200 con `{ valido, errores }` aunque el esquema sea inválido. */
+  @Post(':codigo/editor-agentes/validar')
+  @HttpCode(HttpStatus.OK)
+  async validarFormularioAgente(
+    @Param('codigo') codigo: string,
+    @Body() dto: ValidarFormularioDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.service.programaAdministrable(codigo, user);
+    const r = this.editor.validar(dto.formulario);
+    return { valido: r.valido, errores: r.errores };
+  }
+
+  @Post(':codigo/editor-agentes/clonar')
+  clonarAgente(
+    @Param('codigo') codigo: string,
+    @Body() dto: ClonarAgenteDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.editor.clonar(codigo, dto, user);
+  }
+
+  @Post(':codigo/editor-agentes')
+  crearAgente(
+    @Param('codigo') codigo: string,
+    @Body() dto: CrearAgenteEditorDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.editor.crear(codigo, dto, user);
+  }
+
+  @Get(':codigo/editor-agentes/:id')
+  agenteEditor(
+    @Param('codigo') codigo: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.editor.obtener(codigo, id, user);
+  }
+
+  @Post(':codigo/editor-agentes/:id/publicar')
+  publicarFormularioAgente(
+    @Param('codigo') codigo: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PublicarFormularioDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.editor.publicar(codigo, id, dto, user);
+  }
+
+  @Get(':codigo/agentes/:id/versiones')
+  versionesAgente(
+    @Param('codigo') codigo: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.versiones.historial(codigo, id, user);
+  }
+
+  @Post(':codigo/agentes/:id/versiones')
+  publicarVersionAgente(
+    @Param('codigo') codigo: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PublicarVersionAgenteDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.versiones.publicar(codigo, id, dto, user);
+  }
 
   /** GET /configuracion-espacio — todos los programas activos (selector de espacios). Solo el owner. */
   @Get()

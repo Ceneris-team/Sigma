@@ -165,6 +165,8 @@ export const MIGRACIONES: readonly string[] = [
   '0128_rol_aplicacion_rls.sql', // HT-21 SIG-259: rol sigma_app sin BYPASSRLS y rol sigma_plataforma
   '0129_programa_norma_gases.sql', // HU-34 SIG-298: la norma con que nacen los límites de gases es configuración del espacio, no un if de MINSUR
   '0130_migrar_gases_cv_a_minsur.sql', // HU-34 SIG-299: los datos de gases de la copia de CV pasan a MINSUR, con trazabilidad en gas_migracion_espacio
+  '0131_versiones_agente_ficha.sql', // HU-26: definición versionada y ficha inmutable
+  '0132_editor_agentes.sql', // HU-28: formulario diseñado en el editor visual, versionado con HU-26
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

@@ -38,8 +38,11 @@ describe('HT-29 numeración de migraciones', () => {
       [...archivos, nueva],
       [...CADENA_MIGRACIONES, nueva].sort(),
     );
+    // El «siguiente libre» sube con cada migración: no se fija el número.
     expect(errores).toEqual([
-      'Prefijo 0128 repetido: 0128_otra_cosa.sql, 0128_rol_aplicacion_rls.sql. Renombra la nueva con el siguiente número libre (0129).',
+      expect.stringMatching(
+        /^Prefijo 0128 repetido: 0128_otra_cosa\.sql, 0128_rol_aplicacion_rls\.sql\. Renombra la nueva con el siguiente número libre \(\d{4}\)\.$/,
+      ),
     ]);
   });
 

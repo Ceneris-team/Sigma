@@ -68,7 +68,9 @@ export function MensajeAnalisis({
     <div className="flex flex-col gap-4">
       {analisis.aviso && (
         <Aviso tono={analisis.motor === "ia" ? "info" : "amber"}>
-          {analisis.aviso}
+          {analisis.motor === "ia"
+            ? analisis.aviso
+            : "La IA no está disponible. Se muestra el resumen automático de esta jornada."}
         </Aviso>
       )}
 

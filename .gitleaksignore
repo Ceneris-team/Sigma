@@ -33,3 +33,8 @@ e860e69dcfadc6f1462d4e00adc9926c1c600310:docs/seguridad/inventario-secretos.md:g
 1d6da2745a0486a233afa9845e65d9fb22b0039c:backend/docker/runtime-env.cjs:postgres-url-con-clave:15
 # Misma coincidencia en el historial original conservado como respaldo.
 9c2615c3335a988ed13dca480def684962435b91:backend/docker/runtime-env.cjs:postgres-url-con-clave:15
+
+# HT-22: marcador fijo de la suite de aislamiento, NODE_ENV=test y base desechable.
+# Revisado al integrar develop el 2026-11-17. No es una credencial operativa.
+# Solo esta coincidencia histórica; se mantiene activo el escaneo del resto.
+6fb1c664b6bcb8735144835b97ac47f8c795bfe3:backend/scripts/qa-ht22-aislamiento.ts:generic-api-key:101

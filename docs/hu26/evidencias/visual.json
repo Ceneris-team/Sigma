@@ -1,0 +1,18 @@
+{
+  "fecha": "2026-11-12T17:57:57.246Z",
+  "entorno": "sigma-hu29",
+  "comprobaciones": [
+    {
+      "nombre": "Publicación desde configuración crea v4 y confirma conservación de fichas",
+      "aprobado": true
+    },
+    {
+      "nombre": "Historial muestra autor, fecha, motivo y versión vigente",
+      "aprobado": true
+    },
+    {
+      "nombre": "Ficha anterior sigue mostrando v1 y descripción original tras publicar v4",
+      "aprobado": true
+    }
+  ]
+}

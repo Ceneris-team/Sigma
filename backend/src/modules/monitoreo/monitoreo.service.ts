@@ -1,3 +1,4 @@
+import { nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 import {
   Injectable,
   Inject,
@@ -694,7 +695,7 @@ export class MonitoreoService {
         limitePermisible: fichasMonitoreo.limitePermisible,
         superaLimite: fichasMonitoreo.superaLimite,
         estado: fichasMonitoreo.estado,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         numeroSerie: equipos.numeroSerie,
@@ -1317,7 +1318,7 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -1386,7 +1387,7 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -1438,7 +1439,7 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -1492,7 +1493,7 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -2107,7 +2108,7 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         estado: fichasMonitoreo.estado,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
       })
@@ -2702,7 +2703,7 @@ export class MonitoreoService {
     const [ficha] = await this.db
       .select({
         ...getTableColumns(fichasMonitoreo),
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         programaCodigo: programas.codigo,
@@ -2944,7 +2945,7 @@ export class MonitoreoService {
         fichaCreada: fichasMonitoreo.createdAt,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         creadaOffline: fichasMonitoreo.pendienteOffline,
       })
       .from(fichasMonitoreo)
@@ -3117,7 +3118,7 @@ export class MonitoreoService {
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         codigoCadena: fichasMonitoreo.codigoCadena,
         datosAgente: fichasMonitoreo.datosAgente,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         cadenaPdfUrl: cadenasCustodia.archivoPdfUrl,
@@ -3312,7 +3313,7 @@ export class MonitoreoService {
     const [ficha] = await this.db
       .select({
         ...getTableColumns(fichasMonitoreo),
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
       })
@@ -3694,7 +3695,7 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         programaCodigo: programas.codigo,
         fichaCreada: fichasMonitoreo.createdAt,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -3737,7 +3738,7 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         programaCodigo: programas.codigo,
         updatedAt: fichasMonitoreo.updatedAt,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -3795,7 +3796,7 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         updatedAt: fichasMonitoreo.updatedAt,
       })
       .from(fichasMonitoreo)
@@ -3935,7 +3936,7 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         updatedAt: fichasMonitoreo.updatedAt,
       })
       .from(fichasMonitoreo)
@@ -4056,7 +4057,7 @@ export class MonitoreoService {
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         datosAgente: fichasMonitoreo.datosAgente,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
       })
       .from(fichasMonitoreo)
@@ -4268,7 +4269,7 @@ export class MonitoreoService {
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         datosAgente: fichasMonitoreo.datosAgente,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
