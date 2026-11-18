@@ -18,8 +18,7 @@ import { Sigla } from "./Sigla";
 function textoEje(escala: EscalaEje, e: ElementosGrafico): string {
   if (escala === "variacion")
     return "Eje Y · Variación — el eje se acerca a la franja donde está casi todo el dato, para ver subidas y bajadas pequeñas. Si el máximo o el mínimo quedan fuera del eje, se avisan en el borde con ↑/↓.";
-  const algunLimiteDentro =
-    e.accionMin || e.accionMax || e.evacuacion || e.aviso || e.stelTwa;
+  const algunLimiteDentro = e.accionMin || e.accionMax || e.evacuacion;
   if (escala === "limites" && algunLimiteDentro)
     return "Eje Y · Límites — el eje llega hasta los límites del gas, así que la curva se ve plana y abajo: ese espacio vacío es lo que faltó para llegar al límite.";
   // El eje se pidió "hasta los límites" pero ninguno cupo: estirarlo tanto
@@ -165,42 +164,28 @@ export function ClaveGrafico({
       ),
       texto: "Franja roja vertical: tramo con lecturas fuera de límite",
     });
-  if (e.aviso)
-    items.push({
-      muestra: <Muestra tipo="punteada" color={c.eje} />,
-      texto: "Aviso: margen previo al punto de ajuste",
-    });
+  // HU-11 (SIG-616): las rayas son solo las alarmas de la norma.
   if (e.accionMin)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: e.minimoDelEstandar
-        ? "Estándar mín.: el export no trae un mínimo, así que se dibuja el de la mina"
-        : e.limitesDelEquipo
-          ? "Equipo · Low Limit: mínimo que declara el export"
-          : "Mínimo: por debajo suena el detector",
+      texto: "Mínimo de la norma: por debajo suena el detector",
     });
   if (e.accionMax)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: e.limitesDelEquipo
-        ? "Equipo: el techo más bajo que declara el export (su columna va en la raya)"
-        : e.dosCotas
-          ? "Máximo: por encima suena el detector"
-          : "Acción: alarma baja, punto de ajuste donde hay que actuar",
+      texto: e.dosCotas
+        ? "Máximo de la norma: por encima suena el detector"
+        : "Acción (norma): alarma baja, punto de ajuste donde hay que actuar",
     });
   if (e.evacuacion)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.limite} />,
-      texto: e.limitesDelEquipo
-        ? "Equipo, en rojo: el segundo techo del export, el más alto"
-        : <>Evacuación: alarma alta, se retira a quien no lleve <Sigla s="EPP" enFrase /></>,
-    });
-  if (e.stelTwa)
-    items.push({
-      muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: e.limitesDelEquipo
-        ? <><Sigla s="STEL" /> / <Sigla s="TWA" enFrase />: «STEL / TWA Limit» del export</>
-        : <>Límite del <Sigla s="STEL" enFrase /> / <Sigla s="TWA" enFrase /></>,
+      texto: (
+        <>
+          Evacuación (norma): alarma alta, se retira a quien no lleve{" "}
+          <Sigla s="EPP" enFrase />
+        </>
+      ),
     });
   // Los límites que no cupieron sí dejan rastro: la raya del borde con ↑/↓.
   // Es lo único que se puede cruzar sin que signifique nada, así que se dice.

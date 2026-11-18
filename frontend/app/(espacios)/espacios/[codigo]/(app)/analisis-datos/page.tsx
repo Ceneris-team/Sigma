@@ -98,7 +98,6 @@ import {
   type PosDato,
   type Ventana,
 } from "./grafico";
-import { serieConLimites } from "./limites";
 import { BotonSimular, ModoSimulacion } from "./ModoSimulacion";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 
@@ -482,12 +481,10 @@ function AnalisisDatosContenido() {
   const serieActual = gasesDelEquipo.find((s) => s.gas === gas) ?? null;
   const unidad = serie?.unidad || serieActual?.unidad || "";
 
-  // Lo que dibujan los gráficos: los límites del estándar. Los que trae el
-  // equipo se comparan en Configuración (HU-12), no en la vista del cliente.
-  const serieGrafico = useMemo(
-    () => (serie ? serieConLimites(serie, "norma") : null),
-    [serie],
-  );
+  // Lo que dibujan los gráficos: la serie con los límites de la norma, los
+  // únicos que llevan (HU-11, SIG-616). Los que trae el equipo se consultan en
+  // Configuración, no en la vista del cliente.
+  const serieGrafico = serie;
 
   const escalaAuto = serieGrafico ? escalaAutomatica(serieGrafico) : "datos";
   const escala = eleccionEje === "auto" ? escalaAuto : eleccionEje;

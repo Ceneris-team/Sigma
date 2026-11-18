@@ -884,7 +884,7 @@ function EditorUmbral({
         {campo(
           "holgura",
           "Margen de aviso",
-          "Línea tenue antes del punto de ajuste, para verlo venir.",
+          "Margen propio antes del punto de ajuste. No es de la norma: el gráfico principal no lo dibuja.",
         )}
         {campo("stel", nombreSigla("STEL"), "Límite del promedio más alto en 15 minutos seguidos.")}
         {campo("twa", nombreSigla("TWA"), "Límite del promedio del turno, escrito para 8 horas.")}

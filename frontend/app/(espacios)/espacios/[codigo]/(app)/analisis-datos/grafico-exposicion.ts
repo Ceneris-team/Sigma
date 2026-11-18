@@ -434,20 +434,18 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
                   : "accion",
           },
         ];
-  // Los tres niveles de SSOst0026 sobre la lectura cruda. En O₂ se puede estar
+  // Las alarmas de SSOst0026 sobre la lectura cruda. En O₂ se puede estar
   // fuera por los dos lados —falta de oxígeno por abajo y atmósfera enriquecida
   // por arriba—, así que sus dos líneas se dibujan siempre y se rotulan
   // «Mínimo» y «Máximo»; los gases tóxicos solo tienen techo y ahí "Acción" basta.
+  // HU-11 (SIG-616): solo la norma; el margen de aviso, propio, ya no se raya.
   const dosCotas =
     umbral.limiteInferior !== null && umbral.limiteSuperior !== null;
-  // Con los límites del equipo cada raya ya se llama como su columna del
-  // export («Low Limit», «High Limit») y no hace falta decir mín./máx.
   const r = rotulosLimites(umbral);
   const conLado = dosCotas && r.minimo === r.maximo;
   const accMin = conLado ? `${r.minimo} mín.` : r.minimo;
   const accMax = conLado ? `${r.maximo} máx.` : r.maximo;
   const limitesInstantaneos = [
-    ...linea(umbral.holgura, "Aviso", "aviso"),
     ...linea(umbral.limiteInferior, accMin),
     ...linea(umbral.limiteSuperior, accMax),
     ...linea(umbral.evacuacion, r.evacuacion, "evacuacion"),

@@ -135,16 +135,15 @@ export function terminosKpi(serie: Serie): Termino[] {
         serie.umbral.limiteInferior !== null ? (
           <>
             En {u}. {b("Mínimo")} y {b("Máximo")}: entre los dos la atmósfera es
-            segura para {gas}; al tocar uno suena el detector y hay que actuar.{" "}
-            {b("Aviso")}: margen propio, antes de llegar, para verlo venir.
+            segura para {gas}; al tocar uno suena el detector y hay que actuar.
+            Son los de la norma y las únicas rayas del gráfico principal.
           </>
         ) : (
           <>
-            Tres niveles, en {u}. {b("Acción")}: alarma baja; dentro de sus
-            cotas la atmósfera es segura para {gas} y al cruzarla hay que
+            Dos niveles de la norma, en {u}. {b("Acción")}: alarma baja; dentro
+            de sus cotas la atmósfera es segura para {gas} y al cruzarla hay que
             actuar. {b("Evacuación")}: alarma alta; se retira a quien no lleve
-            el EPP del área. {b("Aviso")}: margen propio, antes de la acción,
-            para verlo venir.
+            el EPP del área. Son las únicas rayas del gráfico principal.
           </>
         ),
       como: (
@@ -152,7 +151,8 @@ export function terminosKpi(serie: Serie): Termino[] {
           Salen de los límites vigentes de este programa{serie.umbral.fuenteNorma ? ` (${serie.umbral.fuenteNorma})` : ""}. El nivel de
           acción define el rojo de toda la pantalla. Se editan aquí, para todo
           el espacio con «Configurar límites», junto con el STEL, el TWA y el
-          umbral de cambio.
+          umbral de cambio. Los límites que trae grabados el equipo en el export
+          se consultan en Configuración, en «Límites del equipo».
           {serie.umbral.fuenteNorma === null &&
             " La fuente de estos valores está pendiente de registrar."}
         </>

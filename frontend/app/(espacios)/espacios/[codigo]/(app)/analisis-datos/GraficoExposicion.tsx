@@ -41,7 +41,6 @@ import {
   pruebasEquipo,
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta, type EscalaEje } from "./ui";
-import { esDelEquipo } from "./limites";
 import { serieDeJornada } from "./jornada-grafico";
 
 /**
@@ -49,27 +48,13 @@ import { serieDeJornada } from "./jornada-grafico";
  * raya. Va pegado al color porque el número solo ("5 ppm") no dice si eso es
  * el aviso o la evacuación.
  */
-const QUE_PASA_AHI: Record<
-  ClaseLimite | "accionEquipo" | "evacuacionEquipo",
-  string
-> = {
+const QUE_PASA_AHI: Record<ClaseLimite, string> = {
   aviso: "aviso previo, aún no suena",
   accion: "suena el detector",
-  // Con los límites del export: el archivo no dice que el equipo suene ahí.
-  accionEquipo: "techo del export del equipo",
-  evacuacionEquipo: "segundo techo del export",
   evacuacion: "salir de inmediato",
   stel: "techo de 15 min seguidos",
   twa: "promedio máximo de la jornada",
 };
-
-/** Qué frase de `QUE_PASA_AHI` lleva la raya, según de quién son los límites. */
-function queDice(clase: ClaseLimite, serie: Serie): keyof typeof QUE_PASA_AHI {
-  if (!esDelEquipo(serie.umbral)) return clase;
-  if (clase === "accion") return "accionEquipo";
-  if (clase === "evacuacion") return "evacuacionEquipo";
-  return clase;
-}
 
 /** Un trazo de muestra del color y el estilo con que está dibujado. */
 function Muestra({
@@ -190,7 +175,7 @@ function LeyendaTrazo({
   const rayas = rayasLeyenda(
     dentroDeEscalaTrazo(serie, def, escala).map((l) => ({
       l,
-      que: QUE_PASA_AHI[queDice(l.clase, serie)],
+      que: QUE_PASA_AHI[l.clase],
       eje: enBanda.has(l) ? "banda de arriba" : null,
     })),
     tema,
@@ -368,7 +353,7 @@ function LeyendaCombinada({
       ...dibujados.bandaIzq.map((l) => ({ l, eje: donde(true, true) })),
       ...dibujados.derecho.map((l) => ({ l, eje: donde(false, false) })),
       ...dibujados.bandaDer.map((l) => ({ l, eje: donde(false, true) })),
-    ].map((r) => ({ ...r, que: QUE_PASA_AHI[queDice(r.l.clase, serie)] })),
+    ].map((r) => ({ ...r, que: QUE_PASA_AHI[r.l.clase] })),
     tema,
   );
   // Sin ninguna raya, quien habla es el bloque de "no caben": repetirlo aquí

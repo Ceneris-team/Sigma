@@ -30,7 +30,7 @@ import {
   type MarkPointItem,
   type PuntoPeligro,
 } from "./marcadores";
-import { esDelEquipo, minimoDelEstandar, rotulosLimites } from "./limites";
+import { rotulosLimites } from "./limites";
 
 /**
  * Gráfico «Por hora» de Análisis de datos: promedio de cada hora con banda
@@ -184,7 +184,6 @@ function valorFueraDeLimite(
 }
 
 export function construirPosiciones(serie: Serie): Posicion[] {
-  const u = serie.umbral;
   const conDato = serie.horas.filter((h) => h.lecturas > 0);
   const out: Posicion[] = [];
   for (let i = 0; i < conDato.length; i++) {
@@ -217,15 +216,9 @@ export function construirPosiciones(serie: Serie): Posicion[] {
       intervalos: h.intervalos,
       cambio: h.cambio,
       inflexion: h.inflexion,
-      // La marca de la hora viene del backend, evaluada con el estándar; con
-      // los límites del equipo se reevalúa aquí para que el rojo siga a las
-      // líneas que se ven.
-      fueraLimite: esDelEquipo(u)
-        ? valorFueraDeLimite(
-            { prom: h.promedio, min: h.minimo, max: h.maximo },
-            u,
-          ) !== null
-        : h.fueraLimite,
+      // La marca de la hora viene del backend, evaluada con la norma: los
+      // únicos límites que dibuja el gráfico (HU-11, SIG-616).
+      fueraLimite: h.fueraLimite,
       justificacion: h.justificacion,
     });
   }
@@ -334,6 +327,16 @@ export function escalaAutomatica(serie: Serie): EscalaEje {
  * - "variacion": el grueso del dato (percentiles 10–90) ampliado; las
  *   lecturas fuera de límite siempre entran en el eje.
  */
+/**
+ * HU-11 (SIG-616): las rayas del gráfico principal. Solo las alarmas de la
+ * norma —mínimo, máximo o acción, y evacuación—: ni el margen de aviso, que es
+ * propio, ni el STEL y el TWA, que tienen gráfico propio. Los límites que trae
+ * el equipo en el export se consultan en Configuración.
+ */
+export function limitesNorma(u: Umbral): Array<number | null> {
+  return [u.limiteInferior, u.limiteSuperior, u.evacuacion];
+}
+
 function rangoEje(
   valores: number[],
   u: Umbral,
@@ -368,14 +371,7 @@ function rangoEje(
   let yMin = datoMin;
   let yMax = datoMax;
   if (escala === "limites") {
-    for (const l of [
-      u.limiteInferior,
-      u.limiteSuperior,
-      u.evacuacion,
-      u.holgura,
-      u.stel,
-      u.twa,
-    ]) {
+    for (const l of limitesNorma(u)) {
       if (l === null) continue;
       yMin = Math.min(yMin, l);
       yMax = Math.max(yMax, l);
@@ -442,13 +438,15 @@ function lineasLimite(
       grupo.tenue = false;
     }
   };
-  // Los tres niveles de SSOst0026 §6.1.5.A, de menos a más grave.
-  agregar("Aviso", "Aviso", u.holgura, colores.eje, true);
-  // Los rótulos ya dicen el lado («Mínimo»/«Máximo», o la columna del export
-  // con los del equipo); solo si los dos se llamaran igual haría falta añadirlo.
+  // HU-11 (SIG-616): solo las alarmas de la norma (`limitesNorma`). El margen
+  // de aviso es propio, no normativo, y el STEL y el TWA son límites de
+  // promedios con gráfico propio más abajo: sus rayas aquí competían con la
+  // de la norma.
+  // Los rótulos ya dicen el lado («Mínimo»/«Máximo»); solo si los dos se
+  // llamaran igual haría falta añadirlo.
   const r = rotulosLimites(u);
   const lado = (largo: string, corto: string) =>
-    esDelEquipo(u) || r.minimo !== r.maximo
+    r.minimo !== r.maximo
       ? { largo: "", corto: "" }
       : { largo, corto };
   const mn = lado(" (mín.)", " mín.");
@@ -457,8 +455,6 @@ function lineasLimite(
   agregar(r.minimo + mn.largo, r.minimo + mn.corto, u.limiteInferior, exposicion);
   agregar(r.maximo + mx.largo, r.maximo + mx.corto, u.limiteSuperior, exposicion);
   agregar(r.evacuacion, r.evacuacion, u.evacuacion, colores.limite);
-  agregar("STEL", "STEL", u.stel, colores.exposicion);
-  agregar("TWA", "TWA", u.twa, colores.exposicion);
   for (const [valor, g] of dentro)
     lineas.push({
       name: `${g.nombres.join(" · ")} ${fmtValor(valor)} ${unidad}`,
@@ -662,12 +658,6 @@ export interface ElementosGrafico {
   /** El gas tiene mínimo y máximo (O₂): las dos rayas son «Mínimo» y «Máximo». */
   dosCotas: boolean;
   evacuacion: boolean;
-  aviso: boolean;
-  stelTwa: boolean;
-  /** Las rayas son los límites que trae el equipo, no los del estándar. */
-  limitesDelEquipo: boolean;
-  /** Con los del equipo, el mínimo es el del estándar: el export no trae uno. */
-  minimoDelEstandar: boolean;
   /** Límites que no cupieron y se anuncian pegados al borde con ↑/↓. */
   limitesEnElBorde: boolean;
   /** El máx./mín. del periodo tampoco cupo y se anuncia igual. */
@@ -711,21 +701,10 @@ export function elementosGrafico({
   const expo = serie.exposicion;
   return {
     accionMin: cabe(u.limiteInferior),
-    limitesDelEquipo: esDelEquipo(u),
-    minimoDelEstandar: minimoDelEstandar(u),
     accionMax: cabe(u.limiteSuperior),
     dosCotas: u.limiteInferior !== null && u.limiteSuperior !== null,
     evacuacion: cabe(u.evacuacion),
-    aviso: cabe(u.holgura),
-    stelTwa: cabe(u.stel) || cabe(u.twa),
-    limitesEnElBorde: [
-      u.holgura,
-      u.limiteInferior,
-      u.limiteSuperior,
-      u.evacuacion,
-      u.stel,
-      u.twa,
-    ].some(fuera),
+    limitesEnElBorde: limitesNorma(u).some(fuera),
     extremosEnElBorde:
       (vMax !== null && fuera(vMax)) || (vMin !== null && fuera(vMin)),
     pines:
