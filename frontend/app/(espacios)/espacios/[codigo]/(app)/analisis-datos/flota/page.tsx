@@ -11,6 +11,8 @@ import {
 import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   obtenerFlota,
+  obtenerResumen,
+  rangoHastaUltimaLectura,
   type FlotaGases,
   type MotivoFlota,
 } from "@/modules/monitoreo/analisis-datos.api";
@@ -44,11 +46,38 @@ export default function FlotaPage() {
 }
 function EntradaFlota() {
   const filtros = useSearchParams();
+  const conFechas = filtros.has("desde") && filtros.has("hasta");
+  // Sin fechas en la URL se abre en el último periodo con lecturas, como Inicio.
+  const [porDefecto, setPorDefecto] = useState<{
+    desde: string;
+    hasta: string;
+  } | null>(null);
+  const [resuelto, setResuelto] = useState(conFechas);
+
+  useEffect(() => {
+    if (conFechas) return;
+    let vigente = true;
+    obtenerResumen()
+      .then((r) => {
+        if (vigente) setPorDefecto(rangoHastaUltimaLectura(r));
+      })
+      .catch(() => {
+        // Sin resumen se conserva el periodo de hoy.
+      })
+      .finally(() => {
+        if (vigente) setResuelto(true);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [conFechas]);
+
+  if (!resuelto) return <CvEsqueleto />;
   return (
     <VistaFlota
       key={filtros.toString()}
-      desdeInicial={filtros.get("desde")}
-      hastaInicial={filtros.get("hasta")}
+      desdeInicial={filtros.get("desde") ?? porDefecto?.desde ?? null}
+      hastaInicial={filtros.get("hasta") ?? porDefecto?.hasta ?? null}
       solo={filtros.get("soloExcepciones") !== "false"}
     />
   );
