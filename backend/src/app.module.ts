@@ -31,6 +31,7 @@ import { CatalogosModule } from './modules/catalogos/catalogos.module';
 import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/configuracion-espacio.module';
 import { validarEntorno } from './config/validar-entorno';
 import { RetencionModule } from './modules/retencion/retencion.module';
+import { OrganizacionesModule } from './modules/organizaciones/organizaciones.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { RetencionModule } from './modules/retencion/retencion.module';
     CatalogosModule,
     ConfiguracionEspacioModule,
     RetencionModule,
+    OrganizacionesModule,
   ],
   controllers: [AppController],
   providers: [

@@ -24,7 +24,7 @@ export async function bloquearCupo(tx: UsuariosTransaction, tenantId: string) {
   return organizacion?.plan;
 }
 
-function limiteConfigurado(plan: string): number | undefined {
+export function limiteConfigurado(plan: string): number | undefined {
   const config = process.env.LIMITES_USUARIOS_POR_PLAN;
   const porDefecto = plan === 'estandar' ? 25 : undefined;
   if (!config) return porDefecto;
