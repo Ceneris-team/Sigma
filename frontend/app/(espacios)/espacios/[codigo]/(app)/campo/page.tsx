@@ -33,12 +33,15 @@ import {
   type RosterPersonalProyecto,
 } from './campo-offline';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { rutaFichaDinamica } from '@/modules/campo/ficha-dinamica';
 
 interface Agente {
   id: string;
   nombre: string;
   descripcion: string | null;
   tipoReferencia?: 'puesto' | 'area' | 'fuente';
+  /** HT-43: se llena en la ficha única generada desde su definición. */
+  formularioDisenado?: boolean;
 }
 
 interface TipoEquipo {
@@ -95,8 +98,9 @@ const DNI_REGEX = /^\d{1,8}$/;
 
 // El catálogo de agentes es compartido con Cerro Verde: acá solo se muestran
 // los que tienen ficha en esta familia (ver `tieneFichaPdfDescriptor`).
+// HT-43: un agente con formulario diseñado siempre tiene ficha (la única).
 function filtrarAgentesConFicha(lista: Agente[]): Agente[] {
-  return lista.filter((a) => tieneFichaPdfDescriptor(a.nombre));
+  return lista.filter((a) => a.formularioDisenado || tieneFichaPdfDescriptor(a.nombre));
 }
 
 function normalizarDniInput(value: string): string {
@@ -305,6 +309,11 @@ function CampoPageContent() {
   const irAFormularioAgente = useCallback(
     (nextId: string) => {
       const ag = agentes.find((a) => a.id === nextId);
+      // HT-43: un agente con formulario diseñado se llena en la ficha única.
+      if (ag?.formularioDisenado) {
+        router.push(enEspacio(rutaFichaDinamica({ agenteId: ag.id, proyectoId })));
+        return;
+      }
       if (ag?.nombre === 'Dosimetría') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(enEspacio(`/campo/dosimetria${qs}`));

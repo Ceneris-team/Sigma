@@ -1,0 +1,458 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { IconArrowLeft, IconLoader2 } from '@tabler/icons-react';
+import { apiFetch, getErrorMessage } from '@/lib/api';
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { RenderizadorFicha } from '@/components/campo/RenderizadorFicha';
+import {
+  aDatosAgente,
+  desdeDatosAgente,
+  formularioDeFicha,
+  valoresIniciales,
+  type DefinicionFicha,
+  type FormularioEsquema,
+  type ValoresFicha,
+} from '@/modules/campo/ficha-dinamica';
+import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
+import { hhmm, type FichaGuardada } from '../useCargarBorrador';
+
+const inputCls =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+const labelCls = 'text-[12px] font-medium text-gray-700 dark:text-gray-300';
+const tarjetaCls =
+  'bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.08] rounded-xl p-4';
+
+interface Proyecto {
+  id: string;
+  codigo: string | null;
+  nombre: string;
+}
+interface Equipo {
+  id: string;
+  numeroSerie: string;
+  marca?: string | null;
+  modelo?: string | null;
+  tipoNombre?: string | null;
+}
+interface Trabajador {
+  id: string;
+  dni: string;
+  nombreCompleto?: string;
+  nombres: string;
+  apellidos: string;
+  puestoReal?: string | null;
+  cargo: string | null;
+  area?: string | null;
+}
+
+/** Cabecera común a todas las fichas (no depende del agente). */
+type Cabecera = {
+  proyectoId: string;
+  fechaCampo: string;
+  horaInicio: string;
+  horaFin: string;
+  equipoId: string;
+  personalId: string;
+  dni: string;
+  nombre: string;
+  puesto: string;
+  area: string;
+  punto: string;
+  notas: string;
+};
+
+const hoy = () => new Date().toISOString().slice(0, 10);
+
+const cabeceraVacia = (proyectoId: string): Cabecera => ({
+  proyectoId,
+  fechaCampo: hoy(),
+  horaInicio: '07:00',
+  horaFin: '15:00',
+  equipoId: '',
+  personalId: '',
+  dni: '',
+  nombre: '',
+  puesto: '',
+  area: '',
+  punto: '',
+  notas: '',
+});
+
+type Accion = 'borrador' | 'firmas';
+
+/**
+ * HT-43 (SIG-342): ficha ÚNICA de campo para los agentes con formulario
+ * diseñado. La cabecera (proyecto, fecha, horas, equipo y a quién/qué se
+ * evalúa según el tipo de referencia del agente) es la de todas las fichas; el
+ * cuerpo lo genera `RenderizadorFicha` desde la definición publicada.
+ *
+ * Un borrador se reabre con la definición congelada en la propia ficha
+ * (HU-26), no con la vigente: si el agente publicó otra versión después, la
+ * ficha sigue viéndose y validándose como se creó.
+ */
+export function FichaDinamicaForm() {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const agenteIdParam = sp.get('agente_id') ?? '';
+  const proyectoIdParam = sp.get('proyecto_id') ?? sp.get('proyectoId') ?? '';
+  const fichaIdParam = sp.get('ficha_id') ?? '';
+
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [definicion, setDefinicion] = useState<DefinicionFicha | null>(null);
+  const [formulario, setFormulario] = useState<FormularioEsquema | null>(null);
+  const [versionFicha, setVersionFicha] = useState<number | null>(null);
+  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  const [equipos, setEquipos] = useState<Equipo[]>([]);
+
+  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [codigoCadena, setCodigoCadena] = useState('');
+  const [cab, setCab] = useState<Cabecera>(() => cabeceraVacia(proyectoIdParam));
+  const [valores, setValores] = useState<ValoresFicha>({});
+  const [buscandoDni, setBuscandoDni] = useState(false);
+  const [errorDni, setErrorDni] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // anti doble envío: evita fichas duplicadas
+
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
+
+  const fijar = useCallback(<K extends keyof Cabecera>(k: K, v: Cabecera[K]) => {
+    setCab((prev) => ({ ...prev, [k]: v }));
+  }, []);
+
+  const cambiarValor = useCallback((clave: string, v: string) => {
+    setValores((prev) => ({ ...prev, [clave]: v }));
+  }, []);
+
+  // Carga: ficha (si se edita un borrador) → definición del agente → catálogos.
+  useEffect(() => {
+    void (async () => {
+      try {
+        let agenteId = agenteIdParam;
+        let ficha: FichaGuardada | null = null;
+        if (fichaIdParam) {
+          ficha = await apiFetch<FichaGuardada>(`/monitoreo/fichas/${fichaIdParam}`);
+          agenteId = ficha.agenteId;
+        }
+        if (!agenteId) throw new Error('Falta el agente de la ficha.');
+
+        const [def, proys] = await Promise.all([
+          apiFetch<DefinicionFicha>(`/monitoreo/agentes/${agenteId}/definicion`),
+          apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+        ]);
+        setDefinicion(def);
+        setProyectos(proys);
+
+        if (ficha) {
+          const congelada = formularioDeFicha(ficha.agenteDefinicion);
+          const form = congelada ?? def.formulario;
+          const ver = (ficha.agenteDefinicion as { version?: number } | null)?.version;
+          setFormulario(form);
+          setVersionFicha(typeof ver === 'number' ? ver : null);
+          setFichaId(ficha.id);
+          setCodigoCadena(ficha.codigoCadena ?? '');
+          setValores(desdeDatosAgente(form, ficha.datosAgente));
+          setCab({
+            proyectoId: ficha.proyectoId,
+            fechaCampo: String(ficha.fechaCampo ?? '').slice(0, 10) || hoy(),
+            horaInicio: hhmm(ficha.horaInicio) || '07:00',
+            horaFin: hhmm(ficha.horaFin) || '15:00',
+            equipoId: ficha.equipoId ?? '',
+            personalId: ficha.personalId ?? '',
+            dni: ficha.dniEvaluado ?? '',
+            nombre: ficha.nombreEvaluado ?? '',
+            puesto: ficha.puestoEvaluado ?? '',
+            area: ficha.areaEvaluado ?? '',
+            punto: ficha.puntoMonitoreo ?? '',
+            notas: ficha.notasCampo ?? '',
+          });
+        } else {
+          setFormulario(def.formulario);
+          setVersionFicha(def.version);
+          setValores(valoresIniciales(def.formulario));
+        }
+      } catch (e) {
+        setErrorCarga(getErrorMessage(e, 'No se pudo cargar la ficha.'));
+      } finally {
+        setCargando(false);
+      }
+    })();
+  }, [agenteIdParam, fichaIdParam]);
+
+  // Equipos del proyecto elegido.
+  useEffect(() => {
+    if (!cab.proyectoId) return;
+    void (async () => {
+      try {
+        setEquipos(await apiFetch<Equipo[]>(`/monitoreo/equipos?proyecto_id=${cab.proyectoId}`));
+      } catch {
+        setEquipos([]);
+      }
+    })();
+  }, [cab.proyectoId]);
+
+  const limpiarTrabajador = useCallback(() => {
+    setCab((p) => ({ ...p, personalId: '', nombre: '', puesto: '', area: '' }));
+    setErrorDni('');
+  }, []);
+
+  const buscarTrabajador = useCallback(
+    async (dni: string) => {
+      const d = dni.trim();
+      if (!d) return limpiarTrabajador();
+      if (!cab.proyectoId) {
+        setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
+        return;
+      }
+      setBuscandoDni(true);
+      setErrorDni('');
+      try {
+        const qs = new URLSearchParams({ proyecto_id: cab.proyectoId, fecha_campo: cab.fechaCampo });
+        const t = await apiFetch<Trabajador | null>(`/monitoreo/personal/${encodeURIComponent(d)}?${qs}`);
+        if (!t) throw new Error();
+        setCab((p) => ({
+          ...p,
+          personalId: t.id,
+          dni: t.dni,
+          nombre: t.nombreCompleto ?? `${t.nombres} ${t.apellidos}`.trim(),
+          puesto: t.puestoReal ?? t.cargo ?? '',
+          area: p.area.trim() ? p.area : (t.area ?? ''),
+        }));
+      } catch {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      } finally {
+        setBuscandoDni(false);
+      }
+    },
+    [cab.proyectoId, cab.fechaCampo, limpiarTrabajador],
+  );
+
+  const payload = (accion: Accion, datosAgente: Record<string, unknown>) => {
+    if (!definicion || !formulario) return null;
+    return {
+      accion,
+      fichaId,
+      codigoCadena: codigoCadena || undefined,
+      proyectoId: cab.proyectoId,
+      agenteId: definicion.agente.id,
+      personalId: cab.personalId || undefined,
+      equipoId: cab.equipoId || undefined,
+      fechaCampo: cab.fechaCampo,
+      horaInicio: cab.horaInicio,
+      horaFin: cab.horaFin,
+      dniEvaluado: cab.dni || undefined,
+      nombreEvaluado: cab.nombre || undefined,
+      puestoEvaluado: cab.puesto || undefined,
+      areaEvaluado: cab.area || undefined,
+      puntoMonitoreo: cab.punto || undefined,
+      notasCampo: cab.notas || undefined,
+      datosAgente,
+    };
+  };
+
+  /** Guarda la ficha (borrador o paso a firmas). */
+  const guardar = async (accion: Accion) => {
+    if (!definicion || !formulario) return;
+    if (!cab.proyectoId) {
+      mostrarErrorValidacion('Seleccione un proyecto.');
+      return;
+    }
+    if (cab.horaFin <= cab.horaInicio) {
+      mostrarErrorValidacion('La hora de fin debe ser posterior a la de inicio.');
+      return;
+    }
+
+    const body = payload(accion, aDatosAgente(formulario, valores));
+    if (!body) return;
+    if (guardandoRef.current) return;
+    guardandoRef.current = true;
+    setGuardando(true);
+    cerrarError();
+    try {
+      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
+        '/monitoreo/fichas/dinamica',
+        { method: 'POST', body },
+      );
+      if (accion === 'firmas') {
+        router.push(enEspacio(`/campo/firmas/${res.fichaId}`));
+      } else {
+        setFichaId(res.fichaId);
+        setCodigoCadena(res.codigoCadena);
+        preguntarFirmasBorrador(res.fichaId);
+      }
+    } catch (e) {
+      mostrarError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
+    } finally {
+      setGuardando(false);
+      guardandoRef.current = false;
+    }
+  };
+
+  if (cargando)
+    return <div className="p-8 text-center text-gray-400">Cargando ficha…</div>;
+  if (errorCarga || !definicion || !formulario)
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
+        <p className="text-[13px] text-red-600">{errorCarga ?? 'No se pudo cargar la ficha.'}</p>
+        <Link href={enEspacio('/campo')} className="text-[12px] text-[#185FA5] underline">
+          Volver a fichas de campo
+        </Link>
+      </div>
+    );
+
+  const ref = definicion.agente.tipoReferencia;
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+      <Link
+        href={enEspacio('/campo')}
+        className="flex items-center gap-1 text-[12px] text-gray-400 hover:text-gray-600"
+      >
+        <IconArrowLeft size={13} /> Fichas de campo
+      </Link>
+
+      <section className={`${tarjetaCls} space-y-3`} aria-labelledby="ficha-titulo">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h1 id="ficha-titulo" className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            {definicion.agente.nombre}
+          </h1>
+          {versionFicha !== null && (
+            <span className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+              Definición v{versionFicha}
+            </span>
+          )}
+        </div>
+        <p className="text-[12px] text-gray-500">
+          Código:{' '}
+          <span className="font-mono font-semibold text-[#185FA5]">
+            {codigoCadena || 'se asigna al guardar'}
+          </span>
+        </p>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <div className="sm:col-span-2">
+            <label htmlFor="fd-proyecto" className={labelCls}>Proyecto *</label>
+            <select
+              id="fd-proyecto"
+              value={cab.proyectoId}
+              disabled={!!fichaId}
+              onChange={(e) => setCab((p) => ({ ...p, proyectoId: e.target.value, equipoId: '' }))}
+              className={`mt-1 ${inputCls}`}
+            >
+              <option value="">Seleccionar proyecto…</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.codigo ? `${p.codigo} — ` : ''}
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="fd-fecha" className={labelCls}>Fecha de campo *</label>
+            <input id="fd-fecha" type="date" value={cab.fechaCampo} onChange={(e) => fijar('fechaCampo', e.target.value)} className={`mt-1 ${inputCls}`} />
+          </div>
+          <div>
+            <label htmlFor="fd-equipo" className={labelCls}>Equipo (N.° de serie)</label>
+            <select id="fd-equipo" value={cab.equipoId} onChange={(e) => fijar('equipoId', e.target.value)} className={`mt-1 ${inputCls}`}>
+              <option value="">Asignado al proyecto</option>
+              {equipos.map((eq) => (
+                <option key={eq.id} value={eq.id}>
+                  {eq.numeroSerie}
+                  {eq.tipoNombre ? ` · ${eq.tipoNombre}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="fd-hi" className={labelCls}>Hora de inicio *</label>
+            <input id="fd-hi" type="time" value={cab.horaInicio} onChange={(e) => fijar('horaInicio', e.target.value)} className={`mt-1 ${inputCls}`} />
+          </div>
+          <div>
+            <label htmlFor="fd-hf" className={labelCls}>Hora de fin *</label>
+            <input id="fd-hf" type="time" value={cab.horaFin} onChange={(e) => fijar('horaFin', e.target.value)} className={`mt-1 ${inputCls}`} />
+          </div>
+        </div>
+      </section>
+
+      <section className={`${tarjetaCls} space-y-3`} aria-labelledby="ficha-evaluado">
+        <h2 id="ficha-evaluado" className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          {ref === 'puesto' ? 'Trabajador evaluado' : ref === 'area' ? 'Área evaluada' : 'Punto de monitoreo'}
+        </h2>
+        {ref === 'puesto' && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <DniTrabajadorBuscador
+              proyectoId={cab.proyectoId}
+              dni={cab.dni}
+              onDniChange={(v) => fijar('dni', v)}
+              onBuscar={(v) => void buscarTrabajador(v)}
+              onLimpiar={limpiarTrabajador}
+              errorDni={errorDni}
+              buscando={buscandoDni}
+            />
+            <div>
+              <label htmlFor="fd-nombre" className={labelCls}>Nombre *</label>
+              <input id="fd-nombre" value={cab.nombre} onChange={(e) => fijar('nombre', e.target.value)} className={`mt-1 ${inputCls}`} />
+            </div>
+            <div>
+              <label htmlFor="fd-puesto" className={labelCls}>Puesto</label>
+              <input id="fd-puesto" value={cab.puesto} onChange={(e) => fijar('puesto', e.target.value)} className={`mt-1 ${inputCls}`} />
+            </div>
+            <div>
+              <label htmlFor="fd-area" className={labelCls}>Área</label>
+              <input id="fd-area" value={cab.area} onChange={(e) => fijar('area', e.target.value)} className={`mt-1 ${inputCls}`} />
+            </div>
+          </div>
+        )}
+        {ref === 'area' && (
+          <div>
+            <label htmlFor="fd-area" className={labelCls}>Área evaluada *</label>
+            <input id="fd-area" value={cab.area} onChange={(e) => fijar('area', e.target.value)} className={`mt-1 ${inputCls}`} />
+          </div>
+        )}
+        {ref === 'fuente' && (
+          <div>
+            <label htmlFor="fd-punto" className={labelCls}>Punto / fuente evaluada *</label>
+            <input id="fd-punto" value={cab.punto} onChange={(e) => fijar('punto', e.target.value)} className={`mt-1 ${inputCls}`} />
+          </div>
+        )}
+      </section>
+
+      <RenderizadorFicha
+        formulario={formulario}
+        valores={valores}
+        onCambiar={cambiarValor}
+        idPrefijo="fd"
+      />
+
+      <div className="flex flex-wrap justify-end gap-2 pb-6">
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => void guardar('borrador')}
+          className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-60"
+        >
+          Guardar borrador
+        </button>
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => void guardar('firmas')}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] font-semibold bg-[#185FA5] text-white hover:bg-[#134d85] disabled:opacity-60"
+        >
+          {guardando && <IconLoader2 size={13} className="animate-spin" />}
+          Guardar y pasar a firmas
+        </button>
+      </div>
+
+      {modalError}
+      {modalFirmasBorrador}
+    </div>
+  );
+}

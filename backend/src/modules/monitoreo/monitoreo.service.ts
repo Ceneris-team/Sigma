@@ -1,4 +1,4 @@
-import { nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
+import { fichaConFormularioDisenado, nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 import {
   Injectable,
   Inject,
@@ -197,6 +197,8 @@ export class MonitoreoService {
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
         tipoReferencia: agentesMonitoreo.tipoReferencia,
+        /** HT-43: `true` = se llena en la ficha única desde su definición. */
+        formularioDisenado: sql<boolean>`(${agentesMonitoreo.formularioEsquema} IS NOT NULL)`,
       })
       .from(agentesMonitoreo)
       .where(
@@ -1319,6 +1321,7 @@ export class MonitoreoService {
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
         agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -1494,6 +1497,7 @@ export class MonitoreoService {
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
         agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,

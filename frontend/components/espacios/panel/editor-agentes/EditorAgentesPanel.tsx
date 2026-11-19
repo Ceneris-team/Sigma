@@ -589,8 +589,11 @@ export function EditorAgentesPanel({ codigo }: { codigo: string }) {
                 Clonado de: {detalle.clonadoDe}
               </span>
             )}
-            <span className="rounded-full bg-amber-500/15 px-3 py-1">
-              Inactivo en campo
+            {/* HT-43: con la ficha única, activarlo lo lleva a campo. */}
+            <span
+              className={`rounded-full px-3 py-1 ${detalle.activo ? "bg-emerald-500/15" : "bg-amber-500/15"}`}
+            >
+              {detalle.activo ? "Activo en campo" : "Inactivo en campo"}
             </span>
             {borradorRecuperado && (
               <span className="rounded-full bg-sky-500/15 px-3 py-1">
@@ -1055,9 +1058,9 @@ function FormNuevoAgente({
     >
       <h4 className="font-medium">Nuevo agente</h4>
       <p className="text-xs text-[var(--lg-on-surface-variant)]">
-        Empieza con un formulario base que puedes cambiar por completo. Queda
-        inactivo en campo: se versiona y se previsualiza, pero su captura en
-        campo llega con una historia posterior.
+        Empieza con un formulario base que puedes cambiar por completo. Nace
+        inactivo en campo; actívalo en «Agentes de higiene» y se llenará en la
+        ficha única generada desde su formulario publicado.
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block text-sm">

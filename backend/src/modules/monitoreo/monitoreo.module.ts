@@ -23,6 +23,7 @@ import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
+import { MonitoreoFichaDinamicaService } from './monitoreo-ficha-dinamica.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { SonometriaPdfService } from './sonometria-pdf.service';
@@ -100,6 +101,7 @@ import { VersionAgenteExportService } from './version-agente-export.service';
     MonitoreoIluminacionService,
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
+    MonitoreoFichaDinamicaService,
     DosimetriaPdfService,
     SonometriaPdfService,
     DosimetriaExportService,
@@ -159,6 +161,7 @@ import { VersionAgenteExportService } from './version-agente-export.service';
     MonitoreoIluminacionService,
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
+    MonitoreoFichaDinamicaService,
   ],
 })
 export class MonitoreoModule {}

@@ -83,6 +83,8 @@ import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service'
 import { MonitoreoEstresTermicoFrioService } from './monitoreo-estres-termico-frio.service';
 import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
 import { GuardarFichaUsoPantallasDto } from './dto/guardar-ficha-uso-pantallas.dto';
+import { GuardarFichaDinamicaDto } from './dto/guardar-ficha-dinamica.dto';
+import { MonitoreoFichaDinamicaService } from './monitoreo-ficha-dinamica.service';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
 import { GuardarFichaEstresTermicoFrioDto } from './dto/guardar-ficha-estres-termico-frio.dto';
 import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
@@ -165,6 +167,7 @@ export class MonitoreoController {
     private readonly iluminacionService: MonitoreoIluminacionService,
     private readonly radiacionUvService: MonitoreoRadiacionUvService,
     private readonly usoPantallasService: MonitoreoUsoPantallasService,
+    private readonly fichaDinamicaService: MonitoreoFichaDinamicaService,
     private readonly estresTermicoFrioService: MonitoreoEstresTermicoFrioService,
     private readonly sonometriaPdfService: SonometriaPdfService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
@@ -206,6 +209,15 @@ export class MonitoreoController {
   @Get('agentes')
   listarAgentes() {
     return this.monitoreoService.listarAgentes();
+  }
+
+  /**
+   * HT-43 (SIG-342): definición vigente de un agente con formulario diseñado,
+   * para que la ficha única la renderice. 422 si el agente es de código.
+   */
+  @Get('agentes/:id/definicion')
+  definicionAgente(@Param('id', ParseUUIDPipe) agenteId: string) {
+    return this.fichaDinamicaService.obtenerDefinicion(agenteId);
   }
 
   @Get('equipos')
@@ -1014,6 +1026,17 @@ export class MonitoreoController {
     @Query('dni') dni: string | undefined,
   ) {
     return this.usoPantallasService.obtenerPrefill(proyectoId, dni);
+  }
+
+  /** HT-43 (SIG-342): guardado de la ficha única de agentes con formulario diseñado. */
+  @Post('fichas/dinamica')
+  @Idempotente()
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaDinamica(@Body() dto: GuardarFichaDinamicaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.conEstadoRecalculado(this.fichaDinamicaService.guardar(dto, usuarioId));
   }
 
   @Post('fichas/uso-pantallas')

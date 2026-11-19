@@ -641,22 +641,21 @@ export class ConfiguracionEspacioService {
       );
     }
 
-    // HU-28: un agente del editor visual todavía no tiene captura de campo.
-    const disenados = new Map(
-      catalogo.filter((a) => a.disenado).map((a) => [a.clave, a.nombre]),
+    // HT-43 (SIG-342): los agentes del editor visual ya se capturan en la ficha
+    // única (/campo/ficha). Nacen inactivos en el catálogo (HU-28), así que al
+    // elegirlos aquí se sincroniza también `agentes_monitoreo.activo`, que es
+    // lo que filtra el selector de campo. Los de código no se tocan.
+    const disenados = new Set(
+      catalogo.filter((a) => a.disenado).map((a) => a.clave),
     );
-    const sinCaptura = elegidos.filter(
-      (e) => e.activo && disenados.has(e.clave),
-    );
-    if (sinCaptura.length) {
-      throw new UnprocessableEntityException(
-        `Estos agentes se diseñaron en el editor visual y aún no tienen captura en campo: ${sinCaptura
-          .map((e) => disenados.get(e.clave))
-          .join(', ')}. Se pueden versionar, pero no activar.`,
-      );
-    }
 
     if (elegidos.length) {
+      for (const e of elegidos.filter((x) => disenados.has(x.clave))) {
+        await this.db
+          .update(agentesMonitoreo)
+          .set({ activo: e.activo })
+          .where(eq(agentesMonitoreo.id, idPorClave.get(e.clave)!));
+      }
       const ahora = new Date().toISOString();
       await this.db
         .insert(programaAgentes)
