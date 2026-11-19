@@ -75,6 +75,7 @@ import {
   ESTADO_FICHA_PENDIENTE,
   esEstadoRecalculable,
   evaluarCamposFicha,
+  esquemaDeDefinicionFicha,
   type FirmaFichaResumen,
 } from './ficha-completitud.util';
 import {
@@ -2727,7 +2728,11 @@ export class MonitoreoService {
 
     const datosAgente = (ficha.datosAgente ?? {}) as Record<string, unknown>;
     const plantilla = plantillaFichaCampoPorAgente(ficha.agenteNombre ?? '');
-    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
+    // HT-43-T02: una ficha con formulario diseñado se evalúa con su esquema.
+    const esquema = esquemaDeDefinicionFicha(ficha.agenteDefinicion);
+    const sinColaborador = esquema
+      ? esquema.tipoReferencia !== 'puesto'
+      : this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
 
     const firmasRows = await this.db
       .select({
@@ -2763,6 +2768,7 @@ export class MonitoreoService {
       },
       plantilla,
       sinColaborador,
+      esquema,
     );
 
     const firmasPorRol: Record<

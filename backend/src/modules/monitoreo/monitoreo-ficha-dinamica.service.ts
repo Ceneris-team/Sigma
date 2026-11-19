@@ -14,6 +14,10 @@ import { agentesMonitoreo } from '../../db/schema/proyectos';
 import { proyectoEquipos } from '../../db/schema/equipos';
 import { filtroPrograma, programaActual } from '../../common/programa-contexto';
 import type { FormularioEsquema } from '../agentes/formulario-esquema';
+import {
+  validarDatosFicha,
+  type ErrorDatoFicha,
+} from '../agentes/datos-ficha-esquema';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { esEstadoRecalculable } from './ficha-completitud.util';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
@@ -43,6 +47,35 @@ export const VINCULACION_POR_REFERENCIA: Record<
   area: 'area',
   fuente: 'punto_fisico',
 };
+
+/**
+ * HT-43-T02: datos de cabecera que exige pasar a firmas, según a quién o qué
+ * evalúa el agente. Las claves llevan prefijo `cabecera.` para no chocar con
+ * las del formulario (que solo usan `[a-z0-9_]`).
+ */
+export function erroresCabecera(
+  tipo: TipoReferencia,
+  d: Pick<
+    GuardarFichaDinamicaDto,
+    'dniEvaluado' | 'nombreEvaluado' | 'areaEvaluado' | 'puntoMonitoreo'
+  >,
+): ErrorDatoFicha[] {
+  const falta = (v?: string) => !v?.trim();
+  const e: ErrorDatoFicha[] = [];
+  const obligatorio = 'Este campo es obligatorio.';
+  if (tipo === 'puesto') {
+    if (falta(d.dniEvaluado))
+      e.push({ clave: 'cabecera.dniEvaluado', mensaje: obligatorio });
+    if (falta(d.nombreEvaluado))
+      e.push({ clave: 'cabecera.nombreEvaluado', mensaje: obligatorio });
+  } else if (tipo === 'area') {
+    if (falta(d.areaEvaluado))
+      e.push({ clave: 'cabecera.areaEvaluado', mensaje: obligatorio });
+  } else if (falta(d.puntoMonitoreo)) {
+    e.push({ clave: 'cabecera.puntoMonitoreo', mensaje: obligatorio });
+  }
+  return e;
+}
 
 /**
  * HT-43 (SIG-342): ficha única para los agentes cuyo formulario se diseñó en
@@ -200,18 +233,26 @@ export class MonitoreoFichaDinamicaService {
       fechaCampo: dto.fechaCampo,
     });
 
-    // Solo se guardan las claves del formulario de la ficha (el congelado si
-    // ya existe), con valores simples. La validación por tipo y
-    // obligatoriedad desde el esquema es HT-43-T02.
-    const claves = new Set(
-      formulario.secciones.flatMap((s) => s.campos.map((c) => c.clave)),
-    );
-    const datosAgente: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(dto.datosAgente ?? {})) {
-      if (!claves.has(k)) continue;
-      if (typeof v === 'string' || typeof v === 'boolean') datosAgente[k] = v;
-      else if (typeof v === 'number' && Number.isFinite(v)) datosAgente[k] = v;
-    }
+    // HT-43-T02: los valores se validan contra el esquema de la ficha (el
+    // congelado si ya existe). Borrador: solo forma; firmas: también lo
+    // obligatorio. Se guarda la versión normalizada, nunca el cuerpo crudo.
+    const modo = dto.accion === 'firmas' ? 'envio' : 'borrador';
+    const r = validarDatosFicha(formulario, dto.datosAgente, modo);
+    const errores = [
+      ...(modo === 'envio'
+        ? erroresCabecera(def.agente.tipoReferencia, dto)
+        : []),
+      ...r.errores,
+    ];
+    if (errores.length)
+      throw new UnprocessableEntityException({
+        message:
+          errores.length === 1
+            ? `Revisa la ficha: ${errores[0].mensaje}`
+            : `Revisa la ficha: hay ${errores.length} campos por corregir.`,
+        errores,
+      });
+    const datosAgente: Record<string, unknown> = r.datos;
     const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
     // Una ficha conserva su código; una nueva (otra cadena de la misma
     // jornada) recibe uno nuevo con el formato del espacio.

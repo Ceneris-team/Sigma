@@ -4,7 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconLoader2 } from '@tabler/icons-react';
-import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ApiError, apiFetch, getErrorMessage } from '@/lib/api';
+import {
+  erroresCabecera,
+  erroresDeRespuesta,
+  erroresPorClave,
+  validarDatosFicha,
+  type ErrorDatoFicha,
+} from '@/modules/campo/validar-datos-ficha';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { RenderizadorFicha } from '@/components/campo/RenderizadorFicha';
 import {
@@ -85,6 +92,15 @@ const cabeceraVacia = (proyectoId: string): Cabecera => ({
 
 type Accion = 'borrador' | 'firmas';
 
+function ErrorCampo({ id, mensaje }: { id: string; mensaje?: string }) {
+  if (!mensaje) return null;
+  return (
+    <p id={`${id}-error`} role="alert" className="mt-1 text-[11px] text-red-600">
+      {mensaje}
+    </p>
+  );
+}
+
 /**
  * HT-43 (SIG-342): ficha ÚNICA de campo para los agentes con formulario
  * diseñado. La cabecera (proyecto, fecha, horas, equipo y a quién/qué se
@@ -114,6 +130,9 @@ export function FichaDinamicaForm() {
   const [codigoCadena, setCodigoCadena] = useState('');
   const [cab, setCab] = useState<Cabecera>(() => cabeceraVacia(proyectoIdParam));
   const [valores, setValores] = useState<ValoresFicha>({});
+  /** HT-43-T02: mensaje por clave (campos del esquema y `cabecera.*`). */
+  const [errores, setErrores] = useState<Record<string, string>>({});
+
   const [buscandoDni, setBuscandoDni] = useState(false);
   const [errorDni, setErrorDni] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -122,13 +141,56 @@ export function FichaDinamicaForm() {
   const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
 
-  const fijar = useCallback(<K extends keyof Cabecera>(k: K, v: Cabecera[K]) => {
-    setCab((prev) => ({ ...prev, [k]: v }));
+  /** Quita el error de una clave en cuanto el usuario la corrige. */
+  const limpiarError = useCallback((clave: string) => {
+    setErrores((prev) => {
+      if (!(clave in prev)) return prev;
+      const resto = { ...prev };
+      delete resto[clave];
+      return resto;
+    });
   }, []);
 
-  const cambiarValor = useCallback((clave: string, v: string) => {
-    setValores((prev) => ({ ...prev, [clave]: v }));
-  }, []);
+  const fijar = useCallback(
+    <K extends keyof Cabecera>(k: K, v: Cabecera[K]) => {
+      setCab((prev) => ({ ...prev, [k]: v }));
+      const errorDe: Partial<Record<keyof Cabecera, string>> = {
+        dni: 'cabecera.dniEvaluado',
+        nombre: 'cabecera.nombreEvaluado',
+        area: 'cabecera.areaEvaluado',
+        punto: 'cabecera.puntoMonitoreo',
+      };
+      const clave = errorDe[k];
+      if (clave) limpiarError(clave);
+    },
+    [limpiarError],
+  );
+
+  const cambiarValor = useCallback(
+    (clave: string, v: string) => {
+      setValores((prev) => ({ ...prev, [clave]: v }));
+      limpiarError(clave);
+    },
+    [limpiarError],
+  );
+
+  /** Pinta los errores en sus campos y lleva la vista al primero. */
+  const mostrarErroresCampos = useCallback(
+    (lista: ErrorDatoFicha[], titulo: string) => {
+      setErrores(erroresPorClave(lista));
+      mostrarErrorValidacion(
+        lista.length === 1
+          ? `${titulo}: ${lista[0].mensaje}`
+          : `${titulo}: hay ${lista.length} campos por corregir (marcados en rojo).`,
+      );
+      requestAnimationFrame(() => {
+        document
+          .querySelector('[aria-invalid="true"]')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    },
+    [mostrarErrorValidacion],
+  );
 
   // Carga: ficha (si se edita un borrador) → definición del agente → catálogos.
   useEffect(() => {
@@ -269,7 +331,26 @@ export function FichaDinamicaForm() {
       return;
     }
 
-    const body = payload(accion, aDatosAgente(formulario, valores));
+    // HT-43-T02: misma validación que el servidor, antes de enviar. Borrador:
+    // solo valores mal formados; firmas: también los obligatorios.
+    const modo = accion === 'firmas' ? 'envio' : 'borrador';
+    const r = validarDatosFicha(formulario, aDatosAgente(formulario, valores), modo);
+    const errCab =
+      modo === 'envio'
+        ? erroresCabecera(definicion.agente.tipoReferencia, {
+            dniEvaluado: cab.dni,
+            nombreEvaluado: cab.nombre,
+            areaEvaluado: cab.area,
+            puntoMonitoreo: cab.punto,
+          })
+        : [];
+    if (!r.valido || errCab.length) {
+      mostrarErroresCampos([...errCab, ...r.errores], 'Revisa la ficha');
+      return;
+    }
+    setErrores({});
+
+    const body = payload(accion, r.datos);
     if (!body) return;
     if (guardandoRef.current) return;
     guardandoRef.current = true;
@@ -288,7 +369,10 @@ export function FichaDinamicaForm() {
         preguntarFirmasBorrador(res.fichaId);
       }
     } catch (e) {
-      mostrarError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
+      // El servidor revalida con el esquema: sus errores van a cada campo.
+      const delServidor = e instanceof ApiError && e.status === 422 ? erroresDeRespuesta(e.cuerpo) : [];
+      if (delServidor.length) mostrarErroresCampos(delServidor, 'El servidor rechazó la ficha');
+      else mostrarError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
       setGuardando(false);
       guardandoRef.current = false;
@@ -308,6 +392,16 @@ export function FichaDinamicaForm() {
     );
 
   const ref = definicion.agente.tipoReferencia;
+  /** Props de un input de cabecera con su posible error. */
+  const conError = (clave: string) => {
+    const id = { 'cabecera.nombreEvaluado': 'fd-nombre', 'cabecera.areaEvaluado': 'fd-area', 'cabecera.puntoMonitoreo': 'fd-punto' }[clave];
+    return {
+      'aria-invalid': errores[clave] ? true : undefined,
+      'aria-describedby': errores[clave] && id ? `${id}-error` : undefined,
+      className: `mt-1 ${inputCls}${errores[clave] ? ' border-red-500 dark:border-red-500' : ''}`,
+    };
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
       <Link
@@ -393,12 +487,13 @@ export function FichaDinamicaForm() {
               onDniChange={(v) => fijar('dni', v)}
               onBuscar={(v) => void buscarTrabajador(v)}
               onLimpiar={limpiarTrabajador}
-              errorDni={errorDni}
+              errorDni={errorDni || errores['cabecera.dniEvaluado']}
               buscando={buscandoDni}
             />
             <div>
               <label htmlFor="fd-nombre" className={labelCls}>Nombre *</label>
-              <input id="fd-nombre" value={cab.nombre} onChange={(e) => fijar('nombre', e.target.value)} className={`mt-1 ${inputCls}`} />
+              <input id="fd-nombre" value={cab.nombre} onChange={(e) => fijar('nombre', e.target.value)} {...conError('cabecera.nombreEvaluado')} />
+              <ErrorCampo id="fd-nombre" mensaje={errores['cabecera.nombreEvaluado']} />
             </div>
             <div>
               <label htmlFor="fd-puesto" className={labelCls}>Puesto</label>
@@ -413,13 +508,15 @@ export function FichaDinamicaForm() {
         {ref === 'area' && (
           <div>
             <label htmlFor="fd-area" className={labelCls}>Área evaluada *</label>
-            <input id="fd-area" value={cab.area} onChange={(e) => fijar('area', e.target.value)} className={`mt-1 ${inputCls}`} />
+            <input id="fd-area" value={cab.area} onChange={(e) => fijar('area', e.target.value)} {...conError('cabecera.areaEvaluado')} />
+            <ErrorCampo id="fd-area" mensaje={errores['cabecera.areaEvaluado']} />
           </div>
         )}
         {ref === 'fuente' && (
           <div>
             <label htmlFor="fd-punto" className={labelCls}>Punto / fuente evaluada *</label>
-            <input id="fd-punto" value={cab.punto} onChange={(e) => fijar('punto', e.target.value)} className={`mt-1 ${inputCls}`} />
+            <input id="fd-punto" value={cab.punto} onChange={(e) => fijar('punto', e.target.value)} {...conError('cabecera.puntoMonitoreo')} />
+            <ErrorCampo id="fd-punto" mensaje={errores['cabecera.puntoMonitoreo']} />
           </div>
         )}
       </section>
@@ -428,6 +525,7 @@ export function FichaDinamicaForm() {
         formulario={formulario}
         valores={valores}
         onCambiar={cambiarValor}
+        errores={errores}
         idPrefijo="fd"
       />
 

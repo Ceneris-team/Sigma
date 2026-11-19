@@ -40,6 +40,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: unknown,
+    /** Cuerpo JSON de la respuesta de error (p. ej. `errores` por campo de un 422). */
+    public cuerpo?: unknown,
   ) {
     super(formatApiMessage(message));
     this.name = 'ApiError';
@@ -123,7 +125,7 @@ export async function apiFetch<T>(
       }
       if (!RUTAS_SIN_REFRESCO.some((r) => path.startsWith(r))) handleUnauthorized();
     }
-    throw new ApiError(res.status, data?.message ?? `Error del servidor (${res.status})`);
+    throw new ApiError(res.status, data?.message ?? `Error del servidor (${res.status})`, data);
   }
 
   if (res.status === 204) return undefined as T;
