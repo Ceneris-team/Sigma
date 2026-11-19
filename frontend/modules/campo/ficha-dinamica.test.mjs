@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   aDatosAgente,
+  cabeceraOtraCadena,
   desdeDatosAgente,
   formularioDeFicha,
+  registrarCadena,
   rutaFichaDinamica,
+  validarArchivoFoto,
   valoresIniciales,
 } from "./ficha-dinamica.ts";
 
@@ -79,4 +82,32 @@ test("rutaFichaDinamica arma la ruta de la ficha única", () => {
     "/campo/ficha?agente_id=a1&proyecto_id=p1&ficha_id=f1",
   );
   assert.equal(rutaFichaDinamica({ agenteId: "a1" }), "/campo/ficha?agente_id=a1");
+});
+
+// HT-43-T03 (SIG-344): fotos y multicadena.
+
+test("validarArchivoFoto acepta JPG/PNG hasta 15 MB y explica el rechazo", () => {
+  assert.equal(validarArchivoFoto({ name: "a.jpg", type: "image/jpeg", size: 1024 }), null);
+  assert.equal(validarArchivoFoto({ name: "b.png", type: "image/png", size: 15 * 1024 * 1024 }), null);
+  assert.match(validarArchivoFoto({ name: "c.gif", type: "image/gif", size: 10 }), /JPG o PNG/);
+  assert.match(
+    validarArchivoFoto({ name: "d.jpg", type: "image/jpeg", size: 16 * 1024 * 1024 }),
+    /16\.0 MB\. Máximo 15 MB/,
+  );
+});
+
+test("otra cadena conserva la jornada y vacía a quién/qué se evalúa", () => {
+  const vacia = { proyectoId: "", fechaCampo: "", horaInicio: "", horaFin: "", equipoId: "", dni: "", nombre: "", punto: "" };
+  const actual = { proyectoId: "p1", fechaCampo: "2026-11-18", horaInicio: "07:00", horaFin: "15:00", equipoId: "e1", dni: "12345678", nombre: "Ana", punto: "P-1" };
+  assert.deepEqual(cabeceraOtraCadena(actual, vacia), {
+    proyectoId: "p1", fechaCampo: "2026-11-18", horaInicio: "07:00", horaFin: "15:00", equipoId: "e1", dni: "", nombre: "", punto: "",
+  });
+});
+
+test("registrarCadena agrega y, si se vuelve a guardar la misma ficha, la actualiza al final", () => {
+  const a = { fichaId: "f1", codigoCadena: "C-1", etiqueta: "Ana", estado: "borrador" };
+  const b = { fichaId: "f2", codigoCadena: "C-2", etiqueta: "Luis", estado: "borrador" };
+  let lista = registrarCadena(registrarCadena([], a), b);
+  lista = registrarCadena(lista, { ...a, estado: "firmas" });
+  assert.deepEqual(lista.map((c) => [c.fichaId, c.estado]), [["f2", "borrador"], ["f1", "firmas"]]);
 });

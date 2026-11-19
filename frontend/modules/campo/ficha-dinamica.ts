@@ -95,6 +95,49 @@ export function formularioDeFicha(
   return Array.isArray(secciones) ? (f as FormularioEsquema) : null;
 }
 
+// ── HT-43-T03 (SIG-344): fotos y multicadena ──────────────────────────────
+
+/** Igual que FotoCampoFilePipe del backend (solo imágenes en esta ficha). */
+export const FOTO_MAX_BYTES = 15 * 1024 * 1024;
+export const FOTO_TIPOS = ["image/jpeg", "image/png"];
+
+/** Mensaje si el archivo no se puede subir como foto de la ficha; si no, null. */
+export function validarArchivoFoto(a: { name: string; type: string; size: number }): string | null {
+  if (!FOTO_TIPOS.includes(a.type)) return `«${a.name}»: usa una imagen JPG o PNG.`;
+  if (a.size > FOTO_MAX_BYTES)
+    return `«${a.name}» pesa ${(a.size / 1024 / 1024).toFixed(1)} MB. Máximo 15 MB.`;
+  return null;
+}
+
+/**
+ * Datos de la jornada que se conservan al registrar otra cadena (otro punto,
+ * otro trabajador) del mismo agente: proyecto, fecha, horario y equipo. Lo
+ * demás (a quién/qué se evalúa y los valores) empieza vacío.
+ */
+export const CLAVES_JORNADA = ["proyectoId", "fechaCampo", "horaInicio", "horaFin", "equipoId"] as const;
+
+export function cabeceraOtraCadena<T extends Record<string, string>>(actual: T, vacia: T): T {
+  const siguiente = { ...vacia };
+  for (const k of CLAVES_JORNADA) if (k in actual) (siguiente as Record<string, string>)[k] = actual[k];
+  return siguiente;
+}
+
+export interface CadenaRegistrada {
+  fichaId: string;
+  codigoCadena: string;
+  /** Trabajador, área o punto: lo que distingue una cadena de otra. */
+  etiqueta: string;
+  estado: "borrador" | "firmas";
+}
+
+/** Agrega o actualiza (por `fichaId`) una cadena de la jornada; la más reciente al final. */
+export function registrarCadena(
+  lista: CadenaRegistrada[],
+  cadena: CadenaRegistrada,
+): CadenaRegistrada[] {
+  return [...lista.filter((c) => c.fichaId !== cadena.fichaId), cadena];
+}
+
 /** Ruta de la ficha única para un agente (y opcionalmente un borrador). */
 export function rutaFichaDinamica(p: {
   agenteId: string;

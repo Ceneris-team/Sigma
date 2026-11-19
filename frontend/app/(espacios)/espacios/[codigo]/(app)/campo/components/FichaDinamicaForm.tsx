@@ -16,14 +16,19 @@ import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { RenderizadorFicha } from '@/components/campo/RenderizadorFicha';
 import {
   aDatosAgente,
+  cabeceraOtraCadena,
   desdeDatosAgente,
   formularioDeFicha,
+  registrarCadena,
+  rutaFichaDinamica,
   valoresIniciales,
+  type CadenaRegistrada,
   type DefinicionFicha,
   type FormularioEsquema,
   type ValoresFicha,
 } from '@/modules/campo/ficha-dinamica';
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
+import { FotosFichaDinamica } from './FotosFichaDinamica';
 import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { hhmm, type FichaGuardada } from '../useCargarBorrador';
@@ -132,11 +137,29 @@ export function FichaDinamicaForm() {
   const [valores, setValores] = useState<ValoresFicha>({});
   /** HT-43-T02: mensaje por clave (campos del esquema y `cabecera.*`). */
   const [errores, setErrores] = useState<Record<string, string>>({});
+  /** HT-43-T03: cadenas guardadas en esta jornada (multicadena). */
+  const [cadenas, setCadenas] = useState<CadenaRegistrada[]>([]);
 
   const [buscandoDni, setBuscandoDni] = useState(false);
   const [errorDni, setErrorDni] = useState('');
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // anti doble envío: evita fichas duplicadas
+  /** Última combinación agente|ficha cargada o puesta en la URL por un guardado. */
+  const urlSincronizadaRef = useRef<string | null>(null);
+
+  /**
+   * HT-43-T03: la URL sigue a la cadena en pantalla, para que recargar (o
+   * volver desde firmas) abra la misma ficha y no la anterior de la jornada.
+   */
+  const sincronizarUrl = useCallback(
+    (agenteId: string, proyectoId: string, id?: string) => {
+      urlSincronizadaRef.current = `${agenteId}|${id ?? ''}`;
+      router.replace(enEspacio(rutaFichaDinamica({ agenteId, proyectoId, fichaId: id })), {
+        scroll: false,
+      });
+    },
+    [router],
+  );
 
   const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
@@ -194,6 +217,11 @@ export function FichaDinamicaForm() {
 
   // Carga: ficha (si se edita un borrador) → definición del agente → catálogos.
   useEffect(() => {
+    // Tras guardar, la URL pasa a la cadena en pantalla (`sincronizarUrl`):
+    // ese cambio no debe recargar lo que ya está en pantalla.
+    const clave = `${agenteIdParam}|${fichaIdParam}`;
+    if (urlSincronizadaRef.current === clave) return;
+    urlSincronizadaRef.current = clave;
     void (async () => {
       try {
         let agenteId = agenteIdParam;
@@ -319,16 +347,24 @@ export function FichaDinamicaForm() {
     };
   };
 
-  /** Guarda la ficha (borrador o paso a firmas). */
-  const guardar = async (accion: Accion) => {
-    if (!definicion || !formulario) return;
+  /**
+   * Guarda la ficha y devuelve su id (o null si no se guardó).
+   * - `otraCadena`: tras guardar el borrador deja la pantalla lista para la
+   *   siguiente cadena de la jornada (HT-43-T03, multicadena).
+   * - `silencioso`: guardado previo a subir fotos; no abre el aviso de firmas.
+   */
+  const guardar = async (
+    accion: Accion,
+    opciones: { otraCadena?: boolean; silencioso?: boolean } = {},
+  ): Promise<string | null> => {
+    if (!definicion || !formulario) return null;
     if (!cab.proyectoId) {
       mostrarErrorValidacion('Seleccione un proyecto.');
-      return;
+      return null;
     }
     if (cab.horaFin <= cab.horaInicio) {
       mostrarErrorValidacion('La hora de fin debe ser posterior a la de inicio.');
-      return;
+      return null;
     }
 
     // HT-43-T02: misma validación que el servidor, antes de enviar. Borrador:
@@ -346,13 +382,13 @@ export function FichaDinamicaForm() {
         : [];
     if (!r.valido || errCab.length) {
       mostrarErroresCampos([...errCab, ...r.errores], 'Revisa la ficha');
-      return;
+      return null;
     }
     setErrores({});
 
     const body = payload(accion, r.datos);
-    if (!body) return;
-    if (guardandoRef.current) return;
+    if (!body) return null;
+    if (guardandoRef.current) return null;
     guardandoRef.current = true;
     setGuardando(true);
     cerrarError();
@@ -361,18 +397,45 @@ export function FichaDinamicaForm() {
         '/monitoreo/fichas/dinamica',
         { method: 'POST', body },
       );
+      const ref = definicion.agente.tipoReferencia;
+      setCadenas((prev) =>
+        registrarCadena(prev, {
+          fichaId: res.fichaId,
+          codigoCadena: res.codigoCadena,
+          etiqueta:
+            (ref === 'puesto' ? cab.nombre || cab.dni : ref === 'area' ? cab.area : cab.punto) ||
+            'Sin identificar',
+          estado: accion,
+        }),
+      );
       if (accion === 'firmas') {
         router.push(enEspacio(`/campo/firmas/${res.fichaId}`));
+      } else if (opciones.otraCadena) {
+        // Nueva cadena: misma jornada (proyecto, fecha, horario, equipo), con
+        // la definición VIGENTE del agente y sin datos de la anterior.
+        setFichaId(undefined);
+        setCodigoCadena('');
+        setFormulario(definicion.formulario);
+        setVersionFicha(definicion.version);
+        setValores(valoresIniciales(definicion.formulario));
+        setCab((prev) => cabeceraOtraCadena(prev, cabeceraVacia(prev.proyectoId)));
+        setErrorDni('');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        sincronizarUrl(definicion.agente.id, cab.proyectoId);
       } else {
         setFichaId(res.fichaId);
         setCodigoCadena(res.codigoCadena);
-        preguntarFirmasBorrador(res.fichaId);
+        if (res.fichaId !== fichaIdParam)
+          sincronizarUrl(definicion.agente.id, cab.proyectoId, res.fichaId);
+        if (!opciones.silencioso) preguntarFirmasBorrador(res.fichaId);
       }
+      return res.fichaId;
     } catch (e) {
       // El servidor revalida con el esquema: sus errores van a cada campo.
       const delServidor = e instanceof ApiError && e.status === 422 ? erroresDeRespuesta(e.cuerpo) : [];
       if (delServidor.length) mostrarErroresCampos(delServidor, 'El servidor rechazó la ficha');
       else mostrarError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
+      return null;
     } finally {
       setGuardando(false);
       guardandoRef.current = false;
@@ -529,6 +592,48 @@ export function FichaDinamicaForm() {
         idPrefijo="fd"
       />
 
+      <FotosFichaDinamica
+        fichaId={fichaId}
+        asegurarFicha={() => guardar('borrador', { silencioso: true })}
+      />
+
+      {cadenas.length > 0 && (
+        <section
+          aria-labelledby="fd-cadenas"
+          className={`${tarjetaCls} space-y-2`}
+        >
+          <h2 id="fd-cadenas" className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Cadenas de esta jornada ({cadenas.length})
+          </h2>
+          <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            {cadenas.map((c) => (
+              <li key={c.fichaId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[12px]">
+                <span className="min-w-0">
+                  <span className="font-mono font-semibold text-[#185FA5]">{c.codigoCadena}</span>
+                  <span className="ml-2 text-gray-600 dark:text-gray-300">{c.etiqueta}</span>
+                  {c.fichaId === fichaId && (
+                    <span className="ml-2 text-[10px] text-gray-500">(en pantalla)</span>
+                  )}
+                </span>
+                <span className="flex gap-3">
+                  {c.fichaId !== fichaId && (
+                    <Link
+                      href={enEspacio(rutaFichaDinamica({ agenteId: definicion.agente.id, proyectoId: cab.proyectoId, fichaId: c.fichaId }))}
+                      className="text-[#185FA5] underline"
+                    >
+                      Editar
+                    </Link>
+                  )}
+                  <Link href={enEspacio(`/campo/firmas/${c.fichaId}`)} className="text-[#185FA5] underline">
+                    Firmas
+                  </Link>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="flex flex-wrap justify-end gap-2 pb-6">
         <button
           type="button"
@@ -537,6 +642,15 @@ export function FichaDinamicaForm() {
           className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-60"
         >
           Guardar borrador
+        </button>
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => void guardar('borrador', { otraCadena: true })}
+          title="Guarda esta cadena como borrador y empieza otra con el mismo proyecto, fecha, horario y equipo"
+          className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-60"
+        >
+          Guardar y registrar otra cadena
         </button>
         <button
           type="button"

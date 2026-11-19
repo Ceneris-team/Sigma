@@ -47,7 +47,7 @@ export default function CapturaFirmasPage() {
                 <span className="font-semibold">Agente:</span> {contexto.agenteNombre}
               </p>
               <p>
-                <span className="font-semibold">Evaluado:</span> {contexto.nombreEvaluado}
+                <span className="font-semibold">Evaluado:</span> {contexto.evaluadoEtiqueta ?? contexto.nombreEvaluado}
               </p>
               <p>
                 <span className="font-semibold">Fecha:</span> {contexto.fechaCampo} ·{' '}

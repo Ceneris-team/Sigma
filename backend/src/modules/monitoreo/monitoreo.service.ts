@@ -2607,7 +2607,8 @@ export class MonitoreoService {
     if (plantilla === 'iluminacion') return true;
     if (plantilla === 'factores_psicosociales') return true;
     if (plantilla === 'biologicos') return Boolean(datosAgente?.['colaboradorNoAplica']);
-    return false;
+    // HT-43-T03: la ficha única marca así los agentes de área o fuente.
+    return datosAgente?.['colaboradorNoAplica'] === true;
   }
 
   private calcularEstadoCaptura(
@@ -3126,6 +3127,8 @@ export class MonitoreoService {
         horaFin: fichasMonitoreo.horaFin,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         datosAgente: fichasMonitoreo.datosAgente,
         agenteNombre: nombreAgenteDeFicha,
@@ -3202,6 +3205,12 @@ export class MonitoreoService {
         horaFin: ficha.horaFin,
         dniEvaluado: ficha.dniEvaluado,
         nombreEvaluado: ficha.nombreEvaluado,
+        /** HT-43-T03: quién o qué se evaluó (trabajador, área o punto). */
+        evaluadoEtiqueta:
+          ficha.nombreEvaluado?.trim() ||
+          ficha.areaEvaluado?.trim() ||
+          ficha.puntoMonitoreo?.trim() ||
+          null,
         codigoCadena: ficha.codigoCadena,
         agenteNombre: ficha.agenteNombre,
         proyectoCodigo: ficha.proyectoCodigo,

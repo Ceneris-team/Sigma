@@ -18,6 +18,7 @@ import {
   validarDatosFicha,
   type ErrorDatoFicha,
 } from '../agentes/datos-ficha-esquema';
+import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { esEstadoRecalculable } from './ficha-completitud.util';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
@@ -36,6 +37,25 @@ export interface DefinicionFichaDinamica {
   version: number;
   versionId: string;
   formulario: FormularioEsquema;
+}
+
+/**
+ * HT-43-T03: clave técnica de `datos_agente` que indica que la ficha no evalúa
+ * a una persona (agente de área o fuente). La lee `colaboradorNoAplicaEnFicha`.
+ */
+export const CLAVE_SIN_COLABORADOR = 'colaboradorNoAplica';
+
+/**
+ * Prefijo de la cadena por día a partir de la clave del agente:
+ * `ruido-impacto` → `RI`, `radon` → `RAD`. Máximo 4 caracteres.
+ */
+export function prefijoCadena(clave: string): string {
+  const partes = clave.split(/[-_]+/).filter(Boolean);
+  const p =
+    partes.length > 1
+      ? partes.map((x) => x[0]).join('')
+      : (partes[0] ?? 'AG').slice(0, 3);
+  return p.toUpperCase().slice(0, 4) || 'AG';
 }
 
 /** Cómo se vincula la ficha según el tipo de referencia del agente. */
@@ -206,11 +226,33 @@ export class MonitoreoFichaDinamicaService {
     return asig?.equipoId ?? null;
   }
 
-  /** Correlativo de cadena del espacio, como el resto de fichas. */
-  private generarCodigoCadena(
+  /**
+   * HT-43-T03 (multicadena): código de cadena con el formato del espacio.
+   * - Programas con plantilla Excel (Cerro Verde): código por día
+   *   `{DD.MM}_{PREFIJO}-{nn}_…`, igual que el resto de cadenas de CV.
+   * - Resto (San Martín): correlativo `GLO.SM.…`.
+   */
+  private async generarCodigoCadena(
     def: DefinicionFichaDinamica,
     dto: GuardarFichaDinamicaDto,
   ): Promise<string> {
+    if (await proyectoUsaPlantillaExcel(this.db, dto.proyectoId)) {
+      return this.codigosFichaService.generarCodigoCadenaPorDia(
+        dto.proyectoId,
+        def.agente.id,
+        prefijoCadena(def.agente.clave),
+        {
+          personalId: dto.personalId ?? null,
+          fechaCampo: dto.fechaCampo,
+          puestoTrabajo:
+            dto.puestoEvaluado ??
+            dto.areaEvaluado ??
+            dto.puntoMonitoreo ??
+            null,
+          admiteCadenaDeArea: def.agente.tipoReferencia !== 'puesto',
+        },
+      );
+    }
     return this.codigosFichaService.generarCodigo(
       dto.proyectoId,
       def.agente.id,
@@ -252,7 +294,12 @@ export class MonitoreoFichaDinamicaService {
             : `Revisa la ficha: hay ${errores.length} campos por corregir.`,
         errores,
       });
-    const datosAgente: Record<string, unknown> = r.datos;
+    // HT-43-T03: marca técnica (fuera del esquema) para que firmas y
+    // completitud no pidan la firma del trabajador en agentes de área/fuente.
+    const datosAgente: Record<string, unknown> =
+      def.agente.tipoReferencia === 'puesto'
+        ? r.datos
+        : { ...r.datos, [CLAVE_SIN_COLABORADOR]: true };
     const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
     // Una ficha conserva su código; una nueva (otra cadena de la misma
     // jornada) recibe uno nuevo con el formato del espacio.
