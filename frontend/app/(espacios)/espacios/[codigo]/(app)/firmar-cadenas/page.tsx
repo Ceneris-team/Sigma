@@ -166,6 +166,7 @@ export default function FirmarCadenasPage() {
                           <CvBotonesExport
                             fichaId={f.fichaId}
                             agenteNombre={f.agenteNombre}
+                            formularioDisenado={f.formularioDisenado}
                             onError={setError}
                           />
                         </div>

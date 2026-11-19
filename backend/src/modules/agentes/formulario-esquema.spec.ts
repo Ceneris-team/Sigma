@@ -162,15 +162,27 @@ describe('HU-28 · biblioteca global', () => {
     },
   );
 
-  it('la referencia depende del tipo de agente', () => {
-    const claves = (t: 'puesto' | 'area' | 'fuente') =>
-      plantillaFormulario({
-        clave: 'x',
-        tipoReferencia: t,
-      }).secciones[0].campos.map((c) => c.clave);
-    expect(claves('puesto')).toContain('trabajador');
-    expect(claves('area')).toContain('area');
-    expect(claves('fuente')).toContain('fuente');
+  // HT-43-T04: la cabecera de la ficha única ya pide fecha, horario, equipo y
+  // a quién o qué se evalúa; la plantilla no debe repetirlos.
+  it('la plantilla no repite lo que pide la cabecera de la ficha', () => {
+    const repetidas = [
+      'fecha',
+      'hora_inicio',
+      'hora_fin',
+      'puesto',
+      'trabajador',
+      'area',
+      'fuente',
+      'equipo',
+      'serie',
+    ];
+    for (const t of ['puesto', 'area', 'fuente'] as const) {
+      const claves = plantillaFormulario({ clave: 'x', tipoReferencia: t })
+        .secciones.flatMap((s) => s.campos)
+        .map((c) => c.clave);
+      expect(claves).toContain('resultado');
+      expect(claves.filter((c) => repetidas.includes(c))).toEqual([]);
+    }
   });
 
   it('deriva claves de agente', () => {

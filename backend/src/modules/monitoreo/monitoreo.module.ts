@@ -24,6 +24,7 @@ import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
 import { MonitoreoFichaDinamicaService } from './monitoreo-ficha-dinamica.service';
+import { MonitoreoFichaDinamicaExportService } from './monitoreo-ficha-dinamica-export.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { SonometriaPdfService } from './sonometria-pdf.service';
@@ -102,6 +103,7 @@ import { VersionAgenteExportService } from './version-agente-export.service';
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
     MonitoreoFichaDinamicaService,
+    MonitoreoFichaDinamicaExportService,
     DosimetriaPdfService,
     SonometriaPdfService,
     DosimetriaExportService,

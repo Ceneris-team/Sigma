@@ -23,6 +23,8 @@ import { CvBotonesExport } from './CvBotonesExport';
  * desde aquí, solo verse y exportarse a Excel/PDF.
  */
 interface FichaRevisada {
+  /** HT-43-T04: se llena en la ficha única (formulario diseñado). */
+  formularioDisenado?: boolean;
   fichaId: string;
   estado: string;
   fechaCampo: string;
@@ -115,6 +117,7 @@ export function CadenasRevisadasPanel() {
                               <CvBotonesExport
                                 fichaId={f.fichaId}
                                 agenteNombre={f.agenteNombre}
+                                formularioDisenado={f.formularioDisenado}
                                 onError={setError}
                               />
                             </div>

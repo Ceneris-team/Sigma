@@ -8,6 +8,7 @@ import {
   AGENTES_CV_HABILITADOS,
   type AgenteCerroVerde,
 } from '../campo/cerro-verde-agentes';
+import { rutaFichaDinamica } from '@/modules/campo/ficha-dinamica';
 import {
   CondicionesAmbientalesModal,
   type CondicionesAmbientales,
@@ -152,6 +153,15 @@ interface RippleData {
   size: number;
 }
 
+/**
+ * HT-43-T04 (SIG-345): los agentes diseñados en el editor no están en
+ * `AGENTES_CERRO_VERDE` (no tienen pantalla propia): se cargan del API y su
+ * tarjeta lleva este prefijo en el id. Siempre tienen formulario: la ficha única.
+ */
+const PREFIJO_DISENADO = 'disenado:';
+const esDisenado = (id: string) => id.startsWith(PREFIJO_DISENADO);
+const estaDisponible = (id: string) => esDisenado(id) || AGENTES_CV_HABILITADOS.has(id);
+
 /** Tarjeta de agente con ripple, tooltip y badge de disponibilidad. */
 function AgenteCard({
   agente,
@@ -165,7 +175,7 @@ function AgenteCard({
   onToggle: () => void;
 }) {
   const [ripples, setRipples] = useState<RippleData[]>([]);
-  const disponible = AGENTES_CV_HABILITADOS.has(agente.id);
+  const disponible = estaDisponible(agente.id);
 
   const lanzarRipple = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -278,6 +288,37 @@ function FichasTabContent() {
   // y confirmar solo actualiza las condiciones guardadas, sin navegar.
   const [agentePendiente, setAgentePendiente] = useState<AgenteCerroVerde | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /** HT-43-T04: agentes con formulario diseñado activos en el espacio. */
+  const [disenados, setDisenados] = useState<AgenteCerroVerde[]>([]);
+  const catalogo = useMemo(() => [...AGENTES_CERRO_VERDE, ...disenados], [disenados]);
+
+  useEffect(() => {
+    let vigente = true;
+    void (async () => {
+      try {
+        const lista = await apiFetch<
+          { id: string; nombre: string; descripcion: string | null; formularioDisenado?: boolean }[]
+        >('/monitoreo/agentes');
+        if (!vigente) return;
+        setDisenados(
+          lista
+            .filter((a) => a.formularioDisenado)
+            .map((a) => ({
+              id: `${PREFIJO_DISENADO}${a.id}`,
+              nombre: a.nombre,
+              icono: 'dynamic_form',
+              color: '#a16207',
+              descripcion: a.descripcion ?? 'Formulario diseñado en el editor de agentes',
+            })),
+        );
+      } catch {
+        // Sin conexión o sin permiso: quedan solo los agentes de siempre.
+      }
+    })();
+    return () => {
+      vigente = false;
+    };
+  }, []);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const usuarioId = usuario?.id;
@@ -326,19 +367,19 @@ function FichasTabContent() {
   }, []);
 
   const agenteSeleccionado = useMemo<AgenteCerroVerde | undefined>(
-    () => AGENTES_CERRO_VERDE.find((a) => a.id === agenteId),
-    [agenteId],
+    () => catalogo.find((a) => a.id === agenteId),
+    [agenteId, catalogo],
   );
 
   const q = busqueda.trim().toLowerCase();
   const agentesFiltrados = useMemo(
     () =>
       q
-        ? AGENTES_CERRO_VERDE.filter(
+        ? catalogo.filter(
             (a) => a.nombre.toLowerCase().includes(q) || a.descripcion.toLowerCase().includes(q),
           )
-        : AGENTES_CERRO_VERDE,
-    [q],
+        : catalogo,
+    [q, catalogo],
   );
 
   const irAFormulario = (agente: AgenteCerroVerde, condiciones?: CondicionesAmbientales) => {
@@ -351,6 +392,13 @@ function FichasTabContent() {
       if (condiciones.clima) params.set('caClima', condiciones.clima);
       if (condiciones.supervisorCeneris) params.set('caSupervisorCeneris', condiciones.supervisorCeneris);
     }
+    if (esDisenado(agente.id)) {
+      // Ficha única: las condiciones viajan igual por la URL; usa la fecha.
+      const ruta = rutaFichaDinamica({ agenteId: agente.id.slice(PREFIJO_DISENADO.length), proyectoId });
+      params.delete('proyectoId');
+      router.push(enEspacio(`${ruta}&${params.toString()}`));
+      return;
+    }
     router.push(enEspacio(`/campo/${agente.id}?${params.toString()}`));
   };
 
@@ -360,7 +408,7 @@ function FichasTabContent() {
   // preguntar. Los que aún están en construcción solo se marcan como
   // seleccionados, para mostrar el aviso de "Pronto" — no hay a dónde navegar.
   const seleccionarAgente = (agente: AgenteCerroVerde) => {
-    if (AGENTES_CV_HABILITADOS.has(agente.id)) {
+    if (estaDisponible(agente.id)) {
       setAgenteId(agente.id);
       if (cargandoProyecto || !proyectoId) {
         mostrarToast(errorProyecto ?? 'Preparando el proyecto, intenta de nuevo en un momento…');
@@ -480,7 +528,7 @@ function FichasTabContent() {
                 <p className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
                   {agenteSeleccionado
                     ? agenteSeleccionado.nombre
-                    : `${AGENTES_CV_HABILITADOS.size} de ${AGENTES_CERRO_VERDE.length} agentes con formulario disponible`}
+                    : `${AGENTES_CV_HABILITADOS.size + disenados.length} de ${catalogo.length} agentes con formulario disponible`}
                 </p>
               </div>
 
@@ -531,7 +579,7 @@ function FichasTabContent() {
           {/* Agentes disponibles van directo a condiciones ambientales al hacer
               clic (ver seleccionarAgente) — esta sección solo avisa cuando el
               agente elegido todavía está en construcción. */}
-          {agenteSeleccionado && !AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id) && (
+          {agenteSeleccionado && !estaDisponible(agenteSeleccionado.id) && (
             <section key={agenteSeleccionado.id} className="glass-card rounded-2xl p-6 flex items-start gap-4 animate-slide-up-fade">
               <span
                 className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"

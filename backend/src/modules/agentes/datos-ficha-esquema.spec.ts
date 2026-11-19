@@ -44,15 +44,7 @@ describe('validarDatosFicha — reglas propias del servidor', () => {
     });
     const r = validarDatosFicha(
       f,
-      {
-        fecha: '2026-11-18',
-        hora_inicio: '07:00',
-        hora_fin: '15:00',
-        puesto: 'Operador',
-        equipo: 'Dosímetro',
-        serie: 'D-01',
-        resultado: 82.35,
-      },
+      { resultado: 82.35, condicion: 'Normal', usa_epp: 'si' },
       'envio',
     );
     expect(r).toEqual(expect.objectContaining({ valido: true, errores: [] }));

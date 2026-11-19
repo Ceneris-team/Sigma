@@ -33,6 +33,8 @@ import { programaParam } from '@/lib/programa-activo';
 export type VistaRevisionPanel = 'pendientes' | 'aprobadas';
 
 interface FichaPendiente {
+  /** HT-43-T04: se llena en la ficha única (formulario diseñado). */
+  formularioDisenado?: boolean;
   fichaId: string;
   estado: string;
   fechaCampo: string;
@@ -50,6 +52,8 @@ interface FichaPendiente {
 }
 
 interface FichaAprobada {
+  /** HT-43-T04: se llena en la ficha única (formulario diseñado). */
+  formularioDisenado?: boolean;
   fichaId: string;
   fechaCampo: string;
   dniEvaluado: string | null;
@@ -385,7 +389,12 @@ function AprobadasTabla() {
                           >
                             Visualizar
                           </button>
-                          <CvBotonesExport fichaId={f.fichaId} agenteNombre={f.agenteNombre} onError={setError} />
+                          <CvBotonesExport
+                            fichaId={f.fichaId}
+                            agenteNombre={f.agenteNombre}
+                            formularioDisenado={f.formularioDisenado}
+                            onError={setError}
+                          />
                         </div>
                       </td>
                     </tr>

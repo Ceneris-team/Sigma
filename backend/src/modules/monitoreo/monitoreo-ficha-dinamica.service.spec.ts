@@ -1,6 +1,7 @@
 import {
   CLAVE_SIN_COLABORADOR,
   VINCULACION_POR_REFERENCIA,
+  datosFueraDelFormulario,
   erroresCabecera,
   prefijoCadena,
 } from './monitoreo-ficha-dinamica.service';
@@ -34,6 +35,30 @@ describe('ficha dinámica — reglas puras', () => {
     expect(prefijoCadena('radon')).toBe('RAD');
     expect(prefijoCadena('polvo-total-fraccion-fina-extra')).toBe('PTFF');
     expect(prefijoCadena('')).toBe('AG');
+  });
+
+  it('al editar conserva lo que guardan otros flujos y reemplaza lo del formulario', () => {
+    const formulario = {
+      version: 1 as const,
+      secciones: [
+        {
+          id: 's',
+          titulo: 'R',
+          campos: [
+            { id: 'c', clave: 'resultado', etiqueta: 'R', tipo: 'numero' as const, obligatorio: true },
+          ],
+        },
+      ],
+    };
+    expect(
+      datosFueraDelFormulario(formulario, {
+        resultado: 10,
+        monitorista: 'Ana',
+        monitoristaPersonalId: 'p1',
+      }),
+    ).toEqual({ monitorista: 'Ana', monitoristaPersonalId: 'p1' });
+    expect(datosFueraDelFormulario(formulario, null)).toEqual({});
+    expect(datosFueraDelFormulario(formulario, [1])).toEqual({});
   });
 
   it('la marca de "sin colaborador" es una clave técnica: no se exige como campo', () => {

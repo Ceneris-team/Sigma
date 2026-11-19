@@ -85,6 +85,7 @@ import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto
 import { GuardarFichaUsoPantallasDto } from './dto/guardar-ficha-uso-pantallas.dto';
 import { GuardarFichaDinamicaDto } from './dto/guardar-ficha-dinamica.dto';
 import { MonitoreoFichaDinamicaService } from './monitoreo-ficha-dinamica.service';
+import { MonitoreoFichaDinamicaExportService } from './monitoreo-ficha-dinamica-export.service';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
 import { GuardarFichaEstresTermicoFrioDto } from './dto/guardar-ficha-estres-termico-frio.dto';
 import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
@@ -168,6 +169,7 @@ export class MonitoreoController {
     private readonly radiacionUvService: MonitoreoRadiacionUvService,
     private readonly usoPantallasService: MonitoreoUsoPantallasService,
     private readonly fichaDinamicaService: MonitoreoFichaDinamicaService,
+    private readonly fichaDinamicaExport: MonitoreoFichaDinamicaExportService,
     private readonly estresTermicoFrioService: MonitoreoEstresTermicoFrioService,
     private readonly sonometriaPdfService: SonometriaPdfService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
@@ -287,6 +289,24 @@ export class MonitoreoController {
   }
 
   /** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
+  /** HT-43-T04 (SIG-345): ficha con formulario diseñado en espacios con plantilla Excel (Cerro Verde). */
+  @Get('fichas/:id/export/ficha-dinamica-excel')
+  @FormatoExport('excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarFichaDinamicaExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.fichaDinamicaExport.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
+  }
+
   @Get('fichas/:id/export/dosimetria-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -1251,10 +1271,11 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const generadoPor = req.user?.email?.trim() || 'SIGMA';
-    const { buffer, fileName, esBorrador } = await this.cadenasCustodiaService.descargarPdfPorFicha(
-      fichaId,
-      generadoPor,
-    );
+    // HT-43-T04: una ficha con formulario diseñado no tiene plantilla propia;
+    // su FICHA DE CAMPO se arma desde su definición.
+    const { buffer, fileName, esBorrador } = (await this.fichaDinamicaExport.esFichaDinamica(fichaId))
+      ? await this.fichaDinamicaExport.generarPdf(fichaId)
+      : await this.cadenasCustodiaService.descargarPdfPorFicha(fichaId, generadoPor);
 
     let pdfBuffer: Buffer | Uint8Array = buffer;
     if (esBorrador) {

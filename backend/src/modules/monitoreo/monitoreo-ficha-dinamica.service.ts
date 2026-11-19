@@ -58,6 +58,26 @@ export function prefijoCadena(clave: string): string {
   return p.toUpperCase().slice(0, 4) || 'AG';
 }
 
+/**
+ * HT-43-T04: claves de `datos_agente` que no pertenecen al formulario (las
+ * guardan otros flujos, como el monitorista elegido en firmas). Una edición de
+ * la ficha no debe borrarlas.
+ */
+export function datosFueraDelFormulario(
+  formulario: FormularioEsquema,
+  datos: unknown,
+): Record<string, unknown> {
+  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return {};
+  const propias = new Set(
+    formulario.secciones.flatMap((s) => s.campos.map((c) => c.clave)),
+  );
+  return Object.fromEntries(
+    Object.entries(datos as Record<string, unknown>).filter(
+      ([k]) => !propias.has(k),
+    ),
+  );
+}
+
 /** Cómo se vincula la ficha según el tipo de referencia del agente. */
 export const VINCULACION_POR_REFERENCIA: Record<
   TipoReferencia,
@@ -192,6 +212,7 @@ export class MonitoreoFichaDinamicaService {
         estado: fichasMonitoreo.estado,
         codigoCadena: fichasMonitoreo.codigoCadena,
         agenteDefinicion: fichasMonitoreo.agenteDefinicion,
+        datosAgente: fichasMonitoreo.datosAgente,
       })
       .from(fichasMonitoreo)
       .where(eq(fichasMonitoreo.id, dto.fichaId))
@@ -296,10 +317,17 @@ export class MonitoreoFichaDinamicaService {
       });
     // HT-43-T03: marca técnica (fuera del esquema) para que firmas y
     // completitud no pidan la firma del trabajador en agentes de área/fuente.
-    const datosAgente: Record<string, unknown> =
-      def.agente.tipoReferencia === 'puesto'
-        ? r.datos
-        : { ...r.datos, [CLAVE_SIN_COLABORADOR]: true };
+    // HT-43-T04: las claves que no son del formulario las escriben otros
+    // flujos (el monitorista elegido en firmas, la sincronización offline):
+    // se conservan. Las del formulario se reemplazan por lo enviado, así que
+    // un campo vaciado desaparece.
+    const datosAgente: Record<string, unknown> = {
+      ...datosFueraDelFormulario(formulario, existente?.datosAgente),
+      ...r.datos,
+      ...(def.agente.tipoReferencia === 'puesto'
+        ? {}
+        : { [CLAVE_SIN_COLABORADOR]: true }),
+    };
     const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
     // Una ficha conserva su código; una nueva (otra cadena de la misma
     // jornada) recibe uno nuevo con el formato del espacio.

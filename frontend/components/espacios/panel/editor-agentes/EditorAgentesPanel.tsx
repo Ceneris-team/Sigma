@@ -581,8 +581,10 @@ export function EditorAgentesPanel({ codigo }: { codigo: string }) {
               Vigente: v{detalle.versionActual}
             </span>
             <span className="rounded-full bg-[var(--lg-overlay-soft)] px-3 py-1">
-              {formulario.secciones.length} secciones ·{" "}
-              {totalCampos(formulario)} campos
+              {formulario.secciones.length}{" "}
+              {formulario.secciones.length === 1 ? "sección" : "secciones"} ·{" "}
+              {totalCampos(formulario)}{" "}
+              {totalCampos(formulario) === 1 ? "campo" : "campos"}
             </span>
             {detalle.clonadoDe && (
               <span className="rounded-full bg-[var(--lg-overlay-soft)] px-3 py-1">

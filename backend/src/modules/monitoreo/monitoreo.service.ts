@@ -1392,6 +1392,7 @@ export class MonitoreoService {
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
         agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -3715,6 +3716,7 @@ export class MonitoreoService {
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         programaCodigo: programas.codigo,
         fichaCreada: fichasMonitoreo.createdAt,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -3816,6 +3818,7 @@ export class MonitoreoService {
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         updatedAt: fichasMonitoreo.updatedAt,
       })
       .from(fichasMonitoreo)
@@ -3956,6 +3959,7 @@ export class MonitoreoService {
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         updatedAt: fichasMonitoreo.updatedAt,
       })
       .from(fichasMonitoreo)

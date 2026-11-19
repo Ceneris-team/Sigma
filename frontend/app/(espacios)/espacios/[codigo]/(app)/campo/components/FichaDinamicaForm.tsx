@@ -133,7 +133,13 @@ export function FichaDinamicaForm() {
 
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [codigoCadena, setCodigoCadena] = useState('');
-  const [cab, setCab] = useState<Cabecera>(() => cabeceraVacia(proyectoIdParam));
+  // HT-43-T04: en Cerro Verde la ficha llega tras las condiciones ambientales
+  // del día; su fecha es la fecha de campo.
+  const caFecha = sp.get('caFecha') ?? '';
+  const [cab, setCab] = useState<Cabecera>(() => ({
+    ...cabeceraVacia(proyectoIdParam),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(caFecha) ? { fechaCampo: caFecha } : {}),
+  }));
   const [valores, setValores] = useState<ValoresFicha>({});
   /** HT-43-T02: mensaje por clave (campos del esquema y `cabecera.*`). */
   const [errores, setErrores] = useState<Record<string, string>>({});

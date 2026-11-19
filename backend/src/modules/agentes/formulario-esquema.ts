@@ -10,7 +10,6 @@
 import {
   CATALOGO_AGENTES_HIGIENE,
   type AgenteCatalogoDef,
-  type TipoReferenciaAgente,
 } from './agentes-catalogo.constants';
 
 export const TIPOS_CAMPO = [
@@ -373,30 +372,6 @@ const UNIDADES: Record<string, string> = {
   biologicos: 'UFC/m³',
 };
 
-const REFERENCIA: Record<TipoReferenciaAgente, CampoFormulario> = {
-  puesto: {
-    id: 'c_puesto',
-    clave: 'puesto',
-    etiqueta: 'Puesto de trabajo',
-    tipo: 'texto',
-    obligatorio: true,
-  },
-  area: {
-    id: 'c_area',
-    clave: 'area',
-    etiqueta: 'Área evaluada',
-    tipo: 'texto',
-    obligatorio: true,
-  },
-  fuente: {
-    id: 'c_fuente',
-    clave: 'fuente',
-    etiqueta: 'Fuente o equipo evaluado',
-    tipo: 'texto',
-    obligatorio: true,
-  },
-};
-
 /**
  * Formulario de partida de un agente de la biblioteca global. Es un punto de
  * partida editable, no una copia de los formularios de código de cada minera.
@@ -415,73 +390,12 @@ export function plantillaFormulario(
     decimales: 2,
     ...(unidad ? { unidad } : {}),
   };
-  const identificacion: CampoFormulario[] = [
-    {
-      id: 'c_fecha',
-      clave: 'fecha',
-      etiqueta: 'Fecha de monitoreo',
-      tipo: 'fecha',
-      obligatorio: true,
-    },
-    {
-      id: 'c_hora_inicio',
-      clave: 'hora_inicio',
-      etiqueta: 'Hora de inicio',
-      tipo: 'hora',
-      obligatorio: true,
-    },
-    {
-      id: 'c_hora_fin',
-      clave: 'hora_fin',
-      etiqueta: 'Hora de fin',
-      tipo: 'hora',
-      obligatorio: true,
-    },
-    { ...REFERENCIA[agente.tipoReferencia] },
-  ];
-  if (agente.tipoReferencia === 'puesto')
-    identificacion.push({
-      id: 'c_trabajador',
-      clave: 'trabajador',
-      etiqueta: 'Trabajador evaluado',
-      tipo: 'texto',
-      obligatorio: false,
-    });
+  // HT-43-T04: la ficha única ya pide en su cabecera la fecha, el horario, el
+  // equipo (N.° de serie) y a quién o qué se evalúa según `tipoReferencia`.
+  // La plantilla solo trae lo propio del agente, para no pedirlo dos veces.
   return {
     version: 1,
     secciones: [
-      {
-        id: 's_identificacion',
-        titulo: 'Identificación',
-        campos: identificacion,
-      },
-      {
-        id: 's_equipo',
-        titulo: 'Equipo de medición',
-        campos: [
-          {
-            id: 'c_equipo',
-            clave: 'equipo',
-            etiqueta: 'Equipo',
-            tipo: 'texto',
-            obligatorio: true,
-          },
-          {
-            id: 'c_serie',
-            clave: 'serie',
-            etiqueta: 'N.° de serie',
-            tipo: 'texto',
-            obligatorio: true,
-          },
-          {
-            id: 'c_calibracion',
-            clave: 'calibracion',
-            etiqueta: 'Fecha de calibración',
-            tipo: 'fecha',
-            obligatorio: false,
-          },
-        ],
-      },
       {
         id: 's_resultados',
         titulo: 'Resultados',
