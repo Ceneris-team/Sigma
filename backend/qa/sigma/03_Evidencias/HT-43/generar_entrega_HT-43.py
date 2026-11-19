@@ -1,7 +1,7 @@
 """Genera la nota de entrega de HT-43 · SIG-342 (T01), SIG-343 (T02), SIG-344 (T03) y SIG-345 (T04).
 Mismo formato que las entregas de HU-46 y HU-11. Uso, desde esta carpeta:
     py generar_entrega_HT-43.py
-Lee las capturas captura-*.jpg, los render-*.png y la muestra Excel de esta carpeta (localhost, 19/11/2026).
+Lee las capturas captura-*.jpg, los render-*.jpg y la muestra Excel de esta carpeta (localhost, 19/11/2026).
 Las muestras se regeneran con generar_muestras_export.ts.
 """
 from pathlib import Path
@@ -241,7 +241,7 @@ def main():
     s += [par_capturas("captura-cv-bandeja-borradores.jpg", "captura-cv-firma-area.jpg",
                        "CV · Borradores lista las cadenas 19.11_RCQH-01 y -02.",
                        "CV · Firma del agente de área en Cerro Verde.")]
-    s += [par_capturas("render-sm-pdf-area.png", "captura-editor-plantilla-sin-cabecera.jpg",
+    s += [par_capturas("render-sm-pdf-area.jpg", "captura-editor-plantilla-sin-cabecera.jpg",
                        "SM · PDF FICHA DE CAMPO generado (antes respondía 404).",
                        "Editor · Un agente nuevo nace solo con «Resultados».")]
 
