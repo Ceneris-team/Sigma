@@ -51,16 +51,73 @@ Reporte HTML en `reporte/html`, JSON en `reporte/resultados.json` (ambos ignorad
 
 ## CI contra staging efímero · SIG-456 / HT-52-T03
 
-[e2e.yml](../.github/workflows/e2e.yml) corre en pull requests, pushes a `main`,
-`develop` y `jorge`, y manualmente con `workflow_dispatch`. Construye las imágenes
-de runtime, despliega frontend standalone, backend, PostgreSQL y Redis, espera
-sus healthchecks y ejecuta los mismos escenarios desde Chromium real.
+[e2e.yml](../.github/workflows/e2e.yml) usa un ejecutor del PC con etiquetas
+`self-hosted`, `Windows`, `X64`, `sigma-e2e`; no solicita una máquina de GitHub.
+Construye las imágenes de runtime, despliega frontend standalone, backend,
+PostgreSQL y Redis, espera sus healthchecks y ejecuta Chromium real.
 
-El staging vive en el runner de Ubuntu: `http://127.0.0.1:3002`.
+Los eventos automáticos (PR del mismo repositorio y pushes a `main`, `develop`
+y `jorge`) se habilitan con la variable de repositorio
+`SIGMA_E2E_PC_HABILITADO=true`, **después de registrar el runner**. Mientras no
+exista runner, se omite el job automático para no dejar ejecuciones en espera.
+`workflow_dispatch` permite iniciarlo manualmente cuando el runner esté online.
+
+El staging vive en el PC Windows: `http://127.0.0.1:43002` (API en `43001`).
 Cada ejecución usa un proyecto Compose `ht52-<run_id>-<run_attempt>` con sus propios
-volúmenes y una credencial aleatoria enmascarada. No requiere secretos del servidor.
+volúmenes, imágenes E2E y una credencial aleatoria enmascarada. No requiere secretos del servidor.
 Esto valida el despliegue aislado y sus integraciones; no acredita DNS, TLS ni
 infraestructura de un staging permanente.
+
+### Ejecutar totalmente en local, sin permisos de administrador de GitHub
+
+Desde una terminal local de **PowerShell 7**, en la raíz del repositorio, con
+Docker Desktop iniciado en modo Linux y Node.js 24 instalado:
+
+```powershell
+pwsh -NoProfile -File ./scripts/ci/ejecutar-e2e-local.ps1
+```
+
+El script instala la suite y Chromium, construye y arranca el staging, siembra,
+ejecuta Playwright, genera matriz y reporte #131 y limpia los contenedores y
+volúmenes del proyecto de esa ejecución. `-SinConstruir` permite reutilizar las
+imágenes `sigma-backend:e2e-local` y `sigma-frontend:e2e-local` ya construidas.
+No solicita tokens ni registra runners. No modifica la base local de desarrollo.
+
+Cada ejecución tiene un directorio nuevo en `e2e/reporte/ht52-local-.../`, que
+incluye el log completo. Se copia a `%LOCALAPPDATA%/SIGMA/e2e-reportes/` para
+conservarlo fuera del checkout. Si falla el build o el arranque, el reporte indica
+que no se ejecutaron pruebas; no reutiliza resultados de otra corrida.
+**Una ejecución local no cumple el CA «corre en CI contra staging».**
+
+### Registrar el PC como ejecutor de CI (requiere administrador del repositorio)
+
+Preparar el runner oficial, fuera del repositorio, verificando su SHA-256:
+
+```powershell
+pwsh -NoProfile -File ./scripts/ci/configurar-runner-e2e.ps1 -SoloPreparar
+```
+
+Un administrador de `Ceneris-team/Sigma` debe abrir **Settings → Actions → Runners
+→ New self-hosted runner → Windows x64** y generar el token temporal de registro.
+No es una contraseña ni un PAT y no se guarda en el repositorio. En este PC:
+
+```powershell
+pwsh -NoProfile -File ./scripts/ci/configurar-runner-e2e.ps1 -Iniciar
+```
+
+El token se introduce en la terminal con entrada oculta. El runner queda en
+`%LOCALAPPDATA%/SIGMA/actions-runner-e2e/` y se inicia en segundo plano en la sesión
+actual, sin instalar un servicio ni una tarea de inicio de Windows. Docker y la
+sesión del PC deben permanecer activos para recibir jobs. Tras reiniciar el PC,
+el mismo comando `-Iniciar` vuelve a iniciarlo sin solicitar otro token si ya está
+registrado. Los logs quedan en ese directorio.
+
+El intento inicial en runner de GitHub, commit `fa38fdc9`, fue bloqueado por
+facturación antes de iniciar el job:
+[ejecución 44784088060](https://github.com/Ceneris-team/Sigma/actions/runs/44784088060).
+Al 20/11/2026 la cuenta conectada tiene `push=true`, `admin=false`; no puede
+registrar el runner. La alternativa local funciona sin ese permiso y no se
+presenta como una ejecución de CI.
 
 `compose.ci.yaml` agrega la semilla como montaje de solo lectura al backend.
 Se ejecuta mediante `docker/runtime-env.cjs` para leer los secretos del volumen,
@@ -76,8 +133,8 @@ incluidas cuentas, fichas y archivos de prueba, incluso si falla la suite.
 ### Reportes publicados · entregable #131
 
 El workflow genera la matriz y el informe aun si falla un paso anterior. Conserva
-el estado de fallo: no usa `continue-on-error`. En **Actions → ejecución → Artifacts**,
-descargar `ht52-reporte-131-<run_id>-<run_attempt>` (retención: 30 días):
+el estado de fallo: no usa `continue-on-error`. Los archivos se conservan en el PC,
+en `%LOCALAPPDATA%/SIGMA/e2e-reportes/<proyecto-compose>/`:
 
 - `reporte/SIGMA_ReporteE2E_v1.0.html` y `.json`: informe #131, commit, entorno,
   URL de la ejecución, criterios y resultados por escenario.
@@ -86,8 +143,12 @@ descargar `ht52-reporte-131-<run_id>-<run_attempt>` (retención: 30 días):
 - `reporte/MATRIZ.md` y `reporte/matriz.json`: trazabilidad con #61.
 - `test-results/`: capturas y trazas de fallos, cuando Playwright las genera.
 
-El resumen aparece también en la página de la ejecución. La publicación es como
-artefacto de GitHub Actions; no se publica una web con las trazas.
+En CI, el resumen aparece también en la página de la ejecución. No se usa caché
+de Actions ni se suben artefactos por defecto para evitar almacenamiento facturable
+en GitHub. El cómputo lo realiza el PC y las capas de Docker se guardan localmente.
+Solo si se solicita manualmente `subir_artefactos_github=true`, se sube el artefacto
+`ht52-reporte-131-<run_id>-<run_attempt>` con retención de 3 días; esa opción consume
+la cuota de almacenamiento de GitHub. No es necesaria para ejecutar en local.
 
 `npm run matriz` y `npm run reporte` deben terminar en cero para aceptar la suite.
 Se rechazan pasos sin escenario, omisiones, fallos, defectos previstos `test.fail`,
@@ -109,8 +170,8 @@ npm run reporte
 
 ### Verificación de SIG-457
 
-Tras la primera ejecución remota, registrar URL, SHA y resultado del workflow;
-descargar el artefacto y comprobar el HTML #131, JUnit y matriz. Vincular los tres
+Tras la primera ejecución real de Actions, registrar URL, SHA y resultado del workflow;
+comprobar el HTML #131, JUnit y matriz conservados en el PC. Vincular los tres
 criterios con esa ejecución y actualizar los documentos comunes de QA. Un archivo
 de workflow preparado o una corrida local no bastan para marcar SIG-456 como Listo.
 

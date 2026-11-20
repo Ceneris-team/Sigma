@@ -3,12 +3,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const raiz = new URL('./', import.meta.url);
+const carpetaReporte = new URL(`${process.env.E2E_REPORTE_DIR ?? 'reporte'}/`, raiz);
 const leer = (ruta) => {
-  const url = new URL(ruta, raiz);
+  const url = new URL(ruta, carpetaReporte);
   return existsSync(url) ? JSON.parse(readFileSync(url, 'utf8')) : null;
 };
-const resultados = leer('reporte/resultados.json');
-const matriz = leer('reporte/matriz.json');
+const resultados = leer('resultados.json');
+const matriz = leer('matriz.json');
 const casos = [];
 function visitar(suite) {
   for (const spec of suite.specs ?? []) {
@@ -49,7 +50,8 @@ const informe = {
   generado: new Date().toISOString(), inicio: resultados?.stats?.startTime ?? null,
   commit, entorno: process.env.E2E_ENTORNO ?? 'local',
   baseURL: resultados?.config?.projects?.[0]?.use?.baseURL ?? process.env.E2E_BASE_URL ?? 'sin identificar',
-  ejecucion, veredicto: completa ? (ci && staging ? 'APTO' : 'VALIDADO SOLO EN LOCAL') : 'VALIDACIÓN INCOMPLETA O FALLIDA',
+  ejecucion, ejecutor: process.env.RUNNER_ENVIRONMENT ?? 'local',
+  veredicto: completa ? (ci && staging ? 'APTO' : 'VALIDADO FUERA DE CI DE STAGING') : 'VALIDACIÓN INCOMPLETA O FALLIDA',
   resumen: { total: casos.length, aprobados, fallidos, defectos, omitidos, inestables, erroresGlobales: resultados?.errors?.length ?? 0 },
   criterios: [
     { id: 'CA-01', requisito: 'Corre en CI contra staging', resultado: ci && staging && completa ? 'Cumple' : 'Pendiente o fallido' },
@@ -81,15 +83,17 @@ ${ejecucion ? `<p><a href="${esc(ejecucion)}">Ejecución y logs de GitHub Action
 <h2>Escenarios</h2>${tabla(['Escenario', 'Fuente', 'Estado', 'Obtenido', 'Observación'], casos.map((c) => [c.titulo, c.archivo, c.estado, c.obtenido, c.defectoAbierto ? `Defecto abierto: ${c.anotaciones.join('; ')}` : c.anotaciones.join('; ')]))}
 <h2>Evidencias</h2><ul><li><a href="html/index.html">Reporte interactivo Playwright</a></li><li><a href="resultados.json">JSON original</a></li><li><a href="junit.xml">JUnit</a></li><li><a href="MATRIZ.md">Matriz de secuencias #61</a></li><li><a href="matriz.json">Trazabilidad JSON</a></li></ul>
 <h2>Alcance y limitaciones</h2><ul>${informe.limitaciones.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></main></html>`;
-mkdirSync(new URL('reporte/', raiz), { recursive: true });
-writeFileSync(new URL('reporte/SIGMA_ReporteE2E_v1.0.html', raiz), html);
-writeFileSync(new URL('reporte/SIGMA_ReporteE2E_v1.0.json', raiz), JSON.stringify(informe, null, 2));
-writeFileSync(new URL('reporte/resumen.md', raiz), [
+mkdirSync(carpetaReporte, { recursive: true });
+writeFileSync(new URL('SIGMA_ReporteE2E_v1.0.html', carpetaReporte), html);
+writeFileSync(new URL('SIGMA_ReporteE2E_v1.0.json', carpetaReporte), JSON.stringify(informe, null, 2));
+writeFileSync(new URL('resumen.md', carpetaReporte), [
   '## HT-52 · Reporte #131', '', `**${informe.veredicto}**`, '',
   `Commit: \`${commit}\` · entorno: ${informe.entorno}.`, '',
   `Casos: ${aprobados}/${casos.length} aprobados reales; ${fallidos} fallidos; ${defectos} defectos previstos; ${omitidos} omitidos; ${inestables} inestables.`, '',
   ...informe.criterios.map((c) => `- ${c.id}: ${c.resultado}.`), '',
-  'Descargar el artefacto ht52-reporte-131 de esta ejecución para consultar el HTML, JSON, JUnit, matriz y trazas.',
+  process.env.E2E_PUBLICACION === 'pc'
+    ? 'Consultar los reportes completos en el directorio del PC indicado en el resumen de ejecución. No se usa almacenamiento de artefactos de GitHub por defecto.'
+    : 'Consultar el directorio reporte o el artefacto ht52-reporte-131, cuando se haya solicitado su publicación en GitHub.',
 ].join('\n'));
 console.log(`Reporte #131: ${informe.veredicto}; ${aprobados}/${casos.length} aprobados reales.`);
 process.exitCode = completa ? 0 : 1;

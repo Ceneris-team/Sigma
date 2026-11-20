@@ -19,6 +19,8 @@ if (existsSync(new URL('./.env.local', import.meta.url))) {
   }
 }
 
+const directorioReporte = process.env.E2E_REPORTE_DIR ?? 'reporte';
+
 export default defineConfig({
   testDir: './flujos',
   globalSetup: './preparacion.ts',
@@ -31,9 +33,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [
     ['list'],
-    ['html', { outputFolder: 'reporte/html', open: 'never' }],
-    ['json', { outputFile: 'reporte/resultados.json' }],
-    ['junit', { outputFile: 'reporte/junit.xml' }],
+    ['html', { outputFolder: `${directorioReporte}/html`, open: 'never' }],
+    ['json', { outputFile: `${directorioReporte}/resultados.json` }],
+    ['junit', { outputFile: `${directorioReporte}/junit.xml` }],
   ],
   outputDir: 'test-results',
   use: {

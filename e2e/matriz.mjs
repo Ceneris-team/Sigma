@@ -12,8 +12,9 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 
 const raiz = new URL('./', import.meta.url);
+const carpetaReporte = new URL(`${process.env.E2E_REPORTE_DIR ?? 'reporte'}/`, raiz);
 const catalogo = JSON.parse(readFileSync(new URL('pasos.json', raiz), 'utf8'));
-const rutaJson = new URL('reporte/resultados.json', raiz);
+const rutaJson = new URL('resultados.json', carpetaReporte);
 if (!existsSync(rutaJson)) {
   console.error('No existe reporte/resultados.json: corre primero «npm test».');
   process.exit(2);
@@ -131,9 +132,9 @@ for (const e of todos) {
 lineas.push('');
 
 writeFileSync(new URL('MATRIZ.md', raiz), lineas.join('\n'));
-mkdirSync(new URL('reporte/', raiz), { recursive: true });
-writeFileSync(new URL('reporte/MATRIZ.md', raiz), lineas.join('\n'));
-writeFileSync(new URL('reporte/matriz.json', raiz), JSON.stringify({
+mkdirSync(carpetaReporte, { recursive: true });
+writeFileSync(new URL('MATRIZ.md', carpetaReporte), lineas.join('\n'));
+writeFileSync(new URL('matriz.json', carpetaReporte), JSON.stringify({
   inicio: reporte.stats?.startTime,
   pasos: celdas.length,
   espacios: catalogo.espacios,

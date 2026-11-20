@@ -1,9 +1,19 @@
 # Se combina con ../compose.yaml. Solo agrega el montaje de la semilla de prueba.
 # El nombre de proyecto lo fija CI por ejecución; no reutiliza volúmenes locales.
+x-e2e-backend: &e2e-backend
+  image: sigma-backend:e2e-${E2E_IMAGE_TAG:-local}
+
 services:
+  local-secrets:
+    <<: *e2e-backend
+  bootstrap:
+    <<: *e2e-backend
   backend:
+    <<: *e2e-backend
     environment:
       E2E_BACKEND_DIR: /app
       E2E_COMPOSE: "1"
     volumes:
       - ./e2e/semilla.cjs:/app/e2e/semilla.cjs:ro
+  frontend:
+    image: sigma-frontend:e2e-${E2E_IMAGE_TAG:-local}
