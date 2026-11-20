@@ -1,0 +1,198 @@
+PLATAFORMA SAN MARTIN · SIGMA
+HT-52 · Informe de avance
+HT-52 · v1.0 · 20/11/2026 · Aseguramiento de Calidad
+Pág. 1 de 4
+HT-52 · Automatizar los flujos críticos con pruebas E2E
+Padre: SIG-97 · Código anterior: HT-SA69
+Corte: 20/11/2026 13:26 (Lima) · Rama: jorge
+Versión de la corrida: c3494d71124f · Entorno: staging local en Docker
+VALIDACIÓN PARCIAL · CI PENDIENTE
+La alternativa local está implementada y ejecutada. La aceptación integral
+de HT-52 sigue pendiente; este documento registra avance y evidencia, sin
+cerrar las subtareas de CI y verificación.
+29/30
+31
+1
+Pendiente
+Aprobados reales
+Pasos de secuencia #61
+Falla prevista abierta
+Ejecución en CI
+1. Las cuatro subtareas y su estado propuesto
+Subtarea
+Estado
+Fundamento
+SIG-454 · T01
+Automatizar con Playwright
+Listo
+30 escenarios automatizados en SM/CV. La observación de CV mantiene
+un defecto conocido; la implementación de pruebas no equivale a aprobar
+todo el producto.
+SIG-455 · T02
+Enlazar flujos de secuencia
+Listo
+31 pasos #61 enlazados con escenarios. La matriz distingue cobertura,
+resultados y defectos previstos.
+SIG-456 · T03
+CI, staging y reportes
+En curso
+Workflow preparado. GitHub no inició el job por facturación. Falta permiso
+de administrador para registrar el runner del PC. La ejecución local no
+acredita CI.
+SIG-457 · T04
+Verificar y registrar evidencias
+En curso
+Comprobación local e informe registrados. Faltan CI, cierre integral de
+criterios y documentos comunes de QA.
+Los estados son una propuesta para el tablero; no se modificó Jira. HT-52 no se declara terminada.
+2. Criterios de aceptación del padre
+CA
+Resultado al corte
+CA-01 · CI contra staging
+Pendiente. El job remoto no llegó a iniciarse. La ejecución documentada es local.
+CA-02 · Flujos #61
+Cobertura estructural disponible. 0 huecos; revisar la falla prevista de
+observación de CV y los resultados de la página 2.
+CA-03 · Reporte #131
+Generado en local. HTML, JSON, JUnit y matriz de la corrida; publicación desde
+una ejecución de CI pendiente.
+
+PLATAFORMA SAN MARTIN · SIGMA
+HT-52 · Informe de avance
+HT-52 · v1.0 · 20/11/2026 · Aseguramiento de Calidad
+Pág. 2 de 4
+3. Resultado de la ejecución local
+Identificador: ht52-local-20261120-131420-10160
+URL probada: http://127.0.0.1:43002
+Inicio: 2026-11-20T18:15:59.102Z (UTC) · Configuración: Windows, Docker Linux, Chromium, un worker, CI=true y E2E_SIN_SEMILLA=1.
+CI=true configura la suite; no convierte esta terminal en GitHub Actions.
+Aprobados
+Fallas inesperadas
+Fallas previstas
+Omitidos
+Inestables
+29
+0
+1
+0
+0
+Total: 30 escenarios · Errores globales: 0. Playwright muestra 30 passed porque incluye la falla marcada con test.fail. El
+reporte #131 distingue los 29 aprobados reales y el defecto previsto; la matriz y el generador salen con código 1 para
+impedir su aceptación completa.
+Cobertura de los flujos críticos
+Flujo
+Qué se comprueba
+Archivos de la suite
+F1 · Sesión
+Login, cookies, acceso sin sesión, clave errónea, refresh y logout.
+f1-login.spec.ts
+F2 · Online
+Validaciones, borrador y envío a la siguiente etapa.
+f2-ficha-online.spec.ts
+F3 · Offline
+Persistencia local, subida al recuperar red y reintentos sin
+duplicados.
+f3-ficha-offline.spec.ts
+F4 · Revisión
+Aprobación, observación y denegación por rol.
+f456-sm / f456-cv
+F5 · Firma
+Firma de ficha y firma final; acciones permitidas por rol.
+f456-sm / f456-cv
+F6 · Documentos
+PDF y, en CV, Excel; descarga y rechazo sin sesión.
+f456-sm / f456-cv
+Observación abierta: OBS-HT52-01
+La pantalla de revisión de Cerro Verde no ofrece el control para observar una cadena con motivo. El escenario está marcado
+con test.fail: registra una falla prevista, no una aprobación. Resolver el comportamiento de la pantalla y retirar esa marca
+cuando el caso pase. Responsable de corrección: desarrollo; nueva comprobación: QA.
+4. Preparación y límites del entorno
+Se construyeron backend y frontend standalone, PostgreSQL 18 y Redis. La semilla quedó limitada al Compose de pruebas:
+roles de plataforma y aprobador, permisos de revisión, catálogos de CV, historial de firma e idempotencia. La comprobación
+previa valida acceso y permisos de las cinco cuentas. Se conserva diagnóstico antes de limpiar los contenedores.
+Los intentos anteriores con datos incompletos se trataron como fallos de preparación y se repitieron; sus logs no se suman como casos
+aprobados de esta corrida. Un intento de bootstrap falló sin causa determinada y el siguiente arrancó correctamente. No se presenta como
+defecto del producto ni como causa resuelta.
+No se acredita staging remoto, DNS/TLS, CI ni escenarios propios de MINSUR. MINSUR sigue el alcance declarado en pasos.json. No se
+realizaron carga, estrés ni una regresión general del backend; no forman parte de esta comprobación.
+
+PLATAFORMA SAN MARTIN · SIGMA
+HT-52 · Informe de avance
+HT-52 · v1.0 · 20/11/2026 · Aseguramiento de Calidad
+Pág. 3 de 4
+5. Evidencias y trazabilidad
+Fuentes de esta revisión: código y diagramas del repositorio, JSON original de Playwright, matriz y reporte #131 de la misma
+ejecución. Las capturas del usuario describen el avance previo y no sustituyen una corrida actual.
+Reporte local #131 · 29 aprobados reales / 30 · extracto de cabecera
+Captura del HTML consolidado. El detalle íntegro de escenarios se conserva en los archivos originales.
+Evidencia
+Ubicación / referencia
+Bloqueo de CI
+GitHub Actions: ejecución 44784088060
+Commit fa38fdc9. Sin pasos ejecutados ni artefactos.
+Resultados locales
+e2e/reporte/ht52-local-20261120-131420-10160/
+resultados.json · junit.xml · html/index.html
+Reporte #131
+SIGMA_ReporteE2E_v1.0.html y .json, junto a los resultados de esta corrida.
+Secuencias y matriz
+docs/arquitectura/SIGMA_DiagramasSecuencia_v1.0.md
+e2e/pasos.json · MATRIZ.md y matriz.json de la corrida.
+Conservación en el PC
+%LOCALAPPDATA%/SIGMA/e2e-reportes/ht52-local-20261120-131420-10160/
+Logs, reportes y trazas; sin subida de artefactos por defecto.
+
+PLATAFORMA SAN MARTIN · SIGMA
+HT-52 · Informe de avance
+HT-52 · v1.0 · 20/11/2026 · Aseguramiento de Calidad
+Pág. 4 de 4
+6. Pendientes para el cierre general
+Pendiente
+Responsable
+Habilitar un runner de CI con permiso del administrador, o acordar formalmente un cambio del criterio; la
+ejecución local no lo sustituye.
+Administrador / PO
+Corregir OBS-HT52-01 y volver a ejecutar el escenario sin test.fail.
+Desarrollo / QA
+Ejecutar la suite completa en CI contra staging, publicar sus reportes y conservar URL y SHA.
+QA / desarrollo
+Completar el cierre de SIG-457 y la documentación común de QA; actualizar los estados de Jira con
+evidencia.
+QA / responsable del
+tablero
+Planificación de referencia: 48 horas propuestas para el padre y 12 horas para SIG-456 según el texto entregado. No representan tiempo
+trabajado ni una fecha de compromiso. No se recalcularon Story Points ni se asignó un sprint.
+7. Lectura general y propuesta para el tablero
+HT-52 tiene la automatización y la trazabilidad implementadas, y una ejecución local reproducible con reportes. El criterio de
+CI sigue sin demostrarse y la observación de Cerro Verde mantiene una falla funcional prevista. Por ello, el padre no está listo
+para cierre.
+Tema
+Estado
+Qué significa
+Automatización y secuencias
+Implementadas
+SIG-454 y SIG-455 pueden mantenerse en Listo por su entregable de
+implementación.
+Ejecución local
+Parcialmente favorable
+29 aprobados reales; una falla prevista. No hubo fallas inesperadas,
+omisiones ni inestabilidad en esta corrida.
+CI / staging
+Pendiente
+SIG-456 no cumple aún su criterio específico. No hay una corrida
+remota ejecutada que respalde su cierre.
+Verificación integral
+En curso
+SIG-457 no se considera terminada por la sola entrega de este PDF de
+avance.
+Comentario de avance para Jira
+HT-52 / SIG-97 - Avance al 20/11/2026
+Se implementaron la ejecución local con staging Docker, la semilla reproducible y el reporte #131. La corrida
+ht52-local-20261120-131420-10160, commit c3494d71, ejecutó 30 escenarios: 29 aprobados reales, 1 falla prevista y 0 fallas
+inesperadas. La falla prevista corresponde a OBS-HT52-01 (observación de cadenas en CV).
+CI sigue pendiente: GitHub bloqueó el job antes de iniciarlo por facturación; la cuenta conectada tampoco tiene permiso
+para registrar un runner. La alternativa local fue solicitada y no se presenta como cumplimiento del criterio de CI.
+Estados propuestos: SIG-454 y SIG-455 Listo; SIG-456 y SIG-457 En curso. HT-52 permanece abierta. Evidencia: este PDF y los
+archivos originales de la ejecución local.
+Acción del responsable del tablero: revisar y actualizar los estados en Jira y adjuntar la evidencia. Los usuarios, fichas y volúmenes de prueba se
+eliminaron con la composición al terminar; las imágenes y los reportes locales se conservan para repetir y revisar la ejecución.
