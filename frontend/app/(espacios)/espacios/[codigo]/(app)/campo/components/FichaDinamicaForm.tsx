@@ -494,7 +494,6 @@ export function FichaDinamicaForm() {
         intentoOffline.current = intentoEdicionId;
         const resultado = await guardarFichaPendiente(
           construirFichaOfflinePendiente(datosEnvio, '/monitoreo/fichas/dinamica'),
-          { envioAutomatico: true },
         );
         if (resultado.ok) setEnvioEdicion((estado) => estado ?? {});
         else {
