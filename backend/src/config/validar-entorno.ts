@@ -8,6 +8,8 @@
  * estorbar a quien levanta el proyecto con un `.env` mínimo.
  */
 
+import { esRedisUrlValida } from '../modules/cola-trabajos/cola-trabajos.config';
+
 /** Largo mínimo del secreto de firma: 32 caracteres (256 bits en base64url ≈ 43). */
 export const LARGO_MINIMO_JWT_SECRET = 32;
 
@@ -31,6 +33,14 @@ export function validarEntorno(
     errores.push(
       `JWT_SECRET tiene ${jwt.length} caracteres; el mínimo es ${LARGO_MINIMO_JWT_SECRET}`,
     );
+  }
+
+  // HT-34-T01: REDIS_URL es opcional (sin ella la cola corre en línea), pero
+  // si viene mal escrita el API no arranca: no se sabría que los trabajos no
+  // son durables. No se imprime el valor, puede traer la contraseña.
+  const redis = texto('REDIS_URL');
+  if (redis && !esRedisUrlValida(redis)) {
+    errores.push('REDIS_URL no es una URL redis:// o rediss:// válida');
   }
 
   if (errores.length) {
