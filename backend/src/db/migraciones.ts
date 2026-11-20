@@ -169,6 +169,8 @@ export const MIGRACIONES: readonly string[] = [
   '0132_editor_agentes.sql', // HU-28: formulario diseñado en el editor visual, versionado con HU-26
   '0133_organizaciones_suspension.sql', // HU-46 SIG-595: el owner suspende o reactiva una organización; columnas propias para que el trigger de 0117 no la pise
   '0134_organizaciones_actividad.sql', // HU-46 SIG-596: historial de activa/plan por organización para MRR, churn y activos por mes
+  '0135_retencion_vista_rls.sql', // HT-21 DEF-HT21-01: la vista de retención respeta RLS del invocador
+  '0136_completar_politicas_rls.sql', // HT-21: cubre tablas posteriores o aplicadas fuera de orden
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

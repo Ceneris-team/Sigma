@@ -1,0 +1,5 @@
+Lectura de la base local original, sin modificaciones:
+gas_lectura_fuentes: 234 registros sin organización válida
+regimenes_laborales: 696 registros sin organización válida
+gas_lectura_fuentes.lectura_id: 234 referencias fuera de organización
+gas_lectura_fuentes.importacion_id: 234 referencias fuera de organización

@@ -44,6 +44,27 @@ export async function verificarOrganizaciones(
   return errores;
 }
 
+/** Vistas de public que dependen de tablas tenant, incluso a través de otras vistas. */
+export async function listarVistasTenant(sql: postgres.Sql) {
+  return sql<{ vista: string; invocador: boolean }[]>`
+    WITH RECURSIVE dependientes(oid) AS (
+      SELECT c.oid FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+      JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+      WHERE c.relkind IN ('r', 'p')
+      UNION
+      SELECT r.ev_class FROM dependientes t
+      JOIN pg_depend d ON d.refclassid = 'pg_class'::regclass AND d.refobjid = t.oid
+      JOIN pg_rewrite r ON d.classid = 'pg_rewrite'::regclass AND r.oid = d.objid
+      JOIN pg_class v ON v.oid = r.ev_class AND v.relkind = 'v'
+    )
+    SELECT c.relname AS vista,
+           COALESCE(c.reloptions @> ARRAY['security_invoker=true'], false) AS invocador
+    FROM dependientes t JOIN pg_class c ON c.oid = t.oid AND c.relkind = 'v'
+    JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+    ORDER BY c.relname`;
+}
+
 /**
  * HT-21 (SIG-258): toda tabla base con tenant_id, esté o no en el manifiesto,
  * debe tener RLS activo y la política tenant_aislamiento sobre tenant_id.
@@ -75,6 +96,11 @@ export async function verificarRls(sql: postgres.Sql): Promise<string[]> {
       );
   }
   if (!filas.length) errores.push('No hay tablas con tenant_id');
+  for (const v of await listarVistasTenant(sql))
+    if (!v.invocador)
+      errores.push(
+        `${v.vista}: vista sobre datos tenant sin security_invoker=true`,
+      );
 
   // SIG-259 (0128): rol de la app sin BYPASSRLS y plataforma por política propia.
   const sinPlataforma = await sql<{ tabla: string }[]>`
@@ -125,7 +151,7 @@ async function main() {
 }
 
 if (require.main === module)
-  main().catch((e) => {
+  main().catch((e: Error) => {
     console.error(e.message);
     process.exitCode = 1;
   });

@@ -49,14 +49,22 @@ jobs:
         run: npm run test:ht20
       - name: RLS por tenant y rol de la app (HT-21, 0127 y 0128)
         run: |
+          # test:ht20 reconstruye el esquema legado y quita las tablas posteriores.
+          # Reponer retención real, incluida su vista y triggers, antes de verificar RLS.
+          npm run db:migrate -- 0116b_gas_archivos_originales.sql
+          npm run db:migrate -- 0117b_retencion_legal.sql
+          npm run db:migrate -- 0126_tenant_archivos_retencion.sql
           npm run db:migrate -- 0127_rls_tenant.sql
           npm run db:migrate -- 0128_rol_aplicacion_rls.sql
+          npm run db:migrate -- 0135_retencion_vista_rls.sql
+          npm run db:migrate -- 0136_completar_politicas_rls.sql
       - name: Sin contexto de tenant, 0 filas (HT-21)
         run: |
           # Clave de un solo uso para esta base desechable; no se guarda en ningún lado.
           export SIGMA_APP_DB_PASSWORD="$(openssl rand -hex 24)"
           npm run db:rol-app
           npm run test:ht21
+          npx ts-node scripts/qa-ht21-vistas.ts
       - name: Verificación independiente de pertenencia
         run: npm run db:verificar:organizaciones
       - name: Contexto, permisos e importación
