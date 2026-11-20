@@ -12,7 +12,7 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { ApiError, getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { AccesoAnalisisDatos, useGasesSoloLectura } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   guardarUmbral,
   obtenerDerivaCero,
@@ -214,6 +214,7 @@ function SeccionNorma({
   umbrales: Umbral[];
   onGuardado: (u: Umbral) => void;
 }) {
+  const soloLectura = useGasesSoloLectura();
   const [gas, setGas] = useState(umbrales[0]?.gas ?? "");
   const [origen, setOrigen] = useState<OrigenLimites>("norma");
   const [editando, setEditando] = useState(false);
@@ -239,7 +240,7 @@ function SeccionNorma({
         twaConfigurado={umbral.twa}
         origen={origen}
         onOrigen={setOrigen}
-        edicion={{
+        edicion={soloLectura ? undefined : {
           editando,
           onEditar: (e) => {
             // Lo que se edita es el estándar: verlo mientras se edita.
@@ -556,6 +557,7 @@ function FilaTolerancia({
   umbral: Umbral;
   onGuardado: (u: Umbral) => void;
 }) {
+  const soloLectura = useGasesSoloLectura();
   const [valor, setValor] = useState(String(umbral.toleranciaDeriva));
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -582,10 +584,11 @@ function FilaTolerancia({
           aria-label={`${ETIQUETA_TOLERANCIA_DERIVA} de ${gasLabel(umbral.gas)}`}
           className={inputCls}
           value={valor}
+          readOnly={soloLectura}
           onChange={(e) => setValor(e.target.value)}
         />
       </label>
-      <button type="button" className={btnSecundario} onClick={guardar} disabled={!cambiado || guardando}>
+      <button type="button" className={btnSecundario} onClick={guardar} disabled={soloLectura || !cambiado || guardando}>
         {guardando ? "Guardando…" : "Guardar"}
       </button>
       {!valido && <span className="text-[12px] text-red-600">Debe ser un número mayor o igual a 0.</span>}

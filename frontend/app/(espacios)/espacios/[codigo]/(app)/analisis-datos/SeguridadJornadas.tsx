@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
+import { useGasesSoloLectura } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   guardarJustificacionAlarma,
   guardarRegistroSeguridad,
@@ -261,6 +262,7 @@ function Alarma({
 }) {
   const clave = claveAlarma(a);
   const puedeConfigurar = usePuedeConfigurarGases();
+  const soloLectura = useGasesSoloLectura();
   const editando = edicion?.clave === clave;
   const alta = a.nivel === "alta";
   // El pico solo se nombra aparte cuando no cayó en la primera lectura: si
@@ -328,7 +330,7 @@ function Alarma({
       </p>
 
       <div className="mt-2 border-t border-[var(--lg-overlay-border)] pt-2">
-        {!puedeConfigurar ? (
+        {!puedeConfigurar || soloLectura ? (
           <span className="whitespace-pre-wrap text-[12px]">
             {a.justificacion || "Sin justificación"}
           </span>
@@ -587,6 +589,7 @@ export function SeguridadJornadas({
   hasta: string;
   onGas: (gas: string) => void;
 }) {
+  const soloLectura = useGasesSoloLectura();
   const [jornadas, setJornadas] = useState<JornadaSeguridad[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   /**
@@ -1009,6 +1012,7 @@ export function SeguridadJornadas({
                   <>
                     <fieldset
                       disabled={
+                        soloLectura ||
                         guardando !== null ||
                         guardandoAlarma ||
                         j.registro?.estado === "cerrada"

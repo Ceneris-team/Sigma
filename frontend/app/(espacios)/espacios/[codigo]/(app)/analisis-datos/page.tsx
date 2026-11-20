@@ -22,7 +22,7 @@ import { rutaEspacio } from "@/lib/rutas-espacio";
 import { getErrorMessage } from "@/lib/api";
 import { errorRangoAnalisis } from "@/modules/monitoreo/rango-analisis";
 import { AvisoDetector } from "@/modules/monitoreo/AvisoDetector";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { AccesoAnalisisDatos, useGasesSoloLectura } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   eliminarImportacion,
   limpiarImportaciones,
@@ -155,6 +155,7 @@ function AnalisisDatosContenido() {
   // HU-12: los límites, los del equipo, la comparación de orígenes y la
   // deriva de cero se configuran en su propia pantalla, con su permiso.
   const puedeConfigurar = usePuedeConfigurarGases();
+  const soloLectura = useGasesSoloLectura();
   const [cargandoResumen, setCargandoResumen] = useState(true);
   const [errorResumen, setErrorResumen] = useState<string | null>(null);
 
@@ -626,9 +627,9 @@ function AnalisisDatosContenido() {
 
   return (
     <div
-      className={`flex min-w-0 flex-col gap-5 ${asistenteAbierto && resumen?.series.length ? "xl:pr-[410px]" : ""}`}
+      className={`flex min-w-0 flex-col gap-5 ${!soloLectura && asistenteAbierto && resumen?.series.length ? "xl:pr-[410px]" : ""}`}
     >
-      {eliminacion && (
+      {!soloLectura && eliminacion && (
         <ConfirmarEliminacion
           nombreArchivo={"id" in eliminacion ? eliminacion.nombre : undefined}
           cantidad={
@@ -642,7 +643,7 @@ function AnalisisDatosContenido() {
           onConfirmar={() => void confirmarEliminacion()}
         />
       )}
-      {alertaImport && (
+      {!soloLectura && alertaImport && (
         <ModalAlertaImportacion
           subtitulo={alertaImport.subtitulo}
           alertas={alertaImport.alertas}
@@ -730,7 +731,7 @@ function AnalisisDatosContenido() {
       {errorResumen && <CvError>{errorResumen}</CvError>}
       {errorReporte && <CvError>{errorReporte}</CvError>}
 
-      {subirAbierto && (
+      {!soloLectura && subirAbierto && (
         <ModalSubirArchivos
           importando={importando}
           origenInicial={marcaElegida}
@@ -754,19 +755,25 @@ function AnalisisDatosContenido() {
       {cargandoResumen && !resumen && <CvEsqueleto filas={2} alto="h-10" />}
 
       {resumen && resumen.importaciones.length === 0 && (
-        <EstadoVacio
-          importando={importando}
-          mensaje={mensajeImport}
-          onElegir={(marca) => {
-            setMarcaElegida(marca);
-            setSubirAbierto(true);
-          }}
-          onArchivos={(f, marca) => {
-            setMarcaElegida(marca ?? undefined);
-            setArchivosSoltados(f);
-            setSubirAbierto(true);
-          }}
-        />
+        soloLectura ? (
+          <p className="text-sm text-[var(--lg-on-surface-variant)]">
+            No hay importaciones para consultar.
+          </p>
+        ) : (
+          <EstadoVacio
+            importando={importando}
+            mensaje={mensajeImport}
+            onElegir={(marca) => {
+              setMarcaElegida(marca);
+              setSubirAbierto(true);
+            }}
+            onArchivos={(f, marca) => {
+              setMarcaElegida(marca ?? undefined);
+              setArchivosSoltados(f);
+              setSubirAbierto(true);
+            }}
+          />
+        )
       )}
 
       {/* HU-08: lo primero al entrar es cómo salió cada jornada. */}
@@ -781,6 +788,7 @@ function AnalisisDatosContenido() {
       {resumen && resumen.importaciones.length > 0 && (
         <div className="flex flex-col gap-3">
           <ListaImportaciones
+            soloLectura={soloLectura}
             importaciones={resumen.importaciones}
             importando={importando || eliminando}
             mensaje={mensajeImport}
@@ -1140,7 +1148,7 @@ function AnalisisDatosContenido() {
           )}
         </>
       )}
-      {resumen && resumen.series.length > 0 && (
+      {!soloLectura && resumen && resumen.series.length > 0 && (
         <AsistenteLateral
           key={codigo}
           contexto={JSON.stringify([codigo, equipo, gas, desde, hasta])}

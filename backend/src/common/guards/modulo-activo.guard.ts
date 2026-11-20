@@ -3,7 +3,7 @@
  *
  * `@RequiereModulo('comercial')` en un controlador (o en un método, que manda
  * sobre el del controlador) hace que sus endpoints respondan 403 cuando el
- * programa de la petición tiene ese módulo apagado en `programa_modulos`.
+ * programa de la petición tiene ese módulo deshabilitado para el espacio.
  * Con varias claves basta con que UNA esté encendida: sirve para endpoints que
  * comparten dos módulos (p. ej. leer las opciones de catálogo lo hacen tanto
  * "Catálogos" como los formularios de "Fichas de campo").
@@ -33,6 +33,7 @@ import { Reflector } from '@nestjs/core';
 import { ROL_OWNER } from '../../db/rbac-catalogo';
 import { REQUEST_PROGRAMA_KEY, type ProgramaContexto } from '../programa-contexto';
 import { ModulosActivosService } from '../../modules/configuracion-espacio/modulos-activos.service';
+import { MODULO_GASES } from '../../modules/configuracion-espacio/complementos-gases.service';
 
 export const REQUIERE_MODULO_KEY = 'requiereModulo';
 const REQUIERE_ESPACIO_KEY = 'moduloRequiereEspacio';
@@ -69,9 +70,18 @@ export class ModuloActivoGuard implements CanActivate {
       return true;
     }
 
-    const activos = await this.modulosActivos.activos(programa.id);
+    const escrituraGases = claves.includes(MODULO_GASES) &&
+      request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS';
+    const activos = await this.modulosActivos.activos(programa.id, claves, escrituraGases);
     const encendidas = claves.filter((c) => activos.has(c));
     if (!encendidas.length) {
+      if (escrituraGases && await this.modulosActivos.accesoGases(programa.id) === 'solo_lectura') {
+        throw new ForbiddenException({
+          statusCode: 403,
+          error: 'Forbidden',
+          message: 'El complemento de gases está en solo lectura.',
+        });
+      }
       throw new ForbiddenException({
         statusCode: 403,
         error: 'Forbidden',

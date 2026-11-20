@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { fetchPresetsFicha } from '@/modules/espacios/api';
 import { useCatalogoModulos } from '@/modules/espacios/hooks';
-import { MODULO_FICHAS, type CrearEspacioInput, type Espacio, type IconoEspacio, type PresetFicha } from '@/modules/espacios/types';
+import { MODULO_FICHAS, MODULO_GASES, type CrearEspacioInput, type Espacio, type IconoEspacio, type PresetFicha } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
@@ -262,7 +262,7 @@ export function CreateEspacioModal({ open, onClose, onCreate, espacios = [] }: C
         <GlassField label="Módulos del proyecto">
           <div className="space-y-2">
             {errorCatalogo && <p className="text-sm text-red-300">{errorCatalogo}</p>}
-            {catalogo.map((modulo) => (
+            {catalogo.filter((modulo) => modulo.clave !== MODULO_GASES).map((modulo) => (
               <label
                 key={modulo.clave}
                 title={modulo.descripcion ?? undefined}

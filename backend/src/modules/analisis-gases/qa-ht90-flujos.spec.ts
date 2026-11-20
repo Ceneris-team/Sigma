@@ -111,6 +111,7 @@ function svc(
     seguridad?: () => Promise<any>;
     gases?: any;
     alJust?: string | null;
+    registrarConsultaIa?: (programaId: string) => Promise<void>;
   } = {},
 ) {
   return new AnalisisDatosAsistenteService(
@@ -123,10 +124,38 @@ function svc(
     } as never,
     dbPrograma as never,
     p,
+    opts.registrarConsultaIa
+      ? ({ registrarConsultaIa: opts.registrarConsultaIa } as never)
+      : undefined,
   );
 }
 const todo = (pet: PeticionIA[]) => JSON.stringify(pet);
 describe('QA · HT-90 flujos del chat y permisos', () => {
+  it('mide una consulta de IA por espacio aunque el chat pida varias vueltas de herramientas', async () => {
+    const { p, pet } = prov([
+      {
+        texto: '',
+        llamadas: [{ id: '1', nombre: 'resumen_exposicion', argumentos: { gas: 'SO2' } }],
+        crudo: null,
+      },
+      { texto: 'ok', llamadas: [], crudo: null },
+    ]);
+    const registrarConsultaIa = jest.fn().mockResolvedValue(undefined);
+    const servicio = svc(p, { registrarConsultaIa });
+
+    await servicio.conversar({ equipo: EQ, gas: 'SO2' }, [
+      { rol: 'usuario', texto: '¿Hubo alarmas?' },
+    ]);
+    expect(pet).toHaveLength(2);
+    expect(registrarConsultaIa).toHaveBeenCalledTimes(1);
+    expect(registrarConsultaIa).toHaveBeenCalledWith('p');
+
+    await servicio.conversar({ equipo: EQ }, [
+      { rol: 'usuario', texto: '¿Quién es esa persona?' },
+    ]);
+    expect(registrarConsultaIa).toHaveBeenCalledTimes(1);
+  });
+
   it('historial con respuesta previa del asistente con nombre real', async () => {
     const { p, pet } = prov([{ texto: 'ok', llamadas: [], crudo: null }]);
     await svc(p).conversar({ equipo: EQ, gas: 'SO2' }, [

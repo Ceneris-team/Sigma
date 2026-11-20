@@ -25,6 +25,7 @@ type Importacion = Resumen["importaciones"][number];
  * es un "quitar" que no existe para quien mira la pantalla.
  */
 export function ListaImportaciones({
+  soloLectura,
   importaciones,
   importando,
   mensaje,
@@ -33,6 +34,7 @@ export function ListaImportaciones({
   onLimpiar,
   onLimpiarTodo,
 }: {
+  soloLectura: boolean;
   importaciones: Importacion[];
   importando: boolean;
   mensaje: { tono: "info" | "red"; texto: React.ReactNode } | null;
@@ -55,7 +57,7 @@ export function ListaImportaciones({
             <span>· {fmtEntero(lecturas)} lecturas</span>
           </>
         }
-        extra={
+        extra={!soloLectura && (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -78,7 +80,7 @@ export function ListaImportaciones({
               {importando ? "Importando…" : "Subir archivos"}
             </button>
           </div>
-        }
+        )}
       >
         <ul className="divide-y divide-[var(--lg-overlay-border)] border-t border-[var(--lg-overlay-border)]">
           {importaciones.map((i) => (
@@ -112,15 +114,17 @@ export function ListaImportaciones({
                 disponible={i.originalDisponible}
                 sha256={i.originalSha256}
               />
-              <button
-                type="button"
-                onClick={() => onLimpiar(i.id, i.nombreArchivo)}
-                disabled={importando}
-                title="Quita solo este archivo. Las lecturas que también traiga otro se quedan."
-                className={`${btnEnlace} hover:text-red-600 dark:hover:text-red-300`}
-              >
-                <IconTrash size={14} /> Quitar
-              </button>
+              {!soloLectura && (
+                <button
+                  type="button"
+                  onClick={() => onLimpiar(i.id, i.nombreArchivo)}
+                  disabled={importando}
+                  title="Quita solo este archivo. Las lecturas que también traiga otro se quedan."
+                  className={`${btnEnlace} hover:text-red-600 dark:hover:text-red-300`}
+                >
+                  <IconTrash size={14} /> Quitar
+                </button>
+              )}
             </li>
           ))}
         </ul>

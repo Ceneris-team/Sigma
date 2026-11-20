@@ -7,6 +7,7 @@ import { gasAnalisisIa } from '../../../db/schema/monitoreo';
 import { programas } from '../../../db/schema/proyectos';
 import { DB } from '../../../db/tokens';
 import type { JwtPayload } from '../../auth/jwt-payload.interface';
+import { MedicionGasesService } from '../../configuracion-espacio/medicion-gases.service';
 import { AnalisisDatosService } from '../analisis-datos.service';
 import { CORTE_ALARMA_MIN } from '../jornadas/analisis-datos-alarmas';
 import { cruzaInferior, cruzaSuperior } from '../umbrales/analisis-datos-cruce';
@@ -1337,7 +1338,15 @@ export class AnalisisDatosAsistenteService {
     private readonly analisisDatos: AnalisisDatosService,
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     @Inject(PROVEEDOR_IA) private readonly proveedor: ProveedorIA | null,
+    private readonly medicion?: MedicionGasesService,
   ) {}
+
+  private async registrarConsultaIa() {
+    if (this.medicion) {
+      const programaId = await this.analisisDatos.programaId();
+      await this.medicion.registrarConsultaIa(programaId);
+    }
+  }
 
   private get privacidad(): string | null {
     return this.proveedor?.usaDatosParaMejorar ? AVISO_PRIVACIDAD : null;
@@ -1474,6 +1483,7 @@ export class AnalisisDatosAsistenteService {
     const seud = new Seudonimos();
     const enviados = seudonimizarHechos(hechos, seud);
     try {
+      await this.registrarConsultaIa();
       const r = await proveedor.generar({
         sistema: SYSTEM_ANALISIS,
         turnos: [
@@ -1666,6 +1676,7 @@ export class AnalisisDatosAsistenteService {
     let letra: string | null = null;
 
     try {
+      await this.registrarConsultaIa();
       const plazo = Date.now() + PLAZO_IA_MS;
       for (let vuelta = 0; vuelta < MAX_VUELTAS_CHAT; vuelta++) {
         if (Date.now() >= plazo)

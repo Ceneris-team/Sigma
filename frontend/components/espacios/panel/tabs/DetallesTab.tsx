@@ -5,9 +5,10 @@ import { getErrorMessage } from '@/lib/api';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useCatalogoModulos, useUsuariosEspacio } from '@/modules/espacios/hooks';
 import { fetchNormasGases, fetchPresetsFicha, type NormaGases } from '@/modules/espacios/api';
-import { MODULO_FICHAS, type PresetFicha } from '@/modules/espacios/types';
+import { MODULO_FICHAS, MODULO_GASES, type PresetFicha } from '@/modules/espacios/types';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
+import { ComplementoGasesCard } from './ComplementoGasesCard';
 
 const TOAST_DURATION_MS = 3000;
 
@@ -38,7 +39,7 @@ export function DetallesTab() {
   }, [eligiendoFormato, presets.length]);
 
   // HU-34: la norma de gases solo importa si el espacio tiene el módulo.
-  const conGases = espacio.modulos.includes('analisis_datos');
+  const conGases = espacio.modulos.includes(MODULO_GASES);
   const [normas, setNormas] = useState<NormaGases[]>([]);
   const [guardandoNorma, setGuardandoNorma] = useState(false);
 
@@ -73,7 +74,7 @@ export function DetallesTab() {
   const encendidos = new Set(espacio.modulos);
   const etiqueta = (clave: string) => catalogo.find((m) => m.clave === clave)?.etiqueta ?? clave;
   const modulosActivos = catalogo.filter((m) => encendidos.has(m.clave));
-  const modulosDisponibles = catalogo.filter((m) => !encendidos.has(m.clave));
+  const modulosDisponibles = catalogo.filter((m) => m.clave !== MODULO_GASES && !encendidos.has(m.clave));
   // Listos: sus requisitos ya están encendidos. Bloqueados: esperan a otro módulo.
   const modulosListos = modulosDisponibles.filter((m) => m.requiere.every((r) => encendidos.has(r)));
   const modulosBloqueados = modulosDisponibles.filter((m) => !m.requiere.every((r) => encendidos.has(r)));
@@ -318,6 +319,8 @@ export function DetallesTab() {
             </GlassCard>
           )}
 
+          <ComplementoGasesCard key={espacio.id} />
+
           <GlassCard>
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-lg font-medium text-[var(--lg-on-surface)]">Módulos Activos</h3>
@@ -354,7 +357,7 @@ export function DetallesTab() {
                         {pendientesDe(modulo.clave).length}
                       </button>
                     )}
-                    {modulo.esCore ? (
+                    {modulo.clave === MODULO_GASES ? null : modulo.esCore ? (
                       <span
                         title="Módulo base: no se puede quitar"
                         className="ml-1 flex h-6 w-6 items-center justify-center text-[var(--lg-on-surface-variant)]"

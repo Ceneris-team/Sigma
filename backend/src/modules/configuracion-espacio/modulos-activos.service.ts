@@ -6,6 +6,7 @@ import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import * as schema from '../../db/schema';
 import { roles, usuarios } from '../../db/schema/auth';
 import { programaModulos, programaRolModulos } from '../../db/schema/configuracion';
+import { ComplementosGasesService, MODULO_GASES } from './complementos-gases.service';
 import { DB } from '../../db/tokens';
 
 /** Corto a propósito: si falla una invalidación, un módulo apagado tarda esto en cerrarse. */
@@ -24,10 +25,26 @@ export class ModulosActivosService {
   private readonly cache = new Map<string, { claves: Set<string>; en: number }>();
   private readonly enCurso = new Map<string, Promise<Set<string>>>();
 
-  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly complementosGases: ComplementosGasesService,
+  ) {}
 
-  async activos(programaId: string): Promise<Set<string>> {
-    return this.cacheado(`activos|${programaId}`, () => this.cargarActivos(programaId));
+  async activos(programaId: string, requeridos?: string[], escrituraGases = false): Promise<Set<string>> {
+    const manuales = await this.cacheado(`activos|${programaId}`, () => this.cargarActivos(programaId));
+    const activos = new Set(manuales);
+    activos.delete(MODULO_GASES);
+    if (requeridos && !requeridos.includes(MODULO_GASES)) return activos;
+    const acceso = await this.accesoGases(programaId);
+    if (acceso === 'completo' || (acceso === 'solo_lectura' && !escrituraGases)) {
+      activos.add(MODULO_GASES);
+    }
+    return activos;
+  }
+
+  async accesoGases(programaId: string) {
+    const accesos = await this.complementosGases.accesosPorEspacio([programaId]);
+    return accesos.get(programaId) ?? 'sin_acceso';
   }
 
   /**

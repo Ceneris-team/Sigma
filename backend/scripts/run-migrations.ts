@@ -95,6 +95,9 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0126_tenant_archivos_retencion.sql',
     '0127_rls_tenant.sql',
     '0128_rol_aplicacion_rls.sql',
+    '0137_complementos_gases.sql',
+    '0138_cancelacion_complemento_gases.sql',
+    '0139_uso_y_precio_gases.sql',
   ];
   pendingNew.push(
     '0014_proyecto_alcance_servicio.sql',

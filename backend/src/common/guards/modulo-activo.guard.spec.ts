@@ -50,6 +50,7 @@ function guardCon(activos: string[], ocultos: string[] = [], rolEfectivo?: strin
   const rolEfectivoFn = jest.fn(async (_id: string, rol: string) => rolEfectivo ?? rol);
   const servicio = {
     activos: activosFn,
+    accesoGases: jest.fn().mockResolvedValue('sin_acceso'),
     ocultos: ocultosFn,
     rolEfectivo: rolEfectivoFn,
   } as unknown as ModulosActivosService;

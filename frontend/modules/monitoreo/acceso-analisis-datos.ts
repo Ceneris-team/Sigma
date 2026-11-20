@@ -3,6 +3,7 @@ export interface NavegacionGases {
   codigo: string;
   modulosActivos: string[];
   modulos: { clave: string }[];
+  accesoGases?: 'sin_acceso' | 'completo' | 'solo_lectura';
 }
 
 export function puedeAbrirAnalisisDatos(navegacion: NavegacionGases, codigo: string): boolean {

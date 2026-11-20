@@ -36,6 +36,7 @@ import {
   type FormatoExport,
 } from './reglas-configuracion';
 import type { MotorExport } from '../../common/preset-programa';
+import { ComplementosGasesService, MODULO_GASES, type AccesoGases } from './complementos-gases.service';
 import { ModulosActivosService } from './modulos-activos.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { NORMAS_GASES } from '../analisis-gases/umbrales/analisis-datos-umbrales';
@@ -89,6 +90,7 @@ export interface PresetFichaResponse {
 }
 
 export interface NavegacionResponse extends MarcaEspacioResponse, PresetEspacio {
+  accesoGases: AccesoGases;
   /** Encendidos en el programa, para todos los roles (gating de rutas). */
   modulosActivos: string[];
   /** Encendidos Y visibles para el rol de quien pregunta, en orden de menú. */
@@ -201,6 +203,7 @@ export class ConfiguracionEspacioService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly modulosActivos: ModulosActivosService,
+    private readonly complementosGases: ComplementosGasesService,
   ) {}
 
   // ── Catálogo ────────────────────────────────────────────────────────────
@@ -245,15 +248,20 @@ export class ConfiguracionEspacioService {
         ),
       );
 
+    const conGases = await this.complementosGases.espaciosHabilitados(filas.map((f) => f.id));
     return filas.map((f) => ({
       ...aEspacio(f),
-      modulosActivos: encendidos.filter((e) => e.programaId === f.id).map((e) => e.clave).sort(),
+      modulosActivos: [
+        ...encendidos.filter((e) => e.programaId === f.id && e.clave !== MODULO_GASES).map((e) => e.clave),
+        ...(conGases.has(f.id) ? [MODULO_GASES] : []),
+      ].sort(),
     }));
   }
 
   async obtenerEspacio(codigo: string): Promise<EspacioResponse> {
     const fila = await this._programa(codigo);
-    return { ...aEspacio(fila), modulosActivos: await this._modulosActivos(this.db, fila.id) };
+    const activos = await this.modulosActivos.activos(fila.id);
+    return { ...aEspacio(fila), modulosActivos: [...activos].sort() };
   }
 
   // ── Presets de ficha ────────────────────────────────────────────────────
@@ -477,11 +485,14 @@ export class ConfiguracionEspacioService {
    * dependencias ANTES de escribir: un 422 no deja nada a medias.
    */
   async fijarModulos(codigo: string, activos: string[]): Promise<EspacioResponse> {
-    return this._cambiarModulosConBloqueo(codigo, () => activos);
+    return this._cambiarModulosConBloqueo(codigo, () => activos.filter((clave) => clave !== MODULO_GASES));
   }
 
   /** Enciende o apaga un solo módulo, con la misma validación que `fijarModulos`. */
   async cambiarModulo(codigo: string, clave: string, activo: boolean): Promise<EspacioResponse> {
+    if (clave === MODULO_GASES) {
+      throw new UnprocessableEntityException('Gases se habilita mediante el plan o el complemento del espacio.');
+    }
     return this._cambiarModulosConBloqueo(codigo, (anteriores) => {
       const nuevos = new Set(anteriores);
       if (activo) nuevos.add(clave);
@@ -852,6 +863,11 @@ export class ConfiguracionEspacioService {
       throw new ForbiddenException(`No perteneces a ${programa.nombre}.`);
     }
 
+    const [activos, accesoGases] = await Promise.all([
+      this.modulosActivos.activos(programa.id, []),
+      this.modulosActivos.accesoGases(programa.id),
+    ]);
+    if (accesoGases !== 'sin_acceso') activos.add(MODULO_GASES);
     const encendidos = await this.db
       .select({
         clave: modulos.clave,
@@ -860,9 +876,8 @@ export class ConfiguracionEspacioService {
         rutaBase: modulos.rutaBase,
         orden: modulos.orden,
       })
-      .from(programaModulos)
-      .innerJoin(modulos, eq(modulos.clave, programaModulos.moduloClave))
-      .where(and(eq(programaModulos.programaId, programa.id), eq(programaModulos.activo, true)))
+      .from(modulos)
+      .where(inArray(modulos.clave, [...activos]))
       .orderBy(asc(modulos.orden));
 
     let visibles = encendidos;
@@ -880,7 +895,11 @@ export class ConfiguracionEspacioService {
           ),
         );
       const claves = new Set(permitidos.map((p) => p.clave));
-      visibles = encendidos.filter((m) => claves.has(m.clave));
+      const gasesOculto = activos.has(MODULO_GASES)
+        && (await this.modulosActivos.ocultos(programa.id, rolesUsuario[0])).has(MODULO_GASES);
+      visibles = encendidos.filter((m) =>
+        m.clave === MODULO_GASES ? !gasesOculto : claves.has(m.clave),
+      );
     }
 
     return {
@@ -893,6 +912,7 @@ export class ConfiguracionEspacioService {
       firmaFinal: programa.firmaFinalPreset ?? false,
       modulosActivos: encendidos.map((m) => m.clave),
       modulos: visibles,
+      accesoGases,
     };
   }
 
@@ -975,7 +995,7 @@ export class ConfiguracionEspacioService {
     await ejecutor
       .insert(programaModulos)
       .values(
-        catalogo.map((m) => ({
+        catalogo.filter((m) => m.clave !== MODULO_GASES).map((m) => ({
           programaId,
           moduloClave: m.clave,
           activo: encendidos.has(m.clave),

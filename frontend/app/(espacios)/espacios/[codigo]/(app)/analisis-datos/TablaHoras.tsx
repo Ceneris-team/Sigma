@@ -50,6 +50,7 @@ import {
   textoDuracion,
 } from "./exportar-horas";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
+import { useGasesSoloLectura } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import { ROTULO_SIMULACION } from "./simulacion";
 import { fmtCambio, fmtDia, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Ayuda, terminosTabla } from "./Glosario";
@@ -947,7 +948,8 @@ function Justificacion({
   onGuardar: (hora: string, texto: string) => void;
 }) {
   const puedeConfigurar = usePuedeConfigurarGases();
-  if (!puedeConfigurar || soloLectura)
+  const gasesSoloLectura = useGasesSoloLectura();
+  if (!puedeConfigurar || soloLectura || gasesSoloLectura)
     return h.justificacion ? (
       <span className="whitespace-pre-wrap text-[12px]">{h.justificacion}</span>
     ) : alarmas ? (

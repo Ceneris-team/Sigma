@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { AccesoAnalisisDatos, useGasesSoloLectura } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   guardarDetector,
   obtenerDetectores,
@@ -46,6 +46,7 @@ export default function DetectoresPage() {
   );
 }
 function CatalogoDetectores() {
+  const soloLectura = useGasesSoloLectura();
   const { codigo } = useParams<{ codigo: string }>();
   const [detectores, setDetectores] = useState<Detector[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +161,7 @@ function CatalogoDetectores() {
             onChange={(e) => setBusqueda(e.target.value)}
           />
         </label>
-        {permisos.crear && (
+        {!soloLectura && permisos.crear && (
           <button
             className={btnSecundario}
             onClick={() => {
@@ -195,7 +196,7 @@ function CatalogoDetectores() {
         </p>
       )}
       {error && <CvError>{error}</CvError>}
-      {formulario && (
+      {!soloLectura && formulario && (
         <form
           onSubmit={(e) => void guardar(e)}
           className="rounded-xl border border-[var(--lg-overlay-border)] p-4"
@@ -361,7 +362,7 @@ function CatalogoDetectores() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {permisos.editar && (
+                      {!soloLectura && permisos.editar && (
                         <button
                           onClick={() => editar(d)}
                           className={btnSecundario}

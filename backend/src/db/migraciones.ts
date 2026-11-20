@@ -171,6 +171,9 @@ export const MIGRACIONES: readonly string[] = [
   '0134_organizaciones_actividad.sql', // HU-46 SIG-596: historial de activa/plan por organización para MRR, churn y activos por mes
   '0135_bajas_organizacion.sql', // HU-47-T02: baja programada y evidencia de borrado
   '0136_certificados_baja.sql', // HU-47-T03: acceso y certificado de eliminación firmado
+  '0137_complementos_gases.sql', // HU-48-T01
+  '0138_cancelacion_complemento_gases.sql', // HU-48-T02
+  '0139_uso_y_precio_gases.sql', // HU-48-T03
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

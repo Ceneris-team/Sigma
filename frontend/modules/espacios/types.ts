@@ -40,6 +40,7 @@ export type ModuloEspacioId =
  * Módulo que exige preset de ficha (formato PDF o Excel). El resto de lo de
  * fichas depende de él, así que un programa sin este módulo nace sin preset.
  */
+export const MODULO_GASES = 'analisis_datos';
 export const MODULO_FICHAS: ModuloEspacioId = 'campo';
 
 /** Una fila del catálogo de módulos (tabla `modulos`), tal como la sirve el backend. */
