@@ -29,6 +29,9 @@ const TRIGGERS = [
   '0116b_gas_archivos_originales.sql',
   '0117b_retencion_legal.sql',
   '0126_tenant_archivos_retencion.sql', // HT-14: trigger que deriva el tenant de originales y retención
+  '0137_originales_fk_tenant.sql', // PostgreSQL permite limitar SET NULL a importacion_id
+  '0138_conflictos_sync_fichas.sql',
+  '0139_integridad_cadenas_custodia.sql',
 ];
 
 async function main() {

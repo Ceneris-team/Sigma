@@ -83,7 +83,7 @@ import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service'
 import { MonitoreoEstresTermicoFrioService } from './monitoreo-estres-termico-frio.service';
 import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
 import { GuardarFichaUsoPantallasDto } from './dto/guardar-ficha-uso-pantallas.dto';
-import { GuardarFichaDinamicaDto } from './dto/guardar-ficha-dinamica.dto';
+import { GuardarFichaDinamicaDto, ResolverConflictoFichaDto } from './dto/guardar-ficha-dinamica.dto';
 import { MonitoreoFichaDinamicaService } from './monitoreo-ficha-dinamica.service';
 import { MonitoreoFichaDinamicaExportService } from './monitoreo-ficha-dinamica-export.service';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
@@ -183,7 +183,7 @@ export class MonitoreoController {
    * Devuelve el estado resultante en `estadoFicha` para que el formulario pueda
    * informarlo sin una peticiÃ³n extra.
    */
-  private async conEstadoRecalculado<T extends { fichaId?: string }>(
+  private async conEstadoRecalculado<T extends { fichaId?: string; versionEdicion?: number }>(
     guardado: Promise<T>,
   ): Promise<T & { estadoFicha?: string | null }> {
     const resultado = await guardado;
@@ -197,6 +197,7 @@ export class MonitoreoController {
     const estadoFicha = await this.monitoreoService.recalcularEstadoFicha(
       resultado.fichaId,
       false,
+      resultado.versionEdicion,
     );
     return { ...resultado, estadoFicha };
   }
@@ -1057,6 +1058,39 @@ export class MonitoreoController {
   guardarFichaDinamica(@Body() dto: GuardarFichaDinamicaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(this.fichaDinamicaService.guardar(dto, usuarioId));
+  }
+
+  @Get('conflictos-sync')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarConflictosSync() {
+    return this.fichaDinamicaService.listarConflictos();
+  }
+
+  @Get('conflictos-sync/:id')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  compararConflictoSync(@Param('id', ParseUUIDPipe) id: string) {
+    return this.fichaDinamicaService.compararConflicto(id);
+  }
+
+  @Post('conflictos-sync/:id/resolver')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  @HttpCode(HttpStatus.OK)
+  async resolverConflictoSync(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ResolverConflictoFichaDto,
+    @Request() req: any,
+  ) {
+    const { fichaAplicadaId, ...resultado } = await this.fichaDinamicaService.resolverConflicto(id, dto, req.user.sub);
+    if (fichaAplicadaId && resultado.versionEdicion !== null) {
+      await this.monitoreoService.recalcularEstadoFicha(fichaAplicadaId, false, resultado.versionEdicion);
+    }
+    return resultado;
   }
 
   @Post('fichas/uso-pantallas')

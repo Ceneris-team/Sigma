@@ -1,12 +1,15 @@
 import {
   IsDateString,
   IsIn,
+  IsInt,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
   MaxLength,
+  Min,
+  ValidateIf,
 } from 'class-validator';
 import { DNI_TRABAJADOR_REGEX } from './crear-ficha.dto';
 
@@ -26,6 +29,15 @@ export class GuardarFichaDinamicaDto {
   @IsOptional()
   @IsUUID()
   fichaId?: string;
+
+  @ValidateIf((dto: GuardarFichaDinamicaDto) => dto.fichaId !== undefined)
+  @IsInt()
+  @Min(1)
+  versionEdicion?: number;
+
+  @ValidateIf((dto: GuardarFichaDinamicaDto) => dto.fichaId !== undefined)
+  @IsUUID('4')
+  intentoEdicionId?: string;
 
   @IsOptional()
   @IsString()
@@ -90,4 +102,13 @@ export class GuardarFichaDinamicaDto {
 
   @IsObject()
   datosAgente: Record<string, unknown>;
+}
+
+export class ResolverConflictoFichaDto {
+  @IsIn(['servidor', 'dispositivo'])
+  decision: 'servidor' | 'dispositivo';
+
+  @IsInt()
+  @Min(1)
+  versionEdicion: number;
 }

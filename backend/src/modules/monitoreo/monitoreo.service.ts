@@ -2834,6 +2834,7 @@ export class MonitoreoService {
   async recalcularEstadoFicha(
     fichaId: string,
     permitirAutoPromocion = true,
+    versionEdicion?: number,
   ): Promise<string | null> {
     let resumen: Awaited<ReturnType<typeof this.evaluarCompletitudFicha>>;
     try {
@@ -2860,26 +2861,33 @@ export class MonitoreoService {
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
 
+    const filtro = and(
+      eq(fichasMonitoreo.id, fichaId),
+      versionEdicion === undefined ? undefined : and(
+        eq(fichasMonitoreo.versionEdicion, versionEdicion),
+        eq(fichasMonitoreo.estado, resumen.estado),
+      ),
+    );
     // Borrador → Pendiente (solo cuando la ficha tiene todos sus campos).
     if (resumen.estado === ESTADO_FICHA_BORRADOR) {
       if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
-      await this.db
+      const actualizada = await this.db
         .update(fichasMonitoreo)
         .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
-        .where(eq(fichasMonitoreo.id, fichaId));
-      return ESTADO_FICHA_PENDIENTE;
+        .where(filtro);
+      return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_PENDIENTE : null;
     }
 
     // Ficha ya en Informes que sigue completa → nada que hacer.
     if (resumen.listaParaPendiente) return resumen.estado;
 
     // Ficha en Informes que quedó incompleta → vuelve a Borrador.
-    await this.db
+    const actualizada = await this.db
       .update(fichasMonitoreo)
       .set({ estado: ESTADO_FICHA_BORRADOR, updatedAt: new Date().toISOString() })
-      .where(eq(fichasMonitoreo.id, fichaId));
+      .where(filtro);
 
-    return ESTADO_FICHA_BORRADOR;
+    return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_BORRADOR : null;
   }
 
   /**

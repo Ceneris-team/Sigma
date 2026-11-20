@@ -20,8 +20,8 @@ export class CodigosFichaService {
    * Número de proyecto (2 dígitos) según el orden de creación de los proyectos.
    * El primer proyecto creado es 01, el segundo 02, etc.
    */
-  async numeroProyecto(proyectoId: string): Promise<string> {
-    const todos = await this.db
+  async numeroProyecto(proyectoId: string, db = this.db): Promise<string> {
+    const todos = await db
       .select({ id: proyectos.id })
       .from(proyectos)
       .orderBy(asc(proyectos.createdAt));
@@ -36,15 +36,16 @@ export class CodigosFichaService {
     agenteId: string,
     agenteNombre: string,
     subtipo = '',
+    db = this.db,
   ): Promise<string> {
-    const [proy] = await this.db
+    const [proy] = await db
       .select({ codigo: proyectos.codigo })
       .from(proyectos)
       .where(eq(proyectos.id, proyectoId))
       .limit(1);
     if (!proy) throw new NotFoundException('Proyecto no encontrado');
 
-    const [{ contador }] = await this.db
+    const [{ contador }] = await db
       .insert(contadoresCodigoFicha)
       .values({ proyectoId, agenteId, subtipo, contador: 1 })
       .onConflictDoUpdate({
@@ -60,7 +61,7 @@ export class CodigosFichaService {
       })
       .returning({ contador: contadoresCodigoFicha.contador });
 
-    const numProy = await this.numeroProyecto(proyectoId);
+    const numProy = await this.numeroProyecto(proyectoId, db);
     const numAgente = numeroAgente(agenteNombre);
     const yy = String(new Date().getFullYear()).slice(-2);
     const correlativo = String(contador).padStart(3, '0');
@@ -130,12 +131,13 @@ export class CodigosFichaService {
       admiteCadenaDeArea?: boolean;
       repetirCorrelativoFinal?: boolean;
     },
+    db = this.db,
   ): Promise<string> {
     const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
     const [, mes, dia] = fechaCampo.split('-');
     const fechaCodigo = `${dia}.${mes}`;
 
-    const [{ total }] = await this.db
+    const [{ total }] = await db
       .select({ total: sql<number>`count(*)::int` })
       .from(fichasMonitoreo)
       .where(
@@ -149,7 +151,7 @@ export class CodigosFichaService {
 
     let codigoSap = 'SINSAP';
     if (datos?.personalId) {
-      const [p] = await this.db
+      const [p] = await db
         .select({ codSap: personal.codSap })
         .from(personal)
         .where(eq(personal.id, datos.personalId))

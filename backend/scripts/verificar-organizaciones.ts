@@ -1,29 +1,74 @@
 import postgres from 'postgres';
 import * as dotenv from 'dotenv';
 import { join } from 'node:path';
-import { TABLAS_NEGOCIO, REFERENCIAS_TENANT } from '../src/db/tenant-manifest';
+import {
+  TABLAS_NEGOCIO,
+  TABLAS_TENANT_POSTERIORES_A_0117,
+  TABLAS_GLOBALES_CON_PROGRAMA,
+  REFERENCIAS_TENANT,
+  REFERENCIAS_TENANT_0126,
+} from '../src/db/tenant-manifest';
+
+const tablasActuales = [...TABLAS_NEGOCIO, ...TABLAS_TENANT_POSTERIORES_A_0117];
+const referenciasActuales = [
+  ...REFERENCIAS_TENANT, ...REFERENCIAS_TENANT_0126,
+  { table: 'ficha_conflictos_sync', column: 'ficha_id', parent: 'fichas_monitoreo', key: 'id' },
+];
 
 /** Se comparte con QA. Todas las consultas son de solo lectura. */
 export async function verificarOrganizaciones(
   sql: postgres.Sql,
+  alcance: 'actual' | '0117' = 'actual',
 ): Promise<string[]> {
   const errores: string[] = [];
-  for (const tabla of TABLAS_NEGOCIO) {
+  const tablas = alcance === '0117' ? TABLAS_NEGOCIO : tablasActuales;
+  const referencias =
+    alcance === '0117' ? REFERENCIAS_TENANT : referenciasActuales;
+  const inventario = new Set<string>([
+    ...tablas,
+    ...TABLAS_GLOBALES_CON_PROGRAMA,
+  ]);
+  const encontradas = await sql<{ tabla: string }[]>`
+    SELECT DISTINCT c.relname AS tabla
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_attribute a ON a.attrelid = c.oid
+    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+      AND NOT c.relispartition AND NOT a.attisdropped
+      AND a.attname IN ('programa_id', 'tenant_id')
+    ORDER BY tabla`;
+  for (const { tabla } of encontradas) {
+    if (!inventario.has(tabla))
+      errores.push(`${tabla}: tabla fuera del inventario tenant`);
+  }
+  const conTenant = new Set<string>();
+  for (const tabla of tablas) {
     const [columna] = await sql`
       SELECT is_nullable FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = ${tabla} AND column_name = 'tenant_id'`;
-    if (columna?.is_nullable !== 'NO') {
+    if (columna?.is_nullable !== 'NO')
       errores.push(`${tabla}: falta tenant_id NOT NULL`);
-      continue;
-    }
+    if (!columna) continue;
+    conTenant.add(tabla);
+    const calificada = `public.${tabla}`;
     const [indice] = await sql`
       SELECT EXISTS (
         SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
-        WHERE i.indrelid = ${tabla}::regclass AND a.attname = 'tenant_id'
-          AND i.indisvalid AND i.indpred IS NULL
+        WHERE i.indrelid = ${calificada}::regclass AND a.attname = 'tenant_id'
+          AND i.indisvalid AND i.indisready AND i.indpred IS NULL
       ) AS ok`;
     if (!indice.ok)
       errores.push(`${tabla}: falta índice con tenant_id como primera columna`);
+    const [fk] = await sql`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_constraint c
+        JOIN pg_attribute h ON h.attrelid = c.conrelid AND h.attname = 'tenant_id'
+        JOIN pg_attribute p ON p.attrelid = c.confrelid AND p.attname = 'id'
+        WHERE c.contype = 'f' AND c.convalidated
+          AND c.conrelid = ${calificada}::regclass AND c.confrelid = 'public.organizaciones'::regclass
+          AND c.conkey = ARRAY[h.attnum] AND c.confkey = ARRAY[p.attnum]
+      ) AS ok`;
+    if (!fk.ok)
+      errores.push(`${tabla}: falta FK validada a organizaciones(id)`);
     const [huerfanos] = await sql.unsafe(
       `SELECT count(*)::int AS n FROM "${tabla}" h LEFT JOIN organizaciones o ON o.id = h.tenant_id WHERE o.id IS NULL`,
     );
@@ -32,7 +77,24 @@ export async function verificarOrganizaciones(
         `${tabla}: ${huerfanos.n} registros sin organización válida`,
       );
   }
-  for (const r of REFERENCIAS_TENANT) {
+  for (const r of referencias) {
+    if (!conTenant.has(r.table) || !conTenant.has(r.parent)) continue;
+    const [fk] = await sql`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_constraint c
+        JOIN pg_attribute h ON h.attrelid = c.conrelid AND h.attname = ${r.column}
+        JOIN pg_attribute ht ON ht.attrelid = c.conrelid AND ht.attname = 'tenant_id'
+        JOIN pg_attribute p ON p.attrelid = c.confrelid AND p.attname = ${r.key}
+        JOIN pg_attribute pt ON pt.attrelid = c.confrelid AND pt.attname = 'tenant_id'
+        WHERE c.contype = 'f' AND c.convalidated
+          AND c.conrelid = ${`public.${r.table}`}::regclass AND c.confrelid = ${`public.${r.parent}`}::regclass
+          AND array_position(c.confkey, p.attnum) = array_position(c.conkey, h.attnum)
+          AND array_position(c.confkey, pt.attnum) = array_position(c.conkey, ht.attnum)
+      ) AS ok`;
+    if (!fk.ok)
+      errores.push(
+        `${r.table}.${r.column}: falta FK compuesta validada de pertenencia`,
+      );
     const [cruces] = await sql.unsafe(
       `SELECT count(*)::int AS n FROM "${r.table}" h LEFT JOIN "${r.parent}" p ON h."${r.column}" = p."${r.key}" WHERE h."${r.column}" IS NOT NULL AND (p.tenant_id IS NULL OR h.tenant_id <> p.tenant_id)`,
     );
@@ -142,7 +204,7 @@ async function main() {
         await tx`SELECT id, nombre, plan, estado FROM organizaciones ORDER BY nombre`,
       );
       console.log(
-        `HT-20 OK: ${TABLAS_NEGOCIO.length} tablas y ${REFERENCIAS_TENANT.length} relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.`,
+        `HT-20 OK: ${tablasActuales.length} tablas y ${referenciasActuales.length} relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.`,
       );
     });
   } finally {

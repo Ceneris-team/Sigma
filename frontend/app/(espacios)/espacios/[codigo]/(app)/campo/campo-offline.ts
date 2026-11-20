@@ -698,6 +698,8 @@ export async function obtenerResumenFichasPendientes(): Promise<ResumenFichaPend
 }
 
 export const EVENTO_FICHAS_SINCRONIZADAS = 'campo:fichas-sincronizadas';
+export const EVENTO_EDICION_DINAMICA_ENVIADA = 'campo:edicion-dinamica-enviada';
+export type EdicionDinamicaEnviada = { intentoId: string; conflictoId?: string };
 
 /** Extrae un mensaje legible del cuerpo de error de la API (NestJS suele
  *  devolver `{ message: string | string[] }`); si no puede, usa el status. */
@@ -759,13 +761,17 @@ function esRechazoPermanente(status: number): boolean {
 /** POST con `Idempotency-Key`: si el corte llegó después de que el servidor
  *  procesara la petición, el reintento recibe la misma respuesta en vez de
  *  crear otra ficha u otra foto. */
-async function postIdempotente(path: string, clave: string, body: BodyInit, json: boolean): Promise<unknown> {
+async function postIdempotente(path: string, clave: string, body: BodyInit, json: boolean, programa?: string | null): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Idempotency-Key': clave, ...(json ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        'Idempotency-Key': clave,
+        ...(json ? { 'Content-Type': 'application/json' } : {}),
+        ...(programa ? { 'X-Programa': programa } : {}),
+      },
       body,
     });
   } catch {
@@ -801,10 +807,25 @@ async function subirFicha(ficha: FichaOffline): Promise<void> {
       delete payload._sync;
       delete payload.pendienteOffline;
       for (const campo of CAMPOS_RECHAZADOS_POR_ENDPOINT[sync.endpoint] ?? []) delete payload[campo];
-      const creada = (await postIdempotente(sync.endpoint, `${id}:ficha`, JSON.stringify(payload), true)) as {
+      const clave = sync.endpoint === '/monitoreo/fichas/dinamica' && typeof payload.intentoEdicionId === 'string'
+        ? payload.intentoEdicionId
+        : `${id}:ficha`;
+      const creada = (await postIdempotente(sync.endpoint, clave, JSON.stringify(payload), true, sync.programa)) as {
         fichaId?: string;
         id?: string;
+        conflictoId?: string;
       } | null;
+      if (creada?.conflictoId) {
+        // El servidor ya registró la propuesta. Nunca se suben firmas o fotos sobre una edición rechazada.
+        if (sync.firmas?.length || sync.fotos?.length) {
+          throw new ErrorSubida('La ficha está en revisión por un conflicto. Sus adjuntos siguen en este dispositivo.', true);
+        }
+        await eliminarOffline(COLECCION, id);
+        window.dispatchEvent(new CustomEvent<EdicionDinamicaEnviada>(EVENTO_EDICION_DINAMICA_ENVIADA, {
+          detail: { intentoId: clave, conflictoId: creada.conflictoId },
+        }));
+        return;
+      }
       fichaId = creada?.fichaId ?? creada?.id ?? null;
     } else {
       const res = (await postIdempotente(
@@ -812,6 +833,7 @@ async function subirFicha(ficha: FichaOffline): Promise<void> {
         `${id}:ficha`,
         JSON.stringify({ fichas: prepararFichasParaSync([ficha]) }),
         true,
+        sync.programa,
       )) as { fichas?: { id?: string }[] } | null;
       fichaId = res?.fichas?.[0]?.id ?? null;
     }
@@ -833,6 +855,7 @@ async function subirFicha(ficha: FichaOffline): Promise<void> {
         await fetch(`${API_URL}/monitoreo/fichas/${fichaId}/marcar-origen-offline`, {
           method: 'PATCH',
           credentials: 'include',
+          headers: sync.programa ? { 'X-Programa': sync.programa } : undefined,
         });
       } catch {
         /* no crítico: el origen offline es solo informativo en la UI */
@@ -841,7 +864,7 @@ async function subirFicha(ficha: FichaOffline): Promise<void> {
   }
 
   if (sync.firmas?.length && !sync.firmasSubidas) {
-    await postIdempotente(`/monitoreo/fichas/${fichaId}/firmas`, `${id}:firmas`, JSON.stringify({ firmas: sync.firmas }), true);
+    await postIdempotente(`/monitoreo/fichas/${fichaId}/firmas`, `${id}:firmas`, JSON.stringify({ firmas: sync.firmas }), true, sync.programa);
     sync.firmasSubidas = true;
     await escribirFicha(ficha);
   }
@@ -854,7 +877,7 @@ async function subirFicha(ficha: FichaOffline): Promise<void> {
     const blob = dataUrlABlob(foto.base64);
     form.append('foto', blob, nombreArchivoFoto(foto.nombre, blob));
     try {
-      await postIdempotente(`/monitoreo/fichas/${fichaId}/fotos`, `${id}:foto:${i}`, form, false);
+      await postIdempotente(`/monitoreo/fichas/${fichaId}/fotos`, `${id}:foto:${i}`, form, false, sync.programa);
     } catch (e) {
       if (e instanceof ErrorSubida) {
         throw new ErrorSubida(`La ficha ya está en el servidor, pero falló la foto "${foto.nombre}": ${e.message}`, e.permanente);
@@ -867,6 +890,11 @@ async function subirFicha(ficha: FichaOffline): Promise<void> {
   }
 
   await eliminarOffline(COLECCION, id);
+  if (sync.endpoint === '/monitoreo/fichas/dinamica' && typeof ficha.intentoEdicionId === 'string') {
+    window.dispatchEvent(new CustomEvent<EdicionDinamicaEnviada>(EVENTO_EDICION_DINAMICA_ENVIADA, {
+      detail: { intentoId: ficha.intentoEdicionId },
+    }));
+  }
 }
 
 /** Intenta subir una ficha y deja anotado el resultado en el dispositivo. */

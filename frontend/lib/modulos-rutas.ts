@@ -144,6 +144,8 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
       ['/campo/seguimiento', 'Seguimiento de campo'],
       ['/campo/carga-data', 'Carga de datos de equipo'],
       ['/campo/sincronizacion', 'Sincronización'],
+      ['/campo/conflictos', 'Conflictos de sincronización'],
+      ['/campo/cadenas-custodia', 'Cadenas de custodia'],
       ['/campo/borradores', 'Borradores'],
       ['/campo/observadas', 'Fichas observadas'],
       ['/campo/firmas/:x', 'Firmas de la ficha'],

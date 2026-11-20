@@ -32,6 +32,24 @@ import { FotosFichaDinamica } from './FotosFichaDinamica';
 import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { hhmm, type FichaGuardada } from '../useCargarBorrador';
+import {
+  construirFichaOfflinePendiente,
+  EVENTO_EDICION_DINAMICA_ENVIADA,
+  guardarFichaPendiente,
+  type EdicionDinamicaEnviada,
+} from '../campo-offline';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_SUPERVISOR } from '@/modules/auth/roles.generated';
+
+function crearIntentoEdicion(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
+type ResultadoEdicion = { fichaId: string; codigoCadena: string; versionEdicion: number } | { conflictoId: string };
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -132,6 +150,19 @@ export function FichaDinamicaForm() {
   const [equipos, setEquipos] = useState<Equipo[]>([]);
 
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [versionEdicion, setVersionEdicion] = useState<number>();
+  const [envioEdicion, setEnvioEdicion] = useState<{ conflictoId?: string; sincronizada?: boolean } | null>(null);
+  const intentoOffline = useRef<string | undefined>(undefined);
+  const { usuario } = useAuth();
+
+  useEffect(() => {
+    const alEnviar = (evento: Event) => {
+      const { intentoId, conflictoId } = (evento as CustomEvent<EdicionDinamicaEnviada>).detail;
+      if (intentoId === intentoOffline.current) setEnvioEdicion({ conflictoId, sincronizada: !conflictoId });
+    };
+    window.addEventListener(EVENTO_EDICION_DINAMICA_ENVIADA, alEnviar);
+    return () => window.removeEventListener(EVENTO_EDICION_DINAMICA_ENVIADA, alEnviar);
+  }, []);
   const [codigoCadena, setCodigoCadena] = useState('');
   // HT-43-T04: en Cerro Verde la ficha llega tras las condiciones ambientales
   // del día; su fecha es la fecha de campo.
@@ -228,6 +259,7 @@ export function FichaDinamicaForm() {
     const clave = `${agenteIdParam}|${fichaIdParam}`;
     if (urlSincronizadaRef.current === clave) return;
     urlSincronizadaRef.current = clave;
+    intentoOffline.current = undefined;
     void (async () => {
       try {
         let agenteId = agenteIdParam;
@@ -242,6 +274,7 @@ export function FichaDinamicaForm() {
           apiFetch<DefinicionFicha>(`/monitoreo/agentes/${agenteId}/definicion`),
           apiFetch<Proyecto[]>('/monitoreo/proyectos'),
         ]);
+        setEnvioEdicion(null);
         setDefinicion(def);
         setProyectos(proys);
 
@@ -252,6 +285,7 @@ export function FichaDinamicaForm() {
           setFormulario(form);
           setVersionFicha(typeof ver === 'number' ? ver : null);
           setFichaId(ficha.id);
+          setVersionEdicion(ficha.versionEdicion);
           setCodigoCadena(ficha.codigoCadena ?? '');
           setValores(desdeDatosAgente(form, ficha.datosAgente));
           setCab({
@@ -363,7 +397,7 @@ export function FichaDinamicaForm() {
     accion: Accion,
     opciones: { otraCadena?: boolean; silencioso?: boolean } = {},
   ): Promise<string | null> => {
-    if (!definicion || !formulario) return null;
+    if (!definicion || !formulario || envioEdicion) return null;
     if (!cab.proyectoId) {
       mostrarErrorValidacion('Seleccione un proyecto.');
       return null;
@@ -394,15 +428,29 @@ export function FichaDinamicaForm() {
 
     const body = payload(accion, r.datos);
     if (!body) return null;
+    if (fichaId && !versionEdicion) {
+      mostrarError('Vuelve a abrir la ficha para cargar la versión de edición.');
+      return null;
+    }
     if (guardandoRef.current) return null;
+    const intentoEdicionId = fichaId ? crearIntentoEdicion() : undefined;
+    const datosEnvio = { ...body, versionEdicion, intentoEdicionId };
     guardandoRef.current = true;
     setGuardando(true);
     cerrarError();
     try {
-      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
+      const res = await apiFetch<ResultadoEdicion>(
         '/monitoreo/fichas/dinamica',
-        { method: 'POST', body },
+        {
+          method: 'POST',
+          body: datosEnvio,
+          headers: intentoEdicionId ? { 'Idempotency-Key': intentoEdicionId } : undefined,
+        },
       );
+      if ('conflictoId' in res) {
+        setEnvioEdicion({ conflictoId: res.conflictoId });
+        return null;
+      }
       const ref = definicion.agente.tipoReferencia;
       setCadenas((prev) =>
         registrarCadena(prev, {
@@ -420,6 +468,7 @@ export function FichaDinamicaForm() {
         // Nueva cadena: misma jornada (proyecto, fecha, horario, equipo), con
         // la definición VIGENTE del agente y sin datos de la anterior.
         setFichaId(undefined);
+        setVersionEdicion(undefined);
         setCodigoCadena('');
         setFormulario(definicion.formulario);
         setVersionFicha(definicion.version);
@@ -430,6 +479,7 @@ export function FichaDinamicaForm() {
         sincronizarUrl(definicion.agente.id, cab.proyectoId);
       } else {
         setFichaId(res.fichaId);
+        setVersionEdicion(res.versionEdicion);
         setCodigoCadena(res.codigoCadena);
         if (res.fichaId !== fichaIdParam)
           sincronizarUrl(definicion.agente.id, cab.proyectoId, res.fichaId);
@@ -437,6 +487,19 @@ export function FichaDinamicaForm() {
       }
       return res.fichaId;
     } catch (e) {
+      if (fichaId && !opciones.silencioso && e instanceof ApiError && e.status === 0) {
+        intentoOffline.current = intentoEdicionId;
+        const resultado = await guardarFichaPendiente(
+          construirFichaOfflinePendiente(datosEnvio, '/monitoreo/fichas/dinamica'),
+          { envioAutomatico: true },
+        );
+        if (resultado.ok) setEnvioEdicion((estado) => estado ?? {});
+        else {
+          intentoOffline.current = undefined;
+          mostrarError(resultado.error);
+        }
+        return null;
+      }
       // El servidor revalida con el esquema: sus errores van a cada campo.
       const delServidor = e instanceof ApiError && e.status === 422 ? erroresDeRespuesta(e.cuerpo) : [];
       if (delServidor.length) mostrarErroresCampos(delServidor, 'El servidor rechazó la ficha');
@@ -479,6 +542,21 @@ export function FichaDinamicaForm() {
       >
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
+
+      {envioEdicion && (
+        <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          {envioEdicion.conflictoId
+            ? 'Otro dispositivo modificó la ficha. Tus cambios quedaron pendientes de revisión.'
+            : envioEdicion.sincronizada
+              ? 'Los cambios se sincronizaron. Vuelve a abrir la ficha para continuar.'
+              : 'Los cambios se guardaron en este dispositivo y se enviarán al recuperar la conexión. Las firmas se realizan después de sincronizar.'}
+          {envioEdicion.conflictoId && usuario?.rol?.nombre === ROL_SUPERVISOR && (
+            <Link className="ml-2 font-semibold underline" href={enEspacio(`/campo/conflictos?id=${envioEdicion.conflictoId}`)}>
+              Comparar versiones
+            </Link>
+          )}
+        </div>
+      )}
 
       <section className={`${tarjetaCls} space-y-3`} aria-labelledby="ficha-titulo">
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -643,7 +721,7 @@ export function FichaDinamicaForm() {
       <div className="flex flex-wrap justify-end gap-2 pb-6">
         <button
           type="button"
-          disabled={guardando}
+          disabled={guardando || !!envioEdicion}
           onClick={() => void guardar('borrador')}
           className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-60"
         >
@@ -651,7 +729,7 @@ export function FichaDinamicaForm() {
         </button>
         <button
           type="button"
-          disabled={guardando}
+          disabled={guardando || !!envioEdicion}
           onClick={() => void guardar('borrador', { otraCadena: true })}
           title="Guarda esta cadena como borrador y empieza otra con el mismo proyecto, fecha, horario y equipo"
           className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-60"
@@ -660,7 +738,7 @@ export function FichaDinamicaForm() {
         </button>
         <button
           type="button"
-          disabled={guardando}
+          disabled={guardando || !!envioEdicion}
           onClick={() => void guardar('firmas')}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] font-semibold bg-[#185FA5] text-white hover:bg-[#134d85] disabled:opacity-60"
         >

@@ -90,15 +90,13 @@ Decisión: [ADR-003](../adr/SIGMA_ADR003PDF_v1.0.md).
 
 ## DT-004 · Aislamiento y RLS
 
-Evidencia: [filtros y modo histórico](../../backend/src/common/programa-contexto.ts)
-y ausencia de coincidencias RLS en la [auditoría de fuentes](../adr/SIGMA_EvidenciaArquitectura_v1.0.json).
-No se verificó el valor de `TENANCY_ESTRICTA` ni el rol real de producción.
+La auditoría de HT-28 registró el modo compartido y la ausencia de RLS en la
+línea base. HT-20 retiró ese modo. Los filtros fallan cerrado sin un espacio y
+`TENANCY_ESTRICTA` dejó de controlar el aislamiento. [Auditoría de fuentes](../adr/SIGMA_EvidenciaArquitectura_v1.0.json)
 
-Impacto potencial: un filtro omitido o una operación fuera del contexto puede
-eludir el aislamiento previsto. Propuesta y salida: prototipo y pruebas de
-defensa adicional descritos en [ADR-001](../adr/SIGMA_ADR001RLS_v1.0.md), incluyendo
-filas compartidas, contexto ausente, owner y conexiones reutilizadas. Solo un
-relevamiento de fuentes no permite cerrar esta deuda ni afirmar una vulneración.
+HT-21 incorpora RLS para proteger también las consultas que omiten un filtro
+de la aplicación. El cierre operativo depende de verificar el rol `sigma_app`
+y las políticas en la base desplegada. [ADR-006](../adr/SIGMA_ADR006RLSTenant_v1.0.md)
 
 ## DT-005 · Acceso a base con dos pools
 

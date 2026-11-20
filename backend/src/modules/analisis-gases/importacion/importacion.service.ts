@@ -20,7 +20,7 @@ import { iso } from '../analisis-datos-valores';
 import type { ProgramaPeticion } from '../programa-peticion';
 import { DetectoresImportacion } from './detectores-importacion';
 import type { ResultadoParseo } from './parsers/analisis-datos-parser';
-import { hashLectura } from './parsers/analisis-datos-parseo-comun';
+import { hashLectura, serieDetector } from './parsers/analisis-datos-parseo-comun';
 import {
   AnalisisDatosImportacion,
   equipos,
@@ -273,6 +273,8 @@ export class ImportacionGasesService implements OnApplicationBootstrap {
    * Primero se leen todos sin guardar nada. Si a algún equipo de Blackline le
    * falta uno de los tres obligatorios (`faltantesBlackline`), el lote se
    * rechaza entero: guardar la mitad dejaría huecos falsos en la base.
+   * Los archivos que solo traen eventos de mantenimiento quedan fuera del
+   * juego obligatorio y se pueden importar por separado.
    * Completo el juego, un archivo que falle —p. ej. un opcional ilegible— no
    * tumba el resto: se anota su error y se sigue.
    */
@@ -348,26 +350,35 @@ export class ImportacionGasesService implements OnApplicationBootstrap {
     leidos.forEach((a, indice) => {
       if (!a.leido) return;
       const asignaciones = plan.filter((p) => p.indice === indice);
-      a.leido.filas = a.leido.filas.map((f) => {
+      const serieAsignada = (equipo: string) => {
+        const serie = serieDetector(equipo);
         const asignacion = asignaciones.find(
-          (p) => p.anterior === null || p.anterior === f.equipo,
+          (p) => p.anterior === null || p.anterior === serie,
         );
         if (!asignacion)
           throw new BadRequestException(
-            'No se pudo identificar el detector de todas las lecturas.',
+            'No se pudo identificar el detector de todas las lecturas y eventos.',
           );
+        return asignacion.numeroSerie;
+      };
+      a.leido.filas = a.leido.filas.map((f) => {
+        const numeroSerie = serieAsignada(f.equipo);
         return {
           ...f,
-          equipo: asignacion.numeroSerie,
+          equipo: numeroSerie,
           hash: hashLectura(
             f.gas,
-            asignacion.numeroSerie,
+            numeroSerie,
             f.fechaLocal,
             f.valor,
             f.unidad,
           ),
         };
       });
+      a.leido.eventosDetectores = a.leido.eventosDetectores?.map((evento) => ({
+        ...evento,
+        equipo: serieAsignada(evento.equipo),
+      }));
       a.leido.detectoresNuevos = asignaciones.flatMap((p) =>
         p.nuevo ? [p.nuevo] : [],
       );
