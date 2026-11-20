@@ -176,9 +176,23 @@ async function sembrar() {
   if (compose) {
     const [marca] = await sql`SELECT phase FROM _sigma_local_bootstrap WHERE id = 1`;
     if (marca?.phase !== 'ready') throw new Error('Compose no tiene un bootstrap completo.');
+    // 0049b crea este permiso fuera del catálogo base; reponer después sus
+    // asignaciones con el mismo sembrador RBAC que usa la aplicación.
+    await sql`INSERT INTO permisos (modulo, accion, descripcion)
+      VALUES ('campo', 'fichas_revisar', 'Aprobar, observar o anular fichas de campo (revisor)')
+      ON CONFLICT (modulo, accion) DO NOTHING`;
+    const { sembrarRbacBase } = require(path.join(backend, 'dist/scripts/rbac-sembrar.js'));
+    await sembrarRbacBase(sql);
+    // La firma final registra 'firmada' (0060), aún ausente del CHECK del
+    // esquema generado. Mantener las seis acciones de la migración vigente.
+    await sql.begin(async (tx) => {
+      await tx`ALTER TABLE historial_ficha DROP CONSTRAINT IF EXISTS historial_ficha_accion_check`;
+      await tx`ALTER TABLE historial_ficha ADD CONSTRAINT historial_ficha_accion_check
+        CHECK (accion IN ('aprobada', 'observada', 'anulada', 'enviada', 'editada', 'firmada'))`;
+    });
     // El bootstrap base no incluye los roles SQL de plataforma (login) ni el
     // aprobador. Aplicar sus migraciones oficiales solo a este Compose.
-    for (const archivo of ['0127_rls_tenant.sql', '0128_rol_aplicacion_rls.sql', '0101_rol_aprobador_firmante.sql']) {
+    for (const archivo of ['0119_idempotencia_solicitudes.sql', '0127_rls_tenant.sql', '0128_rol_aplicacion_rls.sql', '0101_rol_aprobador_firmante.sql']) {
       await sql.unsafe(readFileSync(path.join(backend, 'dist/drizzle', archivo), 'utf8'));
     }
   }
