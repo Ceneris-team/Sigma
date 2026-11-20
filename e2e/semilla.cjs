@@ -8,6 +8,7 @@
  * MINSUR no se siembra: sigue los flujos de SM y CV (decisión del 20/11/2026).
  */
 const path = require('path');
+const { readFileSync } = require('node:fs');
 const backend = process.env.E2E_BACKEND_DIR ?? path.resolve(__dirname, '..', 'backend');
 const req = (m) => require(path.join(backend, 'node_modules', m));
 if (process.env.E2E_COMPOSE !== '1') {
@@ -92,10 +93,19 @@ async function sembrar() {
   await sql.begin(async (tx) => {
     const roles = {};
     for (const r of await tx`SELECT id, nombre FROM roles WHERE nombre IN ('monitorista', 'supervisor', 'aprobador_firmante')`) roles[r.nombre] = r.id;
+    for (const rol of ['monitorista', 'supervisor', 'aprobador_firmante']) {
+      if (!roles[rol]) throw new Error(`Falta el rol ${rol}; preparar las migraciones de roles antes de sembrar.`);
+    }
     for (const esp of ESPACIOS) {
       const [prog] = await tx`SELECT id, tenant_id FROM programas WHERE codigo = ${esp}`;
       if (!prog) throw new Error(`No existe el espacio ${esp} en la base local.`);
       const tenant = prog.tenant_id ?? prog.id;
+      if (compose) {
+        // El aprobador nace después del bootstrap: necesita también visibilidad de módulos.
+        await tx`INSERT INTO programa_rol_modulos (tenant_id, programa_id, rol_id, modulo_clave, visible)
+          SELECT ${tenant}, ${prog.id}, ${roles.aprobador_firmante}, clave, true FROM modulos
+          ON CONFLICT (programa_id, rol_id, modulo_clave) DO NOTHING`;
+      }
       // Cliente y sede se toman de un proyecto existente del mismo espacio.
       const [ref] = await tx`SELECT cliente_id, sede_minera_id FROM proyectos WHERE programa_id = ${prog.id} ORDER BY created_at LIMIT 1`;
       if (!ref) throw new Error(`El espacio ${esp} no tiene ningún proyecto para tomar cliente y sede.`);
@@ -155,6 +165,9 @@ async function sembrar() {
   if (compose) {
     const [marca] = await sql`SELECT phase FROM _sigma_local_bootstrap WHERE id = 1`;
     if (marca?.phase !== 'ready') throw new Error('Compose no tiene un bootstrap completo.');
+    // El bootstrap base no siembra aprobador_firmante. Usar su migración oficial,
+    // limitada a este Compose, antes de crear las cuentas del flujo de firma final.
+    await sql.unsafe(readFileSync(path.join(backend, 'dist/drizzle/0101_rol_aprobador_firmante.sql'), 'utf8'));
   }
   const accion = process.argv[2] ?? 'sembrar';
   if (!['sembrar', 'limpiar'].includes(accion)) throw new Error('Acción E2E desconocida.');
