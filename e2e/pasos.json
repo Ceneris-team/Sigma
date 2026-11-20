@@ -1,0 +1,74 @@
+{
+  "documento": "docs/arquitectura/SIGMA_DiagramasSecuencia_v1.0.md",
+  "espacios": ["SM", "CV"],
+  "nota_minsur": "MINSUR sigue los flujos de SM y CV (decisión del 20/11/2026): no tiene escenarios propios.",
+  "flujos": [
+    {
+      "id": "F1",
+      "nombre": "Login y sesión",
+      "pasos": [
+        { "id": "F1.1", "paso": "Login con correo y clave", "api": "POST /auth/login → 200 + cookies sigma_token y sigma_refresh (HttpOnly)" },
+        { "id": "F1.2", "paso": "Redirección al espacio del usuario", "api": "/espacios/{codigo}/…" },
+        { "id": "F1.3", "paso": "Petición autenticada con la cookie", "api": "GET /auth/me → 200" },
+        { "id": "F1.4", "paso": "Sin sesión: rechazo y vuelta al login", "api": "GET /auth/me → 401; página → /login" },
+        { "id": "F1.5", "paso": "Clave errónea: no abre sesión", "api": "POST /auth/login → 401, sin cookies" },
+        { "id": "F1.6", "paso": "Rotación del refresh", "api": "POST /auth/refresh → 200, refresh nuevo" },
+        { "id": "F1.7", "paso": "Reúso del refresh viejo fuera de la gracia de 30 s", "api": "POST /auth/refresh → 401 y cierre de la sesión completa" },
+        { "id": "F1.8", "paso": "Cerrar sesión invalida el token", "api": "POST /auth/logout; GET /auth/me con el token viejo → 401" }
+      ]
+    },
+    {
+      "id": "F2",
+      "nombre": "Ficha de campo en línea",
+      "pasos": [
+        { "id": "F2.1", "paso": "Abrir el formulario del agente con el proyecto", "api": "SM: GET /monitoreo/proyectos, /agentes, /equipos?proyecto_id · CV: Cadenas → agente → condiciones ambientales" },
+        { "id": "F2.2", "paso": "Validación de obligatorios antes de llamar al API", "api": "SM: «Guardar y firmar» sin área no envía nada", "na": { "CV": "En campo CV no hay validación previa: la estricta ocurre al GENERAR REPORTE en oficina (F4.1)." } },
+        { "id": "F2.3", "paso": "Guardar borrador", "api": "SM: POST /monitoreo/fichas/iluminacion (accion=borrador) · CV: POST /monitoreo/fichas/polvo (accion=borrador) → estado borrador" },
+        { "id": "F2.4", "paso": "Entregar la ficha para su siguiente etapa", "api": "SM: accion=firmas → /campo/firmas/:id · CV: accion=pasar_revision → estado pendiente_oficina" }
+      ]
+    },
+    {
+      "id": "F3",
+      "nombre": "Ficha sin conexión",
+      "pasos": [
+        { "id": "F3.1", "paso": "Con red, el formulario precarga catálogos en el dispositivo", "api": "SM: proyecto, equipos y padrón · CV: proyecto y condiciones" },
+        { "id": "F3.2", "paso": "Se pierde la red", "api": "evento offline; la app pasa a modo sin conexión" },
+        { "id": "F3.3", "paso": "Guardar en el dispositivo (IndexedDB cifrado), sin ningún POST", "api": "SM: campo-sm-fichas, conserva la acción, «enviar sola» opcional · CV: campo-cv-fichas, fuerza borrador" },
+        { "id": "F3.4", "paso": "Vuelve la red y arranca la subida automática", "api": "IndicadorOffline: SM sube las marcadas «lista»; CV sube todo lo no rechazado" },
+        { "id": "F3.5", "paso": "Subida por pasos y salida del dispositivo", "api": "POST endpoint del agente con Idempotency-Key <id>:ficha → PATCH /fichas/:id/marcar-origen-offline → firmas (SM) y fotos" },
+        { "id": "F3.6", "paso": "Corte después de que el servidor procesó: el reintento no duplica", "api": "Reintento con la misma Idempotency-Key → mismo fichaId" }
+      ]
+    },
+    {
+      "id": "F4",
+      "nombre": "Aprobación u observación",
+      "pasos": [
+        { "id": "F4.1", "paso": "La ficha llega a la bandeja del revisor", "api": "SM: Informes › proyecto › agente · CV: Por completar › Completar › GENERAR REPORTE (POST /fichas/polvo accion=generar → completa) › Revisión" },
+        { "id": "F4.2", "paso": "El revisor abre la ficha", "api": "SM: modal con el PDF (GET /fichas/:id/ficha-campo/pdf) · CV: Revisar (modo=revision)" },
+        { "id": "F4.3", "paso": "Observar con un motivo", "api": "PATCH /fichas/:id/observar {comentario} → observado" },
+        { "id": "F4.4", "paso": "El monitorista ve la observación y reenvía", "api": "Seguimiento › Observadas › Reenviar → PATCH /fichas/:id/enviar-revision → completa", "na": { "CV": "Sin F4.3 en la pantalla de CV no hay cadena observada que reenviar (OBS-HT52-01)." } },
+        { "id": "F4.5", "paso": "Aprobar", "api": "PATCH /fichas/:id/aprobar → aprobada" },
+        { "id": "F4.6", "paso": "Un rol sin campo.fichas_revisar no aprueba ni observa", "api": "PATCH /aprobar y /observar → 403" }
+      ]
+    },
+    {
+      "id": "F5",
+      "nombre": "Firma",
+      "pasos": [
+        { "id": "F5.1", "paso": "Abrir la pantalla de firma", "api": "SM: GET /fichas/:id/firmas/contexto · CV: GET /fichas/aprobadas-para-firmar" },
+        { "id": "F5.2", "paso": "Registrar la firma", "api": "SM: POST /fichas/:id/firmas (imagen del Jefe SSOMAC) · CV: PATCH /fichas/:id/firma-final" },
+        { "id": "F5.3", "paso": "Efecto de la firma", "api": "SM: ficha completa → POST /fichas/:id/enviar-a-informes → completa · CV: la fila queda firmada (Quitar firma)" },
+        { "id": "F5.4", "paso": "Regla que impide cerrar", "api": "SM: con obligatorios vacíos la ficha sigue en Borradores · CV: otro rol → 403" }
+      ]
+    },
+    {
+      "id": "F6",
+      "nombre": "PDF y exportación",
+      "pasos": [
+        { "id": "F6.1", "paso": "Generar el documento desde la pantalla", "api": "SM: GET /fichas/:id/ficha-campo/pdf · CV: GET /fichas/:id/export/iluminacion-cv-pdf y -excel" },
+        { "id": "F6.2", "paso": "El archivo es válido", "api": "PDF empieza con %PDF-; Excel es un .xlsx (zip PK)" },
+        { "id": "F6.3", "paso": "Sin sesión no se descarga", "api": "→ 401" }
+      ]
+    }
+  ]
+}
