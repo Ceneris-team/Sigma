@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   guardarDetector,
   obtenerDetectores,
@@ -40,9 +39,9 @@ const ESTADOS = {
 
 export default function DetectoresPage() {
   return (
-    <AccesoAnalisisDatos>
+    <>
       <CatalogoDetectores />
-    </AccesoAnalisisDatos>
+    </>
   );
 }
 function CatalogoDetectores() {

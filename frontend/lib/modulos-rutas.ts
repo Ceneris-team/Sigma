@@ -194,6 +194,11 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
     menu: { excel_plantilla: { href: '/analisis-datos' } },
     titulos: [
       ['/analisis-datos', 'Concentraciones y alarmas por detector'],
+      // HU-06: una ruta por pantalla del módulo.
+      ['/analisis-datos/importar', 'Importar archivos de detectores'],
+      ['/analisis-datos/jornadas', 'Jornadas: hora a hora y registro'],
+      ['/analisis-datos/reportes', 'Reportes de gases'],
+      ['/analisis-datos/configuracion', 'Configuración de gases'],
       ['/analisis-datos/flota', 'Flota de detectores'],
       ['/analisis-datos/detectores', 'Registro de detectores'],
     ],

@@ -37,7 +37,8 @@ export function ListaImportaciones({
   importando: boolean;
   mensaje: { tono: "info" | "red"; texto: React.ReactNode } | null;
   cobertura: Cobertura | null;
-  onElegir: () => void;
+  /** Sin él no se muestra «Subir archivos» (en la pantalla Importar el formulario está al lado). */
+  onElegir?: () => void;
   onLimpiar: (id: string, nombre: string) => void;
   onLimpiarTodo: () => void;
 }) {
@@ -67,16 +68,18 @@ export function ListaImportaciones({
               <IconTrash size={16} />
               Limpiar todo
             </button>
-            <button
-              type="button"
-              onClick={onElegir}
-              disabled={importando}
-              className={btnSecundario}
-              title="Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
-            >
-              <IconUpload size={16} />
-              {importando ? "Importando…" : "Subir archivos"}
-            </button>
+            {onElegir && (
+              <button
+                type="button"
+                onClick={onElegir}
+                disabled={importando}
+                className={btnSecundario}
+                title="Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
+              >
+                <IconUpload size={16} />
+                {importando ? "Importando…" : "Subir archivos"}
+              </button>
+            )}
           </div>
         }
       >
