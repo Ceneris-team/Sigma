@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('verificar', 'construir', 'arrancar', 'semilla', 'publicar', 'detener')]
+    [ValidateSet('verificar', 'construir', 'arrancar', 'semilla', 'diagnostico', 'publicar', 'detener')]
     [string]$Paso
 )
 $ErrorActionPreference = 'Stop'
@@ -63,6 +63,15 @@ try {
                 $resumen | Out-File -LiteralPath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
             }
             Write-Output $resumen
+        }
+        'diagnostico' {
+            $reporte = if ($env:E2E_REPORTE_DIR) { Join-Path 'e2e' $env:E2E_REPORTE_DIR } else { 'e2e/reporte' }
+            $null = New-Item -ItemType Directory -Path $reporte -Force
+            & docker compose logs --no-color --tail 120 bootstrap backend frontend postgres 2>&1 |
+                Out-File -LiteralPath (Join-Path $reporte 'servicios.log') -Encoding utf8
+            & docker compose ps -a --format json |
+                Out-File -LiteralPath (Join-Path $reporte 'servicios.json') -Encoding utf8
+            Write-Output "Diagnóstico de los servicios guardado en $reporte."
         }
         'detener' {
             & docker compose down --volumes --remove-orphans 2>&1 | Out-Host

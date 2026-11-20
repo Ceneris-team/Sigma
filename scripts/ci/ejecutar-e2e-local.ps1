@@ -55,11 +55,13 @@ try {
     } finally { $PSNativeCommandUseErrorActionPreference = $true; Pop-Location }
 } catch {
     Write-Output "Bloqueo de la ejecución local: $($_.Exception.Message)"
+    try { & "$ubicacion/e2e-pc.ps1" diagnostico } catch { Write-Output 'No se pudo recopilar el diagnóstico de Docker.' }
     # Directorio único: nunca reutiliza JSON de otra ejecución si falló el arranque.
     Push-Location e2e
     try { $PSNativeCommandUseErrorActionPreference = $false; & npm.cmd run reporte 2>&1 | Out-Host }
     finally { $PSNativeCommandUseErrorActionPreference = $true; Pop-Location }
 } finally {
+    try { & "$ubicacion/e2e-pc.ps1" diagnostico } catch { Write-Output 'Diagnóstico final de Docker no disponible.' }
     try { & "$ubicacion/e2e-pc.ps1" detener } catch { Write-Output "Limpieza pendiente: $($_.Exception.Message)"; $resultado = 1 }
     Stop-Transcript -ErrorAction SilentlyContinue | Out-Null
     try { & "$ubicacion/e2e-pc.ps1" publicar } catch { Write-Output "No se pudo copiar la evidencia: $($_.Exception.Message)"; $resultado = 1 }

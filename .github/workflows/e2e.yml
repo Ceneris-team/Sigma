@@ -81,7 +81,9 @@ jobs:
           npm run reporte
       - name: Publicar resumen de resultados
         if: always()
-        run: ./scripts/ci/e2e-pc.ps1 publicar
+        run: |
+          ./scripts/ci/e2e-pc.ps1 diagnostico
+          ./scripts/ci/e2e-pc.ps1 publicar
       - name: Publicar reportes HTML, JSON, JUnit, matriz y trazas
         if: always() && github.event_name == 'workflow_dispatch' && inputs.subir_artefactos_github
         uses: actions/upload-artifact@v5
