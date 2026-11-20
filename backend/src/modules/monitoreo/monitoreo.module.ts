@@ -1,6 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { MonitoreoController } from './monitoreo.controller';
-import { AnalisisDatosController } from './analisis-datos.controller';
 import { MonitoreoService } from './monitoreo.service';
 import { DrizzleModule } from '../../db/drizzle.module';
 import { InformesModule } from '../informes/informes.module';
@@ -38,10 +37,6 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
 import { BaseDatosService } from './base-datos.service';
 import { ExportacionExcelService } from './exportacion-excel.service';
 import { ExportacionExcelController } from './exportacion-excel.controller';
-import { AnalisisDatosService } from './analisis-datos.service';
-import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
-import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
-import { proveedorIaProvider } from './ia/crear-proveedor-ia';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { ArsenicoExportService } from './arsenico-export.service';
@@ -77,11 +72,7 @@ import { VersionAgenteExportService } from './version-agente-export.service';
     // PresetExportGuard de los endpoints fichas/:id/export/*.
     ConfiguracionEspacioModule,
   ],
-  controllers: [
-    MonitoreoController,
-    AnalisisDatosController,
-    ExportacionExcelController,
-  ],
+  controllers: [MonitoreoController, ExportacionExcelController],
   providers: [
     VersionAgenteExportService,
     MonitoreoService,
@@ -111,10 +102,6 @@ import { VersionAgenteExportService } from './version-agente-export.service';
     FirmaAprobadorService,
     BaseDatosService,
     ExportacionExcelService,
-    AnalisisDatosService,
-    AnalisisDatosAsistenteService,
-    AnalisisDatosReporteService,
-    proveedorIaProvider,
     DosimetriaPdfExportService,
     VibracionPdfExtraccionService,
     VibracionCvExportService,

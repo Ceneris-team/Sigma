@@ -1,5 +1,5 @@
 import { IsBoolean, IsIn, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
-import { NORMAS_GASES } from '../../monitoreo/analisis-datos-umbrales';
+import { NORMAS_GASES } from '../../analisis-gases/umbrales/analisis-datos-umbrales';
 
 export const ICONOS_ESPACIO = ['corporate_fare', 'landscape', 'factory', 'domain', 'location_city', 'park'] as const;
 export const ESTADOS_ESPACIO = ['activo', 'completado', 'inactivo', 'en_construccion'] as const;

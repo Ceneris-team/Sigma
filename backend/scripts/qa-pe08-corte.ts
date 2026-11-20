@@ -56,7 +56,7 @@ import { sql } from 'drizzle-orm';
 import {
   AnalisisDatosService,
   EXPORTS_OBLIGATORIOS_BLACKLINE,
-} from '../src/modules/monitoreo/analisis-datos.service';
+} from '../src/modules/analisis-gases/analisis-datos.service';
 
 dotenv.config({ quiet: true });
 

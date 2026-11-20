@@ -20,7 +20,7 @@
     "test:ci": "jest --ci --runInBand",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
-    "test:cov:analisis": "jest --coverage --collectCoverageFrom=\"modules/monitoreo/analisis-datos*.ts\" --collectCoverageFrom=\"!**/*.spec.ts\" --coverageDirectory=../coverage-analisis-datos \"(analisis-datos|qa-cp).*\\.spec\\.ts$\"",
+    "test:cov:analisis": "jest --coverage --collectCoverageFrom=\"modules/analisis-gases/**/*.ts\" --collectCoverageFrom=\"!**/*.spec.ts\" --coverageDirectory=../coverage-analisis-datos \"(analisis-datos|qa-cp).*\\.spec\\.ts$\"",
     "test:reporte": "node scripts/reporte-qa.mjs",
     "test:trazabilidad": "node scripts/qa-trazabilidad.mjs",
     "test:estres": "node scripts/qa-estres.mjs",

@@ -38,7 +38,7 @@ import {
 import type { MotorExport } from '../../common/preset-programa';
 import { ModulosActivosService } from './modulos-activos.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
-import { NORMAS_GASES } from '../monitoreo/analisis-datos-umbrales';
+import { NORMAS_GASES } from '../analisis-gases/umbrales/analisis-datos-umbrales';
 import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
 import { AgenteProgramaDto } from './dto/agentes-programa.dto';
 

@@ -10,7 +10,7 @@ import * as dotenv from 'dotenv';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { sql } from 'drizzle-orm';
-import { AnalisisDatosService } from '../src/modules/monitoreo/analisis-datos.service';
+import { AnalisisDatosService } from '../src/modules/analisis-gases/analisis-datos.service';
 
 async function main() {
   dotenv.config({ quiet: true });

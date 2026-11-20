@@ -23,6 +23,7 @@ import { EquiposModule } from './modules/equipos/equipos.module';
 import { AusenciasModule } from './modules/ausencias/ausencias.module';
 import { InformesModule } from './modules/informes/informes.module';
 import { MonitoreoModule } from './modules/monitoreo/monitoreo.module';
+import { AnalisisGasesModule } from './modules/analisis-gases/analisis-gases.module';
 import { CadenasCustodiaModule } from './modules/cadenas-custodia/cadenas-custodia.module';
 import { ReportesCampoModule } from './modules/reportes-campo/reportes-campo.module';
 import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
@@ -55,6 +56,7 @@ import { OrganizacionesModule } from './modules/organizaciones/organizaciones.mo
     AusenciasModule,
     InformesModule,
     MonitoreoModule,
+    AnalisisGasesModule,
     CadenasCustodiaModule,
     ReportesCampoModule,
     PushNotificationsModule,

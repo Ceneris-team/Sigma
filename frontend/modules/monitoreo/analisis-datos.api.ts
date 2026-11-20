@@ -77,7 +77,7 @@ import type {
   VariableSimulable,
   EstadoCuota,
   EstadoModeloIA,
-} from "../../../backend/src/modules/monitoreo/analisis-datos.contrato";
+} from "../../../backend/src/modules/analisis-gases/analisis-datos.contrato";
 
 // Los tipos del API se definen una sola vez, en el contrato del backend
 // (HT-88): aquí se reexportan tal cual. Antes eran una copia a mano y ya se
