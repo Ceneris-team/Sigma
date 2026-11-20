@@ -69,6 +69,7 @@ jobs:
           npm run db:migrate -- 0138_conflictos_sync_fichas.sql
           npm run db:migrate -- 0139_integridad_cadenas_custodia.sql
           npm run db:migrate -- 0140_plantillas_extraccion_pdf.sql
+          npm run db:migrate -- 0141_exportaciones_excel_fk_agente_tenant.sql
       - name: Sin contexto de tenant, 0 filas (HT-21)
         run: |
           # Clave de un solo uso para esta base desechable; no se guarda en ningún lado.

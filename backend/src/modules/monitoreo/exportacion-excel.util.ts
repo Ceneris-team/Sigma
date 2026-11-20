@@ -170,3 +170,41 @@ export function normalizarNombre(s: string | null | undefined): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/**
+ * OBS-43: une en una sola opción las formas de escribir al mismo monitorista
+ * («Luis Pérez», «LUIS PEREZ»), con la misma normalización que el filtro.
+ * Muestra la forma mejor escrita: la que no está toda en mayúsculas, después
+ * la que conserva tildes y, si aún empatan, la más usada en las fichas.
+ */
+export function agruparMonitoristas(
+  variantes: readonly { nombre: string; fichas: number }[],
+): string[] {
+  const grupos = new Map<string, { nombre: string; fichas: number }>();
+  const tildes = (s: string) => s.normalize('NFD').length - s.length;
+  const mejor = (
+    a: { nombre: string; fichas: number },
+    b: { nombre: string; fichas: number },
+  ) => {
+    const aMay = a.nombre === a.nombre.toUpperCase();
+    const bMay = b.nombre === b.nombre.toUpperCase();
+    if (aMay !== bMay) return !aMay;
+    if (tildes(a.nombre) !== tildes(b.nombre))
+      return tildes(a.nombre) > tildes(b.nombre);
+    if (a.fichas !== b.fichas) return a.fichas > b.fichas;
+    return a.nombre.localeCompare(b.nombre, 'es') < 0;
+  };
+  for (const v of variantes) {
+    const candidato = {
+      nombre: v.nombre.replace(/\s+/g, ' ').trim(),
+      fichas: v.fichas,
+    };
+    const clave = normalizarNombre(candidato.nombre);
+    if (!clave) continue;
+    const actual = grupos.get(clave);
+    if (!actual || mejor(candidato, actual)) grupos.set(clave, candidato);
+  }
+  return [...grupos.values()]
+    .map((g) => g.nombre)
+    .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+}
