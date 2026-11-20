@@ -33,6 +33,7 @@ const TRIGGERS = [
   '0138_conflictos_sync_fichas.sql',
   '0139_integridad_cadenas_custodia.sql',
   '0140_plantillas_extraccion_pdf.sql',
+  '0141_exportaciones_excel_fk_agente_tenant.sql', // SET NULL limitado a agente_id
 ];
 
 async function main() {
