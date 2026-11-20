@@ -83,6 +83,7 @@ services:
     volumes:
       - secrets:/run/sigma-secrets:ro
       - uploads:/app/uploads
+      - exportaciones-organizacion:/app/storage/exportaciones-organizacion
     tmpfs: [/tmp]
     depends_on:
       bootstrap:
@@ -119,4 +120,5 @@ volumes:
   database:
   redis:
   uploads:
+  exportaciones-organizacion:
   secrets:

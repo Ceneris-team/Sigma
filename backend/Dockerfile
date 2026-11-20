@@ -41,7 +41,7 @@ COPY --chown=node:node backend/package.json ./package.json
 COPY --chown=node:node backend/templates ./templates
 COPY --chown=node:node backend/assets ./assets
 COPY --chown=node:node backend/drizzle ./dist/drizzle
-RUN mkdir -p uploads /run/sigma-secrets && chown -R node:node uploads /run/sigma-secrets
+RUN mkdir -p uploads storage/exportaciones-organizacion /run/sigma-secrets && chown -R node:node uploads storage /run/sigma-secrets
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=12 \

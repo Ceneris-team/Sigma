@@ -12,11 +12,12 @@ import {
 } from '@/modules/espacios/api';
 import { MODULO_FICHAS, type EstadoEspacio, type PresetFicha } from '@/modules/espacios/types';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { ROL_OWNER } from '@/modules/auth/roles.generated';
+import { ROL_ADMINISTRADOR, ROL_OWNER } from '@/modules/auth/roles.generated';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
 import { GlassField, GlassInput } from '../../ui/GlassInput';
 import { RetencionPanel } from '../RetencionPanel';
+import { ExportacionOrganizacionPanel } from '../ExportacionOrganizacionPanel';
 import { PlantillasEntregablesPanel } from '../PlantillasEntregablesPanel';
 import { VersionesAgentePanel } from '../VersionesAgentePanel';
 import { EditorAgentesPanel } from '../editor-agentes/EditorAgentesPanel';
@@ -245,6 +246,13 @@ export function ConfiguracionTab() {
       {conFichas && <VersionesAgentePanel key={`versiones-${espacio.id}`} codigo={espacio.id} />}
       {conFichas && <EditorAgentesPanel key={`editor-agentes-${espacio.id}`} codigo={espacio.id} />}
       <RetencionPanel key={espacio.id} codigo={espacio.id} />
+      {usuario?.rol?.nombre === ROL_ADMINISTRADOR && (
+        <ExportacionOrganizacionPanel
+          key={usuario.id + ':' + espacio.id}
+          codigo={espacio.id}
+          usuarioId={usuario.id}
+        />
+      )}
 
       <div
         role="status"

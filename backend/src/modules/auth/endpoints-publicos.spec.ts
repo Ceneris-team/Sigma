@@ -25,6 +25,7 @@ const LISTA_BLANCA = [
   'POST /auth/invitaciones/consultar', // HU-18: su credencial es el token del enlace de invitación; con ThrottlerGuard
   'POST /auth/invitaciones/aceptar', // HU-18: su credencial es el token del enlace de invitación, de un solo uso
   'POST /ausencias/sync', // integración RRHH, autenticada con RrhhApiKeyGuard
+  'POST /certificados-eliminacion/consultar', // solo lectura, con credencial de enlace y límite por IP
   'GET /health', // sondeo de nginx/pm2; no devuelve dato de negocio alguno
 ].sort();
 
@@ -143,6 +144,7 @@ describe('superficie pública del API', () => {
       'POST /auth/recuperar-contrasena',
       'POST /auth/refresh',
       'POST /auth/restablecer-contrasena',
+      'POST /certificados-eliminacion/consultar',
     ]);
   });
 });
