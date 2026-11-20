@@ -35,6 +35,20 @@ describe('validarEntorno', () => {
     );
   });
 
+  it('HT-34: REDIS_URL es opcional, pero mal escrita no arranca', () => {
+    const base = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://x',
+      JWT_SECRET: JWT_VALIDO,
+    };
+    expect(validarEntorno(base)).toBe(base);
+    const ok = { ...base, REDIS_URL: 'rediss://usuario:clave@cache:6380/0' };
+    expect(validarEntorno(ok)).toBe(ok);
+    const mal = { ...base, REDIS_URL: 'http://clave-secreta@cache' };
+    expect(() => validarEntorno(mal)).toThrow('REDIS_URL no es una URL');
+    expect(() => validarEntorno(mal)).not.toThrow('clave-secreta');
+  });
+
   it('un valor solo con espacios cuenta como ausente', () => {
     expect(() =>
       validarEntorno({

@@ -33,6 +33,7 @@ import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/conf
 import { validarEntorno } from './config/validar-entorno';
 import { RetencionModule } from './modules/retencion/retencion.module';
 import { OrganizacionesModule } from './modules/organizaciones/organizaciones.module';
+import { ColaTrabajosModule } from './modules/cola-trabajos/cola-trabajos.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { OrganizacionesModule } from './modules/organizaciones/organizaciones.mo
       validate: validarEntorno,
     }),
     DrizzleModule,
+    ColaTrabajosModule,
     AuthModule,
     UsuariosModule,
     PersonalModule,
