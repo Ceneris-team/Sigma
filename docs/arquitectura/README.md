@@ -10,6 +10,7 @@ Vistas de arquitectura de HT-14 (código anterior HU-DOC15). Línea base común:
 | SIG-255 | #64 | [Mapa de integraciones](SIGMA_MapaIntegraciones_v1.0.md) |
 | SIG-256 | #65 | [Modelo de autenticación y autorización](SIGMA_ModeloAuthNAuthZ_v1.0.md) |
 | SIG-257 | #66 | [DFD y datos sensibles](SIGMA_DFDDatosSensibles_v1.0.md) |
+| HT-52-T02 | #61 | [Diagramas de secuencia de los flujos críticos](SIGMA_DiagramasSecuencia_v1.0.md) (enlazados con la suite E2E de `e2e/`) |
 
 SIG-844 (validación de criterios, evidencias y defectos) la ejecuta QA por separado.
 

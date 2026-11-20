@@ -1,0 +1,15 @@
+{
+  "name": "sigma-e2e",
+  "private": true,
+  "description": "HT-52: pruebas E2E de los flujos críticos (diagramas de secuencia #61) en San Martín y Cerro Verde.",
+  "type": "module",
+  "scripts": {
+    "semilla": "node semilla.cjs",
+    "limpiar": "node semilla.cjs limpiar",
+    "test": "playwright test",
+    "matriz": "node matriz.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

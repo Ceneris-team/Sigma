@@ -1,0 +1,118 @@
+name: E2E flujos críticos HT-52
+
+# HT-52-T03 (SIG-456): la suite Playwright de e2e/ contra un staging efímero.
+# No hay staging aparte (producción hace de staging, docs/runbooks/secretos-aws.md),
+# así que cada corrida levanta la composición de HT-30 (app + PostgreSQL + Redis +
+# semilla ficticia), siembra los usuarios E2E, corre los flujos #61 en SM y CV,
+# publica reporte y matriz, y destruye todo. Nunca toca la base real.
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, jorge]
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Flujos críticos SM y CV (staging efímero)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMPOSE_PROJECT_NAME: sigma-e2e
+      E2E_BASE_URL: http://localhost:3000
+      E2E_CANAL: chromium
+      E2E_SIN_SEMILLA: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - uses: docker/setup-buildx-action@v3
+
+      # Mismas imágenes y caché que «Contenedores HT-30».
+      - name: Construir backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: runtime
+          load: true
+          push: false
+          tags: sigma-backend:local
+          cache-from: type=gha,scope=sigma-backend
+      - name: Construir frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          target: runtime
+          load: true
+          push: false
+          tags: sigma-frontend:local
+          build-args: BACKEND_INTERNAL_URL=http://backend:3001
+          cache-from: type=gha,scope=sigma-frontend
+
+      - name: Arrancar staging efímero
+        run: docker compose up -d --no-build --wait --wait-timeout 300
+
+      - name: Clave efímera de los usuarios E2E
+        run: |
+          clave="$(openssl rand -base64 30 | tr -d '/+=' | head -c 32)"
+          echo "::add-mask::$clave"
+          echo "E2E_CLAVE=$clave" >> "$GITHUB_ENV"
+
+      - name: Sembrar usuarios, proyecto y luxómetro E2E
+        run: >
+          docker compose run --rm --no-deps
+          -v "$GITHUB_WORKSPACE/e2e:/e2e:ro"
+          -e E2E_CLAVE -e E2E_BACKEND_DIR=/app
+          backend node /e2e/semilla.cjs
+
+      - name: Instalar Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Correr los flujos F1–F6
+        working-directory: e2e
+        env:
+          CI: 'true'
+        run: npx playwright test
+
+      - name: Matriz de trazabilidad (#61 ↔ escenarios)
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        run: |
+          node matriz.mjs
+          cat MATRIZ.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar reporte, matriz y trazas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ht52-${{ github.run_id }}
+          path: |
+            e2e/reporte/
+            e2e/MATRIZ.md
+            e2e/test-results/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Registros de la composición si algo falló
+        if: ${{ failure() }}
+        run: docker compose logs --no-color --tail=300 backend frontend bootstrap
+
+      - name: Destruir staging efímero
+        if: ${{ always() }}
+        run: docker compose down -v --remove-orphans
