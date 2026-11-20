@@ -165,9 +165,11 @@ async function sembrar() {
   if (compose) {
     const [marca] = await sql`SELECT phase FROM _sigma_local_bootstrap WHERE id = 1`;
     if (marca?.phase !== 'ready') throw new Error('Compose no tiene un bootstrap completo.');
-    // El bootstrap base no siembra aprobador_firmante. Usar su migración oficial,
-    // limitada a este Compose, antes de crear las cuentas del flujo de firma final.
-    await sql.unsafe(readFileSync(path.join(backend, 'dist/drizzle/0101_rol_aprobador_firmante.sql'), 'utf8'));
+    // El bootstrap base no incluye los roles SQL de plataforma (login) ni el
+    // aprobador. Aplicar sus migraciones oficiales solo a este Compose.
+    for (const archivo of ['0127_rls_tenant.sql', '0128_rol_aplicacion_rls.sql', '0101_rol_aprobador_firmante.sql']) {
+      await sql.unsafe(readFileSync(path.join(backend, 'dist/drizzle', archivo), 'utf8'));
+    }
   }
   const accion = process.argv[2] ?? 'sembrar';
   if (!['sembrar', 'limpiar'].includes(accion)) throw new Error('Acción E2E desconocida.');

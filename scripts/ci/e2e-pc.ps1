@@ -44,6 +44,8 @@ try {
             if (-not $env:E2E_CLAVE) { throw 'Falta la credencial efímera E2E_CLAVE.' }
             & docker compose exec -T -e E2E_CLAVE backend node docker/runtime-env.cjs node e2e/semilla.cjs 2>&1 | Out-Host
             if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar la base de staging.' }
+            & node e2e/verificar-entorno.mjs 2>&1 | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw 'La precondición HTTP de login/sesión no pasó; no se ejecuta la suite.' }
         }
         'publicar' {
             # Fuera de _work: checkout puede limpiar el siguiente job sin borrar la evidencia.
