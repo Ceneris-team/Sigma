@@ -174,6 +174,7 @@ export const MIGRACIONES: readonly string[] = [
   '0137_originales_fk_tenant.sql', // SIG-245: conserva el original al desvincular la importación
   '0138_conflictos_sync_fichas.sql', // SIG-96: versiones de edición y resolución de conflictos
   '0139_integridad_cadenas_custodia.sql', // SIG-92: PDF firmado y código de verificación
+  '0140_plantillas_extraccion_pdf.sql', // SIG-150: configuración de extracción por equipo
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */
