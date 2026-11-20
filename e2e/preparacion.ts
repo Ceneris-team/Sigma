@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export default function preparacion(): void {
-  const local = !process.env.E2E_BASE_URL || /localhost|127\.0\.0\.1/.test(process.env.E2E_BASE_URL);
+  const local = !process.env.E2E_BASE_URL || ['localhost', '127.0.0.1', '[::1]'].includes(new URL(process.env.E2E_BASE_URL).hostname);
   if (!local || process.env.E2E_SIN_SEMILLA === '1') return;
   execFileSync(process.execPath, [fileURLToPath(new URL('./semilla.cjs', import.meta.url))], {
     stdio: 'inherit',

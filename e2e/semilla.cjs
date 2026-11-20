@@ -1,5 +1,5 @@
 /**
- * HT-52 · datos de la suite E2E en la base LOCAL. Se niega a correr contra otra máquina.
+ * HT-52 · datos E2E en localhost o en el Compose efímero identificado por su marcador.
  *
  *   node semilla.cjs           crea, en SM y en CV, un proyecto E2E con su monitorista y su supervisor
  *   node semilla.cjs limpiar   borra todo lo creado (incluidas las fichas que generó la suite)
@@ -8,9 +8,11 @@
  * MINSUR no se siembra: sigue los flujos de SM y CV (decisión del 20/11/2026).
  */
 const path = require('path');
-const backend = path.resolve(__dirname, '..', 'backend');
+const backend = process.env.E2E_BACKEND_DIR ?? path.resolve(__dirname, '..', 'backend');
 const req = (m) => require(path.join(backend, 'node_modules', m));
-req('dotenv').config({ path: path.join(backend, '.env'), quiet: true });
+if (process.env.E2E_COMPOSE !== '1') {
+  req('dotenv').config({ path: path.join(backend, '.env'), quiet: true });
+}
 const postgres = req('postgres');
 const { hashSync } = req('bcrypt');
 
@@ -28,8 +30,11 @@ const usuariosDe = (esp) => [
 ];
 
 const url = new URL(process.env.DATABASE_URL);
-if (!['localhost', '127.0.0.1'].includes(url.hostname)) {
-  throw new Error('La siembra E2E solo corre contra la base local.');
+const compose = process.env.E2E_COMPOSE === '1';
+if (compose
+  ? !(process.env.SIGMA_LOCAL_DEMO === 'true' && url.hostname === 'postgres' && url.pathname === '/sigma_local')
+  : !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+  throw new Error('La siembra E2E solo admite localhost o el Compose efímero sigma_local.');
 }
 const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice() {} });
 
@@ -101,7 +106,13 @@ async function sembrar() {
       resumen[esp] = { proyectoId: proy.id };
       // Luxómetro propio de la suite, calibrado y asignado al proyecto E2E: el
       // formulario de iluminación de SM no deja pasar a firmas sin él.
-      const [tipoLux] = await tx`SELECT id FROM tipos_equipo WHERE programa_id = ${prog.id} AND nombre = 'Luxómetro' LIMIT 1`;
+      let [tipoLux] = await tx`SELECT id FROM tipos_equipo WHERE programa_id = ${prog.id} AND nombre = 'Luxómetro' LIMIT 1`;
+      // El bootstrap vacío de Compose incluye agentes, pero no tipos de equipo.
+      if (!tipoLux && compose) {
+        [tipoLux] = await tx`INSERT INTO tipos_equipo (nombre, programa_id, tenant_id)
+          VALUES ('Luxómetro', ${prog.id}, ${tenant}) RETURNING id`;
+      }
+      if (!tipoLux) throw new Error(`Falta el tipo Luxómetro en ${esp}.`);
       if (tipoLux) {
         const [eq] = await tx`
           INSERT INTO equipos (tipo_equipo_id, numero_serie, nombre_modelo, marca, estado_calibracion,
@@ -140,7 +151,13 @@ async function sembrar() {
 }
 
 (async () => {
+  // Verificar el bootstrap antes de permitir cualquier borrado o inserción en Compose.
+  if (compose) {
+    const [marca] = await sql`SELECT phase FROM _sigma_local_bootstrap WHERE id = 1`;
+    if (marca?.phase !== 'ready') throw new Error('Compose no tiene un bootstrap completo.');
+  }
   const accion = process.argv[2] ?? 'sembrar';
+  if (!['sembrar', 'limpiar'].includes(accion)) throw new Error('Acción E2E desconocida.');
   const salida = accion === 'limpiar' ? await limpiar() : await sembrar();
   console.log(JSON.stringify(salida, null, 2));
   await sql.end();

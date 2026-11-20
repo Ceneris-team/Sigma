@@ -45,11 +45,75 @@ Reporte HTML en `reporte/html`, JSON en `reporte/resultados.json` (ambos ignorad
   anterior y la pantalla se comporta como si fuera el otro rol.
 - La precondición de un flujo se arma por API (`lib/sigma.ts`); el flujo bajo prueba se
   recorre por la pantalla y cada paso espera la respuesta de su endpoint (`paso()`).
-- Un defecto abierto se deja como `test.fail(…)` con su ID (OBS-HT52-01): la corrida sigue
-  verde y la matriz lo muestra como «Defecto abierto»; cuando se corrija, la prueba pasa,
+- Un defecto abierto se deja como `test.fail(…)` con su ID (OBS-HT52-01): Playwright puede
+  quedar verde, pero la matriz y el reporte hacen fallar CI; cuando se corrija, la prueba pasa,
   Playwright la marca como inesperada y hay que quitar el `test.fail`.
 
-## Staging (HT-52-T03)
+## CI contra staging efímero · SIG-456 / HT-52-T03
 
-`E2E_BASE_URL=https://…` apunta al frontend de staging; en ese caso no se siembra la base.
-Los datos y usuarios de staging los prepara T03.
+[e2e.yml](../.github/workflows/e2e.yml) corre en pull requests, pushes a `main`,
+`develop` y `jorge`, y manualmente con `workflow_dispatch`. Construye las imágenes
+de runtime, despliega frontend standalone, backend, PostgreSQL y Redis, espera
+sus healthchecks y ejecuta los mismos escenarios desde Chromium real.
+
+El staging vive en el runner de Ubuntu: `http://127.0.0.1:3002`.
+Cada ejecución usa un proyecto Compose `ht52-<run_id>-<run_attempt>` con sus propios
+volúmenes y una credencial aleatoria enmascarada. No requiere secretos del servidor.
+Esto valida el despliegue aislado y sus integraciones; no acredita DNS, TLS ni
+infraestructura de un staging permanente.
+
+`compose.ci.yaml` agrega la semilla como montaje de solo lectura al backend.
+Se ejecuta mediante `docker/runtime-env.cjs` para leer los secretos del volumen,
+sin copiarlos al runner. La semilla admite el host `postgres` únicamente con
+`E2E_COMPOSE=1`, `SIGMA_LOCAL_DEMO=true`, base `sigma_local` y marcador de bootstrap
+en estado `ready`. La URL de un staging remoto nunca habilita esta siembra.
+
+La semilla prepara SM/CV, cinco usuarios y los luxómetros. `E2E_SIN_SEMILLA=1`
+evita volver a sembrar desde el proceso de Playwright del host. El último paso
+del workflow elimina los contenedores y volúmenes exclusivos de esa ejecución,
+incluidas cuentas, fichas y archivos de prueba, incluso si falla la suite.
+
+### Reportes publicados · entregable #131
+
+El workflow genera la matriz y el informe aun si falla un paso anterior. Conserva
+el estado de fallo: no usa `continue-on-error`. En **Actions → ejecución → Artifacts**,
+descargar `ht52-reporte-131-<run_id>-<run_attempt>` (retención: 30 días):
+
+- `reporte/SIGMA_ReporteE2E_v1.0.html` y `.json`: informe #131, commit, entorno,
+  URL de la ejecución, criterios y resultados por escenario.
+- `reporte/html/index.html`: reporte interactivo de Playwright.
+- `reporte/resultados.json` y `reporte/junit.xml`: resultados originales.
+- `reporte/MATRIZ.md` y `reporte/matriz.json`: trazabilidad con #61.
+- `test-results/`: capturas y trazas de fallos, cuando Playwright las genera.
+
+El resumen aparece también en la página de la ejecución. La publicación es como
+artefacto de GitHub Actions; no se publica una web con las trazas.
+
+`npm run matriz` y `npm run reporte` deben terminar en cero para aceptar la suite.
+Se rechazan pasos sin escenario, omisiones, fallos, defectos previstos `test.fail`,
+reintentos inestables y errores globales. El informe solo usa una matriz con el
+mismo inicio de ejecución que el JSON original. Si el build o la semilla impiden
+ejecutar Playwright, el informe indica que no hay evidencia de ejecución.
+
+Actualmente existe `OBS-HT52-01` en la observación de CV. Aunque Playwright espere
+ese fallo, el pipeline quedará rojo hasta resolver el defecto y retirar `test.fail`.
+Este comportamiento impide cerrar la HU con una regresión conocida oculta.
+
+Para consolidar una corrida local (no acredita CI):
+
+```powershell
+cd e2e
+npm run matriz
+npm run reporte
+```
+
+### Verificación de SIG-457
+
+Tras la primera ejecución remota, registrar URL, SHA y resultado del workflow;
+descargar el artefacto y comprobar el HTML #131, JUnit y matriz. Vincular los tres
+criterios con esa ejecución y actualizar los documentos comunes de QA. Un archivo
+de workflow preparado o una corrida local no bastan para marcar SIG-456 como Listo.
+
+Para ejecutar contra un staging permanente, `E2E_BASE_URL=https://…` dirige el
+navegador al frontend. Deben prepararse previamente los datos y las cuentas de
+prueba en ese entorno; el workflow actual implementa solo staging efímero.

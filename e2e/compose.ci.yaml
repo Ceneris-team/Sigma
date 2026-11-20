@@ -1,0 +1,9 @@
+# Se combina con ../compose.yaml. Solo agrega el montaje de la semilla de prueba.
+# El nombre de proyecto lo fija CI por ejecución; no reutiliza volúmenes locales.
+services:
+  backend:
+    environment:
+      E2E_BACKEND_DIR: /app
+      E2E_COMPOSE: "1"
+    volumes:
+      - ./e2e/semilla.cjs:/app/e2e/semilla.cjs:ro

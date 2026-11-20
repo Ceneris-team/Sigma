@@ -7,7 +7,8 @@
     "semilla": "node semilla.cjs",
     "limpiar": "node semilla.cjs limpiar",
     "test": "playwright test",
-    "matriz": "node matriz.mjs"
+    "matriz": "node matriz.mjs",
+    "reporte": "node reporte.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1"

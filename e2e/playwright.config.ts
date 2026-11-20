@@ -27,16 +27,18 @@ export default defineConfig({
   // Los flujos comparten la base: en serie, como corre la operación real.
   workers: 1,
   fullyParallel: false,
+  forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [
     ['list'],
     ['html', { outputFolder: 'reporte/html', open: 'never' }],
     ['json', { outputFile: 'reporte/resultados.json' }],
+    ['junit', { outputFile: 'reporte/junit.xml' }],
   ],
   outputDir: 'test-results',
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3002',
-    channel: process.env.E2E_CANAL ?? 'msedge',
+    channel: process.env.E2E_CANAL ?? (process.env.CI ? undefined : 'msedge'),
     viewport: { width: 1280, height: 900 },
     locale: 'es-PE',
     timezoneId: 'America/Lima',

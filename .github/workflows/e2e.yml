@@ -1,0 +1,111 @@
+name: E2E HT-52 · staging y reporte 131
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, jorge]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Flujos críticos en staging efímero
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      COMPOSE_PROJECT_NAME: ht52-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_FILE: compose.yaml:e2e/compose.ci.yaml
+      SIGMA_WEB_PORT: '3002'
+      E2E_BASE_URL: http://127.0.0.1:3002
+      E2E_ENTORNO: staging-efimero-compose
+      E2E_SIN_SEMILLA: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Instalar suite y Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Generar credencial de prueba por ejecución
+        shell: bash
+        run: |
+          clave=$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")
+          echo "::add-mask::$clave"
+          echo "E2E_CLAVE=$clave" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: runtime
+          load: true
+          push: false
+          tags: sigma-backend:local
+          cache-from: type=gha,scope=sigma-backend
+          cache-to: type=gha,scope=sigma-backend,mode=max
+      - name: Construir frontend standalone
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          target: runtime
+          load: true
+          push: false
+          tags: sigma-frontend:local
+          build-args: BACKEND_INTERNAL_URL=http://backend:3001
+          cache-from: type=gha,scope=sigma-frontend
+          cache-to: type=gha,scope=sigma-frontend,mode=max
+      - name: Arrancar staging con base y archivos aislados
+        run: docker compose up -d --no-build --wait --wait-timeout 300
+      - name: Preparar datos E2E en la base efímera
+        run: docker compose exec -T -e E2E_CLAVE backend node docker/runtime-env.cjs node e2e/semilla.cjs
+      - name: Ejecutar login, ficha online y offline, revisión, firma y PDF
+        working-directory: e2e
+        run: npm test
+      - name: Verificar cobertura de secuencias 61 y defectos abiertos
+        if: always()
+        working-directory: e2e
+        run: npm run matriz
+      - name: Generar informe 131 y resumen de aceptación
+        if: always()
+        working-directory: e2e
+        run: |
+          npm run reporte
+      - name: Publicar resumen de resultados
+        if: always()
+        shell: bash
+        run: |
+          if [ -f e2e/reporte/resumen.md ]; then
+            cat e2e/reporte/resumen.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'HT-52: no se pudo generar el reporte; consultar los logs del job.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publicar reportes HTML, JSON, JUnit, matriz y trazas
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ht52-reporte-131-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            e2e/reporte/
+            e2e/test-results/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Registrar estado de servicios sin secretos
+        if: always()
+        run: docker compose ps -a
+      - name: Eliminar staging y sus datos ficticios
+        if: always()
+        run: docker compose down --volumes --remove-orphans

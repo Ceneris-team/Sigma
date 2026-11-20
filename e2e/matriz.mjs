@@ -9,7 +9,7 @@
  *   «[SM] F4.1–F4.5 · …», «[CV] F4.1, F4.2, F4.5 · …».
  * Los pasos y su «no aplica» por espacio salen de pasos.json.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 
 const raiz = new URL('./', import.meta.url);
 const catalogo = JSON.parse(readFileSync(new URL('pasos.json', raiz), 'utf8'));
@@ -131,5 +131,14 @@ for (const e of todos) {
 lineas.push('');
 
 writeFileSync(new URL('MATRIZ.md', raiz), lineas.join('\n'));
+mkdirSync(new URL('reporte/', raiz), { recursive: true });
+writeFileSync(new URL('reporte/MATRIZ.md', raiz), lineas.join('\n'));
+writeFileSync(new URL('reporte/matriz.json', raiz), JSON.stringify({
+  inicio: reporte.stats?.startTime,
+  pasos: celdas.length,
+  espacios: catalogo.espacios,
+  huecos, fallas, defectos,
+  escenarios: todos,
+}, null, 2));
 console.log(`MATRIZ.md: ${celdas.length} pasos × 2 espacios · sin escenario ${huecos} · fallas ${fallas} · defectos abiertos ${defectos}`);
-process.exit(huecos || fallas ? 1 : 0);
+process.exit(huecos || fallas || defectos || reporte.errors?.length || !todos.length ? 1 : 0);
