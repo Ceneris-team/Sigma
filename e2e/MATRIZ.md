@@ -1,6 +1,6 @@
 # Matriz de trazabilidad · flujos críticos (#61) ↔ escenarios E2E
 
-Generada por `npm run matriz` desde `reporte/resultados.json` (corrida del 20/11/2026, 11:44:11 a. m.). No editar a mano.
+Generada por `npm run matriz` desde `reporte/resultados.json` (corrida del 20/11/2026, 1:15:59 p. m.). No editar a mano.
 Diagramas: [docs/arquitectura/SIGMA_DiagramasSecuencia_v1.0.md](../docs/arquitectura/SIGMA_DiagramasSecuencia_v1.0.md). Pasos: [pasos.json](pasos.json).
 
 MINSUR sigue los flujos de SM y CV (decisión del 20/11/2026): no tiene escenarios propios.
