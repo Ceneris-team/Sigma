@@ -105,6 +105,17 @@ async function sembrar() {
         await tx`INSERT INTO programa_rol_modulos (tenant_id, programa_id, rol_id, modulo_clave, visible)
           SELECT ${tenant}, ${prog.id}, ${roles.aprobador_firmante}, clave, true FROM modulos
           ON CONFLICT (programa_id, rol_id, modulo_clave) DO NOTHING`;
+        if (esp === 'CV') {
+          // Precondiciones del modal de condiciones ambientales en una base vacía.
+          for (const [campo, valor] of [
+            ['cv_condiciones_ambientales_clima', 'Soleado'],
+            ['cv_supervisor_responsable', 'Supervisor E2E CV'],
+          ]) {
+            await tx`INSERT INTO catalogo_opciones (tenant_id, programa_id, campo, valor, orden)
+              VALUES (${tenant}, ${prog.id}, ${campo}, ${valor}, 1)
+              ON CONFLICT (programa_id, campo, valor) DO NOTHING`;
+          }
+        }
       }
       // Cliente y sede se toman de un proyecto existente del mismo espacio.
       const [ref] = await tx`SELECT cliente_id, sede_minera_id FROM proyectos WHERE programa_id = ${prog.id} ORDER BY created_at LIMIT 1`;

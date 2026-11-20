@@ -14,6 +14,16 @@ for (const espacio of ['sm', 'cv']) {
   try {
     const me = await fetch(new URL('/api/auth/me', base), { headers:{ Cookie:cookies }, signal:AbortSignal.timeout(30_000) });
     if (me.status !== 200) throw new Error(`Entorno ${espacio.toUpperCase()}: sesión respondió ${me.status}.`);
+    if (espacio === 'cv') {
+      const respuesta = await fetch(new URL('/api/catalogos', base), {headers:{Cookie:cookies},signal:AbortSignal.timeout(30_000)});
+      if (respuesta.status !== 200) throw new Error(`Catálogos CV: HTTP ${respuesta.status}.`);
+      const catalogos = await respuesta.json();
+      for (const campo of ['cv_condiciones_ambientales_clima', 'cv_supervisor_responsable']) {
+        if (!Array.isArray(catalogos) || !catalogos.some((c) => c.campo === campo && c.activo)) {
+          throw new Error(`Catálogos CV: falta una opción activa para ${campo}.`);
+        }
+      }
+    }
   } finally {
     const logout = await fetch(new URL('/api/auth/logout', base), { method:'POST', headers:{ Cookie:cookies }, signal:AbortSignal.timeout(30_000) });
     if (!logout.ok) throw new Error(`Entorno ${espacio.toUpperCase()}: cierre de sesión respondió ${logout.status}.`);
