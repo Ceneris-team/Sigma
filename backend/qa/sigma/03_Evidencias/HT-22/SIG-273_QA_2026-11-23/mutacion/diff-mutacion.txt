@@ -1,0 +1,2 @@
+-    const integranteDelPrograma = and(eq(usuarios.id, id), filtroPrograma(usuarios.programaId));
++    const integranteDelPrograma = eq(usuarios.id, id); // QA SIG-273 MUTACION

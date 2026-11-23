@@ -1,0 +1,494 @@
+
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts --sin-rls
+
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 432 endpoints registrados (0 fuera de controladores); 75/75 tablas con tenant sembradas para A y B.
+[31m[Nest] 9396  - [39m23/11/2026, 3:21:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: insert into "contadores_codigo_ficha" ("tenant_id", "id", "proyecto_id", "agente_id", "subtipo", "contador", "actualizado_en") values (NULL::uuid, default, $1, $2, $3, $4, default) on conflict ("proyecto_id","agente_id","subtipo") do update set "contador" = "contadores_codigo_ficha"."contador" + 1, "actualizado_en" = now() returning "contador"
+params: a22a0000-0000-4000-a000-00000000000a,29084f60-79cb-4c75-ba5f-85074e869c07,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CodigosFichaService.generarCodigo (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\monitoreo\codigos-ficha.service.ts:48:28)
+    at async MonitoreoGasesService.generarCodigoEvaluacion (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo-gases.service.ts:50:26)
+    at async MonitoreoGasesService.obtenerPrefill (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo-gases.service.ts:158:30)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'insert into "contadores_codigo_ficha" ("tenant_id", "id", "proyecto_id", "agente_id", "subtipo", "contador", "actualizado_en") values (NULL::uuid, default, $1, $2, $3, $4, default) on conflict ("proyecto_id","agente_id","subtipo") do update set "contador" = "contadores_codigo_ficha"."contador" + 1, "actualizado_en" = now() returning "contador"'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m,
+    [32m'29084f60-79cb-4c75-ba5f-85074e869c07'[39m,
+    [32m''[39m,
+    [33m1[39m
+  ],
+  cause: PostgresError: HT-20: contadores_codigo_ficha.agente_id cruza organizaciones
+      at ErrorResponse (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'función PL/pgSQL ht20_asignar_tenant() en la línea 19 en RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+!! [197/432] GET /personal/export (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …-turno</t></si><si><t>HT22A-personal-grupo_2</t></si><si><t>HT22B-personal-grupo</t></si><si><t>HT22B-personal-cod_sap</…
+!! [198/432] GET /personal/proyectos-asignables (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …,"fechaInicio":"2026-11-10","fechaFin":"2026-11-10"},{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"HT22B-proyec…
+!! [208/432] GET /programas (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …:"HT22A-apellidos","email":"ht22a-admin@ht22.test"}},{"id":"b22b0000-0000-4000-b000-00000000000b","tenantId":"b22b0000-0…
+!! [237/432] POST /ajustes-descanso (B, administrador) B=201 ctrl=404 A=201+datos FUGA_ESCRITURA cambió B en: personal, ajustes_descanso
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:14 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:309:20)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:14 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:309:20)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:14 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:309:20)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: insert into "equipos" ("tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, default, default, $8, $9, default, default) returning "tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at"
+params: b22b0000-0000-4000-b000-00000000000b,HT22B-equipos-numero_serie,,,sin_certificado,operativo,OFICINA,true,a22a0000-0000-4000-a000-00000000000a
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async EquiposService.crearEquipo (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.ts:602:21)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'insert into "equipos" ("tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, default, default, $8, $9, default, default) returning "tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at"'[39m,
+  params: [
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [32m'HT22B-equipos-numero_serie'[39m,
+    [1mnull[22m,
+    [1mnull[22m,
+    [32m'sin_certificado'[39m,
+    [32m'operativo'[39m,
+    [32m'OFICINA'[39m,
+    [33mtrue[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m
+  ],
+  cause: PostgresError: HT-20: equipos.programa_id cruza organizaciones
+      at ErrorResponse (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'función PL/pgSQL ht20_asignar_tenant() en la línea 19 en RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:38 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:38 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:38 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:38 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:39 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 9396  - [39m23/11/2026, 3:22:39 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\personal\personal-sap.service.ts:108:19)
+!! [331/432] POST /proyectos/:id/basico/preview (ruta-A, administrador) B=200 ctrl=404 A=- FUGA_LECTURA la respuesta trae datos de B: …,"anterior":"a22a0000-0000-4000-a000-00000000000a","nuevo":"HT22B-sedes_mineras-nombre"},{"campo":"cliente","anterior":"…
+!! [333/432] POST /proyectos/:id/personal (ruta-A, administrador) B=409 ctrl=404 A=- FUGA_LECTURA la respuesta trae datos de B: …{"message":"HT22B-personal-nombres HT22B-personal-apellidos ya está asig…
+!! [335/432] POST /proyectos/:proyectoId/equipos (ruta-A, administrador) B=409 ctrl=404 A=- FUGA_LECTURA la respuesta trae datos de B: …gnación. Revisa los siguientes errores:","errores":["Equipo HT22B-equipos-numero_serie: Calibración vencida.","Equipo HT…
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:12 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI/SAP y Apellidos y Nombres (p. ej. hoja «Activos»).
+    at parsearExcelHeadcounts (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\headcounts\headcounts-excel.parser.ts:215:11)
+    at async HeadcountsService.importarExcel (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\headcounts\headcounts.service.ts:81:19)
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:13 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: insert into "proyectos" ("tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, $8, $9, $10, $11, default, default, $12, default, default, default, default, default, default, $13, default, default, default) returning "tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at"
+params: HT22A-0002,HT22A-nombre,d4600f2c-82d6-4c7e-bc36-b722501c6c32,b22b0000-0000-4000-b000-00000000000b,a22a0000-0000-4000-a000-00000000000a,2026-11-12,2026-11-12,0,0,0,en_planificacion,false,a22a0000-0000-4000-a000-0000000000a1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async ProyectosService.crearParaPrograma (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\proyectos\proyectos.service.ts:358:29)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'insert into "proyectos" ("tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, $8, $9, $10, $11, default, default, $12, default, default, default, default, default, default, $13, default, default, default) returning "tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at"'[39m,
+  params: [
+    [32m'HT22A-0002'[39m,
+    [32m'HT22A-nombre'[39m,
+    [32m'd4600f2c-82d6-4c7e-bc36-b722501c6c32'[39m,
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m,
+    [32m'2026-11-12'[39m,
+    [32m'2026-11-12'[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [32m'en_planificacion'[39m,
+    [33mfalse[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m
+  ],
+  cause: PostgresError: HT-20: proyectos.sede_minera_id cruza organizaciones
+      at ErrorResponse (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'función PL/pgSQL ht20_asignar_tenant() en la línea 19 en RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:13 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\push-notifications\push-notifications.service.ts:40:23)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:13 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\push-notifications\push-notifications.service.ts:40:23)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:13 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\push-notifications\push-notifications.service.ts:40:23)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:14 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron datos. Usa hojas nombradas YYYY-MM o columnas: Mes, Headcount, Días de inducción, Días de traslado.
+    at parsearExcelSedeIndividual (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\sedes-mineras\sedes-excel.parser.ts:235:11)
+    at async SedesMinérasService.importarExcelSede (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\sedes-mineras\sedes-mineras.service.ts:328:19)
+!! [365/432] PATCH /catalogos/opciones/:id (B, supervisor) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: catalogo_opciones
+!! [373/432] PATCH /equipos/alertas/calibracion/:id/leer (B, administrador) B=204 ctrl=204 A=204 FUGA_ESCRITURA cambió B en: alertas_vencimiento
+!! [374/432] PATCH /informes/aprobar (B, administrador) B=200 ctrl=404 A=200 FUGA_ESCRITURA cambió B en: informes, informe_versiones
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:30 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:32 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo.service.ts:4569:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:34 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "proyectos" set "cliente_id" = $1, "sede_minera_id" = $2, "dias_traslado" = $3, "dias_induccion" = $4, "headcount" = $5, "updated_at" = $6 where "proyectos"."id" = $7
+params: b22b0000-0000-4000-b000-00000000000b,b22b0000-0000-4000-b000-00000000000b,0,0,0,2026-11-23T20:23:34.248Z,a22a0000-0000-4000-a000-00000000000a
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\proyectos\proyectos.service.ts:769:7
+    at async scope (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:260:18)
+    at async sql.begin (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:243:14)
+    at async ProyectosService.actualizarBasico (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\proyectos\proyectos.service.ts:768:5)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "proyectos" set "cliente_id" = $1, "sede_minera_id" = $2, "dias_traslado" = $3, "dias_induccion" = $4, "headcount" = $5, "updated_at" = $6 where "proyectos"."id" = $7'[39m,
+  params: [
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [32m'2026-11-23T20:23:34.248Z'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m
+  ],
+  cause: PostgresError: HT-20: proyectos.cliente_id cruza organizaciones
+      at ErrorResponse (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'función PL/pgSQL ht20_asignar_tenant() en la línea 19 en RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:23:35 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "proyectos" set "sede_minera_id" = $1, "dias_traslado" = $2, "dias_induccion" = $3, "headcount" = $4, "updated_at" = $5 where "proyectos"."id" = $6
+params: b22b0000-0000-4000-b000-00000000000b,0,0,0,2026-11-23T20:23:35.117Z,a22a0000-0000-4000-a000-00000000000a
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\proyectos\proyectos.service.ts:1007:7
+    at async scope (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:260:18)
+    at async sql.begin (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:243:14)
+    at async ProyectosService.actualizarSede (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\proyectos\proyectos.service.ts:1006:5)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "proyectos" set "sede_minera_id" = $1, "dias_traslado" = $2, "dias_induccion" = $3, "headcount" = $4, "updated_at" = $5 where "proyectos"."id" = $6'[39m,
+  params: [
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [32m'2026-11-23T20:23:35.117Z'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m
+  ],
+  cause: PostgresError: HT-20: proyectos.sede_minera_id cruza organizaciones
+      at ErrorResponse (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'función PL/pgSQL ht20_asignar_tenant() en la línea 19 en RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+!! [406/432] DELETE /catalogos/opciones/:id (B, supervisor) B=200 ctrl=404 A=200 FUGA_ESCRITURA cambió B en: catalogo_opciones
+  · A se quedó sin filas en catalogo_opciones: se resiembra
+  · A se quedó sin filas en cronograma_dias: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+  · A se quedó sin filas en jornadas_campo: se resiembra
+[31m[Nest] 9396  - [39m23/11/2026, 3:24:02 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-11-23T20:24:02.703Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\push-notifications\push-notifications.service.ts:63:5)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-11-23T20:24:02.703Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+[31m[Nest] 9396  - [39m23/11/2026, 3:24:04 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-11-23T20:24:04.838Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\push-notifications\push-notifications.service.ts:63:5)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-11-23T20:24:04.838Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 9396  - [39m23/11/2026, 3:24:04 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-11-23T20:24:04.878Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\src\modules\push-notifications\push-notifications.service.ts:63:5)
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-11-23T20:24:04.878Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+
+SIG-271 (sin-rls): 432/432 endpoints, 461 intentos (241 lecturas, 220 escrituras); 347 endpoints pasaron validación y permisos. Fugas: 11.
+Evidencias en C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\reportes\ht22
+salida=1
