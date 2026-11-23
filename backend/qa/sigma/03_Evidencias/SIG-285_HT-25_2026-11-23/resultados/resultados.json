@@ -1,0 +1,232 @@
+{
+ "p1_backend": [
+  {
+   "id": "FLG-01",
+   "desc": "el catálogo define 16 módulos (1 base y 15 apagables) con sus dependencias; todos los módulos que usan los endpoints existen en el catálogo",
+   "ok": true,
+   "detalle": "módulos citados por endpoints: analisis_datos, base_datos, cadenas, cadenas_por_firmar, campo, catalogos, cronograma, equipo_trabajo, equipos, informes, metas_monitoreo, mi_firma, personal, subproyectos"
+  },
+  {
+   "id": "FLG-02",
+   "desc": "de los 432 endpoints de la aplicación, 343 dependen de algún módulo (79 %); los 89 restantes son de sesión, usuarios, panel de configuración y organizaciones",
+   "ok": true,
+   "detalle": "343 con módulo / 89 sin módulo"
+  },
+  {
+   "id": "FLG-03",
+   "desc": "se apagan todos los módulos del espacio de prueba (queda solo «Inicio», que es base)",
+   "ok": true,
+   "detalle": "200 {\"id\":\"1de86780-96d1-42fd-8966-eb0c6a438cfb\",\"iaHabilitada\":false,\"normaGases\":null,\"codigo\":\"QAHT25"
+  },
+  {
+   "id": "FLG-04",
+   "desc": "con todos los módulos apagados, los 343 endpoints de módulo responden 403 «módulo no activo» (todos los métodos), sin ejecutar nada",
+   "ok": true,
+   "detalle": "343 / 343 bloqueados"
+  },
+  {
+   "id": "FLG-05",
+   "desc": "la respuesta 403 dice qué módulo falta y en qué espacio (message y moduloInactivo)",
+   "ok": true,
+   "detalle": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo personal no está activo en QAHT25.\",\"moduloInactivo\":[\"personal\"]}"
+  },
+  {
+   "id": "FLG-06",
+   "desc": "encendiendo un módulo a la vez (con sus dependencias) en 15 configuraciones: los GET de ese módulo dejan de bloquearse (865) y todo lo que pertenece a otros módulos sigue en 403 (3758); 522 endpoints de escritura de módulos encendidos no se invocaron",
+   "ok": true,
+   "detalle": "15 módulos · 4623 comprobaciones · 0 errores"
+  },
+  {
+   "id": "FLG-07",
+   "desc": "los 22 endpoints compartidos por varios módulos (p. ej. catálogos y equipos que usan también Campo o Cronograma) se abren con cualquiera de ellos encendido",
+   "ok": true,
+   "detalle": "DELETE /auth/me/firma [mi_firma|campo] · POST /auth/me/firma [mi_firma|campo] · GET /cadenas-custodia/:id/descargar [cadenas|campo]"
+  },
+  {
+   "id": "FLG-08",
+   "desc": "el owner, entrando al espacio con X-Programa, tampoco pasa a un módulo apagado (403): «dentro de un espacio sin el módulo, el módulo no existe para nadie»",
+   "ok": true,
+   "detalle": "25 / 25 bloqueados"
+  },
+  {
+   "id": "FLG-09",
+   "desc": "sin sesión los endpoints de módulo responden 401 (la sesión se evalúa antes que el módulo)",
+   "ok": true,
+   "detalle": "401,401,401,401,401,401,401,401,401,401"
+  },
+  {
+   "id": "FLG-10",
+   "desc": "gases (módulo que nunca opera fuera de un espacio) responde 403 «Entra desde un espacio» al owner sin espacio",
+   "ok": true,
+   "detalle": "403 {\"message\":\"Entra desde un espacio para acceder al módulo.\",\"error\":\"Forbidden\",\"statusCode\":403}"
+  },
+  {
+   "id": "FLG-11",
+   "desc": "los flags son por espacio: con Personal apagado en QAHT25 y encendido en QAHT25B, el mismo endpoint (GET /personal) responde 403 en uno y pasa en el otro",
+   "ok": true,
+   "detalle": "QAHT25 → 403; QAHT25B → 200"
+  }
+ ],
+ "p2_config": [
+  {
+   "id": "CFG-01",
+   "desc": "solo el owner y el administrador del propio espacio configuran los módulos: el administrador (QAHT25) 200; supervisor 403; administrador de otro espacio 403; sin sesión 401 (PUT y PATCH)",
+   "ok": true,
+   "detalle": "200,403,403,401,403"
+  },
+  {
+   "id": "CFG-02",
+   "desc": "lo que se configuró queda guardado en la base (programa_modulos): inicio, personal, subproyectos y equipos encendidos",
+   "ok": true,
+   "detalle": "[\"equipos\",\"inicio\",\"personal\",\"subproyectos\"]"
+  },
+  {
+   "id": "CFG-03",
+   "desc": "datos inválidos: módulo inexistente 422, claves repetidas 400, no es lista 400, sin campo 400, valor que no es booleano 400, módulo desconocido en PATCH 4xx, espacio inexistente 404, apagar el módulo base 422",
+   "ok": true,
+   "detalle": "{\"desconocido\":422,\"duplicado\":400,\"noArreglo\":400,\"sinCampo\":400,\"patchTexto\":400,\"patchDesconocido\":422,\"espacio404\":404,\"core\":422}"
+  },
+  {
+   "id": "CFG-04",
+   "desc": "las peticiones inválidas no cambian nada (los módulos siguen igual)",
+   "ok": true,
+   "detalle": "[\"equipos\",\"inicio\",\"personal\",\"subproyectos\"]"
+  },
+  {
+   "id": "CFG-05",
+   "desc": "encender un módulo sin sus dependencias se rechaza con 422 y dice cuáles faltan (cronograma necesita personal y subproyectos; aquí ya están → 200)",
+   "ok": true,
+   "detalle": "200 {\"id\":\"1de86780-96d1-42fd-8966-eb0c6a438cfb\",\"iaHabilitada\":false,\"normaGases\":n"
+  },
+  {
+   "id": "CFG-06",
+   "desc": "apagar un módulo del que otro depende se rechaza (422 con «bloqueos»: personal lo necesita cronograma) y no cambia nada",
+   "ok": true,
+   "detalle": "422 {\"personal\":[\"cronograma\"]}"
+  },
+  {
+   "id": "CFG-07",
+   "desc": "con las dependencias presentes se enciende (cronograma 200) y la configuración se evalúa por conjunto (equipo_trabajo necesita personal: 200)",
+   "ok": true,
+   "detalle": "200/200"
+  },
+  {
+   "id": "CFG-08",
+   "desc": "con todo apagado, encender cronograma sin personal ni subproyectos da 422 con «faltantes»",
+   "ok": true,
+   "detalle": "422 {\"cronograma\":[\"personal\",\"subproyectos\"]}"
+  },
+  {
+   "id": "CFG-09",
+   "desc": "el código del espacio no distingue mayúsculas (qaht25 funciona igual)",
+   "ok": true,
+   "detalle": "200"
+  },
+  {
+   "id": "CFG-10",
+   "desc": "cambiar un flag por el API rige en la petición siguiente, con la sesión ya abierta y sin reiniciar: Personal apagado → 403; encendido → 200; apagado de nuevo → 403",
+   "ok": true,
+   "detalle": "403 → 200 (31 ms) → 403 (25 ms)"
+  },
+  {
+   "id": "CFG-11",
+   "desc": "mientras tanto el proceso del API es el mismo y el código compilado no cambió (no hubo despliegue ni reinicio)",
+   "ok": true,
+   "detalle": "PID 10992 → 10992; main.js sin cambios"
+  },
+  {
+   "id": "CFG-12",
+   "desc": "OBSERVADO: un cambio hecho directamente en la base (sin pasar por el panel) no se nota hasta que vence la caché de 30 s del servidor (aquí: 30 s); por el panel es inmediato",
+   "ok": true,
+   "detalle": "tardó 30 s"
+  },
+  {
+   "id": "CFG-13",
+   "desc": "ocultar un módulo a un rol (supervisor) lo saca de su menú y su endpoint le responde 403 «módulo no permitido», mientras el administrador sigue entrando",
+   "ok": true,
+   "detalle": "supervisor 403, administrador 200, menú del supervisor antes/después: inicio,subproyectos,personal / inicio,subproyectos"
+  },
+  {
+   "id": "CFG-14",
+   "desc": "al volver a mostrarlo el supervisor recupera el acceso al instante",
+   "ok": true,
+   "detalle": "200"
+  },
+  {
+   "id": "CFG-15",
+   "desc": "OBSERVADO: los cambios de módulos no dejan registro en la auditoría (0 registros de programa_modulos tras decenas de cambios)",
+   "ok": true,
+   "detalle": "registros de auditoría: 0"
+  },
+  {
+   "id": "CFG-16",
+   "desc": "OBSERVADO: el plan de la organización no interviene en los módulos (cambiar el plan no enciende ni apaga nada); los flags son solo por espacio",
+   "ok": true,
+   "detalle": "plan estandar → profesional: GET /personal sigue 200"
+  },
+  {
+   "id": "CFG-17",
+   "desc": "un espacio nuevo nace con los módulos de su preset: con «sm» igual que San Martín y con «cv» igual que Cerro Verde (dos clientes, el mismo código)",
+   "ok": true,
+   "detalle": "SM: 9 módulos; CV: 12 módulos; nuevo-sm: 9; nuevo-cv: 12"
+  }
+ ],
+ "p3_rutas": [
+  {
+   "id": "RUT-01",
+   "desc": "rutas del frontend por módulo: en 14 configuraciones (un módulo con sus dependencias a la vez) se visitaron las 15 rutas de módulo (210 visitas): las de módulos encendidos cargan y las de módulos apagados dan 404",
+   "ok": true,
+   "detalle": "210 visitas · 0 errores"
+  },
+  {
+   "id": "RUT-02",
+   "desc": "una ruta que no corresponde a ningún módulo da 404 (OBSERVADO: la de un espacio inexistente responde 200 y es la página la que dice «Espacio no encontrado»: el proxy falla abierto cuando el servidor no reconoce el espacio)",
+   "ok": true,
+   "detalle": "ruta inventada 404; espacio inexistente 200"
+  },
+  {
+   "id": "RUT-03",
+   "desc": "la navegación que entrega el servidor trae exactamente los módulos encendidos (inicio, subproyectos, personal), igual para administrador y supervisor",
+   "ok": true,
+   "detalle": "[\"inicio\",\"subproyectos\",\"personal\"]"
+  },
+  {
+   "id": "RUT-04",
+   "desc": "un módulo oculto a un rol da 404 en su ruta para ese rol y sigue cargando para el administrador",
+   "ok": true,
+   "detalle": "supervisor 404; administrador 200"
+  },
+  {
+   "id": "RUT-05",
+   "desc": "OBSERVADO: si el flag se cambia por el API (sin pasar por el panel, que invalida la caché del menú) la ruta tarda hasta 5 s en abrirse: aquí 5.2 s",
+   "ok": true,
+   "detalle": "antes 404; tardó 5.216 s"
+  }
+ ],
+ "p4_reinicio": [
+  {
+   "id": "FLG-12",
+   "desc": "OBSERVADO: con casi todos los módulos apagados, los datos comunes (clientes, proyectos, sedes) siguen disponibles porque no pertenecen a ningún módulo (diseño documentado)",
+   "ok": true,
+   "detalle": "/clientes 200 · /proyectos 200 · /sedes-mineras 200"
+  },
+  {
+   "id": "FLG-13",
+   "desc": "OBSERVADO: con el servidor caído el frontend deja pasar a las rutas (falla abierto por diseño: 200 incluso en el módulo apagado); el API sigue siendo la barrera",
+   "ok": true,
+   "detalle": "servidor caído → ruta apagada 200, ruta encendida 200"
+  },
+  {
+   "id": "FLG-14",
+   "desc": "los flags viven en la base: tras reiniciar el servidor la configuración es la misma (Personal 200 y Equipos 403 como antes) y los módulos encendidos no cambian",
+   "ok": true,
+   "detalle": "antes 200/403; después 200/403; módulos [\"inicio\",\"personal\",\"subproyectos\"]"
+  },
+  {
+   "id": "FLG-15",
+   "desc": "con el servidor de nuevo arriba el frontend vuelve a dar 404 en la ruta del módulo apagado",
+   "ok": true,
+   "detalle": "404"
+  }
+ ]
+}

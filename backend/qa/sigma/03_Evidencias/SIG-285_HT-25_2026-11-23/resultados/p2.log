@@ -1,0 +1,17 @@
+OK    CFG-01 solo el owner y el administrador del propio espacio configuran los módulos: el administrador (QAHT25) 200; supervisor 403; administrador de otro espacio 403; sin sesión 401 (PUT y PATCH) :: 200,403,403,401,403
+OK    CFG-02 lo que se configuró queda guardado en la base (programa_modulos): inicio, personal, subproyectos y equipos encendidos :: ["equipos","inicio","personal","subproyectos"]
+OK    CFG-03 datos inválidos: módulo inexistente 422, claves repetidas 400, no es lista 400, sin campo 400, valor que no es booleano 400, módulo desconocido en PATCH 4xx, espacio inexistente 404, apagar el módulo base 422 :: {"desconocido":422,"duplicado":400,"noArreglo":400,"sinCampo":400,"patchTexto":400,"patchDesconocido":422,"espacio404":404,"core":422}
+OK    CFG-04 las peticiones inválidas no cambian nada (los módulos siguen igual) :: ["equipos","inicio","personal","subproyectos"]
+OK    CFG-05 encender un módulo sin sus dependencias se rechaza con 422 y dice cuáles faltan (cronograma necesita personal y subproyectos; aquí ya están → 200) :: 200 {"id":"1de86780-96d1-42fd-8966-eb0c6a438cfb","iaHabilitada":false,"normaGases":n
+OK    CFG-06 apagar un módulo del que otro depende se rechaza (422 con «bloqueos»: personal lo necesita cronograma) y no cambia nada :: 422 {"personal":["cronograma"]}
+OK    CFG-07 con las dependencias presentes se enciende (cronograma 200) y la configuración se evalúa por conjunto (equipo_trabajo necesita personal: 200) :: 200/200
+OK    CFG-08 con todo apagado, encender cronograma sin personal ni subproyectos da 422 con «faltantes» :: 422 {"cronograma":["personal","subproyectos"]}
+OK    CFG-09 el código del espacio no distingue mayúsculas (qaht25 funciona igual) :: 200
+OK    CFG-10 cambiar un flag por el API rige en la petición siguiente, con la sesión ya abierta y sin reiniciar: Personal apagado → 403; encendido → 200; apagado de nuevo → 403 :: 403 → 200 (31 ms) → 403 (25 ms)
+OK    CFG-11 mientras tanto el proceso del API es el mismo y el código compilado no cambió (no hubo despliegue ni reinicio) :: PID 10992 → 10992; main.js sin cambios
+OK    CFG-12 OBSERVADO: un cambio hecho directamente en la base (sin pasar por el panel) no se nota hasta que vence la caché de 30 s del servidor (aquí: 30 s); por el panel es inmediato :: tardó 30 s
+OK    CFG-13 ocultar un módulo a un rol (supervisor) lo saca de su menú y su endpoint le responde 403 «módulo no permitido», mientras el administrador sigue entrando :: supervisor 403, administrador 200, menú del supervisor antes/después: inicio,subproyectos,personal / inicio,subproyectos
+OK    CFG-14 al volver a mostrarlo el supervisor recupera el acceso al instante :: 200
+OK    CFG-15 OBSERVADO: los cambios de módulos no dejan registro en la auditoría (0 registros de programa_modulos tras decenas de cambios) :: registros de auditoría: 0
+OK    CFG-16 OBSERVADO: el plan de la organización no interviene en los módulos (cambiar el plan no enciende ni apaga nada); los flags son solo por espacio :: plan estandar → profesional: GET /personal sigue 200
+OK    CFG-17 un espacio nuevo nace con los módulos de su preset: con «sm» igual que San Martín y con «cv» igual que Cerro Verde (dos clientes, el mismo código) :: SM: 9 módulos; CV: 12 módulos; nuevo-sm: 9; nuevo-cv: 12

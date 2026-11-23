@@ -1,0 +1,5 @@
+OK    RUT-01 rutas del frontend por módulo: en 14 configuraciones (un módulo con sus dependencias a la vez) se visitaron las 15 rutas de módulo (210 visitas): las de módulos encendidos cargan y las de módulos apagados dan 404 :: 210 visitas · 0 errores
+OK    RUT-02 una ruta que no corresponde a ningún módulo da 404 (OBSERVADO: la de un espacio inexistente responde 200 y es la página la que dice «Espacio no encontrado»: el proxy falla abierto cuando el servidor no reconoce el espacio) :: ruta inventada 404; espacio inexistente 200
+OK    RUT-03 la navegación que entrega el servidor trae exactamente los módulos encendidos (inicio, subproyectos, personal), igual para administrador y supervisor :: ["inicio","subproyectos","personal"]
+OK    RUT-04 un módulo oculto a un rol da 404 en su ruta para ese rol y sigue cargando para el administrador :: supervisor 404; administrador 200
+OK    RUT-05 OBSERVADO: si el flag se cambia por el API (sin pasar por el panel, que invalida la caché del menú) la ruta tarda hasta 5 s en abrirse: aquí 5.2 s :: antes 404; tardó 5.216 s

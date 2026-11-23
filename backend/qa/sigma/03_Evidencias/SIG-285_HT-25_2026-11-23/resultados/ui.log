@@ -1,0 +1,12 @@
+OK    UI-01 En Detalles del espacio, «Módulos Activos» muestra los módulos configurados (Inicio, Subproyectos, Personal y Equipos); Inicio es base y no se puede quitar :: Módulos Activos dashboard Inicio lock folder_open Subproyectos bolt 2 close groups Personal bolt 2 close construction Equipos close
+OK    UI-02 Quitar «Equipos» desde el panel lo apaga: desaparece de los módulos activos y queda guardado en la base :: base: inicio,personal,subproyectos
+OK    UI-03 Al instante el API del módulo apagado responde 403 (GET /equipos) sin reiniciar ni desplegar :: status 403
+OK    UI-04 Elegir «Equipos» en «Módulos para agregar» y pulsar «Agregar Equipos» lo enciende y queda guardado :: base: equipos,inicio,personal,subproyectos
+OK    UI-05 Encendido, el mismo endpoint deja de dar 403 (GET /equipos → 200) sin reiniciar :: status 200
+OK    UI-06 No deja quitar «Personal» mientras Cronograma lo necesita: avisa «No se puede apagar «Personal»: lo necesitan Cronograma» y el módulo se queda :: No se puede apagar «Personal»: lo necesitan Cronograma. Apágalos antes.
+OK    UI-07 El menú del espacio ofrece solo los módulos encendidos (Personal, Equipos y Cronograma) y no «Fichas de campo» ni «Informes» :: corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio calendar_month Cronograma groups Personal construction Equipos Configuración del proyecto QQ QA admin QAHT25 Administrador Resum
+OK    UI-08 Tras quitar Cronograma desde el panel, el menú ya no lo muestra (sin reiniciar ni volver a compilar el frontend) :: corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio groups Personal construction Equipos Configuración del proyecto QQ QA admin QAHT25 Administrador Resumen operativo ACCESOS RÁPID
+OK    UI-09 Abrir a mano la dirección del módulo apagado (/cronograma) muestra «Página no disponible» (404) :: SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio
+OK    UI-10 El supervisor no puede configurar módulos (el panel de Detalles no se abre para su rol) :: Espacio no encontrado.
+OK    UI-11 A un rol al que se le oculta «Personal» ese módulo no le aparece en el menú :: corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio construction Equipos QQ QA sup QAHT25 Supervisor Resumen operativo ACCESOS RÁPIDOS Equipos Inventario de equipos importados 0 eq
+errores de página: 0 []

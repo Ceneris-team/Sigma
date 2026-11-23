@@ -1,0 +1,82 @@
+{
+ "res": [
+  {
+   "id": "UI-01",
+   "ca": "CA2",
+   "prueba": "En Detalles del espacio, «Módulos Activos» muestra los módulos configurados (Inicio, Subproyectos, Personal y Equipos); Inicio es base y no se puede quitar",
+   "obtenido": "Módulos Activos dashboard Inicio lock folder_open Subproyectos bolt 2 close groups Personal bolt 2 close construction Equipos close",
+   "ok": true
+  },
+  {
+   "id": "UI-02",
+   "ca": "CA2",
+   "prueba": "Quitar «Equipos» desde el panel lo apaga: desaparece de los módulos activos y queda guardado en la base",
+   "obtenido": "base: inicio,personal,subproyectos",
+   "ok": true
+  },
+  {
+   "id": "UI-03",
+   "ca": "CA1",
+   "prueba": "Al instante el API del módulo apagado responde 403 (GET /equipos) sin reiniciar ni desplegar",
+   "obtenido": "status 403",
+   "ok": true
+  },
+  {
+   "id": "UI-04",
+   "ca": "CA2",
+   "prueba": "Elegir «Equipos» en «Módulos para agregar» y pulsar «Agregar Equipos» lo enciende y queda guardado",
+   "obtenido": "base: equipos,inicio,personal,subproyectos",
+   "ok": true
+  },
+  {
+   "id": "UI-05",
+   "ca": "CA1",
+   "prueba": "Encendido, el mismo endpoint deja de dar 403 (GET /equipos → 200) sin reiniciar",
+   "obtenido": "status 200",
+   "ok": true
+  },
+  {
+   "id": "UI-06",
+   "ca": "CA2",
+   "prueba": "No deja quitar «Personal» mientras Cronograma lo necesita: avisa «No se puede apagar «Personal»: lo necesitan Cronograma» y el módulo se queda",
+   "obtenido": "No se puede apagar «Personal»: lo necesitan Cronograma. Apágalos antes.",
+   "ok": true
+  },
+  {
+   "id": "UI-07",
+   "ca": "CA1",
+   "prueba": "El menú del espacio ofrece solo los módulos encendidos (Personal, Equipos y Cronograma) y no «Fichas de campo» ni «Informes»",
+   "obtenido": "corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio calendar_month Cronograma groups Personal construction Equipos Configuración del proyecto QQ QA admin QAHT25 Administrador Resumen operativo ACCESOS",
+   "ok": true
+  },
+  {
+   "id": "UI-08",
+   "ca": "CA3",
+   "prueba": "Tras quitar Cronograma desde el panel, el menú ya no lo muestra (sin reiniciar ni volver a compilar el frontend)",
+   "obtenido": "corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio groups Personal construction Equipos Configuración del proyecto QQ QA admin QAHT25 Administrador Resumen operativo ACCESOS RÁPID",
+   "ok": true
+  },
+  {
+   "id": "UI-09",
+   "ca": "CA1",
+   "prueba": "Abrir a mano la dirección del módulo apagado (/cronograma) muestra «Página no disponible» (404)",
+   "obtenido": "SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio",
+   "ok": true
+  },
+  {
+   "id": "UI-10",
+   "ca": "CA2",
+   "prueba": "El supervisor no puede configurar módulos (el panel de Detalles no se abre para su rol)",
+   "obtenido": "Espacio no encontrado.",
+   "ok": true
+  },
+  {
+   "id": "UI-11",
+   "ca": "CA1",
+   "prueba": "A un rol al que se le oculta «Personal» ese módulo no le aparece en el menú",
+   "obtenido": "corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio construction Equipos QQ QA sup QAHT25 Supervisor Resumen operativo ACCESOS RÁPIDOS Equipos Inventario de equipos importados 0 eq",
+   "ok": true
+  }
+ ],
+ "errores": []
+}

@@ -1,0 +1,296 @@
+[
+ {
+  "modulo": "cronograma",
+  "encendidos": "inicio,cronograma,subproyectos,personal",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 200,
+   "personal": 200,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 404,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "personal",
+  "encendidos": "inicio,personal",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 200,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 404,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "equipo_trabajo",
+  "encendidos": "inicio,equipo_trabajo,personal",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 200,
+   "equipo": 200,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 404,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "equipos",
+  "encendidos": "inicio,equipos",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 200,
+   "metas-monitoreo": 404,
+   "campo": 404,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "metas_monitoreo",
+  "encendidos": "inicio,metas_monitoreo,subproyectos",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 200,
+   "campo": 404,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "campo",
+  "encendidos": "inicio,campo",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 200,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "informes",
+  "encendidos": "inicio,informes,campo",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 200,
+   "informes": 200,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "cadenas",
+  "encendidos": "inicio,cadenas,campo",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 200,
+   "informes": 404,
+   "cadenas": 200,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "cadena_multiple",
+  "encendidos": "inicio,cadena_multiple,campo",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 200,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 200,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "cadenas_por_firmar",
+  "encendidos": "inicio,cadenas_por_firmar,cadenas,campo",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 200,
+   "informes": 404,
+   "cadenas": 200,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 200,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "mi_firma",
+  "encendidos": "inicio,mi_firma,campo",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 200,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 200,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "base_datos",
+  "encendidos": "inicio,base_datos,campo",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 200,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 200,
+   "catalogos": 404,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "catalogos",
+  "encendidos": "inicio,catalogos",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 404,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 200,
+   "analisis-datos": 404
+  }
+ },
+ {
+  "modulo": "analisis_datos",
+  "encendidos": "inicio,analisis_datos",
+  "rutas": {
+   "inicio": 200,
+   "cronograma": 404,
+   "personal": 404,
+   "equipo": 404,
+   "equipos": 404,
+   "metas-monitoreo": 404,
+   "campo": 404,
+   "informes": 404,
+   "cadenas": 404,
+   "cadena-multiple": 404,
+   "firmar-cadenas": 404,
+   "mi-firma": 404,
+   "base-datos": 404,
+   "catalogos": 404,
+   "analisis-datos": 200
+  }
+ }
+]

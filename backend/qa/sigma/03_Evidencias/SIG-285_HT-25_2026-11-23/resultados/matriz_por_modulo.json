@@ -1,0 +1,122 @@
+[
+ {
+  "modulo": "subproyectos",
+  "activos": "inicio,subproyectos",
+  "pasa": 1,
+  "bloq": 337,
+  "mal": 0,
+  "omitidas": 5
+ },
+ {
+  "modulo": "cronograma",
+  "activos": "inicio,cronograma,subproyectos,personal",
+  "pasa": 49,
+  "bloq": 239,
+  "mal": 0,
+  "omitidas": 55
+ },
+ {
+  "modulo": "personal",
+  "activos": "inicio,personal",
+  "pasa": 24,
+  "bloq": 300,
+  "mal": 0,
+  "omitidas": 19
+ },
+ {
+  "modulo": "equipo_trabajo",
+  "activos": "inicio,equipo_trabajo,personal",
+  "pasa": 25,
+  "bloq": 298,
+  "mal": 0,
+  "omitidas": 20
+ },
+ {
+  "modulo": "equipos",
+  "activos": "inicio,equipos",
+  "pasa": 16,
+  "bloq": 319,
+  "mal": 0,
+  "omitidas": 8
+ },
+ {
+  "modulo": "metas_monitoreo",
+  "activos": "inicio,metas_monitoreo,subproyectos",
+  "pasa": 3,
+  "bloq": 334,
+  "mal": 0,
+  "omitidas": 6
+ },
+ {
+  "modulo": "campo",
+  "activos": "inicio,campo",
+  "pasa": 101,
+  "bloq": 188,
+  "mal": 0,
+  "omitidas": 54
+ },
+ {
+  "modulo": "informes",
+  "activos": "inicio,informes,campo",
+  "pasa": 114,
+  "bloq": 171,
+  "mal": 0,
+  "omitidas": 58
+ },
+ {
+  "modulo": "cadenas",
+  "activos": "inicio,cadenas,campo",
+  "pasa": 102,
+  "bloq": 186,
+  "mal": 0,
+  "omitidas": 55
+ },
+ {
+  "modulo": "cadena_multiple",
+  "activos": "inicio,cadena_multiple,campo",
+  "pasa": 101,
+  "bloq": 188,
+  "mal": 0,
+  "omitidas": 54
+ },
+ {
+  "modulo": "cadenas_por_firmar",
+  "activos": "inicio,cadenas_por_firmar,cadenas,campo",
+  "pasa": 103,
+  "bloq": 181,
+  "mal": 0,
+  "omitidas": 59
+ },
+ {
+  "modulo": "mi_firma",
+  "activos": "inicio,mi_firma,campo",
+  "pasa": 101,
+  "bloq": 188,
+  "mal": 0,
+  "omitidas": 54
+ },
+ {
+  "modulo": "base_datos",
+  "activos": "inicio,base_datos,campo",
+  "pasa": 107,
+  "bloq": 177,
+  "mal": 0,
+  "omitidas": 59
+ },
+ {
+  "modulo": "catalogos",
+  "activos": "inicio,catalogos",
+  "pasa": 2,
+  "bloq": 338,
+  "mal": 0,
+  "omitidas": 3
+ },
+ {
+  "modulo": "analisis_datos",
+  "activos": "inicio,analisis_datos",
+  "pasa": 16,
+  "bloq": 314,
+  "mal": 0,
+  "omitidas": 13
+ }
+]
