@@ -1,0 +1,110 @@
+{
+ "res": [
+  {
+   "id": "UI-01",
+   "ca": "CA1",
+   "prueba": "El owner ve en Detalles del espacio la tarjeta «Complemento de análisis de gases» con el estado «Disponible para contratar o probar»",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-02",
+   "ca": "CA2",
+   "prueba": "La duración de la prueba ofrece solo «14 días» y «30 días»",
+   "obtenido": "14 días | 30 días",
+   "ok": true
+  },
+  {
+   "id": "UI-03",
+   "ca": "CA2",
+   "prueba": "Elegir 30 días e «Iniciar prueba» deja la prueba vigente con su fecha de vencimiento",
+   "obtenido": "Prueba hasta el 23 dic. 2026, 12:23 p. m. · API: completo",
+   "ok": true
+  },
+  {
+   "id": "UI-04",
+   "ca": "CA3",
+   "prueba": "Cancelar pide confirmación («pasará a solo lectura… datos para consulta y descarga») y el estado queda «Complemento cancelado · solo lectura»",
+   "obtenido": "El análisis de gases pasará a solo lectura. Se conservarán los datos para consulta y descarga.",
+   "ok": true
+  },
+  {
+   "id": "UI-05",
+   "ca": "CA1",
+   "prueba": "Tras cancelar se puede volver a contratar con «Registrar contratación» (estado «Complemento contratado»)",
+   "obtenido": "Complemento contratado",
+   "ok": true
+  },
+  {
+   "id": "UI-06",
+   "ca": "CA4",
+   "prueba": "La tabla «Uso por mes (UTC)» muestra archivos importados, lecturas nuevas y consultas a IA",
+   "obtenido": "Mes | Archivos importados | Lecturas nuevas | Consultas a IA",
+   "ok": true
+  },
+  {
+   "id": "UI-07",
+   "ca": "CA5",
+   "prueba": "Sin decisión registrada se lee «Propuesta de precio fijo por espacio con tope de detectores. Pendiente de aprobación de gerencia»",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-08",
+   "ca": "CA5",
+   "prueba": "Registrar la aprobación publica el precio («USD 120.50 por espacio · hasta 1 detectores») y avisa si el espacio supera el tope",
+   "obtenido": "USD 120.50 por espacio · hasta 1 detectores | 0 detectores registrados",
+   "ok": true
+  },
+  {
+   "id": "UI-09",
+   "ca": "CA5",
+   "prueba": "El formulario no deja guardar una moneda en minúsculas (validación del navegador)",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-10",
+   "ca": "CA1",
+   "prueba": "El administrador del espacio no ve la tarjeta del complemento ni el precio (es solo del owner)",
+   "obtenido": "Sistema Sigma diamond ADMINISTRADOR ROLE logout corporate_fa",
+   "ok": true
+  },
+  {
+   "id": "UI-11",
+   "ca": "CA1",
+   "prueba": "Con el complemento contratado el administrador ve «Subir archivos» en Análisis de datos",
+   "obtenido": "1",
+   "ok": true
+  },
+  {
+   "id": "UI-12",
+   "ca": "CA3",
+   "prueba": "En solo lectura se muestra el aviso «El complemento de gases está en solo lectura. Puedes consultar y descargar los datos existentes», desaparece «Subir archivos» y se siguen viendo las jornadas",
+   "obtenido": "aviso=true; subir=0; asistente=1; jornadas=true",
+   "ok": true
+  },
+  {
+   "id": "UI-13",
+   "ca": "CA3",
+   "prueba": "En solo lectura se sigue descargando el archivo original desde la lista de archivos importados",
+   "obtenido": "QA_HU48_a3.csv",
+   "ok": true
+  },
+  {
+   "id": "UI-14",
+   "ca": "CA3",
+   "prueba": "En solo lectura la pantalla de detectores no ofrece registrar ni editar",
+   "obtenido": "botones de alta: 0",
+   "ok": true
+  },
+  {
+   "id": "UI-15",
+   "ca": "CA1",
+   "prueba": "Un espacio sin plan ni complemento no entra a Análisis de datos (mensaje de módulo no disponible / sin acceso)",
+   "obtenido": "SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio",
+   "ok": true
+  }
+ ],
+ "errores": []
+}

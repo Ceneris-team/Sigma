@@ -1,0 +1,85 @@
+{
+ "estado": {
+  "modelos": [
+   {
+    "letra": "A",
+    "proveedor": "anthropic",
+    "nombre": "Claude",
+    "modelo": "claude-sonnet-5-5",
+    "cuota": {
+     "usadasHoy": 0,
+     "limiteDiario": null,
+     "restantes": null,
+     "fuente": null,
+     "agotadoHasta": null
+    },
+    "preguntasRestantes": null
+   }
+  ],
+  "activo": "A",
+  "llamadasPorPregunta": 2
+ },
+ "a1": [
+  200,
+  {
+   "motor": "reglas",
+   "modelo": null,
+   "aviso": "La IA no respondió a tiempo. Mientras tanto, se muestra el resumen automático por reglas locales.",
+   "privacidad": null,
+   "riesgo": "moderado",
+   "resumen": "Serie de sulfuro de hidrógeno (H₂S) del equipo QA-H48-A5 (crowcon), del 18/11/2026 06:00 al 18/11/2026 08:00, 3 horas con datos y 100 % de cobertura. Pico 1.4 ppm (18/11/2026 06:10), mínimo 1 ppm (18/11/2026 06:00). Sin límites configurados.",
+   "hallazgos": [
+    "No hay límites configurados para H2S: no es posible clasificar las horas como fuera de límite.",
+    "TWA del día 2026-11-18: 0.44 ppm, con cobertura insuficiente.",
+    "STEL máximo 1.25 ppm a las 18/11/2026 06:10."
+   ],
+   "recomendaciones": [
+    {
+     "prioridad": "media",
+     "titulo": "Comunicar la información insuficiente",
+     "detalle": "Informar al destinatario que corresponda (no hay ninguno registrado en este equipo), antes de emitir una conclusión del periodo: no hay límites configurados para sulfuro de hidrógeno (H₂S). No se puede concluir que el resultado esté dentro de límites. Dejar registrada esta limitación en el reporte."
+    }
+   ],
+   "decision": "Informar al destinatario que corresponda (no hay ninguno registrado en este equipo) de la información insuficiente antes de emitir una conclusión del periodo; registrar los límites pendientes de configurar.",
+   "cacheado": false,
+   "generadoEn": null
+  }
+ ],
+ "a2": [
+  200
+ ],
+ "a3": [
+  200,
+  {
+   "motor": "reglas",
+   "modelo": null,
+   "aviso": "La IA no respondió a tiempo. Mientras tanto, te dejo el resumen automático de la serie.",
+   "privacidad": null,
+   "herramientas": [],
+   "sugerencias": [],
+   "reintentable": true,
+   "letra": null,
+   "ia": {
+    "modelos": [
+     {
+      "letra": "A",
+      "proveedor": "anthropic",
+      "nombre": "Claude",
+      "modelo": "claude-sonnet-5-5",
+      "cuota": {
+       "usadasHoy": 0,
+       "limiteDiario": null,
+       "restantes": null,
+       "fuente": null,
+       "agotadoHasta": null
+      },
+      "preguntasRestantes": null
+     }
+    ],
+    "activo": "A",
+    "llamadasPorPregunta": 2
+   },
+   "texto": "No puedo responder esa pregunta sin la IA. Esto es lo que dice el resumen automático de la serie: Serie de sulfuro de hidrógeno (H₂S) del equipo QA-H48-A5 (crowcon), del 18/11/2026 06:00 al 18/11/2026 08:00, 3 horas con datos y 100 % de cobertura. Pico 1.4 ppm (18/11/2026 06:10), mínimo 1 ppm (18/11/2026 06:00). Sin límites configurados.\nVuelve a preguntar en unos segundos y lo intento de nuevo con la IA."
+  }
+ ]
+}

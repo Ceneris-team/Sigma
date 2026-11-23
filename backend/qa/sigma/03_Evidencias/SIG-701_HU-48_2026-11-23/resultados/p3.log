@@ -1,0 +1,13 @@
+OK    EV-80 sin aprobación registrada el resumen no muestra precio ni marca de tope (precio null, superaTope null) :: {"precio":null,"superaTope":null}
+OK    EV-81 solo el owner registra la decisión de precio: administrador 403, supervisor 403, sin sesión 401 :: 403,403,401
+OK    EV-82 el owner registra el precio fijo con monto, moneda, tope de detectores, aprobador, referencia y fecha :: 201 {"id":"c7eb8446-9fc8-4358-a9b4-d1d4b018682e","monto":"120.50","moneda":"USD","topeDetectores":10,"aprobadoPor":"QA Gerencia (dato de prueba)","referencia":"QA-REF-0001 (dato de prueba, no es una aprobación real)","fe
+OK    EV-83 queda registrado quién y cuándo lo cargó :: {"registrado_por":"8c406ee4-f739-468d-bf6c-0ec2b2f8d307","registrado_en":"2026-11-23T17:17:29.280Z"}
+OK    EV-84 los datos inválidos se rechazan con 400 (28 casos: monto, moneda, tope, aprobador, referencia y fecha) :: 28 casos → 400
+OK    EV-85 la fecha de hoy es válida; monto máximo y límites aceptados (99.99, tope 2) :: 201
+OK    EV-86 el resumen muestra el precio vigente (el de fecha más reciente) y marca si el espacio supera el tope de detectores :: detectores 2; tope 2; superaTope=false
+OK    EV-87 registrar una aprobación con fecha anterior no reemplaza a la vigente (se conserva la más reciente) :: 99.99
+OK    EV-88 con la misma fecha rige la última registrada, y con tope amplio el espacio ya no supera el tope :: 150.00 superaTope=false
+OK    EV-89 la decisión de precio es única para todos los espacios (el mismo precio aparece en otro espacio) :: 150.00
+OK    EV-90 OBSERVADO: el tope de detectores solo se informa (superaTope); no se impide registrar detectores por encima :: creados 3; detectores 4; tope 1; superaTope=true
+OK    EV-91 el registro de precios no se puede editar ni borrar con el rol de plataforma, ni leer con el rol de la aplicación :: permission denied for table gas_precios_aprobados | permission denied for table gas_precios_aprobados | permission denied for table gas_precios_aprobados
+OK    EV-92 el historial de decisiones se conserva completo (solo se agregan filas) :: filas: 5

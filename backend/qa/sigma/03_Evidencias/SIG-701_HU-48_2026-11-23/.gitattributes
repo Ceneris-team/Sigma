@@ -1,0 +1,4 @@
+# Archivos binarios de la evidencia: no convertir finales de linea.
+*.png binary
+*.pdf binary
+*.zip binary

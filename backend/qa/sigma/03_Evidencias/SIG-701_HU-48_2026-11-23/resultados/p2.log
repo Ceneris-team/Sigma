@@ -1,0 +1,28 @@
+OK    EV-40 un espacio recién contratado no tiene consumo registrado :: {"i":0,"l":0,"q":0}
+OK    EV-41 importar un archivo suma 1 importación y sus lecturas (10) :: 201 {"i":1,"l":10,"q":0}
+OK    EV-42 reimportar el mismo archivo no vuelve a contar lecturas (duplicadas) :: 201 importaciones 1->2; lecturas 10->10; {"dup":10,"imp":0}
+OK    EV-43 importar un lote de 2 archivos suma 2 importaciones y 20 lecturas :: 201 {"i":2,"l":10,"q":0} -> {"i":4,"l":30,"q":0} 
+OK    EV-44 un archivo inválido o de extensión no admitida se rechaza y no cuenta :: 400/400 {"i":4,"l":30,"q":0}
+OK    EV-45 cada consulta al asistente de IA suma 1 (análisis y chat) :: estado IA: {"modelos":[{"letra":"A","proveedor":"anthropic","nombre":"Claude","modelo":"claude-sonnet; análisis 200: 0->1; chat 200: 1->2
+OK    EV-46 leer el análisis guardado (soloCache) no cuenta como consulta :: 200 1->1
+OK    EV-46b OBSERVADO: la consulta se cuenta aunque el proveedor falle (sin salida a Internet el análisis responde por reglas y el contador sube igual) :: motor=reglas; aviso=La IA no respondió a tiempo. Mientras tanto, se muestra el resumen automático por reglas l; contador 0->1
+OK    EV-47 borrar una importación no devuelve el consumo ya medido :: DELETE 204: {"i":5,"l":66,"q":2} -> {"i":5,"l":66,"q":2}
+OK    EV-48 el owner ve el consumo del mes (UTC) del espacio con importaciones, lecturas y consultas IA; el administrador no (403) :: {"mes":"2026-11","importaciones":"5","lecturas":"66","consultasIa":"2"} 403
+OK    EV-49 los meses anteriores se conservan por separado y ordenados (octubre y septiembre en el historial) :: [{"mes":"2026-10","importaciones":"3","lecturas":"300","consultasIa":"7"},{"mes":"2026-09","importaciones":"1","lecturas":"50","consultasIa":"0"}]
+OK    EV-50 el consumo es por espacio: otro tenant no lo ve (RLS, 0 filas) y no se mezcla con B :: filas ajenas visibles: 0; consumo propio de B (independiente): {"i":4,"l":10,"q":0}
+OK    EV-51 consultar el consumo de un espacio inexistente responde 404 :: 404
+OK    EV-60 con la prueba vigente se importa y se descarga el original :: 201 / 200
+OK    EV-61 al cancelar el complemento el espacio pasa a solo lectura y queda la fecha de cancelación :: 201 solo_lectura
+OK    EV-62 cancelar otra vez es idempotente y conserva la fecha :: 201
+OK    EV-63 en solo lectura las consultas siguen respondiendo (ninguna da 403) :: {"detectores":200,"flota":400,"resumen":200,"serie":200,"reporte":200,"jornadas":200,"seguridad":400,"alarmas":400,"estado-gases":400,"cobertura":200,"historial":200,"umbrales":200,"config-historial":200,"deriva":200,"as
+OK    EV-64 en solo lectura se descarga el archivo original, idéntico al de antes :: 200 303 bytes
+OK    EV-65 en solo lectura se descarga el reporte (200 con contenido) :: 200 application/pdf
+OK    EV-66 en solo lectura todas las escrituras (importar, lote, detectores, borrados, umbrales, seguridad, justificaciones) responden 403 :: {"importar":403,"importar-lote":403,"revisar-detectores":403,"POST detectores":403,"PUT detectores":403,"DELETE importaciones":403,"DELETE importaciones/:id":403,"PUT umbrales":403,"PUT seguridad":403,"PUT justificacione
+OK    EV-67 el mensaje del 403 explica «El complemento de gases está en solo lectura» :: {"statusCode":403,"error":"Forbidden","message":"El complemento de gases está en solo lectura."}
+OK    EV-68 las escrituras rechazadas no suman consumo :: {"i":1,"l":12,"q":0}
+OK    EV-69 el supervisor también queda en solo lectura (consulta 200; importar 403) :: 200,403
+OK    EV-70 OBSERVADO: en solo lectura el asistente de IA (POST) también se bloquea, incluso leer el análisis guardado :: análisis 403, soloCache 403, chat 403
+OK    EV-71 en solo lectura el módulo sigue visible en la navegación :: 200
+OK    EV-72 volver a contratar tras cancelar restaura el acceso completo y la importación; limpia la cancelación :: 201 201 completo
+OK    EV-73 cancelar un complemento contratado (no solo una prueba) también deja solo lectura :: 201,200,403
+OK    EV-74 cancelar en un espacio sin complemento responde 409 :: 409

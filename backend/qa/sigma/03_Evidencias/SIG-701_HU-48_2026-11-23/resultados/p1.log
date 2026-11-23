@@ -1,0 +1,30 @@
+OK    EV-01 un espacio sin plan ni complemento queda sin acceso al módulo :: {"incluidoEnPlan":false,"contratadoEn":null,"pruebaHasta":null,"pruebaVigente":false,"canceladoEn":null,"acceso":"sin_acceso"}
+OK    EV-02 sin acceso la API rechaza al administrador (403, «módulo no está activo») :: 403 {"statusCode":403,"error":"Forbidden","message":"El módulo analisis_datos no está activo en QAHU48A.
+OK    EV-03 sin acceso tampoco se puede importar (403) :: 403
+OK    EV-04 el interruptor manual por módulo rechaza encender gases (422) :: 422 {"message":"Gases se habilita mediante el plan o el complemento del espacio.","error":"Unprocessable Entity","statusCode
+OK    EV-05 fijar gases dentro del conjunto de módulos no lo habilita (sigue 403) :: PUT 200; acceso 403
+OK    EV-06 aunque en la base la marca manual quedara activa, no concede acceso :: marca manual activa en la BD: 1; acceso 403
+OK    EV-07 solo el owner opera el complemento: administrador 403, supervisor 403, sin sesión 401 :: 403,403,401,403
+OK    EV-08 el owner contrata el complemento y queda registrada la fecha :: 201 {"programaId":"214657b5-bdd3-4696-bc25-754049197c7e","tenantId":"214657b5-bdd3-4696-bc25-754049197c7
+OK    EV-09 contratado: acceso completo y el administrador entra al módulo :: completo 200
+OK    EV-10 contratar de nuevo es idempotente (conserva la fecha original)
+OK    EV-11 la navegación del administrador incluye Análisis de datos cuando está contratado :: 200
+OK    EV-12 un plan que incluye gases (PLANES_CON_GASES) habilita el módulo sin complemento :: {"incluidoEnPlan":true,"contratadoEn":null,"pruebaHasta":null,"pruebaVigente":false,"canceladoEn":null,"acceso":"completo"}
+OK    EV-13 en un plan que ya incluye gases no se puede contratar ni probar (409) ni cancelar (409) :: 409,409,409 {"message":"El plan del espacio ya incluye gases.","error":"Conflict","statusCod
+OK    EV-14 el aislamiento: contratar en A no habilita otro espacio sin plan (F sigue 403) :: 403
+OK    EV-15 un espacio inexistente responde 404 :: 404,404
+OK    EV-16 el código del espacio no distingue mayúsculas (qahu48f) :: 201
+OK    EV-20 prueba de 14 días: vence a los 14 días exactos :: 201 14.000 d
+OK    EV-21 prueba de 30 días: vence a los 30 días exactos :: 201 30.000 d
+OK    EV-22 duraciones distintas de 14 o 30 (7, 0, -14, 15, 31, "14", texto, null, 14.5, sin dato) se rechazan con 400 :: 400,400,400,400,400,400,400,400,400,400
+OK    EV-23 durante la prueba: acceso completo y pruebaVigente verdadera :: {"incluidoEnPlan":false,"contratadoEn":null,"pruebaHasta":"2026-12-07 12:17:23.457744-05","pruebaVigente":true,"canceladoEn":null,"acceso":"completo"}
+OK    EV-24 durante la prueba el administrador consulta e importa :: 200,201
+OK    EV-25 no se puede repetir la prueba (409 «ya usó su prueba») :: 409 {"message":"El espacio ya tiene el complemento o ya usó su prueba.","error":"Con
+OK    EV-26 durante la prueba se puede contratar y pasa a complemento contratado :: {"incluidoEnPlan":false,"contratadoEn":"2026-11-23 12:17:23.974155-05","pruebaHasta":"2026-12-07 12:17:23.457744-05","pruebaVigente":false,"canceladoEn":null,"acceso":"co
+OK    EV-27 vencida la prueba, el acceso se corta automáticamente sin ninguna acción manual :: sin_acceso 403
+OK    EV-28 prueba vencida sin cancelar: NO queda en solo lectura (consulta y descarga también 403) :: historial 403
+OK    EV-29 tras vencer no se puede reiniciar la prueba (409) :: 409
+OK    EV-30 cancelar una prueba ya vencida responde 409 (no hay nada vigente) :: 409
+OK    EV-31 tras vencer la prueba se puede contratar y se recupera el acceso :: 201,200
+OK    EV-32 con el rol de la aplicación no se puede escribir en complementos_gases (solo la plataforma) :: permission denied for table complementos_gases
+OK    EV-33 con el rol de la aplicación solo se ve el complemento del propio tenant (1 fila) :: 1

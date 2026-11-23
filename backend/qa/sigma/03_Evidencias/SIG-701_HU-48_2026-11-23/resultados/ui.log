@@ -1,0 +1,16 @@
+OK    UI-01 El owner ve en Detalles del espacio la tarjeta «Complemento de análisis de gases» con el estado «Disponible para contratar o probar» :: true
+OK    UI-02 La duración de la prueba ofrece solo «14 días» y «30 días» :: 14 días | 30 días
+OK    UI-03 Elegir 30 días e «Iniciar prueba» deja la prueba vigente con su fecha de vencimiento :: Prueba hasta el 23 dic. 2026, 12:23 p. m. · API: completo
+OK    UI-04 Cancelar pide confirmación («pasará a solo lectura… datos para consulta y descarga») y el estado queda «Complemento cancelado · solo lectura» :: El análisis de gases pasará a solo lectura. Se conservarán los datos para consulta y descarga.
+OK    UI-05 Tras cancelar se puede volver a contratar con «Registrar contratación» (estado «Complemento contratado») :: Complemento contratado
+OK    UI-06 La tabla «Uso por mes (UTC)» muestra archivos importados, lecturas nuevas y consultas a IA :: Mes | Archivos importados | Lecturas nuevas | Consultas a IA
+OK    UI-07 Sin decisión registrada se lee «Propuesta de precio fijo por espacio con tope de detectores. Pendiente de aprobación de gerencia» :: true
+OK    UI-08 Registrar la aprobación publica el precio («USD 120.50 por espacio · hasta 1 detectores») y avisa si el espacio supera el tope :: USD 120.50 por espacio · hasta 1 detectores | 0 detectores registrados
+OK    UI-09 El formulario no deja guardar una moneda en minúsculas (validación del navegador) :: true
+OK    UI-10 El administrador del espacio no ve la tarjeta del complemento ni el precio (es solo del owner) :: Sistema Sigma diamond ADMINISTRADOR ROLE logout corporate_fa
+OK    UI-11 Con el complemento contratado el administrador ve «Subir archivos» en Análisis de datos :: 1
+OK    UI-12 En solo lectura se muestra el aviso «El complemento de gases está en solo lectura. Puedes consultar y descargar los datos existentes», desaparece «Subir archivos» y se siguen viendo las jornadas :: aviso=true; subir=0; asistente=1; jornadas=true
+OK    UI-13 En solo lectura se sigue descargando el archivo original desde la lista de archivos importados :: QA_HU48_a3.csv
+OK    UI-14 En solo lectura la pantalla de detectores no ofrece registrar ni editar :: botones de alta: 0
+OK    UI-15 Un espacio sin plan ni complemento no entra a Análisis de datos (mensaje de módulo no disponible / sin acceso) :: SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio
+errores de página: 0 []

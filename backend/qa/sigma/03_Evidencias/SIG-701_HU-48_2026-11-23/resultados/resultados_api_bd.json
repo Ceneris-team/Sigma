@@ -1,0 +1,428 @@
+[
+ {
+  "id": "EV-01",
+  "desc": "un espacio sin plan ni complemento queda sin acceso al módulo",
+  "ok": true,
+  "detalle": "{\"incluidoEnPlan\":false,\"contratadoEn\":null,\"pruebaHasta\":null,\"pruebaVigente\":false,\"canceladoEn\":null,\"acceso\":\"sin_acceso\"}"
+ },
+ {
+  "id": "EV-02",
+  "desc": "sin acceso la API rechaza al administrador (403, «módulo no está activo»)",
+  "ok": true,
+  "detalle": "403 {\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo en QAHU48A."
+ },
+ {
+  "id": "EV-03",
+  "desc": "sin acceso tampoco se puede importar (403)",
+  "ok": true,
+  "detalle": "403"
+ },
+ {
+  "id": "EV-04",
+  "desc": "el interruptor manual por módulo rechaza encender gases (422)",
+  "ok": true,
+  "detalle": "422 {\"message\":\"Gases se habilita mediante el plan o el complemento del espacio.\",\"error\":\"Unprocessable Entity\",\"statusCode"
+ },
+ {
+  "id": "EV-05",
+  "desc": "fijar gases dentro del conjunto de módulos no lo habilita (sigue 403)",
+  "ok": true,
+  "detalle": "PUT 200; acceso 403"
+ },
+ {
+  "id": "EV-06",
+  "desc": "aunque en la base la marca manual quedara activa, no concede acceso",
+  "ok": true,
+  "detalle": "marca manual activa en la BD: 1; acceso 403"
+ },
+ {
+  "id": "EV-07",
+  "desc": "solo el owner opera el complemento: administrador 403, supervisor 403, sin sesión 401",
+  "ok": true,
+  "detalle": "403,403,401,403"
+ },
+ {
+  "id": "EV-08",
+  "desc": "el owner contrata el complemento y queda registrada la fecha",
+  "ok": true,
+  "detalle": "201 {\"programaId\":\"214657b5-bdd3-4696-bc25-754049197c7e\",\"tenantId\":\"214657b5-bdd3-4696-bc25-754049197c7"
+ },
+ {
+  "id": "EV-09",
+  "desc": "contratado: acceso completo y el administrador entra al módulo",
+  "ok": true,
+  "detalle": "completo 200"
+ },
+ {
+  "id": "EV-10",
+  "desc": "contratar de nuevo es idempotente (conserva la fecha original)",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-11",
+  "desc": "la navegación del administrador incluye Análisis de datos cuando está contratado",
+  "ok": true,
+  "detalle": "200"
+ },
+ {
+  "id": "EV-12",
+  "desc": "un plan que incluye gases (PLANES_CON_GASES) habilita el módulo sin complemento",
+  "ok": true,
+  "detalle": "{\"incluidoEnPlan\":true,\"contratadoEn\":null,\"pruebaHasta\":null,\"pruebaVigente\":false,\"canceladoEn\":null,\"acceso\":\"completo\"}"
+ },
+ {
+  "id": "EV-13",
+  "desc": "en un plan que ya incluye gases no se puede contratar ni probar (409) ni cancelar (409)",
+  "ok": true,
+  "detalle": "409,409,409 {\"message\":\"El plan del espacio ya incluye gases.\",\"error\":\"Conflict\",\"statusCod"
+ },
+ {
+  "id": "EV-14",
+  "desc": "el aislamiento: contratar en A no habilita otro espacio sin plan (F sigue 403)",
+  "ok": true,
+  "detalle": "403"
+ },
+ {
+  "id": "EV-15",
+  "desc": "un espacio inexistente responde 404",
+  "ok": true,
+  "detalle": "404,404"
+ },
+ {
+  "id": "EV-16",
+  "desc": "el código del espacio no distingue mayúsculas (qahu48f)",
+  "ok": true,
+  "detalle": "201"
+ },
+ {
+  "id": "EV-20",
+  "desc": "prueba de 14 días: vence a los 14 días exactos",
+  "ok": true,
+  "detalle": "201 14.000 d"
+ },
+ {
+  "id": "EV-21",
+  "desc": "prueba de 30 días: vence a los 30 días exactos",
+  "ok": true,
+  "detalle": "201 30.000 d"
+ },
+ {
+  "id": "EV-22",
+  "desc": "duraciones distintas de 14 o 30 (7, 0, -14, 15, 31, \"14\", texto, null, 14.5, sin dato) se rechazan con 400",
+  "ok": true,
+  "detalle": "400,400,400,400,400,400,400,400,400,400"
+ },
+ {
+  "id": "EV-23",
+  "desc": "durante la prueba: acceso completo y pruebaVigente verdadera",
+  "ok": true,
+  "detalle": "{\"incluidoEnPlan\":false,\"contratadoEn\":null,\"pruebaHasta\":\"2026-12-07 12:17:23.457744-05\",\"pruebaVigente\":true,\"canceladoEn\":null,\"acceso\":\"completo\"}"
+ },
+ {
+  "id": "EV-24",
+  "desc": "durante la prueba el administrador consulta e importa",
+  "ok": true,
+  "detalle": "200,201"
+ },
+ {
+  "id": "EV-25",
+  "desc": "no se puede repetir la prueba (409 «ya usó su prueba»)",
+  "ok": true,
+  "detalle": "409 {\"message\":\"El espacio ya tiene el complemento o ya usó su prueba.\",\"error\":\"Con"
+ },
+ {
+  "id": "EV-26",
+  "desc": "durante la prueba se puede contratar y pasa a complemento contratado",
+  "ok": true,
+  "detalle": "{\"incluidoEnPlan\":false,\"contratadoEn\":\"2026-11-23 12:17:23.974155-05\",\"pruebaHasta\":\"2026-12-07 12:17:23.457744-05\",\"pruebaVigente\":false,\"canceladoEn\":null,\"acceso\":\"co"
+ },
+ {
+  "id": "EV-27",
+  "desc": "vencida la prueba, el acceso se corta automáticamente sin ninguna acción manual",
+  "ok": true,
+  "detalle": "sin_acceso 403"
+ },
+ {
+  "id": "EV-28",
+  "desc": "prueba vencida sin cancelar: NO queda en solo lectura (consulta y descarga también 403)",
+  "ok": true,
+  "detalle": "historial 403"
+ },
+ {
+  "id": "EV-29",
+  "desc": "tras vencer no se puede reiniciar la prueba (409)",
+  "ok": true,
+  "detalle": "409"
+ },
+ {
+  "id": "EV-30",
+  "desc": "cancelar una prueba ya vencida responde 409 (no hay nada vigente)",
+  "ok": true,
+  "detalle": "409"
+ },
+ {
+  "id": "EV-31",
+  "desc": "tras vencer la prueba se puede contratar y se recupera el acceso",
+  "ok": true,
+  "detalle": "201,200"
+ },
+ {
+  "id": "EV-32",
+  "desc": "con el rol de la aplicación no se puede escribir en complementos_gases (solo la plataforma)",
+  "ok": true,
+  "detalle": "permission denied for table complementos_gases"
+ },
+ {
+  "id": "EV-33",
+  "desc": "con el rol de la aplicación solo se ve el complemento del propio tenant (1 fila)",
+  "ok": true,
+  "detalle": "1"
+ },
+ {
+  "id": "EV-40",
+  "desc": "un espacio recién contratado no tiene consumo registrado",
+  "ok": true,
+  "detalle": "{\"i\":0,\"l\":0,\"q\":0}"
+ },
+ {
+  "id": "EV-41",
+  "desc": "importar un archivo suma 1 importación y sus lecturas (10)",
+  "ok": true,
+  "detalle": "201 {\"i\":1,\"l\":10,\"q\":0}"
+ },
+ {
+  "id": "EV-42",
+  "desc": "reimportar el mismo archivo no vuelve a contar lecturas (duplicadas)",
+  "ok": true,
+  "detalle": "201 importaciones 1->2; lecturas 10->10; {\"dup\":10,\"imp\":0}"
+ },
+ {
+  "id": "EV-43",
+  "desc": "importar un lote de 2 archivos suma 2 importaciones y 20 lecturas",
+  "ok": true,
+  "detalle": "201 {\"i\":2,\"l\":10,\"q\":0} -> {\"i\":4,\"l\":30,\"q\":0} "
+ },
+ {
+  "id": "EV-44",
+  "desc": "un archivo inválido o de extensión no admitida se rechaza y no cuenta",
+  "ok": true,
+  "detalle": "400/400 {\"i\":4,\"l\":30,\"q\":0}"
+ },
+ {
+  "id": "EV-45",
+  "desc": "cada consulta al asistente de IA suma 1 (análisis y chat)",
+  "ok": true,
+  "detalle": "estado IA: {\"modelos\":[{\"letra\":\"A\",\"proveedor\":\"anthropic\",\"nombre\":\"Claude\",\"modelo\":\"claude-sonnet; análisis 200: 0->1; chat 200: 1->2"
+ },
+ {
+  "id": "EV-46",
+  "desc": "leer el análisis guardado (soloCache) no cuenta como consulta",
+  "ok": true,
+  "detalle": "200 1->1"
+ },
+ {
+  "id": "EV-46b",
+  "desc": "OBSERVADO: la consulta se cuenta aunque el proveedor falle (sin salida a Internet el análisis responde por reglas y el contador sube igual)",
+  "ok": true,
+  "detalle": "motor=reglas; aviso=La IA no respondió a tiempo. Mientras tanto, se muestra el resumen automático por reglas l; contador 0->1"
+ },
+ {
+  "id": "EV-47",
+  "desc": "borrar una importación no devuelve el consumo ya medido",
+  "ok": true,
+  "detalle": "DELETE 204: {\"i\":5,\"l\":66,\"q\":2} -> {\"i\":5,\"l\":66,\"q\":2}"
+ },
+ {
+  "id": "EV-48",
+  "desc": "el owner ve el consumo del mes (UTC) del espacio con importaciones, lecturas y consultas IA; el administrador no (403)",
+  "ok": true,
+  "detalle": "{\"mes\":\"2026-11\",\"importaciones\":\"5\",\"lecturas\":\"66\",\"consultasIa\":\"2\"} 403"
+ },
+ {
+  "id": "EV-49",
+  "desc": "los meses anteriores se conservan por separado y ordenados (octubre y septiembre en el historial)",
+  "ok": true,
+  "detalle": "[{\"mes\":\"2026-10\",\"importaciones\":\"3\",\"lecturas\":\"300\",\"consultasIa\":\"7\"},{\"mes\":\"2026-09\",\"importaciones\":\"1\",\"lecturas\":\"50\",\"consultasIa\":\"0\"}]"
+ },
+ {
+  "id": "EV-50",
+  "desc": "el consumo es por espacio: otro tenant no lo ve (RLS, 0 filas) y no se mezcla con B",
+  "ok": true,
+  "detalle": "filas ajenas visibles: 0; consumo propio de B (independiente): {\"i\":4,\"l\":10,\"q\":0}"
+ },
+ {
+  "id": "EV-51",
+  "desc": "consultar el consumo de un espacio inexistente responde 404",
+  "ok": true,
+  "detalle": "404"
+ },
+ {
+  "id": "EV-60",
+  "desc": "con la prueba vigente se importa y se descarga el original",
+  "ok": true,
+  "detalle": "201 / 200"
+ },
+ {
+  "id": "EV-61",
+  "desc": "al cancelar el complemento el espacio pasa a solo lectura y queda la fecha de cancelación",
+  "ok": true,
+  "detalle": "201 solo_lectura"
+ },
+ {
+  "id": "EV-62",
+  "desc": "cancelar otra vez es idempotente y conserva la fecha",
+  "ok": true,
+  "detalle": "201"
+ },
+ {
+  "id": "EV-63",
+  "desc": "en solo lectura las consultas siguen respondiendo (ninguna da 403)",
+  "ok": true,
+  "detalle": "{\"detectores\":200,\"flota\":400,\"resumen\":200,\"serie\":200,\"reporte\":200,\"jornadas\":200,\"seguridad\":400,\"alarmas\":400,\"estado-gases\":400,\"cobertura\":200,\"historial\":200,\"umbrales\":200,\"config-historial\":200,\"deriva\":200,\"as"
+ },
+ {
+  "id": "EV-64",
+  "desc": "en solo lectura se descarga el archivo original, idéntico al de antes",
+  "ok": true,
+  "detalle": "200 303 bytes"
+ },
+ {
+  "id": "EV-65",
+  "desc": "en solo lectura se descarga el reporte (200 con contenido)",
+  "ok": true,
+  "detalle": "200 application/pdf"
+ },
+ {
+  "id": "EV-66",
+  "desc": "en solo lectura todas las escrituras (importar, lote, detectores, borrados, umbrales, seguridad, justificaciones) responden 403",
+  "ok": true,
+  "detalle": "{\"importar\":403,\"importar-lote\":403,\"revisar-detectores\":403,\"POST detectores\":403,\"PUT detectores\":403,\"DELETE importaciones\":403,\"DELETE importaciones/:id\":403,\"PUT umbrales\":403,\"PUT seguridad\":403,\"PUT justificacione"
+ },
+ {
+  "id": "EV-67",
+  "desc": "el mensaje del 403 explica «El complemento de gases está en solo lectura»",
+  "ok": true,
+  "detalle": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El complemento de gases está en solo lectura.\"}"
+ },
+ {
+  "id": "EV-68",
+  "desc": "las escrituras rechazadas no suman consumo",
+  "ok": true,
+  "detalle": "{\"i\":1,\"l\":12,\"q\":0}"
+ },
+ {
+  "id": "EV-69",
+  "desc": "el supervisor también queda en solo lectura (consulta 200; importar 403)",
+  "ok": true,
+  "detalle": "200,403"
+ },
+ {
+  "id": "EV-70",
+  "desc": "OBSERVADO: en solo lectura el asistente de IA (POST) también se bloquea, incluso leer el análisis guardado",
+  "ok": true,
+  "detalle": "análisis 403, soloCache 403, chat 403"
+ },
+ {
+  "id": "EV-71",
+  "desc": "en solo lectura el módulo sigue visible en la navegación",
+  "ok": true,
+  "detalle": "200"
+ },
+ {
+  "id": "EV-72",
+  "desc": "volver a contratar tras cancelar restaura el acceso completo y la importación; limpia la cancelación",
+  "ok": true,
+  "detalle": "201 201 completo"
+ },
+ {
+  "id": "EV-73",
+  "desc": "cancelar un complemento contratado (no solo una prueba) también deja solo lectura",
+  "ok": true,
+  "detalle": "201,200,403"
+ },
+ {
+  "id": "EV-74",
+  "desc": "cancelar en un espacio sin complemento responde 409",
+  "ok": true,
+  "detalle": "409"
+ },
+ {
+  "id": "EV-80",
+  "desc": "sin aprobación registrada el resumen no muestra precio ni marca de tope (precio null, superaTope null)",
+  "ok": true,
+  "detalle": "{\"precio\":null,\"superaTope\":null}"
+ },
+ {
+  "id": "EV-81",
+  "desc": "solo el owner registra la decisión de precio: administrador 403, supervisor 403, sin sesión 401",
+  "ok": true,
+  "detalle": "403,403,401"
+ },
+ {
+  "id": "EV-82",
+  "desc": "el owner registra el precio fijo con monto, moneda, tope de detectores, aprobador, referencia y fecha",
+  "ok": true,
+  "detalle": "201 {\"id\":\"c7eb8446-9fc8-4358-a9b4-d1d4b018682e\",\"monto\":\"120.50\",\"moneda\":\"USD\",\"topeDetectores\":10,\"aprobadoPor\":\"QA Gerencia (dato de prueba)\",\"referencia\":\"QA-REF-0001 (dato de prueba, no es una aprobación real)\",\"fe"
+ },
+ {
+  "id": "EV-83",
+  "desc": "queda registrado quién y cuándo lo cargó",
+  "ok": true,
+  "detalle": "{\"registrado_por\":\"8c406ee4-f739-468d-bf6c-0ec2b2f8d307\",\"registrado_en\":\"2026-11-23T17:17:29.280Z\"}"
+ },
+ {
+  "id": "EV-84",
+  "desc": "los datos inválidos se rechazan con 400 (28 casos: monto, moneda, tope, aprobador, referencia y fecha)",
+  "ok": true,
+  "detalle": "28 casos → 400"
+ },
+ {
+  "id": "EV-85",
+  "desc": "la fecha de hoy es válida; monto máximo y límites aceptados (99.99, tope 2)",
+  "ok": true,
+  "detalle": "201"
+ },
+ {
+  "id": "EV-86",
+  "desc": "el resumen muestra el precio vigente (el de fecha más reciente) y marca si el espacio supera el tope de detectores",
+  "ok": true,
+  "detalle": "detectores 2; tope 2; superaTope=false"
+ },
+ {
+  "id": "EV-87",
+  "desc": "registrar una aprobación con fecha anterior no reemplaza a la vigente (se conserva la más reciente)",
+  "ok": true,
+  "detalle": "99.99"
+ },
+ {
+  "id": "EV-88",
+  "desc": "con la misma fecha rige la última registrada, y con tope amplio el espacio ya no supera el tope",
+  "ok": true,
+  "detalle": "150.00 superaTope=false"
+ },
+ {
+  "id": "EV-89",
+  "desc": "la decisión de precio es única para todos los espacios (el mismo precio aparece en otro espacio)",
+  "ok": true,
+  "detalle": "150.00"
+ },
+ {
+  "id": "EV-90",
+  "desc": "OBSERVADO: el tope de detectores solo se informa (superaTope); no se impide registrar detectores por encima",
+  "ok": true,
+  "detalle": "creados 3; detectores 4; tope 1; superaTope=true"
+ },
+ {
+  "id": "EV-91",
+  "desc": "el registro de precios no se puede editar ni borrar con el rol de plataforma, ni leer con el rol de la aplicación",
+  "ok": true,
+  "detalle": "permission denied for table gas_precios_aprobados | permission denied for table gas_precios_aprobados | permission denied for table gas_precios_aprobados"
+ },
+ {
+  "id": "EV-92",
+  "desc": "el historial de decisiones se conserva completo (solo se agregan filas)",
+  "ok": true,
+  "detalle": "filas: 5"
+ }
+]
