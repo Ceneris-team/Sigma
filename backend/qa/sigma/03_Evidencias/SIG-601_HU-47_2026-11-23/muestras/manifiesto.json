@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "organizacionId": "19c6dba4-6deb-4a30-8e00-a79dc208b9f4",
+  "generadoEn": "2026-11-23T16:00:48.812Z",
+  "tablas": [
+    {
+      "tabla": "agente_definicion_versiones",
+      "filas": 0
+    },
+    {
+      "tabla": "agentes_monitoreo",
+      "filas": 0
+    },
+    {
+      "tabla": "ajustes_descanso",
+      "filas": 0
+    },
+    {
+      "tabla": "alertas_vencimiento",
+      "filas": 0
+    },
+    {
+      "tabla": "ausencias",
+      "filas": 3
+    },
+    {
+      "tabla": "cadena_custodia_items",
+      "filas": 0
+    },
+    {
+      "tabla": "cadenas_custodia",
+      "filas": 0
+    },
+    {
+      "tabla": "catalogo_opciones",
+      "filas": 0
+    },
+    {
+      "tabla": "certificados_calibracion",
+      "filas": 0
+    },
+    {
+      "tabla": "clientes",
+      "filas": 1
+    },
+    {
+      "tabla": "contadores_codigo_ficha",
+      "filas": 0
+    },
+    {
+      "tabla": "contadores_codigo_proyecto",
+      "filas": 0
+    },
+    {
+      "tabla": "cronograma_bloques",
+      "filas": 0
+    },
+    {
+      "tabla": "cronograma_dias",
+      "filas": 0
+    },
+    {
+      "tabla": "equipos",
+      "filas": 0
+    },
+    {
+      "tabla": "equipos_fuente_vibracion",
+      "filas": 0
+    },
+    {
+      "tabla": "equipos_historial_estado",
+      "filas": 0
+    },
+    {
+      "tabla": "evaluaciones_programadas",
+      "filas": 0
+    },
+    {
+      "tabla": "exportacion_columnas_agente",
+      "filas": 0
+    },
+    {
+      "tabla": "exportaciones_excel",
+      "filas": 0
+    },
+    {
+      "tabla": "ficha_archivos_equipo",
+      "filas": 0
+    },
+    {
+      "tabla": "ficha_firmas",
+      "filas": 0
+    },
+    {
+      "tabla": "ficha_fotos",
+      "filas": 0
+    },
+    {
+      "tabla": "fichas_monitoreo",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_alarma_justificaciones",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_analisis_ia",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_archivos_originales",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_detectores",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_importaciones",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_justificaciones",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_lectura_fuentes",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_lecturas",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_migracion_espacio",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_registro_seguridad",
+      "filas": 0
+    },
+    {
+      "tabla": "gas_umbrales",
+      "filas": 0
+    },
+    {
+      "tabla": "historial_ficha",
+      "filas": 0
+    },
+    {
+      "tabla": "horas_extra_solicitudes",
+      "filas": 0
+    },
+    {
+      "tabla": "informe_versiones",
+      "filas": 0
+    },
+    {
+      "tabla": "informes",
+      "filas": 0
+    },
+    {
+      "tabla": "invitaciones_organizacion",
+      "filas": 0
+    },
+    {
+      "tabla": "jornadas_campo",
+      "filas": 0
+    },
+    {
+      "tabla": "notificaciones_espacio",
+      "filas": 0
+    },
+    {
+      "tabla": "oportunidades_comerciales",
+      "filas": 0
+    },
+    {
+      "tabla": "organizaciones",
+      "filas": 1
+    },
+    {
+      "tabla": "personal",
+      "filas": 1
+    },
+    {
+      "tabla": "personal_habilitaciones",
+      "filas": 0
+    },
+    {
+      "tabla": "personal_historial_disponibilidad",
+      "filas": 0
+    },
+    {
+      "tabla": "personal_sap",
+      "filas": 0
+    },
+    {
+      "tabla": "plantillas_entregables",
+      "filas": 0
+    },
+    {
+      "tabla": "programa_agentes",
+      "filas": 0
+    },
+    {
+      "tabla": "programa_modulos",
+      "filas": 16
+    },
+    {
+      "tabla": "programa_rol_modulos",
+      "filas": 0
+    },
+    {
+      "tabla": "programas",
+      "filas": 1
+    },
+    {
+      "tabla": "proyecto_alcance_agentes",
+      "filas": 0
+    },
+    {
+      "tabla": "proyecto_alcance_servicio",
+      "filas": 0
+    },
+    {
+      "tabla": "proyecto_equipos",
+      "filas": 0
+    },
+    {
+      "tabla": "proyecto_headcount_importaciones",
+      "filas": 0
+    },
+    {
+      "tabla": "proyecto_headcounts",
+      "filas": 0
+    },
+    {
+      "tabla": "proyecto_metas_monitoreo",
+      "filas": 0
+    },
+    {
+      "tabla": "proyecto_personal",
+      "filas": 0
+    },
+    {
+      "tabla": "proyecto_sustentos",
+      "filas": 0
+    },
+    {
+      "tabla": "proyectos",
+      "filas": 2
+    },
+    {
+      "tabla": "proyectos_historial",
+      "filas": 0
+    },
+    {
+      "tabla": "regimenes_laborales",
+      "filas": 12
+    },
+    {
+      "tabla": "retencion_archivos_pendientes",
+      "filas": 0
+    },
+    {
+      "tabla": "retencion_bloqueos",
+      "filas": 0
+    },
+    {
+      "tabla": "retencion_ejecuciones",
+      "filas": 0
+    },
+    {
+      "tabla": "retencion_politicas",
+      "filas": 0
+    },
+    {
+      "tabla": "retencion_recursos",
+      "filas": 2
+    },
+    {
+      "tabla": "sedes_config_mensual",
+      "filas": 0
+    },
+    {
+      "tabla": "sedes_mineras",
+      "filas": 1
+    },
+    {
+      "tabla": "tipos_equipo",
+      "filas": 0
+    },
+    {
+      "tabla": "tipos_habilitacion",
+      "filas": 0
+    },
+    {
+      "tabla": "usuario_programa_rol",
+      "filas": 2
+    },
+    {
+      "tabla": "perfiles_integrantes",
+      "filas": 2
+    }
+  ],
+  "archivos": {
+    "/uploads/ausencias/QA_HU47_QAHU47A_ausencia.pdf": {
+      "entrada": "archivos/uploads/ausencias/QA_HU47_QAHU47A_ausencia.pdf",
+      "estado": "incluido"
+    },
+    "/uploads/ausencias/QA_HU47_no_existe.pdf": {
+      "estado": "ausente"
+    },
+    "/uploads/ausencias/../../.env": {
+      "estado": "ruta_no_admitida"
+    },
+    "/uploads/sustentos/QA_HU47_QAHU47A_proyecto.pdf": {
+      "entrada": "archivos/uploads/sustentos/QA_HU47_QAHU47A_proyecto.pdf",
+      "estado": "incluido"
+    },
+    "/uploads/sustentos/QA_HU47_compartido.pdf": {
+      "entrada": "archivos/uploads/sustentos/QA_HU47_compartido.pdf",
+      "estado": "incluido"
+    }
+  },
+  "archivosAusentes": 2
+}

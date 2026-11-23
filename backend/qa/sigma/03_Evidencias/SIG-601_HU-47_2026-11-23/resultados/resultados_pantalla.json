@@ -1,0 +1,181 @@
+{
+ "res": [
+  {
+   "id": "UI-01",
+   "ca": "CA1",
+   "prueba": "El supervisor no ve el panel de exportación ni de baja",
+   "esperado": "sin «Exportar datos de la organización»",
+   "obtenido": "Espacio no encontrado.",
+   "ok": true
+  },
+  {
+   "id": "UI-02",
+   "ca": "CA1",
+   "prueba": "El administrador ve el panel «Exportar datos de la organización» y «Dar de baja la organización»",
+   "esperado": "ambos encabezados",
+   "obtenido": "visibles",
+   "ok": true
+  },
+  {
+   "id": "UI-03",
+   "ca": "CA2",
+   "prueba": "Sin exportación previa no se ofrece la baja (aviso «Genera y descarga el ZIP antes…»)",
+   "esperado": "aviso visible y sin botón «Solicitar baja»",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-04",
+   "ca": "CA1",
+   "prueba": "La exportación se solicita y termina: «El ZIP está listo para descargar» y fecha «Disponible hasta»",
+   "esperado": "mensaje y vigencia",
+   "obtenido": "El ZIP está listo para descargar. Disponible hasta 24/11/2026, 11:22:15 a. m..",
+   "ok": true
+  },
+  {
+   "id": "UI-05",
+   "ca": "CA1",
+   "prueba": "El enlace «Descargar ZIP» baja un ZIP válido desde el navegador",
+   "esperado": "archivo .zip (PK) con tamaño > 0",
+   "obtenido": "organizacion-3bbd9606-6183-4b66-bd14-69503d1cd320.zip · 35179 B · PK",
+   "ok": true
+  },
+  {
+   "id": "UI-06",
+   "ca": "CA2",
+   "prueba": "El botón «Solicitar baja» está desactivado hasta marcar la confirmación",
+   "esperado": "desactivado",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-07",
+   "ca": "CA2",
+   "prueba": "Al marcar la casilla se activa el botón",
+   "esperado": "activo",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-08",
+   "ca": "CA2",
+   "prueba": "Tras solicitar la baja se informa la fecha desde la cual puede empezar el borrado",
+   "esperado": "mensaje con fecha",
+   "obtenido": "Baja solicitada. El borrado podrá empezar a partir del 24/11/2026, 11:22:20 a. m..",
+   "ok": true
+  },
+  {
+   "id": "UI-09",
+   "ca": "CA3",
+   "prueba": "Se muestra el enlace privado del certificado (con la credencial en el fragmento #)",
+   "esperado": "/certificado-eliminacion#<64 hex>",
+   "obtenido": "/certificado-eliminacion#21af041cbdc8428…",
+   "ok": true
+  },
+  {
+   "id": "UI-10",
+   "ca": "CA2",
+   "prueba": "Al recargar la página el estado de la baja persiste",
+   "esperado": "sigue «Baja solicitada»",
+   "obtenido": "persistente",
+   "ok": true
+  },
+  {
+   "id": "UI-11",
+   "ca": "CA2",
+   "prueba": "Con la baja solicitada ya no se ofrece pedirla de nuevo",
+   "esperado": "sin botón",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-12",
+   "ca": "CA3",
+   "prueba": "La página pública del certificado (sin sesión) indica que está pendiente",
+   "esperado": "mensaje «estará disponible cuando termine el borrado»",
+   "obtenido": "pendiente",
+   "ok": true
+  },
+  {
+   "id": "UI-13",
+   "ca": "CA3",
+   "prueba": "Sin la credencial en el enlace se pide abrir el enlace privado",
+   "esperado": "mensaje de ayuda",
+   "obtenido": "Abre el enlace privado que guardaste al solicitar la baja.",
+   "ok": true
+  },
+  {
+   "id": "UI-14",
+   "ca": "CA3",
+   "prueba": "Una credencial desconocida muestra «El enlace del certificado no es válido»",
+   "esperado": "mensaje",
+   "obtenido": "El enlace del certificado no es válido.",
+   "ok": true
+  },
+  {
+   "id": "UI-15",
+   "ca": "CA2",
+   "prueba": "Vencido el plazo, el procesador completa el borrado (estado verificada)",
+   "esperado": "verificada",
+   "obtenido": "verificada",
+   "ok": true
+  },
+  {
+   "id": "UI-16",
+   "ca": "CA3",
+   "prueba": "Con la baja verificada la página muestra folio, fecha y alcance y ofrece descargar el certificado firmado",
+   "esperado": "Folio + Borrado verificado + botón",
+   "obtenido": "Certificado de eliminación Folio 855a6162-76eb-40fc-afd6-9fdf1a7c405c Borrado verificado 23/11/2026, 11:23:23 a. m. Base de datos activa y archivos exclusivos gestionados por SIGMA. Se conservan los a",
+   "ok": true
+  },
+  {
+   "id": "UI-17",
+   "ca": "CA3",
+   "prueba": "La descarga entrega un JSON firmado (Ed25519) con el folio de la página",
+   "esperado": "certificado-eliminacion-<folio>.json",
+   "obtenido": "certificado-eliminacion-855a6162-76eb-40fc-afd6-9fdf1a7c405c.json",
+   "ok": true
+  },
+  {
+   "id": "UI-18",
+   "ca": "CA3",
+   "prueba": "Verificar el archivo descargado: «coincide con el certificado emitido»",
+   "esperado": "coincide",
+   "obtenido": "coincide",
+   "ok": true
+  },
+  {
+   "id": "UI-19",
+   "ca": "CA3",
+   "prueba": "Un archivo alterado se reporta como «difiere del certificado»",
+   "esperado": "difiere",
+   "obtenido": "difiere",
+   "ok": true
+  },
+  {
+   "id": "UI-20",
+   "ca": "CA2",
+   "prueba": "Tras la baja el administrador eliminado ya no puede iniciar sesión (sigue en /login)",
+   "esperado": "permanece en /login",
+   "obtenido": "/login",
+   "ok": true
+  },
+  {
+   "id": "UI-21",
+   "ca": "CA2",
+   "prueba": "La sesión que estaba abierta del administrador eliminado deja de funcionar",
+   "esperado": "redirige a /login",
+   "obtenido": "/login",
+   "ok": true
+  },
+  {
+   "id": "UI-22",
+   "ca": "CA3",
+   "prueba": "La página del certificado se ve sin desbordar en móvil (390 px)",
+   "esperado": "sin scroll horizontal",
+   "obtenido": "ok",
+   "ok": true
+  }
+ ],
+ "errores": []
+}

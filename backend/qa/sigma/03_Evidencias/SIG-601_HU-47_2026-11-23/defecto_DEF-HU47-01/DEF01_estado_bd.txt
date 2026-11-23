@@ -1,0 +1,5 @@
+           organizacion_id            |  estado   |       proxima_revision        | archivos_borrados | archivos_ausentes | archivos_compartidos |                                                                                                  rutas_pendientes                                                                                                  
+--------------------------------------+-----------+-------------------------------+-------------------+-------------------+----------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 19c6dba4-6deb-4a30-8e00-a79dc208b9f4 | limpiando | 2026-11-23 11:09:10.345812-05 |                 0 |                 0 |                    0 | {/uploads/ausencias/../../.env,/uploads/ausencias/QA_HU47_QAHU47A_ausencia.pdf,/uploads/ausencias/QA_HU47_no_existe.pdf,/uploads/sustentos/QA_HU47_QAHU47A_proyecto.pdf,/uploads/sustentos/QA_HU47_compartido.pdf}
+(1 fila)
+

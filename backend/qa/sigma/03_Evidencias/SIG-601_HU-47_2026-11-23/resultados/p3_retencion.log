@@ -1,0 +1,10 @@
+OK    EV-70 con un bloqueo legal activo la baja vencida queda retenida (no se borra) :: retenida
+OK    EV-71 con el bloqueo activo se conservan todas las filas y los archivos :: 38/38 filas
+OK    EV-72 mientras está retenida el certificado sigue pendiente (sin documento) :: pendiente
+OK    EV-73 el administrador ve el estado "retenida" en su consulta :: retenida
+OK    EV-74 al liberar el bloqueo, la baja se ejecuta y queda verificada :: verificada
+OK    EV-75 tras liberar: sin filas, sin adjuntos exclusivos y con certificado emitido
+OK    EV-76 certificado emitido para la organización C :: emitido
+OK    EV-77 con una política de 30 días la fecha de borrado se extiende al fin del período de retención :: 30.00 días
+OK    EV-78 si la política aún no venció, aunque el plazo de la baja sí, no se borra (retenida) :: retenida
+OK    EV-79 vencida la política, se ejecuta el borrado y la baja queda verificada :: verificada

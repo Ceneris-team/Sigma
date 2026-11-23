@@ -1,0 +1,10 @@
+[Nest] 1428  - 23/11/2026, 11:04:10 a. m.   ERROR [BajaOrganizacionService] Falló la baja de organización 19c6dba4-6deb-4a30-8e00-a79dc208b9f4
+Error: Ruta de archivo no permitida.
+    at eliminarArchivoRetenido (C:\Proyectos\Sigma\backend\dist\src\modules\retencion\retencion-archivo.js:11:15)
+    at eliminarAdjunto (C:\Proyectos\Sigma\backend\dist\src\modules\organizaciones\baja-organizacion.archivos.js:50:59)
+    at C:\Proyectos\Sigma\backend\dist\src\modules\organizaciones\baja-organizacion.service.js:206:82
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async NodePgSession.transaction (C:\Proyectos\Sigma\backend\node_modules\drizzle-orm\node-postgres\session.cjs:221:22)
+    at async BajaOrganizacionService.borrarArchivos (C:\Proyectos\Sigma\backend\dist\src\modules\organizaciones\baja-organizacion.service.js:185:9)
+    at async C:\Proyectos\Sigma\backend\dist\src\modules\organizaciones\baja-organizacion.service.js:105:25
+    at async C:\Proyectos\Sigma\backend\dist\src\db\contexto-rls.js:25:69

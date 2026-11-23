@@ -1,0 +1,34 @@
+OK    EV-30 antes de pedir la baja no hay baja ni enlace de certificado :: {"baja":null,"credencialCertificado":null}
+OK    EV-31 sin confirmar o con datos inválidos se rechaza (400) :: 400,400,400 ["Debes confirmar la baja de la organización."]
+OK    EV-32 exportación inexistente o de otra organización se rechaza (404) :: 404,404
+OK    EV-33 sin sesión 401, supervisor 403 y administrador ajeno 403 :: 401,403,403
+OK    EV-34 solicitar la baja responde 202, estado pendiente y entrega el enlace del certificado :: 202 pendiente
+OK    EV-35 la fecha de borrado respeta la retención (>= 24 h con el plazo de prueba de 1 día y la vigencia de la exportación) :: 24.00 h; exp 2026-11-24T16:02:01.006Z
+OK    EV-36 la respuesta no expone rutas internas ni datos de borrado antes de tiempo :: organizacion_id,solicitada_en,elegible_desde,estado,verificada_en,filas_borradas,archivos_borrados,archivos_ausentes,archivos_compartidos
+OK    EV-37 repetir la solicitud es idempotente (misma baja, mismo enlace)
+OK    EV-38 consulta pública del certificado antes del borrado: pendiente, sin documento :: {"estado":"pendiente"}
+OK    EV-39 pasado un ciclo del procesador, antes de la fecha no se borró nada (datos y archivos intactos) :: 41/41 filas
+OK    EV-40 durante el plazo el administrador sigue pudiendo entrar :: 200
+FALLA EV-41 al vencer el plazo el procesador ejecuta el borrado y la baja queda verificada :: limpiando
+OK    EV-42 no queda ninguna fila de la organización en ninguna de las 73 tablas con tenant_id :: {}
+OK    EV-43 se eliminó el programa y la organización :: 0/0
+OK    EV-44 la organización de control (B) quedó intacta :: 38/38
+FALLA EV-45 adjuntos exclusivos borrados del disco
+OK    EV-46 el adjunto compartido con B se conservó :: compartidos=0
+OK    EV-47 una ruta insegura (../../.env) no borró archivos fuera de uploads
+FALLA EV-48 la evidencia cuenta archivos borrados, ausentes y compartidos :: borrados=0 ausentes=0 compartidos=0
+FALLA EV-49 se eliminaron los ZIP de exportación de la organización
+OK    EV-50 las cuentas de la organización quedaron anonimizadas e inactivas :: ["liminada.invalid","liminada.invalid"]
+OK    EV-51 el administrador eliminado ya no puede iniciar sesión :: 401
+OK    EV-52 el administrador de B y el owner siguen operando :: 200
+OK    EV-53 la sesión anterior del administrador eliminado dejó de servir :: 401
+FALLA EV-54 el certificado se emite al verificar el borrado y es consultable sin sesión con el enlace privado :: 429 undefined
+<anonymous_script>:1
+undefined
+^
+
+SyntaxError: "undefined" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at file:///C:/Users/ceneris/AppData/Local/Temp/claude/84c2cb2ab2b10edc/ac488f44-707d-464e-a53d-8a3f36c298ec/scratchpad/sig133/p2_baja.mjs:89:18
+
+Node.js v24.15.0

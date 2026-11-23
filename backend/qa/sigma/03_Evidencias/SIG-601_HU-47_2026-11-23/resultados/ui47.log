@@ -1,0 +1,23 @@
+OK    UI-01 El supervisor no ve el panel de exportación ni de baja :: Espacio no encontrado.
+OK    UI-02 El administrador ve el panel «Exportar datos de la organización» y «Dar de baja la organización» :: visibles
+OK    UI-03 Sin exportación previa no se ofrece la baja (aviso «Genera y descarga el ZIP antes…») :: true
+OK    UI-04 La exportación se solicita y termina: «El ZIP está listo para descargar» y fecha «Disponible hasta» :: El ZIP está listo para descargar. Disponible hasta 24/11/2026, 11:22:15 a. m..
+OK    UI-05 El enlace «Descargar ZIP» baja un ZIP válido desde el navegador :: organizacion-3bbd9606-6183-4b66-bd14-69503d1cd320.zip · 35179 B · PK
+OK    UI-06 El botón «Solicitar baja» está desactivado hasta marcar la confirmación :: true
+OK    UI-07 Al marcar la casilla se activa el botón :: true
+OK    UI-08 Tras solicitar la baja se informa la fecha desde la cual puede empezar el borrado :: Baja solicitada. El borrado podrá empezar a partir del 24/11/2026, 11:22:20 a. m..
+OK    UI-09 Se muestra el enlace privado del certificado (con la credencial en el fragmento #) :: /certificado-eliminacion#21af041cbdc8428…
+OK    UI-10 Al recargar la página el estado de la baja persiste :: persistente
+OK    UI-11 Con la baja solicitada ya no se ofrece pedirla de nuevo :: true
+OK    UI-12 La página pública del certificado (sin sesión) indica que está pendiente :: pendiente
+OK    UI-13 Sin la credencial en el enlace se pide abrir el enlace privado :: Abre el enlace privado que guardaste al solicitar la baja.
+OK    UI-14 Una credencial desconocida muestra «El enlace del certificado no es válido» :: El enlace del certificado no es válido.
+OK    UI-15 Vencido el plazo, el procesador completa el borrado (estado verificada) :: verificada
+OK    UI-16 Con la baja verificada la página muestra folio, fecha y alcance y ofrece descargar el certificado firmado :: Certificado de eliminación Folio 855a6162-76eb-40fc-afd6-9fdf1a7c405c Borrado verificado 23/11/2026, 11:23:23 a. m. Base de datos activa y archivos exclusivos g
+OK    UI-17 La descarga entrega un JSON firmado (Ed25519) con el folio de la página :: certificado-eliminacion-855a6162-76eb-40fc-afd6-9fdf1a7c405c.json
+OK    UI-18 Verificar el archivo descargado: «coincide con el certificado emitido» :: coincide
+OK    UI-19 Un archivo alterado se reporta como «difiere del certificado» :: difiere
+OK    UI-20 Tras la baja el administrador eliminado ya no puede iniciar sesión (sigue en /login) :: /login
+OK    UI-21 La sesión que estaba abierta del administrador eliminado deja de funcionar :: /login
+OK    UI-22 La página del certificado se ve sin desbordar en móvil (390 px) :: ok
+errores de página: 0 []

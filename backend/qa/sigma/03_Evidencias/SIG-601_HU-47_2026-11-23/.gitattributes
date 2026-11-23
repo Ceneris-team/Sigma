@@ -1,0 +1,3 @@
+# Los ZIP y PDF de muestra son binarios: no convertir finales de linea.
+*.zip binary
+*.pdf binary

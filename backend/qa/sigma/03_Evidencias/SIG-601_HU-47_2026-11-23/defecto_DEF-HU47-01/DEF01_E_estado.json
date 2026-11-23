@@ -1,0 +1,15 @@
+{
+ "b": {
+  "estado": "limpiando",
+  "proxima_revision": "2026-11-23T16:18:23.416Z",
+  "archivos_borrados": 0,
+  "rutas_pendientes": [
+   "/uploads/ausencias/../../.env",
+   "/uploads/ausencias/QA_HU47_E_bueno.pdf"
+  ],
+  "verificada_en": null
+ },
+ "cert": {
+  "estado": "pendiente"
+ }
+}

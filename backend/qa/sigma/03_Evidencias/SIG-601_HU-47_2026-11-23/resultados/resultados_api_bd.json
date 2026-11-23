@@ -1,0 +1,440 @@
+[
+ {
+  "id": "DEF-01",
+  "desc": "una ruta insegura en la base impide terminar la baja: queda en \"limpiando\", no se verifica y no hay certificado",
+  "ok": true,
+  "detalle": "estado=limpiando; borrados=0; pendientes=2; certificado=pendiente; programa eliminado=true"
+ },
+ {
+  "id": "DEF-01b",
+  "desc": "el archivo bueno de E no se borró (el lote falla completo)",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-01",
+  "desc": "login admin A / admin B / supervisor A",
+  "ok": true,
+  "detalle": "200,200,200"
+ },
+ {
+  "id": "EV-02",
+  "desc": "sin sesión no puede exportar (401)",
+  "ok": true,
+  "detalle": "401"
+ },
+ {
+  "id": "EV-03",
+  "desc": "supervisor no puede exportar (403)",
+  "ok": true,
+  "detalle": "403"
+ },
+ {
+  "id": "EV-04",
+  "desc": "administrador de otra organización no puede exportar la A",
+  "ok": true,
+  "detalle": "403"
+ },
+ {
+  "id": "EV-05",
+  "desc": "solicitud responde 202 con id y estado en_espera (asíncrono)",
+  "ok": true,
+  "detalle": "{\"id\":\"ba5b4bd9-cef0-46ed-9ab8-b6d8536d355d\",\"estado\":\"en_espera\"} 9ms"
+ },
+ {
+  "id": "EV-06",
+  "desc": "el estado llega a completado",
+  "ok": true,
+  "detalle": "{\"id\":\"ba5b4bd9-cef0-46ed-9ab8-b6d8536d355d\",\"estado\":\"completado\",\"expiraEn\":\"2026-11-24T16:00:48.834Z\",\"archivosAusentes\":2}"
+ },
+ {
+  "id": "EV-07",
+  "desc": "el enlace vence en ~24 h",
+  "ok": true,
+  "detalle": "24.00 h"
+ },
+ {
+  "id": "EV-08",
+  "desc": "estado con Cache-Control private, no-store",
+  "ok": true,
+  "detalle": "private, no-store"
+ },
+ {
+  "id": "EV-09",
+  "desc": "otro administrador no ve el estado de la exportación (403/404)",
+  "ok": true,
+  "detalle": "403"
+ },
+ {
+  "id": "EV-10",
+  "desc": "ni usando su propio espacio con el id ajeno (404)",
+  "ok": true,
+  "detalle": "404"
+ },
+ {
+  "id": "EV-11",
+  "desc": "supervisor no descarga (403)",
+  "ok": true,
+  "detalle": "403"
+ },
+ {
+  "id": "EV-12",
+  "desc": "descarga entrega application/zip con attachment",
+  "ok": true,
+  "detalle": "200 attachment; filename=\"organizacion-ba5b4bd9-cef0-46ed-9ab8-b6d8536d355d.zip\""
+ },
+ {
+  "id": "EV-13",
+  "desc": "el ZIP trae datos en JSON y CSV por tabla y manifiesto",
+  "ok": true,
+  "detalle": "75 json, 75 csv"
+ },
+ {
+  "id": "EV-14",
+  "desc": "filas exportadas = filas en la base por tabla",
+  "ok": true,
+  "detalle": "proyectos:2/2 clientes:1/1 personal:1/1 ausencias:3/3 sedes_mineras:1/1"
+ },
+ {
+  "id": "EV-15",
+  "desc": "el ZIP no contiene datos de otras organizaciones",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-16",
+  "desc": "incluye los adjuntos propios (proyecto, ausencia, compartido)",
+  "ok": true,
+  "detalle": "./archivos/uploads/ausencias/QA_HU47_QAHU47A_ausencia.pdf | ./archivos/uploads/sustentos/QA_HU47_QAHU47A_proyecto.pdf | ./archivos/uploads/sustentos/QA_HU47_compartido.pdf"
+ },
+ {
+  "id": "EV-17",
+  "desc": "no incluye adjuntos de otra organización",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-18",
+  "desc": "el adjunto inexistente queda marcado ausente y la ruta insegura omitida",
+  "ok": true,
+  "detalle": "ausente,ruta_no_admitida"
+ },
+ {
+  "id": "EV-19",
+  "desc": "ninguna entrada del ZIP sale de su carpeta (sin ..)",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-20",
+  "desc": "CSV neutraliza fórmulas (=HYPERLINK → apóstrofo)",
+  "ok": true,
+  "detalle": "\"c468c01b-79d6-43b4-8194-e2bd04b76203\",\"'=HYPERLINK(\"\"http://x\"\",\"\"clic\"\")\",,,,,\"true\",\"2026-11-23T10:57:20.852298-05:00"
+ },
+ {
+  "id": "EV-21",
+  "desc": "el adjunto del ZIP es idéntico al original",
+  "ok": true,
+  "detalle": "./archivos/uploads/sustentos/QA_HU47_QAHU47A_proyecto.pdf"
+ },
+ {
+  "id": "EV-22",
+  "desc": "dos solicitudes simultáneas generan ids distintos",
+  "ok": true,
+  "detalle": "b40053c3,0da157c5"
+ },
+ {
+  "id": "EV-23",
+  "desc": "id inexistente 404 y formato inválido 400",
+  "ok": true,
+  "detalle": "404,400"
+ },
+ {
+  "id": "EV-30",
+  "desc": "antes de pedir la baja no hay baja ni enlace de certificado",
+  "ok": true,
+  "detalle": "{\"baja\":null,\"credencialCertificado\":null}"
+ },
+ {
+  "id": "EV-31",
+  "desc": "sin confirmar o con datos inválidos se rechaza (400)",
+  "ok": true,
+  "detalle": "400,400,400 [\"Debes confirmar la baja de la organización.\"]"
+ },
+ {
+  "id": "EV-32",
+  "desc": "exportación inexistente o de otra organización se rechaza (404)",
+  "ok": true,
+  "detalle": "404,404"
+ },
+ {
+  "id": "EV-33",
+  "desc": "sin sesión 401, supervisor 403 y administrador ajeno 403",
+  "ok": true,
+  "detalle": "401,403,403"
+ },
+ {
+  "id": "EV-34",
+  "desc": "solicitar la baja responde 202, estado pendiente y entrega el enlace del certificado",
+  "ok": true,
+  "detalle": "202 pendiente"
+ },
+ {
+  "id": "EV-35",
+  "desc": "la fecha de borrado respeta la retención (>= 24 h con el plazo de prueba de 1 día y la vigencia de la exportación)",
+  "ok": true,
+  "detalle": "24.00 h; exp 2026-11-24T16:02:01.006Z"
+ },
+ {
+  "id": "EV-36",
+  "desc": "la respuesta no expone rutas internas ni datos de borrado antes de tiempo",
+  "ok": true,
+  "detalle": "organizacion_id,solicitada_en,elegible_desde,estado,verificada_en,filas_borradas,archivos_borrados,archivos_ausentes,archivos_compartidos"
+ },
+ {
+  "id": "EV-37",
+  "desc": "repetir la solicitud es idempotente (misma baja, mismo enlace)",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-38",
+  "desc": "consulta pública del certificado antes del borrado: pendiente, sin documento",
+  "ok": true,
+  "detalle": "{\"estado\":\"pendiente\"}"
+ },
+ {
+  "id": "EV-39",
+  "desc": "pasado un ciclo del procesador, antes de la fecha no se borró nada (datos y archivos intactos)",
+  "ok": true,
+  "detalle": "41/41 filas"
+ },
+ {
+  "id": "EV-40",
+  "desc": "durante el plazo el administrador sigue pudiendo entrar",
+  "ok": true,
+  "detalle": "200"
+ },
+ {
+  "id": "EV-41",
+  "desc": "tras reintentar (reinicio del API) la baja queda verificada",
+  "ok": true,
+  "detalle": "verificada"
+ },
+ {
+  "id": "EV-42",
+  "desc": "no queda ninguna fila de la organización en ninguna de las 73 tablas con tenant_id",
+  "ok": true,
+  "detalle": "{}"
+ },
+ {
+  "id": "EV-43",
+  "desc": "se eliminó el programa y la organización",
+  "ok": true,
+  "detalle": "0/0"
+ },
+ {
+  "id": "EV-44",
+  "desc": "la organización de control (B) quedó intacta",
+  "ok": true,
+  "detalle": "38/38"
+ },
+ {
+  "id": "EV-45",
+  "desc": "adjuntos exclusivos borrados del disco",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-46",
+  "desc": "el adjunto compartido con B se conservó",
+  "ok": true,
+  "detalle": "compartidos=1"
+ },
+ {
+  "id": "EV-47",
+  "desc": "la ruta insegura (../../.env) no borró nada fuera de uploads",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-48",
+  "desc": "la evidencia cuenta archivos borrados, ausentes y compartidos",
+  "ok": true,
+  "detalle": "borrados=7 ausentes=1 compartidos=1"
+ },
+ {
+  "id": "EV-49",
+  "desc": "se eliminaron los ZIP de exportación de la organización",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-50",
+  "desc": "las cuentas de la organización quedaron anonimizadas e inactivas",
+  "ok": true,
+  "detalle": "[\"liminada.invalid\",\"liminada.invalid\"]"
+ },
+ {
+  "id": "EV-51",
+  "desc": "el administrador eliminado ya no puede iniciar sesión",
+  "ok": true,
+  "detalle": "401"
+ },
+ {
+  "id": "EV-52",
+  "desc": "el administrador de B y el owner siguen operando",
+  "ok": true,
+  "detalle": "200"
+ },
+ {
+  "id": "EV-53",
+  "desc": "la sesión anterior del administrador eliminado dejó de servir",
+  "ok": true,
+  "detalle": "401"
+ },
+ {
+  "id": "EV-54",
+  "desc": "el certificado se emite al verificar el borrado y es consultable sin sesión con el enlace privado",
+  "ok": true,
+  "detalle": "200 emitido"
+ },
+ {
+  "id": "EV-55",
+  "desc": "la firma Ed25519 verifica de forma independiente",
+  "ok": true,
+  "detalle": "Ed25519"
+ },
+ {
+  "id": "EV-56",
+  "desc": "el SHA-256 informado coincide con el documento",
+  "ok": true,
+  "detalle": "bffb663f64ecbeb7"
+ },
+ {
+  "id": "EV-57",
+  "desc": "un certificado alterado (filas o identificador) no verifica",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-58",
+  "desc": "el certificado coincide con la evidencia (filas borradas, archivos, fechas)",
+  "ok": true,
+  "detalle": "{\"borrados\":7,\"ausentes\":1,\"compartidos\":1} proyectos=2 cuentas=2"
+ },
+ {
+  "id": "EV-59",
+  "desc": "el certificado no contiene datos personales ni correos de la organización",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-60",
+  "desc": "el certificado emitido es inmutable en la base (UPDATE y DELETE rechazados, incluso como superusuario)",
+  "ok": true,
+  "detalle": "El certificado de eliminación es inmutable"
+ },
+ {
+  "id": "EV-61",
+  "desc": "credencial con formato inválido 400, desconocida 404 y en mayúsculas rechazada",
+  "ok": true,
+  "detalle": "400,404,400"
+ },
+ {
+  "id": "EV-62",
+  "desc": "la consulta no se cachea (Cache-Control no-store)",
+  "ok": true,
+  "detalle": "private, no-store"
+ },
+ {
+  "id": "EV-63",
+  "desc": "el owner consulta la evidencia y el enlace tras la baja; un administrador no (403)",
+  "ok": true,
+  "detalle": "200,200,403,403"
+ },
+ {
+  "id": "EV-64",
+  "desc": "la consulta pública está limitada por frecuencia (429)",
+  "ok": true,
+  "detalle": "429 a la consulta 27"
+ },
+ {
+  "id": "EV-65",
+  "desc": "las tablas de baja y certificados tienen RLS forzada",
+  "ok": true,
+  "detalle": "[{\"relname\":\"bajas_organizacion\",\"relrowsecurity\":true,\"relforcerowsecurity\":true},{\"relname\":\"certificados_baja\",\"relrowsecurity\":true,\"relforcerowsecurity\":true}]"
+ },
+ {
+  "id": "EV-66",
+  "desc": "con el rol de aplicación, otro tenant no ve bajas ni certificados (0 filas)",
+  "ok": true,
+  "detalle": "0"
+ },
+ {
+  "id": "EV-70",
+  "desc": "con un bloqueo legal activo la baja vencida queda retenida (no se borra)",
+  "ok": true,
+  "detalle": "retenida"
+ },
+ {
+  "id": "EV-71",
+  "desc": "con el bloqueo activo se conservan todas las filas y los archivos",
+  "ok": true,
+  "detalle": "38/38 filas"
+ },
+ {
+  "id": "EV-72",
+  "desc": "mientras está retenida el certificado sigue pendiente (sin documento)",
+  "ok": true,
+  "detalle": "pendiente"
+ },
+ {
+  "id": "EV-73",
+  "desc": "el administrador ve el estado \"retenida\" en su consulta",
+  "ok": true,
+  "detalle": "retenida"
+ },
+ {
+  "id": "EV-74",
+  "desc": "al liberar el bloqueo, la baja se ejecuta y queda verificada",
+  "ok": true,
+  "detalle": "verificada"
+ },
+ {
+  "id": "EV-75",
+  "desc": "tras liberar: sin filas, sin adjuntos exclusivos y con certificado emitido",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-76",
+  "desc": "certificado emitido para la organización C",
+  "ok": true,
+  "detalle": "emitido"
+ },
+ {
+  "id": "EV-77",
+  "desc": "con una política de 30 días la fecha de borrado se extiende al fin del período de retención",
+  "ok": true,
+  "detalle": "30.00 días"
+ },
+ {
+  "id": "EV-78",
+  "desc": "si la política aún no venció, aunque el plazo de la baja sí, no se borra (retenida)",
+  "ok": true,
+  "detalle": "retenida"
+ },
+ {
+  "id": "EV-79",
+  "desc": "vencida la política, se ejecuta el borrado y la baja queda verificada",
+  "ok": true,
+  "detalle": "verificada"
+ },
+ {
+  "id": "EV-80",
+  "desc": "la exportación de E termina aunque una ruta sea insegura (queda omitida en el manifiesto)",
+  "ok": true,
+  "detalle": "{\"id\":\"d50ef5a8-e784-4dc2-8f11-029271ddc9ed\",\"estado\":\"completado\",\"expiraEn\":\"2026-11-24T16:12:46.655Z\",\"archivosAusentes\":1}"
+ }
+]
