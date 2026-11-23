@@ -1,0 +1,3 @@
+# Los PDFs de prueba están sin comprimir y Git los tomaría por texto: al
+# convertir los finales de línea se romperían sus tablas de referencias.
+*.pdf binary
