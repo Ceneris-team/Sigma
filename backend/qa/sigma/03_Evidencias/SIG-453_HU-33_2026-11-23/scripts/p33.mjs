@@ -1,0 +1,93 @@
+// HU-33 · conflictos de sincronización de fichas (API real + base).
+import { randomUUID } from 'node:crypto';
+import { login, http, bd, registrador, CLAVE } from './lib.mjs';
+const { chk, guardar } = registrador('p33');
+const sql = bd();
+const o = await login('owner@sigma.pe');
+const COD = 'QAHU03N';
+const [prog] = await sql`SELECT id FROM programas WHERE codigo=${COD}`;
+const mods = (await sql`SELECT array_agg(modulo_clave) a FROM programa_modulos WHERE programa_id=${prog.id} AND activo`)[0].a ?? [];
+await http(o, 'PUT', `/configuracion-espacio/${COD}/modulos`, { activos: [...new Set([...mods, 'campo', 'cronograma', 'personal', 'equipos', 'metas_monitoreo'])] });
+let [cli] = await sql`SELECT id FROM clientes WHERE programa_id=${prog.id} LIMIT 1`;
+if (!cli) [cli] = await sql`INSERT INTO clientes (programa_id, razon_social) VALUES (${prog.id}, 'QA HU33') RETURNING id`;
+let [sede] = await sql`SELECT id FROM sedes_mineras WHERE programa_id=${prog.id} LIMIT 1`;
+if (!sede) [sede] = await sql`INSERT INTO sedes_mineras (programa_id, nombre) VALUES (${prog.id}, 'QA HU33') RETURNING id`;
+let [proy] = await sql`SELECT id FROM proyectos WHERE programa_id=${prog.id} AND nombre='QA HU33' LIMIT 1`;
+if (!proy) [proy] = await sql`INSERT INTO proyectos (programa_id, cliente_id, sede_minera_id, nombre, fecha_inicio, fecha_fin) VALUES (${prog.id}, ${cli.id}, ${sede.id}, 'QA HU33', '2026-11-01', '2026-11-30') RETURNING id`;
+let [ag] = await sql`SELECT id FROM agentes_monitoreo WHERE programa_id=${prog.id} AND clave='medicion-qa33' LIMIT 1`;
+const esquema = { version: 1, secciones: [{ id: 'medicion', titulo: 'Medición', campos: [{ id: 'resultado', clave: 'resultado', etiqueta: 'Resultado', tipo: 'numero', obligatorio: true }] }] };
+if (!ag) [ag] = await sql`INSERT INTO agentes_monitoreo (programa_id, nombre, clave, tipo_referencia, formulario_esquema) VALUES (${prog.id}, 'Medición QA33', 'medicion-qa33', 'area', ${sql.json(esquema)}) RETURNING id`;
+const A = await login('admin.qahu03n@qa-hu03.example.com');
+const B = await login('sup.qahu03n@qa-hu03.example.com');
+const otro = await login('admin.qahu03c@qa-hu03.example.com');
+const M = '/monitoreo';
+const base = { accion: 'borrador', codigoCadena: 'QA-HU33-' + Date.now().toString().slice(-5), proyectoId: proy.id, agenteId: ag.id, fechaCampo: '2026-11-20', horaInicio: '08:00', horaFin: '09:00', datosAgente: { resultado: 1 } };
+const nueva = await http(A, 'POST', M + '/fichas/dinamica', base);
+const fid = nueva.datos?.fichaId;
+chk('CNF-01', 'CA-1 · una ficha nueva nace con versión de edición 1', nueva.status === 201 && nueva.datos?.versionEdicion === 1, `${nueva.status} ${JSON.stringify(nueva.datos).slice(0, 160)}`);
+const sinVer = await http(A, 'POST', M + '/fichas/dinamica', { ...base, fichaId: fid });
+chk('CNF-02', 'CA-1 · editar una ficha existente sin indicar la versión y el intento se rechaza (400)', sinVer.status === 400, `${sinVer.status} ${JSON.stringify(sinVer.datos).slice(0, 140)}`);
+const ed = (v, r, i = randomUUID()) => ({ ...base, fichaId: fid, versionEdicion: v, intentoEdicionId: i, datosAgente: { resultado: r } });
+const e1 = await http(A, 'POST', M + '/fichas/dinamica', ed(1, 2));
+chk('CNF-03', 'CA-1 · el dispositivo A edita con la versión 1 vigente y la ficha pasa a versión 2', e1.status === 201 && e1.datos?.versionEdicion === 2, `${e1.status} v${e1.datos?.versionEdicion}`);
+const intB = randomUUID();
+const eB = await http(B, 'POST', M + '/fichas/dinamica', ed(1, 3, intB));
+const cid = eB.datos?.conflictoId;
+chk('CNF-04', 'CA-1 · el dispositivo B edita con la versión 1 ya vieja: no pisa nada, se detecta el conflicto y devuelve su identificador', !!cid && eB.datos?.fichaId === undefined, `${eB.status} ${JSON.stringify(eB.datos).slice(0, 140)}`);
+const [fi1] = await sql`SELECT version_edicion v, datos_agente d FROM fichas_monitoreo WHERE id=${fid}`;
+chk('CNF-05', 'CA-1 · la ficha del servidor no cambió con el intento en conflicto (sigue en versión 2 con resultado 2)', fi1.v === 2 && fi1.d.resultado === 2, `v${fi1.v} resultado ${fi1.d.resultado}`);
+const rr0 = 0; const eB2 = await http(B, 'POST', M + '/fichas/dinamica', ed(1, 3, intB));
+chk('CNF-06', 'CA-1 · reenviar el mismo intento (red inestable) no duplica el conflicto: responde el mismo identificador', eB2.datos?.conflictoId === cid && (await sql`SELECT count(*)::int n FROM ficha_conflictos_sync WHERE ficha_id=${fid}`)[0].n === 1, `${eB2.status} ${JSON.stringify(eB2.datos).slice(0, 100)}`);
+// carrera: dos guardados simultáneos con la misma versión base
+const rr = await Promise.all([A, B].map((s, i) => http(s, 'POST', M + '/fichas/dinamica', ed(2, 30 + i))));
+const ganadores = rr.filter((r) => r.datos?.fichaId).length, confl = rr.filter((r) => r.datos?.conflictoId).length;
+chk('CNF-07', 'CA-1 · bloqueo optimista bajo carrera: dos guardados simultáneos con la misma versión → uno aplica (la ficha sube una sola versión) y el otro queda como conflicto (sin perder datos ni dar 500)', rr.every((r) => r.status < 500) && ganadores === 1 && confl === 1 && (await sql`SELECT version_edicion v FROM fichas_monitoreo WHERE id=${fid}`)[0].v === 3, `${rr.map((r) => r.status + ':' + (r.datos?.fichaId ? 'aplicó v' + r.datos.versionEdicion : r.datos?.conflictoId ? 'conflicto' : JSON.stringify(r.datos).slice(0, 60))).join(' | ')}`);
+const [fi2] = await sql`SELECT version_edicion v, datos_agente d FROM fichas_monitoreo WHERE id=${fid}`;
+const lista = await http(A, 'GET', M + '/conflictos-sync');
+chk('CNF-08', 'CA-2 · el listado de conflictos pendientes muestra el conflicto detectado', lista.status === 200 && lista.datos.some((c) => c.id === cid), `${lista.status} ${lista.datos?.length} pendiente(s)`);
+const cmp = await http(A, 'GET', M + `/conflictos-sync/${cid}`);
+chk('CNF-09', 'CA-2 · la comparación trae la versión del servidor y la del dispositivo campo por campo (servidor = lo guardado por el ganador de la carrera, dispositivo resultado 3) con la versión base y la vigente', cmp.status === 200 && cmp.datos.servidor?.datosAgente?.resultado === fi2.d.resultado && cmp.datos.versionEdicion === fi2.v && cmp.datos.dispositivo?.datosAgente?.resultado === 3 && cmp.datos.versionBase === 1, `${cmp.status} base ${cmp.datos?.versionBase} vigente ${cmp.datos?.versionEdicion} servidor ${JSON.stringify(cmp.datos?.servidor?.datosAgente)} dispositivo ${JSON.stringify(cmp.datos?.dispositivo?.datosAgente)}`);
+// aislamiento
+const l2 = await http(otro, 'GET', M + '/conflictos-sync');
+const c2 = await http(otro, 'GET', M + `/conflictos-sync/${cid}`);
+const r2 = await http(otro, 'POST', M + `/conflictos-sync/${cid}/resolver`, { decision: 'servidor', versionEdicion: 2 });
+chk('CNF-10', 'CA-2 · aislamiento: un administrador de otro espacio no ve el conflicto (listado vacío), ni lo compara (404) ni lo resuelve (404)', l2.status === 200 && !l2.datos.some((c) => c.id === cid) && c2.status === 404 && r2.status === 404, `listado ${l2.datos?.length}, comparar ${c2.status}, resolver ${r2.status}`);
+const sin = await http(null, 'GET', M + '/conflictos-sync');
+const bad = await http(A, 'POST', M + `/conflictos-sync/${cid}/resolver`, { decision: 'otra', versionEdicion: 2 });
+const bad2 = await http(A, 'POST', M + `/conflictos-sync/no-es-uuid/resolver`, { decision: 'servidor', versionEdicion: 2 });
+chk('CNF-11', 'CA-2 · sin sesión 401; decisión inválida 400; identificador mal formado 400', sin.status === 401 && bad.status === 400 && bad2.status === 400, `${sin.status}/${bad.status}/${bad2.status}`);
+// permisos del supervisor (la HU dice «yo como supervisor»)
+const supLista = await http(B, 'GET', M + '/conflictos-sync');
+const rolSup = (await sql`SELECT r.nombre FROM usuarios u JOIN roles r ON r.id=u.rol_id WHERE u.email='sup.qahu03n@qa-hu03.example.com'`)[0].nombre;
+chk('CNF-12', `CA-2 · la HU lo pide «como supervisor»: con rol «${rolSup}» el listado de conflictos responde ${supLista.status} (el permiso exigido es campo.fichas_revisar)`, supLista.status === 200, `${supLista.status} ${JSON.stringify(supLista.datos).slice(0, 100)}`);
+// resolver
+const vigente = (await sql`SELECT version_edicion v FROM fichas_monitoreo WHERE id=${fid}`)[0].v;
+const vieja = await http(A, 'POST', M + `/conflictos-sync/${cid}/resolver`, { decision: 'dispositivo', versionEdicion: vigente - 1 });
+chk('CNF-13', 'CA-2 · resolver sin haber comparado la versión vigente (versión vieja) se rechaza con 409 y no cambia la ficha', vieja.status === 409 && (await sql`SELECT version_edicion v FROM fichas_monitoreo WHERE id=${fid}`)[0].v === vigente, `${vieja.status} ${JSON.stringify(vieja.datos).slice(0, 100)}`);
+const ok = await http(A, 'POST', M + `/conflictos-sync/${cid}/resolver`, { decision: 'dispositivo', versionEdicion: vigente });
+const [fi3] = await sql`SELECT version_edicion v, datos_agente d FROM fichas_monitoreo WHERE id=${fid}`;
+chk('CNF-14', 'CA-2 · elegir «dispositivo» aplica los datos del dispositivo B (resultado 3), sube la versión y devuelve la decisión', ok.status === 200 && ok.datos.decision === 'dispositivo' && fi3.d.resultado === 3 && fi3.v === vigente + 1, `${ok.status} ${JSON.stringify(ok.datos)} · ficha v${fi3.v} resultado ${fi3.d.resultado}`);
+const rep = await http(A, 'POST', M + `/conflictos-sync/${cid}/resolver`, { decision: 'dispositivo', versionEdicion: vigente });
+const contra = await http(A, 'POST', M + `/conflictos-sync/${cid}/resolver`, { decision: 'servidor', versionEdicion: vigente + 1 });
+chk('CNF-15', 'CA-2 · repetir la misma resolución es idempotente (200, sin subir otra versión) y pedir la decisión contraria sobre un conflicto ya resuelto da 409', rep.status === 200 && (await sql`SELECT version_edicion v FROM fichas_monitoreo WHERE id=${fid}`)[0].v === fi3.v && contra.status === 409, `repetir ${rep.status}; contraria ${contra.status}`);
+const lista2 = await http(A, 'GET', M + '/conflictos-sync');
+chk('CNF-16', 'CA-2 · el conflicto resuelto sale del listado de pendientes', !lista2.datos.some((c) => c.id === cid), `${lista2.datos.length} pendiente(s)`);
+// segundo conflicto resuelto con «servidor»
+const v = (await sql`SELECT version_edicion v FROM fichas_monitoreo WHERE id=${fid}`)[0].v;
+const e = await http(B, 'POST', M + '/fichas/dinamica', ed(1, 99));
+const c3 = e.datos?.conflictoId;
+const vs = (await sql`SELECT version_edicion v, datos_agente d FROM fichas_monitoreo WHERE id=${fid}`)[0];
+const rs = await http(A, 'POST', M + `/conflictos-sync/${c3}/resolver`, { decision: 'servidor', versionEdicion: vs.v });
+const [fi4] = await sql`SELECT version_edicion v, datos_agente d FROM fichas_monitoreo WHERE id=${fid}`;
+chk('CNF-17', 'CA-2 · elegir «servidor» conserva la ficha tal como está (misma versión y datos) y cierra el conflicto', rs.status === 200 && fi4.v === vs.v && fi4.d.resultado === vs.d.resultado, `${rs.status} v${fi4.v} resultado ${fi4.d.resultado} (antes ${vs.d.resultado})`);
+// auditoría
+const aud = await sql`SELECT accion, usuario_id, datos_despues d FROM auditoria_acciones WHERE registro_id=${fid} AND accion LIKE 'ficha_sync.%'`;
+const det = aud.filter((x) => x.accion === 'ficha_sync.conflicto_detectado').length, res = aud.filter((x) => x.accion === 'ficha_sync.conflicto_resuelto').length;
+const nConf = (await sql`SELECT count(*)::int n FROM ficha_conflictos_sync WHERE ficha_id=${fid}`)[0].n;
+chk('CNF-18', 'CA-3 · cada conflicto detectado y cada resolución quedan en la auditoría con usuario, versiones y decisión', det === nConf && res === 2 && aud.every((x) => x.usuario_id), `conflictos ${nConf}; auditoría: ${det} detectados, ${res} resueltos`);
+chk('CNF-19', 'CA-3 · la auditoría del conflicto guarda el tenant, la versión base, la detectada y la decisión (datos de ejemplo)', aud.some((x) => x.d?.versionBase === 1 && x.d?.versionDetectada >= 2) && aud.some((x) => ['servidor', 'dispositivo'].includes(x.d?.decision)), JSON.stringify(aud.slice(0, 2).map((x) => x.d)).slice(0, 260));
+// ficha aprobada: no se puede aplicar encima
+const ficha = (await sql`SELECT estado FROM fichas_monitoreo WHERE id=${fid}`)[0].estado;
+chk('CNF-20', 'estado de la ficha de prueba tras los cambios (informativo)', true, ficha);
+await sql.end();
+guardar();

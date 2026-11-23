@@ -1,0 +1,81 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe QA HU-33</title>
+<style>
+@page{size:A4;margin:18mm 13mm 16mm}*{box-sizing:border-box}
+body{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:8.8pt;color:#1f2937;line-height:1.35;margin:0}
+h1{font-size:17pt;color:#1e3a5f;margin:0 0 3px}.sub{color:#4b5563;margin:0 0 3px;font-size:8.5pt}
+h2{font-size:11pt;color:#1e3a5f;margin:12px 0 4px;break-after:avoid}
+.veredicto{display:flex;margin:10px 0 8px;break-inside:avoid}
+.sello{background:#1f7a3a;color:#fff;font-weight:700;font-size:10.5pt;text-align:center;width:30%;padding:12px 8px;display:flex;align-items:center;justify-content:center}
+.texto{background:#e8f5ec;padding:8px 12px;width:70%}
+.tarjetas{display:flex;gap:6px;margin-bottom:4px}.tarjeta{flex:1;background:#f3f4f6;text-align:center;padding:6px 4px}
+.tarjeta b{display:block;font-size:16pt;line-height:1.1}.tarjeta span{color:#4b5563;font-size:7.4pt}
+.verde{color:#1f7a3a}.ambar{color:#b45309}
+table{width:100%;border-collapse:collapse;margin:3px 0 4px}tr{break-inside:avoid}
+th{background:#1e3a5f;color:#fff;text-align:left;padding:3px 6px;font-size:8pt}
+td{border-bottom:1px solid #e5e7eb;padding:3px 6px;vertical-align:top;font-size:8.2pt}
+tr:nth-child(even) td{background:#f9fafb}td.id{font-weight:700;white-space:nowrap}
+td.ok{background:#e8f5ec!important;color:#1f7a3a;font-weight:700;text-align:center}
+td.mal{background:#fde8e8!important;color:#b91c1c;font-weight:700;text-align:center}
+.aviso{border-left:4px solid #b45309;background:#fff8e6;padding:6px 10px;margin:8px 0;break-inside:avoid}
+code{font-family:Consolas,monospace;font-size:7.2pt;color:#374151}
+.fotos{display:flex;gap:8px;break-inside:avoid}.fotos figure{margin:4px 0;flex:1}.fotos img{width:100%;border:1px solid #d1d5db}
+figcaption{font-size:7.4pt;color:#4b5563}
+</style></head><body>
+<h1>HU-33 · Resolver conflictos de sincronización</h1>
+<p class="sub">Proyecto SIGMA (tablero SIG) · Historia SIG-96 (EP SIG-17, trabajo de campo offline) · Desarrollo SIG-450, 451 y 452 · QA SIG-453 · Entorno local con base de migraciones (incluye la 0138), espacio QAHU03N con un agente de medición, dos «dispositivos» simulados (administrador y supervisor) · Ejecución 23/11/2026</p>
+<p class="sub">Código: develop, ya en qa_geanpi. Viene en el commit <code>98f036fe</code> («integrar correcciones de QA y flujos de sincronización y firma», usuario serujos), sin etiqueta SIG en el mensaje: migración <code>0138_conflictos_sync_fichas.sql</code>, endpoints <code>conflictos-sync</code>, pantalla <code>campo/conflictos</code> y la prueba <code>conflictos-sync.integration.spec.ts</code>.</p>
+<div class="veredicto"><div class="sello">APROBADA<br>3 / 3 criterios</div><div class="texto"><b>El conflicto se detecta, se compara y se resuelve sin perder datos, y todo queda auditado.</b> Dos dispositivos con la misma versión base: el segundo no pisa nada, queda como conflicto y el supervisor elige entre la versión del servidor y la del dispositivo. Reenviar el mismo intento no duplica, resolver con una versión vieja da 409 y otro espacio no ve el conflicto. Sin defectos; una observación de trazabilidad.</div></div>
+<div class="tarjetas"><div class="tarjeta"><b class="verde">24</b><span>pruebas OK de 24</span></div><div class="tarjeta"><b class="verde">0</b><span>defectos</span></div><div class="tarjeta"><b class="ambar">1</b><span>observación</span></div><div class="tarjeta"><b class="verde">2/2</b><span>Jest de integración</span></div></div>
+
+<h2>1. Criterios de aceptación</h2>
+<table><tr><th>CA</th><th>Criterio</th><th>Resultado</th><th>Cómo se comprobó</th></tr>
+<tr><td class="id">CA-1</td><td>El conflicto se detecta por versión mediante bloqueo optimista</td><td class="ok">CUMPLE</td><td>La ficha nace en versión 1 y cada cambio de datos sube la versión (trigger). Editar sin versión ni intento da 400 (CNF-01 a 03). El dispositivo con la versión vieja no modifica la ficha y recibe un identificador de conflicto (CNF-04, 05). El mismo intento reenviado no duplica (CNF-06). Con dos guardados simultáneos uno aplica y el otro queda como conflicto, sin 500 (CNF-07).</td></tr>
+<tr><td class="id">CA-2</td><td>Puedo comparar las versiones y elegir cómo resolver</td><td class="ok">CUMPLE</td><td>Listado de pendientes y comparación campo por campo con versión base y vigente (CNF-08, 09; pantalla UI-01 y 02). Elegir «dispositivo» aplica sus datos y sube la versión; «servidor» conserva la ficha; repetir es idempotente; la decisión contraria sobre un conflicto resuelto da 409; resolver sin comparar la versión vigente da 409 (CNF-13 a 17). Aislamiento por espacio (CNF-10) y permisos (CNF-11, 12).</td></tr>
+<tr><td class="id">CA-3</td><td>El conflicto queda en la auditoría</td><td class="ok">CUMPLE</td><td>Cada conflicto detectado (acción <code>ficha_sync.conflicto_detectado</code>) y cada resolución (<code>ficha_sync.conflicto_resuelto</code>) tienen registro con usuario, tenant, versión base, versión detectada y decisión (CNF-18, 19). Además la tabla <code>ficha_conflictos_sync</code> guarda la decisión y la fecha de resolución.</td></tr></table>
+
+<h2>2. Defectos</h2>
+<p>No se encontraron defectos.</p>
+
+<h2>3. Observaciones</h2>
+<table><tr><th>ID</th><th>Observación</th><th>Sugerencia</th></tr>
+<tr><td class="id">OBS-127</td><td>La entrega de HU-33 viene dentro del commit <code>98f036fe</code> («integrar correcciones de QA y flujos de sincronización y firma»), que mezcla 51 archivos de otras historias (cadenas de custodia, detectores, organizaciones) y no lleva SIG-450/451/452 en el mensaje: en Jira no se puede enlazar el código con las subtareas ni hay nota de entrega.</td><td>Vincular el commit a las subtareas y dejar un comentario de entrega con los criterios.</td></tr></table>
+
+<h2>4. Detalle de pruebas</h2>
+<h3 style="font-size:9.5pt;margin:6px 0 2px">API y base de datos (20)</h3>
+<table><tr><th>ID</th><th>Prueba y resultado obtenido</th><th>Estado</th></tr><tr><td class="id">CNF-01</td><td>CA-1 · una ficha nueva nace con versión de edición 1<br><code>201 {"fichaId":"5d0bb2e5-b457-4ce2-aed2-e4d9af1d8752","codigoCadena":"QA-HU33-40794","versionEdicion":1,"siguientePaso":"borrador","estadoFicha":"borrador"}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-02</td><td>CA-1 · editar una ficha existente sin indicar la versión y el intento se rechaza (400)<br><code>400 {"message":["versionEdicion must not be less than 1","versionEdicion must be an integer number","intentoEdicionId must be a UUID"],"error":"</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-03</td><td>CA-1 · el dispositivo A edita con la versión 1 vigente y la ficha pasa a versión 2<br><code>201 v2</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-04</td><td>CA-1 · el dispositivo B edita con la versión 1 ya vieja: no pisa nada, se detecta el conflicto y devuelve su identificador<br><code>201 {"conflictoId":"19dfb6af-ea15-48c0-92f1-3db90e1390c5"}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-05</td><td>CA-1 · la ficha del servidor no cambió con el intento en conflicto (sigue en versión 2 con resultado 2)<br><code>v2 resultado 2</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-06</td><td>CA-1 · reenviar el mismo intento (red inestable) no duplica el conflicto: responde el mismo identificador<br><code>201 {"conflictoId":"19dfb6af-ea15-48c0-92f1-3db90e1390c5"}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-07</td><td>CA-1 · bloqueo optimista bajo carrera: dos guardados simultáneos con la misma versión → uno aplica (la ficha sube una sola versión) y el otro queda como conflicto (sin perder datos ni dar 500)<br><code>201:aplicó v3 | 201:conflicto</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-08</td><td>CA-2 · el listado de conflictos pendientes muestra el conflicto detectado<br><code>200 8 pendiente(s)</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-09</td><td>CA-2 · la comparación trae la versión del servidor y la del dispositivo campo por campo (servidor = lo guardado por el ganador de la carrera, dispositivo resultado 3) con la versión base y la vigente<br><code>200 base 1 vigente 3 servidor {"resultado":30} dispositivo {"resultado":3}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-10</td><td>CA-2 · aislamiento: un administrador de otro espacio no ve el conflicto (listado vacío), ni lo compara (404) ni lo resuelve (404)<br><code>listado 0, comparar 404, resolver 404</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-11</td><td>CA-2 · sin sesión 401; decisión inválida 400; identificador mal formado 400<br><code>401/400/400</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-12</td><td>CA-2 · la HU lo pide «como supervisor»: con rol «supervisor» el listado de conflictos responde 200 (el permiso exigido es campo.fichas_revisar)<br><code>200 [{"id":"f27e867a-e11c-4595-9633-42eab4358f41","fichaId":"5d0bb2e5-b457-4ce2-aed2-e4d9af1d8752","fech</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-13</td><td>CA-2 · resolver sin haber comparado la versión vigente (versión vieja) se rechaza con 409 y no cambia la ficha<br><code>409 {"message":"La ficha cambió. Vuelve a comparar las versiones.","error":"Conflict","statusCode":409}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-14</td><td>CA-2 · elegir «dispositivo» aplica los datos del dispositivo B (resultado 3), sube la versión y devuelve la decisión<br><code>200 {"decision":"dispositivo","versionEdicion":4} · ficha v4 resultado 3</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-15</td><td>CA-2 · repetir la misma resolución es idempotente (200, sin subir otra versión) y pedir la decisión contraria sobre un conflicto ya resuelto da 409<br><code>repetir 200; contraria 409</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-16</td><td>CA-2 · el conflicto resuelto sale del listado de pendientes<br><code>7 pendiente(s)</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-17</td><td>CA-2 · elegir «servidor» conserva la ficha tal como está (misma versión y datos) y cierra el conflicto<br><code>200 v4 resultado 3 (antes 3)</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-18</td><td>CA-3 · cada conflicto detectado y cada resolución quedan en la auditoría con usuario, versiones y decisión<br><code>conflictos 3; auditoría: 3 detectados, 2 resueltos</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-19</td><td>CA-3 · la auditoría del conflicto guarda el tenant, la versión base, la detectada y la decisión (datos de ejemplo)<br><code>[{"tenantId":"0f27715c-d6d7-41de-9192-36cdb07f9fd4","conflictoId":"19dfb6af-ea15-48c0-92f1-3db90e1390c5","versionBase":1,"versionDetectada":2},{"tenantId":"0f27715c-d6d7-41de-9192-36cdb07f9fd4","conflictoId":"f27e867a-e11c-4595-9633-42eab4358f41","versionBase"</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">CNF-20</td><td>estado de la ficha de prueba tras los cambios (informativo)<br><code>borrador</code></td><td class="ok">OK</td></tr></table>
+<h3 style="font-size:9.5pt;margin:6px 0 2px">Pantalla en Edge (4)</h3>
+<table><tr><th>ID</th><th>Prueba y resultado obtenido</th><th>Estado</th></tr><tr><td class="id">UI-01</td><td>La pantalla «Conflictos» del campo lista las fichas con conflicto pendiente<br><code>Volver a fichas de campo Conflictos de sincronización QA-HU33-40794 23/11/26, 5:42 p. m. Comparar versiones QA-HU33-24365 23/11/26, 5:42 p. m. Comparar versiones QA-HU33-24365 23/11/26, 5:42 p. m. Comparar versiones QA-HU33-24365 23/11/26, </code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-02</td><td>Al abrir un conflicto se comparan la versión del servidor y la del dispositivo y se puede elegir cuál conservar<br><code>Volver a fichas de campo Conflictos de sincronización Volver a conflictos pendientes Ficha QA-HU33-40794 El dispositivo partió de la versión 2. El servidor tiene la versión 4. Campo Servidor Dispositivo Resultado 3 31 Conservar servidor Aplicar versión del dispositivo</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-03</td><td>Hay botones para elegir la versión (servidor o dispositivo)<br><code> | Conservar servidor | Aplicar versión del dispositivo</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-04</td><td>Sin errores de página en la pantalla<br><code>0 errores </code></td><td class="ok">OK</td></tr></table>
+
+<h2>5. Capturas</h2>
+<div class="fotos"><figure><img src="capturas/EV-HU33-UI01_lista_conflictos.png"><figcaption>Conflictos pendientes del espacio</figcaption></figure>
+<figure><img src="capturas/EV-HU33-UI02_comparacion.png"><figcaption>Comparación: el dispositivo partió de la versión 2, el servidor tiene la 4; botones «Conservar servidor» y «Aplicar versión del dispositivo»</figcaption></figure></div>
+
+<h2>6. Cobertura</h2>
+<table><tr><th>Área</th><th>Qué se ejecutó</th><th>Resultado</th></tr>
+<tr><td class="id">API y base</td><td>20 pruebas con dos «dispositivos» (dos usuarios con la misma versión base), carrera simultánea, idempotencia, aislamiento por espacio, permisos y auditoría.</td><td class="ok">20 / 20</td></tr>
+<tr><td class="id">Pantalla (Edge)</td><td>4 pruebas: listado, comparación y botones de resolución; 0 errores de página.</td><td class="ok">4 / 4</td></tr>
+<tr><td class="id">Jest de integración</td><td><code>conflictos-sync.integration.spec</code> y <code>integridad-custodia.integration.spec</code> contra PostgreSQL local (cada prueba se revierte sola).</td><td class="ok">2 / 2</td></tr></table>
+<div class="aviso"><b>Límites.</b> (1) Los «dos dispositivos» se simularon con dos sesiones y el mismo número de versión; no se probó el flujo real de la PWA sin conexión con dos teléfonos ni la cola de sincronización del navegador. (2) No se probó resolver un conflicto sobre una ficha ya aprobada o anulada (el servidor informa <code>puedeAplicar</code>). (3) No hay nota de entrega: se verificó el comportamiento frente a los 3 criterios. (4) No se ejecutó la regresión completa de Jest.</div>
+</body></html>

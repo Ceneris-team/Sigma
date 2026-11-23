@@ -1,0 +1,15 @@
+PASS src/modules/cadenas-custodia/integridad-custodia.integration.spec.ts (12.856 s)
+  ● Console
+
+    console.log
+      ◇ injected env (5) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/conflictos-sync.integration.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        14.535 s
+Ran all test suites matching conflictos-sync|integridad-custodia.

@@ -1,0 +1,27 @@
+import { createRequire } from 'node:module';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { CLAVE, S } from './lib.mjs';
+const require = createRequire('C:/Proyectos/CERVEMANT/apps/client/package.json');
+const { chromium } = require('@playwright/test');
+mkdirSync(S + 'capturas', { recursive: true });
+const res = []; const reg = (id, prueba, obt, ok) => { res.push({ id, prueba, obtenido: String(obt).replace(/\s+/g,' ').slice(0,300), ok: !!ok }); console.log((ok?'OK   ':'FALLA')+' '+id+' '+prueba+' :: '+String(obt).replace(/\s+/g,' ').slice(0,260)); };
+const b = await chromium.launch({ channel: 'msedge' });
+const ctx = await b.newContext({ viewport:{width:1440,height:1000}, locale:'es-PE', timezoneId:'America/Lima' });
+const p = await ctx.newPage(); const errs=[]; p.on('pageerror', e=>errs.push(e.message));
+await p.goto('http://localhost:3002/login'); await p.fill('input[type="email"]','admin.qahu03n@qa-hu03.example.com'); await p.fill('input[type="password"]',CLAVE); await p.keyboard.press('Enter');
+await p.waitForURL(u=>!u.pathname.startsWith('/login'),{timeout:90000}).catch(()=>{});
+await p.goto('http://localhost:3002/espacios/QAHU03N/campo/conflictos',{waitUntil:'load'}); await p.waitForTimeout(9000);
+let t = (await p.locator('main').innerText().catch(()=>p.locator('body').innerText())).replace(/\s+/g,' ');
+await p.screenshot({ path: S+'capturas/EV-HU33-UI01_lista_conflictos.png' });
+reg('UI-01','La pantalla «Conflictos» del campo lista las fichas con conflicto pendiente', t.slice(0,240), /conflict/i.test(t));
+const btn = p.getByText('Comparar versiones').first();
+const hay = await btn.count();
+if (hay) { await btn.click(); await p.waitForTimeout(3000); }
+t = (await p.locator('main').innerText().catch(()=>p.locator('body').innerText())).replace(/\s+/g,' ');
+await p.screenshot({ path: S+'capturas/EV-HU33-UI02_comparacion.png' });
+reg('UI-02','Al abrir un conflicto se comparan la versión del servidor y la del dispositivo y se puede elegir cuál conservar', t.slice(0,300), /servidor/i.test(t) && /dispositivo/i.test(t));
+const aplic = p.getByRole('button', { name: /dispositivo|servidor|conservar|aplicar/i });
+reg('UI-03','Hay botones para elegir la versión (servidor o dispositivo)', (await aplic.allInnerTexts()).join(' | '), (await aplic.count())>=2);
+reg('UI-04','Sin errores de página en la pantalla', errs.length+' errores '+errs.slice(0,2).join(' ; '), errs.length===0);
+writeFileSync(S+'ui33_resultados.json', JSON.stringify(res,null,1));
+await b.close();

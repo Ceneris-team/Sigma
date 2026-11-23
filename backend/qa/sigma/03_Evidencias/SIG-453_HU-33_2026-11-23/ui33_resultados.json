@@ -1,0 +1,26 @@
+[
+ {
+  "id": "UI-01",
+  "prueba": "La pantalla «Conflictos» del campo lista las fichas con conflicto pendiente",
+  "obtenido": "Volver a fichas de campo Conflictos de sincronización QA-HU33-40794 23/11/26, 5:42 p. m. Comparar versiones QA-HU33-24365 23/11/26, 5:42 p. m. Comparar versiones QA-HU33-24365 23/11/26, 5:42 p. m. Comparar versiones QA-HU33-24365 23/11/26, ",
+  "ok": true
+ },
+ {
+  "id": "UI-02",
+  "prueba": "Al abrir un conflicto se comparan la versión del servidor y la del dispositivo y se puede elegir cuál conservar",
+  "obtenido": "Volver a fichas de campo Conflictos de sincronización Volver a conflictos pendientes Ficha QA-HU33-40794 El dispositivo partió de la versión 2. El servidor tiene la versión 4. Campo Servidor Dispositivo Resultado 3 31 Conservar servidor Aplicar versión del dispositivo",
+  "ok": true
+ },
+ {
+  "id": "UI-03",
+  "prueba": "Hay botones para elegir la versión (servidor o dispositivo)",
+  "obtenido": " | Conservar servidor | Aplicar versión del dispositivo",
+  "ok": true
+ },
+ {
+  "id": "UI-04",
+  "prueba": "Sin errores de página en la pantalla",
+  "obtenido": "0 errores ",
+  "ok": true
+ }
+]

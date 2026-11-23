@@ -1,0 +1,124 @@
+{
+ "p33": [
+  {
+   "id": "CNF-01",
+   "desc": "CA-1 · una ficha nueva nace con versión de edición 1",
+   "ok": true,
+   "detalle": "201 {\"fichaId\":\"5d0bb2e5-b457-4ce2-aed2-e4d9af1d8752\",\"codigoCadena\":\"QA-HU33-40794\",\"versionEdicion\":1,\"siguientePaso\":\"borrador\",\"estadoFicha\":\"borrador\"}"
+  },
+  {
+   "id": "CNF-02",
+   "desc": "CA-1 · editar una ficha existente sin indicar la versión y el intento se rechaza (400)",
+   "ok": true,
+   "detalle": "400 {\"message\":[\"versionEdicion must not be less than 1\",\"versionEdicion must be an integer number\",\"intentoEdicionId must be a UUID\"],\"error\":\""
+  },
+  {
+   "id": "CNF-03",
+   "desc": "CA-1 · el dispositivo A edita con la versión 1 vigente y la ficha pasa a versión 2",
+   "ok": true,
+   "detalle": "201 v2"
+  },
+  {
+   "id": "CNF-04",
+   "desc": "CA-1 · el dispositivo B edita con la versión 1 ya vieja: no pisa nada, se detecta el conflicto y devuelve su identificador",
+   "ok": true,
+   "detalle": "201 {\"conflictoId\":\"19dfb6af-ea15-48c0-92f1-3db90e1390c5\"}"
+  },
+  {
+   "id": "CNF-05",
+   "desc": "CA-1 · la ficha del servidor no cambió con el intento en conflicto (sigue en versión 2 con resultado 2)",
+   "ok": true,
+   "detalle": "v2 resultado 2"
+  },
+  {
+   "id": "CNF-06",
+   "desc": "CA-1 · reenviar el mismo intento (red inestable) no duplica el conflicto: responde el mismo identificador",
+   "ok": true,
+   "detalle": "201 {\"conflictoId\":\"19dfb6af-ea15-48c0-92f1-3db90e1390c5\"}"
+  },
+  {
+   "id": "CNF-07",
+   "desc": "CA-1 · bloqueo optimista bajo carrera: dos guardados simultáneos con la misma versión → uno aplica (la ficha sube una sola versión) y el otro queda como conflicto (sin perder datos ni dar 500)",
+   "ok": true,
+   "detalle": "201:aplicó v3 | 201:conflicto"
+  },
+  {
+   "id": "CNF-08",
+   "desc": "CA-2 · el listado de conflictos pendientes muestra el conflicto detectado",
+   "ok": true,
+   "detalle": "200 8 pendiente(s)"
+  },
+  {
+   "id": "CNF-09",
+   "desc": "CA-2 · la comparación trae la versión del servidor y la del dispositivo campo por campo (servidor = lo guardado por el ganador de la carrera, dispositivo resultado 3) con la versión base y la vigente",
+   "ok": true,
+   "detalle": "200 base 1 vigente 3 servidor {\"resultado\":30} dispositivo {\"resultado\":3}"
+  },
+  {
+   "id": "CNF-10",
+   "desc": "CA-2 · aislamiento: un administrador de otro espacio no ve el conflicto (listado vacío), ni lo compara (404) ni lo resuelve (404)",
+   "ok": true,
+   "detalle": "listado 0, comparar 404, resolver 404"
+  },
+  {
+   "id": "CNF-11",
+   "desc": "CA-2 · sin sesión 401; decisión inválida 400; identificador mal formado 400",
+   "ok": true,
+   "detalle": "401/400/400"
+  },
+  {
+   "id": "CNF-12",
+   "desc": "CA-2 · la HU lo pide «como supervisor»: con rol «supervisor» el listado de conflictos responde 200 (el permiso exigido es campo.fichas_revisar)",
+   "ok": true,
+   "detalle": "200 [{\"id\":\"f27e867a-e11c-4595-9633-42eab4358f41\",\"fichaId\":\"5d0bb2e5-b457-4ce2-aed2-e4d9af1d8752\",\"fech"
+  },
+  {
+   "id": "CNF-13",
+   "desc": "CA-2 · resolver sin haber comparado la versión vigente (versión vieja) se rechaza con 409 y no cambia la ficha",
+   "ok": true,
+   "detalle": "409 {\"message\":\"La ficha cambió. Vuelve a comparar las versiones.\",\"error\":\"Conflict\",\"statusCode\":409}"
+  },
+  {
+   "id": "CNF-14",
+   "desc": "CA-2 · elegir «dispositivo» aplica los datos del dispositivo B (resultado 3), sube la versión y devuelve la decisión",
+   "ok": true,
+   "detalle": "200 {\"decision\":\"dispositivo\",\"versionEdicion\":4} · ficha v4 resultado 3"
+  },
+  {
+   "id": "CNF-15",
+   "desc": "CA-2 · repetir la misma resolución es idempotente (200, sin subir otra versión) y pedir la decisión contraria sobre un conflicto ya resuelto da 409",
+   "ok": true,
+   "detalle": "repetir 200; contraria 409"
+  },
+  {
+   "id": "CNF-16",
+   "desc": "CA-2 · el conflicto resuelto sale del listado de pendientes",
+   "ok": true,
+   "detalle": "7 pendiente(s)"
+  },
+  {
+   "id": "CNF-17",
+   "desc": "CA-2 · elegir «servidor» conserva la ficha tal como está (misma versión y datos) y cierra el conflicto",
+   "ok": true,
+   "detalle": "200 v4 resultado 3 (antes 3)"
+  },
+  {
+   "id": "CNF-18",
+   "desc": "CA-3 · cada conflicto detectado y cada resolución quedan en la auditoría con usuario, versiones y decisión",
+   "ok": true,
+   "detalle": "conflictos 3; auditoría: 3 detectados, 2 resueltos"
+  },
+  {
+   "id": "CNF-19",
+   "desc": "CA-3 · la auditoría del conflicto guarda el tenant, la versión base, la detectada y la decisión (datos de ejemplo)",
+   "ok": true,
+   "detalle": "[{\"tenantId\":\"0f27715c-d6d7-41de-9192-36cdb07f9fd4\",\"conflictoId\":\"19dfb6af-ea15-48c0-92f1-3db90e1390c5\",\"versionBase\":1,\"versionDetectada\":2},{\"tenantId\":\"0f27715c-d6d7-41de-9192-36cdb07f9fd4\",\"conflictoId\":\"f27e867a-e11c-4595-9633-42eab4358f41\",\"versionBase\""
+  },
+  {
+   "id": "CNF-20",
+   "desc": "estado de la ficha de prueba tras los cambios (informativo)",
+   "ok": true,
+   "detalle": "borrador"
+  }
+ ]
+}
