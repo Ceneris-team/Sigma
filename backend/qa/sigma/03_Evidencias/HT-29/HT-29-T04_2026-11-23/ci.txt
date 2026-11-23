@@ -1,0 +1,20 @@
+Escenario limpio | npm run db:verificar-migraciones | salida 0
+
+> backend@0.0.1 db:verificar-migraciones
+> ts-node scripts/verificar-migraciones.ts
+
+Migraciones OK: 150 archivos, prefijos únicos y en orden.
+Escenario duplicado | npm run db:verificar-migraciones | salida 1
+
+> backend@0.0.1 db:verificar-migraciones
+> ts-node scripts/verificar-migraciones.ts
+
+Numeración de migraciones con 2 problema(s):
+  - Prefijo 0128 repetido: 0128_qa_ht29_duplicado.sql, 0128_rol_aplicacion_rls.sql. Renombra la nueva con el siguiente número libre (0154).
+  - 0128_qa_ht29_duplicado.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+Escenario restaurado | npm run db:verificar-migraciones | salida 0
+
+> backend@0.0.1 db:verificar-migraciones
+> ts-node scripts/verificar-migraciones.ts
+
+Migraciones OK: 150 archivos, prefijos únicos y en orden.

@@ -173,7 +173,7 @@ export const PERMISOS_DE_MIGRACIONES: { modulo: string; accion: string; roles: s
   { modulo: 'jornadas',       accion: 'registrar',      roles: ['lider_proyecto'] },
   { modulo: 'jornadas',       accion: 'ajustar',        roles: ['lider_proyecto'] },
   { modulo: 'ausencias',      accion: 'flujo_validar',  roles: ['lider_proyecto'] },
-  // 0049b_revision_ficha_permisos.sql
+  // 0145_revision_ficha_permisos.sql
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['gabinete', 'lider_proyecto', 'administrador'] },
   // 0066_rol_supervisor_y_usuarios_hibrido.sql
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['supervisor'] },

@@ -1,0 +1,704 @@
+{
+  "numFailedTestSuites": 0,
+  "numFailedTests": 0,
+  "numPassedTestSuites": 4,
+  "numPassedTests": 35,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numRuntimeErrorTestSuites": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 4,
+  "numTotalTests": 35,
+  "openHandles": [],
+  "snapshot": {
+    "added": 0,
+    "didUpdate": false,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0
+  },
+  "startTime": 1795469501125,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-09-30: vencida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-09-30: vencida",
+          "startAt": 1795469512182
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-10-01: por_vencer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-10-01: por_vencer",
+          "startAt": 1795469512185
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-10-31: por_vencer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-10-31: por_vencer",
+          "startAt": 1795469512186
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-11-01: vigente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-11-01: vigente",
+          "startAt": 1795469512186
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia null: sin_certificado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia null: sin_certificado",
+          "startAt": 1795469512186
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto marca",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto marca",
+          "startAt": 1795469512187
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto modelo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto modelo",
+          "startAt": 1795469512193
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto serie",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto serie",
+          "startAt": 1795469512193
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto fechaCalibracion",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto fechaCalibracion",
+          "startAt": 1795469512194
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto fechaVencimiento",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto fechaVencimiento",
+          "startAt": 1795469512195
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"fechaCalibracion\":\"2026-02-30\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"fechaCalibracion\":\"2026-02-30\"}",
+          "startAt": 1795469512195
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"fechaVencimiento\":\"2025-12-31\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"fechaVencimiento\":\"2025-12-31\"}",
+          "startAt": 1795469512196
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"fechaCalibracion\":\"2999-01-01\",\"fechaVencimiento\":\"2999-02-01\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"fechaCalibracion\":\"2999-01-01\",\"fechaVencimiento\":\"2999-02-01\"}",
+          "startAt": 1795469512197
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"ultimoBump\":\"2026-01-01T25:00\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"ultimoBump\":\"2026-01-01T25:00\"}",
+          "startAt": 1795469512201
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 65,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado registra el detector y rechaza duplicados normalizados solo en el mismo programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "registra el detector y rechaza duplicados normalizados solo en el mismo programa",
+          "startAt": 1795469512471
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 41,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado no cambia la serie de un detector ni pierde datos manuales al importar",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no cambia la serie de un detector ni pierde datos manuales al importar",
+          "startAt": 1795469512537
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 41,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado agrupa gases/eventos, no retrocede fechas y no considera fallos o alarmas como bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "agrupa gases/eventos, no retrocede fechas y no considera fallos o alarmas como bump",
+          "startAt": 1795469512578
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 49,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado la migración recupera los eventos históricos y es idempotente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la migración recupera los eventos históricos y es idempotente",
+          "startAt": 1795469512619
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 173,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado el Excel procesado actualiza el último bump mediante la transacción real de importación",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el Excel procesado actualiza el último bump mediante la transacción real de importación",
+          "startAt": 1795469512668
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 117,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado la serie identifica el detector y entrega su calibración vencida para el aviso",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la serie identifica el detector y entrega su calibración vencida para el aviso",
+          "startAt": 1795469512841
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 81,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado importa eventos sin lectura de concentración y no inventa mediciones",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "importa eventos sin lectura de concentración y no inventa mediciones",
+          "startAt": 1795469512958
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 108,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado un fallo al actualizar el catálogo revierte también las lecturas y la importación",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un fallo al actualizar el catálogo revierte también las lecturas y la importación",
+          "startAt": 1795469513039
+        }
+      ],
+      "endTime": 1795469513207,
+      "message": "",
+      "name": "src/modules/analisis-gases/detectores.spec.ts",
+      "startTime": 1795469505133,
+      "status": "passed",
+      "summary": ""
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "HT-92 · migraciones 0074–0086 en el proceso oficial"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-92 · migraciones 0074–0086 en el proceso oficial las trece están en MIGRATION_FILES, una vez cada una y en orden",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "las trece están en MIGRATION_FILES, una vez cada una y en orden",
+          "startAt": 1795469513271
+        },
+        {
+          "ancestorTitles": [
+            "HT-92 · migraciones 0074–0086 en el proceso oficial"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-92 · migraciones 0074–0086 en el proceso oficial cada archivo de la lista existe en drizzle/",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cada archivo de la lista existe en drizzle/",
+          "startAt": 1795469513272
+        },
+        {
+          "ancestorTitles": [
+            "HT-92 · las migraciones 0074–0086 son idempotentes"
+          ],
+          "duration": 110,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-92 · las migraciones 0074–0086 son idempotentes aplicarlas dos veces seguidas no falla (y se deshace)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "aplicarlas dos veces seguidas no falla (y se deshace)",
+          "startAt": 1795469513273
+        }
+      ],
+      "endTime": 1795469513386,
+      "message": "",
+      "name": "src/modules/analisis-gases/analisis-datos-migraciones.spec.ts",
+      "startTime": 1795469513216,
+      "status": "passed",
+      "summary": ""
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "SIG-29 · migración del permiso de configuración"
+          ],
+          "duration": 95,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SIG-29 · migración del permiso de configuración es idempotente, conserva configuradores y no habilita a los lectores; rollback reversible",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "es idempotente, conserva configuradores y no habilita a los lectores; rollback reversible",
+          "startAt": 1795469513448
+        }
+      ],
+      "endTime": 1795469513544,
+      "message": "",
+      "name": "src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts",
+      "startTime": 1795469513391,
+      "status": "passed",
+      "summary": ""
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones el directorio real no tiene prefijos repetidos y coincide con la lista",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el directorio real no tiene prefijos repetidos y coincide con la lista",
+          "startAt": 1795469513604
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones la cadena empieza por el esquema base y conserva el orden de ejecución",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la cadena empieza por el esquema base y conserva el orden de ejecución",
+          "startAt": 1795469513606
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones cada renombrada existe con su nombre nuevo y ya no con el anterior",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 98,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cada renombrada existe con su nombre nuevo y ya no con el anterior",
+          "startAt": 1795469513607
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones falla si se agrega una migración con un número ya usado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "falla si se agrega una migración con un número ya usado",
+          "startAt": 1795469513612
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones falla aunque la repetida no se haya añadido a la lista",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "falla aunque la repetida no se haya añadido a la lista",
+          "startAt": 1795469513613
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones rechaza cualquier prefijo con letra",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza cualquier prefijo con letra",
+          "startAt": 1795469513614
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones rechaza nombres fuera de la convención y listas desordenadas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza nombres fuera de la convención y listas desordenadas",
+          "startAt": 1795469513615
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones ignora semillas y reversiones, pero exige que la reversión tenga su migración",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "ignora semillas y reversiones, pero exige que la reversión tenga su migración",
+          "startAt": 1795469513615
+        },
+        {
+          "ancestorTitles": [
+            "HT-29 numeración de migraciones"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-29 numeración de migraciones impide mover una renumerada al final de la cadena",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "impide mover una renumerada al final de la cadena",
+          "startAt": 1795469513616
+        }
+      ],
+      "endTime": 1795469513617,
+      "message": "",
+      "name": "src/db/migraciones.spec.ts",
+      "startTime": 1795469513560,
+      "status": "passed",
+      "summary": ""
+    }
+  ],
+  "wasInterrupted": false
+}

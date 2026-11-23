@@ -1,0 +1,32 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>npm · Control de numeración del workflow</title><style>
+body{margin:0;font:15px/1.45 Segoe UI,system-ui,sans-serif;color:#172637;background:#f4f6f8}
+main{max-width:1050px;margin:auto;padding:20px}article,aside{background:white;padding:20px;margin-bottom:12px}
+header{margin:-20px -20px 16px;padding:16px 20px;background:#1f3a5f;color:white}h1{margin:0;font-size:25px}
+p{margin:8px 0}header p{margin:3px 0 0}table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:7px 10px;border-bottom:1px solid #d5dbe1;vertical-align:top}
+th{color:#1f3a5f;background:#eaf0f6}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f6;padding:12px}
+</style>
+<main><article id="captura"><header><h1>npm · Control de numeración del workflow</h1><p>HT-29-T04 · 23/11/2026 · jorge · 8bb21fdb + corrección local HT-29-T04</p></header>
+<p><strong>npm run db:verificar-migraciones · 3 de 3 escenarios con la salida esperada</strong></p><table><thead><tr><th>Escenario</th><th>Código</th><th>Resultado</th></tr></thead><tbody><tr><td>Checkout limpio</td><td>0</td><td>150 archivos con prefijos únicos y en orden.</td></tr><tr><td>SQL de prueba agregado</td><td>1</td><td>Prefijo 0128 repetido: 0128_qa_ht29_duplicado.sql, 0128_rol_aplicacion_rls.sql</td></tr><tr><td>SQL de prueba retirado</td><td>0</td><td>150 archivos con prefijos únicos y en orden.</td></tr></tbody></table></article><aside><h2>Salida de npm</h2><a href="ci.txt">Descargar salida completa</a><pre>Escenario limpio | npm run db:verificar-migraciones | salida 0
+
+&gt; backend@0.0.1 db:verificar-migraciones
+&gt; ts-node scripts/verificar-migraciones.ts
+
+Migraciones OK: 150 archivos, prefijos únicos y en orden.
+Escenario duplicado | npm run db:verificar-migraciones | salida 1
+
+&gt; backend@0.0.1 db:verificar-migraciones
+&gt; ts-node scripts/verificar-migraciones.ts
+
+Numeración de migraciones con 2 problema(s):
+  - Prefijo 0128 repetido: 0128_qa_ht29_duplicado.sql, 0128_rol_aplicacion_rls.sql. Renombra la nueva con el siguiente número libre (0154).
+  - 0128_qa_ht29_duplicado.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+Escenario restaurado | npm run db:verificar-migraciones | salida 0
+
+&gt; backend@0.0.1 db:verificar-migraciones
+&gt; ts-node scripts/verificar-migraciones.ts
+
+Migraciones OK: 150 archivos, prefijos únicos y en orden.
+</pre></aside></main></html>

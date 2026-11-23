@@ -60,7 +60,7 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	 *  monitorista de campo que inició la cadena). datosAgenteOficina se
 	 *  congela cada vez que alguien hace "Guardar y generar reporte" (versión
 	 *  final, sin importar si luego el gabinete la edita en revisión). Ver
-	 *  0063b_fichas_completado_campo_oficina.sql. */
+	 *  0147_fichas_completado_campo_oficina.sql. */
 	datosAgenteCampo: jsonb("datos_agente_campo"),
 	datosAgenteOficina: jsonb("datos_agente_oficina"),
 	completadoPor: uuid("completado_por"),

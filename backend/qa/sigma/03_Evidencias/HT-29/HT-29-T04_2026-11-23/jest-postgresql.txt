@@ -1,0 +1,23 @@
+Configuración: NODE_ENV=test y DATABASE_URL de PostgreSQL local aislado.
+
+> backend@0.0.1 test:ci
+> jest --ci --runInBand --runTestsByPath src/db/migraciones.spec.ts src/modules/analisis-gases/analisis-datos-migraciones.spec.ts src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts src/modules/analisis-gases/detectores.spec.ts --reporters=default --reporters=jest-html-reporter --json --outputFile=C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\work-ht29-jorge\backend\qa\sigma\03_Evidencias\HT-29\HT-29-T04_2026-11-23/jest-con-postgresql.json
+
+PASS src/modules/analisis-gases/detectores.spec.ts (8.074 s)
+PASS src/modules/analisis-gases/analisis-datos-migraciones.spec.ts
+PASS src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../../../Plataforma_San_Martin/backend/node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/db/migraciones.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       35 passed, 35 total
+Snapshots:   0 total
+Time:        12.522 s
+Ran all test suites within paths "src/db/migraciones.spec.ts", "src/modules/analisis-gases/analisis-datos-migraciones.spec.ts", "src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts", "src/modules/analisis-gases/detectores.spec.ts".
+Test results written to: qa\sigma\03_Evidencias\HT-29\HT-29-T04_2026-11-23\jest-con-postgresql.json

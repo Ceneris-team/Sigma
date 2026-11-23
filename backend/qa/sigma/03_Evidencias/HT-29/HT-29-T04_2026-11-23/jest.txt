@@ -1,0 +1,14 @@
+
+> backend@0.0.1 test:ci
+> jest --ci --runInBand --runTestsByPath src/db/migraciones.spec.ts src/modules/analisis-gases/analisis-datos-migraciones.spec.ts src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts src/modules/analisis-gases/detectores.spec.ts --reporters=default --json --outputFile=C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\work-ht29-jorge\backend\qa\sigma\03_Evidencias\HT-29\HT-29-T04_2026-11-23/jest-sin-bd.json
+
+PASS src/modules/analisis-gases/detectores.spec.ts (8.314 s)
+PASS src/modules/analisis-gases/analisis-datos-migraciones.spec.ts
+PASS src/db/migraciones.spec.ts
+
+Test Suites: 1 skipped, 3 passed, 3 of 4 total
+Tests:       10 skipped, 25 passed, 35 total
+Snapshots:   0 total
+Time:        11.175 s
+Ran all test suites within paths "src/db/migraciones.spec.ts", "src/modules/analisis-gases/analisis-datos-migraciones.spec.ts", "src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts", "src/modules/analisis-gases/detectores.spec.ts".
+Test results written to: qa\sigma\03_Evidencias\HT-29\HT-29-T04_2026-11-23\jest-sin-bd.json

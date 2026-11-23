@@ -80,14 +80,14 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0012_encargado_proyecto.sql',
     '0013_agentes_dosimetria_sonometria_silice.sql',
     '0115_gas_jornada_cierre.sql',
-    '0116b_gas_archivos_originales.sql',
-    '0117b_retencion_legal.sql',
+    '0151_gas_archivos_originales.sql',
+    '0152_retencion_legal.sql',
     '0116_catalogo_detectores.sql',
     '0118_renombrar_analisis_de_gases.sql',
     '0119_idempotencia_solicitudes.sql',
     '0120_exportacion_excel_por_agente.sql',
     '0121_gas_tolerancia_deriva.sql',
-    '0121b_plantillas_entregables.sql',
+    '0153_plantillas_entregables.sql',
     '0122_quitar_trigger_bloqueo_login.sql',
     '0123_sesiones_refresh_rotativo.sql',
     '0124_invitaciones_organizacion.sql',
@@ -178,8 +178,9 @@ async function main() {
   }
 
   const onlyFile = process.argv[2]?.trim();
-  const files = onlyFile
-    ? CADENA_MIGRACIONES.filter((f) => f === onlyFile || f.endsWith(onlyFile))
+  const nombreMigracion = onlyFile && (RENOMBRADAS[onlyFile] ?? onlyFile);
+  const files = nombreMigracion
+    ? CADENA_MIGRACIONES.filter((f) => f.endsWith(nombreMigracion))
     : CADENA_MIGRACIONES;
 
   if (onlyFile && files.length === 0) {

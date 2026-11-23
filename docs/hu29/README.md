@@ -47,7 +47,7 @@ Si un informe histórico se vuelve a renderizar mediante su ruta anterior, el nu
 
 ## Instalación y pruebas
 
-Base existente: ejecutar el proceso habitual `npm run db:migrate` desde `backend`. Se incorporó `0121b_plantillas_entregables.sql` (antes `0121_plantillas_entregables.sql`, renumerada en HT-29), idempotente y aditiva. No se debe utilizar el bootstrap demo sobre una base de producción.
+Base existente: ejecutar el proceso habitual `npm run db:migrate` desde `backend`. Se incorporó `0153_plantillas_entregables.sql` (antes `0121_plantillas_entregables.sql`, renumerada en HT-29), idempotente y aditiva. No se debe utilizar el bootstrap demo sobre una base de producción.
 
 Base nueva de Docker: el esquema y los triggers se incluyen automáticamente en la construcción y el bootstrap. Si ya existe un volumen de la demo anterior, HT-30 rechaza un cambio de modelo para protegerlo. Para probar esta HU sin tocar esos datos:
 
