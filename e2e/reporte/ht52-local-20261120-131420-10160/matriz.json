@@ -1,0 +1,343 @@
+{
+  "inicio": "2026-11-20T18:15:59.102Z",
+  "pasos": 31,
+  "espacios": [
+    "SM",
+    "CV"
+  ],
+  "huecos": 0,
+  "fallas": 0,
+  "defectos": 1,
+  "escenarios": [
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F1.1",
+        "F1.2",
+        "F1.3"
+      ],
+      "titulo": "[SM] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio",
+      "archivo": "f1-login.spec.ts:9",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F1.4"
+      ],
+      "titulo": "[SM] F1.4 · sin sesión el API responde 401 y la página vuelve al login",
+      "archivo": "f1-login.spec.ts:25",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F1.5"
+      ],
+      "titulo": "[SM] F1.5 · una clave errónea responde 401 y no abre sesión",
+      "archivo": "f1-login.spec.ts:32",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F1.6",
+        "F1.7"
+      ],
+      "titulo": "[SM] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión",
+      "archivo": "f1-login.spec.ts:46",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F1.8"
+      ],
+      "titulo": "[SM] F1.8 · cerrar sesión invalida el token en el servidor",
+      "archivo": "f1-login.spec.ts:69",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F1.1",
+        "F1.2",
+        "F1.3"
+      ],
+      "titulo": "[CV] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio",
+      "archivo": "f1-login.spec.ts:9",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F1.4"
+      ],
+      "titulo": "[CV] F1.4 · sin sesión el API responde 401 y la página vuelve al login",
+      "archivo": "f1-login.spec.ts:25",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F1.5"
+      ],
+      "titulo": "[CV] F1.5 · una clave errónea responde 401 y no abre sesión",
+      "archivo": "f1-login.spec.ts:32",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F1.6",
+        "F1.7"
+      ],
+      "titulo": "[CV] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión",
+      "archivo": "f1-login.spec.ts:46",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F1.8"
+      ],
+      "titulo": "[CV] F1.8 · cerrar sesión invalida el token en el servidor",
+      "archivo": "f1-login.spec.ts:69",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F2.1",
+        "F2.2"
+      ],
+      "titulo": "[SM] F2.1–F2.2 · sin área ni zona «Guardar y firmar» se frena en el navegador",
+      "archivo": "f2-ficha-online.spec.ts:25",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F2.3"
+      ],
+      "titulo": "[SM] F2.3 · «Guardar borrador» crea la ficha en borrador",
+      "archivo": "f2-ficha-online.spec.ts:39",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F2.4"
+      ],
+      "titulo": "[SM] F2.4 · «Guardar y firmar» crea la ficha y abre la pantalla de firmas",
+      "archivo": "f2-ficha-online.spec.ts:52",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F2.1",
+        "F2.3"
+      ],
+      "titulo": "[CV] F2.1, F2.3 · «Guardar borrador» crea la cadena en borrador y lleva a Borradores",
+      "archivo": "f2-ficha-online.spec.ts:105",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F2.4"
+      ],
+      "titulo": "[CV] F2.4 · «Pasar a revisión» deja la cadena en la cola de oficina",
+      "archivo": "f2-ficha-online.spec.ts:118",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F3.1",
+        "F3.2",
+        "F3.3",
+        "F3.4",
+        "F3.5"
+      ],
+      "titulo": "[SM] F3.1–F3.5 · sin red queda en el dispositivo y, al volver, sube sola con su origen offline",
+      "archivo": "f3-ficha-offline.spec.ts:59",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F3.6"
+      ],
+      "titulo": "[SM] F3.6 · un corte después de crear la ficha no la duplica al reintentar",
+      "archivo": "f3-ficha-offline.spec.ts:92",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F3.1",
+        "F3.2",
+        "F3.3",
+        "F3.4",
+        "F3.5"
+      ],
+      "titulo": "[CV] F3.1–F3.5 · sin red se fuerza borrador, queda en el dispositivo y sube sola al volver",
+      "archivo": "f3-ficha-offline.spec.ts:157",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F3.6"
+      ],
+      "titulo": "[CV] F3.6 · un corte después de crear la cadena no la duplica al reintentar",
+      "archivo": "f3-ficha-offline.spec.ts:187",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F4.1",
+        "F4.2",
+        "F4.5"
+      ],
+      "titulo": "[CV] F4.1, F4.2, F4.5 · oficina completa y genera el reporte; gabinete la abre y aprueba la cadena",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:37",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F4.3"
+      ],
+      "titulo": "[CV] F4.3 · gabinete puede observar la cadena con un motivo",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:67",
+      "estado": "expected",
+      "esperaFallar": true
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F4.6"
+      ],
+      "titulo": "[CV] F4.6 · el monitorista no puede aprobar ni observar (403)",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:92",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F5.1",
+        "F5.2",
+        "F5.3"
+      ],
+      "titulo": "[CV] F5.1–F5.3 · el aprobador firmante firma la cadena aprobada",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:107",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F5.4"
+      ],
+      "titulo": "[CV] F5.4 · quien no es aprobador firmante no puede firmar (403)",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:127",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "CV",
+      "pasos": [
+        "F6.1",
+        "F6.2",
+        "F6.3"
+      ],
+      "titulo": "[CV] F6.1–F6.3 · la cadena firmada se exporta en PDF y Excel, y sin sesión no",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:136",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F5.1",
+        "F5.2",
+        "F5.3"
+      ],
+      "titulo": "[SM] F5.1–F5.3 · firmar y enviar a Informes deja la ficha pendiente de revisión",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:45",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F5.4"
+      ],
+      "titulo": "[SM] F5.4 · con datos obligatorios vacíos la firma se guarda pero la ficha sigue en Borradores",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:56",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F4.1",
+        "F4.2",
+        "F4.3",
+        "F4.4",
+        "F4.5"
+      ],
+      "titulo": "[SM] F4.1–F4.5 · el supervisor observa, el monitorista reenvía y el supervisor aprueba",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:83",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F4.6"
+      ],
+      "titulo": "[SM] F4.6 · el monitorista no puede aprobar su propia ficha (403)",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:122",
+      "estado": "expected",
+      "esperaFallar": false
+    },
+    {
+      "espacio": "SM",
+      "pasos": [
+        "F6.1",
+        "F6.2",
+        "F6.3"
+      ],
+      "titulo": "[SM] F6.1–F6.3 · el PDF se genera para la ficha y exige sesión",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:136",
+      "estado": "expected",
+      "esperaFallar": false
+    }
+  ]
+}

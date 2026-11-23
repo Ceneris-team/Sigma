@@ -1,0 +1,239 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e7]: corporate_fare
+        - generic [ref=e8]:
+          - paragraph [ref=e9]: Proyecto demo
+          - paragraph [ref=e10]: Gestión operativa
+      - navigation [ref=e11]:
+        - generic [ref=e12]: Módulos
+        - generic [ref=e13]:
+          - link "dashboard Inicio" [ref=e14] [cursor=pointer]:
+            - /url: /espacios/CV/inicio
+            - generic [ref=e16]: dashboard
+            - generic [ref=e17]: Inicio
+          - button "calendar_month Cronograma" [ref=e19]:
+            - generic [ref=e21]: calendar_month
+            - generic [ref=e22]: Cronograma
+            - img [ref=e23]
+          - link "groups Personal" [ref=e25] [cursor=pointer]:
+            - /url: /espacios/CV/personal
+            - generic [ref=e27]: groups
+            - generic [ref=e28]: Personal
+          - link "group_work Equipo de trabajo" [ref=e29] [cursor=pointer]:
+            - /url: /espacios/CV/equipo
+            - generic [ref=e31]: group_work
+            - generic [ref=e32]: Equipo de trabajo
+          - button "construction Equipos" [ref=e34]:
+            - generic [ref=e36]: construction
+            - generic [ref=e37]: Equipos
+            - img [ref=e38]
+          - link "track_changes Metas de monitoreo" [ref=e40] [cursor=pointer]:
+            - /url: /espacios/CV/metas-monitoreo
+            - generic [ref=e42]: track_changes
+            - generic [ref=e43]: Metas de monitoreo
+          - link "assignment Cadenas" [ref=e44] [cursor=pointer]:
+            - /url: /espacios/CV/cadenas
+            - generic [ref=e46]: assignment
+            - generic [ref=e47]: Cadenas
+          - link "link Cadena múltiple" [ref=e48] [cursor=pointer]:
+            - /url: /espacios/CV/cadena-multiple
+            - generic [ref=e50]: link
+            - generic [ref=e51]: Cadena múltiple
+          - link "approval Cadenas por firmar" [ref=e52] [cursor=pointer]:
+            - /url: /espacios/CV/firmar-cadenas
+            - generic [ref=e54]: approval
+            - generic [ref=e55]: Cadenas por firmar
+          - link "signature Mi firma" [ref=e56] [cursor=pointer]:
+            - /url: /espacios/CV/mi-firma
+            - generic [ref=e58]: signature
+            - generic [ref=e59]: Mi firma
+          - link "database Base de datos" [ref=e60] [cursor=pointer]:
+            - /url: /espacios/CV/base-datos
+            - generic [ref=e62]: database
+            - generic [ref=e63]: Base de datos
+          - link "list_alt Catálogos" [ref=e64] [cursor=pointer]:
+            - /url: /espacios/CV/catalogos
+            - generic [ref=e66]: list_alt
+            - generic [ref=e67]: Catálogos
+      - generic [ref=e69]:
+        - generic [ref=e70]: SC
+        - generic [ref=e71]:
+          - paragraph [ref=e72]: Supervisor E2E CV
+          - paragraph [ref=e73]: Supervisor
+        - button "Cerrar sesión en todos los dispositivos" [ref=e74]:
+          - img [ref=e75]
+        - button "Cerrar sesión" [ref=e78]:
+          - img [ref=e79]
+    - generic [ref=e83]:
+      - banner [ref=e84]:
+        - heading "Registro de la cadena" [level=1] [ref=e85]
+        - button "Cambiar a modo oscuro" [ref=e87]:
+          - img [ref=e88]
+      - main [ref=e90]:
+        - complementary "Versión del agente de esta ficha" [ref=e91]:
+          - group [ref=e92]:
+            - generic "Iluminación · Versión de agente 1" [ref=e93] [cursor=pointer]
+        - generic [ref=e94]:
+          - generic [ref=e95]:
+            - generic [ref=e98]:
+              - img [ref=e99]
+              - text: Ceneris
+            - heading "lightbulb Registro de Monitoreo - Iluminación" [level=1] [ref=e102]:
+              - generic [ref=e103]: lightbulb
+              - text: Registro de Monitoreo - Iluminación
+            - generic [ref=e104]:
+              - button "EDITAR" [ref=e105]
+              - button "APROBAR CADENA" [ref=e106]
+              - generic "En línea. Las fichas se sincronizarán al guardar." [ref=e107]:
+                - img [ref=e111]
+                - text: En línea
+              - button "REGRESAR" [ref=e115]
+          - group [ref=e116]:
+            - generic [ref=e117]:
+              - text: Estás viendo la cadena tal como la llenó el monitorista. Pulsa
+              - strong [ref=e118]: EDITAR
+              - text: para corregirla antes de aprobarla.
+            - generic [ref=e119]:
+              - heading "A. Datos de la evaluación" [level=2] [ref=e120]
+              - generic [ref=e121]:
+                - generic [ref=e122]:
+                  - generic [ref=e123]: Área / Ubicación *
+                  - textbox "Área o ubicación evaluada" [disabled] [ref=e124]: Chancado E2E
+                - generic [ref=e125]:
+                  - generic [ref=e126]: Fecha de monitoreo *
+                  - textbox [disabled] [ref=e127]: 2026-11-20
+                - generic [ref=e128]:
+                  - generic [ref=e129]: Comentarios
+                  - textbox [disabled] [ref=e130]
+            - generic [ref=e131]:
+              - heading "B. Información técnica" [level=2] [ref=e132]
+              - generic [ref=e133]:
+                - generic [ref=e134]:
+                  - generic [ref=e135]: Marca y modelo del luxómetro
+                  - textbox [disabled] [ref=e136]: E2E LX
+                - generic [ref=e137]:
+                  - generic [ref=e138]: N° de serie del luxómetro
+                  - textbox [disabled] [ref=e139]: E2E-LX-CV
+                - generic [ref=e140]:
+                  - generic [ref=e141]: Rango lux (2000 / 20000 / 50000)
+                  - combobox [disabled] [ref=e142]:
+                    - option "Seleccione..." [disabled] [selected]
+                    - option "2000" [disabled]
+                    - option "20000" [disabled]
+                    - option "50000" [disabled]
+                - generic [ref=e143]:
+                  - generic [ref=e144]: Hora de inicio (en horas)
+                  - textbox [disabled] [ref=e145]: 08:00
+                - generic [ref=e146]:
+                  - generic [ref=e147]: Hora de finalización (en horas)
+                  - textbox [disabled] [ref=e148]: 10:00
+                - generic [ref=e149]:
+                  - generic [ref=e150]: Tiempo total (min)
+                  - textbox "—" [disabled] [ref=e151]: "120"
+            - generic [ref=e152]:
+              - heading "C. Resultados de evaluación" [level=2] [ref=e153]
+              - paragraph [ref=e154]: Recuerde que solo pueden ingresarse una cantidad máxima de 40 puntos
+              - generic [ref=e155]:
+                - generic [ref=e156]:
+                  - generic [ref=e157]:
+                    - generic [ref=e158]: Ingrese la cantidad de puntos
+                    - spinbutton [disabled] [ref=e159]
+                  - button "ACEPTAR" [disabled] [ref=e160]
+                  - button "Agregar un punto" [disabled] [ref=e161]:
+                    - img [ref=e162]
+                - generic [ref=e166]: 1 / 40 puntos
+              - table [ref=e168]:
+                - rowgroup [ref=e169]:
+                  - row "Item Punto referencial de monitoreo Puestos dentro del área / actividades que desarrollan Tipo de luminaria Resultados obtenidos Nivel de iluminación requerido según Anexo Nº 37 · D.S. Nº 024-2016-EM Descripción del ambiente o zona Registro fotográfico Registro fotográfico" [ref=e170]:
+                    - cell "Item" [ref=e171]
+                    - cell "Punto referencial de monitoreo" [ref=e172]
+                    - cell "Puestos dentro del área / actividades que desarrollan" [ref=e173]
+                    - cell "Tipo de luminaria" [ref=e174]
+                    - cell "Resultados obtenidos" [ref=e175]
+                    - cell "Nivel de iluminación requerido según Anexo Nº 37 · D.S. Nº 024-2016-EM" [ref=e176]
+                    - cell "Descripción del ambiente o zona" [ref=e177]
+                    - cell "Registro fotográfico" [ref=e178]
+                    - cell "Registro fotográfico" [ref=e179]
+                    - cell [ref=e180]
+                  - row "Max Min A.V.G. Nivel expresado en LUX Tipo Desviación en Lux Estado" [ref=e181]:
+                    - cell "Max" [ref=e182]
+                    - cell "Min" [ref=e183]
+                    - cell "A.V.G." [ref=e184]
+                    - cell "Nivel expresado en LUX" [ref=e185]
+                    - cell "Tipo" [ref=e186]
+                    - cell "Desviación en Lux" [ref=e187]
+                    - cell "Estado" [ref=e188]
+                - rowgroup [ref=e189]:
+                  - row "1 P1 Operador Seleccione... 420 380 400 300 General 100 SI CUMPLE Nave Pega una imagen aquí (Ctrl+V) Subir imagen Pega una imagen aquí (Ctrl+V) Subir imagen Eliminar punto 1" [ref=e190]:
+                    - cell "1" [ref=e191]
+                    - cell "P1" [ref=e192]:
+                      - textbox [disabled] [ref=e193]: P1
+                    - cell "Operador" [ref=e194]:
+                      - textbox [disabled] [ref=e195]: Operador
+                    - cell "Seleccione..." [ref=e196]:
+                      - combobox [disabled] [ref=e197]:
+                        - option "Seleccione..." [disabled] [selected]
+                        - option "FLUORESCENTE" [disabled]
+                        - option "INCANDESCENTES" [disabled]
+                        - option "BAJO CONSUMO" [disabled]
+                        - option "REFLECTORES" [disabled]
+                        - option "LEDS" [disabled]
+                        - option "OTROS (ESPECIFICAR)" [disabled]
+                    - cell "420" [ref=e198]:
+                      - spinbutton [disabled] [ref=e199]: "420"
+                    - cell "380" [ref=e200]:
+                      - spinbutton [disabled] [ref=e201]: "380"
+                    - cell "400" [ref=e202]:
+                      - spinbutton [disabled] [ref=e203]: "400"
+                    - cell "300" [ref=e204]:
+                      - spinbutton [disabled] [ref=e205]: "300"
+                    - cell "General" [ref=e206]:
+                      - textbox [disabled] [ref=e207]: General
+                    - cell "100" [ref=e208]:
+                      - 'textbox "Calculado: A.V.G. − Nivel expresado en LUX" [disabled] [ref=e209]':
+                        - /placeholder: —
+                        - text: "100"
+                    - cell "SI CUMPLE" [ref=e210]:
+                      - 'textbox "Calculado: NO CUMPLE si la desviación es negativa, SI CUMPLE en caso contrario" [disabled] [ref=e211]':
+                        - /placeholder: —
+                        - text: SI CUMPLE
+                    - cell "Nave" [ref=e212]:
+                      - textbox [disabled] [ref=e213]: Nave
+                    - cell "Pega una imagen aquí (Ctrl+V) Subir imagen" [ref=e214]:
+                      - generic [ref=e216]:
+                        - generic [ref=e217]:
+                          - img [ref=e218]
+                          - generic [ref=e221]: Pega una imagen aquí (Ctrl+V)
+                        - button "Subir imagen" [disabled] [ref=e222]:
+                          - img [ref=e223]
+                          - text: Subir imagen
+                    - cell "Pega una imagen aquí (Ctrl+V) Subir imagen" [ref=e226]:
+                      - generic [ref=e228]:
+                        - generic [ref=e229]:
+                          - img [ref=e230]
+                          - generic [ref=e233]: Pega una imagen aquí (Ctrl+V)
+                        - button "Subir imagen" [disabled] [ref=e234]:
+                          - img [ref=e235]
+                          - text: Subir imagen
+                    - cell "Eliminar punto 1" [ref=e238]:
+                      - button "Eliminar punto 1" [disabled] [ref=e239]:
+                        - img [ref=e240]
+            - generic [ref=e243]:
+              - heading "Responsables" [level=3] [ref=e244]
+              - generic [ref=e245]:
+                - generic [ref=e246]:
+                  - generic [ref=e247]: Responsable de la evaluación (monitorista) *
+                  - textbox "Se fija automáticamente al monitorista de campo que inició la cadena." [disabled] [ref=e248]: Monitorista E2E CV
+                - generic [ref=e249]:
+                  - generic [ref=e250]: Supervisor responsable *
+                  - textbox "Escriba o elija el supervisor responsable" [disabled] [ref=e252]: Supervisor E2E CV
+                - generic [ref=e253]:
+                  - generic [ref=e254]: Responsable de la revisión
+                  - textbox "Escriba o elija el responsable de la revisión" [disabled] [ref=e256]
+  - alert [ref=e257]: Registro de la cadena | SIGMA
+```

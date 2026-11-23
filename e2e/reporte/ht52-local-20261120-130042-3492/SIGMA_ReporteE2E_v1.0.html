@@ -1,0 +1,14 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGMA · Reporte E2E #131 · HT-52</title><style>
+body{font:16px/1.5 system-ui,sans-serif;color:#172b42;background:#f4f6f8;margin:0}main{max-width:1100px;margin:auto;padding:32px}h1,h2{color:#1f3a5f}table{border-collapse:collapse;width:100%;background:white;margin:16px 0}th,td{padding:10px;text-align:left;border-bottom:1px solid #d5dbe1;overflow-wrap:anywhere}th{background:#1f3a5f;color:white}tr:nth-child(even){background:#eef2f6}.veredicto{padding:16px;border-left:6px solid #9a5b00;background:white}a{color:#235f94}@media print{body{background:white}main{padding:0}tr{break-inside:avoid}}</style>
+<main><h1>SIGMA · Reporte E2E #131</h1><p>HT-52 / SIG-97 · SIG-456 · 2026-11-20T18:11:20.852Z</p>
+<p class="veredicto"><strong>VALIDACIÓN INCOMPLETA O FALLIDA</strong></p>
+<table><thead><tr><th>Commit</th><th>Entorno</th><th>URL probada</th></tr></thead><tbody><tr><td>d64f8cac12f4831ae0b50d14abb33e1bd776feed</td><td>staging-local-compose</td><td>http://127.0.0.1:43002</td></tr></tbody></table>
+<p>Ejecución local: no acredita el criterio CI.</p>
+<h2>Resultados</h2><table><thead><tr><th>Total</th><th>Aprobados reales</th><th>Fallidos</th><th>Defectos previstos</th><th>Omitidos</th><th>Inestables</th><th>Errores globales</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table>
+<h2>Criterios de aceptación</h2><table><thead><tr><th>CA</th><th>Requisito</th><th>Resultado</th></tr></thead><tbody><tr><td>CA-01</td><td>Corre en CI contra staging</td><td>Pendiente o fallido</td></tr>
+<tr><td>CA-02</td><td>Cubre flujos de secuencia #61</td><td>Cobertura incompleta o sin evidencia de esta corrida</td></tr>
+<tr><td>CA-03</td><td>Genera reporte #131</td><td>Generado; el veredicto depende de los resultados</td></tr></tbody></table>
+<h2>Escenarios</h2><table><thead><tr><th>Escenario</th><th>Fuente</th><th>Estado</th><th>Obtenido</th><th>Observación</th></tr></thead><tbody></tbody></table>
+<h2>Evidencias</h2><ul><li><a href="html/index.html">Reporte interactivo Playwright</a></li><li><a href="resultados.json">JSON original</a></li><li><a href="junit.xml">JUnit</a></li><li><a href="MATRIZ.md">Matriz de secuencias #61</a></li><li><a href="matriz.json">Trazabilidad JSON</a></li></ul>
+<h2>Alcance y limitaciones</h2><ul><li>Staging efímero Docker Compose: no valida DNS, TLS ni infraestructura de un staging permanente.</li><li>MINSUR no tiene escenarios propios; consultar el alcance acordado en pasos.json.</li><li>Una falla prevista (test.fail), una omisión o un reintento inestable impide aprobar la suite.</li><li>No hay JSON de Playwright: no se acredita ejecución; revisar instalación, build, arranque o semilla en los logs del job.</li><li>Falta matriz de esta misma ejecución; no se reutiliza evidencia anterior.</li></ul></main></html>

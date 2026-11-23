@@ -1,0 +1,134 @@
+{
+  "entorno": "staging-local-compose",
+  "baseURL": "http://127.0.0.1:43002",
+  "commit": "9d73d3587725d56af767f3f4229c493e1478609b",
+  "captura": "2026-11-20T12:54:40.6212071-05:00",
+  "servicios": [
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-20 12:53:38 -0500 -05",
+      "HealthStatus": "healthy",
+      "ID": "64a0fa91c5b9",
+      "Image": "sigma-frontend:e2e-local",
+      "Labels": "com.docker.compose.config-hash=d758a7585e6b7651bff90cec6b2f079c028b0a935801b1ce8d7b30da31ad0e31,com.docker.compose.container-number=1,com.docker.compose.depends_on=backend:service_healthy:false,com.docker.compose.image=sha256:427e502301f58b2bafcc81363f28668e2d37ba7eacb0702ff2b3f2af295435e6,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\compose.yaml,C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\compose.ci.yaml,com.docker.compose.project.working_dir=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin,com.docker.compose.project=ht52-local-20261120-125326-23492,com.docker.compose.service=frontend,com.docker.compose.version=5.6.1,desktop.docker.io/ports.scheme=v2,desktop.docker.io/ports/3000/tcp=127.0.0.1:43002",
+      "LocalVolumes": "0",
+      "Mounts": "",
+      "Names": "ht52-local-20261120-125326-23492-frontend-1",
+      "Networks": "ht52-local-20261120-125326-23492_default",
+      "Platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "Ports": "127.0.0.1:43002->3000/tcp",
+      "RunningFor": "About a minute ago",
+      "Size": "32.8kB (virtual 320MB)",
+      "State": "running",
+      "Status": "Up 35 seconds (healthy)"
+    },
+    {
+      "Command": "\"node docker/runtime…\"",
+      "CreatedAt": "2026-11-20 12:53:37 -0500 -05",
+      "HealthStatus": "healthy",
+      "ID": "e6145e2117be",
+      "Image": "sigma-backend:e2e-local",
+      "Labels": "com.docker.compose.config-hash=7018a199bb53157772ca1b00f6c24de402e503bc1d10fc97c546ae9231f773f5,com.docker.compose.container-number=1,com.docker.compose.depends_on=redis:service_healthy:false,bootstrap:service_completed_successfully:false,com.docker.compose.image=sha256:d7b7d0ccba5369ed9829e6959dd6203e3e7bf779a58d82f0c99fc2dd6cc5c45f,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\compose.yaml,C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\compose.ci.yaml,com.docker.compose.project.working_dir=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin,com.docker.compose.project=ht52-local-20261120-125326-23492,com.docker.compose.service=backend,com.docker.compose.version=5.6.1,desktop.docker.io/binds/2/Source=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\semilla.cjs,desktop.docker.io/binds/2/SourceKind=hostFile,desktop.docker.io/binds/2/Target=/app/e2e/semilla.cjs,desktop.docker.io/ports.scheme=v2,desktop.docker.io/ports/3001/tcp=127.0.0.1:43001",
+      "LocalVolumes": "2",
+      "Mounts": "ht52-local-202…,ht52-local-202…,/run/desktop/m…",
+      "Names": "ht52-local-20261120-125326-23492-backend-1",
+      "Networks": "ht52-local-20261120-125326-23492_default",
+      "Platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "Ports": "127.0.0.1:43001->3001/tcp",
+      "RunningFor": "About a minute ago",
+      "Size": "24.6kB (virtual 688MB)",
+      "State": "running",
+      "Status": "Up 46 seconds (healthy)"
+    },
+    {
+      "Command": "\"node docker/runtime…\"",
+      "CreatedAt": "2026-11-20 12:53:37 -0500 -05",
+      "HealthStatus": "none",
+      "ID": "0904a5bbb3d9",
+      "Image": "sigma-backend:e2e-local",
+      "Labels": "com.docker.compose.config-hash=ac3182c904eded04929260f7cfb1129305c3f043fa932efd2e4aad17d77919b9,com.docker.compose.container-number=1,com.docker.compose.depends_on=postgres:service_healthy:false,com.docker.compose.image=sha256:d7b7d0ccba5369ed9829e6959dd6203e3e7bf779a58d82f0c99fc2dd6cc5c45f,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\compose.yaml,C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\compose.ci.yaml,com.docker.compose.project.working_dir=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin,com.docker.compose.project=ht52-local-20261120-125326-23492,com.docker.compose.service=bootstrap,com.docker.compose.version=5.6.1,desktop.docker.io/ports.scheme=v2",
+      "LocalVolumes": "1",
+      "Mounts": "ht52-local-202…",
+      "Names": "ht52-local-20261120-125326-23492-bootstrap-1",
+      "Networks": "ht52-local-20261120-125326-23492_default",
+      "Platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "Ports": "",
+      "RunningFor": "About a minute ago",
+      "Size": "4.1kB (virtual 688MB)",
+      "State": "exited",
+      "Status": "Exited (0) 46 seconds ago"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-20 12:53:37 -0500 -05",
+      "HealthStatus": "healthy",
+      "ID": "4a9dab9997df",
+      "Image": "postgres:18",
+      "Labels": "com.docker.compose.config-hash=313740034bcc260242009112a413466ccc769342eb8e6aa7bba66ddf8cb3a543,com.docker.compose.container-number=1,com.docker.compose.depends_on=local-secrets:service_completed_successfully:false,com.docker.compose.image=sha256:ec003ee60c23d320d1b81868f255a6fc724ac06d8f1ced4468532f7d8593f357,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\compose.yaml,C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\compose.ci.yaml,com.docker.compose.project.working_dir=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin,com.docker.compose.project=ht52-local-20261120-125326-23492,com.docker.compose.service=postgres,com.docker.compose.version=5.6.1,desktop.docker.io/ports.scheme=v2",
+      "LocalVolumes": "2",
+      "Mounts": "ht52-local-202…,ht52-local-202…",
+      "Names": "ht52-local-20261120-125326-23492-postgres-1",
+      "Networks": "ht52-local-20261120-125326-23492_default",
+      "Platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "Ports": "5432/tcp",
+      "RunningFor": "About a minute ago",
+      "Size": "24.6kB (virtual 501MB)",
+      "State": "running",
+      "Status": "Up About a minute (healthy)"
+    },
+    {
+      "Command": "\"docker-entrypoint.s…\"",
+      "CreatedAt": "2026-11-20 12:53:37 -0500 -05",
+      "HealthStatus": "healthy",
+      "ID": "a800df93c904",
+      "Image": "redis:8-alpine",
+      "Labels": "com.docker.compose.config-hash=1240a9260e2898664a04e6e3390449620018d05c680e0b27be9f41f8fdbc3204,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:41ed50f5c0d9cf8b2151ad63df24ba96d018ccc84804d0688e9b9f1ed3d9f558,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\compose.yaml,C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\compose.ci.yaml,com.docker.compose.project.working_dir=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin,com.docker.compose.project=ht52-local-20261120-125326-23492,com.docker.compose.service=redis,com.docker.compose.version=5.6.1,desktop.docker.io/ports.scheme=v2",
+      "LocalVolumes": "1",
+      "Mounts": "ht52-local-202…",
+      "Names": "ht52-local-20261120-125326-23492-redis-1",
+      "Networks": "ht52-local-20261120-125326-23492_default",
+      "Platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "Ports": "6379/tcp",
+      "RunningFor": "About a minute ago",
+      "Size": "4.1kB (virtual 122MB)",
+      "State": "running",
+      "Status": "Up About a minute (healthy)"
+    },
+    {
+      "Command": "\"node docker/runtime…\"",
+      "CreatedAt": "2026-11-20 12:53:37 -0500 -05",
+      "HealthStatus": "none",
+      "ID": "7b7805de8b0f",
+      "Image": "sigma-backend:e2e-local",
+      "Labels": "com.docker.compose.config-hash=0e1e826034b92c20164d476424b258b6f5dbc3fe55d5361ebf65626052d9aa9b,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:d7b7d0ccba5369ed9829e6959dd6203e3e7bf779a58d82f0c99fc2dd6cc5c45f,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\compose.yaml,C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\compose.ci.yaml,com.docker.compose.project.working_dir=C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin,com.docker.compose.project=ht52-local-20261120-125326-23492,com.docker.compose.service=local-secrets,com.docker.compose.version=5.6.1,desktop.docker.io/ports.scheme=v2",
+      "LocalVolumes": "1",
+      "Mounts": "ht52-local-202…",
+      "Names": "ht52-local-20261120-125326-23492-local-secrets-1",
+      "Networks": "ht52-local-20261120-125326-23492_default",
+      "Platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "Ports": "",
+      "RunningFor": "About a minute ago",
+      "Size": "4.1kB (virtual 688MB)",
+      "State": "exited",
+      "Status": "Exited (0) About a minute ago"
+    }
+  ]
+}
