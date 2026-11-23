@@ -1,3 +1,4 @@
+import { resolverPerfilTenant } from '../roles-tenant/rol-tenant-sesion';
 import {
   BadRequestException,
   Injectable,
@@ -100,15 +101,17 @@ export class AuthService {
    * el catálogo COMPLETO de `permisos` (incluye los añadidos por migración,
    * como `campo:fichas_revisar`). El resto de roles se resuelve por su tabla.
    */
-  private async cargarPermisosDeRol(rolId: string, rolNombre: string) {
+  private async cargarPermisosDeRol(rolId: string, rolNombre: string, usuarioId?: string, programaId?: string | null) {
     if (rolNombre === 'owner') {
       return db.select({ modulo: permisos.modulo, accion: permisos.accion }).from(permisos);
     }
-    return db
-      .select({ modulo: permisos.modulo, accion: permisos.accion })
-      .from(rolesPermisos)
-      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
+    const base = await db.select({ modulo: permisos.modulo, accion: permisos.accion })
+      .from(rolesPermisos).innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
       .where(eq(rolesPermisos.rolId, rolId));
+    if (!usuarioId || !programaId) return base;
+    const perfil = await resolverPerfilTenant(db, { sub: usuarioId, email: '', rolId, rolNombre, programaId, programaCodigo: null,
+      permisos: base.map((p) => p.modulo + ':' + p.accion) });
+    return perfil.permisos.map((clave) => { const [modulo, accion] = clave.split(':'); return { modulo, accion }; });
   }
 
   /**
@@ -255,6 +258,7 @@ export class AuthService {
     const permisosDelRol = await this.cargarPermisosDeRol(
       rolEfectivo.rolId,
       rolEfectivo.rolNombre,
+      usuario.id, usuario.programaId ?? null,
     );
 
     const listaPermisos = permisosDelRol.map(p => `${p.modulo}:${p.accion}`);
@@ -401,6 +405,7 @@ export class AuthService {
     const permisosDelRol = await this.cargarPermisosDeRol(
       rolEfectivo.rolId,
       rolEfectivo.rolNombre,
+      usuarioId, programa.id,
     );
 
     // El refresco reemite el token con el espacio guardado en la sesión.
@@ -571,6 +576,7 @@ export class AuthService {
     const permisosDelRol = await this.cargarPermisosDeRol(
       rol.rolId,
       rol.rolNombre,
+      usuarioId, programaId,
     );
 
     return {
@@ -663,7 +669,7 @@ export class AuthService {
   }
 
   // ── Perfil ─────────────────────────────────────────────────────────────────
-  async getPerfil(usuarioId: string) {
+  async getPerfil(usuarioId: string, contexto?: JwtPayload) {
     const resultado = await db
       .select({
         id:           usuarios.id,
@@ -759,8 +765,9 @@ export class AuthService {
   }
 
   // ── Permisos del rol ───────────────────────────────────────────────────────
-  async getPermisosDelRol(rolId: string, rolNombre = '') {
-    const resultado = await this.cargarPermisosDeRol(rolId, rolNombre);
+  async getPermisosDelRol(rolId: string, rolNombre = '', vigentes?: string[]) {
+    const resultado = vigentes === undefined ? await this.cargarPermisosDeRol(rolId, rolNombre)
+      : vigentes.map((clave) => { const [modulo, accion] = clave.split(':'); return { modulo, accion }; });
 
     // Agrupar por módulo: { cronograma: ['ver', 'registrar_dias'], ... }
     const agrupado: Record<string, string[]> = {};

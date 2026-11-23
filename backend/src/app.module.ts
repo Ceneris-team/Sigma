@@ -1,3 +1,5 @@
+import { RolTenantPermisosGuard } from './modules/roles-tenant/rol-tenant-permisos.guard';
+import { RolesTenantModule } from './modules/roles-tenant/roles-tenant.module';
 import { MiddlewareConsumer, Module, NestModule, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
@@ -27,6 +29,7 @@ import { AnalisisGasesModule } from './modules/analisis-gases/analisis-gases.mod
 import { CadenasCustodiaModule } from './modules/cadenas-custodia/cadenas-custodia.module';
 import { ReportesCampoModule } from './modules/reportes-campo/reportes-campo.module';
 import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
+import { NotificacionesOrganizacionModule } from './modules/notificaciones-organizacion/notificaciones.module';
 import { HeadcountsModule } from './modules/headcounts/headcounts.module';
 import { CatalogosModule } from './modules/catalogos/catalogos.module';
 import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/configuracion-espacio.module';
@@ -37,6 +40,7 @@ import { ColaTrabajosModule } from './modules/cola-trabajos/cola-trabajos.module
 
 @Module({
   imports: [
+    RolesTenantModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: join(__dirname, '..', '.env'),
@@ -62,6 +66,7 @@ import { ColaTrabajosModule } from './modules/cola-trabajos/cola-trabajos.module
     CadenasCustodiaModule,
     ReportesCampoModule,
     PushNotificationsModule,
+    NotificacionesOrganizacionModule,
     HeadcountsModule,
     CatalogosModule,
     ConfiguracionEspacioModule,
@@ -92,6 +97,10 @@ import { ColaTrabajosModule } from './modules/cola-trabajos/cola-trabajos.module
     {
       provide: APP_GUARD,
       useClass: ModuloActivoGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolTenantPermisosGuard,
     },
     // 404 cuando la ruta o el cuerpo traen un proyecto de otro programa.
     // Ver common/guards/proyecto-del-programa.guard.

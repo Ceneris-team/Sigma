@@ -1,0 +1,31 @@
+{
+  "tipo": "plantilla",
+  "ejercicioId": null,
+  "responsable": null,
+  "origenRegion": null,
+  "destinoRegion": null,
+  "backupId": null,
+  "commit": null,
+  "incidenteEn": null,
+  "puntoCoherenteEn": null,
+  "servicioRestablecidoEn": null,
+  "controles": {
+    "baseRestaurada": null,
+    "archivosCoherentes": null,
+    "salud": null,
+    "autenticacion": null,
+    "aislamiento": null,
+    "flujoNegocio": null,
+    "secretosDestino": null,
+    "colasReconciliadas": null,
+    "rutaServicio": null,
+    "copiaRemotaCifrada": null
+  },
+  "evidencias": {
+    "operacionPitr": null,
+    "manifiestoArchivos": null,
+    "validacionFuncional": null,
+    "marcadorRecuperado": null
+  }
+}
+

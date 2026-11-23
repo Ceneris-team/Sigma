@@ -163,7 +163,10 @@ export function useUsuariosEspacio(espacioId: string) {
   const eliminarUsuario = useCallback(
     async (usuarioId: string) => {
       await api.eliminarUsuarioEspacio(espacioId, usuarioId);
-      setUsuarios((prev) => prev.filter((u) => u.id !== usuarioId));
+      setUsuarios((prev) => prev.flatMap((u) => {
+        if (u.id !== usuarioId) return [u];
+        return u.rol === 'monitorista' || u.rol === 'supervisor' ? [{ ...u, activo: false }] : [];
+      }));
     },
     [espacioId],
   );

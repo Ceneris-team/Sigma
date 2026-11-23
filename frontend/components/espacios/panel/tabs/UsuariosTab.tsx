@@ -1,5 +1,7 @@
 'use client';
 
+import { RolesTenantPanel } from '../RolesTenantPanel';
+
 import { useState } from 'react';
 import { ROL_LABEL } from '@/modules/espacios/constants';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
@@ -22,6 +24,7 @@ import { InvitacionesPanel } from '../InvitacionesPanel';
 import { ResetPasswordModal } from '../ResetPasswordModal';
 import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
+import { ExcelMaestros } from '@/components/campo/ExcelMaestros';
 
 // El tinte del badge sale de la paleta única de roles (`modules/roles/roles-colores`),
 // la misma que usa "Equipo de trabajo": cada rol tiene SU color y
@@ -31,7 +34,7 @@ import { UsuarioFormModal } from '../UsuarioFormModal';
 export function UsuariosTab() {
   const { espacio } = useEspacioContext();
   const { usuario: usuarioActual } = useAuth();
-  const { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario } =
+  const { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar } =
     useUsuariosEspacio(espacio.id);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -82,6 +85,15 @@ export function UsuariosTab() {
     await eliminarUsuario(usuarioId);
   }
 
+  async function reactivar(usuario: UsuarioEspacio) {
+    setErrorRol(null);
+    try {
+      await editarUsuario(usuario.id, { nombres: usuario.nombres, apellidos: usuario.apellidos, email: usuario.email, activo: true });
+    } catch (e) {
+      setErrorRol(e instanceof Error ? e.message : 'No se pudo reactivar la cuenta.');
+    }
+  }
+
   return (
     <div>
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -102,6 +114,12 @@ export function UsuariosTab() {
           </GlassButton>
         </div>
       </header>
+
+      <RolesTenantPanel codigo={espacio.programaCodigo ?? espacio.codigo} usuarios={usuarios} />
+      <div className="mb-5">
+        <ExcelMaestros ruta="/usuarios/personal-maestro" nombre="monitoristas-y-supervisores.xlsx" onImportar={recargar}
+          ayuda="Usa las columnas del Excel exportado. Para altas agrega una fila sin ID y escribe la contraseña inicial en Contrasena. Las cuentas ya registradas no cambian de rol ni contraseña desde Excel." />
+      </div>
 
       {invitacionEnviada && (
         <p role="status" className="mb-4 text-sm text-[var(--lg-on-surface)]">
@@ -141,6 +159,7 @@ export function UsuariosTab() {
                   </div>
                   <div className="min-w-0">
                     <span className="block text-[var(--lg-on-surface)] truncate">{usuario.nombre}</span>
+                    {usuario.activo === false && <span className="text-xs text-[var(--lg-on-surface-variant)]">Cuenta inactiva</span>}
                     {usuario.rol === 'monitorista' && usuario.personalId && (
                       <span className="block text-[11px] text-[var(--lg-on-surface-variant)] truncate">
                         Planilla: {usuario.personalNombre}
@@ -191,11 +210,14 @@ export function UsuariosTab() {
                     >
                       <span className="material-symbols-outlined text-[18px]">edit</span>
                     </button>
-                    {usuario.rol !== 'owner' && (
+                    {usuario.activo === false && (usuario.rol === 'monitorista' || usuario.rol === 'supervisor') && (
+                      <button type="button" onClick={() => void reactivar(usuario)} className="px-2 text-xs underline">Reactivar</button>
+                    )}
+                    {usuario.rol !== 'owner' && usuario.activo !== false && (
                       <button
                         onClick={() => setEliminando(usuario)}
                         className="p-1.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-error)] hover:bg-[var(--lg-error)]/10 transition-colors"
-                        title="Eliminar usuario"
+                        title={usuario.rol === 'monitorista' || usuario.rol === 'supervisor' ? 'Desactivar usuario' : 'Eliminar usuario'}
                       >
                         <span className="material-symbols-outlined text-[18px]">delete</span>
                       </button>

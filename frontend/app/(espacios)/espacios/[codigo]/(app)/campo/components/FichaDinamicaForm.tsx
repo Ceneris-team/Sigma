@@ -14,6 +14,8 @@ import {
 } from '@/modules/campo/validar-datos-ficha';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { RenderizadorFicha } from '@/components/campo/RenderizadorFicha';
+import { useOpcionesCatalogo } from '@/modules/catalogos/useOpcionesCatalogo';
+import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 import {
   aDatosAgente,
   cabeceraOtraCadena,
@@ -173,6 +175,7 @@ export function FichaDinamicaForm() {
     ...(/^\d{4}-\d{2}-\d{2}$/.test(caFecha) ? { fechaCampo: caFecha } : {}),
   }));
   const [valores, setValores] = useState<ValoresFicha>({});
+  const areasMaestras = useOpcionesCatalogo(CAT_GENERAL.AREA);
   const [vistaExtraccion, setVistaExtraccion] = useState(0);
   /** HT-43-T02: mensaje por clave (campos del esquema y `cabecera.*`). */
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -650,14 +653,14 @@ export function FichaDinamicaForm() {
             </div>
             <div>
               <label htmlFor="fd-area" className={labelCls}>Área</label>
-              <input id="fd-area" value={cab.area} onChange={(e) => fijar('area', e.target.value)} className={`mt-1 ${inputCls}`} />
+              <input id="fd-area" list="fd-areas" value={cab.area} onChange={(e) => fijar('area', e.target.value)} className={`mt-1 ${inputCls}`} />
             </div>
           </div>
         )}
         {ref === 'area' && (
           <div>
             <label htmlFor="fd-area" className={labelCls}>Área evaluada *</label>
-            <input id="fd-area" value={cab.area} onChange={(e) => fijar('area', e.target.value)} {...conError('cabecera.areaEvaluado')} />
+            <input id="fd-area" list="fd-areas" value={cab.area} onChange={(e) => fijar('area', e.target.value)} {...conError('cabecera.areaEvaluado')} />
             <ErrorCampo id="fd-area" mensaje={errores['cabecera.areaEvaluado']} />
           </div>
         )}
@@ -669,6 +672,8 @@ export function FichaDinamicaForm() {
           </div>
         )}
       </section>
+
+      <datalist id="fd-areas">{areasMaestras.map((area) => <option key={area} value={area} />)}</datalist>
 
       <RevisionPdfEquipo key={`${definicion.agente.id}:${fichaId ?? 'nueva'}:${vistaExtraccion}`}
         agenteId={definicion.agente.id} fichaId={fichaId} formulario={formulario}

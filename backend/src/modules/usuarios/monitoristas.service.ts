@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { existsSync } from 'fs';
-import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
+import { codigoProgramaEfectivo, filtroPrograma, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
 import { join } from 'path';
 import { and, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -136,7 +136,10 @@ export class MonitoristasService {
    * `personal` la cuenta entraría al sistema pero no podría asignarse al equipo
    * de un proyecto.
    */
-  async crear(dto: CreateMonitoristaDto): Promise<MonitoristaAdminItem> {
+  async crear(dto: CreateMonitoristaDto, auditorId: string | null = null): Promise<MonitoristaAdminItem> {
+    if (dto.programa && codigoProgramaEfectivo(dto.programa) !== programaPorDefecto()) {
+      throw new BadRequestException('Selecciona el espacio al que pertenece el monitorista.');
+    }
     const { id } = await this.usuariosService.crear({
       apellidos: dto.apellidos,
       nombres: dto.nombres,
@@ -145,7 +148,7 @@ export class MonitoristasService {
       rol: ROL_MONITORISTA,
       dni: dto.dni,
       programa: dto.programa ?? programaPorDefecto(),
-    }, LLAMADA_INTERNA);
+    }, LLAMADA_INTERNA, auditorId);
 
     return this._obtenerPorId(id);
   }
@@ -153,6 +156,7 @@ export class MonitoristasService {
   async actualizar(
     id: string,
     dto: UpdateMonitoristaDto,
+    auditorId: string | null = null,
   ): Promise<MonitoristaAdminItem> {
     await this._verificarEsMonitorista(id);
 
@@ -163,15 +167,9 @@ export class MonitoristasService {
       nombres: dto.nombres,
       apellidos: dto.apellidos,
       email: dto.email,
+      activo: dto.activo,
       ...(dto.dni !== undefined ? { dni: dto.dni } : {}),
-    }, LLAMADA_INTERNA);
-
-    if (dto.activo !== undefined) {
-      await this.db
-        .update(usuarios)
-        .set({ activo: dto.activo, updatedAt: new Date().toISOString() })
-        .where(eq(usuarios.id, id));
-    }
+    }, LLAMADA_INTERNA, auditorId);
 
     // Después de actualizar la cuenta: si venía un DNI nuevo, el `personalId`
     // que hay que tocar es el que acaba de quedar enlazado.
@@ -184,32 +182,28 @@ export class MonitoristasService {
     if (Object.keys(cambiosFicha).length > 0) {
       const personalId = await this._obtenerPersonalId(id);
       if (personalId) {
-        await this.db
-          .update(personal)
-          .set({ ...cambiosFicha, updatedAt: new Date().toISOString() })
-          .where(eq(personal.id, personalId));
+        await this.db.transaction(async (tx) => {
+          const pertenencia = and(eq(personal.id, personalId), filtroPrograma(personal.tenantId));
+          const campos = { cargo: personal.cargo, areaNombre: personal.areaNombre };
+          const [antes] = await tx.select(campos).from(personal).where(pertenencia).for('update');
+          if (!antes) return;
+          const [despues] = await tx.update(personal).set({ ...cambiosFicha, updatedAt: new Date().toISOString() })
+            .where(pertenencia).returning(campos);
+          await tx.insert(schema.auditoriaAcciones).values({
+            usuarioId: auditorId, accion: 'personal_maestro.modificar', tablaAfectada: 'personal', registroId: personalId,
+            datosAntes: antes, datosDespues: { ...despues, programaId: programaIdParaNuevo() },
+          });
+        });
       }
     }
 
     return this._obtenerPorId(id);
   }
 
-  /**
-   * Baja de la cuenta de un monitorista. Su ficha de `personal` NO se borra: la
-   * comparten el roster de los proyectos, los EMOs y los descansos, y las fichas
-   * que ya firmó conservan su nombre (las FK a `usuarios` son ON DELETE SET
-   * NULL / CASCADE). Para quitarle el acceso sin perder la cuenta está el
-   * interruptor "Cuenta activa" de la edición.
-   */
-  async eliminar(id: string): Promise<{ id: string }> {
+  /** Baja lógica con conservación de cuenta, firma y ficha de personal. */
+  async eliminar(id: string, auditorId: string | null = null): Promise<{ id: string }> {
     await this._verificarEsMonitorista(id);
-    const [fila] = await this.db
-      .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
-      .from(usuarios)
-      .where(eq(usuarios.id, id))
-      .limit(1);
-    eliminarFirmaUsuarioArchivo(fila?.firmaImagenUrl ?? null);
-    await this.usuariosService.eliminar(id, LLAMADA_INTERNA);
+    await this.usuariosService.eliminar(id, LLAMADA_INTERNA, auditorId);
     return { id };
   }
 
@@ -285,7 +279,7 @@ export class MonitoristasService {
       .select({ rolNombre: roles.nombre })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(eq(usuarios.id, id))
+      .where(and(eq(usuarios.id, id), filtroPrograma(usuarios.programaId)))
       .limit(1);
     if (!fila) throw new NotFoundException('Monitorista no encontrado');
     if (fila.rolNombre !== ROL_MONITORISTA) {

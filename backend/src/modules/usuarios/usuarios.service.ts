@@ -7,19 +7,22 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { hash } from 'bcrypt';
-import { eq, ne, and, isNotNull, sql } from 'drizzle-orm';
+import { eq, ne, and, inArray, isNotNull, sql } from 'drizzle-orm';
+import { isEmail, isUUID } from 'class-validator';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
 import {
   personal,
+  auditoriaAcciones,
   roles,
   sesiones,
   usuarios,
   usuarioProgramaRol,
 } from '../../db/schema/auth';
 import { programas } from '../../db/schema/proyectos';
-import { codigoProgramaEfectivo, programaActual } from '../../common/programa-contexto';
+import { codigoProgramaEfectivo, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
+import { exportarFilas, leerEstadoExcel, leerFilas } from '../catalogos/libro-catalogos';
 import { DB } from '../../db/tokens';
 import {
   bloquearCupo,
@@ -45,6 +48,7 @@ export interface UsuarioResponse {
   apellidos: string;
   email: string;
   rol: ReturnType<typeof rolDbAFrontend>;
+  activo: boolean;
   /** Ficha de personal enlazada (`usuarios.personal_id`). Es lo que permite que
    *  el usuario aparezca en el equipo de un proyecto: `proyecto_personal`
    *  referencia a `personal`, no a `usuarios`. En los monitoristas la crea el
@@ -66,6 +70,8 @@ const MENSAJE_SIN_PERSONAL =
   'asignarlo a un proyecto, que firme en campo y que tenga EMOs y descansos.';
 
 const DNI_REGEX = /^\d{7,15}$/;
+const ROLES_MAESTROS = ['monitorista', 'supervisor'];
+const CAMPOS_MAESTROS = ['id', 'rol', 'nombres', 'apellidos', 'email', 'dni', 'activo', 'contrasena'];
 
 /** Cargo con el que nace la ficha de un monitorista dado de alta desde el panel.
  *  Los monitoristas no vienen en el Excel de RR. HH., así que su ficha la crea
@@ -125,7 +131,7 @@ export class UsuariosService {
     return filas.map(this._mapear);
   }
 
-  async crear(dto: CreateUsuarioDto, actor: Actor | null): Promise<UsuarioResponse> {
+  async crear(dto: CreateUsuarioDto, actor: Actor | null, auditorId = actor?.sub ?? null, activo = true): Promise<UsuarioResponse> {
     // Un administrador da de alta en SU programa: sin `programa` va al suyo
     // y con el de otro es 403. Sin ninguno de los dos, el de la petición: ya
     // no hay un programa "por defecto" cableado.
@@ -151,7 +157,7 @@ export class UsuariosService {
       const plan = await bloquearCupo(tx, programa.id);
       await exigirCupo(tx, programa.id, plan);
       return this.registrarCuenta(
-        { ...dto, email, programaId: programa.id, rolId, rolDb },
+        { ...dto, email, programaId: programa.id, rolId, rolDb, activo, auditorId },
         tx,
       );
     });
@@ -167,6 +173,8 @@ export class UsuariosService {
       programaId: string;
       rolId: string;
       rolDb: string;
+      activo?: boolean;
+      auditorId?: string | null;
     },
     tx: UsuariosTransaction,
   ): Promise<string> {
@@ -183,6 +191,7 @@ export class UsuariosService {
           programaId,
           undefined,
           tx,
+          rolDb,
         )
       : null;
     const passwordHash = await hash(datos.contrasena, BCRYPT_ROUNDS);
@@ -194,7 +203,7 @@ export class UsuariosService {
         apellidos: datos.apellidos.trim(),
         email,
         passwordHash,
-        activo: true,
+        activo: datos.activo ?? true,
         programaId,
         personalId,
       })
@@ -211,42 +220,46 @@ export class UsuariosService {
       programaId,
       rolId,
     });
+    if (ROLES_MAESTROS.includes(rolDb)) {
+      await this.auditarMaestro(tx, 'crear', datos.auditorId ?? creado.id, programaId, creado.id, null, {
+        rol: rolDb, email, nombres: datos.nombres.trim(), apellidos: datos.apellidos.trim(), activo: datos.activo ?? true,
+      });
+    }
     return creado.id;
   }
 
-  async actualizar(id: string, dto: UpdateUsuarioDto, actor: Actor | null): Promise<UsuarioResponse> {
-    await this._exigirGestionable(id, actor);
-    const email = normalizarEmail(dto.email);
-    await this._verificarEmailDisponible(email, id);
-
-    // `dni` ausente = no se toca el enlace; vacío o null = se desenlaza.
-    const cambiaPersonal = dto.dni !== undefined;
-    let personalId: string | null = null;
-    if (cambiaPersonal) {
-      const dni = dto.dni?.trim();
-      if (dni) {
-        const [cuenta] = await this.db
-          .select({ programaId: usuarios.programaId })
-          .from(usuarios)
-          .where(eq(usuarios.id, id))
-          .limit(1);
-        personalId = await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos, cuenta?.programaId ?? null, id);
-      } else if (await this._tieneRol(id, ROL_REQUIERE_PERSONAL)) {
-        throw new BadRequestException(MENSAJE_SIN_PERSONAL);
+  async actualizar(
+    id: string, dto: UpdateUsuarioDto, actor: Actor | null, auditorId = actor?.sub ?? null,
+    maestro?: { programaId: string; rol: string },
+  ): Promise<UsuarioResponse> {
+    await this.db.transaction(async (tx) => {
+      const previo = await this._exigirGestionable(id, actor, tx);
+      if (maestro && (previo.programaId !== maestro.programaId || previo.rolNombre !== maestro.rol)) {
+        throw new ConflictException('La organización o el rol de la cuenta cambió durante la importación.');
       }
-    }
-
-    await this.db
-      .update(usuarios)
-      .set({
-        nombres: dto.nombres.trim(),
-        apellidos: dto.apellidos.trim(),
-        email,
-        ...(cambiaPersonal ? { personalId } : {}),
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(usuarios.id, id));
-
+      const email = normalizarEmail(dto.email);
+      await this._verificarEmailDisponible(email, id, tx);
+      const datos = { nombres: dto.nombres.trim(), apellidos: dto.apellidos.trim(), email, activo: dto.activo ?? previo.activo };
+      let personalId = previo.personalId;
+      if (dto.dni !== undefined) {
+        const dni = dto.dni?.trim();
+        if (dni) {
+          personalId = await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos, previo.programaId, id, tx, previo.rolNombre);
+        } else {
+          if (previo.rolNombre === ROL_REQUIERE_PERSONAL) throw new BadRequestException(MENSAJE_SIN_PERSONAL);
+          personalId = null;
+        }
+      }
+      await tx.update(usuarios).set({
+        ...datos, personalId, updatedAt: new Date().toISOString(),
+        ...(previo.activo && !datos.activo ? { sesionesRevocadasEn: sql`now()` } : {}),
+      }).where(eq(usuarios.id, id));
+      if (previo.activo && !datos.activo) await this.cerrarSesiones(tx, id);
+      if (previo.programaId && ROLES_MAESTROS.includes(previo.rolNombre)) {
+        const accion = previo.activo === datos.activo ? 'modificar' : datos.activo ? 'reactivar' : 'desactivar';
+        await this.auditarMaestro(tx, accion, auditorId, previo.programaId, id, previo, { ...datos, personalId });
+      }
+    });
     return this._obtenerPorId(id);
   }
 
@@ -283,73 +296,125 @@ export class UsuariosService {
     return this._obtenerPorId(id);
   }
 
-  async eliminar(id: string, actor: Actor | null): Promise<void> {
-    await this._exigirGestionable(id, actor);
-    await this.db.delete(usuarios).where(eq(usuarios.id, id));
+  async eliminar(id: string, actor: Actor | null, auditorId = actor?.sub ?? null): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const previo = await this._exigirGestionable(id, actor, tx);
+      if (previo.programaId && ROLES_MAESTROS.includes(previo.rolNombre)) {
+        if (!previo.activo) return;
+        await tx.update(usuarios).set({ activo: false, sesionesRevocadasEn: sql`now()`, updatedAt: new Date().toISOString() })
+          .where(eq(usuarios.id, id));
+        await this.cerrarSesiones(tx, id);
+        await this.auditarMaestro(tx, 'desactivar', auditorId, previo.programaId, id, previo, { activo: false });
+      } else {
+        await tx.delete(usuarios).where(eq(usuarios.id, id));
+      }
+    });
+  }
+
+  private cerrarSesiones(tx: UsuariosTransaction, id: string) {
+    return tx.update(sesiones).set({ activa: false, cerradaEn: sql`now()`, motivoCierre: 'desactivacion_admin' })
+      .where(and(eq(sesiones.usuarioId, id), eq(sesiones.activa, true)));
+  }
+
+  private async auditarMaestro(db: UsuariosDb | UsuariosTransaction, accion: string, actorId: string | null,
+    programaId: string, id: string | null, antes: unknown, despues: object) {
+    await db.insert(auditoriaAcciones).values({
+      usuarioId: actorId, accion: `personal_maestro.${accion}`, tablaAfectada: 'usuarios', registroId: id,
+      datosAntes: antes, datosDespues: { ...despues, programaId },
+    });
+  }
+
+  async exportarMaestros(actor: Actor) {
+    const programaId = programaIdParaNuevo();
+    if (!puedeAdministrarPrograma(actor, programaId)) throw new ForbiddenException();
+    const filas = await this.db.select(this._columnasUsuario()).from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .leftJoin(personal, eq(usuarios.personalId, personal.id))
+      .where(and(eq(usuarios.programaId, programaId), inArray(roles.nombre, ROLES_MAESTROS)))
+      .orderBy(usuarios.apellidos, usuarios.nombres);
+    const archivo = await exportarFilas('Personal', ['ID', 'Rol', 'Nombres', 'Apellidos', 'Email', 'DNI', 'Activo', 'Contrasena'],
+      filas.map((f) => [f.id, f.rolNombre, f.nombres, f.apellidos, f.email, f.personalDni, f.activo ? 'Sí' : 'No', null]));
+    await this.auditarMaestro(this.db, 'exportar', actor.sub, programaId, null, null, { cantidad: filas.length });
+    return archivo;
+  }
+
+  async importarMaestros(archivo: Buffer, actor: Actor) {
+    const programaId = programaIdParaNuevo();
+    if (!puedeAdministrarPrograma(actor, programaId)) throw new ForbiddenException();
+    const filas = await leerFilas(archivo, 'Personal', ['rol', 'nombres', 'apellidos', 'email'], CAMPOS_MAESTROS, 500);
+    if (!filas.length) throw new BadRequestException('El Excel no contiene registros.');
+    const resultado = { creadas: 0, actualizadas: 0, errores: [] as { fila: number; mensaje: string }[] };
+    const vistos = new Set<string>();
+    for (const { numero, datos } of filas) {
+      try {
+        const { nombres, apellidos } = datos;
+        const rol = datos.rol.toLowerCase();
+        const email = normalizarEmail(datos.email);
+        const dni = datos.dni || undefined;
+        const activo = leerEstadoExcel(datos.activo);
+        const llave = datos.id || email;
+        if ((rol !== 'monitorista' && rol !== 'supervisor') || !nombres || !apellidos || nombres.length > 100 ||
+            apellidos.length > 100 || email.length > 150 || !isEmail(email) || (dni && !DNI_REGEX.test(dni)) ||
+            (datos.id && !isUUID(datos.id))) {
+          throw new BadRequestException('Verifica el rol, nombres, correo, DNI e ID.');
+        }
+        if (vistos.has(llave) || vistos.has(email)) throw new BadRequestException('El registro está repetido.');
+        vistos.add(llave);
+        vistos.add(email);
+        const [cuenta] = await this.db.select({ id: usuarios.id, rol: roles.nombre }).from(usuarios)
+          .innerJoin(roles, eq(roles.id, usuarios.rolId))
+          .where(and(eq(usuarios.programaId, programaId), datos.id ? eq(usuarios.id, datos.id) : eq(usuarios.email, email)));
+        if (cuenta) {
+          if (cuenta.rol !== rol) throw new BadRequestException('El rol de una cuenta existente no se cambia desde Excel.');
+          await this.actualizar(cuenta.id, { nombres, apellidos, email, dni, activo }, actor, actor.sub, { programaId, rol });
+          resultado.actualizadas++;
+        } else {
+          if (datos.id) throw new BadRequestException('El registro no existe en esta organización.');
+          const contrasena = datos.contrasena ?? '';
+          if (resultado.creadas >= 50) throw new BadRequestException('Divide las altas en archivos de hasta 50 cuentas nuevas.');
+          if (contrasena.length < 8 || Buffer.byteLength(contrasena) > 72) {
+            throw new BadRequestException('Para crear la cuenta indica una contraseña inicial de 8 caracteres o más y hasta 72 bytes.');
+          }
+          await this.crear({ nombres, apellidos, email, rol, dni, contrasena }, actor, actor.sub, activo);
+          resultado.creadas++;
+        }
+      } catch (e) {
+        if (e instanceof BadRequestException || e instanceof ConflictException || e instanceof NotFoundException || e instanceof ForbiddenException) {
+          resultado.errores.push({ fila: numero, mensaje: e.message });
+        } else {
+          throw e;
+        }
+      }
+    }
+    await this.auditarMaestro(this.db, 'importar', actor.sub, programaId, null, null, {
+      creadas: resultado.creadas, actualizadas: resultado.actualizadas, errores: resultado.errores.length,
+    });
+    return resultado;
   }
 
   async cambiarRol(id: string, dto: CambiarRolDto, actor: Actor | null): Promise<UsuarioResponse> {
-    await this._exigirGestionable(id, actor);
     const rolDb = ROL_FRONTEND_A_DB[dto.rol];
     const rolId = await this._resolverRolId(rolDb);
-
-    // Promover a monitorista sin ficha de personal reabriría el mismo hueco que
-    // el alta ya cierra: cuenta que entra al sistema pero no puede asignarse a
-    // ningún proyecto ni figurar en el equipo. Se resuelve editando el usuario
-    // y poniéndole DNI.
-    if (rolDb === ROL_REQUIERE_PERSONAL) {
-      const [fila] = await this.db
-        .select({ personalId: usuarios.personalId })
-        .from(usuarios)
-        .where(eq(usuarios.id, id))
-        .limit(1);
-      if (!fila?.personalId) throw new BadRequestException(MENSAJE_SIN_PERSONAL);
-    }
-
-    await this.db
-      .update(usuarios)
-      .set({
-        rolId,
-        // Invalida el token que el usuario tenga abierto. Sin esto, los
-        // permisos viejos le seguirían valiendo hasta ocho horas, lo que dura
-        // el JWT. Ver 0091 y `JwtStrategy.validate`.
-        permisosVersion: sql`${usuarios.permisosVersion} + 1`,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(usuarios.id, id));
-
-    await this._sincronizarMembresia(id, rolId);
-
+    await this.db.transaction(async (tx) => {
+      const previo = await this._exigirGestionable(id, actor, tx);
+      if (rolDb === ROL_REQUIERE_PERSONAL && !previo.personalId) throw new BadRequestException(MENSAJE_SIN_PERSONAL);
+      await tx.update(usuarios).set({
+        rolId, permisosVersion: sql`${usuarios.permisosVersion} + 1`, updatedAt: new Date().toISOString(),
+      }).where(eq(usuarios.id, id));
+      if (previo.programaId) {
+        await tx.insert(usuarioProgramaRol).values({
+          usuarioId: id, programaId: previo.programaId, rolId,
+        }).onConflictDoUpdate({
+          target: [usuarioProgramaRol.usuarioId, usuarioProgramaRol.programaId],
+          set: { rolId, activo: true, updatedAt: new Date().toISOString() },
+        });
+        if (previo.rolNombre !== rolDb && (ROLES_MAESTROS.includes(previo.rolNombre) || ROLES_MAESTROS.includes(rolDb))) {
+          await this.auditarMaestro(tx, 'cambiar_rol', actor?.sub ?? null, previo.programaId, id,
+            { rol: previo.rolNombre }, { rol: rolDb });
+        }
+      }
+    });
     return this._obtenerPorId(id);
-  }
-
-  /**
-   * Deja `usuario_programa_rol` de acuerdo con el rol global que se acaba de
-   * escribir (Fase 1, tarea 4).
-   *
-   * Mientras el resto del código lea `usuarios.rol_id`, las dos fuentes tienen
-   * que decir lo mismo o `resolverRolEnPrograma` devolvería el rol viejo. En
-   * cuanto exista una pantalla para dar roles por programa, este espejo se
-   * retira y la membresía pasa a ser la única fuente.
-   *
-   * El usuario sin programa (el owner) no tiene membresía y no hay nada que
-   * sincronizar.
-   */
-  private async _sincronizarMembresia(usuarioId: string, rolId: string): Promise<void> {
-    const [fila] = await this.db
-      .select({ programaId: usuarios.programaId })
-      .from(usuarios)
-      .where(eq(usuarios.id, usuarioId))
-      .limit(1);
-    if (!fila?.programaId) return;
-
-    await this.db
-      .insert(usuarioProgramaRol)
-      .values({ usuarioId, programaId: fila.programaId, rolId })
-      .onConflictDoUpdate({
-        target: [usuarioProgramaRol.usuarioId, usuarioProgramaRol.programaId],
-        set: { rolId, activo: true, updatedAt: new Date().toISOString() },
-      });
   }
 
   private _columnasUsuario() {
@@ -358,6 +423,7 @@ export class UsuariosService {
       nombres: usuarios.nombres,
       apellidos: usuarios.apellidos,
       email: usuarios.email,
+      activo: usuarios.activo,
       rolNombre: roles.nombre,
       personalId: usuarios.personalId,
       personalNombres: personal.nombres,
@@ -389,16 +455,6 @@ export class UsuariosService {
     return this._mapear(fila);
   }
 
-  private async _tieneRol(usuarioId: string, rolNombre: string): Promise<boolean> {
-    const [fila] = await this.db
-      .select({ rolNombre: roles.nombre })
-      .from(usuarios)
-      .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(eq(usuarios.id, usuarioId))
-      .limit(1);
-    return fila?.rolNombre === rolNombre;
-  }
-
   /**
    * Devuelve el `personal.id` que le corresponde a ese DNI, creando la ficha si
    * no existe. Los monitoristas no vienen en el Excel de RR. HH., así que
@@ -423,6 +479,7 @@ export class UsuariosService {
     programaId: string | null,
     excluirUsuarioId?: string,
     db = this.db as UsuariosDb | UsuariosTransaction,
+    rolDb = ROL_REQUIERE_PERSONAL,
   ): Promise<string> {
     if (!programaId) throw new BadRequestException('Selecciona una organización para registrar personal.');
     const dniNorm = dni.trim();
@@ -453,7 +510,7 @@ export class UsuariosService {
           nombres: nombresNorm,
           apellidos: apellidosNorm,
           nombresCompletos: `${apellidosNorm}, ${nombresNorm}`.slice(0, 200),
-          cargo: CARGO_MONITORISTA,
+          cargo: rolDb === 'supervisor' ? 'SUPERVISOR' : CARGO_MONITORISTA,
           activo: true,
           disponibilidad: 'disponible',
           programaOrigenId: programaId,
@@ -492,7 +549,7 @@ export class UsuariosService {
     // Una ficha dada de baja se reactiva: si se le está creando cuenta, la
     // persona vuelve a estar operativa. El nombre solo se pisa en las fichas que
     // nacieron de este mismo flujo; las de RR. HH. mandan sobre lo que se tipee.
-    const esFichaDePanel = ficha.cargo === CARGO_MONITORISTA;
+    const esFichaDePanel = ficha.cargo === CARGO_MONITORISTA || (rolDb === 'supervisor' && ficha.cargo === 'SUPERVISOR');
     await db
       .update(personal)
       .set({
@@ -517,25 +574,34 @@ export class UsuariosService {
    * adscrito a SM, y sin esto un administrador de SM podría cambiarle la
    * contraseña.
    */
-  private async _exigirGestionable(id: string, actor: Actor | null): Promise<void> {
-    const [fila] = await this.db
-      .select({ programaId: usuarios.programaId, rolNombre: roles.nombre })
+  private async _exigirGestionable(id: string, actor: Actor | null, db: UsuariosDb | UsuariosTransaction = this.db) {
+    const consulta = db
+      .select({ programaId: usuarios.programaId, rolNombre: roles.nombre, activo: usuarios.activo,
+        nombres: usuarios.nombres, apellidos: usuarios.apellidos, email: usuarios.email, personalId: usuarios.personalId })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .where(eq(usuarios.id, id))
       .limit(1);
+    const [fila] = db === this.db ? await consulta : await consulta.for('update', { of: usuarios });
     if (!fila) throw new NotFoundException('Usuario no encontrado');
-    if (actor === LLAMADA_INTERNA || esOwner(actor)) return;
+    if (actor === LLAMADA_INTERNA) {
+      if (fila.programaId !== programaActual()?.id || fila.rolNombre !== ROL_REQUIERE_PERSONAL) {
+        throw new NotFoundException('Monitorista no encontrado.');
+      }
+      return fila;
+    }
+    if (esOwner(actor)) return fila;
     if (fila.rolNombre === ROL_OWNER || !fila.programaId || !puedeAdministrarPrograma(actor, fila.programaId)) {
       throw new ForbiddenException('Solo puedes gestionar usuarios de tu propio proyecto.');
     }
+    return fila;
   }
 
-  private async _verificarEmailDisponible(email: string, excluirId?: string): Promise<void> {
+  private async _verificarEmailDisponible(email: string, excluirId?: string, db: UsuariosDb | UsuariosTransaction = this.db): Promise<void> {
     const condicion = excluirId
       ? and(eq(usuarios.email, email), ne(usuarios.id, excluirId))
       : eq(usuarios.email, email);
-    const [existente] = await this.db.select({ id: usuarios.id }).from(usuarios).where(condicion).limit(1);
+    const [existente] = await db.select({ id: usuarios.id }).from(usuarios).where(condicion).limit(1);
     if (existente) throw new ConflictException(`Ya existe un usuario con el email ${email}.`);
   }
 
@@ -562,6 +628,7 @@ export class UsuariosService {
     nombres: string;
     apellidos: string;
     email: string;
+    activo: boolean;
     rolNombre: string;
     personalId: string | null;
     personalNombres: string | null;
@@ -576,6 +643,7 @@ export class UsuariosService {
       apellidos,
       nombre: [apellidos, nombres].filter(Boolean).join(', '),
       email: fila.email,
+      activo: fila.activo,
       rol: rolDbAFrontend(fila.rolNombre),
       personalId: fila.personalId,
       personalNombre: fila.personalId

@@ -51,7 +51,9 @@ export class PermisosGuard implements CanActivate {
     // entera. Para esos dos roles el permiso vigente siempre se resuelve
     // contra la base (ver `permisoVigentePorHibrido`); para el resto — la
     // mayoría de los requests — se sigue leyendo del JWT sin tocar la BD.
-    const tienePermiso = ROLES_HIBRIDABLES.includes(usuario.rolNombre)
+    const tienePermiso = usuario.permisosTenant
+      ? permisos.includes(claveRequerida)
+      : ROLES_HIBRIDABLES.includes(usuario.rolNombre)
       ? await permisoVigentePorHibrido(usuario.sub, usuario.rolNombre, permisos, permiso.modulo, permiso.accion)
       : permisos.includes(claveRequerida);
 

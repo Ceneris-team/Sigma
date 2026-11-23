@@ -14,6 +14,7 @@ const referenciasActuales = [
   ...REFERENCIAS_TENANT, ...REFERENCIAS_TENANT_0126,
   { table: 'ficha_conflictos_sync', column: 'ficha_id', parent: 'fichas_monitoreo', key: 'id' },
   { table: 'plantillas_extraccion_pdf', column: 'agente_id', parent: 'agentes_monitoreo', key: 'id' },
+  { table: 'notificacion_envios', column: 'evento_id', parent: 'notificacion_eventos', key: 'id' },
 ];
 
 /** Se comparte con QA. Todas las consultas son de solo lectura. */

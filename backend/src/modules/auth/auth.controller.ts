@@ -284,8 +284,8 @@ export class AuthController {
   @Get('me')
   async getMe(@CurrentUser() user: JwtPayload) {
     const [perfil, permisos] = await Promise.all([
-      this.authService.getPerfil(user.sub),
-      this.authService.getPermisosDelRol(user.rolId, user.rolNombre),
+      this.authService.getPerfil(user.sub, user),
+      this.authService.getPermisosDelRol(user.rolId, user.rolNombre, user.permisosTenant ? user.permisos : undefined),
     ]);
     return { usuario: perfil, permisos };
   }
@@ -296,7 +296,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('perfil')
   async getPerfil(@CurrentUser() user: JwtPayload) {
-    return this.authService.getPerfil(user.sub);
+    return this.authService.getPerfil(user.sub, user);
   }
 
   /**
@@ -305,7 +305,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('permisos')
   async getPermisos(@CurrentUser() user: JwtPayload) {
-    return this.authService.getPermisosDelRol(user.rolId, user.rolNombre);
+    return this.authService.getPermisosDelRol(user.rolId, user.rolNombre, user.permisosTenant ? user.permisos : undefined);
   }
 
   /**

@@ -19,6 +19,8 @@ import { CreateMonitoristaDto } from './dto/create-monitorista.dto';
 import { UpdateMonitoristaDto } from './dto/update-monitorista.dto';
 import { MonitoristasService } from './monitoristas.service';
 import { ROLES_ADMIN_MONITORISTAS } from '../../db/rbac-catalogo';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
 
 /**
  * "Administrar monitoristas". Pensado para la líder de
@@ -44,20 +46,20 @@ export class MonitoristasController {
   }
 
   @Post()
-  crear(@Body() dto: CreateMonitoristaDto) {
-    return this.monitoristasService.crear(dto);
+  crear(@Body() dto: CreateMonitoristaDto, @CurrentUser() user: JwtPayload) {
+    return this.monitoristasService.crear(dto, user.sub);
   }
 
   @Patch(':id')
-  actualizar(@Param('id') id: string, @Body() dto: UpdateMonitoristaDto) {
-    return this.monitoristasService.actualizar(id, dto);
+  actualizar(@Param('id') id: string, @Body() dto: UpdateMonitoristaDto, @CurrentUser() user: JwtPayload) {
+    return this.monitoristasService.actualizar(id, dto, user.sub);
   }
 
   /** Baja de la cuenta. La ficha de personal se conserva (ver el servicio). */
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  eliminar(@Param('id') id: string) {
-    return this.monitoristasService.eliminar(id);
+  eliminar(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.monitoristasService.eliminar(id, user.sub);
   }
 
   @Post(':id/firma')
