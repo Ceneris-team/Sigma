@@ -1,0 +1,33 @@
+OK    EV-30 las operaciones son solo del owner: administrador 403, supervisor 403, sin sesión 401 (y no dejan rastro) :: 403,403,401,403
+OK    EV-31 el owner cambia el plan y la respuesta devuelve el estado nuevo :: 200 {"id":"37c2c9cc-0077-421a-b27a-a6249cc1b7ee","nombre":"QA Org Alfa","plan":"basico","estado":"activo","suspension":null}
+OK    EV-32 el listado refleja el plan nuevo y su cupo (basico → 3 usuarios) :: {"plan":"basico","cupo":3}
+OK    EV-33 el cambio queda auditado: acción, plan antes y después, motivo, quién (nombre y correo), IP y fecha :: {"accion":"organizacion.cambiar_plan","antes":{"plan":"estandar"},"despues":{"plan":"basico","motivo":"QA: cambio de plan de prueba"},"usuario":"owner@sigma.pe","ip":"::1"}
+OK    EV-34 mismo plan 409 y plan que no existe 422 (con la lista de planes disponibles) :: 409 / 422 "El plan \"platino\" no existe. Planes disponibles: basico, estandar, profesional."
+OK    EV-35 datos inválidos del cambio de plan se rechazan con 400 (9 casos: motivo ausente, vacío, corto, largo, en blanco, no texto; plan ausente, vacío, largo) :: 9 casos → 400
+OK    EV-36 el motivo de 500 caracteres y el plan con espacios alrededor se aceptan (se recortan) :: 200 profesional
+OK    EV-37 organización inexistente 404 e identificador que no es UUID 400 :: 404 / 400
+OK    EV-38 las operaciones rechazadas (409, 422, 400) no dejan registro de auditoría ni cambian el plan :: auditoría 12 → 14 (2 cambios válidos)
+OK    EV-39 la auditoría es inmutable en la base (UPDATE y DELETE rechazados incluso como superusuario) :: La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.
+OK    EV-40 el cupo del plan rige en las invitaciones: con basico (cupo 3) y 3 usuarios se rechaza (409 «límite de usuarios»); al subir a profesional el cupo ya no bloquea (el envío de correo da 503 en local) :: usuarios 4; basico → 409; profesional → 503 ("No se pudo enviar el correo de invitación. Intenta nuevamen)
+OK    EV-41 antes de suspender el administrador de B opera con normalidad (sesión abierta) :: 200
+OK    EV-42 suspender exige motivo (sin motivo o menor de 5 caracteres → 400) :: 400 / 400
+OK    EV-43 el owner suspende con motivo: estado «suspendido» y se guarda desde cuándo y por qué :: 200 {"desde":"2026-11-23T18:04:42.771Z","motivo":"QA: impago de la factura de noviembre"}
+OK    EV-44 en la base la suspensión usa columnas propias (estado sigue «activo»), con motivo y quién la hizo :: {"estado":"activo","por":true}
+OK    EV-45 la sesión ya abierta del administrador se corta en la siguiente petición (401 con «está suspendida») :: 401/401 {"message":"La organización QA Org Beta está suspendida. Comunícate con Ceneris para reactivarla.","error":"Unauthorized","statusCode":401}
+OK    EV-46 con la organización suspendida nadie de ella inicia sesión (403 con motivo claro); con contraseña errónea sigue siendo 401 sin revelar la suspensión :: 403/403/401 {"message":"La organización QA Org Beta está suspendida. Comunícate con Ceneris para reactivarla.","error":"Fo
+OK    EV-47 el refresh no reemite sesión a una organización suspendida :: 401
+OK    EV-48 las demás organizaciones no se ven afectadas y el owner sigue entrando a la suspendida :: A:200 owner→B:200
+OK    EV-49 el listado muestra la organización como «suspendido» con su motivo :: QAHU46B
+OK    EV-50 suspender una organización ya suspendida responde 409 :: 409
+OK    EV-51 editar el estado del espacio mientras está suspendida no pierde la suspensión :: PATCH 200/200; suspendida: true
+OK    EV-52 reactivar exige motivo (400) y devuelve a «activo» sin restos de la suspensión :: 400 / 200 activo
+OK    EV-53 al reactivar la base queda limpia (sin fecha, motivo ni autor de suspensión) :: {"suspendida_en":null,"motivo_suspension":null,"suspendida_por":null}
+OK    EV-54 reactivada, los usuarios vuelven a iniciar sesión y operar :: 200/200
+OK    EV-55 reactivar una organización que no está suspendida responde 409 :: 409
+OK    EV-56 el historial registra la suspensión y la reactivación con motivo, autor, IP y fecha, del más reciente al más antiguo :: organizacion.reactivar,organizacion.suspender,organizacion.reactivar,organizacion.suspender,organizacion.reactivar,organizacion.suspender,organizacion.reactivar,organizacion.suspender
+OK    EV-57 cada operación deja exactamente un registro de auditoría (2 operaciones válidas en B → 2 registros) :: registros nuevos=2; IP=::1
+OK    EV-58 dos suspensiones simultáneas: una responde 200 y la otra 409, y queda un solo registro de auditoría :: 200,409 · registros nuevos 1
+OK    EV-59 dos reactivaciones simultáneas: una 200 y la otra 409 :: 200,409
+OK    EV-60 un usuario con membresía en una organización suspendida sigue operando en la suya, pero no puede cambiarse a la suspendida (403) :: login 200; me 200; cambiar 403
+OK    EV-61 reactivada la organización, el usuario puede cambiarse a ella :: 200
+OK    EV-62 la base impide una suspensión sin motivo (restricción organizaciones_suspension_check) :: new row for relation "organizaciones" violates check constraint "organizaciones_suspension

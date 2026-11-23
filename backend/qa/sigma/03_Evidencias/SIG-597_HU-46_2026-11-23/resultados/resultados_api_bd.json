@@ -1,0 +1,452 @@
+[
+ {
+  "id": "EV-01",
+  "desc": "solo el owner ve el listado: administrador 403, supervisor 403, sin sesión 401, owner 200",
+  "ok": true,
+  "detalle": "200,403,403,401"
+ },
+ {
+  "id": "EV-02",
+  "desc": "el administrador de una organización tampoco accede a indicadores ni auditoría (403)",
+  "ok": true,
+  "detalle": "403,403"
+ },
+ {
+  "id": "EV-03",
+  "desc": "el listado trae todas las organizaciones con espacio (total = filas de la base)",
+  "ok": true,
+  "detalle": "total=7 items=7 base=7"
+ },
+ {
+  "id": "EV-04",
+  "desc": "cada organización informa plan, estado, tipo, uso (usuarios, cupo, subproyectos, último acceso) y suspensión",
+  "ok": true,
+  "detalle": "id,nombre,codigo,plan,estado,tipo,visibleEnSelector,creadaEn,uso,suspension"
+ },
+ {
+  "id": "EV-05",
+  "desc": "el uso (usuarios activos y subproyectos) coincide con la base en las 7 organizaciones",
+  "ok": true,
+  "detalle": "coincide"
+ },
+ {
+  "id": "EV-06",
+  "desc": "el cupo de usuarios sale del plan (estandar 25; basico 3 y profesional 50 configurados)",
+  "ok": true,
+  "detalle": "{\"usuarios\":2,\"cupoUsuarios\":25,\"proyectos\":0,\"ultimoAcceso\":\"2026-11-23T18:02:25.469Z\"}"
+ },
+ {
+  "id": "EV-07",
+  "desc": "las reales van primero y luego los demos, por nombre",
+  "ok": true,
+  "detalle": "MINSUR:r QAHU46A:r QAHU46B:r QAHU46D:r QAHU46C:r SM:r QAHU46DEMO:d"
+ },
+ {
+  "id": "EV-08",
+  "desc": "las opciones de los filtros salen del conjunto completo (planes y estados)",
+  "ok": true,
+  "detalle": "{\"planes\":[\"basico\",\"estandar\",\"profesional\"],\"estados\":[\"activo\",\"en_construccion\",\"completado\",\"inactivo\",\"suspendido\"],\"planesDisponibles\":[\"basico\",\"estandar\",\"profesional\"]}"
+ },
+ {
+  "id": "EV-09",
+  "desc": "el demo se identifica como tipo demo",
+  "ok": true,
+  "detalle": "demo"
+ },
+ {
+  "id": "EV-10",
+  "desc": "el último acceso se actualiza cuando un usuario de la organización inicia sesión",
+  "ok": true,
+  "detalle": "2026-11-23T18:02:25.887Z"
+ },
+ {
+  "id": "EV-11",
+  "desc": "búsqueda por texto sin distinguir mayúsculas («qa org» → las 4 reales QA)",
+  "ok": true,
+  "detalle": "QAHU46A,QAHU46B,QAHU46D,QAHU46C"
+ },
+ {
+  "id": "EV-12",
+  "desc": "sin distinguir tildes ni mayúsculas («martin» y «SAN MARTÍN» encuentran San Martín)",
+  "ok": true,
+  "detalle": "SM | SM"
+ },
+ {
+  "id": "EV-13",
+  "desc": "se busca también por código del espacio («minsur» → MINSUR)",
+  "ok": true,
+  "detalle": "MINSUR"
+ },
+ {
+  "id": "EV-14",
+  "desc": "filtro por tipo: demo devuelve solo el demo y real solo las reales",
+  "ok": true,
+  "detalle": "QAHU46DEMO | QAHU46A,QAHU46B,QAHU46D,QAHU46C"
+ },
+ {
+  "id": "EV-15",
+  "desc": "filtro por plan («basico» devuelve solo las organizaciones con ese plan)",
+  "ok": true,
+  "detalle": "QAHU46B"
+ },
+ {
+  "id": "EV-16",
+  "desc": "filtro por estado: suspendido devuelve la suspendida y activo la excluye",
+  "ok": true,
+  "detalle": "QAHU46B | QAHU46A,QAHU46D,QAHU46C"
+ },
+ {
+  "id": "EV-17",
+  "desc": "los filtros se combinan con Y (texto + tipo + estado + plan; combinación sin resultados devuelve vacío)",
+  "ok": true,
+  "detalle": "4 / 0"
+ },
+ {
+  "id": "EV-18",
+  "desc": "«total» es el número sin filtrar (no cambia con los filtros)",
+  "ok": true,
+  "detalle": "5 de 7"
+ },
+ {
+  "id": "EV-19",
+  "desc": "un estado o plan que no existe devuelve lista vacía (no error)",
+  "ok": true,
+  "detalle": "200,200"
+ },
+ {
+  "id": "EV-20",
+  "desc": "datos inválidos: tipo desconocido 400, texto de más de 200 caracteres 400, estado de más de 20 caracteres 400",
+  "ok": true,
+  "detalle": "{\"tipo\":400,\"q201\":400,\"estadoLargo\":400,\"planVacio\":400}"
+ },
+ {
+  "id": "EV-21",
+  "desc": "caracteres especiales en la búsqueda (comilla, %, _, SQL, HTML, espacios, emoji) no rompen el listado y no alteran los datos",
+  "ok": true,
+  "detalle": "200,200,200,200,200,200,200,200"
+ },
+ {
+  "id": "EV-22",
+  "desc": "«%» y «_» se tratan como texto (no como comodín)",
+  "ok": true,
+  "detalle": ""
+ },
+ {
+  "id": "EV-23",
+  "desc": "el listado no expone contraseñas, tokens ni correos de usuarios",
+  "ok": true,
+  "detalle": "sin datos sensibles"
+ },
+ {
+  "id": "EV-30",
+  "desc": "las operaciones son solo del owner: administrador 403, supervisor 403, sin sesión 401 (y no dejan rastro)",
+  "ok": true,
+  "detalle": "403,403,401,403"
+ },
+ {
+  "id": "EV-31",
+  "desc": "el owner cambia el plan y la respuesta devuelve el estado nuevo",
+  "ok": true,
+  "detalle": "200 {\"id\":\"37c2c9cc-0077-421a-b27a-a6249cc1b7ee\",\"nombre\":\"QA Org Alfa\",\"plan\":\"basico\",\"estado\":\"activo\",\"suspension\":null}"
+ },
+ {
+  "id": "EV-32",
+  "desc": "el listado refleja el plan nuevo y su cupo (basico → 3 usuarios)",
+  "ok": true,
+  "detalle": "{\"plan\":\"basico\",\"cupo\":3}"
+ },
+ {
+  "id": "EV-33",
+  "desc": "el cambio queda auditado: acción, plan antes y después, motivo, quién (nombre y correo), IP y fecha",
+  "ok": true,
+  "detalle": "{\"accion\":\"organizacion.cambiar_plan\",\"antes\":{\"plan\":\"estandar\"},\"despues\":{\"plan\":\"basico\",\"motivo\":\"QA: cambio de plan de prueba\"},\"usuario\":\"owner@sigma.pe\",\"ip\":\"::1\"}"
+ },
+ {
+  "id": "EV-34",
+  "desc": "mismo plan 409 y plan que no existe 422 (con la lista de planes disponibles)",
+  "ok": true,
+  "detalle": "409 / 422 \"El plan \\\"platino\\\" no existe. Planes disponibles: basico, estandar, profesional.\""
+ },
+ {
+  "id": "EV-35",
+  "desc": "datos inválidos del cambio de plan se rechazan con 400 (9 casos: motivo ausente, vacío, corto, largo, en blanco, no texto; plan ausente, vacío, largo)",
+  "ok": true,
+  "detalle": "9 casos → 400"
+ },
+ {
+  "id": "EV-36",
+  "desc": "el motivo de 500 caracteres y el plan con espacios alrededor se aceptan (se recortan)",
+  "ok": true,
+  "detalle": "200 profesional"
+ },
+ {
+  "id": "EV-37",
+  "desc": "organización inexistente 404 e identificador que no es UUID 400",
+  "ok": true,
+  "detalle": "404 / 400"
+ },
+ {
+  "id": "EV-38",
+  "desc": "las operaciones rechazadas (409, 422, 400) no dejan registro de auditoría ni cambian el plan",
+  "ok": true,
+  "detalle": "auditoría 12 → 14 (2 cambios válidos)"
+ },
+ {
+  "id": "EV-39",
+  "desc": "la auditoría es inmutable en la base (UPDATE y DELETE rechazados incluso como superusuario)",
+  "ok": true,
+  "detalle": "La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE."
+ },
+ {
+  "id": "EV-40",
+  "desc": "el cupo del plan rige en las invitaciones: con basico (cupo 3) y 3 usuarios se rechaza (409 «límite de usuarios»); al subir a profesional el cupo ya no bloquea (el envío de correo da 503 en local)",
+  "ok": true,
+  "detalle": "usuarios 4; basico → 409; profesional → 503 (\"No se pudo enviar el correo de invitación. Intenta nuevamen)"
+ },
+ {
+  "id": "EV-41",
+  "desc": "antes de suspender el administrador de B opera con normalidad (sesión abierta)",
+  "ok": true,
+  "detalle": "200"
+ },
+ {
+  "id": "EV-42",
+  "desc": "suspender exige motivo (sin motivo o menor de 5 caracteres → 400)",
+  "ok": true,
+  "detalle": "400 / 400"
+ },
+ {
+  "id": "EV-43",
+  "desc": "el owner suspende con motivo: estado «suspendido» y se guarda desde cuándo y por qué",
+  "ok": true,
+  "detalle": "200 {\"desde\":\"2026-11-23T18:04:42.771Z\",\"motivo\":\"QA: impago de la factura de noviembre\"}"
+ },
+ {
+  "id": "EV-44",
+  "desc": "en la base la suspensión usa columnas propias (estado sigue «activo»), con motivo y quién la hizo",
+  "ok": true,
+  "detalle": "{\"estado\":\"activo\",\"por\":true}"
+ },
+ {
+  "id": "EV-45",
+  "desc": "la sesión ya abierta del administrador se corta en la siguiente petición (401 con «está suspendida»)",
+  "ok": true,
+  "detalle": "401/401 {\"message\":\"La organización QA Org Beta está suspendida. Comunícate con Ceneris para reactivarla.\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+ },
+ {
+  "id": "EV-46",
+  "desc": "con la organización suspendida nadie de ella inicia sesión (403 con motivo claro); con contraseña errónea sigue siendo 401 sin revelar la suspensión",
+  "ok": true,
+  "detalle": "403/403/401 {\"message\":\"La organización QA Org Beta está suspendida. Comunícate con Ceneris para reactivarla.\",\"error\":\"Fo"
+ },
+ {
+  "id": "EV-47",
+  "desc": "el refresh no reemite sesión a una organización suspendida",
+  "ok": true,
+  "detalle": "401"
+ },
+ {
+  "id": "EV-48",
+  "desc": "las demás organizaciones no se ven afectadas y el owner sigue entrando a la suspendida",
+  "ok": true,
+  "detalle": "A:200 owner→B:200"
+ },
+ {
+  "id": "EV-49",
+  "desc": "el listado muestra la organización como «suspendido» con su motivo",
+  "ok": true,
+  "detalle": "QAHU46B"
+ },
+ {
+  "id": "EV-50",
+  "desc": "suspender una organización ya suspendida responde 409",
+  "ok": true,
+  "detalle": "409"
+ },
+ {
+  "id": "EV-51",
+  "desc": "editar el estado del espacio mientras está suspendida no pierde la suspensión",
+  "ok": true,
+  "detalle": "PATCH 200/200; suspendida: true"
+ },
+ {
+  "id": "EV-52",
+  "desc": "reactivar exige motivo (400) y devuelve a «activo» sin restos de la suspensión",
+  "ok": true,
+  "detalle": "400 / 200 activo"
+ },
+ {
+  "id": "EV-53",
+  "desc": "al reactivar la base queda limpia (sin fecha, motivo ni autor de suspensión)",
+  "ok": true,
+  "detalle": "{\"suspendida_en\":null,\"motivo_suspension\":null,\"suspendida_por\":null}"
+ },
+ {
+  "id": "EV-54",
+  "desc": "reactivada, los usuarios vuelven a iniciar sesión y operar",
+  "ok": true,
+  "detalle": "200/200"
+ },
+ {
+  "id": "EV-55",
+  "desc": "reactivar una organización que no está suspendida responde 409",
+  "ok": true,
+  "detalle": "409"
+ },
+ {
+  "id": "EV-56",
+  "desc": "el historial registra la suspensión y la reactivación con motivo, autor, IP y fecha, del más reciente al más antiguo",
+  "ok": true,
+  "detalle": "organizacion.reactivar,organizacion.suspender,organizacion.reactivar,organizacion.suspender,organizacion.reactivar,organizacion.suspender,organizacion.reactivar,organizacion.suspender"
+ },
+ {
+  "id": "EV-57",
+  "desc": "cada operación deja exactamente un registro de auditoría (2 operaciones válidas en B → 2 registros)",
+  "ok": true,
+  "detalle": "registros nuevos=2; IP=::1"
+ },
+ {
+  "id": "EV-58",
+  "desc": "dos suspensiones simultáneas: una responde 200 y la otra 409, y queda un solo registro de auditoría",
+  "ok": true,
+  "detalle": "200,409 · registros nuevos 1"
+ },
+ {
+  "id": "EV-59",
+  "desc": "dos reactivaciones simultáneas: una 200 y la otra 409",
+  "ok": true,
+  "detalle": "200,409"
+ },
+ {
+  "id": "EV-60",
+  "desc": "un usuario con membresía en una organización suspendida sigue operando en la suya, pero no puede cambiarse a la suspendida (403)",
+  "ok": true,
+  "detalle": "login 200; me 200; cambiar 403"
+ },
+ {
+  "id": "EV-61",
+  "desc": "reactivada la organización, el usuario puede cambiarse a ella",
+  "ok": true,
+  "detalle": "200"
+ },
+ {
+  "id": "EV-62",
+  "desc": "la base impide una suspensión sin motivo (restricción organizaciones_suspension_check)",
+  "ok": true,
+  "detalle": "new row for relation \"organizaciones\" violates check constraint \"organizaciones_suspension"
+ },
+ {
+  "id": "EV-70",
+  "desc": "los indicadores son solo del owner: administrador 403, supervisor 403, sin sesión 401",
+  "ok": true,
+  "detalle": "403,403,401"
+ },
+ {
+  "id": "EV-71",
+  "desc": "por defecto se entregan 6 meses (del más antiguo al actual, mes en curso marcado) y la moneda configurada",
+  "ok": true,
+  "detalle": "2026-06,2026-07,2026-08,2026-09,2026-10,2026-11 PEN"
+ },
+ {
+  "id": "EV-72",
+  "desc": "tenants activos: 5 hoy (reales; el demo no cuenta)",
+  "ok": true,
+  "detalle": "5"
+ },
+ {
+  "id": "EV-73",
+  "desc": "MRR de hoy = suma del precio del plan de cada tenant activo (3 × 100 + 2 × 300 = 900 PEN)",
+  "ok": true,
+  "detalle": "900"
+ },
+ {
+  "id": "EV-74",
+  "desc": "la tabla de 6 meses coincide con el escenario calculado a mano (activos, MRR, altas, bajas, base y tasa de churn de cada mes)",
+  "ok": true,
+  "detalle": "6 meses coinciden"
+ },
+ {
+  "id": "EV-75",
+  "desc": "churn del mes cerrado (octubre) = 1 de 5 (20 %) y del mes en curso = 0 de 4 (0 %)",
+  "ok": true,
+  "detalle": "{\"cerrado\":{\"tasa\":0.2,\"bajas\":1,\"base\":5},\"actual\":{\"tasa\":0,\"bajas\":0,\"base\":4}}"
+ },
+ {
+  "id": "EV-76",
+  "desc": "los meses se cortan en hora de Lima: la baja a las 04:59:59 UTC del 1/11 (23:59:59 del 31/10 en Lima) cuenta en octubre, no en noviembre",
+  "ok": true,
+  "detalle": "octubre 1 · noviembre 0"
+ },
+ {
+  "id": "EV-77",
+  "desc": "quien se va y vuelve dentro del mismo mes (C, 5 al 20 de octubre) no cuenta como baja",
+  "ok": true,
+  "detalle": "bajas de octubre = 1 (solo B)"
+ },
+ {
+  "id": "EV-78",
+  "desc": "se informa desde cuándo hay historia real (fecha de aplicación de 0134)",
+  "ok": true,
+  "detalle": "2026-11-23T18:00:06.033Z"
+ },
+ {
+  "id": "EV-79",
+  "desc": "el parámetro «meses» acepta de 1 a 24 (1 → solo el mes en curso y sin mes cerrado; 24 → 24 meses)",
+  "ok": true,
+  "detalle": "1 / 24"
+ },
+ {
+  "id": "EV-80",
+  "desc": "meses fuera de rango o inválido (0, 25, -1, texto, 6.5) → 400",
+  "ok": true,
+  "detalle": "0=400 25=400 -1=400 abc=400 6.5=400 =400"
+ },
+ {
+  "id": "EV-81",
+  "desc": "suspender un tenant lo saca de los activos y del MRR al momento (5→4 activos; 900→600) y cuenta como baja del mes (1 de 4)",
+  "ok": true,
+  "detalle": "{\"act\":4,\"mrr\":600,\"churn\":{\"tasa\":0.25,\"bajas\":1,\"base\":4}}"
+ },
+ {
+  "id": "EV-82",
+  "desc": "al reactivarlo vuelve a los activos y al MRR y deja de contar como baja del mes (se fue y volvió)",
+  "ok": true,
+  "detalle": "{\"act\":5,\"mrr\":900,\"bajas\":0}"
+ },
+ {
+  "id": "EV-83",
+  "desc": "cambiar el plan actualiza el MRR de hoy (profesional 300 → basico 50: 900 → 650) y no altera los activos",
+  "ok": true,
+  "detalle": "650 / 5"
+ },
+ {
+  "id": "EV-84",
+  "desc": "el historial se llena solo con un trigger: suspender, reactivar y 2 cambios de plan añadieron 4 filas; renombrar no añade",
+  "ok": true,
+  "detalle": "filas 6"
+ },
+ {
+  "id": "EV-85",
+  "desc": "el demo tiene historia propia pero no entra en los indicadores (solo reales)",
+  "ok": true,
+  "detalle": "filas del demo: 1"
+ },
+ {
+  "id": "EV-90",
+  "desc": "con un plan sin precio (profesional) el MRR solo suma los planes con precio y se avisa cuáles faltan (planesSinPrecio)",
+  "ok": true,
+  "detalle": "{\"mrr\":300,\"sinPrecio\":[\"profesional\"]}"
+ },
+ {
+  "id": "EV-91",
+  "desc": "sin precios configurados el MRR es null (no 0) y el panel lo indica (preciosConfigurados falso); los demás indicadores siguen",
+  "ok": true,
+  "detalle": "{\"mrr\":null,\"conf\":false,\"activos\":5}"
+ },
+ {
+  "id": "EV-92",
+  "desc": "con los precios mal escritos el panel avisa (configuracionInvalida) y el MRR es null, sin error 500; el listado sigue funcionando",
+  "ok": true,
+  "detalle": "{\"inv\":true,\"mrr\":null,\"listado\":200}"
+ }
+]
