@@ -17,7 +17,7 @@ import { CustomSelect } from '@/components/campo/CustomSelect';
 import { AgentPicker } from '@/components/campo/AgentPicker';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
-import { ROL_SUPERVISOR } from '@/modules/auth/roles.generated';
+import { ROL_ADMINISTRADOR, ROL_OWNER, ROL_SUPERVISOR } from '@/modules/auth/roles.generated';
 import { getAgentVisual } from '@/components/campo/agentIcons';
 import {
   buscarEquipoCacheado,
@@ -773,6 +773,11 @@ function CampoPageContent() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 animate-fade-in-up">
         <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Generar ficha nueva</h1>
         <div className="flex flex-wrap items-center gap-2">
+          {(usuario?.rol?.nombre === ROL_ADMINISTRADOR || usuario?.rol?.nombre === ROL_OWNER) && (
+            <Link href={enEspacio('/campo/plantillas-pdf')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">
+              Plantillas de extracción PDF
+            </Link>
+          )}
           {usuario?.rol?.nombre === ROL_SUPERVISOR && (
             <>
               <Link href={enEspacio('/campo/cadenas-custodia')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">

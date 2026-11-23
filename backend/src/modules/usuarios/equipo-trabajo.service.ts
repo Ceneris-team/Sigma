@@ -134,11 +134,12 @@ export class EquipoTrabajoService {
     actorId?: string | null,
     duracion?: { cantidad: number; unidad: UnidadDuracionHibrido },
   ): Promise<MiembroEquipo> {
+    const integranteDelPrograma = and(eq(usuarios.id, id), filtroPrograma(usuarios.programaId));
     const [fila] = await this.db
       .select({ rolNombre: roles.nombre })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(eq(usuarios.id, id))
+      .where(integranteDelPrograma)
       .limit(1);
     if (!fila) throw new NotFoundException('Usuario no encontrado');
 
@@ -157,7 +158,7 @@ export class EquipoTrabajoService {
       ? new Date(ahora.getTime() + duracion.cantidad * MS_POR_UNIDAD[duracion.unidad]).toISOString()
       : null;
 
-    await this.db
+    const [modificado] = await this.db
       .update(usuarios)
       .set({
         hibrido,
@@ -168,14 +169,17 @@ export class EquipoTrabajoService {
         hibridoDuracionUnidad: hibrido ? (duracion?.unidad ?? null) : null,
         updatedAt: ahoraIso,
       })
-      .where(eq(usuarios.id, id));
+      .where(integranteDelPrograma)
+      .returning({ id: usuarios.id });
+    if (!modificado) throw new NotFoundException('Usuario no encontrado');
 
     const [actualizado] = await this.db
       .select(EquipoTrabajoService.COLUMNAS)
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(eq(usuarios.id, id))
+      .where(integranteDelPrograma)
       .limit(1);
+    if (!actualizado) throw new NotFoundException('Usuario no encontrado');
 
     const asignadores = await this.nombresDeAsignadores([actualizado]);
     return EquipoTrabajoService.mapear(actualizado, asignadores);

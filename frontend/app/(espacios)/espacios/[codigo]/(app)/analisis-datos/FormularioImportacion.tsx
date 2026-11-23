@@ -1,8 +1,5 @@
 "use client";
-import "@/components/espacios/ui/dialog.css";
-
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { createPortal } from "react-dom";
 import { getErrorMessage } from "@/lib/api";
 import {
   revisarCadenciaImportacion,
@@ -31,8 +28,14 @@ import { IdentificarDetectores } from "./IdentificarDetectores";
 import { btnEnlace, btnPrimario, btnSecundario } from "./ui";
 
 /**
- * Ventana de subida: primero de qué consola vienen los archivos, después una
- * casilla por export con lo que trae y si es obligatorio.
+ * HU-06 (CA2): la importación dejó de ser una ventana emergente
+ * (`ModalSubirArchivos`) y es una pantalla propia (/analisis-datos/importar).
+ * Este formulario es el contenido de aquella ventana, sin el marco del
+ * diálogo: 1 · marca del detector, 2 · archivos. El resultado del lote y la
+ * cobertura los pinta la página debajo.
+ *
+ * Primero de qué consola vienen los archivos, después una casilla por export
+ * con lo que trae y si es obligatorio.
  *
  * Antes era una sola zona donde se soltaba lo que hubiera, y cualquier
  * combinación se importaba. Con el Device Log solo, el gráfico mostraba
@@ -54,27 +57,25 @@ function consolaDe(tipo: TipoExport): OrigenLecturas | null {
   return null;
 }
 
-export function ModalSubirArchivos({
+export function FormularioImportacion({
   importando,
   origenInicial,
   iniciales,
   error,
   onImportar,
-  onCerrar,
 }: {
   importando: boolean;
-  /** Marca elegida en la página: la ventana abre directo en sus casillas. */
+  /** Marca elegida antes (p. ej. en un enlace): abre directo en sus casillas. */
   origenInicial?: OrigenLecturas;
-  /** Archivos soltados en la página antes de abrir la ventana. */
+  /** Archivos soltados antes de elegir la marca. */
   iniciales?: File[];
-  /** Rechazo del servidor (p. ej. lote incompleto): se ve aquí, no detrás. */
+  /** Rechazo del servidor (p. ej. lote incompleto): se ve junto al botón. */
   error?: React.ReactNode;
   onImportar: (
     archivos: File[],
     confirmarCadencia?: boolean,
     detectores?: EleccionDetector[],
   ) => void;
-  onCerrar: () => void;
 }) {
   const [origen, setOrigen] = useState<OrigenLecturas | null>(
     origenInicial ?? null,
@@ -101,14 +102,6 @@ export function ModalSubirArchivos({
       abierto.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !importando) onCerrar();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCerrar, importando]);
 
   const lista = origen ? EXPORTS_CONSOLA[origen] : [];
   const todos = Object.values(casillas).flat();
@@ -213,6 +206,15 @@ export function ModalSubirArchivos({
       void agregar([...(e.dataTransfer.files ?? [])], origen, tipo);
   };
 
+  const vaciar = () => {
+    setDetectores(null);
+    setElecciones({});
+    setRevision(null);
+    setErrorRevision(null);
+    setCasillas({});
+    setNotas([]);
+  };
+
   const cambiarConsola = () => {
     setDetectores(null);
     setElecciones({});
@@ -275,42 +277,27 @@ export function ModalSubirArchivos({
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[500] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-      onClick={() => !importando && onCerrar()}
+  return (
+    <section
+      aria-labelledby="subir-archivos-titulo"
+      data-tone={revision ? "warning" : "info"}
+      className="flex flex-col rounded-2xl border border-[var(--lg-overlay-border)] p-5"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="subir-archivos-titulo"
-        onClick={(e) => e.stopPropagation()}
-        data-tone={revision ? "warning" : "info"}
-        className="sigma-dialog relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border p-6 shadow-2xl"
-      >
-        <button
-          type="button"
-          onClick={onCerrar}
-          disabled={importando}
-          aria-label="Cerrar"
-          className="absolute right-3 top-3 rounded-md p-1 text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)] disabled:opacity-40"
-        >
-          <IconX size={16} />
-        </button>
-
         <h2
           id="subir-archivos-titulo"
-          className="pr-8 text-[15px] font-semibold text-[var(--lg-on-surface)]"
+          className="text-[15px] font-semibold text-[var(--lg-on-surface)]"
         >
           {revision
             ? "Revisa la cadencia antes de importar"
             : identificando
               ? "Identifica los detectores"
-              : "Importar lecturas de detector"}
+              : origen === null
+                ? "1 · Marca del detector"
+                : "2 · Archivos"}
         </h2>
 
         {revision ? (
-          <div role="alert" className="mt-4 overflow-y-auto text-[13px]">
+          <div role="alert" className="mt-4 text-[13px]">
             <ul className="flex flex-col gap-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
               {revision.advertencias.map((aviso, i) => (
                 <li key={i}>
@@ -347,7 +334,7 @@ export function ModalSubirArchivos({
           </>
         ) : (
           <div
-            className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1"
+            className="mt-3"
             onDragOver={(e) => {
               e.preventDefault();
               if (sobre === null) setSobre("todo");
@@ -489,14 +476,16 @@ export function ModalSubirArchivos({
                 ? `Falta${faltan.length === 1 ? "" : "n"}: ${faltan.map((c) => c.nombre).join(", ")}.`
                 : `Listo para enviar ${todos.length} ${todos.length === 1 ? "archivo" : "archivos"}.`}
           </p>
-          <button
-            type="button"
-            onClick={onCerrar}
-            disabled={importando || verificandoCadencia}
-            className={btnSecundario}
-          >
-            Cancelar
-          </button>
+          {origen !== null && todos.length > 0 && (
+            <button
+              type="button"
+              onClick={vaciar}
+              disabled={importando || verificandoCadencia}
+              className={btnSecundario}
+            >
+              Vaciar
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>
@@ -518,17 +507,15 @@ export function ModalSubirArchivos({
               <IconSend size={16} />
             )}
             {importando
-              ? "Enviando…"
+              ? "Importando…"
               : verificandoCadencia
                 ? "Revisando…"
                 : revision
                   ? "Importar de todos modos"
-                  : "Enviar"}
+                  : "Importar lote"}
           </button>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </section>
   );
 }
 

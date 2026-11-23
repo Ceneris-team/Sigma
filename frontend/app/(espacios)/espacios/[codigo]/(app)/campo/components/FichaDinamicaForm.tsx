@@ -29,6 +29,7 @@ import {
 } from '@/modules/campo/ficha-dinamica';
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
 import { FotosFichaDinamica } from './FotosFichaDinamica';
+import { RevisionPdfEquipo } from './RevisionPdfEquipo';
 import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { hhmm, type FichaGuardada } from '../useCargarBorrador';
@@ -172,6 +173,7 @@ export function FichaDinamicaForm() {
     ...(/^\d{4}-\d{2}-\d{2}$/.test(caFecha) ? { fechaCampo: caFecha } : {}),
   }));
   const [valores, setValores] = useState<ValoresFicha>({});
+  const [vistaExtraccion, setVistaExtraccion] = useState(0);
   /** HT-43-T02: mensaje por clave (campos del esquema y `cabecera.*`). */
   const [errores, setErrores] = useState<Record<string, string>>({});
   /** HT-43-T03: cadenas guardadas en esta jornada (multicadena). */
@@ -472,6 +474,7 @@ export function FichaDinamicaForm() {
         setCodigoCadena('');
         setFormulario(definicion.formulario);
         setVersionFicha(definicion.version);
+        setVistaExtraccion((version) => version + 1);
         setValores(valoresIniciales(definicion.formulario));
         setCab((prev) => cabeceraOtraCadena(prev, cabeceraVacia(prev.proyectoId)));
         setErrorDni('');
@@ -491,7 +494,6 @@ export function FichaDinamicaForm() {
         intentoOffline.current = intentoEdicionId;
         const resultado = await guardarFichaPendiente(
           construirFichaOfflinePendiente(datosEnvio, '/monitoreo/fichas/dinamica'),
-          { envioAutomatico: true },
         );
         if (resultado.ok) setEnvioEdicion((estado) => estado ?? {});
         else {
@@ -667,6 +669,15 @@ export function FichaDinamicaForm() {
           </div>
         )}
       </section>
+
+      <RevisionPdfEquipo key={`${definicion.agente.id}:${fichaId ?? 'nueva'}:${vistaExtraccion}`}
+        agenteId={definicion.agente.id} fichaId={fichaId} formulario={formulario}
+        deshabilitada={guardando || !!envioEdicion}
+        onConfirmar={(nuevos) => {
+          setValores((prev) => ({ ...prev, ...nuevos }));
+          setErrores((prev) => Object.fromEntries(Object.entries(prev).filter(([clave]) => !Object.hasOwn(nuevos, clave))));
+        }}
+      />
 
       <RenderizadorFicha
         formulario={formulario}

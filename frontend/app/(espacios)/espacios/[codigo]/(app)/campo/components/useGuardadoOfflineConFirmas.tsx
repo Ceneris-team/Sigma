@@ -22,8 +22,8 @@ interface PendienteState {
  * `iniciarGuardadoOffline`, se abre el modal de decisión ("capturar firmas
  * ahora" o "dejar pendiente"). Recién al resolverse esa decisión se guarda la
  * ficha cifrada en el dispositivo (con las firmas capturadas, si las hubo) y
- * se redirige a Sincronización Offline. El modal también pregunta si la ficha
- * ya está revisada y debe subirse sola al volver la conexión (HU-27, opción B).
+ * se redirige a Sincronización Offline. Se sube sola al volver la conexión
+ * (HU-27, OBS-57).
  */
 export function useGuardadoOfflineConFirmas(labelCliente?: string) {
   const router = useRouter();
@@ -41,12 +41,11 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
   const [guardando, setGuardando] = useState(false);
 
   const finalizar = useCallback(
-    async (firmas: FirmaOfflineCapturada[], envioAutomatico: boolean) => {
+    async (firmas: FirmaOfflineCapturada[]) => {
       if (!pendiente || guardando) return;
       setGuardando(true);
       const resultado = await guardarFichaPendiente(
         construirFichaOfflinePendiente(pendiente.payload, pendiente.endpoint, firmas, pendiente.fotos),
-        { envioAutomatico },
       );
       setGuardando(false);
       if (!resultado.ok) {
@@ -74,7 +73,7 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
       labelCliente={labelCliente}
       errorGuardado={errorGuardado}
       guardando={guardando}
-      onFinalizar={(firmas, envioAutomatico) => void finalizar(firmas, envioAutomatico)}
+      onFinalizar={(firmas) => void finalizar(firmas)}
     />
   );
 

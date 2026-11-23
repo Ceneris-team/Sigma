@@ -8,7 +8,6 @@ import {
   CvEsqueleto,
   CvVacio,
 } from "@/components/cerro-verde/CvPanelUi";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   obtenerFlota,
   obtenerResumen,
@@ -36,12 +35,11 @@ const CALIBRACION = {
 };
 
 export default function FlotaPage() {
+  // El acceso al módulo lo confirma el layout (HU-06).
   return (
-    <AccesoAnalisisDatos>
-      <Suspense fallback={<CvEsqueleto />}>
-        <EntradaFlota />
-      </Suspense>
-    </AccesoAnalisisDatos>
+    <Suspense fallback={<CvEsqueleto />}>
+      <EntradaFlota />
+    </Suspense>
   );
 }
 function EntradaFlota() {

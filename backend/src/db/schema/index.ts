@@ -6,6 +6,7 @@ export * from './headcounts';
 export * from './comercial';
 export * from './equipos';
 export * from './monitoreo';
+export * from './plantillas-extraccion-pdf';
 export * from './catalogos';
 export * from './configuracion';
 export * from './relations';

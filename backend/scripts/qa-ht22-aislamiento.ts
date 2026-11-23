@@ -94,11 +94,27 @@ function fijarEntorno(urlApp: string, urlAdmin: string) {
     CENERIS_DB_URL: '',
     GEMINI_API_KEY: '',
     GROQ_API_KEY: '',
+    ANTHROPIC_API_KEY: '',
+    REDIS_URL: '',
+    VAPID_PUBLIC_KEY: '',
+    VAPID_PRIVATE_KEY: '',
     LOGIN_LIMITE_IP: '0',
     AWS_SECRET_ID: '',
   });
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)
     process.env.JWT_SECRET = 'ht22-solo-pruebas-de-aislamiento-entre-tenants';
+}
+
+async function verificarRlsActivo(urlApp: string): Promise<void> {
+  const sql = postgres(urlApp, { max: 1 });
+  try {
+    const [rol] = await sql<{ nombre: string; rls: boolean }[]>`
+      SELECT current_user AS nombre, row_security_active('public.proyectos'::regclass) AS rls
+    `;
+    if (!rol.rls) throw new Error(`RLS no se aplica al rol «${rol.nombre}». Revisa la conexión de la aplicación.`);
+  } finally {
+    await sql.end();
+  }
 }
 
 async function archivosDePrueba() {
@@ -127,6 +143,7 @@ const ORDEN: Record<string, number> = {
 
 async function main() {
   const { admin: urlAdmin, app: urlApp, modo, base } = conexiones();
+  if (modo === 'rls') await verificarRlsActivo(urlApp);
   fijarEntorno(urlApp, urlAdmin);
   const salida = resolve(RAIZ, valorOpcion('salida') ?? 'reportes/ht22');
   mkdirSync(salida, { recursive: true });
@@ -222,7 +239,7 @@ async function main() {
       console.log(`  sin datos: ${t} — ${m}`);
     if (fuera.length)
       console.log(`  rutas fuera de controladores: ${fuera.join(', ')}`);
-    if (opcion('solo-inventario')) return 0;
+    if (opcion('solo-inventario')) return !endpoints.length || fuera.length ? 2 : 0;
 
     // ── SIG-271 · intentos cruzados ─────────────────────────────────────
     const valores = await Valores.cargar(sql, siembra.catalogo);
@@ -285,6 +302,9 @@ async function main() {
 
     const fugas = resultados.filter((r) => r.veredicto !== 'AISLADO');
     const firmasProbadas = new Set(resultados.map((r) => r.firma));
+    const rutasSinPrueba = aProbar
+      .map((e) => `${e.metodo} ${e.ruta}`)
+      .filter((firma) => !firmasProbadas.has(firma));
     const llegaron = new Set(
       resultados.filter((r) => r.llegoAlServicio).map((r) => r.firma),
     );
@@ -297,6 +317,8 @@ async function main() {
       base,
       endpointsInventariados: endpoints.length,
       endpointsProbados: firmasProbadas.size,
+      rutasFueraDeControladores: fuera,
+      rutasSinPrueba,
       intentos: resultados.length,
       intentosLectura: resultados.filter((r) => r.firma.startsWith('GET'))
         .length,
@@ -328,6 +350,10 @@ async function main() {
         `${llegaron.size} endpoints pasaron validación y permisos. Fugas: ${fugas.length}.`,
     );
     console.log(`Evidencias en ${salida}`);
+    if (!aProbar.length || fuera.length || rutasSinPrueba.length) {
+      console.error('Cobertura incompleta: faltan resultados para rutas registradas.');
+      return 2;
+    }
     if (autoprueba) {
       // Al revés que la corrida normal: aquí lo esperado es encontrar fugas.
       console.log(

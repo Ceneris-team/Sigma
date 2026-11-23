@@ -23,7 +23,7 @@ import {
   type VistaCadenas,
 } from '@/components/cerro-verde/FichasCampoTabs';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { ROL_SUPERVISOR } from '@/modules/auth/roles.generated';
+import { ROL_ADMINISTRADOR, ROL_OWNER, ROL_SUPERVISOR } from '@/modules/auth/roles.generated';
 import { CadenasEnProcesoPanel } from '@/components/cerro-verde/CadenasEnProcesoPanel';
 import { CadenasRevisadasPanel } from '@/components/cerro-verde/CadenasRevisadasPanel';
 import { SincronizacionPanel } from '@/components/cerro-verde/SincronizacionPanel';
@@ -684,6 +684,11 @@ function NuevaFichaContent() {
   return (
     <div className="mx-auto w-full max-w-6xl flex flex-col gap-6">
       <FichasCampoTabsNav active={tab} vista={vista} onVista={irAVista} />
+      {(usuario?.rol?.nombre === ROL_ADMINISTRADOR || usuario?.rol?.nombre === ROL_OWNER) && (
+        <Link href={enEspacio('/campo/plantillas-pdf')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-[#185FA5] dark:text-blue-300">
+          Plantillas de extracción PDF
+        </Link>
+      )}
       {usuario?.rol?.nombre === ROL_SUPERVISOR && (
         <Link href={enEspacio('/campo/conflictos')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-[#185FA5] dark:text-blue-300">
           Conflictos de sincronización

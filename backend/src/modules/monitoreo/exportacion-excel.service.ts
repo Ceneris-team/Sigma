@@ -61,6 +61,7 @@ import {
   type FiltrosBaseDatos,
 } from './base-datos.service';
 import {
+  agruparMonitoristas,
   CATALOGO_COLUMNAS,
   columnasCompletas,
   columnasSugeridas,
@@ -179,20 +180,22 @@ export class ExportacionExcelService implements OnModuleInit {
         .where(filtroPrograma(sedesMineras.programaId))
         .orderBy(sedesMineras.nombre),
       this.db
-        .selectDistinct({
+        .select({
           nombre: sql<string>`trim(${fichasMonitoreo.datosAgente}->>'responsableEvaluacion')`,
+          fichas: sql<number>`count(*)::int`,
         })
         .from(fichasMonitoreo)
         .innerJoin(proyectos, delPrograma)
         .where(
           sql`coalesce(trim(${fichasMonitoreo.datosAgente}->>'responsableEvaluacion'), '') <> ''`,
         )
-        .orderBy(sql`1`),
+        .groupBy(sql`1`),
     ]);
     return {
       agentes,
       sedes,
-      monitoristas: monitoristas.map((m) => m.nombre),
+      // OBS-43: una opción por persona, igual que la compara el filtro.
+      monitoristas: agruparMonitoristas(monitoristas),
       estados: ESTADOS_FICHA,
       catalogoColumnas: CATALOGO_COLUMNAS,
     };

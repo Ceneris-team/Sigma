@@ -2,8 +2,9 @@
 
 Base: rama `jorge` sobre `a9f84afa` (HT-21 con RLS ya en el código), 16/11/2026.
 Subtareas de este documento: **SIG-270** (inventario y datos) y **SIG-271**
-(intentos cruzados). SIG-272 (CI en cada PR) y SIG-273 (criterios y evidencias)
-son de otros responsables; al final hay notas para ellos.
+(intentos cruzados). Los resultados de desarrollo se conservan como registro
+histórico. La [verificación integrada de SIG-273](../backend/qa/sigma/03_Evidencias/HT-22/SIG-273_2026-11-20/resultado.md)
+documenta la reprueba y el flujo de CI en cada PR.
 
 ```bash
 npm run test:ht22                        # inventario + ataque completo (≈ 8 min)

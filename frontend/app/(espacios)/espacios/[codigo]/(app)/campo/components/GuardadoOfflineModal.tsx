@@ -12,10 +12,20 @@ export interface GuardadoOfflineModalProps {
   labelCliente?: string;
   errorGuardado?: string | null;
   guardando?: boolean;
-  /** `envioAutomatico`: el monitorista ya revisó la ficha y quiere que se suba
-   *  sola al volver la conexión (HU-27, opción B). */
-  onFinalizar: (firmas: FirmaOfflineCapturada[], envioAutomatico: boolean) => void;
+  onFinalizar: (firmas: FirmaOfflineCapturada[]) => void;
 }
+
+/**
+ * La ficha guardada sin conexión se sube sola al volver la conexión (HU-27,
+ * OBS-57: el PO eligió que todas se sincronicen en segundo plano; antes había
+ * que marcarla como revisada).
+ */
+const AVISO_ENVIO = (
+  <p className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 px-4 py-3 text-left text-xs text-gray-600 dark:text-gray-400">
+    <span className="font-semibold text-[#0B2341] dark:text-white">Se enviará sola al volver la conexión.</span> Llega al
+    servidor como borrador; hasta entonces queda cifrada en este dispositivo y puede revisarla en Sincronización Offline.
+  </p>
+);
 
 export function GuardadoOfflineModal({
   open,
@@ -28,32 +38,12 @@ export function GuardadoOfflineModal({
   onFinalizar,
 }: GuardadoOfflineModalProps) {
   const [paso, setPaso] = useState<'decision' | 'captura'>('decision');
-  // Por defecto NO: la ficha queda para revisión manual, como hasta ahora.
-  const [envioAutomatico, setEnvioAutomatico] = useState(false);
   if (!open) return null;
 
   const finalizar = (firmas: FirmaOfflineCapturada[]) => {
     if (guardando) return;
-    onFinalizar(firmas, envioAutomatico);
+    onFinalizar(firmas);
   };
-
-  const opcionEnvio = (
-    <label className="flex items-start gap-3 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 px-4 py-3 text-left text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-      <input
-        type="checkbox"
-        className="mt-0.5 h-4 w-4 shrink-0"
-        checked={envioAutomatico}
-        onChange={(e) => setEnvioAutomatico(e.target.checked)}
-      />
-      <span>
-        <span className="font-semibold text-[#0B2341] dark:text-white">Ya revisé la ficha: enviarla sola al volver la conexión</span>
-        <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-          Si no lo marca, la ficha queda en Sincronización Offline para revisarla y enviarla a mano. En ambos casos
-          llega al servidor como borrador.
-        </span>
-      </span>
-    </label>
-  );
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -71,7 +61,7 @@ export function GuardadoOfflineModal({
               ¿Desea capturar las firmas ahora mientras las personas siguen presentes, o dejarlas pendientes para
               completarlas después cuando vuelva la conexión?
             </p>
-            <div className="max-w-md mx-auto">{opcionEnvio}</div>
+            <div className="max-w-md mx-auto">{AVISO_ENVIO}</div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <button
                 type="button"
@@ -92,7 +82,7 @@ export function GuardadoOfflineModal({
           </div>
         ) : (
           <>
-          <div className="mb-4">{opcionEnvio}</div>
+          <div className="mb-4">{AVISO_ENVIO}</div>
           <CapturaFirmasOfflinePanel
             hasColaborador={hasColaborador}
             nombreEvaluado={nombreEvaluado}

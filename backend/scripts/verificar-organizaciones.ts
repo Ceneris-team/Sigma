@@ -13,6 +13,7 @@ const tablasActuales = [...TABLAS_NEGOCIO, ...TABLAS_TENANT_POSTERIORES_A_0117];
 const referenciasActuales = [
   ...REFERENCIAS_TENANT, ...REFERENCIAS_TENANT_0126,
   { table: 'ficha_conflictos_sync', column: 'ficha_id', parent: 'fichas_monitoreo', key: 'id' },
+  { table: 'plantillas_extraccion_pdf', column: 'agente_id', parent: 'agentes_monitoreo', key: 'id' },
 ];
 
 /** Se comparte con QA. Todas las consultas son de solo lectura. */
