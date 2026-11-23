@@ -1,0 +1,18 @@
+﻿
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts --filtro=hibrido
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+node.exe : [SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+En línea: 1 Carácter: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([SIGMA:CenerisD...s quedará vacía:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+SIG-270: 432 endpoints registrados (0 fuera de controladores); 75/75 tablas con tenant sembradas para A y B.
+!! [1/1] PATCH /equipo-trabajo/:id/hibrido (B, lider_proyecto) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: usuarios
+
+SIG-271 (rls): 1/432 endpoints, 1 intentos (0 lecturas, 1 escrituras); 1 endpoints pasaron validación y permisos. Fugas: 1.
+Evidencias en C:\Users\COMERCIAL\AppData\Local\Temp\claude\569a7ce9e5351da7\f6894b38-d093-4cd7-95be-0b0de581ce7b\scratchpad\wt-dev\backend\reportes\ht22
+SUITE_EXIT=1

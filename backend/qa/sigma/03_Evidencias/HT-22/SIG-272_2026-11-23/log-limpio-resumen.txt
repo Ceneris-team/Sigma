@@ -1,0 +1,5 @@
+﻿MIGRATE_EXIT=0
+ROLAPP_EXIT=0
+SIG-270: 432 endpoints registrados (0 fuera de controladores); 75/75 tablas con tenant sembradas para A y B.
+SIG-271 (rls): 432/432 endpoints, 461 intentos (241 lecturas, 220 escrituras); 371 endpoints pasaron validación y permisos. Fugas: 0.
+SUITE_EXIT=0
