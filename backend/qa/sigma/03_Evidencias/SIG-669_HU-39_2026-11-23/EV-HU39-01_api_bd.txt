@@ -1,0 +1,152 @@
+OK   P00 [Preparación] Formulario de los agentes de prueba con serie, fecha y horas (v2 publicada)
+      esperado: 201 y 201
+      obtenido: 201 201
+OK   P01 [Preparación] Agentes de formulario diseñado clonados y activados en campo (HT-43)
+      esperado: 200 y activos
+      obtenido: 200 true,true
+OK   P02 [Observación] El formulario base de un agente clonado (v1) no tiene fecha, horas ni serie: van en la cabecera de la ficha (HT-43)
+      esperado: solo campos de la medición
+      obtenido: ["resultado", "condicion", "usa_epp", "observaciones"]
+OK   CA2-01 [CA2] Supervisor no puede ver ni configurar plantillas
+      esperado: 403
+      obtenido: 403
+OK   CA2-02 [CA2] Supervisor no puede crear plantillas
+      esperado: 403
+      obtenido: 403
+OK   CA2-03 [CA2] Administrador crea la plantilla Larson Davis · Spartan 730
+      esperado: 201 con id
+      obtenido: 201 57ac341a-4e65-4b90-9efd-97e40f1c61f2
+OK   CA2-04 [CA2] Segunda plantilla (Quest · SoundPro SE) en otro agente, separador punto y valor en la línea siguiente
+      esperado: 201
+      obtenido: 201
+OK   CA2-05 [CA2] El listado muestra las plantillas por marca y modelo
+      esperado: Larson Davis Spartan 730 y Quest SoundPro SE
+      obtenido: Larson Davis Spartan 730, Quest SoundPro SE
+OK   CA2-06 [CA2] Misma marca y modelo con otras mayúsculas en el mismo agente
+      esperado: 409
+      obtenido: 409 Ya existe una plantilla para esta marca y modelo en el agente.
+OK   CA2-07 [CA2] Validación: regla a un campo que no existe en la ficha
+      esperado: 400
+      obtenido: 400 Cada regla necesita un rótulo de una línea y un campo del formulario publicado.
+OK   CA2-08 [CA2] Validación: dos reglas para el mismo campo
+      esperado: 400
+      obtenido: 400 Configura una sola regla de extracción por campo.
+OK   CA2-09 [CA2] Validación: rótulo de dos líneas
+      esperado: 400
+      obtenido: 400 Cada regla necesita un rótulo de una línea y un campo del formulario publicado.
+OK   CA2-10 [CA2] Validación: sin reglas
+      esperado: 400
+      obtenido: 400 reglas must contain at least 1 elements
+OK   CA2-11 [CA2] Validación: 9 identificadores
+      esperado: 400
+      obtenido: 400 identificadores must contain no more than 8 elements
+OK   CA2-12 [CA2] Validación: separador decimal «;»
+      esperado: 400
+      obtenido: 400 separadorDecimal must be one of the following values: ., ,
+OK   CA2-13 [CA2] Validación: marca solo con símbolos
+      esperado: 400
+      obtenido: 400 La marca, el modelo y los identificadores deben contener letras o números.
+OK   CA2-14 [CA2] Validación: agenteId que no es UUID
+      esperado: 400
+      obtenido: 400 agenteId must be a UUID
+OK   CA2-15 [CA2] Plantilla sobre un agente de formulario en código
+      esperado: 422 con explicación
+      obtenido: 422 «Dosimetría» usa un formulario en código; se llena desde su pantalla propia.
+OK   CA2-16 [CA2] Editar el modelo de una plantilla
+      esperado: 200 y modelo actualizado
+      obtenido: 200 SoundPro SE/DL
+OK   CA2-17 [CA2] Editar una plantilla inexistente
+      esperado: 404
+      obtenido: 404
+OK   CA2-18 [CA2] El administrador de otro espacio (SM) no ve las plantillas de MINSUR
+      esperado: 403 o lista sin las de MINSUR
+      obtenido: 403 visibles=false El módulo campo no está activo en SM.
+OK   CA2-19 [CA2] El administrador de SM no puede editar una plantilla de MINSUR
+      esperado: 403, 404 o 422
+      obtenido: 403 El módulo campo no está activo en SM.
+OK   CA2-20 [CA2] La base guarda la plantilla con tenant y RLS activo
+      esperado: tenant = MINSUR, RLS t
+      obtenido: true true
+OK   CA1-01 [CA1] Detecta el equipo Larson Davis Spartan 730 por el contenido (no por el nombre del archivo)
+      esperado: plantilla Spartan 730
+      obtenido: 200 Larson Davis Spartan 730
+OK   CA1-02 [CA1] Extrae y normaliza los 7 valores
+      esperado: serie, fecha, horas (16:00:00→16:00), 85.3 (coma y unidad), lista «Normal», sí/no «si»
+      obtenido: {"serie":"SP730-0451","fecha_medicion":"2026-11-20","hora_inicio":"08:00","hora_fin":"16:00","resultado":85.3,"condicion":"Normal","usa_epp":"si"}
+OK   CA1-03 [CA1] Sin advertencias cuando todo coincide
+      esperado: 0 advertencias
+      obtenido: []
+OK   CA1-04 [CA1] Detecta el Quest SoundPro (otro agente, punto decimal, valor en la línea siguiente)
+      esperado: plantilla Quest con 4 valores
+      obtenido: 200 SoundPro SE/DL {"serie":"QSP-778","fecha_medicion":"2026-11-21","resultado":72.45,"observaciones":"Medición junto a la chancadora primaria"}
+OK   CA1-05 [CA1] Un PDF de otro equipo en el agente equivocado no se reconoce
+      esperado: 422 «No se identificó el equipo»
+      obtenido: 422 No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.
+OK   CA1-06 [CA1] PDF de un equipo sin plantilla
+      esperado: 422 «No se identificó el equipo»
+      obtenido: 422 No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.
+OK   CA1-07 [CA1] PDF que coincide con dos plantillas activas
+      esperado: 422 «coincide con varias plantillas»
+      obtenido: 422 El PDF coincide con varias plantillas. Un administrador debe ajustar sus identificadores.
+OK   CA1-08 [CA1] Al desactivar la plantilla ambigua vuelve a detectarse una sola
+      esperado: 200 Spartan 730
+      obtenido: 200 Spartan 730
+OK   CA1-09 [CA1] Identificadores parciales («Spartan 7300», «Larson» y «Davis» separados) no se confunden
+      esperado: 422
+      obtenido: 422 No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.
+OK   CA1-10 [CA1] El supervisor (quien llena la ficha) sí puede aplicar la plantilla
+      esperado: 200
+      obtenido: 200 Spartan 730
+OK   CA1-11 [CA1] PDF escaneado (sin texto)
+      esperado: 422 «no contiene texto extraíble»
+      obtenido: 422 El PDF no contiene texto extraíble. Usa el reporte original exportado por el equipo.
+OK   CA1-12 [CA1] Archivo que no es PDF con extensión .pdf
+      esperado: 422 «Selecciona un archivo PDF válido»
+      obtenido: 422 Selecciona un archivo PDF válido.
+OK   CA1-13 [CA1] PDF dañado
+      esperado: 422 «No se pudo leer el PDF»
+      obtenido: 422 No se pudo leer el PDF. Comprueba que no esté dañado o protegido.
+OK   CA1-14 [CA1] PDF protegido con contraseña
+      esperado: 422
+      obtenido: 422 No se pudo leer el PDF. Comprueba que no esté dañado o protegido.
+OK   CA1-15 [CA1] PDF de más de 5 MB
+      esperado: 413 o 400 (rechazado por tamaño)
+      obtenido: 413 File too large
+OK   CA1-16 [CA1] Enviar sin archivo
+      esperado: 400 «Selecciona el PDF»
+      obtenido: 400 Selecciona el PDF exportado por el equipo.
+OK   CA1-17 [CA1] PDF de 51 páginas (límite 50)
+      esperado: 422 «supera el límite»
+      obtenido: 422 El PDF supera el límite de extracción de 50 páginas o de texto.
+OK   EXT-01 [CA3] Rótulo con dos valores distintos: advertencia y el campo no se rellena; el mismo valor repetido sí
+      esperado: resultado con advertencia; serie extraída
+      obtenido: 200 serie=SP730-0451 resultado=undefined · fecha_medicion: No se encontró un valor junto al rótulo. | hora_inicio: No se encontró un valor junto al rótulo. | hora_fin: No se encontró un valor junto al rótulo. | resultado: El rótulo tiene varios valores distintos en el PDF. | condicion: No se encontr
+OK   EXT-02 [CA3] Fecha en formato del equipo dd/mm/aaaa
+      esperado: advertencia «Fecha inválida» (el motor no convierte el formato)
+      obtenido: 200 fecha=undefined · Fecha inválida (AAAA-MM-DD).
+OK   EXT-03 [CA3] Valores que no encajan (miles con punto, opción fuera de la lista, sí/no inválido) quedan como advertencias
+      esperado: resultado «Debe ser un número», condicion «Elige una de las opciones», usa_epp «Responde Sí o No»
+      obtenido: 200 · resultado: Debe ser un número. | condicion: Elige una de las opciones de la lista. | usa_epp: Responde Sí o No.
+OK   EXT-04 [CA3] Rótulo seguido de espacio sin «:» se reconoce
+      esperado: serie = SP-1
+      obtenido: 200 SP-1
+OK   EXT-05 [CA3] Un rótulo «Fecha:» con dos puntos no confunde «Fecha de calibración»
+      esperado: fecha = 2026-11-20
+      obtenido: 200 2026-11-20
+OK   EXT-06 [CA3] fichaId de una ficha de otro agente
+      esperado: 400 «pertenece a otro agente»
+      obtenido: 400 La ficha pertenece a otro agente.
+OK   EXT-07 [Seguridad] Admin de SM aplica plantillas con el agente de MINSUR
+      esperado: 403/404/422 (no ve el agente)
+      obtenido: 403 El módulo campo no está activo en SM.
+OK   EXT-08 [Seguridad] Sin sesión
+      esperado: 401
+      obtenido: 401
+OK   EXT-09 [CA2] Sin plantillas activas para el agente
+      esperado: 404 «aún no tiene plantillas activas»
+      obtenido: 404 Este agente aún no tiene plantillas activas de extracción PDF.
+OK   EXT-10 [CA3] Extraer no guarda nada en la ficha (la confirmación es de la pantalla)
+      esperado: 0 fichas del agente
+      obtenido: 0
+
+50/50 OK

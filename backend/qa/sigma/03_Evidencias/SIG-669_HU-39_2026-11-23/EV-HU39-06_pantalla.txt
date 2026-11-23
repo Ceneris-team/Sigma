@@ -1,0 +1,53 @@
+OK   UI-01 [CA2] El administrador ve el acceso «Plantillas de extracción PDF» en Campo
+      esperado: visible
+      obtenido: visible
+OK   UI-02 [CA2] La pantalla lista los equipos configurados por marca y modelo
+      esperado: Larson Davis Spartan 730 y Quest SoundPro
+      obtenido: Volver a Campo Plantillas de extracción PDF Equipos configurados Nueva plantilla Larson Davis Spartan 706 QA HU39 Dosímetro 6gqt · Inactiva Larson Davis Spartan 706 QA HU39 Dosímetro 64an · Inactiva L
+OK   UI-03 [CA2] Crear una plantilla desde la pantalla (Svantek)
+      esperado: mensaje de éxito y 1 fila en la base
+      obtenido: Plantilla guardada. · filas=1
+OK   UI-04 [CA2] La plantilla nueva aparece en el listado tras recargar
+      esperado: visible
+      obtenido: Svantek SV 104A bci
+OK   UI-05 [CA2] El supervisor no ve el acceso a las plantillas
+      esperado: oculto
+      obtenido: enlaces=0
+OK   UI-06 [CA2] Entrando por URL, el supervisor no puede configurar
+      esperado: sin formulario de plantillas
+      obtenido: Volver a Campo Plantillas de extracción PDF Solo un administrador puede configurar plantillas de extracción.
+OK   UI-07 [CA3] La ficha única del agente ofrece «Autocompletar desde el PDF del equipo»
+      esperado: visible
+      obtenido: visible
+OK   UI-08 [CA1] Un PDF de un equipo sin plantilla muestra el motivo
+      esperado: «No se identificó el equipo…»
+      obtenido: No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.
+OK   UI-09 [CA1] Un PDF escaneado muestra el motivo
+      esperado: «no contiene texto extraíble»
+      obtenido: visible
+OK   UI-10 [CA1] Al subir el PDF se identifica el equipo solo
+      esperado: título «Larson Davis Spartan 730»
+      obtenido: visible
+OK   UI-11 [CA3] La revisión muestra los valores extraídos para corregirlos
+      esperado: resultado 85.3, serie SP730-0451, fecha 2026-11-20
+      obtenido: {"resultado":"85.3","serie":"SP730-0451","fecha":"2026-11-20"}
+OK   UI-12 [CA3] Antes de confirmar, la ficha NO cambia
+      esperado: resultado de la ficha vacío
+      obtenido: «»
+OK   UI-13 [CA3] Al confirmar se aplican a la ficha, con la corrección del usuario
+      esperado: resultado 85.4 (corregido), serie y condición
+      obtenido: {"resultado":"85.4","serie":"SP730-0451","condicion":"Normal"}
+OK   UI-14 [CA3] Confirmar no guarda: no se crea ninguna ficha en la base
+      esperado: mismas fichas que antes (3)
+      obtenido: 3
+OK   UI-15 [CA3] «Descartar extracción» no toca la ficha
+      esperado: resultado sigue en 85.4
+      obtenido: 85.4
+OK   UI-16 [CA3] Al guardar la ficha se registran los valores confirmados
+      esperado: 85.4|SP730-0451|Normal en una ficha nueva
+      obtenido: 85.4|SP730-0451|Normal / fichas 4 Campo
+OK   UI-17 [Calidad] Sin errores de JavaScript
+      esperado: ninguno
+      obtenido: ninguno
+
+17/17 OK

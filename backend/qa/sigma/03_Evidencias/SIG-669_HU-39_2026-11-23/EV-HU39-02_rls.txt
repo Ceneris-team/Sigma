@@ -1,0 +1,5 @@
+Total de plantillas en la base (superusuario): 8 (todas de MINSUR)
+sigma_app con tenant MINSUR: filas=8
+sigma_app con tenant SM: filas=0
+sigma_app sin tenant: filas=0
+sigma_app con tenant SM inserta una plantilla con tenant MINSUR: ERROR:  new row violates row-level security policy for table "plantillas_extraccion_pdf"

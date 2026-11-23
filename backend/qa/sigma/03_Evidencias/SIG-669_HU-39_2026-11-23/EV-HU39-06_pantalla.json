@@ -1,0 +1,144 @@
+{
+  "fecha": "2026-11-23T15:05:31.962Z",
+  "navegador": "Microsoft Edge (Playwright)",
+  "ok": 17,
+  "total": 17,
+  "res": [
+    {
+      "id": "UI-01",
+      "ca": "CA2",
+      "prueba": "El administrador ve el acceso «Plantillas de extracción PDF» en Campo",
+      "esperado": "visible",
+      "obtenido": "visible",
+      "ok": true
+    },
+    {
+      "id": "UI-02",
+      "ca": "CA2",
+      "prueba": "La pantalla lista los equipos configurados por marca y modelo",
+      "esperado": "Larson Davis Spartan 730 y Quest SoundPro",
+      "obtenido": "Volver a Campo Plantillas de extracción PDF Equipos configurados Nueva plantilla Larson Davis Spartan 706 QA HU39 Dosímetro 6gqt · Inactiva Larson Davis Spartan 706 QA HU39 Dosímetro 64an · Inactiva L",
+      "ok": true
+    },
+    {
+      "id": "UI-03",
+      "ca": "CA2",
+      "prueba": "Crear una plantilla desde la pantalla (Svantek)",
+      "esperado": "mensaje de éxito y 1 fila en la base",
+      "obtenido": "Plantilla guardada. · filas=1",
+      "ok": true
+    },
+    {
+      "id": "UI-04",
+      "ca": "CA2",
+      "prueba": "La plantilla nueva aparece en el listado tras recargar",
+      "esperado": "visible",
+      "obtenido": "Svantek SV 104A bci",
+      "ok": true
+    },
+    {
+      "id": "UI-05",
+      "ca": "CA2",
+      "prueba": "El supervisor no ve el acceso a las plantillas",
+      "esperado": "oculto",
+      "obtenido": "enlaces=0",
+      "ok": true
+    },
+    {
+      "id": "UI-06",
+      "ca": "CA2",
+      "prueba": "Entrando por URL, el supervisor no puede configurar",
+      "esperado": "sin formulario de plantillas",
+      "obtenido": "Volver a Campo Plantillas de extracción PDF Solo un administrador puede configurar plantillas de extracción.",
+      "ok": true
+    },
+    {
+      "id": "UI-07",
+      "ca": "CA3",
+      "prueba": "La ficha única del agente ofrece «Autocompletar desde el PDF del equipo»",
+      "esperado": "visible",
+      "obtenido": "visible",
+      "ok": true
+    },
+    {
+      "id": "UI-08",
+      "ca": "CA1",
+      "prueba": "Un PDF de un equipo sin plantilla muestra el motivo",
+      "esperado": "«No se identificó el equipo…»",
+      "obtenido": "No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.",
+      "ok": true
+    },
+    {
+      "id": "UI-09",
+      "ca": "CA1",
+      "prueba": "Un PDF escaneado muestra el motivo",
+      "esperado": "«no contiene texto extraíble»",
+      "obtenido": "visible",
+      "ok": true
+    },
+    {
+      "id": "UI-10",
+      "ca": "CA1",
+      "prueba": "Al subir el PDF se identifica el equipo solo",
+      "esperado": "título «Larson Davis Spartan 730»",
+      "obtenido": "visible",
+      "ok": true
+    },
+    {
+      "id": "UI-11",
+      "ca": "CA3",
+      "prueba": "La revisión muestra los valores extraídos para corregirlos",
+      "esperado": "resultado 85.3, serie SP730-0451, fecha 2026-11-20",
+      "obtenido": "{\"resultado\":\"85.3\",\"serie\":\"SP730-0451\",\"fecha\":\"2026-11-20\"}",
+      "ok": true
+    },
+    {
+      "id": "UI-12",
+      "ca": "CA3",
+      "prueba": "Antes de confirmar, la ficha NO cambia",
+      "esperado": "resultado de la ficha vacío",
+      "obtenido": "«»",
+      "ok": true
+    },
+    {
+      "id": "UI-13",
+      "ca": "CA3",
+      "prueba": "Al confirmar se aplican a la ficha, con la corrección del usuario",
+      "esperado": "resultado 85.4 (corregido), serie y condición",
+      "obtenido": "{\"resultado\":\"85.4\",\"serie\":\"SP730-0451\",\"condicion\":\"Normal\"}",
+      "ok": true
+    },
+    {
+      "id": "UI-14",
+      "ca": "CA3",
+      "prueba": "Confirmar no guarda: no se crea ninguna ficha en la base",
+      "esperado": "mismas fichas que antes (3)",
+      "obtenido": "3",
+      "ok": true
+    },
+    {
+      "id": "UI-15",
+      "ca": "CA3",
+      "prueba": "«Descartar extracción» no toca la ficha",
+      "esperado": "resultado sigue en 85.4",
+      "obtenido": "85.4",
+      "ok": true
+    },
+    {
+      "id": "UI-16",
+      "ca": "CA3",
+      "prueba": "Al guardar la ficha se registran los valores confirmados",
+      "esperado": "85.4|SP730-0451|Normal en una ficha nueva",
+      "obtenido": "85.4|SP730-0451|Normal / fichas 4 Campo",
+      "ok": true
+    },
+    {
+      "id": "UI-17",
+      "ca": "Calidad",
+      "prueba": "Sin errores de JavaScript",
+      "esperado": "ninguno",
+      "obtenido": "ninguno",
+      "ok": true
+    }
+  ]
+}

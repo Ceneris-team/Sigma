@@ -1,0 +1,425 @@
+{
+  "fecha": "2026-11-23T14:59:42.126Z",
+  "agentes": {
+    "dos": {
+      "id": "a38bd940-f24a-4b60-9ed5-b5d0ddbeed1a",
+      "clave": "qa-hu39-dosimetro-6gqt",
+      "nombre": "QA HU39 Dosímetro 6gqt",
+      "versionActual": 1
+    },
+    "son": {
+      "id": "c6dc96f3-e1c1-45c1-85e7-edf31d8f03c7",
+      "clave": "qa-hu39-sonometro-6gqt",
+      "nombre": "QA HU39 Sonómetro 6gqt",
+      "versionActual": 1
+    }
+  },
+  "plantillas": {
+    "idSpartan": "57ac341a-4e65-4b90-9efd-97e40f1c61f2",
+    "idQuest": "afe3a6f3-f6eb-47d1-b18e-9a788c016c3d"
+  },
+  "ok": 50,
+  "total": 50,
+  "res": [
+    {
+      "id": "P00",
+      "ca": "Preparación",
+      "prueba": "Formulario de los agentes de prueba con serie, fecha y horas (v2 publicada)",
+      "esperado": "201 y 201",
+      "obtenido": "201 201",
+      "ok": true
+    },
+    {
+      "id": "P01",
+      "ca": "Preparación",
+      "prueba": "Agentes de formulario diseñado clonados y activados en campo (HT-43)",
+      "esperado": "200 y activos",
+      "obtenido": "200 true,true",
+      "ok": true
+    },
+    {
+      "id": "P02",
+      "ca": "Observación",
+      "prueba": "El formulario base de un agente clonado (v1) no tiene fecha, horas ni serie: van en la cabecera de la ficha (HT-43)",
+      "esperado": "solo campos de la medición",
+      "obtenido": "[\"resultado\", \"condicion\", \"usa_epp\", \"observaciones\"]",
+      "ok": true
+    },
+    {
+      "id": "CA2-01",
+      "ca": "CA2",
+      "prueba": "Supervisor no puede ver ni configurar plantillas",
+      "esperado": "403",
+      "obtenido": "403",
+      "ok": true
+    },
+    {
+      "id": "CA2-02",
+      "ca": "CA2",
+      "prueba": "Supervisor no puede crear plantillas",
+      "esperado": "403",
+      "obtenido": "403",
+      "ok": true
+    },
+    {
+      "id": "CA2-03",
+      "ca": "CA2",
+      "prueba": "Administrador crea la plantilla Larson Davis · Spartan 730",
+      "esperado": "201 con id",
+      "obtenido": "201 57ac341a-4e65-4b90-9efd-97e40f1c61f2",
+      "ok": true
+    },
+    {
+      "id": "CA2-04",
+      "ca": "CA2",
+      "prueba": "Segunda plantilla (Quest · SoundPro SE) en otro agente, separador punto y valor en la línea siguiente",
+      "esperado": "201",
+      "obtenido": "201",
+      "ok": true
+    },
+    {
+      "id": "CA2-05",
+      "ca": "CA2",
+      "prueba": "El listado muestra las plantillas por marca y modelo",
+      "esperado": "Larson Davis Spartan 730 y Quest SoundPro SE",
+      "obtenido": "Larson Davis Spartan 730, Quest SoundPro SE",
+      "ok": true
+    },
+    {
+      "id": "CA2-06",
+      "ca": "CA2",
+      "prueba": "Misma marca y modelo con otras mayúsculas en el mismo agente",
+      "esperado": "409",
+      "obtenido": "409 Ya existe una plantilla para esta marca y modelo en el agente.",
+      "ok": true
+    },
+    {
+      "id": "CA2-07",
+      "ca": "CA2",
+      "prueba": "Validación: regla a un campo que no existe en la ficha",
+      "esperado": "400",
+      "obtenido": "400 Cada regla necesita un rótulo de una línea y un campo del formulario publicado.",
+      "ok": true
+    },
+    {
+      "id": "CA2-08",
+      "ca": "CA2",
+      "prueba": "Validación: dos reglas para el mismo campo",
+      "esperado": "400",
+      "obtenido": "400 Configura una sola regla de extracción por campo.",
+      "ok": true
+    },
+    {
+      "id": "CA2-09",
+      "ca": "CA2",
+      "prueba": "Validación: rótulo de dos líneas",
+      "esperado": "400",
+      "obtenido": "400 Cada regla necesita un rótulo de una línea y un campo del formulario publicado.",
+      "ok": true
+    },
+    {
+      "id": "CA2-10",
+      "ca": "CA2",
+      "prueba": "Validación: sin reglas",
+      "esperado": "400",
+      "obtenido": "400 reglas must contain at least 1 elements",
+      "ok": true
+    },
+    {
+      "id": "CA2-11",
+      "ca": "CA2",
+      "prueba": "Validación: 9 identificadores",
+      "esperado": "400",
+      "obtenido": "400 identificadores must contain no more than 8 elements",
+      "ok": true
+    },
+    {
+      "id": "CA2-12",
+      "ca": "CA2",
+      "prueba": "Validación: separador decimal «;»",
+      "esperado": "400",
+      "obtenido": "400 separadorDecimal must be one of the following values: ., ,",
+      "ok": true
+    },
+    {
+      "id": "CA2-13",
+      "ca": "CA2",
+      "prueba": "Validación: marca solo con símbolos",
+      "esperado": "400",
+      "obtenido": "400 La marca, el modelo y los identificadores deben contener letras o números.",
+      "ok": true
+    },
+    {
+      "id": "CA2-14",
+      "ca": "CA2",
+      "prueba": "Validación: agenteId que no es UUID",
+      "esperado": "400",
+      "obtenido": "400 agenteId must be a UUID",
+      "ok": true
+    },
+    {
+      "id": "CA2-15",
+      "ca": "CA2",
+      "prueba": "Plantilla sobre un agente de formulario en código",
+      "esperado": "422 con explicación",
+      "obtenido": "422 «Dosimetría» usa un formulario en código; se llena desde su pantalla propia.",
+      "ok": true
+    },
+    {
+      "id": "CA2-16",
+      "ca": "CA2",
+      "prueba": "Editar el modelo de una plantilla",
+      "esperado": "200 y modelo actualizado",
+      "obtenido": "200 SoundPro SE/DL",
+      "ok": true
+    },
+    {
+      "id": "CA2-17",
+      "ca": "CA2",
+      "prueba": "Editar una plantilla inexistente",
+      "esperado": "404",
+      "obtenido": "404",
+      "ok": true
+    },
+    {
+      "id": "CA2-18",
+      "ca": "CA2",
+      "prueba": "El administrador de otro espacio (SM) no ve las plantillas de MINSUR",
+      "esperado": "403 o lista sin las de MINSUR",
+      "obtenido": "403 visibles=false El módulo campo no está activo en SM.",
+      "ok": true
+    },
+    {
+      "id": "CA2-19",
+      "ca": "CA2",
+      "prueba": "El administrador de SM no puede editar una plantilla de MINSUR",
+      "esperado": "403, 404 o 422",
+      "obtenido": "403 El módulo campo no está activo en SM.",
+      "ok": true
+    },
+    {
+      "id": "CA2-20",
+      "ca": "CA2",
+      "prueba": "La base guarda la plantilla con tenant y RLS activo",
+      "esperado": "tenant = MINSUR, RLS t",
+      "obtenido": "true true",
+      "ok": true
+    },
+    {
+      "id": "CA1-01",
+      "ca": "CA1",
+      "prueba": "Detecta el equipo Larson Davis Spartan 730 por el contenido (no por el nombre del archivo)",
+      "esperado": "plantilla Spartan 730",
+      "obtenido": "200 Larson Davis Spartan 730",
+      "ok": true
+    },
+    {
+      "id": "CA1-02",
+      "ca": "CA1",
+      "prueba": "Extrae y normaliza los 7 valores",
+      "esperado": "serie, fecha, horas (16:00:00→16:00), 85.3 (coma y unidad), lista «Normal», sí/no «si»",
+      "obtenido": "{\"serie\":\"SP730-0451\",\"fecha_medicion\":\"2026-11-20\",\"hora_inicio\":\"08:00\",\"hora_fin\":\"16:00\",\"resultado\":85.3,\"condicion\":\"Normal\",\"usa_epp\":\"si\"}",
+      "ok": true
+    },
+    {
+      "id": "CA1-03",
+      "ca": "CA1",
+      "prueba": "Sin advertencias cuando todo coincide",
+      "esperado": "0 advertencias",
+      "obtenido": "[]",
+      "ok": true
+    },
+    {
+      "id": "CA1-04",
+      "ca": "CA1",
+      "prueba": "Detecta el Quest SoundPro (otro agente, punto decimal, valor en la línea siguiente)",
+      "esperado": "plantilla Quest con 4 valores",
+      "obtenido": "200 SoundPro SE/DL {\"serie\":\"QSP-778\",\"fecha_medicion\":\"2026-11-21\",\"resultado\":72.45,\"observaciones\":\"Medición junto a la chancadora primaria\"}",
+      "ok": true
+    },
+    {
+      "id": "CA1-05",
+      "ca": "CA1",
+      "prueba": "Un PDF de otro equipo en el agente equivocado no se reconoce",
+      "esperado": "422 «No se identificó el equipo»",
+      "obtenido": "422 No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.",
+      "ok": true
+    },
+    {
+      "id": "CA1-06",
+      "ca": "CA1",
+      "prueba": "PDF de un equipo sin plantilla",
+      "esperado": "422 «No se identificó el equipo»",
+      "obtenido": "422 No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.",
+      "ok": true
+    },
+    {
+      "id": "CA1-07",
+      "ca": "CA1",
+      "prueba": "PDF que coincide con dos plantillas activas",
+      "esperado": "422 «coincide con varias plantillas»",
+      "obtenido": "422 El PDF coincide con varias plantillas. Un administrador debe ajustar sus identificadores.",
+      "ok": true
+    },
+    {
+      "id": "CA1-08",
+      "ca": "CA1",
+      "prueba": "Al desactivar la plantilla ambigua vuelve a detectarse una sola",
+      "esperado": "200 Spartan 730",
+      "obtenido": "200 Spartan 730",
+      "ok": true
+    },
+    {
+      "id": "CA1-09",
+      "ca": "CA1",
+      "prueba": "Identificadores parciales («Spartan 7300», «Larson» y «Davis» separados) no se confunden",
+      "esperado": "422",
+      "obtenido": "422 No se identificó el equipo. Comprueba el PDF y que exista una plantilla activa para este agente.",
+      "ok": true
+    },
+    {
+      "id": "CA1-10",
+      "ca": "CA1",
+      "prueba": "El supervisor (quien llena la ficha) sí puede aplicar la plantilla",
+      "esperado": "200",
+      "obtenido": "200 Spartan 730",
+      "ok": true
+    },
+    {
+      "id": "CA1-11",
+      "ca": "CA1",
+      "prueba": "PDF escaneado (sin texto)",
+      "esperado": "422 «no contiene texto extraíble»",
+      "obtenido": "422 El PDF no contiene texto extraíble. Usa el reporte original exportado por el equipo.",
+      "ok": true
+    },
+    {
+      "id": "CA1-12",
+      "ca": "CA1",
+      "prueba": "Archivo que no es PDF con extensión .pdf",
+      "esperado": "422 «Selecciona un archivo PDF válido»",
+      "obtenido": "422 Selecciona un archivo PDF válido.",
+      "ok": true
+    },
+    {
+      "id": "CA1-13",
+      "ca": "CA1",
+      "prueba": "PDF dañado",
+      "esperado": "422 «No se pudo leer el PDF»",
+      "obtenido": "422 No se pudo leer el PDF. Comprueba que no esté dañado o protegido.",
+      "ok": true
+    },
+    {
+      "id": "CA1-14",
+      "ca": "CA1",
+      "prueba": "PDF protegido con contraseña",
+      "esperado": "422",
+      "obtenido": "422 No se pudo leer el PDF. Comprueba que no esté dañado o protegido.",
+      "ok": true
+    },
+    {
+      "id": "CA1-15",
+      "ca": "CA1",
+      "prueba": "PDF de más de 5 MB",
+      "esperado": "413 o 400 (rechazado por tamaño)",
+      "obtenido": "413 File too large",
+      "ok": true
+    },
+    {
+      "id": "CA1-16",
+      "ca": "CA1",
+      "prueba": "Enviar sin archivo",
+      "esperado": "400 «Selecciona el PDF»",
+      "obtenido": "400 Selecciona el PDF exportado por el equipo.",
+      "ok": true
+    },
+    {
+      "id": "CA1-17",
+      "ca": "CA1",
+      "prueba": "PDF de 51 páginas (límite 50)",
+      "esperado": "422 «supera el límite»",
+      "obtenido": "422 El PDF supera el límite de extracción de 50 páginas o de texto.",
+      "ok": true
+    },
+    {
+      "id": "EXT-01",
+      "ca": "CA3",
+      "prueba": "Rótulo con dos valores distintos: advertencia y el campo no se rellena; el mismo valor repetido sí",
+      "esperado": "resultado con advertencia; serie extraída",
+      "obtenido": "200 serie=SP730-0451 resultado=undefined · fecha_medicion: No se encontró un valor junto al rótulo. | hora_inicio: No se encontró un valor junto al rótulo. | hora_fin: No se encontró un valor junto al rótulo. | resultado: El rótulo tiene varios valores distintos en el PDF. | condicion: No se encontr",
+      "ok": true
+    },
+    {
+      "id": "EXT-02",
+      "ca": "CA3",
+      "prueba": "Fecha en formato del equipo dd/mm/aaaa",
+      "esperado": "advertencia «Fecha inválida» (el motor no convierte el formato)",
+      "obtenido": "200 fecha=undefined · Fecha inválida (AAAA-MM-DD).",
+      "ok": true
+    },
+    {
+      "id": "EXT-03",
+      "ca": "CA3",
+      "prueba": "Valores que no encajan (miles con punto, opción fuera de la lista, sí/no inválido) quedan como advertencias",
+      "esperado": "resultado «Debe ser un número», condicion «Elige una de las opciones», usa_epp «Responde Sí o No»",
+      "obtenido": "200 · resultado: Debe ser un número. | condicion: Elige una de las opciones de la lista. | usa_epp: Responde Sí o No.",
+      "ok": true
+    },
+    {
+      "id": "EXT-04",
+      "ca": "CA3",
+      "prueba": "Rótulo seguido de espacio sin «:» se reconoce",
+      "esperado": "serie = SP-1",
+      "obtenido": "200 SP-1",
+      "ok": true
+    },
+    {
+      "id": "EXT-05",
+      "ca": "CA3",
+      "prueba": "Un rótulo «Fecha:» con dos puntos no confunde «Fecha de calibración»",
+      "esperado": "fecha = 2026-11-20",
+      "obtenido": "200 2026-11-20",
+      "ok": true
+    },
+    {
+      "id": "EXT-06",
+      "ca": "CA3",
+      "prueba": "fichaId de una ficha de otro agente",
+      "esperado": "400 «pertenece a otro agente»",
+      "obtenido": "400 La ficha pertenece a otro agente.",
+      "ok": true
+    },
+    {
+      "id": "EXT-07",
+      "ca": "Seguridad",
+      "prueba": "Admin de SM aplica plantillas con el agente de MINSUR",
+      "esperado": "403/404/422 (no ve el agente)",
+      "obtenido": "403 El módulo campo no está activo en SM.",
+      "ok": true
+    },
+    {
+      "id": "EXT-08",
+      "ca": "Seguridad",
+      "prueba": "Sin sesión",
+      "esperado": "401",
+      "obtenido": "401",
+      "ok": true
+    },
+    {
+      "id": "EXT-09",
+      "ca": "CA2",
+      "prueba": "Sin plantillas activas para el agente",
+      "esperado": "404 «aún no tiene plantillas activas»",
+      "obtenido": "404 Este agente aún no tiene plantillas activas de extracción PDF.",
+      "ok": true
+    },
+    {
+      "id": "EXT-10",
+      "ca": "CA3",
+      "prueba": "Extraer no guarda nada en la ficha (la confirmación es de la pantalla)",
+      "esperado": "0 fichas del agente",
+      "obtenido": "0",
+      "ok": true
+    }
+  ]
+}
