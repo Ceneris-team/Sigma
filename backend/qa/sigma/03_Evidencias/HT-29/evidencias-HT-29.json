@@ -1,0 +1,230 @@
+{
+  "fecha": "2026-11-17T16:08:46.758Z",
+  "commit": "0e84110f",
+  "sig234": {
+    "antes": {
+      "commit": "ca63aaaf",
+      "migraciones": 147,
+      "repetidos": [
+        {
+          "prefijo": "0004",
+          "archivos": [
+            "0004_hu11_alertas_emo.sql",
+            "0004_tipo_ubicacion_equipo.sql"
+          ]
+        },
+        {
+          "prefijo": "0005",
+          "archivos": [
+            "0005_hu09_trigger_descanso.sql",
+            "0005_migrate_alertas_vencimiento.sql"
+          ]
+        },
+        {
+          "prefijo": "0006",
+          "archivos": [
+            "0006_hu10_ref_externa_rrhh.sql",
+            "0006_overconfident_reaper.sql",
+            "0006_puntos_totales_monitoreo.sql"
+          ]
+        },
+        {
+          "prefijo": "0007",
+          "archivos": [
+            "0007_historial_estado_equipos.sql",
+            "0007_shocking_chat.sql"
+          ]
+        },
+        {
+          "prefijo": "0025",
+          "archivos": [
+            "0025_reasignar_sedes_proyectos_activos.sql",
+            "0025_traslado_dias_individuales.sql"
+          ]
+        },
+        {
+          "prefijo": "0027",
+          "archivos": [
+            "0027_catalogo_17_agentes.sql",
+            "0027_proyecto_headcount.sql"
+          ]
+        },
+        {
+          "prefijo": "0028",
+          "archivos": [
+            "0028_catalogo_agentes_higiene.sql",
+            "0028_proyecto_dias_gabinete.sql"
+          ]
+        },
+        {
+          "prefijo": "0029",
+          "archivos": [
+            "0029_dias_descanso_regimenes.sql",
+            "0029_personal_campos_rrhh.sql"
+          ]
+        },
+        {
+          "prefijo": "0033",
+          "archivos": [
+            "0033_hu49_reprogramaciones.sql",
+            "0033_proyecto_headcounts.sql"
+          ]
+        },
+        {
+          "prefijo": "0049",
+          "archivos": [
+            "0049_personal_programa_origen.sql",
+            "0049_revision_ficha_permisos.sql"
+          ]
+        },
+        {
+          "prefijo": "0052",
+          "archivos": [
+            "0052_catalogo_opciones.sql",
+            "0052_equipos_fuente_vibracion.sql"
+          ]
+        },
+        {
+          "prefijo": "0063",
+          "archivos": [
+            "0063_agente_gases_voc_blackline.sql",
+            "0063_fichas_completado_campo_oficina.sql"
+          ]
+        },
+        {
+          "prefijo": "0066",
+          "archivos": [
+            "0066_agente_gases_so2_h2s.sql",
+            "0066_rol_supervisor_y_usuarios_hibrido.sql"
+          ]
+        },
+        {
+          "prefijo": "0067",
+          "archivos": [
+            "0067_agente_acido_inorganico_volatil.sql",
+            "0067_usuarios_hibrido_asignacion.sql"
+          ]
+        },
+        {
+          "prefijo": "0068",
+          "archivos": [
+            "0068_catalogo_supervisor_ceneris.sql",
+            "0068_usuarios_hibrido_vigencia.sql"
+          ]
+        },
+        {
+          "prefijo": "0111",
+          "archivos": [
+            "0111_navegacion_roles_actuales.sql",
+            "0111_renombrar_analisis_de_gases.sql"
+          ]
+        },
+        {
+          "prefijo": "0116",
+          "archivos": [
+            "0116_catalogo_detectores.sql",
+            "0116_gas_archivos_originales.sql"
+          ]
+        },
+        {
+          "prefijo": "0117",
+          "archivos": [
+            "0117_organizaciones_tenant.sql",
+            "0117_retencion_legal.sql"
+          ]
+        },
+        {
+          "prefijo": "0121",
+          "archivos": [
+            "0121_gas_tolerancia_deriva.sql",
+            "0121_plantillas_entregables.sql"
+          ]
+        }
+      ]
+    },
+    "despues": {
+      "migraciones": 139,
+      "repetidos": []
+    },
+    "historico": [
+      "0002_sprint2_hu04_hu15.sql",
+      "0004_tipo_ubicacion_equipo.sql",
+      "0006_overconfident_reaper.sql",
+      "0007_shocking_chat.sql",
+      "0015_agentes_ruido_iluminacion.sql",
+      "0027_catalogo_17_agentes.sql",
+      "0028_catalogo_agentes_higiene.sql",
+      "0111_renombrar_analisis_de_gases.down.sql",
+      "0111_renombrar_analisis_de_gases.sql"
+    ]
+  },
+  "sig236": {
+    "verde": {
+      "codigo": 0,
+      "salida": "Migraciones OK: 139 archivos, prefijos únicos y en orden."
+    },
+    "duplicadoForzado": {
+      "archivo": "0128_prueba_duplicado_ht29.sql",
+      "codigo": 1,
+      "salida": "Numeración de migraciones con 2 problema(s):\n  - Prefijo 0128 repetido: 0128_prueba_duplicado_ht29.sql, 0128_rol_aplicacion_rls.sql. Renombra la nueva con el siguiente número libre (0129).\n  - 0128_prueba_duplicado_ht29.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría."
+    },
+    "jest": {
+      "codigo": 0,
+      "resumen": [
+        "Test Suites: 2 passed, 2 total",
+        "Tests:       12 passed, 12 total"
+      ]
+    }
+  },
+  "sig235": {
+    "corrida1": {
+      "codigo": 0,
+      "ms": 6335,
+      "ejecutadas": 139,
+      "primera": "▶ 0000_greedy_cable.sql (141 bloques)",
+      "ultima": "▶ 0128_rol_aplicacion_rls.sql (1 bloques)",
+      "errores": []
+    },
+    "corrida2": {
+      "codigo": 0,
+      "ejecutadas": 0,
+      "yaAplicadas": 139
+    },
+    "registros": 139
+  },
+  "existente": {
+    "origen": "clon de sigma_db",
+    "codigo": 0,
+    "antes": {
+      "total": 138,
+      "viejos": 13
+    },
+    "despues": {
+      "total": 144,
+      "viejos": 0
+    },
+    "traslado": "◆ HT-29: 13 registros pasados al nombre renumerado.",
+    "ejecutadas": [
+      "0121b_plantillas_entregables.sql",
+      "0124_invitaciones_organizacion.sql",
+      "0125_revocar_invitaciones.sql"
+    ]
+  },
+  "esquema": {
+    "comparada": "sigma_ht29_vacia frente a sigma_db migrada",
+    "objetosVacia": 2910,
+    "objetosDev": 2922,
+    "soloEnDev": {
+      "col": 7,
+      "con": 22,
+      "idx": 3,
+      "tabla": 1
+    },
+    "soloEnVacia": {
+      "col": 2,
+      "con": 14,
+      "idx": 1,
+      "pol": 4
+    }
+  }
+}

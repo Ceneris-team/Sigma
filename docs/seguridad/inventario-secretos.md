@@ -117,6 +117,8 @@ Orden recomendado. `JWT_SECRET` va al final porque cierra todas las sesiones.
 
 **Cierre de HT-16 (2026-10-22):** se cierra con CA1 y CA3 cumplidos y CA2 **parcial**. Rotadas y verificadas: `JWT_SECRET`, `RRHH_SYNC_API_KEY` y la contraseña de la BD. Las filas 1, 2 (contraseña de Gmail del historial), 5 y 6 quedan **diferidas por decisión del responsable DevSecOps** y deben retomarse en una tarea propia. La fila 0 (contraseña de `owner`), la de mayor riesgo, se rotó el mismo día en la HU-15 (SIG-36, CA5). Pendientes de cierre operativo: mergear el PR a `develop` y `main`, volver producción a `main`, borrar la rama `matias-deploy` y los respaldos con valores viejos en `~/respaldos-sigma`.
 
+Nota de consolidación (2026-11-11): al agrupar los avances en tres commits, la misma expresión sin clave literal queda introducida por `1d6da2745a0486a233afa9845e65d9fb22b0039c`. Se actualizó únicamente su huella exacta en `.gitleaksignore`; las reglas de detección siguen activas.
+
 **Cierre del CA2 (2026-11-12, DEF-HT16-01):** se rotaron y verificaron las filas diferidas 1, 2, 5 y 6. Las 8 filas del checklist quedan rotadas con su fecha y con la comprobación de que el valor viejo ya no funciona.
 
 **Riesgos que quedan fuera de SIGMA** (detectados al revisar la fila 6; no bloquean HT-16):

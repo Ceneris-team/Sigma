@@ -5,7 +5,7 @@
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { sqlExisteAlarma } from '../src/modules/monitoreo/analisis-datos-alarmas';
+import { sqlExisteAlarma } from '../src/modules/analisis-gases/jornadas/analisis-datos-alarmas';
 
 async function main() {
   const url = process.env.DATABASE_URL;

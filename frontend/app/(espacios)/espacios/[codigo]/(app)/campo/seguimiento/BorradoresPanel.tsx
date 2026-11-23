@@ -28,6 +28,7 @@ import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
 import { ResumenBorradorModal } from './ResumenBorradorModal';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { rutaFichaDinamica } from '@/modules/campo/ficha-dinamica';
 import { programaParam } from '@/lib/programa-activo';
 
 // Este panel vive bajo (dashboard), que es el espacio de San Martín: el backend
@@ -62,6 +63,8 @@ interface BorradorFicha {
   ultimaObservacion: string | null;
   creadoPor: string | null;
   nombreMonitorista: string | null;
+  /** HT-43: la ficha se edita en la ficha única (/campo/ficha). */
+  formularioDisenado?: boolean;
 }
 
 interface FichaEnviada {
@@ -130,6 +133,10 @@ const AGENTE_A_RUTA: Record<string, string> = {
 };
 
 function rutaEdicion(ficha: BorradorFicha): string {
+  if (ficha.formularioDisenado)
+    return enEspacio(
+      rutaFichaDinamica({ agenteId: ficha.agenteId, proyectoId: ficha.proyectoId, fichaId: ficha.id }),
+    );
   const slug = AGENTE_A_RUTA[ficha.agenteNombre] ?? 'dosimetria';
   const params = new URLSearchParams();
   params.set('proyecto_id', ficha.proyectoId);

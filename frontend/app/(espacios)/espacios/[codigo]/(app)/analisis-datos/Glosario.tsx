@@ -8,6 +8,7 @@ import { ORIGEN, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { irAGrafico } from "./destacar";
 import { ID_GRAFICO_COMBINADO, idGraficoTrazo } from "./grafico-exposicion";
 import { Aviso, Chip, Colapsable } from "./ui";
+import { nombreSigla } from "./siglas";
 
 /**
  * Glosario del módulo: qué significa cada indicador, cómo se calcula aquí y
@@ -62,7 +63,7 @@ export function terminosKpi(serie: Serie): Termino[] {
     },
     {
       clave: "stel",
-      titulo: "STEL · 15 min",
+      titulo: nombreSigla("STEL"),
       que: (
         <>
           {b("Short-Term Exposure Limit")}: máximo promedio admisible en{" "}
@@ -77,7 +78,7 @@ export function terminosKpi(serie: Serie): Termino[] {
     },
     {
       clave: "twa",
-      titulo: "TWA · jornada",
+      titulo: nombreSigla("TWA"),
       que: (
         <>
           {b("Time-Weighted Average")}: el promedio de la jornada, la «dosis»
@@ -134,16 +135,15 @@ export function terminosKpi(serie: Serie): Termino[] {
         serie.umbral.limiteInferior !== null ? (
           <>
             En {u}. {b("Mínimo")} y {b("Máximo")}: entre los dos la atmósfera es
-            segura para {gas}; al tocar uno suena el detector y hay que actuar.{" "}
-            {b("Aviso")}: margen propio, antes de llegar, para verlo venir.
+            segura para {gas}; al tocar uno suena el detector y hay que actuar.
+            Son los de la norma y las únicas rayas del gráfico principal.
           </>
         ) : (
           <>
-            Tres niveles, en {u}. {b("Acción")}: alarma baja; dentro de sus
-            cotas la atmósfera es segura para {gas} y al cruzarla hay que
+            Dos niveles de la norma, en {u}. {b("Acción")}: alarma baja; dentro
+            de sus cotas la atmósfera es segura para {gas} y al cruzarla hay que
             actuar. {b("Evacuación")}: alarma alta; se retira a quien no lleve
-            el EPP del área. {b("Aviso")}: margen propio, antes de la acción,
-            para verlo venir.
+            el EPP del área. Son las únicas rayas del gráfico principal.
           </>
         ),
       como: (
@@ -151,7 +151,8 @@ export function terminosKpi(serie: Serie): Termino[] {
           Salen de los límites vigentes de este programa{serie.umbral.fuenteNorma ? ` (${serie.umbral.fuenteNorma})` : ""}. El nivel de
           acción define el rojo de toda la pantalla. Se editan aquí, para todo
           el espacio con «Configurar límites», junto con el STEL, el TWA y el
-          umbral de cambio.
+          umbral de cambio. Los límites que trae grabados el equipo en el export
+          se consultan en Configuración, en «Límites del equipo».
           {serie.umbral.fuenteNorma === null &&
             " La fuente de estos valores está pendiente de registrar."}
         </>
@@ -282,7 +283,17 @@ let cerrarActivo: (() => void) | null = null;
  * borde de la rejilla; va en un portal para no anidarse en el <p> de la
  * etiqueta). Se cierra con Esc, clic fuera o al hacer scroll.
  */
-export function Ayuda({ termino }: { termino: Termino }) {
+export function Ayuda({
+  termino,
+  children,
+}: {
+  termino: Termino;
+  /**
+   * Disparador propio en lugar del ⓘ: el texto mismo, subrayado con puntos
+   * (así se leen las siglas). Sin él se pinta el ⓘ de siempre.
+   */
+  children?: React.ReactNode;
+}) {
   const [pos, setPos] = useState<{
     top: number;
     left: number;
@@ -361,14 +372,14 @@ export function Ayuda({ termino }: { termino: Termino }) {
 
   return (
     <span
-      className="relative inline-flex"
+      className={children ? "relative inline" : "relative inline-flex"}
       onMouseEnter={() => (abierto ? cancelarCierre() : abrir())}
       onMouseLeave={programarCierre}
     >
       <button
         ref={boton}
         type="button"
-        aria-label={`Qué significa ${termino.titulo}`}
+        aria-label={children ? undefined : `Qué significa ${termino.titulo}`}
         aria-expanded={abierto}
         aria-controls={id}
         onClick={() => {
@@ -380,9 +391,13 @@ export function Ayuda({ termino }: { termino: Termino }) {
         }}
         onFocus={() => !abierto && abrir()}
         onBlur={() => !fijado && cerrar()}
-        className="inline-flex rounded-full text-[var(--lg-on-surface-variant)] opacity-60 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-none"
+        className={
+          children
+            ? "inline cursor-help text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] underline decoration-dotted decoration-1 underline-offset-[3px] focus:outline-none focus-visible:rounded-sm focus-visible:ring-1 focus-visible:ring-current"
+            : "inline-flex rounded-full text-[var(--lg-on-surface-variant)] opacity-60 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-none"
+        }
       >
-        <IconHelpCircle size={13} />
+        {children ?? <IconHelpCircle size={13} />}
       </button>
       {abierto &&
         pos &&
@@ -747,6 +762,7 @@ export function PreguntasFrecuentes({
   abiertoInicial = false,
   conGraficos = false,
   sinPuntosRojos = false,
+  alIrAGrafico,
 }: {
   abiertoInicial?: boolean;
   /** Si los gráficos de exposición están en pantalla y se puede saltar a ellos. */
@@ -756,6 +772,8 @@ export function PreguntasFrecuentes({
    * se busca el punto rojo que promete la respuesta y no aparece.
    */
   sinPuntosRojos?: boolean;
+  /** HU-06: desde el panel lateral de ayuda, cerrarlo antes de saltar al gráfico. */
+  alIrAGrafico?: () => void;
 }) {
   const queVerAhora = (p: Pregunta) =>
     p.clave === "entrePuntos" && sinPuntosRojos
@@ -802,9 +820,10 @@ export function PreguntasFrecuentes({
                     <button
                       key={g.id}
                       type="button"
-                      onClick={() =>
-                        irAGrafico(g.id, queVerAhora(p), idPregunta(p.clave))
-                      }
+                      onClick={() => {
+                        alIrAGrafico?.();
+                        irAGrafico(g.id, queVerAhora(p), idPregunta(p.clave));
+                      }}
                       className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 px-2 py-0.5 text-[12px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300"
                     >
                       <IconChartLine size={14} />

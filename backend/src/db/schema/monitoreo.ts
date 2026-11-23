@@ -4,18 +4,28 @@ import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
+import { agenteDefinicionVersiones } from './versiones-agente';
 import { proyectos, agentesMonitoreo, sedesMineras, programas } from "./proyectos"
 import { equipos } from "./equipos"
 
 export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	tenantId: columnaTenant(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
+	versionEdicion: integer('version_edicion').default(1).notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
 	personalId: uuid("personal_id"),
 	vinculacionTipo: varchar("vinculacion_tipo", { length: 20 }).default('trabajador').notNull(),
 	datosAgente: jsonb("datos_agente").default({}).notNull(),
 	equipoId: uuid("equipo_id"),
 	agenteId: uuid("agente_id").notNull(),
+    /** HU-26: el trigger fija la revisión vigente en todos los caminos de captura. */
+    agenteVersionId: uuid('agente_version_id')
+      .notNull()
+      .$defaultFn(() => sql`NULL::uuid`),
+    agenteDefinicion: jsonb('agente_definicion')
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .$defaultFn(() => sql`NULL::jsonb`),
 	fechaCampo: date("fecha_campo").notNull(),
 	horaInicio: time("hora_inicio").notNull(),
 	horaFin: time("hora_fin").notNull(),
@@ -51,7 +61,7 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	 *  monitorista de campo que inició la cadena). datosAgenteOficina se
 	 *  congela cada vez que alguien hace "Guardar y generar reporte" (versión
 	 *  final, sin importar si luego el gabinete la edita en revisión). Ver
-	 *  0063_fichas_completado_campo_oficina.sql. */
+	 *  0063b_fichas_completado_campo_oficina.sql. */
 	datosAgenteCampo: jsonb("datos_agente_campo"),
 	datosAgenteOficina: jsonb("datos_agente_oficina"),
 	completadoPor: uuid("completado_por"),
@@ -59,6 +69,15 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 }, (table) => [
 	...restriccionesTenant('fichas_monitoreo', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.personalId, personal.id, personal.tenantId], [table.equipoId, equipos.id, equipos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId], [table.cadenaCustodiaId, cadenasCustodia.id, cadenasCustodia.tenantId]]),
 	indiceTenant('fichas_monitoreo', table.tenantId),
+    foreignKey({
+      name: 'fk_ficha_version_agente_tenant',
+      columns: [table.agenteVersionId, table.agenteId, table.tenantId],
+      foreignColumns: [
+        agenteDefinicionVersiones.id,
+        agenteDefinicionVersiones.agenteId,
+        agenteDefinicionVersiones.tenantId,
+      ],
+    }),
 	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
 	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops")),
 	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops"), table.agenteId.asc().nullsLast().op("uuid_ops")),
@@ -93,6 +112,30 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 		name: "fichas_monitoreo_aprobada_informe_por_fkey"
 	}).onDelete("set null"),
 	check("fichas_monitoreo_check", sql`hora_fin > hora_inicio`),
+	check('fichas_monitoreo_version_edicion_check', sql`${table.versionEdicion} > 0`),
+]);
+
+export const fichaConflictosSync = pgTable('ficha_conflictos_sync', {
+  tenantId: columnaTenant(),
+  id: uuid().defaultRandom().primaryKey(),
+  fichaId: uuid('ficha_id').notNull(),
+  intentoId: uuid('intento_id').notNull(),
+  versionBase: integer('version_base').notNull(),
+  versionDetectada: integer('version_detectada').notNull(),
+  propuesta: jsonb().$type<Record<string, unknown>>().notNull(),
+  fecha: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  decision: text().$type<'servidor' | 'dispositivo'>(),
+  versionResuelta: integer('version_resuelta'),
+  fechaResolucion: timestamp('fecha_resolucion', { withTimezone: true, mode: 'string' }),
+}, (table) => [
+  foreignKey({
+    name: 'fk_ficha_conflictos_sync_ficha_id_tenant',
+    columns: [table.fichaId, table.tenantId],
+    foreignColumns: [fichasMonitoreo.id, fichasMonitoreo.tenantId],
+  }).onDelete('cascade'),
+  indiceTenant('ficha_conflictos_sync', table.tenantId),
+  unique('uq_ficha_conflictos_sync_intento').on(table.tenantId, table.intentoId),
+  check('ficha_conflictos_sync_decision_check', sql`${table.decision} IN ('servidor', 'dispositivo')`),
 ]);
 
 // ── Historial de revisión de fichas (aprobar/observar/anular) ─────────────
@@ -340,6 +383,8 @@ export const informeVersiones = pgTable("informe_versiones", {
 
 // ── CADENAS DE CUSTODIA (Requerimiento #11) ───────────────────────────────────
 
+const contenidoBinario = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
 export const cadenasCustodia = pgTable("cadenas_custodia", {
 	plantillaSnapshot: jsonb('plantilla_snapshot').$type<PlantillaResuelta>(),
 	tenantId: columnaTenant(),
@@ -360,12 +405,15 @@ export const cadenasCustodia = pgTable("cadenas_custodia", {
 	firmadoEn: timestamp("firmado_en", { withTimezone: true, mode: 'string' }),
 	firmadoPor: uuid("firmado_por"),
 	hashDocumento: varchar("hash_documento", { length: 128 }),
+	pdfFirmado: contenidoBinario('pdf_firmado'),
+	hashTokenVerificacion: char('hash_token_verificacion', { length: 64 }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	...restriccionesTenant('cadenas_custodia', table.tenantId, table.id, [[table.proyectoId, proyectos.id, proyectos.tenantId], [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId], [table.sedeId, sedesMineras.id, sedesMineras.tenantId]]),
 	indiceTenant('cadenas_custodia', table.tenantId),
 	unique("cadenas_custodia_codigo_key").on(table.codigo),
+	uniqueIndex('uq_cadenas_custodia_token_verificacion').on(table.hashTokenVerificacion),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -491,8 +539,6 @@ export const gasImportaciones = pgTable("gas_importaciones", {
 	foreignKey({ columns: [table.programaId], foreignColumns: [programas.id], name: "gas_importaciones_programa_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.creadoPor], foreignColumns: [usuarios.id], name: "gas_importaciones_creado_por_fkey" }).onDelete("set null"),
 ]);
-
-const contenidoBinario = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
 /** HU-05: sobrevive a la eliminación de la importación, sin caducidad automática. */
 export const gasArchivosOriginales = pgTable("gas_archivos_originales", {

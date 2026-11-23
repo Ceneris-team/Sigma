@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { setProgramaActivo } from '@/lib/programa-activo';
@@ -108,6 +109,17 @@ export default function SeleccionarEspacioPage() {
           <ProjectCarousel espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
         )}
       </main>
+
+      {/* HU-46: panel de Ceneris con todas las organizaciones. Al selector solo llega el owner. */}
+      {!modalOpen && !navegando && (
+        <Link
+          href="/organizaciones"
+          className="fixed bottom-12 left-12 z-[200] flex items-center gap-2 rounded-full border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-highest)]/80 backdrop-blur px-5 py-3 text-sm text-[var(--lg-on-surface)] hover:border-[var(--lg-primary)] hover:text-[var(--lg-primary)] transition-colors"
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>domain</span>
+          Organizaciones
+        </Link>
+      )}
 
       <button
         className="fixed bottom-12 right-12 z-[200] w-16 h-16 rounded-full bg-[var(--lg-primary)] text-[var(--lg-on-primary)] flex items-center justify-center shadow-[0_0_25px_rgba(0,245,255,0.4)] hover:scale-110 hover:shadow-[0_0_35px_rgba(0,245,255,0.6)] transition-all duration-300 group"

@@ -16,22 +16,25 @@ import { getErrorMessage } from '@/lib/api';
 export function CvBotonesExport({
   fichaId,
   agenteNombre,
+  formularioDisenado = false,
   onError,
 }: {
   fichaId: string;
   agenteNombre: string;
+  /** HT-43-T04: ficha única → exportación genérica. */
+  formularioDisenado?: boolean;
   /** El panel decide dónde mostrar el error (arriba del listado, normalmente). */
   onError: (mensaje: string) => void;
 }) {
   const [ocupado, setOcupado] = useState<'excel' | 'pdf' | null>(null);
-  const formatos = formatosExportablesCv(agenteNombre);
+  const formatos = formatosExportablesCv(agenteNombre, formularioDisenado);
 
   if (!formatos.excel && !formatos.pdf) return null;
 
   const exportar = async (formato: 'excel' | 'pdf') => {
     setOcupado(formato);
     try {
-      await descargarCadenaCv(fichaId, agenteNombre, formato);
+      await descargarCadenaCv(fichaId, agenteNombre, formato, formularioDisenado);
     } catch (e) {
       onError(getErrorMessage(e, `No se pudo exportar la cadena a ${formato === 'excel' ? 'Excel' : 'PDF'}.`));
     } finally {

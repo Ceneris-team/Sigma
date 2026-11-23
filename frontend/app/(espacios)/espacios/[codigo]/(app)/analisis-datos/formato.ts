@@ -3,6 +3,7 @@ import type {
   OrigenLecturas,
   TipoExport,
 } from "@/modules/monitoreo/analisis-datos.api";
+import { nombreSigla } from "./siglas";
 
 /** Formato y etiquetas compartidas entre la página y sus piezas de presentación. */
 
@@ -89,7 +90,7 @@ export const APORTE: Record<AporteExport, { nombre: string; falta: string }> = {
       "Faltan las alarmas que registró el propio equipo y no se puede separar la prueba con gas patrón.",
   },
   exposicion: {
-    nombre: "STEL y TWA por lectura",
+    nombre: `${nombreSigla("STEL")} y ${nombreSigla("TWA", { enFrase: true })} por lectura`,
     falta:
       "La exposición se calcula solo con lo medido, sin el acumulado que traía el equipo.",
   },

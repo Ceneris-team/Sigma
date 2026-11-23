@@ -1,0 +1,30 @@
+{
+  "generado": "2026-11-20T19:30:49.372Z",
+  "modo": "rls",
+  "base": "sigma_ht22_full_test",
+  "endpointsInventariados": 432,
+  "endpointsProbados": 432,
+  "rutasFueraDeControladores": [],
+  "rutasSinPrueba": [],
+  "intentos": 461,
+  "intentosLectura": 241,
+  "intentosEscritura": 220,
+  "endpointsQueLlegaronAlServicio": 371,
+  "estadosConB": {
+    "200": 76,
+    "201": 3,
+    "202": 1,
+    "204": 1,
+    "400": 53,
+    "401": 2,
+    "403": 18,
+    "404": 301,
+    "422": 1,
+    "500": 5
+  },
+  "fugas": 0,
+  "endpointsDondeAVeSusDatos": 177,
+  "endpointsDondeAResponde2xx": 253,
+  "tablasSembradas": 75,
+  "tablasConTenant": 75
+}

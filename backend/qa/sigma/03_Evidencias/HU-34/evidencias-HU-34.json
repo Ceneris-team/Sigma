@@ -1,0 +1,282 @@
+{
+  "fecha": "2026-11-17T17:37:49.490Z",
+  "commit": "e369b543",
+  "estatico": {
+    "comparaMinsurEnBackend": [],
+    "soloDemoEnFrontend": [],
+    "soloDemoEnScripts": []
+  },
+  "migracion": {
+    "origen": "clon de sigma_db",
+    "corrida1": {
+      "codigo": 0,
+      "ms": 5613,
+      "aviso": "HU-34: lote a092c774-bdbe-4f5f-a21d-8df32f6a9e74 · 1447 filas de CV trasladadas a MINSUR (ver gas_migracion_espacio)."
+    },
+    "corrida2": {
+      "codigo": 0,
+      "yaAplicada": true
+    },
+    "segundaPasada": [
+      "HU-34: CV no tiene datos de gases; nada que migrar."
+    ],
+    "antes": {
+      "gas_importaciones": {
+        "CV": 5,
+        "MINSUR": 5
+      },
+      "gas_lecturas": {
+        "CV": 715,
+        "MINSUR": 714
+      },
+      "gas_lectura_fuentes": {
+        "CV": 715,
+        "MINSUR": 1508
+      },
+      "gas_archivos_originales": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_umbrales": {
+        "CV": 10,
+        "MINSUR": 3
+      },
+      "gas_detectores": {
+        "CV": 1,
+        "MINSUR": 1
+      },
+      "gas_registro_seguridad": {
+        "CV": 1,
+        "MINSUR": 1
+      },
+      "gas_justificaciones": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_alarma_justificaciones": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_analisis_ia": {
+        "CV": 0,
+        "MINSUR": 2
+      }
+    },
+    "despues": {
+      "gas_importaciones": {
+        "CV": 0,
+        "MINSUR": 10
+      },
+      "gas_lecturas": {
+        "CV": 0,
+        "MINSUR": 715
+      },
+      "gas_lectura_fuentes": {
+        "CV": 0,
+        "MINSUR": 2223
+      },
+      "gas_archivos_originales": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_umbrales": {
+        "CV": 0,
+        "MINSUR": 10
+      },
+      "gas_detectores": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_registro_seguridad": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_justificaciones": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_alarma_justificaciones": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_analisis_ia": {
+        "CV": 0,
+        "MINSUR": 2
+      }
+    },
+    "tras2": {
+      "gas_importaciones": {
+        "CV": 0,
+        "MINSUR": 10
+      },
+      "gas_lecturas": {
+        "CV": 0,
+        "MINSUR": 715
+      },
+      "gas_lectura_fuentes": {
+        "CV": 0,
+        "MINSUR": 2223
+      },
+      "gas_archivos_originales": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_umbrales": {
+        "CV": 0,
+        "MINSUR": 10
+      },
+      "gas_detectores": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_registro_seguridad": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_justificaciones": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_alarma_justificaciones": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_analisis_ia": {
+        "CV": 0,
+        "MINSUR": 2
+      }
+    },
+    "revertido": {
+      "gas_importaciones": {
+        "CV": 5,
+        "MINSUR": 5
+      },
+      "gas_lecturas": {
+        "CV": 715,
+        "MINSUR": 714
+      },
+      "gas_lectura_fuentes": {
+        "CV": 715,
+        "MINSUR": 1508
+      },
+      "gas_archivos_originales": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_umbrales": {
+        "CV": 10,
+        "MINSUR": 3
+      },
+      "gas_detectores": {
+        "CV": 1,
+        "MINSUR": 1
+      },
+      "gas_registro_seguridad": {
+        "CV": 1,
+        "MINSUR": 1
+      },
+      "gas_justificaciones": {
+        "CV": 0,
+        "MINSUR": 0
+      },
+      "gas_alarma_justificaciones": {
+        "CV": 0,
+        "MINSUR": 1
+      },
+      "gas_analisis_ia": {
+        "CV": 0,
+        "MINSUR": 2
+      }
+    },
+    "reversionIgualAntes": true,
+    "segundaIgual": true,
+    "traza": [
+      {
+        "tabla": "gas_detectores",
+        "accion": "conservada",
+        "n": 1
+      },
+      {
+        "tabla": "gas_importaciones",
+        "accion": "copiada",
+        "n": 5
+      },
+      {
+        "tabla": "gas_lectura_fuentes",
+        "accion": "copiada",
+        "n": 715
+      },
+      {
+        "tabla": "gas_lecturas",
+        "accion": "copiada",
+        "n": 1
+      },
+      {
+        "tabla": "gas_lecturas",
+        "accion": "fusionada",
+        "n": 714
+      },
+      {
+        "tabla": "gas_registro_seguridad",
+        "accion": "conservada",
+        "n": 1
+      },
+      {
+        "tabla": "gas_umbrales",
+        "accion": "conservada",
+        "n": 3
+      },
+      {
+        "tabla": "gas_umbrales",
+        "accion": "copiada",
+        "n": 7
+      }
+    ],
+    "fuentesCruzadas": 0,
+    "lecturasConTenantAjeno": 0,
+    "rls": {
+      "rls": true,
+      "politicas": [
+        "plataforma_total",
+        "tenant_aislamiento"
+      ]
+    },
+    "programas": [
+      {
+        "codigo": "CV",
+        "norma_gases": null,
+        "modulos": [
+          "base_datos",
+          "cadena_multiple",
+          "cadenas",
+          "cadenas_por_firmar",
+          "campo",
+          "catalogos",
+          "equipo_trabajo",
+          "informes",
+          "inicio",
+          "mi_firma",
+          "personal",
+          "subproyectos"
+        ]
+      },
+      {
+        "codigo": "MINSUR",
+        "norma_gases": "SSOst0026 6.1.5.A",
+        "modulos": [
+          "analisis_datos",
+          "campo",
+          "inicio"
+        ]
+      }
+    ]
+  },
+  "jest": {
+    "codigo": 0,
+    "ms": 29975
+  },
+  "verificarMigraciones": {
+    "codigo": 0,
+    "linea": "Migraciones OK: 141 archivos, prefijos únicos y en orden."
+  }
+}

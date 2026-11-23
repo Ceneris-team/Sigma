@@ -12,7 +12,7 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { ApiError, getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { AccesosConfiguracion } from "../AccesosConfiguracion";
 import {
   guardarUmbral,
   obtenerDerivaCero,
@@ -36,6 +36,8 @@ import {
   notaEquipo,
 } from "../KpiGrid";
 import { fmtDia, fmtHora, fmtValor, gasLabel } from "../formato";
+import { nombreSigla } from "../siglas";
+import { Sigla } from "../Sigla";
 import type { OrigenLimites } from "../limites";
 import {
   Aviso,
@@ -65,11 +67,10 @@ type Seccion = (typeof SECCIONES)[number][0];
 
 export default function ConfiguracionGasesPage() {
   return (
-    <AccesoAnalisisDatos>
-      <Suspense fallback={<CvEsqueleto />}>
-        <Configuracion />
-      </Suspense>
-    </AccesoAnalisisDatos>
+    // El acceso al módulo lo confirma el layout (HU-06).
+    <Suspense fallback={<CvEsqueleto />}>
+      <Configuracion />
+    </Suspense>
   );
 }
 
@@ -146,6 +147,7 @@ function Configuracion() {
           </Link>
         }
       />
+      <AccesosConfiguracion />
       {sinPermiso ? (
         <CvError>
           Esta pantalla es solo para quien configura el módulo de gases (permiso
@@ -301,7 +303,9 @@ function SeccionEquipo({ umbrales }: { umbrales: Umbral[] }) {
               <th className="px-2 py-1.5">Gas</th>
               <th className="px-2 py-1.5">Vigentes</th>
               <th className="px-2 py-1.5">Low / High Limit</th>
-              <th className="px-2 py-1.5">STEL / TWA Limit</th>
+              <th className="px-2 py-1.5">
+                <Sigla s="STEL" corta /> / <Sigla s="TWA" corta /> Limit
+              </th>
               <th className="px-2 py-1.5">Over Limit</th>
               <th className="px-2 py-1.5">Archivo</th>
             </tr>
@@ -598,8 +602,8 @@ function SeccionHistorial({ cambios }: { cambios: CambioConfiguracionGas[] }) {
     limiteSuperior: "Máximo / alarma baja",
     evacuacion: "Alarma alta · evacuación",
     holgura: "Margen de alerta",
-    stel: "STEL",
-    twa: "TWA",
+    stel: nombreSigla("STEL"),
+    twa: nombreSigla("TWA"),
     umbralCambio: "Umbral de cambio",
     toleranciaDeriva: ETIQUETA_TOLERANCIA_DERIVA,
   };

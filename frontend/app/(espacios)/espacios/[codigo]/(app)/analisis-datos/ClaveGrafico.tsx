@@ -8,6 +8,7 @@ import {
 } from "./marcadores";
 import { COLORES, type ElementosGrafico, type Tema } from "./grafico";
 import type { EscalaEje } from "./ui";
+import { Sigla } from "./Sigla";
 
 /**
  * Qué mira el eje Y y por qué el gráfico sale así. El mismo dato cambia de
@@ -17,8 +18,7 @@ import type { EscalaEje } from "./ui";
 function textoEje(escala: EscalaEje, e: ElementosGrafico): string {
   if (escala === "variacion")
     return "Eje Y · Variación — el eje se acerca a la franja donde está casi todo el dato, para ver subidas y bajadas pequeñas. Si el máximo o el mínimo quedan fuera del eje, se avisan en el borde con ↑/↓.";
-  const algunLimiteDentro =
-    e.accionMin || e.accionMax || e.evacuacion || e.aviso || e.stelTwa;
+  const algunLimiteDentro = e.accionMin || e.accionMax || e.evacuacion;
   if (escala === "limites" && algunLimiteDentro)
     return "Eje Y · Límites — el eje llega hasta los límites del gas, así que la curva se ve plana y abajo: ese espacio vacío es lo que faltó para llegar al límite.";
   // El eje se pidió "hasta los límites" pero ninguno cupo: estirarlo tanto
@@ -110,7 +110,7 @@ export function ClaveGrafico({
 }) {
   const c = COLORES[theme];
   const e = elementos;
-  const items: Array<{ muestra: React.ReactNode; texto: string }> = [
+  const items: Array<{ muestra: React.ReactNode; texto: React.ReactNode }> = [
     {
       muestra: <Muestra tipo="linea" color={c.promedio} />,
       texto: "Promedio de cada hora",
@@ -164,42 +164,28 @@ export function ClaveGrafico({
       ),
       texto: "Franja roja vertical: tramo con lecturas fuera de límite",
     });
-  if (e.aviso)
-    items.push({
-      muestra: <Muestra tipo="punteada" color={c.eje} />,
-      texto: "Aviso: margen previo al punto de ajuste",
-    });
+  // HU-11 (SIG-616): las rayas son solo las alarmas de la norma.
   if (e.accionMin)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: e.minimoDelEstandar
-        ? "Estándar mín.: el export no trae un mínimo, así que se dibuja el de la mina"
-        : e.limitesDelEquipo
-          ? "Equipo · Low Limit: mínimo que declara el export"
-          : "Mínimo: por debajo suena el detector",
+      texto: "Mínimo de la norma: por debajo suena el detector",
     });
   if (e.accionMax)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: e.limitesDelEquipo
-        ? "Equipo: el techo más bajo que declara el export (su columna va en la raya)"
-        : e.dosCotas
-          ? "Máximo: por encima suena el detector"
-          : "Acción: alarma baja, punto de ajuste donde hay que actuar",
+      texto: e.dosCotas
+        ? "Máximo de la norma: por encima suena el detector"
+        : "Acción (norma): alarma baja, punto de ajuste donde hay que actuar",
     });
   if (e.evacuacion)
     items.push({
       muestra: <Muestra tipo="punteada" color={c.limite} />,
-      texto: e.limitesDelEquipo
-        ? "Equipo, en rojo: el segundo techo del export, el más alto"
-        : "Evacuación: alarma alta, se retira a quien no lleve EPP",
-    });
-  if (e.stelTwa)
-    items.push({
-      muestra: <Muestra tipo="punteada" color={c.exposicion} />,
-      texto: e.limitesDelEquipo
-        ? "STEL / TWA Limit del export"
-        : "STEL / TWA de referencia (límite)",
+      texto: (
+        <>
+          Evacuación (norma): alarma alta, se retira a quien no lleve{" "}
+          <Sigla s="EPP" enFrase />
+        </>
+      ),
     });
   // Los límites que no cupieron sí dejan rastro: la raya del borde con ↑/↓.
   // Es lo único que se puede cruzar sin que signifique nada, así que se dice.
@@ -215,7 +201,7 @@ export function ClaveGrafico({
         <Muestra tipo="area" color={c.exposicion} borde={c.exposicion} />
       ),
       texto:
-        "Ventana medida: cuarto de hora del STEL y día del TWA, con su valor",
+        <>Ventana medida: cuarto de hora del <Sigla s="STEL" enFrase /> y día del <Sigla s="TWA" enFrase />, con su valor</>,
     });
   if (e.zonaFueraLimite)
     items.push({
@@ -239,12 +225,13 @@ export function ClaveGrafico({
         <p>{textoEje(escala, e)}</p>
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-[var(--lg-on-surface-variant)]">
-        {items.map((i) => (
-          <li key={i.texto} className="inline-flex items-center gap-2">
+        {items.map((i, n) => (
+          // El texto puede llevar siglas con su ayuda: no sirve de key.
+          <li key={n} className="inline-flex items-center gap-2">
             <span className="inline-flex w-5 items-center justify-center">
               {i.muestra}
             </span>
-            {i.texto}
+            <span>{i.texto}</span>
           </li>
         ))}
       </ul>

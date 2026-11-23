@@ -15,6 +15,7 @@ type CambiosEspacio = Partial<
     | 'estado'
     | 'presetFicha'
     | 'iaHabilitada'
+    | 'normaGases'
   >
 >;
 

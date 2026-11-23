@@ -2,6 +2,7 @@ import {
   camposFaltantes,
   camposObligatoriosCompletos,
   evaluarCamposFicha,
+  esquemaDeDefinicionFicha,
   type FichaParaCompletitud,
 } from './ficha-completitud.util';
 import { camposEsperadosDatosAgente } from './ficha-campos-agente.schema';
@@ -165,5 +166,85 @@ describe('evaluarCamposFicha', () => {
         obligatorio: !opcionales.has(c.clave),
       });
     }
+  });
+});
+
+// HT-43-T02 (SIG-343): fichas con formulario diseñado se evalúan con el
+// esquema congelado en la ficha, no con el barrido de "todo es obligatorio".
+describe('evaluarCamposFicha con esquema (formulario diseñado)', () => {
+  const definicion = {
+    motor: 'formularios-editor-v1',
+    tipoReferencia: 'area',
+    formulario: {
+      version: 1 as const,
+      secciones: [
+        {
+          id: 's1',
+          titulo: 'Resultados',
+          campos: [
+            {
+              id: 'c1',
+              clave: 'resultado',
+              etiqueta: 'Resultado',
+              tipo: 'numero' as const,
+              obligatorio: true,
+            },
+            {
+              id: 'c2',
+              clave: 'usa_epp',
+              etiqueta: '¿Usa EPP?',
+              tipo: 'si_no' as const,
+              obligatorio: false,
+            },
+            {
+              id: 'c3',
+              clave: 'observaciones',
+              etiqueta: 'Observaciones',
+              tipo: 'texto_largo' as const,
+              obligatorio: false,
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const esquema = esquemaDeDefinicionFicha(definicion);
+  const evaluar = (datos: Record<string, unknown>) =>
+    evaluarCamposFicha(
+      { ...FICHA_BASE, datosAgente: { monitorista: 'Ana', ...datos } },
+      null,
+      true,
+      esquema,
+    );
+
+  it('lee el esquema de la definición y descarta las de código', () => {
+    expect(esquema?.tipoReferencia).toBe('area');
+    expect(
+      esquemaDeDefinicionFicha({ motor: 'formularios-codigo-v1' }),
+    ).toBeNull();
+    expect(esquemaDeDefinicionFicha(null)).toBeNull();
+  });
+
+  it('un opcional vacío no bloquea; el obligatorio sí', () => {
+    const sinResultado = evaluar({});
+    expect(camposObligatoriosCompletos(sinResultado)).toBe(false);
+    expect(camposFaltantes(sinResultado)).toEqual(['Resultado']);
+    const conResultado = evaluar({ resultado: 0 });
+    expect(camposObligatoriosCompletos(conResultado)).toBe(true);
+    expect(conResultado.find((c) => c.clave === 'observaciones')).toEqual(
+      expect.objectContaining({ obligatorio: false, completo: false }),
+    );
+  });
+
+  it('no exige claves ajenas al esquema y muestra Sí/No legibles', () => {
+    const campos = evaluar({ resultado: 12, usa_epp: 'si', extra: 'x' });
+    expect(campos.some((c) => c.clave === 'extra')).toBe(false);
+    expect(campos.find((c) => c.clave === 'usa_epp')?.valor).toBe('Sí');
+  });
+
+  it('un agente de área pide el punto/área, no los datos del trabajador', () => {
+    const claves = evaluar({ resultado: 1 }).map((c) => c.clave);
+    expect(claves).toContain('puntoMonitoreo');
+    expect(claves).not.toContain('dniEvaluado');
   });
 });

@@ -1,0 +1,86 @@
+{
+  "fecha": "2026-11-13T17:24:58.001Z",
+  "entorno": "sigma-hu29",
+  "rama": "Ccasani",
+  "agenteId": "788b7cc9-1db9-41fc-92f2-cd31ac6bcf9c",
+  "fichaOriginal": "1794d3ba-efc3-423e-8d7f-3958c82e0466",
+  "fichaPosterior": "a12e44dd-a749-4cba-ac59-bfe06b5e8bbb",
+  "comprobaciones": [
+    {
+      "nombre": "T01: ficha nueva recibe vínculo y snapshot de v1",
+      "aprobado": true
+    },
+    {
+      "nombre": "T01: migración vincula todas las fichas existentes",
+      "aprobado": true
+    },
+    {
+      "nombre": "T02: publicación crea v2 con autor y fecha",
+      "aprobado": true
+    },
+    {
+      "nombre": "T02: publicar no cambia la ficha anterior ni su snapshot",
+      "aprobado": true
+    },
+    {
+      "nombre": "T01: ficha posterior usa v2, ficha anterior conserva v1",
+      "aprobado": true
+    },
+    {
+      "nombre": "T03: historial muestra ambas revisiones, autor, fecha y uso",
+      "aprobado": true
+    },
+    {
+      "nombre": "T02: PDF exportado después de publicar conserva la definición v1 adjunta",
+      "aprobado": true
+    },
+    {
+      "nombre": "T02: Excel antes y después de publicar conserva evidencia de v1",
+      "aprobado": true
+    },
+    {
+      "nombre": "Publicación concurrente: una gana y otra recibe 409",
+      "aprobado": true
+    },
+    {
+      "nombre": "Rechaza publicar sobre una versión desactualizada",
+      "aprobado": true
+    },
+    {
+      "nombre": "Rechaza metadatos inválidos y motivo vacío",
+      "aprobado": true
+    },
+    {
+      "nombre": "Sin sesión no consulta ni publica versiones",
+      "aprobado": true
+    },
+    {
+      "nombre": "Administrador de SM no accede a versiones de CV",
+      "aprobado": true
+    },
+    {
+      "nombre": "Agente ajeno a la ruta del espacio responde 404",
+      "aprobado": true
+    },
+    {
+      "nombre": "DB impide modificar una revisión publicada",
+      "aprobado": true
+    },
+    {
+      "nombre": "DB impide reasignar versión o snapshot de una ficha",
+      "aprobado": true
+    },
+    {
+      "nombre": "DB exige publicación para cambiar la definición activa",
+      "aprobado": true
+    },
+    {
+      "nombre": "DB rechaza ficha con proyecto de otro tenant",
+      "aprobado": true
+    },
+    {
+      "nombre": "Editar los datos de la ficha conserva la definición original",
+      "aprobado": true
+    }
+  ]
+}

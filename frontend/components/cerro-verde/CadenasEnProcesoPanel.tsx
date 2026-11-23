@@ -39,6 +39,8 @@ import { programaParam } from '@/lib/programa-activo';
 export type ModoCadenasEnProceso = 'borradores' | 'por-completar';
 
 interface CadenaEnProceso {
+  /** HT-43-T04: se llena en la ficha única (formulario diseñado). */
+  formularioDisenado?: boolean;
   id: string;
   proyectoId: string;
   estado: string;
@@ -113,7 +115,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
       .then(([proyectosCV, cadenas]) => {
         if (!vivo) return;
         const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
-        setItems(cadenas.filter((c) => nombresCV.has(c.proyectoNombre) && esAgenteCv(c.agenteNombre)));
+        setItems(cadenas.filter((c) => nombresCV.has(c.proyectoNombre) && esAgenteCv(c.agenteNombre, c.formularioDisenado)));
         setError(null);
       })
       .catch((e) => {
@@ -128,7 +130,12 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
   }, [copy.endpoint, copy.titulo]);
 
   const abrir = (c: CadenaEnProceso) => {
-    const ruta = rutaFichaCv({ agenteNombre: c.agenteNombre, proyectoId: c.proyectoId, fichaId: c.id });
+    const ruta = rutaFichaCv({
+      agenteNombre: c.agenteNombre,
+      proyectoId: c.proyectoId,
+      fichaId: c.id,
+      formularioDisenado: c.formularioDisenado,
+    });
     if (ruta) router.push(ruta);
   };
 

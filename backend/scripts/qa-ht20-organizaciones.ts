@@ -60,7 +60,14 @@ async function main() {
   };
   try {
     // Evita reconstruir una base que contenga datos, incluso si su nombre encaja.
-    for (const tabla of TABLAS_NEGOCIO) {
+    for (const tabla of [
+      ...TABLAS_NEGOCIO,
+      ...TABLAS_TENANT_POSTERIORES_A_0117,
+    ]) {
+      if (
+        !(await sql`SELECT to_regclass(${`public.${tabla}`}) AS tabla`)[0].tabla
+      )
+        continue;
       const [r] = await sql.unsafe(`SELECT count(*)::int AS n FROM "${tabla}"`);
       assert.equal(r.n, 0, `La base debe estar vacía: ${tabla}`);
     }
@@ -89,6 +96,11 @@ async function main() {
         );
       }
     }
+    // HU-26 (0122) es posterior a 0117: las fichas legadas no traían versión
+    // de agente. Su tabla ya se quitó arriba; sus columnas quedan opcionales.
+    await sql.unsafe(
+      `ALTER TABLE fichas_monitoreo ALTER COLUMN agente_version_id DROP NOT NULL, ALTER COLUMN agente_definicion DROP NOT NULL`,
+    );
     await sql.unsafe(`DROP TABLE organizaciones; ALTER TABLE personal ALTER COLUMN programa_origen_id DROP NOT NULL;
       ALTER TABLE personal ADD CONSTRAINT personal_dni_key UNIQUE(dni);
       ALTER TABLE personal_sap ADD CONSTRAINT personal_sap_cod_sap_key UNIQUE(cod_sap);
@@ -127,7 +139,7 @@ async function main() {
 
     await sql`UPDATE proyectos SET cliente_id=${ids.ccv} WHERE id=${ids.pcv}`;
     await sql.unsafe(migracion);
-    assert.deepEqual(await verificarOrganizaciones(sql), []);
+    assert.deepEqual(await verificarOrganizaciones(sql, '0117'), []);
     const [fila] =
       await sql`SELECT tenant_id, programa_origen_id FROM personal WHERE id=${ids.persona}`;
     assert.equal(fila.tenant_id, ids.sm);
@@ -356,7 +368,81 @@ async function main() {
     ok(
       'retirar un demo elimina su catálogo y desactiva su raíz de organización',
     );
-    assert.deepEqual(await verificarOrganizaciones(sql), []);
+    assert.deepEqual(await verificarOrganizaciones(sql, '0117'), []);
+    await sql.begin(async (tx) => {
+      await tx`CREATE TABLE public.qa_tabla_sin_inventario (programa_id uuid)`;
+      const errores = await verificarOrganizaciones(
+        tx as unknown as postgres.Sql,
+        '0117',
+      );
+      assert.deepEqual(errores, [
+        'qa_tabla_sin_inventario: tabla fuera del inventario tenant',
+      ]);
+      await tx`DROP TABLE public.qa_tabla_sin_inventario`;
+    });
+    ok(
+      'el verificador detecta tablas nuevas con programa_id fuera del inventario',
+    );
+
+    for (const archivo of [
+      '0116b_gas_archivos_originales.sql',
+      '0117b_retencion_legal.sql',
+      '0126_tenant_archivos_retencion.sql',
+      '0137_originales_fk_tenant.sql',
+    ]) {
+      await sql.unsafe(
+        readFileSync(join(__dirname, '..', 'drizzle', archivo), 'utf8'),
+      );
+    }
+    const insertarOriginal = (importacion: string) => sql`
+      INSERT INTO gas_archivos_originales (id, programa_id, tenant_id, importacion_id,
+        nombre_archivo, tipo_mime, contenido, sha256, tamano_bytes)
+      VALUES (${randomUUID()}, ${ids.sm}, ${ids.sm}, ${importacion}, 'qa.xlsx',
+        'application/octet-stream', decode('41','hex'), repeat('a',64), 1)
+      RETURNING id`;
+    await sql`INSERT INTO gas_importaciones (id, programa_id, nombre_archivo)
+      VALUES (${ids.importacion}, ${ids.minsur}, 'minsur.xlsx')`;
+    await rechaza(() => insertarOriginal(ids.importacion), '23514');
+    await sql`ALTER TABLE gas_archivos_originales DISABLE TRIGGER ht20_tenant`;
+    try {
+      await rechaza(() => insertarOriginal(ids.importacion), '23503');
+    } finally {
+      await sql`ALTER TABLE gas_archivos_originales ENABLE TRIGGER ht20_tenant`;
+    }
+    const propia = randomUUID();
+    await sql`INSERT INTO gas_importaciones (id, programa_id, nombre_archivo)
+      VALUES (${propia}, ${ids.sm}, 'sm.xlsx')`;
+    const [original] = await insertarOriginal(propia);
+    await sql`DELETE FROM gas_importaciones WHERE id=${propia}`;
+    const [conservado] =
+      await sql`SELECT programa_id, tenant_id, importacion_id, encode(contenido, 'hex') AS contenido
+      FROM gas_archivos_originales WHERE id=${original.id}`;
+    assert.deepEqual(
+      { ...conservado },
+      {
+        programa_id: ids.sm,
+        tenant_id: ids.sm,
+        importacion_id: null,
+        contenido: '41',
+      },
+    );
+
+    const [recurso] =
+      await sql`INSERT INTO retencion_recursos (programa_id, tipo, fuente, recurso_id, nombre, fecha_base)
+      VALUES (${ids.minsur}, 'documentos', 'qa', ${randomUUID()}, 'Recurso Minsur', now()) RETURNING id`;
+    await sql`ALTER TABLE retencion_archivos_pendientes DISABLE TRIGGER ht20_tenant`;
+    try {
+      await rechaza(
+        () => sql`INSERT INTO retencion_archivos_pendientes (programa_id, tenant_id, recurso_registro_id, url)
+        VALUES (${ids.sm}, ${ids.sm}, ${recurso.id}, '/uploads/qa.xlsx')`,
+        '23503',
+      );
+    } finally {
+      await sql`ALTER TABLE retencion_archivos_pendientes ENABLE TRIGGER ht20_tenant`;
+    }
+    ok(
+      'SIG-245: las claves compuestas rechazan cruces y el borrado conserva el original en su tenant',
+    );
     console.log(
       `HT-20: ${comprobaciones} grupos de integración aprobados; ${TABLAS_NEGOCIO.length} tablas verificadas.`,
     );

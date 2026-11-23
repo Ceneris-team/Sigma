@@ -1,0 +1,5 @@
+TypeScript: exit=0
+ESLint: exit=0
+Prettier: exit=0
+Checking formatting...
+All matched files use Prettier code style!

@@ -20,13 +20,20 @@ import postgres from 'postgres';
 import { sembrarRbacBase } from './rbac-sembrar';
 
 const TRIGGERS = [
-  '0121_plantillas_entregables.sql',
+  '0121b_plantillas_entregables.sql',
+  '0131_versiones_agente_ficha.sql',
+  '0132_editor_agentes.sql', // después de 0131: amplía definicion_agente_actual
   '0110_auditoria_acciones_inmutable.sql',
   '0115_gas_jornada_cierre.sql',
   '0117_organizaciones_tenant.sql',
-  '0116_gas_archivos_originales.sql',
-  '0117_retencion_legal.sql',
+  '0116b_gas_archivos_originales.sql',
+  '0117b_retencion_legal.sql',
   '0126_tenant_archivos_retencion.sql', // HT-14: trigger que deriva el tenant de originales y retención
+  '0137_originales_fk_tenant.sql', // PostgreSQL permite limitar SET NULL a importacion_id
+  '0138_conflictos_sync_fichas.sql',
+  '0139_integridad_cadenas_custodia.sql',
+  '0140_plantillas_extraccion_pdf.sql',
+  '0141_exportaciones_excel_fk_agente_tenant.sql', // SET NULL limitado a agente_id
 ];
 
 async function main() {

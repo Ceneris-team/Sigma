@@ -7,6 +7,12 @@ import { getProgramaActivo } from '@/lib/programa-activo';
 import { MOTOR_POR_DEFECTO, type MotorExport } from '@/lib/modulos-rutas';
 import { authService } from '@/modules/auth/services/auth.service';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
+import {
+  borrarNavegacionOffline,
+  esFalloDeConexion,
+  guardarNavegacionOffline,
+  leerNavegacionOffline,
+} from '@/lib/navegacion-offline';
 
 /** Un módulo del menú tal como lo sirve GET /configuracion-espacio/:codigo/navegacion. */
 export interface ModuloNavegacion {
@@ -136,6 +142,17 @@ function leerGuardado(codigo: string): EspacioActivo | undefined {
   }
 }
 
+/**
+ * Copia del último menú que vio este usuario en este espacio, para abrir sin
+ * red (HU-27, OBS-58). Solo se usa si el API no responde por falta de conexión.
+ */
+function leerCopiaOffline(codigo: string): EspacioActivo | null {
+  const usuarioId = authService.getUsuario()?.id;
+  if (!usuarioId) return null;
+  const e = leerNavegacionOffline<EspacioActivo>(usuarioId, codigo);
+  return e?.motor ? e : null;
+}
+
 function pedir(codigo: string): Promise<EspacioActivo> {
   let p = enCurso.get(codigo);
   if (!p) {
@@ -149,6 +166,8 @@ function pedir(codigo: string): Promise<EspacioActivo> {
         } catch {
           /* storage no disponible */
         }
+        const usuarioId = authService.getUsuario()?.id;
+        if (usuarioId) guardarNavegacionOffline(usuarioId, codigo, e);
         return e;
       })
       .finally(() => enCurso.delete(codigo));
@@ -173,6 +192,7 @@ export async function invalidarEspacioActivo(codigo?: string): Promise<void> {
       /* storage no disponible */
     }
   }
+  borrarNavegacionOffline(codigo);
   try {
     const qs = codigo ? `?codigo=${encodeURIComponent(codigo)}` : '';
     await fetch(`/_sigma/navegacion/invalidar${qs}`, { method: 'POST', credentials: 'same-origin' });
@@ -185,7 +205,8 @@ export async function invalidarEspacioActivo(codigo?: string): Promise<void> {
  * Marca y menú del espacio en el que se está: el de la URL
  * (/espacios/[codigo]/…) y, fuera de un espacio, el de la sesión. La última
  * respuesta se guarda en la pestaña, así que solo la primera carga de cada
- * pestaña espera al API; aun así se refresca en cada montaje.
+ * pestaña espera al API; aun así se refresca en cada montaje. Si no hay red,
+ * se usa la copia offline del usuario (HU-27, OBS-58).
  */
 export function useEspacioActivo(): EspacioActivo {
   const [espacio, setEspacio] = useState<EspacioActivo>(SIN_RESOLVER);
@@ -217,6 +238,15 @@ export function useEspacioActivo(): EspacioActivo {
         })
         .catch((err: unknown) => {
           if (cancelado || guardado) return;
+          // Sin conexión (HU-27, OBS-58): el último menú que vio este usuario en
+          // este espacio. Se vuelve a pedir al recuperar la red (listener abajo).
+          if (err instanceof ApiError && esFalloDeConexion(err.status)) {
+            const copia = leerCopiaOffline(codigo);
+            if (copia) {
+              setEspacio(copia);
+              return;
+            }
+          }
           // Un 403 también puede ser pasajero: al cambiar de espacio, el token se
           // reemite a la vez que esta petición. Por eso se reintenta, menos que un
           // 401 o un fallo de red, antes de pintar el espacio sin menú.
@@ -229,9 +259,13 @@ export function useEspacioActivo(): EspacioActivo {
         });
     };
     cargar(0);
+    // Al volver la red se refresca el menú desde el API (puede haber cambiado).
+    const alReconectar = () => cargar(0);
+    window.addEventListener('online', alReconectar);
     return () => {
       cancelado = true;
       if (timer) clearTimeout(timer);
+      window.removeEventListener('online', alReconectar);
       delCodigo.delete(aplicar);
     };
   }, [codigoUrl]);

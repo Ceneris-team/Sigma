@@ -1,0 +1,144 @@
+{
+  "_descripcion": "HT-43-T02 (SIG-343): casos que deben dar EXACTAMENTE el mismo resultado en backend (datos-ficha-esquema.spec.ts) y frontend (validar-datos-ficha.test.mjs).",
+  "formulario": {
+    "version": 1,
+    "secciones": [
+      {
+        "id": "s_identificacion",
+        "titulo": "Identificación",
+        "campos": [
+          { "id": "c_fecha", "clave": "fecha", "etiqueta": "Fecha de monitoreo", "tipo": "fecha", "obligatorio": true },
+          { "id": "c_hora", "clave": "hora_inicio", "etiqueta": "Hora de inicio", "tipo": "hora", "obligatorio": true },
+          { "id": "c_puesto", "clave": "puesto", "etiqueta": "Puesto", "tipo": "texto", "obligatorio": true, "maxLongitud": 10 }
+        ]
+      },
+      {
+        "id": "s_resultados",
+        "titulo": "Resultados",
+        "campos": [
+          { "id": "c_resultado", "clave": "resultado", "etiqueta": "Resultado", "tipo": "numero", "obligatorio": true, "min": 0, "max": 140, "decimales": 1, "unidad": "dB(A)" },
+          { "id": "c_repeticiones", "clave": "repeticiones", "etiqueta": "Repeticiones", "tipo": "numero", "obligatorio": false, "decimales": 0 },
+          { "id": "c_condicion", "clave": "condicion", "etiqueta": "Condición", "tipo": "lista", "obligatorio": false, "opciones": ["Normal", "Atípica"] },
+          { "id": "c_epp", "clave": "usa_epp", "etiqueta": "¿Usa EPP?", "tipo": "si_no", "obligatorio": false },
+          { "id": "c_obs", "clave": "observaciones", "etiqueta": "Observaciones", "tipo": "texto_largo", "obligatorio": false }
+        ]
+      }
+    ]
+  },
+  "casos": [
+    {
+      "nombre": "borrador vacío es válido",
+      "modo": "borrador",
+      "datos": {},
+      "errores": [],
+      "datosNormalizados": {}
+    },
+    {
+      "nombre": "envío vacío exige los obligatorios en orden del formulario",
+      "modo": "envio",
+      "datos": {},
+      "errores": [
+        { "clave": "fecha", "mensaje": "Este campo es obligatorio." },
+        { "clave": "hora_inicio", "mensaje": "Este campo es obligatorio." },
+        { "clave": "puesto", "mensaje": "Este campo es obligatorio." },
+        { "clave": "resultado", "mensaje": "Este campo es obligatorio." }
+      ]
+    },
+    {
+      "nombre": "texto de solo espacios cuenta como vacío",
+      "modo": "envio",
+      "datos": { "fecha": "2026-11-18", "hora_inicio": "07:30", "puesto": "   ", "resultado": 85 },
+      "errores": [{ "clave": "puesto", "mensaje": "Este campo es obligatorio." }]
+    },
+    {
+      "nombre": "envío completo y normalizado",
+      "modo": "envio",
+      "datos": {
+        "fecha": "2026-11-18",
+        "hora_inicio": "07:30",
+        "puesto": "  Operador ",
+        "resultado": 85.4,
+        "repeticiones": 3,
+        "condicion": "Normal",
+        "usa_epp": true,
+        "observaciones": "Sin novedad.  \n"
+      },
+      "errores": [],
+      "datosNormalizados": {
+        "fecha": "2026-11-18",
+        "hora_inicio": "07:30",
+        "puesto": "Operador",
+        "resultado": 85.4,
+        "repeticiones": 3,
+        "condicion": "Normal",
+        "usa_epp": "si",
+        "observaciones": "Sin novedad."
+      }
+    },
+    {
+      "nombre": "un borrador también rechaza valores mal formados",
+      "modo": "borrador",
+      "datos": { "resultado": "85 dB", "fecha": "2026-02-30", "hora_inicio": "24:00" },
+      "errores": [
+        { "clave": "fecha", "mensaje": "Fecha inválida (AAAA-MM-DD)." },
+        { "clave": "hora_inicio", "mensaje": "Hora inválida (HH:MM)." },
+        { "clave": "resultado", "mensaje": "Debe ser un número." }
+      ]
+    },
+    {
+      "nombre": "rango, decimales y enteros del número",
+      "modo": "borrador",
+      "datos": { "resultado": 140.25, "repeticiones": 2.5 },
+      "errores": [
+        { "clave": "resultado", "mensaje": "Debe ser menor o igual a 140." },
+        { "clave": "repeticiones", "mensaje": "Debe ser un número entero." }
+      ]
+    },
+    {
+      "nombre": "mínimo del número",
+      "modo": "borrador",
+      "datos": { "resultado": -1 },
+      "errores": [{ "clave": "resultado", "mensaje": "Debe ser mayor o igual a 0." }]
+    },
+    {
+      "nombre": "decimales de más dentro del rango",
+      "modo": "borrador",
+      "datos": { "resultado": 85.45 },
+      "errores": [{ "clave": "resultado", "mensaje": "Máximo 1 decimal." }]
+    },
+    {
+      "nombre": "longitud máxima del texto",
+      "modo": "borrador",
+      "datos": { "puesto": "Supervisor de turno" },
+      "errores": [{ "clave": "puesto", "mensaje": "Máximo 10 caracteres." }]
+    },
+    {
+      "nombre": "opción fuera de la lista y si/no inválido",
+      "modo": "borrador",
+      "datos": { "condicion": "Rara", "usa_epp": "tal vez" },
+      "errores": [
+        { "clave": "condicion", "mensaje": "Elige una de las opciones de la lista." },
+        { "clave": "usa_epp", "mensaje": "Responde Sí o No." }
+      ]
+    },
+    {
+      "nombre": "un texto no puede llegar como número",
+      "modo": "borrador",
+      "datos": { "puesto": 123 },
+      "errores": [{ "clave": "puesto", "mensaje": "Debe ser texto." }]
+    },
+    {
+      "nombre": "claves que no son del formulario se rechazan",
+      "modo": "borrador",
+      "datos": { "intruso": "x", "condicion": "Atípica" },
+      "errores": [{ "clave": "intruso", "mensaje": "Este campo no existe en la ficha del agente." }]
+    },
+    {
+      "nombre": "los datos deben ser un objeto",
+      "modo": "borrador",
+      "datos": ["no", "es", "objeto"],
+      "errores": [{ "clave": "", "mensaje": "Los datos de la ficha deben ser un objeto." }],
+      "datosNormalizados": {}
+    }
+  ]
+}

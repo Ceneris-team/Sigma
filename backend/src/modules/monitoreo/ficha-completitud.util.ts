@@ -1,4 +1,5 @@
 import type { PlantillaFichaCampo } from '../cadenas-custodia/ficha-campo-agentes.constants';
+import type { FormularioEsquema } from '../agentes/formulario-esquema';
 import {
   camposEsperadosDatosAgente,
   CLAVES_DATOS_AGENTE_TECNICAS,
@@ -92,6 +93,24 @@ export interface FichaParaCompletitud {
   codigoCadena: string | null;
   equipoId: string | null;
   datosAgente: Record<string, unknown> | null;
+}
+
+/** HT-43-T02: esquema de una ficha con formulario diseñado (definición congelada). */
+export interface EsquemaFichaCompletitud {
+  formulario: FormularioEsquema;
+  tipoReferencia: string | null;
+}
+
+/** Esquema de la definición congelada en la ficha, o null si es de código. */
+export function esquemaDeDefinicionFicha(
+  agenteDefinicion: unknown,
+): EsquemaFichaCompletitud | null {
+  const d = agenteDefinicion as
+    | { formulario?: FormularioEsquema; tipoReferencia?: string }
+    | null
+    | undefined;
+  if (!d?.formulario || !Array.isArray(d.formulario.secciones)) return null;
+  return { formulario: d.formulario, tipoReferencia: d.tipoReferencia ?? null };
 }
 
 /** Marcadores que los formularios escriben en celdas vacías: no son un valor.
@@ -278,11 +297,14 @@ export function evaluarCamposFicha(
   ficha: FichaParaCompletitud,
   plantilla: PlantillaFichaCampo | null,
   sinColaborador: boolean,
+  /** HT-43-T02: ficha con formulario diseñado → manda su esquema. */
+  esquema: EsquemaFichaCompletitud | null = null,
 ): CampoFichaResumen[] {
   const datos = ficha.datosAgente ?? {};
-  const esPuntoFisico =
-    sinColaborador ||
-    (plantilla !== null && PLANTILLAS_PUNTO_FISICO.includes(plantilla));
+  const esPuntoFisico = esquema
+    ? esquema.tipoReferencia !== 'puesto'
+    : sinColaborador ||
+      (plantilla !== null && PLANTILLAS_PUNTO_FISICO.includes(plantilla));
   const requiereEquipo =
     plantilla === null || !PLANTILLAS_SIN_EQUIPO.includes(plantilla);
 
@@ -319,6 +341,23 @@ export function evaluarCamposFicha(
   }
 
   campos.push(campo('monitorista', 'Monitorista', datos['monitorista']));
+
+  // HT-43-T02: con esquema, los campos y su obligatoriedad salen de la
+  // definición congelada en la ficha. No hay barrido dinámico: un campo
+  // opcional del diseño no bloquea el paso a Pendiente.
+  if (esquema) {
+    for (const c of esquema.formulario.secciones.flatMap((s) => s.campos)) {
+      const v = datos[c.clave];
+      const legible =
+        c.tipo === 'si_no' && (v === 'si' || v === 'no')
+          ? v === 'si'
+            ? 'Sí'
+            : 'No'
+          : v;
+      campos.push(campo(c.clave, c.etiqueta, legible, c.obligatorio));
+    }
+    return campos;
+  }
 
   // Campos declarados para el agente: se evalúan aunque la clave no exista en
   // `datos_agente` (clave ausente = campo sin completar).

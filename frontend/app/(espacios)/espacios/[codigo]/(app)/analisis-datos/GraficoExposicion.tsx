@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { CarruselGraficos } from "./CarruselGraficos";
 import {
   EChart,
   type EChartOption,
@@ -8,6 +9,7 @@ import {
 } from "@/components/cerro-verde/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
+import { Sigla } from "./Sigla";
 import { COLORES, type Tema } from "./grafico";
 import type {
   ClaseLimite,
@@ -40,7 +42,6 @@ import {
   pruebasEquipo,
 } from "./grafico-exposicion";
 import { Aviso, Tarjeta, type EscalaEje } from "./ui";
-import { esDelEquipo } from "./limites";
 import { serieDeJornada } from "./jornada-grafico";
 
 /**
@@ -48,27 +49,13 @@ import { serieDeJornada } from "./jornada-grafico";
  * raya. Va pegado al color porque el número solo ("5 ppm") no dice si eso es
  * el aviso o la evacuación.
  */
-const QUE_PASA_AHI: Record<
-  ClaseLimite | "accionEquipo" | "evacuacionEquipo",
-  string
-> = {
+const QUE_PASA_AHI: Record<ClaseLimite, string> = {
   aviso: "aviso previo, aún no suena",
   accion: "suena el detector",
-  // Con los límites del export: el archivo no dice que el equipo suene ahí.
-  accionEquipo: "techo del export del equipo",
-  evacuacionEquipo: "segundo techo del export",
   evacuacion: "salir de inmediato",
   stel: "techo de 15 min seguidos",
   twa: "promedio máximo de la jornada",
 };
-
-/** Qué frase de `QUE_PASA_AHI` lleva la raya, según de quién son los límites. */
-function queDice(clase: ClaseLimite, serie: Serie): keyof typeof QUE_PASA_AHI {
-  if (!esDelEquipo(serie.umbral)) return clase;
-  if (clase === "accion") return "accionEquipo";
-  if (clase === "evacuacion") return "evacuacionEquipo";
-  return clase;
-}
 
 /** Un trazo de muestra del color y el estilo con que está dibujado. */
 function Muestra({
@@ -189,7 +176,7 @@ function LeyendaTrazo({
   const rayas = rayasLeyenda(
     dentroDeEscalaTrazo(serie, def, escala).map((l) => ({
       l,
-      que: QUE_PASA_AHI[queDice(l.clase, serie)],
+      que: QUE_PASA_AHI[l.clase],
       eje: enBanda.has(l) ? "banda de arriba" : null,
     })),
     tema,
@@ -367,7 +354,7 @@ function LeyendaCombinada({
       ...dibujados.bandaIzq.map((l) => ({ l, eje: donde(true, true) })),
       ...dibujados.derecho.map((l) => ({ l, eje: donde(false, false) })),
       ...dibujados.bandaDer.map((l) => ({ l, eje: donde(false, true) })),
-    ].map((r) => ({ ...r, que: QUE_PASA_AHI[queDice(r.l.clase, serie)] })),
+    ].map((r) => ({ ...r, que: QUE_PASA_AHI[r.l.clase] })),
     tema,
   );
   // Sin ninguna raya, quien habla es el bloque de "no caben": repetirlo aquí
@@ -660,8 +647,8 @@ function NotaJornada({
       {serie.jornadaMin > 16 * 60 ? (
         <>
           El rango elegido cubre <b>{fmtMinutos(serie.jornadaMin)}</b>: es más
-          de un turno, y el TWA se compara por jornada. El valor es el del día
-          de mayor dosis, repartida sobre las{" "}
+          de un turno, y el <Sigla s="TWA" enFrase /> se compara por jornada. El
+          valor es el del día de mayor dosis, repartida sobre las{" "}
           <b>{fmtMinutos(serie.jornadaHoras * 60)}</b> de ese día, y el
           acumulado vuelve a cero cada día. Da lo mismo que consultando ese día
           solo.
@@ -823,7 +810,7 @@ function TarjetaCombinada({
             .map(({ limite: l, alcanzado, esAcumulado }) =>
               alcanzado === null
                 ? l.etiqueta
-                : `${margenLimite(alcanzado, l, porAbajo, serie.unidad)} (${esAcumulado ? "acumulado" : l.clase === "stel" ? "STEL máx" : porAbajo ? "mín" : "máx"} ${fmtValor(alcanzado)} ${serie.unidad})`,
+                : `${margenLimite(alcanzado, l, porAbajo, serie.unidad)} (${esAcumulado ? "acumulado" : l.clase === "stel" ? "promedio de 15 min (STEL) máx." : porAbajo ? "mín" : "máx"} ${fmtValor(alcanzado)} ${serie.unidad})`,
             )
             .join(" · ")}
           .{" "}
@@ -865,10 +852,12 @@ export function GraficoExposicion({
   serie,
   tema,
   escala,
+  principal,
 }: {
   serie: Serie;
   tema: Tema;
   escala: EscalaEje;
+  principal?: ReactNode;
 }) {
   const [fecha, setFecha] = useState("");
   const jornadas = serie.tipoAcumulado === "twa" ? (serie.jornadas ?? []) : [];
@@ -902,6 +891,7 @@ export function GraficoExposicion({
         serie={vista}
         tema={tema}
         escala={escala}
+        principal={principal}
       />
     </div>
   );
@@ -911,44 +901,70 @@ function GraficosDeJornada({
   serie,
   tema,
   escala,
+  principal,
 }: {
   serie: Serie;
   tema: Tema;
   escala: EscalaEje;
+  principal?: ReactNode;
 }) {
   const defs = definirTrazos(serie, tema);
   const porExposicion = serie.tipoAcumulado === "twa";
 
   if (serie.puntos.length < 2)
     return (
-      <Tarjeta titulo={`Media móvil y acumulado · ${gasLabel(serie.gas)}`}>
-        <Aviso tono="info">
-          Hacen falta al menos dos lecturas para dibujar la jornada.
-        </Aviso>
-      </Tarjeta>
+      <div className="space-y-3">
+        {principal}
+        <Tarjeta titulo={`Media móvil y acumulado · ${gasLabel(serie.gas)}`}>
+          <Aviso tono="info">
+            Hacen falta al menos dos lecturas para dibujar la jornada.
+          </Aviso>
+        </Tarjeta>
+      </div>
     );
 
   // Sin tarjeta de titular: lo medido va en el aviso de arriba y el peor
   // valor ya lo dicen los indicadores; aquí repetía los dos.
   return (
-    <div className="flex flex-col gap-4">
-      {/* Uno por uno. La lectura instantánea no: es la vista principal del
-          gráfico de arriba (`LecturaInstantanea`). */}
-      {defs
-        .filter((def) => def.trazo !== "lectura")
-        .map((def) => (
-          <TarjetaTrazo
-            key={def.trazo}
-            serie={serie}
-            def={def}
-            tema={tema}
-            escala={escala}
-            porExposicion={porExposicion}
-          />
-        ))}
-
-      {/* Y los tres juntos. */}
-      <TarjetaCombinada serie={serie} defs={defs} tema={tema} escala={escala} />
-    </div>
+    <CarruselGraficos
+      items={[
+        ...(principal
+          ? [
+              {
+                id: idGraficoTrazo("lectura"),
+                titulo: "Lecturas",
+                contenido: principal,
+              },
+            ]
+          : []),
+        ...defs
+          .filter((def) => def.trazo !== "lectura")
+          .map((def) => ({
+            id: idGraficoTrazo(def.trazo),
+            titulo: def.titulo,
+            contenido: (
+              <TarjetaTrazo
+                serie={serie}
+                def={def}
+                tema={tema}
+                escala={escala}
+                porExposicion={porExposicion}
+              />
+            ),
+          })),
+        {
+          id: ID_GRAFICO_COMBINADO,
+          titulo: "Comparar trazos",
+          contenido: (
+            <TarjetaCombinada
+              serie={serie}
+              defs={defs}
+              tema={tema}
+              escala={escala}
+            />
+          ),
+        },
+      ]}
+    />
   );
 }

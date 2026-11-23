@@ -1,6 +1,6 @@
 -- HT-14 (B-02): las seis tablas creadas después de 0117 que se quedaron solo
 -- con programa_id pasan a tener dueño explícito, como las 61 de HT-20.
--- gas_archivos_originales (0116) y retencion_* (0117_retencion_legal).
+-- gas_archivos_originales (0116b) y retencion_* (0117b_retencion_legal).
 --
 -- Igual que 0117: el tenant sale del padre verificado por el trigger
 -- ht20_asignar_tenant, no hay tenant por defecto y no se puede cambiar.

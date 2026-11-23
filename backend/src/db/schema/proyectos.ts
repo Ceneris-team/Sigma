@@ -110,6 +110,10 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	 */
 	programaId: uuid('programa_id').notNull().$defaultFn(() => sql`NULL::uuid`),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    // HU-28 (0132): formulario del editor visual (NULL = formulario en código) y agente de la biblioteca del que se clonó.
+    formularioEsquema:
+      jsonb('formulario_esquema').$type<Record<string, unknown>>(),
+    clonadoDe: varchar('clonado_de', { length: 60 }),
 }, (table) => [
 	...restriccionesTenant('agentes_monitoreo', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId]]),
 	indiceTenant('agentes_monitoreo', table.tenantId),
@@ -133,6 +137,11 @@ export const programas = pgTable("programas", {
 	esDemo: boolean("es_demo").default(false).notNull(),
 	/** El envío de datos al proveedor externo requiere habilitación explícita por programa. */
 	iaHabilitada: boolean("ia_habilitada").default(false).notNull(),
+	/**
+	 * Norma con la que nacen los límites de un gas en su primera importación
+	 * (0129, HU-34). Clave de `NORMAS_GASES`; NULL = el gas nace sin límites.
+	 */
+	normaGases: varchar("norma_gases", { length: 60 }),
 	/** Código del programa del que el demo copió módulos y catálogos. */
 	plantillaCodigo: varchar("plantilla_codigo", { length: 20 }),
 	/**

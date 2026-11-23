@@ -1,7 +1,9 @@
 /**
  * Crea (o repone) una cuenta dentro de un programa demo, para que un invitado
  * entre al dashboard de la plantilla que el demo replica (CV → /inicioCV) y
- * vea los módulos marcados `soloDemo`, como "Análisis de datos".
+ * vea los módulos encendidos para ese demo en `programa_modulos`. La marca
+ * `soloDemo` del menú de Cerro Verde ya no existe (HU-34): lo que ve cada
+ * espacio lo decide su configuración.
  *
  * Uso:
  *   npx ts-node scripts/crear-usuario-demo.ts --programa CVDEMO --email jennie@sigma.pe \

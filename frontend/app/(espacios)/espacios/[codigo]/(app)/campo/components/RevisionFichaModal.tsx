@@ -20,8 +20,9 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { authService } from '@/modules/auth/services/auth.service';
 import { urlFichaCampoPdf, fetchFichaCampoPdfBlob } from '@/lib/ficha-campo-pdf';
 import type { PuntoSerieTemporal, PuntoEstadistica, PercentilLn } from '../sonometria-xlsx.parser';
+import { getApiUrl } from '@/lib/api-url';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API_URL = getApiUrl();
 
 interface FirmaDetalle {
   id: string;

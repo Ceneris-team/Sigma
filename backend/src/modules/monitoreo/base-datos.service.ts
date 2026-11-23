@@ -1,3 +1,4 @@
+import { nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return -- el lint con tipos resuelve como `any` las tablas de Drizzle de schema/proyectos y schema/auth (programas, agentes, personal), aunque tsc las tipa bien; mismo caso que el resto de servicios que las consultan. */
 import { Inject, Injectable } from '@nestjs/common';
 import {
@@ -178,7 +179,7 @@ export class BaseDatosService {
         valorTwa: fichasMonitoreo.valorTwa,
         datosAgente: fichasMonitoreo.datosAgente,
         baseDatosOverrides: fichasMonitoreo.baseDatosOverrides,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         fechaOrden: fichasMonitoreo.fechaCampo,
         // Código SAP REAL del colaborador. Es la clave correcta contra
         // `personal_sap`; ver el comentario de `codSaps` más abajo.

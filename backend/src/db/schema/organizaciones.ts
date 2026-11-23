@@ -20,6 +20,13 @@ export const organizaciones = pgTable(
       .$type<Record<string, unknown>>()
       .default({})
       .notNull(),
+    /** HU-46 (0133): NULL = activa; con valor, solo el owner entra. Fuera de `estado` a propósito. */
+    suspendidaEn: timestamp('suspendida_en', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    motivoSuspension: varchar('motivo_suspension', { length: 500 }),
+    suspendidaPor: uuid('suspendida_por'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),

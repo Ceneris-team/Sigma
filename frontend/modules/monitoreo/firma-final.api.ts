@@ -12,6 +12,8 @@ export interface FichaAprobadaParaFirmar {
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
+  /** HT-43-T04: ficha única → exportación genérica. */
+  formularioDisenado?: boolean;
   updatedAt: string;
   aprobadaPorNombre: string | null;
   firmada: boolean;

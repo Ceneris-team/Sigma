@@ -94,6 +94,8 @@ export interface NotificacionEspacio {
 export interface Espacio {
   id: string;
   iaHabilitada: boolean;
+  /** Norma con que nacen los límites de gases (HU-34); null = sin siembra. */
+  normaGases: string | null;
   nombre: string;
   codigo: string;
   icono: IconoEspacio;

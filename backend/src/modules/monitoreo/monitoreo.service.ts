@@ -1,3 +1,4 @@
+import { fichaConFormularioDisenado, nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 import {
   Injectable,
   Inject,
@@ -74,6 +75,7 @@ import {
   ESTADO_FICHA_PENDIENTE,
   esEstadoRecalculable,
   evaluarCamposFicha,
+  esquemaDeDefinicionFicha,
   type FirmaFichaResumen,
 } from './ficha-completitud.util';
 import {
@@ -196,6 +198,8 @@ export class MonitoreoService {
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
         tipoReferencia: agentesMonitoreo.tipoReferencia,
+        /** HT-43: `true` = se llena en la ficha única desde su definición. */
+        formularioDisenado: sql<boolean>`(${agentesMonitoreo.formularioEsquema} IS NOT NULL)`,
       })
       .from(agentesMonitoreo)
       .where(
@@ -694,7 +698,7 @@ export class MonitoreoService {
         limitePermisible: fichasMonitoreo.limitePermisible,
         superaLimite: fichasMonitoreo.superaLimite,
         estado: fichasMonitoreo.estado,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         numeroSerie: equipos.numeroSerie,
@@ -1317,7 +1321,8 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -1386,7 +1391,8 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -1438,7 +1444,7 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -1492,7 +1498,8 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -2107,7 +2114,7 @@ export class MonitoreoService {
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         estado: fichasMonitoreo.estado,
         updatedAt: fichasMonitoreo.updatedAt,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
       })
@@ -2601,7 +2608,8 @@ export class MonitoreoService {
     if (plantilla === 'iluminacion') return true;
     if (plantilla === 'factores_psicosociales') return true;
     if (plantilla === 'biologicos') return Boolean(datosAgente?.['colaboradorNoAplica']);
-    return false;
+    // HT-43-T03: la ficha única marca así los agentes de área o fuente.
+    return datosAgente?.['colaboradorNoAplica'] === true;
   }
 
   private calcularEstadoCaptura(
@@ -2702,7 +2710,7 @@ export class MonitoreoService {
     const [ficha] = await this.db
       .select({
         ...getTableColumns(fichasMonitoreo),
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         programaCodigo: programas.codigo,
@@ -2722,7 +2730,11 @@ export class MonitoreoService {
 
     const datosAgente = (ficha.datosAgente ?? {}) as Record<string, unknown>;
     const plantilla = plantillaFichaCampoPorAgente(ficha.agenteNombre ?? '');
-    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
+    // HT-43-T02: una ficha con formulario diseñado se evalúa con su esquema.
+    const esquema = esquemaDeDefinicionFicha(ficha.agenteDefinicion);
+    const sinColaborador = esquema
+      ? esquema.tipoReferencia !== 'puesto'
+      : this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
 
     const firmasRows = await this.db
       .select({
@@ -2758,6 +2770,7 @@ export class MonitoreoService {
       },
       plantilla,
       sinColaborador,
+      esquema,
     );
 
     const firmasPorRol: Record<
@@ -2821,6 +2834,7 @@ export class MonitoreoService {
   async recalcularEstadoFicha(
     fichaId: string,
     permitirAutoPromocion = true,
+    versionEdicion?: number,
   ): Promise<string | null> {
     let resumen: Awaited<ReturnType<typeof this.evaluarCompletitudFicha>>;
     try {
@@ -2847,26 +2861,33 @@ export class MonitoreoService {
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
 
+    const filtro = and(
+      eq(fichasMonitoreo.id, fichaId),
+      versionEdicion === undefined ? undefined : and(
+        eq(fichasMonitoreo.versionEdicion, versionEdicion),
+        eq(fichasMonitoreo.estado, resumen.estado),
+      ),
+    );
     // Borrador → Pendiente (solo cuando la ficha tiene todos sus campos).
     if (resumen.estado === ESTADO_FICHA_BORRADOR) {
       if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
-      await this.db
+      const actualizada = await this.db
         .update(fichasMonitoreo)
         .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
-        .where(eq(fichasMonitoreo.id, fichaId));
-      return ESTADO_FICHA_PENDIENTE;
+        .where(filtro);
+      return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_PENDIENTE : null;
     }
 
     // Ficha ya en Informes que sigue completa → nada que hacer.
     if (resumen.listaParaPendiente) return resumen.estado;
 
     // Ficha en Informes que quedó incompleta → vuelve a Borrador.
-    await this.db
+    const actualizada = await this.db
       .update(fichasMonitoreo)
       .set({ estado: ESTADO_FICHA_BORRADOR, updatedAt: new Date().toISOString() })
-      .where(eq(fichasMonitoreo.id, fichaId));
+      .where(filtro);
 
-    return ESTADO_FICHA_BORRADOR;
+    return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_BORRADOR : null;
   }
 
   /**
@@ -2944,7 +2965,7 @@ export class MonitoreoService {
         fichaCreada: fichasMonitoreo.createdAt,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         creadaOffline: fichasMonitoreo.pendienteOffline,
       })
       .from(fichasMonitoreo)
@@ -3115,9 +3136,11 @@ export class MonitoreoService {
         horaFin: fichasMonitoreo.horaFin,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
         codigoCadena: fichasMonitoreo.codigoCadena,
         datosAgente: fichasMonitoreo.datosAgente,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         cadenaPdfUrl: cadenasCustodia.archivoPdfUrl,
@@ -3191,6 +3214,12 @@ export class MonitoreoService {
         horaFin: ficha.horaFin,
         dniEvaluado: ficha.dniEvaluado,
         nombreEvaluado: ficha.nombreEvaluado,
+        /** HT-43-T03: quién o qué se evaluó (trabajador, área o punto). */
+        evaluadoEtiqueta:
+          ficha.nombreEvaluado?.trim() ||
+          ficha.areaEvaluado?.trim() ||
+          ficha.puntoMonitoreo?.trim() ||
+          null,
         codigoCadena: ficha.codigoCadena,
         agenteNombre: ficha.agenteNombre,
         proyectoCodigo: ficha.proyectoCodigo,
@@ -3312,7 +3341,7 @@ export class MonitoreoService {
     const [ficha] = await this.db
       .select({
         ...getTableColumns(fichasMonitoreo),
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
       })
@@ -3694,7 +3723,8 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         programaCodigo: programas.codigo,
         fichaCreada: fichasMonitoreo.createdAt,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -3737,7 +3767,7 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         programaCodigo: programas.codigo,
         updatedAt: fichasMonitoreo.updatedAt,
         creadoPor: fichasMonitoreo.creadoPor,
@@ -3795,7 +3825,8 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         updatedAt: fichasMonitoreo.updatedAt,
       })
       .from(fichasMonitoreo)
@@ -3935,7 +3966,8 @@ export class MonitoreoService {
         proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
+        formularioDisenado: fichaConFormularioDisenado,
         updatedAt: fichasMonitoreo.updatedAt,
       })
       .from(fichasMonitoreo)
@@ -4056,7 +4088,7 @@ export class MonitoreoService {
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         datosAgente: fichasMonitoreo.datosAgente,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
         cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
       })
       .from(fichasMonitoreo)
@@ -4268,7 +4300,7 @@ export class MonitoreoService {
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         datosAgente: fichasMonitoreo.datosAgente,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))

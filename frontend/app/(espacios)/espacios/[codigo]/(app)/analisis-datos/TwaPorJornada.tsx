@@ -2,6 +2,7 @@
 
 import type { JornadaExposicion } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtDia, fmtMinutos, fmtValor } from "./formato";
+import { Sigla, nombreSigla } from "./Sigla";
 
 export function TwaPorJornada({
   jornadas,
@@ -13,9 +14,12 @@ export function TwaPorJornada({
   if (jornadas.length < 2 || !jornadas.some((j) => j.aplicaExposicion))
     return null;
   return (
-    <section aria-label="TWA por jornada" className="flex flex-col gap-2">
+    <section
+      aria-label={`${nombreSigla("TWA")} por jornada`}
+      className="flex flex-col gap-2"
+    >
       <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">
-        TWA por jornada
+        <Sigla s="TWA" /> por jornada
       </h3>
       <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
         Cada día calendario del detector se calcula por separado. El valor de
@@ -30,8 +34,8 @@ export function TwaPorJornada({
                 "Día y horario medido",
                 "Jornada",
                 "Cobertura",
-                "Reparto TWA",
-                `TWA (${unidad})`,
+                "Horas de reparto",
+                `Promedio (${unidad})`,
                 "Ajuste Brief & Scala",
                 `Límite ajustado (${unidad})`,
                 "Calidad",

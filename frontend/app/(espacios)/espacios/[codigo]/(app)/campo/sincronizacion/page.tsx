@@ -17,7 +17,6 @@ import { PrevisionOfflineModal } from '../components/PrevisionOfflineModal';
 import {
   eliminarFichaPendientePorId,
   EVENTO_FICHAS_SINCRONIZADAS,
-  marcarFichaParaEnvio,
   obtenerResumenFichasPendientes,
   sincronizarFichasPendientes,
   subscribeConnectivity,
@@ -33,9 +32,10 @@ import {
  * Tras sincronizar, la ficha queda en Borradores: el monitorista la revisa y
  * la envía manualmente a Informes desde ahí.
  *
- * HU-27 (opción B): cada ficha está "en revisión" (se sube a mano, desde aquí)
- * o "lista" (revisada: se sube SOLA al volver la conexión, desde cualquier
- * pantalla). Las fichas viven cifradas en IndexedDB.
+ * HU-27 (OBS-57): toda ficha se sube SOLA al volver la conexión, desde
+ * cualquier pantalla; aquí también se puede subir a mano. Las que el servidor
+ * rechazó por sus datos quedan retenidas hasta corregirlas. Las fichas viven
+ * cifradas en IndexedDB.
  */
 export default function SincronizacionOfflinePage() {
   const [pendientes, setPendientes] = useState<ResumenFichaPendiente[]>([]);
@@ -46,7 +46,6 @@ export default function SincronizacionOfflinePage() {
   const [error, setError] = useState<string | null>(null);
   const [previsionFichaId, setPrevisionFichaId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
-  const [cambiandoEnvioId, setCambiandoEnvioId] = useState<string | null>(null);
   // Para distinguir una ficha que desapareció porque se subió (también por la
   // subida automática) de una que el usuario eliminó.
   const anterioresRef = useRef<ResumenFichaPendiente[]>([]);
@@ -115,18 +114,6 @@ export default function SincronizacionOfflinePage() {
     setMensaje(
       'Ficha sincronizada. La encontrará en Borradores para revisarla y enviarla a Informes.',
     );
-  };
-
-  const cambiarEnvio = async (item: ResumenFichaPendiente) => {
-    setCambiandoEnvioId(item.id);
-    setError(null);
-    try {
-      const ok = await marcarFichaParaEnvio(item.id, item.envio !== 'lista');
-      if (!ok) setError('No se pudo actualizar la ficha en este dispositivo.');
-      await refrescar();
-    } finally {
-      setCambiandoEnvioId(null);
-    }
   };
 
   const eliminarLocal = async (id: string) => {
@@ -225,9 +212,9 @@ export default function SincronizacionOfflinePage() {
           <>
             {pendientes.length > 0 && (
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                Toque una ficha para revisar sus campos y firmas. Las marcadas con{' '}
-                <strong>envío automático</strong> se suben solas al volver la conexión; las que están{' '}
-                <strong>en revisión</strong> esperan a que usted las sincronice.
+                Toque una ficha para revisar sus campos y firmas. Se suben <strong>solas</strong> al volver la
+                conexión; también puede sincronizarlas ahora. Si el servidor rechaza alguna, quedará aquí hasta que la
+                corrija.
               </p>
             )}
             <div className="space-y-2">
@@ -281,27 +268,19 @@ export default function SincronizacionOfflinePage() {
                   <div className="flex flex-wrap items-center gap-2 px-5 pb-3 -mt-1">
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-md ${
-                        item.envio === 'lista'
+                        item.seSubeSola
                           ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300'
                           : 'bg-white/70 text-amber-800 ring-1 ring-inset ring-amber-300 dark:bg-transparent dark:text-amber-300'
                       }`}
                     >
-                      {item.envio === 'lista' ? (
+                      {item.seSubeSola ? (
                         <>
                           <IconBolt size={12} /> Envío automático al volver la conexión
                         </>
                       ) : (
-                        'En revisión: se sincroniza a mano'
+                        'Rechazada por el servidor: corríjala y se volverá a enviar sola'
                       )}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => void cambiarEnvio(item)}
-                      disabled={cambiandoEnvioId === item.id}
-                      className="text-[11px] font-semibold text-[#185FA5] dark:text-sky-400 hover:underline disabled:opacity-50"
-                    >
-                      {item.envio === 'lista' ? 'Volver a revisión' : 'Ya la revisé: enviar sola'}
-                    </button>
                   </div>
                 </div>
               ))}

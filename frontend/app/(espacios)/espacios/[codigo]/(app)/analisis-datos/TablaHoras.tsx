@@ -163,7 +163,7 @@ export function TablaHoras(props: PropsTabla) {
         <p className="-mt-2 mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
           Análisis técnico: cada bloque se evalúa contra los límites vigentes del programa
           para identificar exactamente cuándo y por cuánto se excedió el umbral.
-          La pestaña Registro de la jornada contiene el sustento
+          El Registro de la jornada, más abajo, contiene el sustento
           operativo; esta tabla es el respaldo técnico que lo fundamenta.
         </p>
       )}
@@ -672,7 +672,7 @@ const CHIP_TIPO: Record<TipoAlarma, { tono: "rojo" | "ambar"; title: string }> =
     evacuacion: {
       tono: "rojo",
       title:
-        "Nivel de evacuación (alarma alta, SSOst0026): se retira del área a quien no lleve EPP para permanecer en ella.",
+        "Nivel de evacuación (alarma alta, SSOst0026): se retira del área a quien no lleve equipo de protección personal (EPP) para permanecer en ella.",
     },
     alto: {
       tono: "ambar",

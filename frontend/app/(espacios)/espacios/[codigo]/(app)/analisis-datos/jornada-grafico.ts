@@ -2,7 +2,6 @@ import type {
   JornadaExposicion,
   Serie,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { esDelEquipo } from "./limites";
 
 /** Una gráfica de exposición compara únicamente los datos y el límite de ese día. */
 export function serieDeJornada(
@@ -54,7 +53,7 @@ export function serieDeJornada(
     twaNorma: jornada.limiteTwaBase,
     umbral: {
       ...serie.umbral,
-      twa: esDelEquipo(serie.umbral) ? serie.umbral.twa : jornada.limiteTwa,
+      twa: jornada.limiteTwa,
     },
     exposicion: {
       ...serie.exposicion,

@@ -1,3 +1,4 @@
+import { nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 import { optionalUploadPath } from '../../common/upload-path';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -154,7 +155,7 @@ export class IluminacionCvExportService {
       .select({
         ficha: fichasMonitoreo,
         proyectoNombre: proyectos.nombre,
-        agenteNombre: agentesMonitoreo.nombre,
+        agenteNombre: nombreAgenteDeFicha,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))

@@ -1,7 +1,8 @@
+import { getApiUrl } from '@/lib/api-url';
 // frontend/modules/espacios/programa-api.ts
 // Datos generales reales (BD) de los "programas".
 // Independiente del mock de `Espacio`: solo cubre código, nombre, responsable y ubicación.
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 export interface ProgramaResponsable {
   nombres: string;

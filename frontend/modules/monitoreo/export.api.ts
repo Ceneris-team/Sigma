@@ -35,6 +35,14 @@ export async function descargar(path: string, nombrePorDefecto: string): Promise
   URL.revokeObjectURL(url);
 }
 
+/**
+ * HT-43-T04 (SIG-345): ficha de un agente con formulario diseñado. No tiene
+ * plantilla propia; el backend la arma desde su definición.
+ */
+export function descargarFichaDinamicaExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/ficha-dinamica-excel`, `ficha-${fichaId}.xlsx`);
+}
+
 /** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
 export function descargarCadenaDosimetriaExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-excel`, `cadena-${fichaId}.xlsx`);

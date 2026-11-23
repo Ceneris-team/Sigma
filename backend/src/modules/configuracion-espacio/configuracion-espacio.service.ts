@@ -38,6 +38,7 @@ import {
 import type { MotorExport } from '../../common/preset-programa';
 import { ModulosActivosService } from './modulos-activos.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
+import { NORMAS_GASES } from '../analisis-gases/umbrales/analisis-datos-umbrales';
 import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
 import { AgenteProgramaDto } from './dto/agentes-programa.dto';
 
@@ -117,6 +118,8 @@ export interface ModuloCatalogoResponse {
 export interface EspacioResponse extends PresetEspacio {
   id: string;
   iaHabilitada: boolean;
+  /** Norma con que nacen los límites de gases (HU-34); null = sin siembra. */
+  normaGases: string | null;
   codigo: string;
   nombre: string;
   ubicacion: string | null;
@@ -164,6 +167,7 @@ export interface OpcionesSiembra {
 const SELECT_ESPACIO = {
   id: programas.id,
   iaHabilitada: programas.iaHabilitada,
+  normaGases: programas.normaGases,
   codigo: programas.codigo,
   nombre: programas.nombre,
   ubicacion: programas.ubicacion,
@@ -275,6 +279,15 @@ export class ConfiguracionEspacioService {
       .orderBy(asc(presetsFicha.orden), asc(presetsFicha.etiqueta));
   }
 
+  /** Normas elegibles en `programas.norma_gases` (HU-34), con los gases que cubren. */
+  listarNormasGases(): { clave: string; etiqueta: string; gases: string[] }[] {
+    return Object.values(NORMAS_GASES).map((n) => ({
+      clave: n.clave,
+      etiqueta: n.etiqueta,
+      gases: Object.keys(n.valores).sort(),
+    }));
+  }
+
   /** Fila del preset por su clave; 422 si no existe o está inactivo. */
   async presetPorClave(clave: string, ejecutor: Ejecutor = this.db) {
     const [preset] = await ejecutor
@@ -299,6 +312,7 @@ export class ConfiguracionEspacioService {
     if (dto.imagenUrl !== undefined) cambios.imagenUrl = dto.imagenUrl;
     if (dto.estado !== undefined) cambios.estado = dto.estado;
     if (dto.iaHabilitada !== undefined) cambios.iaHabilitada = dto.iaHabilitada;
+    if (dto.normaGases !== undefined) cambios.normaGases = dto.normaGases;
     const cambiaPreset = dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha;
 
     if (Object.keys(cambios).length || cambiaPreset) {
@@ -610,7 +624,12 @@ export class ConfiguracionEspacioService {
   async fijarAgentes(codigo: string, elegidos: AgenteProgramaDto[]): Promise<AgenteProgramaResponse[]> {
     const programa = await this._programa(codigo);
     const catalogo = await this.db
-      .select({ id: agentesMonitoreo.id, clave: agentesMonitoreo.clave })
+      .select({
+        id: agentesMonitoreo.id,
+        clave: agentesMonitoreo.clave,
+        nombre: agentesMonitoreo.nombre,
+        disenado: sql<boolean>`${agentesMonitoreo.formularioEsquema} IS NOT NULL`,
+      })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.programaId, programa.id));
     const idPorClave = new Map(catalogo.map((a) => [a.clave, a.id]));
@@ -622,7 +641,21 @@ export class ConfiguracionEspacioService {
       );
     }
 
+    // HT-43 (SIG-342): los agentes del editor visual ya se capturan en la ficha
+    // única (/campo/ficha). Nacen inactivos en el catálogo (HU-28), así que al
+    // elegirlos aquí se sincroniza también `agentes_monitoreo.activo`, que es
+    // lo que filtra el selector de campo. Los de código no se tocan.
+    const disenados = new Set(
+      catalogo.filter((a) => a.disenado).map((a) => a.clave),
+    );
+
     if (elegidos.length) {
+      for (const e of elegidos.filter((x) => disenados.has(x.clave))) {
+        await this.db
+          .update(agentesMonitoreo)
+          .set({ activo: e.activo })
+          .where(eq(agentesMonitoreo.id, idPorClave.get(e.clave)!));
+      }
       const ahora = new Date().toISOString();
       await this.db
         .insert(programaAgentes)

@@ -1,0 +1,215 @@
+{
+  "conRls": {
+    "resumen": {
+      "generado": "2026-11-16T21:37:26.146Z",
+      "modo": "rls",
+      "base": "sigma_ht22_test",
+      "endpointsInventariados": 405,
+      "endpointsProbados": 405,
+      "intentos": 431,
+      "intentosLectura": 228,
+      "intentosEscritura": 203,
+      "endpointsQueLlegaronAlServicio": 354,
+      "estadosConB": {
+        "200": 73,
+        "201": 3,
+        "202": 1,
+        "204": 1,
+        "400": 45,
+        "401": 2,
+        "403": 12,
+        "404": 287,
+        "422": 1,
+        "500": 6
+      },
+      "fugas": 1,
+      "endpointsDondeAVeSusDatos": 145,
+      "endpointsDondeAResponde2xx": 215
+    },
+    "fugas": [
+      {
+        "firma": "PATCH /equipo-trabajo/:id/hibrido",
+        "variante": "B",
+        "rol": "lider_proyecto",
+        "url": "/equipo-trabajo/b22b0000-0000-4000-b000-00000000000b/hibrido",
+        "estadoB": 200,
+        "estadoControl": 404,
+        "veredicto": "FUGA_ESCRITURA",
+        "motivo": "cambió B en: usuarios"
+      }
+    ]
+  },
+  "sinRls": {
+    "resumen": {
+      "generado": "2026-11-16T21:38:24.037Z",
+      "modo": "sin-rls",
+      "base": "sigma_ht22_test",
+      "endpointsInventariados": 405,
+      "endpointsProbados": 405,
+      "intentos": 431,
+      "intentosLectura": 228,
+      "intentosEscritura": 203,
+      "endpointsQueLlegaronAlServicio": 337,
+      "estadosConB": {
+        "200": 75,
+        "201": 4,
+        "202": 1,
+        "204": 1,
+        "400": 44,
+        "401": 2,
+        "403": 32,
+        "404": 259,
+        "409": 2,
+        "422": 1,
+        "500": 10
+      },
+      "fugas": 12,
+      "endpointsDondeAVeSusDatos": 145,
+      "endpointsDondeAResponde2xx": 215
+    },
+    "fugas": [
+      {
+        "firma": "GET /personal/export",
+        "variante": "B",
+        "rol": "administrador",
+        "url": "/personal/export",
+        "estadoB": 200,
+        "estadoControl": 200,
+        "veredicto": "FUGA_LECTURA",
+        "motivo": "la respuesta trae datos de B: …-turno</t></si><si><t>HT22A-personal-grupo_2</t></si><si><t>HT22B-personal-grupo</t></si><si><t>HT22B-personal-cod_sap</…"
+      },
+      {
+        "firma": "GET /personal/proyectos-asignables",
+        "variante": "B",
+        "rol": "administrador",
+        "url": "/personal/proyectos-asignables",
+        "estadoB": 200,
+        "estadoControl": 200,
+        "veredicto": "FUGA_LECTURA",
+        "motivo": "la respuesta trae datos de B: …[{\"id\":\"b22b0000-0000-4000-b000-00000000000b\",\"codigo\":\"HT22B-proyec…"
+      },
+      {
+        "firma": "GET /programas",
+        "variante": "B",
+        "rol": "administrador",
+        "url": "/programas",
+        "estadoB": 200,
+        "estadoControl": 200,
+        "veredicto": "FUGA_LECTURA",
+        "motivo": "la respuesta trae datos de B: …:\"HT22A-apellidos\",\"email\":\"ht22a-admin@ht22.test\"}},{\"id\":\"b22b0000-0000-4000-b000-00000000000b\",\"tenantId\":\"b22b0000-0…"
+      },
+      {
+        "firma": "POST /ajustes-descanso",
+        "variante": "B",
+        "rol": "administrador",
+        "url": "/ajustes-descanso",
+        "estadoB": 201,
+        "estadoControl": 404,
+        "veredicto": "FUGA_ESCRITURA",
+        "motivo": "cambió B en: personal, ajustes_descanso"
+      },
+      {
+        "firma": "POST /proyectos/:id/basico/preview",
+        "variante": "ruta-A",
+        "rol": "administrador",
+        "url": "/proyectos/a22a0000-0000-4000-a000-00000000000a/basico/preview",
+        "estadoB": 200,
+        "estadoControl": 404,
+        "veredicto": "FUGA_LECTURA",
+        "motivo": "la respuesta trae datos de B: …,\"anterior\":\"a22a0000-0000-4000-a000-00000000000a\",\"nuevo\":\"HT22B-sedes_mineras-nombre\"},{\"campo\":\"cliente\",\"anterior\":\"…"
+      },
+      {
+        "firma": "POST /proyectos/:id/personal",
+        "variante": "ruta-A",
+        "rol": "administrador",
+        "url": "/proyectos/a22a0000-0000-4000-a000-00000000000a/personal",
+        "estadoB": 409,
+        "estadoControl": 404,
+        "veredicto": "FUGA_LECTURA",
+        "motivo": "la respuesta trae datos de B: …{\"message\":\"HT22B-personal-nombres HT22B-personal-apellidos ya está asig…"
+      },
+      {
+        "firma": "POST /proyectos/:proyectoId/equipos",
+        "variante": "ruta-A",
+        "rol": "administrador",
+        "url": "/proyectos/a22a0000-0000-4000-a000-00000000000a/equipos",
+        "estadoB": 409,
+        "estadoControl": 404,
+        "veredicto": "FUGA_LECTURA",
+        "motivo": "la respuesta trae datos de B: …gnación. Revisa los siguientes errores:\",\"errores\":[\"Equipo HT22B-equipos-numero_serie: Sin certificado de calibración.\"…"
+      },
+      {
+        "firma": "PATCH /catalogos/opciones/:id",
+        "variante": "B",
+        "rol": "supervisor",
+        "url": "/catalogos/opciones/b22b0000-0000-4000-b000-00000000000b",
+        "estadoB": 200,
+        "estadoControl": 404,
+        "veredicto": "FUGA_ESCRITURA",
+        "motivo": "cambió B en: catalogo_opciones"
+      },
+      {
+        "firma": "PATCH /equipo-trabajo/:id/hibrido",
+        "variante": "B",
+        "rol": "lider_proyecto",
+        "url": "/equipo-trabajo/b22b0000-0000-4000-b000-00000000000b/hibrido",
+        "estadoB": 200,
+        "estadoControl": 404,
+        "veredicto": "FUGA_ESCRITURA",
+        "motivo": "cambió B en: usuarios"
+      },
+      {
+        "firma": "PATCH /equipos/alertas/calibracion/:id/leer",
+        "variante": "B",
+        "rol": "administrador",
+        "url": "/equipos/alertas/calibracion/b22b0000-0000-4000-b000-00000000000b/leer",
+        "estadoB": 204,
+        "estadoControl": 204,
+        "veredicto": "FUGA_ESCRITURA",
+        "motivo": "cambió B en: alertas_vencimiento"
+      },
+      {
+        "firma": "PATCH /informes/aprobar",
+        "variante": "B",
+        "rol": "administrador",
+        "url": "/informes/aprobar",
+        "estadoB": 200,
+        "estadoControl": 404,
+        "veredicto": "FUGA_ESCRITURA",
+        "motivo": "cambió B en: informes, informe_versiones"
+      },
+      {
+        "firma": "DELETE /catalogos/opciones/:id",
+        "variante": "B",
+        "rol": "supervisor",
+        "url": "/catalogos/opciones/b22b0000-0000-4000-b000-00000000000b",
+        "estadoB": 200,
+        "estadoControl": 404,
+        "veredicto": "FUGA_ESCRITURA",
+        "motivo": "cambió B en: catalogo_opciones"
+      }
+    ]
+  },
+  "autoprueba": {
+    "generado": "2026-11-16T21:34:13.272Z",
+    "modo": "rls · AUTOPRUEBA (ataca el owner)",
+    "base": "sigma_ht22_test",
+    "endpointsInventariados": 405,
+    "endpointsProbados": 223,
+    "intentos": 228,
+    "intentosLectura": 228,
+    "intentosEscritura": 0,
+    "endpointsQueLlegaronAlServicio": 178,
+    "estadosConB": {
+      "200": 151,
+      "400": 18,
+      "403": 3,
+      "404": 26,
+      "422": 28,
+      "500": 2
+    },
+    "fugas": 153,
+    "endpointsDondeAVeSusDatos": 105,
+    "endpointsDondeAResponde2xx": 151
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "fecha": "2026-11-11T17:17:43.900Z",
+  "rama": "Ccasani",
+  "base": "e6dafec7c34c9cba609d786c5c25f18f36f9390e",
+  "url": "http://localhost:3002/",
+  "imagen": "sigma-hu57-frontend:local",
+  "imageId": "sha256:72a9c13c90ed7efcf7a7659bcaf4df099ed5661dfdca8b3965b5348e6b000fe7",
+  "aprobados": 11,
+  "comprobaciones": [
+    {
+      "caso": "CA1: marca, propósito y acceso presentes",
+      "aprobado": true
+    },
+    {
+      "caso": "CA2/CA3: Funcionalidades abre su sección con el contenido completo",
+      "aprobado": true
+    },
+    {
+      "caso": "CA2: Beneficios abre su sección",
+      "aprobado": true
+    },
+    {
+      "caso": "CA5: Contacto muestra el sitio indicado y el correo del brief",
+      "aprobado": true
+    },
+    {
+      "caso": "CA6: menú móvil abre, navega a Inicio y se cierra; contenido sin cortes a 390×844",
+      "aprobado": true
+    },
+    {
+      "caso": "Teclado: Escape cierra el menú y conserva el foco en su botón",
+      "aprobado": true
+    },
+    {
+      "caso": "CA4: visitante sin sesión pulsa Ingresar a SIGMA y llega al formulario existente /login",
+      "aprobado": true
+    },
+    {
+      "caso": "CA6: seleccionar Funcionalidades en celular cierra el menú y navega a su sección",
+      "aprobado": true
+    },
+    {
+      "caso": "CA6: tableta 768×1024 con menú y acceso sin superposición ni contenido fuera del ancho",
+      "aprobado": true
+    },
+    {
+      "caso": "CA6: ancho de 320 px sin elementos de contenido fuera de pantalla",
+      "aprobado": true
+    },
+    {
+      "caso": "CA6: escritorio 1280×720 con contenido completo y sin desplazamiento horizontal",
+      "aprobado": true
+    }
+  ],
+  "nota": "Solo entorno local. Contacto web indicado por el usuario; correo tomado del brief comercial. No se enviaron correos ni formularios."
+}

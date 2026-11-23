@@ -17,6 +17,8 @@ interface ProyectoCV {
 }
 
 interface BorradorFicha {
+  /** HT-43-T04: se llena en la ficha única (formulario diseñado). */
+  formularioDisenado?: boolean;
   id: string;
   proyectoId: string;
   estado: string;
@@ -47,7 +49,7 @@ export function PorCompletarWidget() {
         if (!vivo) return;
         const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
         setItems(
-          pendientes.filter((b) => nombresCV.has(b.proyectoNombre) && esAgenteCv(b.agenteNombre)),
+          pendientes.filter((b) => nombresCV.has(b.proyectoNombre) && esAgenteCv(b.agenteNombre, b.formularioDisenado)),
         );
       })
       .catch(() => {
@@ -63,7 +65,12 @@ export function PorCompletarWidget() {
   }, []);
 
   const continuar = (b: BorradorFicha) => {
-    const ruta = rutaFichaCv({ agenteNombre: b.agenteNombre, proyectoId: b.proyectoId, fichaId: b.id });
+    const ruta = rutaFichaCv({
+      agenteNombre: b.agenteNombre,
+      proyectoId: b.proyectoId,
+      fichaId: b.id,
+      formularioDisenado: b.formularioDisenado,
+    });
     if (ruta) router.push(ruta);
   };
 

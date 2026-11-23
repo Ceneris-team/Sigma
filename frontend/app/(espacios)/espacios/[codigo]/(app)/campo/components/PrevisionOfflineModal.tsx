@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   actualizarFichaPendiente,
   buscarFichaPendientePorId,
-  marcarFichaParaEnvio,
+  seSubeSola,
   sincronizarFichaPendientePorId,
   type FirmaOfflineCapturada,
   type FotoOfflineCapturada,
@@ -128,7 +128,6 @@ export function PrevisionOfflineModal({
   const [sincronizando, setSincronizando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fichaIdCargado, setFichaIdCargado] = useState<string | null>(null);
-  const [cambiandoEnvio, setCambiandoEnvio] = useState(false);
 
   // La ficha vive cifrada en IndexedDB: se lee de forma asíncrona.
   useEffect(() => {
@@ -161,7 +160,8 @@ export function PrevisionOfflineModal({
       envio?: 'revision' | 'lista';
       ultimoError?: string | null;
     }) ?? {};
-  const envioAutomatico = sync.envio === 'lista';
+  // HU-27 (OBS-57): todas se suben solas, salvo las rechazadas sin corregir.
+  const envioAutomatico = seSubeSola(sync.envio, !!sync.ultimoError);
   const firmas = sync.firmas ?? [];
   const fotos = sync.fotos ?? [];
   const datosAgente = (ficha?.datosAgente as Record<string, unknown>) ?? {};
@@ -176,19 +176,6 @@ export function PrevisionOfflineModal({
     const nuevoDatosAgente = { ...datosAgente, incluirGraficaPdf: checked };
     const ok = await actualizarFichaPendiente(fichaId, { datosAgente: nuevoDatosAgente });
     if (ok) setFicha({ ...ficha, datosAgente: nuevoDatosAgente });
-  };
-
-  const handleCambiarEnvio = async () => {
-    if (!ficha) return;
-    setCambiandoEnvio(true);
-    setError(null);
-    const ok = await marcarFichaParaEnvio(fichaId, !envioAutomatico);
-    setCambiandoEnvio(false);
-    if (!ok) {
-      setError('No se pudo actualizar la ficha en este dispositivo.');
-      return;
-    }
-    setFicha({ ...ficha, _sync: { ...sync, envio: envioAutomatico ? 'revision' : 'lista' } });
   };
 
   const handleGuardarEdicion = async () => {
@@ -439,19 +426,11 @@ export function PrevisionOfflineModal({
 
             {!editando && (
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
-                <button
-                  type="button"
-                  disabled={cambiandoEnvio}
-                  onClick={() => void handleCambiarEnvio()}
-                  title={
-                    envioAutomatico
-                      ? 'Dejará de subirse sola: tendrá que sincronizarla a mano.'
-                      : 'Se subirá sola en cuanto vuelva la conexión, desde cualquier pantalla.'
-                  }
-                  className="mr-auto text-xs font-semibold px-4 py-2 rounded-full border border-sky-300 text-sky-700 dark:border-sky-700/60 dark:text-sky-300 disabled:opacity-50"
-                >
-                  {envioAutomatico ? '↺ Volver a revisión' : '✓ Ya la revisé: enviar sola'}
-                </button>
+                <p className="mr-auto text-xs text-gray-500 dark:text-gray-400">
+                  {envioAutomatico
+                    ? 'Se enviará sola en cuanto vuelva la conexión.'
+                    : 'El servidor la rechazó: corrija los datos y se volverá a enviar sola.'}
+                </p>
                 <button
                   type="button"
                   onClick={onClose}

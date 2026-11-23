@@ -13,8 +13,9 @@ import {
   cargarFirmaPropiaUsuario,
   olvidarFirmaCacheada,
 } from '../firmas-predefinidas';
+import { getApiUrl } from '@/lib/api-url';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API_URL = getApiUrl();
 
 export interface FirmaRolContexto {
   rolFirmante: string;
@@ -33,6 +34,8 @@ export interface ContextoFirmas {
     horaFin: string;
     dniEvaluado: string;
     nombreEvaluado: string;
+    /** Trabajador, o área o punto si la ficha no evalúa a una persona. */
+    evaluadoEtiqueta?: string | null;
     codigoCadena?: string | null;
     agenteNombre: string;
     proyectoCodigo: string | null;
@@ -572,7 +575,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                     ? 'Iluminación (evaluación por área / zona — sin firma del colaborador)'
                     : contexto.ficha.plantillaFichaCampo === 'factores_psicosociales'
                       ? 'Factores psicosociales (cuestionario anónimo — sin firma del evaluado)'
-                      : 'Biológicos superficie (muestreo por fuente / área)'}
+                      : contexto.ficha.plantillaFichaCampo === 'biologicos'
+                        ? 'Biológicos superficie (muestreo por fuente / área)'
+                        : 'Evaluación por área o fuente (sin firma del colaborador)'}
               </p>
             </div>
           ) : trabajadorCapturada && trabajador?.firmaImagenUrl ? (

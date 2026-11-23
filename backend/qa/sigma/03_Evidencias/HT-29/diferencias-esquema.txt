@@ -1,0 +1,57 @@
+### Solo en la base de desarrollo
+col equipos_historial_estado.campo_modificado varchar null=NO
+col equipos_historial_estado.valor_nuevo varchar null=NO
+col metas_monitoreo.agente_id int4 null=NO
+col metas_monitoreo.created_at timestamptz null=NO
+col metas_monitoreo.id int4 null=NO
+col metas_monitoreo.proyecto_id int4 null=NO
+col metas_monitoreo.puntos_asignados int4 null=NO
+con alertas_vencimiento alertas_vencimiento_new_email_destino_not_null NOT NULL email_destino
+con alertas_vencimiento alertas_vencimiento_new_entidad_id_not_null NOT NULL entidad_id
+con alertas_vencimiento alertas_vencimiento_new_enviada_en_not_null NOT NULL enviada_en
+con alertas_vencimiento alertas_vencimiento_new_id_not_null NOT NULL id
+con alertas_vencimiento alertas_vencimiento_new_leida_not_null NOT NULL leida
+con alertas_vencimiento alertas_vencimiento_new_pkey PRIMARY KEY (id)
+con alertas_vencimiento alertas_vencimiento_new_tipo_alerta_not_null NOT NULL tipo_alerta
+con alertas_vencimiento alertas_vencimiento_new_tipo_entidad_check CHECK (((tipo_entidad)::text = ANY ((ARRAY['equipo_calibracion'::character varying, 'personal_emo'::character varying, 'personal_habilitacion'::character varying])::text[])))
+con alertas_vencimiento alertas_vencimiento_new_tipo_entidad_not_null NOT NULL tipo_entidad
+con equipos_historial_estado equipos_historial_equipo_id_fkey FOREIGN KEY (equipo_id) REFERENCES equipos(id) ON DELETE CASCADE
+con equipos_historial_estado equipos_historial_estado_campo_modificado_not_null NOT NULL campo_modificado
+con equipos_historial_estado equipos_historial_estado_valor_nuevo_not_null NOT NULL valor_nuevo
+con equipos_historial_estado equipos_historial_registrado_por_fkey FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+con ficha_firmas ficha_firmas_estado_firma_check CHECK (((estado_firma)::text = ANY ((ARRAY['capturada'::character varying, 'pendiente'::character varying])::text[])))
+con informe_versiones informe_versiones_estado_check CHECK (((estado)::text = ANY ((ARRAY['borrador'::character varying, 'aprobado'::character varying])::text[])))
+con informe_versiones informe_versiones_formato_check CHECK (((formato)::text = ANY ((ARRAY['pdf'::character varying, 'docx'::character varying])::text[])))
+con metas_monitoreo metas_monitoreo_agente_id_not_null NOT NULL agente_id
+con metas_monitoreo metas_monitoreo_created_at_not_null NOT NULL created_at
+con metas_monitoreo metas_monitoreo_id_not_null NOT NULL id
+con metas_monitoreo metas_monitoreo_pkey PRIMARY KEY (id)
+con metas_monitoreo metas_monitoreo_proyecto_id_not_null NOT NULL proyecto_id
+con metas_monitoreo metas_monitoreo_puntos_asignados_not_null NOT NULL puntos_asignados
+idx alertas_vencimiento_new_pkey public.alertas_vencimiento USING btree (id)
+idx idx_ausencias_ref_externa_rrhh public.ausencias USING btree (ref_externa_rrhh) WHERE (ref_externa_rrhh IS NOT NULL)
+idx metas_monitoreo_pkey public.metas_monitoreo USING btree (id)
+tabla metas_monitoreo
+
+### Solo en la base creada desde cero
+col equipos_historial_estado.campo_modificado varchar null=YES
+col equipos_historial_estado.valor_nuevo varchar null=YES
+con alertas_vencimiento alertas_vencimiento_email_destino_not_null NOT NULL email_destino
+con alertas_vencimiento alertas_vencimiento_entidad_id_not_null NOT NULL entidad_id
+con alertas_vencimiento alertas_vencimiento_enviada_en_not_null NOT NULL enviada_en
+con alertas_vencimiento alertas_vencimiento_id_not_null NOT NULL id
+con alertas_vencimiento alertas_vencimiento_leida_not_null NOT NULL leida
+con alertas_vencimiento alertas_vencimiento_pkey PRIMARY KEY (id)
+con alertas_vencimiento alertas_vencimiento_tipo_alerta_not_null NOT NULL tipo_alerta
+con alertas_vencimiento alertas_vencimiento_tipo_entidad_check CHECK (((tipo_entidad)::text = ANY ((ARRAY['equipo_calibracion'::character varying, 'personal_emo'::character varying, 'personal_habilitacion'::character varying])::text[])))
+con alertas_vencimiento alertas_vencimiento_tipo_entidad_not_null NOT NULL tipo_entidad
+con equipos_historial_estado equipos_historial_estado_equipo_id_fkey FOREIGN KEY (equipo_id) REFERENCES equipos(id) ON DELETE CASCADE
+con equipos_historial_estado equipos_historial_estado_registrado_por_fkey FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+con ficha_firmas ficha_firmas_estado_firma_check CHECK (((estado_firma)::text = ANY (ARRAY[('capturada'::character varying)::text, ('pendiente'::character varying)::text])))
+con informe_versiones informe_versiones_estado_check CHECK (((estado)::text = ANY (ARRAY[('borrador'::character varying)::text, ('aprobado'::character varying)::text])))
+con informe_versiones informe_versiones_formato_check CHECK (((formato)::text = ANY (ARRAY[('pdf'::character varying)::text, ('docx'::character varying)::text])))
+idx alertas_vencimiento_pkey public.alertas_vencimiento USING btree (id)
+pol invitaciones_organizacion plataforma_total
+pol invitaciones_organizacion tenant_aislamiento
+pol plantillas_entregables plataforma_total
+pol plantillas_entregables tenant_aislamiento

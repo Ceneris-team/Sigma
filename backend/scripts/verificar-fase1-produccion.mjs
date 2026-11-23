@@ -88,8 +88,10 @@ try {
   const [{ existe }] = await q(`SELECT to_regclass('_manual_migrations') IS NOT NULL AS existe`);
   const aplicadas = new Set(existe ? (await q('SELECT filename FROM _manual_migrations')).map((r) => r.filename) : []);
   for (const m of MIGRACIONES_FASE1) (aplicadas.has(m) ? bien : fallo)(`${m}${aplicadas.has(m) ? '' : ' NO aplicada'}`);
-  const listado = readFileSync(join(AQUI, 'run-migrations.ts'), 'utf8');
-  const todas = [...listado.matchAll(/^\s*'(\d{4}_[^']+\.sql)'/gm)].map((m) => m[1]);
+  // HT-29: la lista ordenada vive en src/db/migraciones.ts (sin RENOMBRADAS).
+  const fuente = readFileSync(join(AQUI, '..', 'src', 'db', 'migraciones.ts'), 'utf8');
+  const listado = fuente.slice(fuente.indexOf('export const MIGRACIONES_BASE'), fuente.indexOf('export const CADENA_MIGRACIONES'));
+  const todas = [...listado.matchAll(/^\s*'(\d{4}[a-z]?_[^']+\.sql)'/gm)].map((m) => m[1]);
   const pendientes = todas.filter((m) => !aplicadas.has(m));
   console.log(`    Pendientes de todo el listado (${pendientes.length}): ${pendientes.join(', ') || 'ninguna'}`);
 

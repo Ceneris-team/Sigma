@@ -36,13 +36,14 @@ import {
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Lo que devuelve el backend ────────────────────────────────────────────
 
 interface EspacioApi {
   id: string;
   iaHabilitada: boolean;
+  normaGases: string | null;
   codigo: string;
   nombre: string;
   ubicacion: string | null;
@@ -108,6 +109,7 @@ function aEspacio(p: EspacioApi, notificaciones: NotificacionEspacio[] = []): Es
   return {
     id,
     iaHabilitada: p.iaHabilitada,
+    normaGases: p.normaGases ?? null,
     nombre: p.nombre,
     codigo: p.codigo,
     icono: p.icono as IconoEspacio,
@@ -310,6 +312,17 @@ export function fetchPresetsFicha(): Promise<PresetFicha[]> {
   return apiFetch<PresetFicha[]>('/configuracion-espacio/presets');
 }
 
+/** Norma elegible para sembrar los límites de gases de un espacio (HU-34). */
+export interface NormaGases {
+  clave: string;
+  etiqueta: string;
+  gases: string[];
+}
+
+export function fetchNormasGases(): Promise<NormaGases[]> {
+  return apiFetch<NormaGases[]>('/configuracion-espacio/normas-gases');
+}
+
 // ── Agentes de higiene del programa (programa_agentes, 0095) ────────────
 
 export interface AgenteEspacio {
@@ -423,6 +436,7 @@ export async function actualizarEspacio(
       | 'estado'
       | 'presetFicha'
       | 'iaHabilitada'
+      | 'normaGases'
     >
   >,
 ): Promise<Espacio> {
@@ -440,11 +454,13 @@ export async function actualizarEspacio(
   const visuales: {
     imagenUrl?: string | null;
     iaHabilitada?: boolean;
+    normaGases?: string | null;
     estado?: EstadoEspacio;
     presetFicha?: string;
   } = {};
   if (cambios.estado !== undefined) visuales.estado = cambios.estado;
   if (cambios.iaHabilitada !== undefined) visuales.iaHabilitada = cambios.iaHabilitada;
+  if (cambios.normaGases !== undefined) visuales.normaGases = cambios.normaGases;
   // Preset: solo el owner; el backend responde 403/422 con el motivo. Al
   // cambiarlo, el backend reemplaza también el catálogo de agentes.
   if (cambios.presetFicha) visuales.presetFicha = cambios.presetFicha;

@@ -23,6 +23,7 @@ import { EquiposModule } from './modules/equipos/equipos.module';
 import { AusenciasModule } from './modules/ausencias/ausencias.module';
 import { InformesModule } from './modules/informes/informes.module';
 import { MonitoreoModule } from './modules/monitoreo/monitoreo.module';
+import { AnalisisGasesModule } from './modules/analisis-gases/analisis-gases.module';
 import { CadenasCustodiaModule } from './modules/cadenas-custodia/cadenas-custodia.module';
 import { ReportesCampoModule } from './modules/reportes-campo/reportes-campo.module';
 import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
@@ -31,6 +32,8 @@ import { CatalogosModule } from './modules/catalogos/catalogos.module';
 import { ConfiguracionEspacioModule } from './modules/configuracion-espacio/configuracion-espacio.module';
 import { validarEntorno } from './config/validar-entorno';
 import { RetencionModule } from './modules/retencion/retencion.module';
+import { OrganizacionesModule } from './modules/organizaciones/organizaciones.module';
+import { ColaTrabajosModule } from './modules/cola-trabajos/cola-trabajos.module';
 
 @Module({
   imports: [
@@ -41,6 +44,7 @@ import { RetencionModule } from './modules/retencion/retencion.module';
       validate: validarEntorno,
     }),
     DrizzleModule,
+    ColaTrabajosModule,
     AuthModule,
     UsuariosModule,
     PersonalModule,
@@ -54,6 +58,7 @@ import { RetencionModule } from './modules/retencion/retencion.module';
     AusenciasModule,
     InformesModule,
     MonitoreoModule,
+    AnalisisGasesModule,
     CadenasCustodiaModule,
     ReportesCampoModule,
     PushNotificationsModule,
@@ -61,6 +66,7 @@ import { RetencionModule } from './modules/retencion/retencion.module';
     CatalogosModule,
     ConfiguracionEspacioModule,
     RetencionModule,
+    OrganizacionesModule,
   ],
   controllers: [AppController],
   providers: [

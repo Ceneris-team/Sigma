@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconRefresh, IconSend, IconSparkles } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
 import {
@@ -20,7 +20,6 @@ import { CargaAsistente, RutaModelos } from "./ModelosIA";
 import {
   Aviso,
   Chip,
-  Tarjeta,
   btnEnlace,
   btnPrimario,
   btnSecundario,
@@ -54,13 +53,15 @@ type Entrada =
 
 /** El hilo, como lo entiende el chat del backend: preguntas y respuestas en texto. */
 function historial(hilo: Entrada[]): MensajeChat[] {
-  const mensajes = hilo.map((e): MensajeChat =>
-    e.tipo === "pregunta"
-      ? { rol: "usuario", texto: e.texto }
-      : {
-          rol: "asistente",
-          texto: e.tipo === "analisis" ? textoDeAnalisis(e.analisis) : e.texto,
-        },
+  const mensajes = hilo.map(
+    (e): MensajeChat =>
+      e.tipo === "pregunta"
+        ? { rol: "usuario", texto: e.texto }
+        : {
+            rol: "asistente",
+            texto:
+              e.tipo === "analisis" ? textoDeAnalisis(e.analisis) : e.texto,
+          },
   );
   const recortado = mensajes.slice(-MAX_HISTORIAL);
   // Al reabrir puede empezar por el análisis guardado. Se conserva como
@@ -68,12 +69,21 @@ function historial(hilo: Entrada[]): MensajeChat[] {
   if (recortado[0]?.rol === "asistente")
     recortado.unshift({
       rol: "usuario",
-      texto: "Considera este análisis previo de la serie para responder mi siguiente pregunta.",
+      texto:
+        "Considera este análisis previo de la serie para responder mi siguiente pregunta.",
     });
   return recortado;
 }
 
-export function AsistenteIA({ params }: { params: ParamsSerie }) {
+export function AsistenteIA({
+  params,
+  visible = true,
+  habilitado = true,
+}: {
+  params: ParamsSerie;
+  visible?: boolean;
+  habilitado?: boolean;
+}) {
   const [hilo, setHilo] = useState<Entrada[]>([]);
   const [pregunta, setPregunta] = useState("");
   const [ocupado, setOcupado] = useState<"resumen" | "chat" | null>(null);
@@ -81,6 +91,18 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
   const [error, setError] = useState<string | null>(null);
   /** Quién atiende y cuánto le queda; cada respuesta del chat lo trae al día. */
   const [estadoIA, setEstadoIA] = useState<EstadoIA | null>(null);
+  const conversacion = useRef<HTMLDivElement>(null);
+  const seguirFinal = useRef(true);
+  const enCurso = ocupado !== null || rehaciendo !== null || !habilitado;
+  useEffect(() => {
+    if (visible && seguirFinal.current && conversacion.current) {
+      // Solo se desplaza el hilo; la posición de la página de análisis se conserva.
+      conversacion.current.scrollTo({
+        top: conversacion.current.scrollHeight,
+        behavior: "instant",
+      });
+    }
+  }, [hilo, ocupado, error, visible]);
   const refrescarEstado = () =>
     estadoAsistente()
       .then(setEstadoIA)
@@ -111,7 +133,7 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
   const sugerencias = [
     `¿Cuál fue el pico del ${gas} y a qué hora?`,
     `¿Cuántas alarmas tuvo el ${gas} y cuánto duraron?`,
-    `¿El ${gas} pasó el TWA o el STEL?`,
+    `¿El ${gas} pasó el promedio de la jornada (TWA) o el de 15 minutos (STEL)?`,
     "¿Qué gases salieron de su límite?",
   ];
   const yaResumido = hilo.some((e) => e.tipo === "analisis");
@@ -172,7 +194,7 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
    * esta serie: pedirlo otra vez no cuesta una llamada a la IA.
    */
   const resumir = () => {
-    if (ocupado) return;
+    if (enCurso) return;
     setHilo((h) => [
       ...h,
       {
@@ -197,6 +219,7 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
 
   /** "Volver a redactar": descarta lo guardado y reemplaza ese mensaje. */
   const rehacer = (i: number) => {
+    if (enCurso) return;
     setRehaciendo(i);
     setError(null);
     analizarConAsistente(params, true)
@@ -216,14 +239,14 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
 
   const preguntar = (texto: string) => {
     const limpio = texto.trim();
-    if (!limpio || ocupado) return;
+    if (!limpio || enCurso) return;
     enviar([...hilo, { tipo: "pregunta", texto: limpio }]);
     setPregunta("");
   };
 
   /** Quita la respuesta fallida y vuelve a mandar la misma pregunta. */
   const reintentar = () => {
-    if (ocupado || hilo[hilo.length - 1]?.tipo !== "respuesta") return;
+    if (enCurso || hilo[hilo.length - 1]?.tipo !== "respuesta") return;
     enviar(hilo.slice(0, -1));
   };
 
@@ -252,21 +275,28 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
   };
 
   return (
-    <Tarjeta
-      titulo={
-        <span className="inline-flex items-center gap-1.5">
-          <IconSparkles size={14} />
-          Asistente
-        </span>
-      }
-      extra={<RutaModelos estado={estadoIA} />}
-    >
-      <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 border-b border-[var(--lg-overlay-border)] px-4 py-2">
+        <RutaModelos estado={estadoIA} />
+      </div>
+      <div
+        ref={conversacion}
+        role="log"
+        aria-label="Conversación sobre la jornada"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-busy={enCurso}
+        onScroll={() => {
+          const el = conversacion.current;
+          if (el)
+            seguirFinal.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]"
+      >
         {hilo.length === 0 && (
           <p className="max-w-2xl text-[13px] text-[var(--lg-on-surface-variant)]">
-            Pregunta lo que necesites sobre la serie de {gas} del equipo{" "}
-            {params.equipo}, o pide el resumen: qué encontró y qué conviene
-            comunicar, a quién y en qué momento.
+            Consulta las lecturas de {gas} o genera un resumen de la jornada.
           </p>
         )}
 
@@ -297,7 +327,13 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
                       {cambioDeModelo(i)}
                     </p>
                   )}
-                  {e.aviso && <Aviso tono="amber">{e.aviso}</Aviso>}
+                  {e.aviso && (
+                    <Aviso tono="amber">
+                      {e.motor === "ia"
+                        ? e.aviso
+                        : "La IA no está disponible. Se muestra el resumen automático de esta jornada."}
+                    </Aviso>
+                  )}
                   <p className="whitespace-pre-line text-[13px] leading-relaxed text-[var(--lg-on-surface)]">
                     {e.texto}
                   </p>
@@ -371,14 +407,16 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
               <button
                 type="button"
                 onClick={resumir}
-                disabled={!!ocupado}
+                disabled={enCurso}
                 className={hilo.length === 0 ? btnPrimario : btnSecundario}
               >
                 <IconSparkles
                   size={16}
                   className={ocupado === "resumen" ? "animate-pulse" : ""}
                 />
-                Analizar con IA
+                {estadoIA && !estadoIA.activo
+                  ? "Resumir jornada"
+                  : "Analizar con IA"}
               </button>
             )}
             {hilo.length === 0 &&
@@ -388,14 +426,15 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
                   type="button"
                   className={`${btnEnlace} border border-[var(--lg-overlay-border)]`}
                   onClick={() => preguntar(s)}
-                  disabled={!!ocupado}
+                  disabled={enCurso}
                 >
                   {s}
                 </button>
               ))}
           </div>
         )}
-
+      </div>
+      <div className="shrink-0 border-t border-[var(--lg-overlay-border)] p-4">
         <form
           className="flex items-end gap-2"
           onSubmit={(ev) => {
@@ -406,9 +445,10 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
           <label className="sr-only" htmlFor="pregunta-asistente">
             Pregunta
           </label>
-          <input
+          <textarea
             id="pregunta-asistente"
-            className={`${inputCls} mt-0`}
+            className={`${inputCls} mt-0 min-w-0 resize-none`}
+            rows={2}
             placeholder={
               hilo.length
                 ? "Responde o pregunta otra cosa…"
@@ -417,24 +457,33 @@ export function AsistenteIA({ params }: { params: ParamsSerie }) {
             value={pregunta}
             maxLength={2000}
             onChange={(ev) => setPregunta(ev.target.value)}
-            disabled={!!ocupado}
+            disabled={enCurso}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                preguntar(pregunta);
+              }
+            }}
           />
           <button
             type="submit"
             className={btnPrimario}
-            disabled={!!ocupado || !pregunta.trim()}
+            disabled={enCurso || !pregunta.trim()}
+            aria-label="Enviar pregunta"
           >
             <IconSend size={15} />
-            Preguntar
           </button>
         </form>
 
-        <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
-          Las cifras son las de esta pantalla (resultado por gas, exposición y
-          alarmas); la IA las interpreta. La decisión final es del responsable
+        <p className="mt-2 text-[11px] text-[var(--lg-on-surface-variant)]">
+          Usa los datos de esta jornada. La decisión final es del responsable
           del área.
         </p>
       </div>
-    </Tarjeta>
+    </div>
   );
 }

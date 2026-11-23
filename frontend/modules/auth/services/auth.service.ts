@@ -7,6 +7,7 @@ import { rolCanonico } from '@/modules/auth/roles.generated';
 import type { LoginDto, LoginResponse, PermisosMap, UsuarioAuth } from '@/types/auth.types';
 import { cachearCredencialOffline, verificarCredencialOffline } from '../offline-login';
 import { limpiarPantallasGuardadas } from '@/lib/offline/service-worker';
+import { borrarNavegacionOffline } from '@/lib/navegacion-offline';
 import { guardarExpiracionAcceso, olvidarExpiracionAcceso } from '@/lib/sesion-refresco';
 
 const USER_KEY     = 'sigma_user';
@@ -146,6 +147,8 @@ function clearStorage() {
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(PERMISOS_KEY);
   localStorage.removeItem(OFFLINE_SESSION_KEY);
+  // HU-27 (OBS-58): el menú guardado para abrir sin red es de este usuario.
+  borrarNavegacionOffline();
   olvidarExpiracionAcceso();
   window.dispatchEvent(new Event(PERMISOS_ACTUALIZADOS));
 }

@@ -13,7 +13,13 @@ import {
 } from '@tabler/icons-react';
 import { ApiError } from '@/lib/api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
-import { obtenerFlota, obtenerResumen, type DetectorFlota, type FlotaGases } from '@/modules/monitoreo/analisis-datos.api';
+import {
+  obtenerFlota,
+  obtenerResumen,
+  rangoHastaUltimaLectura,
+  type DetectorFlota,
+  type FlotaGases,
+} from '@/modules/monitoreo/analisis-datos.api';
 import {
   BarrasConteo,
   COLOR,
@@ -25,17 +31,9 @@ import {
   type Segmento,
 } from './PanoramaProyecto';
 
-/** Tope del endpoint de flota, contando el último día medido. */
-const DIAS_PERIODO = 31;
 const MAX_DETECTORES = 8;
 /** Igual que la dona vecina, para que ambas tarjetas terminen a la misma altura. */
 const ALTO_MINIMO = 168;
-
-function diasAntes(fecha: string, dias: number): string {
-  const d = new Date(`${fecha}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - dias);
-  return d.toISOString().slice(0, 10);
-}
 
 function fmtDia(fecha: string): string {
   return new Date(`${fecha}T12:00:00`).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -106,9 +104,9 @@ export function PanoramaGases() {
     let cancelado = false;
     obtenerResumen()
       .then((resumen) => {
-        const hasta = resumen.series.reduce((max, s) => (s.hasta > max ? s.hasta : max), '').slice(0, 10);
-        if (!hasta) return null;
-        return obtenerFlota({ desde: diasAntes(hasta, DIAS_PERIODO - 1), hasta, soloExcepciones: false });
+        const rango = rangoHastaUltimaLectura(resumen);
+        if (!rango) return null;
+        return obtenerFlota({ ...rango, soloExcepciones: false });
       })
       .then((res) => {
         if (cancelado) return;

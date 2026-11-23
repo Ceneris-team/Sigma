@@ -3,8 +3,9 @@
 // fechas y tipo de servicio) desde el detalle del cronograma.
 
 import type { ConflictosReprogramacion } from './historial.api';
+import { getApiUrl } from '@/lib/api-url';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = getApiUrl();
 
 // ── Tipos ─────────────────────────────────────────────────────────────────
 

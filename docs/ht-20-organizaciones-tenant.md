@@ -1,5 +1,11 @@
 # HT-20 · Organización y pertenencia obligatoria
 
+La reprueba de SIG-245 incluye las seis tablas de originales y retención
+incorporadas por 0126. El verificador incluye las tablas añadidas después de
+0117, comprueba las claves de pertenencia y marca tablas con `programa_id` o
+`tenant_id` fuera del inventario. La migración 0137 conserva el archivo original
+y su tenant cuando se elimina la importación vinculada.
+
 Base de implementación: `develop`, commit `0cd641b0`, contrastado con
 `origin/develop` mediante fetch el 28/10/2026. La auditoría antigua de main
 no se tomó como descripción del código actual. Las migraciones 0087 y 0089

@@ -1,0 +1,20 @@
+OK  1: sigma_app: sin superusuario, sin BYPASSRLS, sin tablas propias
+HT-21 FALLA: agente_definicion_versiones: RLS desactivado
+agente_definicion_versiones: falta la política tenant_aislamiento (USING y WITH CHECK)
+invitaciones_organizacion: RLS desactivado
+invitaciones_organizacion: falta la política tenant_aislamiento (USING y WITH CHECK)
+plantillas_entregables: RLS desactivado
+plantillas_entregables: falta la política tenant_aislamiento (USING y WITH CHECK)
+retencion_recursos_vivos: vista sobre datos tenant sin security_invoker=true
++ actual - expected
+
++ [
++   'agente_definicion_versiones: RLS desactivado',
++   'agente_definicion_versiones: falta la política tenant_aislamiento (USING y WITH CHECK)',
++   'invitaciones_organizacion: RLS desactivado',
++   'invitaciones_organizacion: falta la política tenant_aislamiento (USING y WITH CHECK)',
++   'plantillas_entregables: RLS desactivado',
++   'plantillas_entregables: falta la política tenant_aislamiento (USING y WITH CHECK)',
++   'retencion_recursos_vivos: vista sobre datos tenant sin security_invoker=true'
++ ]
+- []

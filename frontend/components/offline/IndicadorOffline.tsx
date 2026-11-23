@@ -6,8 +6,8 @@
  * Va en la barra superior del shell, así que corre en CUALQUIER pantalla de la
  * app (antes la subida solo ocurría si el monitorista entraba a la pantalla de
  * sincronización o a Borradores):
- *  - San Martín: al volver la conexión sube SOLAS las fichas marcadas como
- *    revisadas ("lista"); las que siguen en revisión esperan (opción B).
+ *  - San Martín: al volver la conexión sube SOLAS todas las fichas, salvo las
+ *    que el servidor rechazó y siguen sin corregir (OBS-57).
  *  - Cerro Verde: sube la cola, salvo las que el servidor rechazó por sus datos.
  *
  * El indicador muestra cuántas fichas del dispositivo faltan por subir y si

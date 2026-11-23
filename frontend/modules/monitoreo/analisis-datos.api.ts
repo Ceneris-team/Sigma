@@ -77,7 +77,7 @@ import type {
   VariableSimulable,
   EstadoCuota,
   EstadoModeloIA,
-} from "../../../backend/src/modules/monitoreo/analisis-datos.contrato";
+} from "../../../backend/src/modules/analisis-gases/analisis-datos.contrato";
 
 // Los tipos del API se definen una sola vez, en el contrato del backend
 // (HT-88): aquí se reexportan tal cual. Antes eran una copia a mano y ya se
@@ -170,6 +170,26 @@ const BASE = "/monitoreo/analisis-datos";
 
 export function obtenerResumen(): Promise<Resumen> {
   return apiFetch<Resumen>(`${BASE}/resumen`);
+}
+
+/** Tope de días del endpoint de flota, contando ambos extremos. */
+export const DIAS_MAX_FLOTA = 31;
+
+/**
+ * Periodo de flota que termina en la última lectura importada y no en hoy:
+ * los archivos llegan por lotes y una ventana desde hoy saldría vacía.
+ * Devuelve null si el programa aún no tiene lecturas.
+ */
+export function rangoHastaUltimaLectura(
+  resumen: Resumen,
+): { desde: string; hasta: string } | null {
+  const hasta = resumen.series
+    .reduce((max, s) => (s.hasta > max ? s.hasta : max), "")
+    .slice(0, 10);
+  if (!hasta) return null;
+  const d = new Date(`${hasta}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (DIAS_MAX_FLOTA - 1));
+  return { desde: d.toISOString().slice(0, 10), hasta };
 }
 
 export function obtenerSerie(params: ParamsSerie): Promise<Serie> {

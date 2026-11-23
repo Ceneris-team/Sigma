@@ -1,4 +1,5 @@
 import { IsBoolean, IsIn, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
+import { NORMAS_GASES } from '../../analisis-gases/umbrales/analisis-datos-umbrales';
 
 export const ICONOS_ESPACIO = ['corporate_fare', 'landscape', 'factory', 'domain', 'location_city', 'park'] as const;
 export const ESTADOS_ESPACIO = ['activo', 'completado', 'inactivo', 'en_construccion'] as const;
@@ -51,6 +52,17 @@ export class ActualizarEspacioDto {
   @IsString()
   @Matches(PATRON_CLAVE_PRESET, { message: 'La clave del preset solo admite minúsculas, números, "_" y "-".' })
   presetFicha?: string;
+
+  /**
+   * HU-34: norma con la que nacen los límites de gases del espacio. Una clave
+   * de NORMAS_GASES o null para que los gases nazcan sin límites.
+   */
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsIn(Object.keys(NORMAS_GASES), {
+    message: `La norma de gases debe ser una de: ${Object.keys(NORMAS_GASES).join(', ')}.`,
+  })
+  normaGases?: string | null;
 
   // El formato del código de subproyecto no se edita: es siempre
   // '{CODIGO}-{####}' (código del programa y su correlativo). Enviarlo da 400.

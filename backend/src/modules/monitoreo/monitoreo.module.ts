@@ -1,6 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { MonitoreoController } from './monitoreo.controller';
-import { AnalisisDatosController } from './analisis-datos.controller';
 import { MonitoreoService } from './monitoreo.service';
 import { DrizzleModule } from '../../db/drizzle.module';
 import { InformesModule } from '../informes/informes.module';
@@ -23,6 +22,8 @@ import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
+import { MonitoreoFichaDinamicaService } from './monitoreo-ficha-dinamica.service';
+import { MonitoreoFichaDinamicaExportService } from './monitoreo-ficha-dinamica-export.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { SonometriaPdfService } from './sonometria-pdf.service';
@@ -36,10 +37,6 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
 import { BaseDatosService } from './base-datos.service';
 import { ExportacionExcelService } from './exportacion-excel.service';
 import { ExportacionExcelController } from './exportacion-excel.controller';
-import { AnalisisDatosService } from './analisis-datos.service';
-import { AnalisisDatosAsistenteService } from './analisis-datos-asistente.service';
-import { AnalisisDatosReporteService } from './analisis-datos-reporte.service';
-import { proveedorIaProvider } from './ia/crear-proveedor-ia';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { ArsenicoExportService } from './arsenico-export.service';
@@ -64,6 +61,9 @@ import { GasesVocBlacklineExportService } from './gases-voc-blackline-export.ser
 import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-export.service';
 import { SonometriaCvExportService } from './sonometria-cv-export.service';
 import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service';
+import { VersionAgenteExportService } from './version-agente-export.service';
+import { PlantillasExtraccionPdfController } from './plantillas-extraccion-pdf.controller';
+import { PlantillasExtraccionPdfService } from './plantillas-extraccion-pdf.service';
 
 @Module({
   imports: [
@@ -74,12 +74,10 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     // PresetExportGuard de los endpoints fichas/:id/export/*.
     ConfiguracionEspacioModule,
   ],
-  controllers: [
-    MonitoreoController,
-    AnalisisDatosController,
-    ExportacionExcelController,
-  ],
+  controllers: [MonitoreoController, ExportacionExcelController, PlantillasExtraccionPdfController],
   providers: [
+    PlantillasExtraccionPdfService,
+    VersionAgenteExportService,
     MonitoreoService,
     CodigosFichaService,
     MonitoreoDosimetriaService,
@@ -98,6 +96,8 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     MonitoreoIluminacionService,
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
+    MonitoreoFichaDinamicaService,
+    MonitoreoFichaDinamicaExportService,
     DosimetriaPdfService,
     SonometriaPdfService,
     DosimetriaExportService,
@@ -105,10 +105,6 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     FirmaAprobadorService,
     BaseDatosService,
     ExportacionExcelService,
-    AnalisisDatosService,
-    AnalisisDatosAsistenteService,
-    AnalisisDatosReporteService,
-    proveedorIaProvider,
     DosimetriaPdfExportService,
     VibracionPdfExtraccionService,
     VibracionCvExportService,
@@ -157,6 +153,7 @@ import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service
     MonitoreoIluminacionService,
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
+    MonitoreoFichaDinamicaService,
   ],
 })
 export class MonitoreoModule {}

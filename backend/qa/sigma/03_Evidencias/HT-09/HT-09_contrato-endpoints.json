@@ -1,0 +1,1895 @@
+{
+ "comparacion": "Metadatos Nest de AnalisisDatosController: HEAD 3c3ee9b5 (monitoreo/) frente al código de HT-09 (analisis-gases/). Claves aleatorias de @CurrentUser y del mixin de FileInterceptor normalizadas.",
+ "identicos": true,
+ "endpoints": 29,
+ "antes": {
+  "clase": {
+   "path": "monitoreo/analisis-datos",
+   "guards": [
+    "JwtAuthGuard",
+    "PermisosGuard"
+   ],
+   "otros": [
+    [
+     "design:paramtypes",
+     "[null,null,null]"
+    ],
+    [
+     "host",
+     null
+    ],
+    [
+     "scope:options",
+     null
+    ],
+    [
+     "__version__",
+     null
+    ],
+    [
+     "requiereModulo",
+     "[\"analisis_datos\"]"
+    ],
+    [
+     "moduloRequiereEspacio",
+     "true"
+    ],
+    [
+     "permisos",
+     "{\"modulo\":\"campo\",\"accion\":\"fichas_revisar\"}"
+    ]
+   ]
+  },
+  "rutas": [
+   {
+    "metodo": "alarmasRango",
+    "verbo": "GET",
+    "path": "alarmas",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      3,
+      "\"gas\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "asistenteIa",
+    "verbo": "POST",
+    "path": "asistente",
+    "http": 200,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "ConsultarAsistenteGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "cobertura",
+    "verbo": "GET",
+    "path": "cobertura",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "conversar",
+    "verbo": "POST",
+    "path": "asistente/chat",
+    "http": 200,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "ConversarAsistenteGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "derivaCero",
+    "verbo": "GET",
+    "path": "configuracion/deriva",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "4",
+      0,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"hasta\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "descargarOriginal",
+    "verbo": "GET",
+    "path": "importaciones/:id/original",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "5",
+      0,
+      "\"id\"",
+      [
+       "ParseUUIDPipe"
+      ]
+     ],
+     [
+      "1",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "Object"
+    ],
+    "devuelve": "Promise",
+    "_ignorar": 0
+   },
+   {
+    "metodo": "detectores",
+    "verbo": "GET",
+    "path": "detectores",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"equipos\",\"accion\":\"ver\"}"
+     ]
+    ],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "editarDetector",
+    "verbo": "PUT",
+    "path": "detectores/:id",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"equipos\",\"accion\":\"editar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "5",
+      0,
+      "\"id\"",
+      [
+       "ParseUUIDPipe"
+      ]
+     ],
+     [
+      "3",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "GuardarDetectorDto"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "eliminarImportacion",
+    "verbo": "DELETE",
+    "path": "importaciones/:id",
+    "http": 204,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "5",
+      0,
+      "\"id\"",
+      [
+       "ParseUUIDPipe"
+      ]
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ],
+     [
+      "11",
+      2,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "Object",
+     "String"
+    ],
+    "devuelve": "Promise",
+    "_ignorar": 0
+   },
+   {
+    "metodo": "estadoAsistente",
+    "verbo": "GET",
+    "path": "asistente/estado",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "estadoGases",
+    "verbo": "GET",
+    "path": "estado-gases",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "flota",
+    "verbo": "GET",
+    "path": "flota",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"soloExcepciones\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "String",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarJustificacion",
+    "verbo": "PUT",
+    "path": "justificaciones",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarJustificacionGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarJustificacionAlarma",
+    "verbo": "PUT",
+    "path": "alarmas/justificaciones",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarJustificacionAlarmaGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarRegistroSeguridad",
+    "verbo": "PUT",
+    "path": "seguridad",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarRegistroSeguridadGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarUmbral",
+    "verbo": "PUT",
+    "path": "umbrales/:gas",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "5",
+      0,
+      "\"gas\"",
+      []
+     ],
+     [
+      "3",
+      1,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      2,
+      "null",
+      []
+     ],
+     [
+      "11",
+      3,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "GuardarUmbralGasDto",
+     "Object",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "historialConfiguracion",
+    "verbo": "GET",
+    "path": "configuracion/historial",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "historialImportaciones",
+    "verbo": "GET",
+    "path": "importaciones/historial",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "historialUmbral",
+    "verbo": "GET",
+    "path": "umbrales/:gas/historial",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "5",
+      0,
+      "\"gas\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "importar",
+    "verbo": "POST",
+    "path": "importar",
+    "http": 201,
+    "guards": [],
+    "interceptores": [
+     "MIXIN_INTERCEPTOR"
+    ],
+    "otros": [],
+    "params": [
+     [
+      "8",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ],
+     [
+      "3",
+      2,
+      "\"confirmarCadencia\"",
+      []
+     ],
+     [
+      "3",
+      3,
+      "\"detectores\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "String",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "importarLote",
+    "verbo": "POST",
+    "path": "importar-lote",
+    "http": 201,
+    "guards": [],
+    "interceptores": [
+     "MIXIN_INTERCEPTOR"
+    ],
+    "otros": [],
+    "params": [
+     [
+      "9",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ],
+     [
+      "1",
+      2,
+      "null",
+      []
+     ],
+     [
+      "3",
+      3,
+      "\"previsualizar\"",
+      []
+     ],
+     [
+      "3",
+      4,
+      "\"confirmarCadencia\"",
+      []
+     ],
+     [
+      "3",
+      5,
+      "\"detectores\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "String",
+     "String",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "jornadas",
+    "verbo": "GET",
+    "path": "jornadas",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      3,
+      "\"trabajador\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "limpiarImportaciones",
+    "verbo": "DELETE",
+    "path": "importaciones",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "CUSTOM",
+      0,
+      "null",
+      []
+     ],
+     [
+      "11",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "registrarDetector",
+    "verbo": "POST",
+    "path": "detectores",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"equipos\",\"accion\":\"crear\"}"
+     ]
+    ],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarDetectorDto"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "reporte",
+    "verbo": "GET",
+    "path": "reporte",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "1",
+      3,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "devuelve": "Promise",
+    "_ignorar": 0
+   },
+   {
+    "metodo": "resumen",
+    "verbo": "GET",
+    "path": "resumen",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "revisarDetectores",
+    "verbo": "POST",
+    "path": "revisar-detectores",
+    "http": 200,
+    "guards": [],
+    "interceptores": [
+     "MIXIN_INTERCEPTOR"
+    ],
+    "otros": [],
+    "params": [
+     [
+      "9",
+      0,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "seguridad",
+    "verbo": "GET",
+    "path": "seguridad",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "serie",
+    "verbo": "GET",
+    "path": "serie",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"gas\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      3,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      4,
+      "\"comparar\"",
+      []
+     ],
+     [
+      "4",
+      5,
+      "\"escenario\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   }
+  ]
+ },
+ "despues": {
+  "clase": {
+   "path": "monitoreo/analisis-datos",
+   "guards": [
+    "JwtAuthGuard",
+    "PermisosGuard"
+   ],
+   "otros": [
+    [
+     "design:paramtypes",
+     "[null,null,null]"
+    ],
+    [
+     "host",
+     null
+    ],
+    [
+     "scope:options",
+     null
+    ],
+    [
+     "__version__",
+     null
+    ],
+    [
+     "requiereModulo",
+     "[\"analisis_datos\"]"
+    ],
+    [
+     "moduloRequiereEspacio",
+     "true"
+    ],
+    [
+     "permisos",
+     "{\"modulo\":\"campo\",\"accion\":\"fichas_revisar\"}"
+    ]
+   ]
+  },
+  "rutas": [
+   {
+    "metodo": "alarmasRango",
+    "verbo": "GET",
+    "path": "alarmas",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      3,
+      "\"gas\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "asistenteIa",
+    "verbo": "POST",
+    "path": "asistente",
+    "http": 200,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "ConsultarAsistenteGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "cobertura",
+    "verbo": "GET",
+    "path": "cobertura",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "conversar",
+    "verbo": "POST",
+    "path": "asistente/chat",
+    "http": 200,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "ConversarAsistenteGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "derivaCero",
+    "verbo": "GET",
+    "path": "configuracion/deriva",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "4",
+      0,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"hasta\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "descargarOriginal",
+    "verbo": "GET",
+    "path": "importaciones/:id/original",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "5",
+      0,
+      "\"id\"",
+      [
+       "ParseUUIDPipe"
+      ]
+     ],
+     [
+      "1",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "Object"
+    ],
+    "devuelve": "Promise",
+    "_ignorar": 0
+   },
+   {
+    "metodo": "detectores",
+    "verbo": "GET",
+    "path": "detectores",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"equipos\",\"accion\":\"ver\"}"
+     ]
+    ],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "editarDetector",
+    "verbo": "PUT",
+    "path": "detectores/:id",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"equipos\",\"accion\":\"editar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "5",
+      0,
+      "\"id\"",
+      [
+       "ParseUUIDPipe"
+      ]
+     ],
+     [
+      "3",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "GuardarDetectorDto"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "eliminarImportacion",
+    "verbo": "DELETE",
+    "path": "importaciones/:id",
+    "http": 204,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "5",
+      0,
+      "\"id\"",
+      [
+       "ParseUUIDPipe"
+      ]
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ],
+     [
+      "11",
+      2,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "Object",
+     "String"
+    ],
+    "devuelve": "Promise",
+    "_ignorar": 0
+   },
+   {
+    "metodo": "estadoAsistente",
+    "verbo": "GET",
+    "path": "asistente/estado",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "estadoGases",
+    "verbo": "GET",
+    "path": "estado-gases",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "flota",
+    "verbo": "GET",
+    "path": "flota",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"soloExcepciones\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "String",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarJustificacion",
+    "verbo": "PUT",
+    "path": "justificaciones",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarJustificacionGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarJustificacionAlarma",
+    "verbo": "PUT",
+    "path": "alarmas/justificaciones",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarJustificacionAlarmaGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarRegistroSeguridad",
+    "verbo": "PUT",
+    "path": "seguridad",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarRegistroSeguridadGasDto",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "guardarUmbral",
+    "verbo": "PUT",
+    "path": "umbrales/:gas",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [
+     [
+      "5",
+      0,
+      "\"gas\"",
+      []
+     ],
+     [
+      "3",
+      1,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      2,
+      "null",
+      []
+     ],
+     [
+      "11",
+      3,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "String",
+     "GuardarUmbralGasDto",
+     "Object",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "historialConfiguracion",
+    "verbo": "GET",
+    "path": "configuracion/historial",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"campo\",\"accion\":\"gases_configurar\"}"
+     ]
+    ],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "historialImportaciones",
+    "verbo": "GET",
+    "path": "importaciones/historial",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "historialUmbral",
+    "verbo": "GET",
+    "path": "umbrales/:gas/historial",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "5",
+      0,
+      "\"gas\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "importar",
+    "verbo": "POST",
+    "path": "importar",
+    "http": 201,
+    "guards": [],
+    "interceptores": [
+     "MIXIN_INTERCEPTOR"
+    ],
+    "otros": [],
+    "params": [
+     [
+      "8",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ],
+     [
+      "3",
+      2,
+      "\"confirmarCadencia\"",
+      []
+     ],
+     [
+      "3",
+      3,
+      "\"detectores\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "String",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "importarLote",
+    "verbo": "POST",
+    "path": "importar-lote",
+    "http": 201,
+    "guards": [],
+    "interceptores": [
+     "MIXIN_INTERCEPTOR"
+    ],
+    "otros": [],
+    "params": [
+     [
+      "9",
+      0,
+      "null",
+      []
+     ],
+     [
+      "CUSTOM",
+      1,
+      "null",
+      []
+     ],
+     [
+      "1",
+      2,
+      "null",
+      []
+     ],
+     [
+      "3",
+      3,
+      "\"previsualizar\"",
+      []
+     ],
+     [
+      "3",
+      4,
+      "\"confirmarCadencia\"",
+      []
+     ],
+     [
+      "3",
+      5,
+      "\"detectores\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "String",
+     "String",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "jornadas",
+    "verbo": "GET",
+    "path": "jornadas",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      3,
+      "\"trabajador\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "limpiarImportaciones",
+    "verbo": "DELETE",
+    "path": "importaciones",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "CUSTOM",
+      0,
+      "null",
+      []
+     ],
+     [
+      "11",
+      1,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "String"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "registrarDetector",
+    "verbo": "POST",
+    "path": "detectores",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [
+     [
+      "permisos",
+      "{\"modulo\":\"equipos\",\"accion\":\"crear\"}"
+     ]
+    ],
+    "params": [
+     [
+      "3",
+      0,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "GuardarDetectorDto"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "reporte",
+    "verbo": "GET",
+    "path": "reporte",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "1",
+      3,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "devuelve": "Promise",
+    "_ignorar": 0
+   },
+   {
+    "metodo": "resumen",
+    "verbo": "GET",
+    "path": "resumen",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [],
+    "tipos": [],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "revisarDetectores",
+    "verbo": "POST",
+    "path": "revisar-detectores",
+    "http": 200,
+    "guards": [],
+    "interceptores": [
+     "MIXIN_INTERCEPTOR"
+    ],
+    "otros": [],
+    "params": [
+     [
+      "9",
+      0,
+      "null",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "seguridad",
+    "verbo": "GET",
+    "path": "seguridad",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"hasta\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   },
+   {
+    "metodo": "serie",
+    "verbo": "GET",
+    "path": "serie",
+    "http": null,
+    "guards": [],
+    "interceptores": [],
+    "otros": [],
+    "params": [
+     [
+      "4",
+      0,
+      "\"equipo\"",
+      []
+     ],
+     [
+      "4",
+      1,
+      "\"gas\"",
+      []
+     ],
+     [
+      "4",
+      2,
+      "\"desde\"",
+      []
+     ],
+     [
+      "4",
+      3,
+      "\"hasta\"",
+      []
+     ],
+     [
+      "4",
+      4,
+      "\"comparar\"",
+      []
+     ],
+     [
+      "4",
+      5,
+      "\"escenario\"",
+      []
+     ]
+    ],
+    "tipos": [
+     "Object",
+     "Object",
+     "Object",
+     "Object",
+     "Object",
+     "Object"
+    ],
+    "_ignorar": 0
+   }
+  ]
+ }
+}

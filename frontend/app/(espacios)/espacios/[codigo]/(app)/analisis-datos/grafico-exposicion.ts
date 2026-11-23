@@ -15,6 +15,7 @@ import {
 import { aFecha, escaparHtml, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import type { EscalaEje } from "./ui";
 import { rotulosLimites } from "./limites";
+import { nombreSigla } from "./siglas";
 
 /**
  * Gráficos de exposición: los tres trazos que responden "qué pasó y cómo va la
@@ -433,20 +434,18 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
                   : "accion",
           },
         ];
-  // Los tres niveles de SSOst0026 sobre la lectura cruda. En O₂ se puede estar
+  // Las alarmas de SSOst0026 sobre la lectura cruda. En O₂ se puede estar
   // fuera por los dos lados —falta de oxígeno por abajo y atmósfera enriquecida
   // por arriba—, así que sus dos líneas se dibujan siempre y se rotulan
   // «Mínimo» y «Máximo»; los gases tóxicos solo tienen techo y ahí "Acción" basta.
+  // HU-11 (SIG-616): solo la norma; el margen de aviso, propio, ya no se raya.
   const dosCotas =
     umbral.limiteInferior !== null && umbral.limiteSuperior !== null;
-  // Con los límites del equipo cada raya ya se llama como su columna del
-  // export («Low Limit», «High Limit») y no hace falta decir mín./máx.
   const r = rotulosLimites(umbral);
   const conLado = dosCotas && r.minimo === r.maximo;
   const accMin = conLado ? `${r.minimo} mín.` : r.minimo;
   const accMax = conLado ? `${r.maximo} máx.` : r.maximo;
   const limitesInstantaneos = [
-    ...linea(umbral.holgura, "Aviso", "aviso"),
     ...linea(umbral.limiteInferior, accMin),
     ...linea(umbral.limiteSuperior, accMax),
     ...linea(umbral.evacuacion, r.evacuacion, "evacuacion"),
@@ -478,11 +477,11 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
     {
       trazo: "media15",
       titulo: porExposicion
-        ? "STEL · media móvil de 15 min"
+        ? `${nombreSigla("STEL")} · media móvil`
         : "Media móvil de 15 min",
       descripcion: porExposicion
         ? "Promedio de los últimos 15 minutos en cada instante. Es como la norma evalúa una exposición corta: un pico de segundos casi no lo mueve, pero un cuarto de hora sostenido sí."
-        : `Promedio de los últimos 15 minutos. ${gasLabel(serie.gas)} se evalúa por valor instantáneo, así que esto no es un STEL: solo deja ver la tendencia por debajo del ruido del sensor.`,
+        : `Promedio de los últimos 15 minutos. ${gasLabel(serie.gas)} se evalúa por valor instantáneo, así que esto no es un ${nombreSigla("STEL", { enFrase: true })}: solo deja ver la tendencia por debajo del ruido del sensor.`,
       limite: porExposicion ? umbral.stel : null,
       etiquetaLimite:
         porExposicion && umbral.stel !== null
@@ -496,7 +495,7 @@ export function definirTrazos(serie: Serie, tema: Tema): DefTrazo[] {
     {
       trazo: "acumulado",
       titulo: porExposicion
-        ? `TWA acumulado · jornada de ${jornada}`
+        ? `${nombreSigla("TWA")} acumulado · jornada de ${jornada}`
         : tipoAcumulado === "minimo"
           ? "Peor valor de la jornada"
           : "Máximo de la jornada",
@@ -679,7 +678,7 @@ function tooltipHueco(h: Hueco): string {
       ? "El detector estaba apagado."
       : "El detector estaba encendido pero no grabó lecturas.",
     "La línea punteada solo une los dos extremos: no es una medición.",
-    "Este tramo no entra en el STEL ni en el TWA.",
+    `Este tramo no entra en el ${nombreSigla("STEL", { enFrase: true })} ni en el ${nombreSigla("TWA", { enFrase: true })}.`,
   ].join("<br/>");
 }
 

@@ -22,6 +22,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { getAgentVisual } from '@/components/campo/agentIcons';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { rutaFichaDinamica } from '@/modules/campo/ficha-dinamica';
 import { programaParam } from '@/lib/programa-activo';
 
 // Este panel vive bajo (dashboard), que es el espacio de San Martín: el backend
@@ -33,6 +34,8 @@ interface FichaObservada {
   id: string;
   proyectoId: string;
   agenteId: string;
+  /** HT-43: la ficha se edita en la ficha única (/campo/ficha). */
+  formularioDisenado?: boolean;
   estado: string;
   fechaCampo: string;
   horaInicio: string | null;
@@ -96,6 +99,8 @@ const AGENTE_A_RUTA: Record<string, string> = {
 };
 
 function rutaEdicion(f: FichaObservada): string {
+  if (f.formularioDisenado)
+    return enEspacio(rutaFichaDinamica({ agenteId: f.agenteId, proyectoId: f.proyectoId, fichaId: f.id }));
   const slug = AGENTE_A_RUTA[f.agenteNombre] ?? 'dosimetria';
   const params = new URLSearchParams();
   params.set('proyecto_id', f.proyectoId);

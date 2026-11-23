@@ -69,17 +69,59 @@ export const TABLAS_NEGOCIO = [
  * convierte. test:ht20 las elimina al simular la base anterior a HT-20.
  */
 export const TABLAS_TENANT_POSTERIORES_A_0117 = [
+  'agente_definicion_versiones', // 0122, HU-26
   'plantillas_entregables', // 0121, HU-29
   'exportacion_columnas_agente', // 0120, HU-35
   'exportaciones_excel', // 0120, HU-35
   'invitaciones_organizacion', // 0124, SIG-378
   // Nacieron después de 0117 solo con programa_id; 0126 (HT-14) les da tenant.
   'gas_archivos_originales', // 0116 → 0126
-  'retencion_politicas', // 0117_retencion_legal → 0126
+  'retencion_politicas', // 0117b_retencion_legal → 0126
   'retencion_bloqueos',
   'retencion_recursos',
   'retencion_ejecuciones',
   'retencion_archivos_pendientes',
+  'gas_migracion_espacio', // 0130, HU-34: trazabilidad CV → MINSUR
+  'ficha_conflictos_sync', // 0138, HU-33
+  'plantillas_extraccion_pdf', // 0140, HU-39
+] as const;
+
+/** Las identidades, sesiones y auditoría de plataforma pueden indicar el programa. */
+export const TABLAS_GLOBALES_CON_PROGRAMA = [
+  'usuarios',
+  'sesiones',
+  'auditoria_acciones',
+] as const;
+
+/** Relaciones de las seis tablas incorporadas por 0126 (SIG-245). */
+export const REFERENCIAS_TENANT_0126 = [
+  ...(
+    [
+      'gas_archivos_originales',
+      'retencion_politicas',
+      'retencion_recursos',
+      'retencion_bloqueos',
+      'retencion_ejecuciones',
+      'retencion_archivos_pendientes',
+    ] as const
+  ).map((table) => ({
+    table,
+    column: 'programa_id',
+    parent: 'programas',
+    key: 'id',
+  })),
+  {
+    table: 'gas_archivos_originales',
+    column: 'importacion_id',
+    parent: 'gas_importaciones',
+    key: 'id',
+  },
+  {
+    table: 'retencion_archivos_pendientes',
+    column: 'recurso_registro_id',
+    parent: 'retencion_recursos',
+    key: 'id',
+  },
 ] as const;
 
 /** Los actores (usuarios) no determinan el dueño de los datos. */

@@ -27,8 +27,10 @@ import {
   descargarCadenaIluminacionCvPdf,
   descargarCadenaSonometriaCvExcel,
   descargarCadenaSonometriaCvPdf,
+  descargarFichaDinamicaExcel,
 } from './export.api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { rutaFichaDinamica } from '@/modules/campo/ficha-dinamica';
 
 /**
  * Punto único de traducción "nombre del agente en `agentes_monitoreo`" →
@@ -119,20 +121,38 @@ export function slugAgenteCv(agenteNombre: string): string | null {
   return resolverAgente(agenteNombre)?.slug ?? null;
 }
 
-/** `true` si el agente pertenece al catálogo de cadenas de Cerro Verde. */
-export function esAgenteCv(agenteNombre: string): boolean {
-  return resolverAgente(agenteNombre) !== undefined;
+/**
+ * `true` si el agente pertenece al catálogo de cadenas de Cerro Verde.
+ * HT-43-T04: un agente con formulario diseñado no está en la tabla (no tiene
+ * pantalla ni Excel propios), pero su cadena es del espacio igual: se abre en
+ * la ficha única y se exporta con el formato genérico.
+ */
+export function esAgenteCv(agenteNombre: string, formularioDisenado = false): boolean {
+  return formularioDisenado || resolverAgente(agenteNombre) !== undefined;
 }
 
 /** Qué formatos de export existen hoy en el backend para este agente. */
-export function formatosExportablesCv(agenteNombre: string): { excel: boolean; pdf: boolean } {
+export function formatosExportablesCv(
+  agenteNombre: string,
+  formularioDisenado = false,
+): { excel: boolean; pdf: boolean } {
+  // HT-43-T04: la ficha diseñada sale en Excel, el formato del espacio; el
+  // guard de preset rechaza el PDF en Cerro Verde.
+  if (formularioDisenado) return { excel: true, pdf: false };
   const exportable = resolverAgente(agenteNombre)?.exportable ?? false;
   return { excel: exportable, pdf: exportable };
 }
 
 /** Ruta a la pantalla del agente. `modo: 'revision'` la abre en solo lectura. */
 export function rutaFichaCv(
-  f: { agenteNombre: string; proyectoId: string; fichaId: string },
+  f: {
+    agenteNombre: string;
+    proyectoId: string;
+    fichaId: string;
+    /** HT-43-T04: con formulario diseñado se abre la ficha única. */
+    formularioDisenado?: boolean;
+    agenteId?: string;
+  },
   modo?: 'revision',
   /** Cualquier valor no vacío basta para que la pantalla del agente entre en
    *  modo de solo lectura (oculta EDITAR/APROBAR CADENA — ver
@@ -141,6 +161,12 @@ export function rutaFichaCv(
    *  mirando su propia cadena ya aprobada en "Revisadas". */
   version?: 'campo' | 'oficina' | 'gabinete',
 ): string | null {
+  // HT-43-T04: la ficha única carga el agente desde la propia ficha, así que
+  // basta el `fichaId`; no tiene modo revisión ni versiones propias.
+  if (f.formularioDisenado)
+    return enEspacio(
+      rutaFichaDinamica({ agenteId: f.agenteId ?? '', proyectoId: f.proyectoId, fichaId: f.fichaId }),
+    );
   const slug = slugAgenteCv(f.agenteNombre);
   if (!slug) return null;
   const params = new URLSearchParams({ proyectoId: f.proyectoId, ficha_id: f.fichaId });
@@ -157,7 +183,9 @@ export function descargarCadenaCv(
   fichaId: string,
   agenteNombre: string,
   formato: 'excel' | 'pdf',
+  formularioDisenado = false,
 ): Promise<void> {
+  if (formularioDisenado) return descargarFichaDinamicaExcel(fichaId);
   const slug = slugAgenteCv(agenteNombre);
   const esExcel = formato === 'excel';
   switch (slug) {
