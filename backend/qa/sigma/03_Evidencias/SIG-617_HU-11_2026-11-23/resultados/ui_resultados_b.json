@@ -1,0 +1,32 @@
+{
+ "res": [
+  {
+   "id": "UI-28",
+   "ca": "CA3",
+   "prueba": "H₂S con una lectura de 22 ppm, por hora: la clave del gráfico principal lista «Acción (norma)» y «Evacuación (norma)» y nada más como límite (sin margen, STEL, TWA ni límites del equipo)",
+   "obtenido": "Cada punto es el promedio de una hora; la banda gris va de su lectura más baja a la más alta. La hora exacta de un pico está en «Lectura instantánea». PELIGRO · 1 hora fuera de límite · 16-nov., 10:00 ¿Cómo leer este gráfico? Eje Y · Límites — el eje llega hasta los límites del gas, así que la curva se ve plana y abajo: ese espacio vacío es lo que faltó para llegar al límite. Promedio de cada hora Rango mín–máx de ca",
+   "ok": true
+  },
+  {
+   "id": "UI-29",
+   "ca": "CA1",
+   "prueba": "EPP: la clave de «Evacuación (norma)» dice «se retira a quien no lleve equipo de protección personal (EPP)»",
+   "obtenido": "a, se retira a quien no lleve equipo de protección personal (EPP) Venta",
+   "ok": true
+  },
+  {
+   "id": "UI-30",
+   "ca": "CA1",
+   "prueba": "Al pasar el mouse sobre «equipo de protección personal (EPP)» se abre su definición",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-31",
+   "ca": "CA1",
+   "prueba": "OBSERVADO: LEL solo aparece como nombre del gas (selector «LEL · 97 lecturas» y listas), sin nombre simple ni definición en pantalla",
+   "obtenido": "A-H11-J QA-H11-K QA-H11-L GAS LEL · 97 lecturas DE | 16:00 QA-H11-L Sin registrar LEL Conforme 05 nov. | ar catálogo Simular escenario LEL sin horas fuera ",
+   "ok": true
+  }
+ ]
+}

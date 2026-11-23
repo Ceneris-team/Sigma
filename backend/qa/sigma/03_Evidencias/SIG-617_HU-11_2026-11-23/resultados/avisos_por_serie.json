@@ -1,0 +1,102 @@
+[
+ {
+  "eq": "QA-H11-A",
+  "total": 0,
+  "visibles": [],
+  "agrupados": [],
+  "titulo": null,
+  "tonos": []
+ },
+ {
+  "eq": "QA-H11-B",
+  "total": 1,
+  "visibles": [
+   "deriva"
+  ],
+  "agrupados": [],
+  "titulo": null,
+  "tonos": []
+ },
+ {
+  "eq": "QA-H11-C",
+  "total": 1,
+  "visibles": [
+   "cadencia"
+  ],
+  "agrupados": [],
+  "titulo": null,
+  "tonos": []
+ },
+ {
+  "eq": "QA-H11-D",
+  "total": 2,
+  "visibles": [
+   "deriva",
+   "cadencia"
+  ],
+  "agrupados": [],
+  "titulo": null,
+  "tonos": []
+ },
+ {
+  "eq": "QA-H11-E",
+  "total": 1,
+  "visibles": [
+   "info"
+  ],
+  "agrupados": [],
+  "titulo": null,
+  "tonos": []
+ },
+ {
+  "eq": "QA-H11-F",
+  "total": 3,
+  "visibles": [
+   "deriva",
+   "cadencia"
+  ],
+  "agrupados": [
+   "info"
+  ],
+  "titulo": "1 observación de calidad del dato",
+  "tonos": [
+   "blue"
+  ]
+ },
+ {
+  "eq": "QA-H11-G",
+  "total": 4,
+  "visibles": [
+   "deriva",
+   "cadencia"
+  ],
+  "agrupados": [
+   "muestreo",
+   "info"
+  ],
+  "titulo": "2 observaciones de calidad del dato",
+  "tonos": [
+   "amber",
+   "blue"
+  ]
+ },
+ {
+  "eq": "QA-H11-H",
+  "total": 5,
+  "visibles": [
+   "deriva",
+   "indicadores"
+  ],
+  "agrupados": [
+   "cadencia",
+   "muestreo",
+   "info"
+  ],
+  "titulo": "3 observaciones de calidad del dato",
+  "tonos": [
+   "amber",
+   "amber",
+   "blue"
+  ]
+ }
+]

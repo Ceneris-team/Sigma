@@ -1,0 +1,28 @@
+OK    UI-01 Los indicadores se leen con nombre simple: «Promedio de 15 minutos (STEL)» y «Promedio de la jornada (TWA)» :: Promedio de 15 minutos (STEL): 15 ppm Promedio de la jornada (TWA) configurado: 10 ppm Explorar gráficos Un gráfico a la vez. Elig
+OK    UI-02 Al pasar el mouse sobre «Promedio de la jornada (TWA)» se abre su definición y el término original en inglés :: definición=true; inglés=true
+OK    UI-03 Al quitar el mouse la definición se cierra sola :: false
+OK    UI-04 Al pasar el mouse sobre «Promedio de 15 minutos (STEL)» se abre su definición :: true
+OK    UI-05 Con el teclado (foco en el término) también se abre la definición y Escape la cierra :: abre con foco=true; tras Escape visible=false
+OK    UI-06 Al hacer clic la definición queda fijada aunque se quite el mouse y se cierra al hacer clic fuera :: fijada=true; tras clic fuera=false
+OK    UI-07 Solo hay una definición abierta a la vez (al pasar al STEL se cierra la del TWA) :: dos abiertas=false
+OK    UI-08 En móvil, al tocar «Promedio de la jornada (TWA)» se abre la definición :: true
+OK    UI-09 Recorrido por las 7 pantallas del módulo: apariciones de TWA, STEL, EPP o LEL con nombre simple delante vs. sigla suelta :: 23 apariciones: 21 como «nombre (SIGLA)» y 2 sueltas. Ej.: /reportes: …s tal como se subieron, para auditoría. TWA.xlsx Des | /reportes: …ginal DeviceLog.xlsx Descargar original STEL.xlsx De
+OK    UI-10 QA-H11-A: 0 aviso(s) reales → a la vista [—] :: visibles=[] agrupados=[] título=null
+OK    UI-11 QA-H11-B: 1 aviso(s) reales → a la vista [deriva] :: visibles=[deriva] agrupados=[] título=null
+OK    UI-12 QA-H11-C: 1 aviso(s) reales → a la vista [cadencia] :: visibles=[cadencia] agrupados=[] título=null
+OK    UI-13 QA-H11-D: 2 aviso(s) reales → a la vista [deriva, cadencia] :: visibles=[deriva,cadencia] agrupados=[] título=null
+OK    UI-14 QA-H11-E: 1 aviso(s) reales → a la vista [info] :: visibles=[info] agrupados=[] título=null
+OK    UI-15 QA-H11-F: 3 aviso(s) reales → a la vista [deriva, cadencia] y «1 observación de calidad del dato» :: visibles=[deriva,cadencia] agrupados=[info] título=1 observación de calidad del dato
+OK    UI-16 QA-H11-G: 4 aviso(s) reales → a la vista [deriva, cadencia] y «2 observaciones de calidad del dato» :: visibles=[deriva,cadencia] agrupados=[muestreo,info] título=2 observaciones de calidad del dato
+OK    UI-17 QA-H11-H: 5 aviso(s) reales → a la vista [deriva, indicadores] y «3 observaciones de calidad del dato» :: visibles=[deriva,indicadores] agrupados=[cadencia,muestreo,info] título=3 observaciones de calidad del dato
+OK    UI-18 Al desplegar, los avisos agrupados conservan su color (ámbar para calidad y muestreo, informativo para «no aplica») y ninguno se pierde (5 en total) :: total=5; tonos agrupados=[amber,amber,blue]
+OK    UI-19 Quien no puede configurar (supervisor) no ve el aviso de deriva: en QA-H11-F ve 2 avisos sin agrupar :: visibles=[cadencia,info] agrupados=[]
+OK    UI-20 H₂S, lectura instantánea: la clave del gráfico lista solo los límites de la norma (Acción 10 ppm y Evacuación 15 ppm), sin aviso, STEL, TWA ni límites del equipo :: Cada punto es una lectura del detector tal como la grabó, sin promediar. Máx 1.3 ppm · 13 % de Acción 10 ppm · 9 % de Evacuación 15 ppm — sus rayas quedan fuera de esta escala; pulsa «Propor
+OK    UI-21 H₂S, por hora: la clave del gráfico principal habla de los límites de la norma (los que quedan lejos no salen) y no menciona margen de aviso, rayas de STEL/TWA ni límites del equipo :: Cada punto es el promedio de una hora; la banda gris va de su lectura más baja a la más alta. La hora exacta de un pico está en «Lectura instantánea». ¿Cómo leer este gráfico? Eje Y · Datos 
+OK    UI-22 O₂, lectura instantánea: solo «Mínimo 19.5» y «Máximo 23.5» (la norma) :: Cada punto es una lectura del detector tal como la grabó, sin promediar. Mínimo 19.5 · Máximo 23.5 %vol — suena el detector Mín 20.8 %vol · 1.3 %vol por encima de Mínimo 19.5 %vol 
+OK    UI-23 O₂, por hora: la clave menciona solo «Mínimo de la norma» y «Máximo de la norma» :: Cada punto es el promedio de una hora; la banda gris va de su lectura más baja a la más alta. La hora exacta de un pico está en «Lectura instantánea». ¿Cómo leer este gráfico? Eje Y · Límite
+OK    UI-24 Equipo 3571044063 (su export trae O₂ 19 / 23): el gráfico principal sigue con la norma (Mínimo 19.5 · Máximo 23.5) y no dibuja los límites del equipo (19 y 23) :: Cada punto es una lectura del detector tal como la grabó, sin promediar. Mínimo 19.5 · Máximo 23.5 %vol — suena el detector Mín 19.6 %vol · 0.1 %vol por encima de Mínimo 19.5 %vol 
+OK    UI-25 En la pantalla principal de ese equipo no aparece ningún aviso ni raya con los límites del equipo (solo en Configuración) :: sin mención en la pantalla principal
+OK    UI-26 Configuración muestra «Límites que declara el equipo» por gas, junto a los vigentes, con el archivo de origen (H₂S: 5 / 8 · TWA.xlsx) :: LÍMITES QUE DECLARA EL EQUIPO Lo que trae grabado el export de Blackline, al lado de los vigentes. No se aplican solos: para usar uno, cópialo en «Norma y límites». GAS VIGENTES LOW / HIGH L
+OK    UI-27 El encabezado «STEL / TWA Limit» de esa tabla lleva las siglas con su definición (subrayadas) :: GAS | VIGENTES | LOW / HIGH LIMIT | STEL / TWA LIMIT | OVER LIMIT | ARCHIVO
+errores de página: 0 []

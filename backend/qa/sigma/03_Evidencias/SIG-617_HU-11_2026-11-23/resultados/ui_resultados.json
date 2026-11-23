@@ -1,0 +1,194 @@
+{
+ "res": [
+  {
+   "id": "UI-01",
+   "ca": "CA1",
+   "prueba": "Los indicadores se leen con nombre simple: «Promedio de 15 minutos (STEL)» y «Promedio de la jornada (TWA)»",
+   "obtenido": "Promedio de 15 minutos (STEL): 15 ppm Promedio de la jornada (TWA) configurado: 10 ppm Explorar gráficos Un gráfico a la vez. Elig",
+   "ok": true
+  },
+  {
+   "id": "UI-02",
+   "ca": "CA1",
+   "prueba": "Al pasar el mouse sobre «Promedio de la jornada (TWA)» se abre su definición y el término original en inglés",
+   "obtenido": "definición=true; inglés=true",
+   "ok": true
+  },
+  {
+   "id": "UI-03",
+   "ca": "CA1",
+   "prueba": "Al quitar el mouse la definición se cierra sola",
+   "obtenido": "false",
+   "ok": true
+  },
+  {
+   "id": "UI-04",
+   "ca": "CA1",
+   "prueba": "Al pasar el mouse sobre «Promedio de 15 minutos (STEL)» se abre su definición",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-05",
+   "ca": "CA1",
+   "prueba": "Con el teclado (foco en el término) también se abre la definición y Escape la cierra",
+   "obtenido": "abre con foco=true; tras Escape visible=false",
+   "ok": true
+  },
+  {
+   "id": "UI-06",
+   "ca": "CA1",
+   "prueba": "Al hacer clic la definición queda fijada aunque se quite el mouse y se cierra al hacer clic fuera",
+   "obtenido": "fijada=true; tras clic fuera=false",
+   "ok": true
+  },
+  {
+   "id": "UI-07",
+   "ca": "CA1",
+   "prueba": "Solo hay una definición abierta a la vez (al pasar al STEL se cierra la del TWA)",
+   "obtenido": "dos abiertas=false",
+   "ok": true
+  },
+  {
+   "id": "UI-08",
+   "ca": "CA1",
+   "prueba": "En móvil, al tocar «Promedio de la jornada (TWA)» se abre la definición",
+   "obtenido": "true",
+   "ok": true
+  },
+  {
+   "id": "UI-09",
+   "ca": "CA1",
+   "prueba": "Recorrido por las 7 pantallas del módulo: apariciones de TWA, STEL, EPP o LEL con nombre simple delante vs. sigla suelta",
+   "obtenido": "23 apariciones: 21 como «nombre (SIGLA)» y 2 sueltas. Ej.: /reportes: …s tal como se subieron, para auditoría. TWA.xlsx Des | /reportes: …ginal DeviceLog.xlsx Descargar original STEL.xlsx De",
+   "ok": true
+  },
+  {
+   "id": "UI-10",
+   "ca": "CA2",
+   "prueba": "QA-H11-A: 0 aviso(s) reales → a la vista [—]",
+   "obtenido": "visibles=[] agrupados=[] título=null",
+   "ok": true
+  },
+  {
+   "id": "UI-11",
+   "ca": "CA2",
+   "prueba": "QA-H11-B: 1 aviso(s) reales → a la vista [deriva]",
+   "obtenido": "visibles=[deriva] agrupados=[] título=null",
+   "ok": true
+  },
+  {
+   "id": "UI-12",
+   "ca": "CA2",
+   "prueba": "QA-H11-C: 1 aviso(s) reales → a la vista [cadencia]",
+   "obtenido": "visibles=[cadencia] agrupados=[] título=null",
+   "ok": true
+  },
+  {
+   "id": "UI-13",
+   "ca": "CA2",
+   "prueba": "QA-H11-D: 2 aviso(s) reales → a la vista [deriva, cadencia]",
+   "obtenido": "visibles=[deriva,cadencia] agrupados=[] título=null",
+   "ok": true
+  },
+  {
+   "id": "UI-14",
+   "ca": "CA2",
+   "prueba": "QA-H11-E: 1 aviso(s) reales → a la vista [info]",
+   "obtenido": "visibles=[info] agrupados=[] título=null",
+   "ok": true
+  },
+  {
+   "id": "UI-15",
+   "ca": "CA2",
+   "prueba": "QA-H11-F: 3 aviso(s) reales → a la vista [deriva, cadencia] y «1 observación de calidad del dato»",
+   "obtenido": "visibles=[deriva,cadencia] agrupados=[info] título=1 observación de calidad del dato",
+   "ok": true
+  },
+  {
+   "id": "UI-16",
+   "ca": "CA2",
+   "prueba": "QA-H11-G: 4 aviso(s) reales → a la vista [deriva, cadencia] y «2 observaciones de calidad del dato»",
+   "obtenido": "visibles=[deriva,cadencia] agrupados=[muestreo,info] título=2 observaciones de calidad del dato",
+   "ok": true
+  },
+  {
+   "id": "UI-17",
+   "ca": "CA2",
+   "prueba": "QA-H11-H: 5 aviso(s) reales → a la vista [deriva, indicadores] y «3 observaciones de calidad del dato»",
+   "obtenido": "visibles=[deriva,indicadores] agrupados=[cadencia,muestreo,info] título=3 observaciones de calidad del dato",
+   "ok": true
+  },
+  {
+   "id": "UI-18",
+   "ca": "CA2",
+   "prueba": "Al desplegar, los avisos agrupados conservan su color (ámbar para calidad y muestreo, informativo para «no aplica») y ninguno se pierde (5 en total)",
+   "obtenido": "total=5; tonos agrupados=[amber,amber,blue]",
+   "ok": true
+  },
+  {
+   "id": "UI-19",
+   "ca": "CA2",
+   "prueba": "Quien no puede configurar (supervisor) no ve el aviso de deriva: en QA-H11-F ve 2 avisos sin agrupar",
+   "obtenido": "visibles=[cadencia,info] agrupados=[]",
+   "ok": true
+  },
+  {
+   "id": "UI-20",
+   "ca": "CA3",
+   "prueba": "H₂S, lectura instantánea: la clave del gráfico lista solo los límites de la norma (Acción 10 ppm y Evacuación 15 ppm), sin aviso, STEL, TWA ni límites del equipo",
+   "obtenido": "Cada punto es una lectura del detector tal como la grabó, sin promediar. Máx 1.3 ppm · 13 % de Acción 10 ppm · 9 % de Evacuación 15 ppm — sus rayas quedan fuera de esta escala; pulsa «Proporción real» para verlas. El límite queda hasta 12× por encima de lo medido. Cómo encuadrarlo: Proporción real C",
+   "ok": true
+  },
+  {
+   "id": "UI-21",
+   "ca": "CA3",
+   "prueba": "H₂S, por hora: la clave del gráfico principal habla de los límites de la norma (los que quedan lejos no salen) y no menciona margen de aviso, rayas de STEL/TWA ni límites del equipo",
+   "obtenido": "Cada punto es el promedio de una hora; la banda gris va de su lectura más baja a la más alta. La hora exacta de un pico está en «Lectura instantánea». ¿Cómo leer este gráfico? Eje Y · Datos — el eje se ajusta solo a lo medido: la curva llena la pantalla y los límites que quedan lejos no salen. Prome",
+   "ok": true
+  },
+  {
+   "id": "UI-22",
+   "ca": "CA3",
+   "prueba": "O₂, lectura instantánea: solo «Mínimo 19.5» y «Máximo 23.5» (la norma)",
+   "obtenido": "Cada punto es una lectura del detector tal como la grabó, sin promediar. Mínimo 19.5 · Máximo 23.5 %vol — suena el detector Mín 20.8 %vol · 1.3 %vol por encima de Mínimo 19.5 %vol ",
+   "ok": true
+  },
+  {
+   "id": "UI-23",
+   "ca": "CA3",
+   "prueba": "O₂, por hora: la clave menciona solo «Mínimo de la norma» y «Máximo de la norma»",
+   "obtenido": "Cada punto es el promedio de una hora; la banda gris va de su lectura más baja a la más alta. La hora exacta de un pico está en «Lectura instantánea». ¿Cómo leer este gráfico? Eje Y · Límites — el eje llega hasta los límites del gas, así que la curva se ve plana y abajo: ese espacio vacío es lo que ",
+   "ok": true
+  },
+  {
+   "id": "UI-24",
+   "ca": "CA3",
+   "prueba": "Equipo 3571044063 (su export trae O₂ 19 / 23): el gráfico principal sigue con la norma (Mínimo 19.5 · Máximo 23.5) y no dibuja los límites del equipo (19 y 23)",
+   "obtenido": "Cada punto es una lectura del detector tal como la grabó, sin promediar. Mínimo 19.5 · Máximo 23.5 %vol — suena el detector Mín 19.6 %vol · 0.1 %vol por encima de Mínimo 19.5 %vol ",
+   "ok": true
+  },
+  {
+   "id": "UI-25",
+   "ca": "CA3",
+   "prueba": "En la pantalla principal de ese equipo no aparece ningún aviso ni raya con los límites del equipo (solo en Configuración)",
+   "obtenido": "sin mención en la pantalla principal",
+   "ok": true
+  },
+  {
+   "id": "UI-26",
+   "ca": "CA3",
+   "prueba": "Configuración muestra «Límites que declara el equipo» por gas, junto a los vigentes, con el archivo de origen (H₂S: 5 / 8 · TWA.xlsx)",
+   "obtenido": "LÍMITES QUE DECLARA EL EQUIPO Lo que trae grabado el export de Blackline, al lado de los vigentes. No se aplican solos: para usar uno, cópialo en «Norma y límites». GAS VIGENTES LOW / HIGH LIMIT STEL / TWA LIMIT OVER LIMIT ARCHIVO H₂S Alarma baja · acción 10 ppm 5 / 8 — / 10 0 TWA.xlsx · 23 nov. 202",
+   "ok": true
+  },
+  {
+   "id": "UI-27",
+   "ca": "CA3",
+   "prueba": "El encabezado «STEL / TWA Limit» de esa tabla lleva las siglas con su definición (subrayadas)",
+   "obtenido": "GAS | VIGENTES | LOW / HIGH LIMIT | STEL / TWA LIMIT | OVER LIMIT | ARCHIVO",
+   "ok": true
+  }
+ ],
+ "errores": []
+}
