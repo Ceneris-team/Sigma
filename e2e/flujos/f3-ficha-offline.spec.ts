@@ -9,7 +9,7 @@
  * En ambas cada paso lleva `Idempotency-Key`: un corte después de que el
  * servidor procesó no duplica la ficha (F3.6).
  */
-import { test, expect, type Page, type Request } from '@playwright/test';
+import { test, expect, type Page, type Request, type Response } from '@playwright/test';
 import { entrarPorApi, estadoFicha, proyectoE2E, HOY } from '../lib/sigma';
 
 const POST_SM = /\/api\/monitoreo\/fichas\/iluminacion$/;
@@ -26,6 +26,34 @@ function contarPosts(page: Page, ruta: RegExp) {
     if (esPost(r, ruta)) vistos.push(r);
   });
   return vistos;
+}
+
+/**
+ * Espera la subida automática que el servidor aceptó. Si la red vuelve con una
+ * subida en vuelo y luego se recarga la página, el navegador corta esa petición
+ * pero el servidor la termina; la página nueva resube con la misma clave, recibe
+ * 409 «en curso» y reintenta hasta obtener la respuesta guardada. Se admite ese
+ * 409 intermedio, pero nada más: todas las subidas usan la misma clave.
+ */
+async function subidaAceptada(page: Page, ruta: RegExp, navegar: () => Promise<unknown>) {
+  const respuestas: Response[] = [];
+  const registrar = (r: Response) => {
+    if (esPost(r.request(), ruta)) respuestas.push(r);
+  };
+  page.on('response', registrar);
+  try {
+    const [subida] = await Promise.all([
+      page.waitForResponse((r) => esPost(r.request(), ruta) && r.status() < 300, { timeout: 45_000 }),
+      navegar(),
+    ]);
+    const otras = respuestas.filter((r) => r.status() >= 300).map((r) => r.status());
+    expect(otras.every((s) => s === 409), `solo se admite 409 «en curso» antes de la subida aceptada: ${otras}`).toBe(true);
+    const claves = new Set(respuestas.map((r) => r.request().headers()['idempotency-key']));
+    expect(claves.size, 'todas las subidas son la misma ficha').toBe(1);
+    return subida;
+  } finally {
+    page.off('response', registrar);
+  }
 }
 
 async function abrirFormularioSM(page: Page, marca: string) {
@@ -66,11 +94,7 @@ test.describe('[SM] F3 · ficha sin conexión', () => {
 
     // F3.4–F3.5: vuelve la red; la app sube sola la ficha marcada «enviar sola».
     await context.setOffline(false);
-    const [subida] = await Promise.all([
-      page.waitForResponse((r) => esPost(r.request(), POST_SM), { timeout: 45_000 }),
-      page.goto('/espacios/SM/campo/sincronizacion'),
-    ]);
-    expect(subida.status()).toBeLessThan(300);
+    const subida = await subidaAceptada(page, POST_SM, () => page.goto('/espacios/SM/campo/sincronizacion'));
     expect(subida.request().headers()['idempotency-key']).toMatch(/:ficha$/);
     expect((subida.request().postDataJSON() as { puntoMonitoreo?: string }).puntoMonitoreo).toBe(marca);
     const { fichaId } = (await subida.json()) as { fichaId: string };
@@ -149,11 +173,7 @@ test.describe('[CV] F3 · cadena sin conexión', () => {
     expect(posts, 'sin red no sale ningún POST').toHaveLength(0);
 
     await context.setOffline(false);
-    const [subida] = await Promise.all([
-      page.waitForResponse((r) => esPost(r.request(), POST_CV), { timeout: 45_000 }),
-      page.goto('/espacios/CV/cadenas?tab=seguimiento'),
-    ]);
-    expect(subida.status()).toBeLessThan(300);
+    const subida = await subidaAceptada(page, POST_CV, () => page.goto('/espacios/CV/cadenas?tab=seguimiento'));
     const cuerpo = subida.request().postDataJSON() as { accion: string; fichaId?: string; puestoEvaluado?: string };
     expect(cuerpo.accion).toBe('borrador');
     expect(cuerpo.puestoEvaluado).toBe(marca);

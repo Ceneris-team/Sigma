@@ -1,6 +1,6 @@
 # Matriz de trazabilidad · flujos críticos (#61) ↔ escenarios E2E
 
-Generada por `npm run matriz` desde `reporte/resultados.json` (corrida del 20/11/2026, 1:15:59 p. m.). No editar a mano.
+Generada por `npm run matriz` desde `reporte/resultados.json` (corrida del 23/11/2026, 4:26:14 p. m.). No editar a mano.
 Diagramas: [docs/arquitectura/SIGMA_DiagramasSecuencia_v1.0.md](../docs/arquitectura/SIGMA_DiagramasSecuencia_v1.0.md). Pasos: [pasos.json](pasos.json).
 
 MINSUR sigue los flujos de SM y CV (decisión del 20/11/2026): no tiene escenarios propios.
@@ -39,12 +39,12 @@ MINSUR sigue los flujos de SM y CV (decisión del 20/11/2026): no tiene escenari
 
 | Paso | Qué ocurre | SM | CV |
 |---|---|---|---|
-| F3.1 | Con red, el formulario precarga catálogos en el dispositivo<br><sub>SM: proyecto, equipos y padrón · CV: proyecto y condiciones</sub> | ✓<br>`f3-ficha-offline.spec.ts:59` | ✓<br>`f3-ficha-offline.spec.ts:157` |
-| F3.2 | Se pierde la red<br><sub>evento offline; la app pasa a modo sin conexión</sub> | ✓<br>`f3-ficha-offline.spec.ts:59` | ✓<br>`f3-ficha-offline.spec.ts:157` |
-| F3.3 | Guardar en el dispositivo (IndexedDB cifrado), sin ningún POST<br><sub>SM: campo-sm-fichas, conserva la acción, «enviar sola» opcional · CV: campo-cv-fichas, fuerza borrador</sub> | ✓<br>`f3-ficha-offline.spec.ts:59` | ✓<br>`f3-ficha-offline.spec.ts:157` |
-| F3.4 | Vuelve la red y arranca la subida automática<br><sub>IndicadorOffline: SM sube las marcadas «lista»; CV sube todo lo no rechazado</sub> | ✓<br>`f3-ficha-offline.spec.ts:59` | ✓<br>`f3-ficha-offline.spec.ts:157` |
-| F3.5 | Subida por pasos y salida del dispositivo<br><sub>POST endpoint del agente con Idempotency-Key <id>:ficha → PATCH /fichas/:id/marcar-origen-offline → firmas (SM) y fotos</sub> | ✓<br>`f3-ficha-offline.spec.ts:59` | ✓<br>`f3-ficha-offline.spec.ts:157` |
-| F3.6 | Corte después de que el servidor procesó: el reintento no duplica<br><sub>Reintento con la misma Idempotency-Key → mismo fichaId</sub> | ✓<br>`f3-ficha-offline.spec.ts:92` | ✓<br>`f3-ficha-offline.spec.ts:187` |
+| F3.1 | Con red, el formulario precarga catálogos en el dispositivo<br><sub>SM: proyecto, equipos y padrón · CV: proyecto y condiciones</sub> | ✓<br>`f3-ficha-offline.spec.ts:86` | ✓<br>`f3-ficha-offline.spec.ts:181` |
+| F3.2 | Se pierde la red<br><sub>evento offline; la app pasa a modo sin conexión</sub> | ✓<br>`f3-ficha-offline.spec.ts:86` | ✓<br>`f3-ficha-offline.spec.ts:181` |
+| F3.3 | Guardar en el dispositivo (IndexedDB cifrado), sin ningún POST<br><sub>SM: campo-sm-fichas, conserva la acción, «enviar sola» opcional · CV: campo-cv-fichas, fuerza borrador</sub> | ✓<br>`f3-ficha-offline.spec.ts:86` | ✓<br>`f3-ficha-offline.spec.ts:181` |
+| F3.4 | Vuelve la red y arranca la subida automática<br><sub>IndicadorOffline: SM sube las marcadas «lista»; CV sube todo lo no rechazado</sub> | ✓<br>`f3-ficha-offline.spec.ts:86` | ✓<br>`f3-ficha-offline.spec.ts:181` |
+| F3.5 | Subida por pasos y salida del dispositivo<br><sub>POST endpoint del agente con Idempotency-Key <id>:ficha → PATCH /fichas/:id/marcar-origen-offline → firmas (SM) y fotos</sub> | ✓<br>`f3-ficha-offline.spec.ts:86` | ✓<br>`f3-ficha-offline.spec.ts:181` |
+| F3.6 | Corte después de que el servidor procesó: el reintento no duplica<br><sub>Reintento con la misma Idempotency-Key → mismo fichaId</sub> | ✓<br>`f3-ficha-offline.spec.ts:116` | ✓<br>`f3-ficha-offline.spec.ts:208` |
 
 ## F4 · Aprobación u observación
 

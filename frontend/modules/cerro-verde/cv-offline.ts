@@ -26,6 +26,7 @@
  */
 
 import { ApiError, apiFetch } from '@/lib/api';
+import { reintentarSiEnCurso } from '@/lib/offline/reintento-en-curso';
 import {
   eliminarOffline,
   guardarOffline,
@@ -454,11 +455,15 @@ export async function sincronizarPendienteCv(
       // `fichaId` real (borrador del servidor editado sin red) sí se conserva.
       const { fichaId, ...resto } = ficha.dto as { fichaId?: unknown };
       const cuerpo = !fichaId || esIdLocal(fichaId as string) ? resto : ficha.dto;
-      const res = await apiFetch<{ fichaId?: string; id?: string }>(ficha.endpoint, {
-        method: 'POST',
-        body: { ...cuerpo, accion: 'borrador' },
-        headers: { 'Idempotency-Key': `${idLocal}:ficha` },
-      });
+      // 409: la misma subida quedó en vuelo en el servidor (p. ej. se recargó la
+      // página a mitad); al terminar, el reintento recibe su respuesta.
+      const res = await reintentarSiEnCurso(() =>
+        apiFetch<{ fichaId?: string; id?: string }>(ficha.endpoint, {
+          method: 'POST',
+          body: { ...cuerpo, accion: 'borrador' },
+          headers: { 'Idempotency-Key': `${idLocal}:ficha` },
+        }),
+      );
       fichaIdCreada = res?.fichaId ?? res?.id ?? null;
       if (fichaIdCreada) {
         ficha.fichaIdServidor = fichaIdCreada;
@@ -483,12 +488,14 @@ export async function sincronizarPendienteCv(
         // La etiqueta original viaja aparte: identifica el campo de la ficha.
         form.append('fotoNombre', foto.nombre);
         try {
-          await apiFetch(`/monitoreo/fichas/${fichaIdCreada}/fotos`, {
-            method: 'POST',
-            body: form,
-            isFormData: true,
-            headers: { 'Idempotency-Key': `${idLocal}:foto:${i}` },
-          });
+          await reintentarSiEnCurso(() =>
+            apiFetch(`/monitoreo/fichas/${fichaIdCreada}/fotos`, {
+              method: 'POST',
+              body: form,
+              isFormData: true,
+              headers: { 'Idempotency-Key': `${idLocal}:foto:${i}` },
+            }),
+          );
         } catch (e) {
           const detalle = e instanceof Error ? e.message : 'error desconocido';
           throw Object.assign(new Error(`La ficha ya está en el servidor, pero falló la foto "${foto.nombre}": ${detalle}`), {

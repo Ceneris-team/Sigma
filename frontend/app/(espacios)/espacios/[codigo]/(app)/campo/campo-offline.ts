@@ -13,6 +13,7 @@ import {
   type MetaRegistro,
 } from '@/lib/offline/almacen-offline';
 import { getApiUrl } from '@/lib/api-url';
+import { reintentarSiEnCurso } from '@/lib/offline/reintento-en-curso';
 
 const API_URL = getApiUrl();
 
@@ -745,6 +746,8 @@ class ErrorSubida extends Error {
   constructor(
     mensaje: string,
     readonly permanente: boolean,
+    /** Código HTTP; 0 si no hubo respuesta. */
+    readonly status = 0,
   ) {
     super(mensaje);
   }
@@ -758,8 +761,13 @@ function esRechazoPermanente(status: number): boolean {
 
 /** POST con `Idempotency-Key`: si el corte llegó después de que el servidor
  *  procesara la petición, el reintento recibe la misma respuesta en vez de
- *  crear otra ficha u otra foto. */
-async function postIdempotente(path: string, clave: string, body: BodyInit, json: boolean): Promise<unknown> {
+ *  crear otra ficha u otra foto. Un 409 (la misma subida sigue en vuelo en el
+ *  servidor, p. ej. tras recargar la página a mitad) se reintenta unos segundos. */
+function postIdempotente(path: string, clave: string, body: BodyInit, json: boolean): Promise<unknown> {
+  return reintentarSiEnCurso(() => postIdempotenteUnaVez(path, clave, body, json));
+}
+
+async function postIdempotenteUnaVez(path: string, clave: string, body: BodyInit, json: boolean): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -774,7 +782,7 @@ async function postIdempotente(path: string, clave: string, body: BodyInit, json
   if (!res.ok) {
     const mensaje =
       res.status === 401 ? 'La sesión venció: inicie sesión de nuevo para sincronizar.' : await mensajeDeRespuestaError(res);
-    throw new ErrorSubida(mensaje, esRechazoPermanente(res.status));
+    throw new ErrorSubida(mensaje, esRechazoPermanente(res.status), res.status);
   }
   try {
     return await res.json();
