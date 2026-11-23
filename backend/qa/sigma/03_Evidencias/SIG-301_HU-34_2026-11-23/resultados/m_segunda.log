@@ -1,0 +1,15 @@
+OK    MIG-01 CV queda sin ninguna fila de gases en las 10 tablas :: {"gas_importaciones":0,"gas_lecturas":0,"gas_lectura_fuentes":0,"gas_umbrales":0,"gas_detectores":0,"gas_registro_seguridad":0,"gas_alarma_justificaciones":0,"gas_justificaciones":0,"gas_analisis_ia":0,"gas_archivos_orig
+OK    MIG-02 Minsur suma las importaciones (13), los orígenes de lectura (125) y los originales (9) de CV :: importaciones 13, fuentes 125, originales 9
+OK    MIG-03 las lecturas no se duplican: Minsur queda con 1227 (= 1175 propias + 77 de CV − 25 que ya tenía con el mismo hash) :: 1227 lecturas
+OK    MIG-04 Minsur conserva su propia configuración: los límites de H₂S (10 / 15), O₂ y SO₂ no cambian aunque CV tenía otro H₂S (7 / 12) :: CO:null/null H2S:10/15 NO2:null/null O2:23.5/null SO2:2/5
+OK    MIG-05 los gases que solo tenía CV (CO y NO₂) llegan a Minsur con sus umbrales :: umbrales de Minsur: CO,H2S,NO2,O2,SO2
+OK    MIG-06 los detectores de CV pasan a Minsur sin duplicar el que ya existía (QA-HU34-001 queda una vez) :: detectores 14
+OK    MIG-07 las 1175 lecturas que Minsur ya tenía siguen idénticas (misma huella de hash y valor) :: 1175 lecturas propias; huella igual
+OK    MIG-08 la trazabilidad registra cada fila trasladada: 172 filas de CV = 172 registros en gas_migracion_espacio :: {"gas_archivos_originales:copiada":5,"gas_detectores:conservada":1,"gas_detectores:copiada":3,"gas_importaciones:copiada":5,"gas_lectura_fuentes:copiada":77,"gas_lecturas:copiada":52,"gas_lecturas:fusionada":25,"gas_umbr
+OK    MIG-09 las acciones cuadran con lo esperado: lecturas copiadas 52 y fusionadas 25; umbrales conservados 2 y copiados 2; detectores conservado 1 y copiados 3 :: {"gas_archivos_originales:copiada":5,"gas_detectores:conservada":1,"gas_detectores:copiada":3,"gas_importaciones:copiada":5,"gas_lectura_fuentes:copiada":77,"gas_lecturas:copiada":52,"gas_lecturas:fusionada":25,"gas_umbr
+OK    MIG-10 integridad entre espacios: ningún origen de lectura apunta a otro tenant y no quedan lecturas de Minsur con otro tenant :: 0 / 0
+OK    MIG-11 los archivos originales de CV llegan a Minsur con el mismo contenido (huella MD5 idéntica) :: 4 originales comparados
+OK    MIG-12 la tabla de trazabilidad tiene RLS: Minsur ve sus registros y CV (u otro tenant) ve 0 :: RLS=true; políticas=plataforma_total,tenant_aislamiento; Minsur ve 172; CV ve 0
+OK    MIG-13 por la API, el administrador de Minsur ve las series que venían de CV (O₂ QA-HU34-002 y CO QA-HU34-004) :: 200/200 puntos=13
+OK    MIG-14 CV ya no tiene el módulo de gases (403 «no está activo») ni datos que ver :: 403 {"statusCode":403,"error":"Forbidden","message":"El módulo analisis_datos no está activo e
+OK    MIG-20 segunda pasada: la migración no mueve nada (conteos idénticos a la primera) :: ver comparación en el script

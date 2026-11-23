@@ -1,0 +1,456 @@
+{
+ "p0_seed_cv": [
+  {
+   "id": "SEED-10CV",
+   "desc": "importar el archivo común en CV (25 lecturas H₂S, detector QA-HU34-001)",
+   "ok": true,
+   "detalle": "201 "
+  },
+  {
+   "id": "SEED-10MINSUR",
+   "desc": "importar el archivo común en MINSUR (25 lecturas H₂S, detector QA-HU34-001)",
+   "ok": true,
+   "detalle": "201 "
+  },
+  {
+   "id": "SEED-20-QA_HU34_solo_cv_h2s.csv",
+   "desc": "importar QA_HU34_solo_cv_h2s.csv solo en CV",
+   "ok": true,
+   "detalle": "201 "
+  },
+  {
+   "id": "SEED-20-QA_HU34_solo_cv_o2.csv",
+   "desc": "importar QA_HU34_solo_cv_o2.csv solo en CV",
+   "ok": true,
+   "detalle": "201 "
+  },
+  {
+   "id": "SEED-30",
+   "desc": "importar un archivo propio de Minsur",
+   "ok": true,
+   "detalle": "201"
+  },
+  {
+   "id": "SEED-31",
+   "desc": "CV configura su propio límite de H₂S (7) distinto del de Minsur",
+   "ok": false,
+   "detalle": "400 {\"message\":[\"umbralCambio must not be less than 0\",\"umbralCambio must be a number conforming to the specified constraints\"],\"error\":\"Bad Req"
+  }
+ ],
+ "p0b_seed_cv": [
+  {
+   "id": "SEED-31",
+   "desc": "CV configura su propio límite de H₂S (7 / 12), distinto del de Minsur (10 / 15)",
+   "ok": true,
+   "detalle": "200 {\"gas\":\"H2S\",\"unidad\":\"ppm\",\"limiteInferior\":null,\"limiteSuperior\":7,\"evacuacion\":12,\"holgura\":null,\"stel\":null,\"twa\":null,\"umbralCambio\":1,"
+  },
+  {
+   "id": "SEED-21-CO",
+   "desc": "importar CO (ppm) solo en CV (gas que Minsur no tiene)",
+   "ok": true,
+   "detalle": "201 "
+  },
+  {
+   "id": "SEED-21-NO2",
+   "desc": "importar NO2 (ppm) solo en CV (gas que Minsur no tiene)",
+   "ok": true,
+   "detalle": "201 "
+  }
+ ],
+ "m_post": [
+  {
+   "id": "MIG-01",
+   "desc": "CV queda sin ninguna fila de gases en las 10 tablas",
+   "ok": true,
+   "detalle": "{\"gas_importaciones\":0,\"gas_lecturas\":0,\"gas_lectura_fuentes\":0,\"gas_umbrales\":0,\"gas_detectores\":0,\"gas_registro_seguridad\":0,\"gas_alarma_justificaciones\":0,\"gas_justificaciones\":0,\"gas_analisis_ia\":0,\"gas_archivos_originales\":0}"
+  },
+  {
+   "id": "MIG-02",
+   "desc": "Minsur suma las importaciones (13), los orígenes de lectura (125) y los originales (9) de CV",
+   "ok": true,
+   "detalle": "importaciones 13, fuentes 125, originales 9"
+  },
+  {
+   "id": "MIG-03",
+   "desc": "las lecturas no se duplican: Minsur queda con 1227 (= 1175 propias + 77 de CV − 25 que ya tenía con el mismo hash)",
+   "ok": true,
+   "detalle": "1227 lecturas"
+  },
+  {
+   "id": "MIG-04",
+   "desc": "Minsur conserva su propia configuración: los límites de H₂S (10 / 15), O₂ y SO₂ no cambian aunque CV tenía otro H₂S (7 / 12)",
+   "ok": true,
+   "detalle": "CO:null/null H2S:10/15 NO2:null/null O2:23.5/null SO2:2/5"
+  },
+  {
+   "id": "MIG-05",
+   "desc": "los gases que solo tenía CV (CO y NO₂) llegan a Minsur con sus umbrales",
+   "ok": true,
+   "detalle": "umbrales de Minsur: CO,H2S,NO2,O2,SO2"
+  },
+  {
+   "id": "MIG-06",
+   "desc": "los detectores de CV pasan a Minsur sin duplicar el que ya existía (QA-HU34-001 queda una vez)",
+   "ok": true,
+   "detalle": "detectores 14"
+  },
+  {
+   "id": "MIG-07",
+   "desc": "las 1175 lecturas que Minsur ya tenía siguen idénticas (misma huella de hash y valor)",
+   "ok": true,
+   "detalle": "1175 lecturas propias; huella igual"
+  },
+  {
+   "id": "MIG-08",
+   "desc": "la trazabilidad registra cada fila trasladada: 172 filas de CV = 172 registros en gas_migracion_espacio",
+   "ok": true,
+   "detalle": "{\"gas_archivos_originales:copiada\":5,\"gas_detectores:conservada\":1,\"gas_detectores:copiada\":3,\"gas_importaciones:copiada\":5,\"gas_lectura_fuentes:copiada\":77,\"gas_lecturas:copiada\":52,\"gas_lecturas:fusionada\":25,\"gas_umbrales:conservada\":2,\"gas_umbrales:copiada\":2}"
+  },
+  {
+   "id": "MIG-09",
+   "desc": "las acciones cuadran con lo esperado: lecturas copiadas 52 y fusionadas 25; umbrales conservados 2 y copiados 2; detectores conservado 1 y copiados 3",
+   "ok": true,
+   "detalle": "{\"gas_archivos_originales:copiada\":5,\"gas_detectores:conservada\":1,\"gas_detectores:copiada\":3,\"gas_importaciones:copiada\":5,\"gas_lectura_fuentes:copiada\":77,\"gas_lecturas:copiada\":52,\"gas_lecturas:fusionada\":25,\"gas_umbrales:conservada\":2,\"gas_umbrales:copiada\":2}"
+  },
+  {
+   "id": "MIG-10",
+   "desc": "integridad entre espacios: ningún origen de lectura apunta a otro tenant y no quedan lecturas de Minsur con otro tenant",
+   "ok": true,
+   "detalle": "0 / 0"
+  },
+  {
+   "id": "MIG-11",
+   "desc": "los archivos originales de CV llegan a Minsur con el mismo contenido (huella MD5 idéntica)",
+   "ok": true,
+   "detalle": "4 originales comparados"
+  },
+  {
+   "id": "MIG-12",
+   "desc": "la tabla de trazabilidad tiene RLS: Minsur ve sus registros y CV (u otro tenant) ve 0",
+   "ok": true,
+   "detalle": "RLS=true; políticas=plataforma_total,tenant_aislamiento; Minsur ve 172; CV ve 0"
+  },
+  {
+   "id": "MIG-13",
+   "desc": "por la API, el administrador de Minsur ve las series que venían de CV (O₂ QA-HU34-002 y CO QA-HU34-004)",
+   "ok": true,
+   "detalle": "200/200 puntos=13"
+  },
+  {
+   "id": "MIG-14",
+   "desc": "CV ya no tiene el módulo de gases (403 «no está activo») ni datos que ver",
+   "ok": true,
+   "detalle": "403 {\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo e"
+  }
+ ],
+ "m_segunda": [
+  {
+   "id": "MIG-01",
+   "desc": "CV queda sin ninguna fila de gases en las 10 tablas",
+   "ok": true,
+   "detalle": "{\"gas_importaciones\":0,\"gas_lecturas\":0,\"gas_lectura_fuentes\":0,\"gas_umbrales\":0,\"gas_detectores\":0,\"gas_registro_seguridad\":0,\"gas_alarma_justificaciones\":0,\"gas_justificaciones\":0,\"gas_analisis_ia\":0,\"gas_archivos_originales\":0}"
+  },
+  {
+   "id": "MIG-02",
+   "desc": "Minsur suma las importaciones (13), los orígenes de lectura (125) y los originales (9) de CV",
+   "ok": true,
+   "detalle": "importaciones 13, fuentes 125, originales 9"
+  },
+  {
+   "id": "MIG-03",
+   "desc": "las lecturas no se duplican: Minsur queda con 1227 (= 1175 propias + 77 de CV − 25 que ya tenía con el mismo hash)",
+   "ok": true,
+   "detalle": "1227 lecturas"
+  },
+  {
+   "id": "MIG-04",
+   "desc": "Minsur conserva su propia configuración: los límites de H₂S (10 / 15), O₂ y SO₂ no cambian aunque CV tenía otro H₂S (7 / 12)",
+   "ok": true,
+   "detalle": "CO:null/null H2S:10/15 NO2:null/null O2:23.5/null SO2:2/5"
+  },
+  {
+   "id": "MIG-05",
+   "desc": "los gases que solo tenía CV (CO y NO₂) llegan a Minsur con sus umbrales",
+   "ok": true,
+   "detalle": "umbrales de Minsur: CO,H2S,NO2,O2,SO2"
+  },
+  {
+   "id": "MIG-06",
+   "desc": "los detectores de CV pasan a Minsur sin duplicar el que ya existía (QA-HU34-001 queda una vez)",
+   "ok": true,
+   "detalle": "detectores 14"
+  },
+  {
+   "id": "MIG-07",
+   "desc": "las 1175 lecturas que Minsur ya tenía siguen idénticas (misma huella de hash y valor)",
+   "ok": true,
+   "detalle": "1175 lecturas propias; huella igual"
+  },
+  {
+   "id": "MIG-08",
+   "desc": "la trazabilidad registra cada fila trasladada: 172 filas de CV = 172 registros en gas_migracion_espacio",
+   "ok": true,
+   "detalle": "{\"gas_archivos_originales:copiada\":5,\"gas_detectores:conservada\":1,\"gas_detectores:copiada\":3,\"gas_importaciones:copiada\":5,\"gas_lectura_fuentes:copiada\":77,\"gas_lecturas:copiada\":52,\"gas_lecturas:fusionada\":25,\"gas_umbrales:conservada\":2,\"gas_umbrales:copiada\":2}"
+  },
+  {
+   "id": "MIG-09",
+   "desc": "las acciones cuadran con lo esperado: lecturas copiadas 52 y fusionadas 25; umbrales conservados 2 y copiados 2; detectores conservado 1 y copiados 3",
+   "ok": true,
+   "detalle": "{\"gas_archivos_originales:copiada\":5,\"gas_detectores:conservada\":1,\"gas_detectores:copiada\":3,\"gas_importaciones:copiada\":5,\"gas_lectura_fuentes:copiada\":77,\"gas_lecturas:copiada\":52,\"gas_lecturas:fusionada\":25,\"gas_umbrales:conservada\":2,\"gas_umbrales:copiada\":2}"
+  },
+  {
+   "id": "MIG-10",
+   "desc": "integridad entre espacios: ningún origen de lectura apunta a otro tenant y no quedan lecturas de Minsur con otro tenant",
+   "ok": true,
+   "detalle": "0 / 0"
+  },
+  {
+   "id": "MIG-11",
+   "desc": "los archivos originales de CV llegan a Minsur con el mismo contenido (huella MD5 idéntica)",
+   "ok": true,
+   "detalle": "4 originales comparados"
+  },
+  {
+   "id": "MIG-12",
+   "desc": "la tabla de trazabilidad tiene RLS: Minsur ve sus registros y CV (u otro tenant) ve 0",
+   "ok": true,
+   "detalle": "RLS=true; políticas=plataforma_total,tenant_aislamiento; Minsur ve 172; CV ve 0"
+  },
+  {
+   "id": "MIG-13",
+   "desc": "por la API, el administrador de Minsur ve las series que venían de CV (O₂ QA-HU34-002 y CO QA-HU34-004)",
+   "ok": true,
+   "detalle": "200/200 puntos=13"
+  },
+  {
+   "id": "MIG-14",
+   "desc": "CV ya no tiene el módulo de gases (403 «no está activo») ni datos que ver",
+   "ok": true,
+   "detalle": "403 {\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo e"
+  },
+  {
+   "id": "MIG-20",
+   "desc": "segunda pasada: la migración no mueve nada (conteos idénticos a la primera)",
+   "ok": true,
+   "detalle": "ver comparación en el script"
+  }
+ ],
+ "m_revertida": [
+  {
+   "id": "MIG-30",
+   "desc": "reversión: CV recupera exactamente sus filas (mismos conteos que antes) en las 10 tablas",
+   "ok": true,
+   "detalle": "{\"gas_importaciones\":\"5/5\",\"gas_lecturas\":\"77/77\",\"gas_lectura_fuentes\":\"77/77\",\"gas_umbrales\":\"4/4\",\"gas_detectores\":\"4/4\",\"gas_registro_seguridad\":\"0/0\",\"gas_alarma_justificaciones\":\"0/0\",\"gas_justificaciones\":\"0/0\",\"gas_analisis_ia\":\"0/0\",\"gas_archivos_originales\":\"5/5\"}"
+  },
+  {
+   "id": "MIG-31",
+   "desc": "reversión: Minsur vuelve a sus conteos originales en las 10 tablas",
+   "ok": true,
+   "detalle": "{\"gas_importaciones\":\"8/8\",\"gas_lecturas\":\"1175/1175\",\"gas_lectura_fuentes\":\"48/48\",\"gas_umbrales\":\"3/3\",\"gas_detectores\":\"11/11\",\"gas_registro_seguridad\":\"1/1\",\"gas_alarma_justificaciones\":\"2/2\",\"gas_justificaciones\":\"0/0\",\"gas_analisis_ia\":\"4/4\",\"gas_archivos_originales\":\"4/4\"}"
+  },
+  {
+   "id": "MIG-32",
+   "desc": "reversión: las lecturas de Minsur son las mismas de antes de migrar (misma huella)",
+   "ok": true,
+   "detalle": "huella igual"
+  },
+  {
+   "id": "MIG-33",
+   "desc": "reversión: los originales vuelven a CV con su contenido (MD5 idéntico)",
+   "ok": true,
+   "detalle": "5 originales"
+  }
+ ],
+ "m_final": [
+  {
+   "id": "MIG-01",
+   "desc": "CV queda sin ninguna fila de gases en las 10 tablas",
+   "ok": true,
+   "detalle": "{\"gas_importaciones\":0,\"gas_lecturas\":0,\"gas_lectura_fuentes\":0,\"gas_umbrales\":0,\"gas_detectores\":0,\"gas_registro_seguridad\":0,\"gas_alarma_justificaciones\":0,\"gas_justificaciones\":0,\"gas_analisis_ia\":0,\"gas_archivos_originales\":0}"
+  },
+  {
+   "id": "MIG-02",
+   "desc": "Minsur suma las importaciones (13), los orígenes de lectura (125) y los originales (9) de CV",
+   "ok": true,
+   "detalle": "importaciones 13, fuentes 125, originales 9"
+  },
+  {
+   "id": "MIG-03",
+   "desc": "las lecturas no se duplican: Minsur queda con 1227 (= 1175 propias + 77 de CV − 25 que ya tenía con el mismo hash)",
+   "ok": true,
+   "detalle": "1227 lecturas"
+  },
+  {
+   "id": "MIG-04",
+   "desc": "Minsur conserva su propia configuración: los límites de H₂S (10 / 15), O₂ y SO₂ no cambian aunque CV tenía otro H₂S (7 / 12)",
+   "ok": true,
+   "detalle": "CO:null/null H2S:10/15 NO2:null/null O2:23.5/null SO2:2/5"
+  },
+  {
+   "id": "MIG-05",
+   "desc": "los gases que solo tenía CV (CO y NO₂) llegan a Minsur con sus umbrales",
+   "ok": true,
+   "detalle": "umbrales de Minsur: CO,H2S,NO2,O2,SO2"
+  },
+  {
+   "id": "MIG-06",
+   "desc": "los detectores de CV pasan a Minsur sin duplicar el que ya existía (QA-HU34-001 queda una vez)",
+   "ok": true,
+   "detalle": "detectores 14"
+  },
+  {
+   "id": "MIG-07",
+   "desc": "las 1175 lecturas que Minsur ya tenía siguen idénticas (misma huella de hash y valor)",
+   "ok": true,
+   "detalle": "1175 lecturas propias; huella igual"
+  },
+  {
+   "id": "MIG-08",
+   "desc": "la trazabilidad registra cada fila trasladada: 172 filas de CV = 172 registros en gas_migracion_espacio",
+   "ok": true,
+   "detalle": "{\"gas_archivos_originales:copiada\":5,\"gas_detectores:conservada\":1,\"gas_detectores:copiada\":3,\"gas_importaciones:copiada\":5,\"gas_lectura_fuentes:copiada\":77,\"gas_lecturas:copiada\":52,\"gas_lecturas:fusionada\":25,\"gas_umbrales:conservada\":2,\"gas_umbrales:copiada\":2}"
+  },
+  {
+   "id": "MIG-09",
+   "desc": "las acciones cuadran con lo esperado: lecturas copiadas 52 y fusionadas 25; umbrales conservados 2 y copiados 2; detectores conservado 1 y copiados 3",
+   "ok": true,
+   "detalle": "{\"gas_archivos_originales:copiada\":5,\"gas_detectores:conservada\":1,\"gas_detectores:copiada\":3,\"gas_importaciones:copiada\":5,\"gas_lectura_fuentes:copiada\":77,\"gas_lecturas:copiada\":52,\"gas_lecturas:fusionada\":25,\"gas_umbrales:conservada\":2,\"gas_umbrales:copiada\":2}"
+  },
+  {
+   "id": "MIG-10",
+   "desc": "integridad entre espacios: ningún origen de lectura apunta a otro tenant y no quedan lecturas de Minsur con otro tenant",
+   "ok": true,
+   "detalle": "0 / 0"
+  },
+  {
+   "id": "MIG-11",
+   "desc": "los archivos originales de CV llegan a Minsur con el mismo contenido (huella MD5 idéntica)",
+   "ok": true,
+   "detalle": "4 originales comparados"
+  },
+  {
+   "id": "MIG-12",
+   "desc": "la tabla de trazabilidad tiene RLS: Minsur ve sus registros y CV (u otro tenant) ve 0",
+   "ok": true,
+   "detalle": "RLS=true; políticas=plataforma_total,tenant_aislamiento; Minsur ve 172; CV ve 0"
+  },
+  {
+   "id": "MIG-13",
+   "desc": "por la API, el administrador de Minsur ve las series que venían de CV (O₂ QA-HU34-002 y CO QA-HU34-004)",
+   "ok": true,
+   "detalle": "200/200 puntos=13"
+  },
+  {
+   "id": "MIG-14",
+   "desc": "CV ya no tiene el módulo de gases (403 «no está activo») ni datos que ver",
+   "ok": true,
+   "detalle": "403 {\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo e"
+  }
+ ],
+ "p1_norma": [
+  {
+   "id": "NOR-01",
+   "desc": "el backend (sin pruebas) no compara ningún programa con «MINSUR»: 0 coincidencias",
+   "ok": true,
+   "detalle": "coincidencias: 0"
+  },
+  {
+   "id": "NOR-02",
+   "desc": "la marca «soloDemo» ya no existe en el código (backend y frontend): 0 archivos",
+   "ok": true,
+   "detalle": "archivos con soloDemo: 0"
+  },
+  {
+   "id": "NOR-03",
+   "desc": "el catálogo de normas (GET /configuracion-espacio/normas-gases) trae la norma SSOst0026 6.1.5.A para el owner y para el administrador; sin sesión 401",
+   "ok": true,
+   "detalle": "200/200/401 [{\"clave\":\"SSOst0026 6.1.5.A\",\"etiqueta\":\"SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A\",\"gases\":[\"CL2\",\"CO\",\"CO2\",\"CS2\",\"H2S\",\"NH3\",\"NOX\",\"O2\""
+  },
+  {
+   "id": "NOR-04",
+   "desc": "el espacio de Minsur trae su norma configurada (normaGases = «SSOst0026 6.1.5.A») y Análisis de gases encendido",
+   "ok": true,
+   "detalle": "{\"norma\":\"SSOst0026 6.1.5.A\",\"modulos\":[\"analisis_datos\",\"base_datos\",\"campo\"]}"
+  },
+  {
+   "id": "NOR-05",
+   "desc": "solo quien administra el espacio cambia la norma: supervisor 403; una norma fuera del catálogo 400; un valor que no es texto 400",
+   "ok": true,
+   "detalle": "403/400/400 [\"La norma de gases debe ser una de: SSOst0026 6.1.5.A.\"]"
+  },
+  {
+   "id": "NOR-06",
+   "desc": "el administrador de Minsur cambia la norma a «Sin norma» (null) y la devuelve a SSOst0026: la base guarda ambos valores",
+   "ok": true,
+   "detalle": "200/200 base: null=1 norma=1"
+  },
+  {
+   "id": "NOR-07",
+   "desc": "un espacio nuevo creado por configuración (QAHU34N, norma SSOst0026) nace con los límites de la norma al importar: H₂S 10 / 15 y O₂ 19.5–23.5",
+   "ok": true,
+   "detalle": "{\"H2S\":{\"gas\":\"H2S\",\"li\":null,\"ls\":10,\"ev\":15,\"f\":\"SSOst0026 6.1.5.A\"},\"O2\":{\"gas\":\"O2\",\"li\":19.5,\"ls\":23.5,\"ev\":null,\"f\":\"SSOst0026 6.1.5.A\"}}"
+  },
+  {
+   "id": "NOR-08",
+   "desc": "un espacio sin norma (QAHU34S) importa los mismos datos y sus gases nacen sin límites",
+   "ok": true,
+   "detalle": "[{\"gas\":\"H2S\",\"li\":null,\"ls\":null,\"ev\":null,\"f\":null},{\"gas\":\"O2\",\"li\":null,\"ls\":null,\"ev\":null,\"f\":null}]"
+  },
+  {
+   "id": "NOR-09",
+   "desc": "la norma solo actúa la primera vez que se importa un gas: un límite ya configurado (8 / 12) no se pisa al importar de nuevo ni al cambiar la norma",
+   "ok": true,
+   "detalle": "{\"gas\":\"H2S\",\"li\":null,\"ls\":8,\"ev\":12,\"f\":\"Criterio propio (QA)\"}"
+  },
+  {
+   "id": "NOR-10",
+   "desc": "OBSERVADO: asignar la norma a un espacio que ya tiene gases sin límites no los completa (solo rige para gases nuevos)",
+   "ok": true,
+   "detalle": "[{\"gas\":\"H2S\",\"li\":null,\"ls\":null,\"ev\":null,\"f\":null},{\"gas\":\"O2\",\"li\":null,\"ls\":null,\"ev\":null,\"f\":null}]"
+  },
+  {
+   "id": "NOR-11",
+   "desc": "un gas nuevo importado después (SO₂) también nace con la norma del espacio (2 / 5)",
+   "ok": true,
+   "detalle": "{\"gas\":\"SO2\",\"li\":null,\"ls\":2,\"ev\":5,\"f\":\"SSOst0026 6.1.5.A\"}"
+  }
+ ],
+ "p2_rtm": [
+  {
+   "id": "RTM-01",
+   "desc": "la RTM de Minsur tiene el requisito nuevo RQ-40 (HU-34) con sus casos CP-068, CP-069 y CP-070",
+   "ok": true,
+   "detalle": "RQ-40 | Minsur opera el módulo de gases en su propio espacio y con su norma: el espacio, el módulo y la norma se configuran sin cambios de código, los datos de gases de la copia de Cerro Verde se migran a Minsur con trazabilidad y el menú de Cerro Verde no conserva la marca soloDemo. | Requerimiento"
+  },
+  {
+   "id": "RTM-02",
+   "desc": "los casos CP-068, CP-069 y CP-070 existen en el libro de casos de Minsur y están en estado «Pendiente»",
+   "ok": true,
+   "detalle": "CP-068 | RQ-40 | Funcional | Alta | Sesión de owner. Espacio Minsur con el módulo «Análisis de gases» encendido. Un segundo espaci ¦ CP-069 | RQ-40 | Funcional | Crítica | Base con datos de gases en el espacio CV (copia) y en MINSUR, antes de aplicar 0130_migrar_ ¦ CP-070 | RQ-40 | Funcional | Media | Espacios CV y MINSUR. Usuario con acceso a ambos (owner). | 1. Abrir /espacios/CV y revisar e"
+  },
+  {
+   "id": "RTM-03",
+   "desc": "en la RTM, las 9 filas que citaban la norma como origen ahora dicen «Norma del espacio Minsur (SSOst0026…)»: ninguna fila de requisito cita la norma sin esa referencia al espacio",
+   "ok": true,
+   "detalle": "filas RQ con «Norma del espacio Minsur»: 9; filas RQ que citan SSOst0026 sin esa referencia (salvo RQ-29 y RQ-40): 0"
+  },
+  {
+   "id": "RTM-04",
+   "desc": "Cerro Verde solo aparece en la RTM como contraparte de la separación (RQ-32 y RQ-40), nunca como origen de un requisito de Minsur",
+   "ok": true,
+   "detalle": "filas con Cerro Verde: RQ-32, RQ-40"
+  },
+  {
+   "id": "RTM-05",
+   "desc": "los casos que mencionan Cerro Verde son de aislamiento o migración (CP-047, 051, 052, 069 y 070) y todos apuntan a requisitos de Minsur",
+   "ok": true,
+   "detalle": "casos: CP-047, CP-051, CP-052, CP-069, CP-070"
+  },
+  {
+   "id": "RTM-06",
+   "desc": "los requisitos que citan los casos existen en la RTM (sin referencias rotas)",
+   "ok": true,
+   "detalle": "sin referencias rotas"
+  }
+ ]
+}

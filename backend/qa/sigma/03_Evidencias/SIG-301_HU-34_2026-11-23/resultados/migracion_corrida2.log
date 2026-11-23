@@ -1,0 +1,56 @@
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0130_migrar_gases_cv_a_minsur.sql
+
+◇ injected env (6) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '211',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0130_migrar_gases_cv_a_minsur.sql (10 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "gas_migracion_espacio" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '211',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_gas_migracion_espacio_tenant" already exists, skipping',
+  file: 'index.c',
+  line: '894',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_gas_migracion_espacio_lote" already exists, skipping',
+  file: 'index.c',
+  line: '894',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'HU-34: CV no tiene datos de gases; nada que migrar.',
+  where: 'PL/pgSQL function inline_code_block line 27 at RAISE',
+  file: 'pl_exec.c',
+  line: '3923',
+  routine: 'exec_stmt_raise'
+}
+  ✓ 0130_migrar_gases_cv_a_minsur.sql
+
+Migraciones completadas.

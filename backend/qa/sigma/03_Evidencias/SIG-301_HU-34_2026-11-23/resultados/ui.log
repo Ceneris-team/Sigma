@@ -1,0 +1,15 @@
+OK    UI-01 En Detalles del espacio de Minsur aparece la tarjeta «Norma de gases» con SSOst0026 seleccionada y la opción «Sin norma: los gases nacen sin límites» :: valor=SSOst0026 6.1.5.A; opciones: Sin norma: los gases nacen sin límites | SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A
+OK    UI-02 Al elegir «Sin norma» se guarda y avisa «Los gases nuevos nacerán sin límites» (la base queda en null) :: aviso visible; base=null
+OK    UI-03 Al volver a SSOst0026 se guarda y avisa «Norma de gases guardada» (la base queda con la norma) :: base=SSOst0026 6.1.5.A
+OK    UI-04 Al recargar la página la norma elegida persiste :: SSOst0026 6.1.5.A
+OK    UI-05 El supervisor no ve la tarjeta de norma (no administra el espacio) :: Espacio no encontrado.
+OK    UI-06 Un espacio sin Análisis de gases (San Martín) no muestra la tarjeta «Norma de gases» :: sin tarjeta
+OK    UI-07 En Análisis de gases de Minsur aparecen los 4 detectores que venían de CV (QA-HU34-001, 002, 004 y 005) :: QA-HU34-001, QA-HU34-002, QA-HU34-004, QA-HU34-005
+OK    UI-08 La serie de O₂ del detector QA-HU34-002 (que era de CV) se ve completa en Minsur con su gráfico y 13 lecturas :: 13 lecturas DESDE HASTA Crowcon · lectura cada 1 min · malla 5 min · 13 lecturas, 11-nov.,
+OK    UI-09 Control: el original de un archivo propio de Minsur (QA_HU34_solo_minsur_h2s.csv) se descarga desde Reportes :: {"hay":true,"descargo":true,"md5":"0399771f02b7ddeed439f3cbb59f2904"}
+FALLA DEF-HU34-02 DEFECTO: el original de un archivo migrado desde CV (QA_HU34_solo_cv_o2.csv) debería descargarse desde Minsur con su contenido de CV (MD5 53470dce39b2f9d766c9be935f61971e) :: {"hay":true,"descargo":false,"error":"No hay archivo original disponible para esta importación."}
+OK    UI-10 /espacios/CV/analisis-datos responde «Página no disponible» (404): CV ya no tiene el módulo de gases :: SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio
+OK    UI-11 Cerro Verde ya no tiene módulos activos (el menú lateral solo tiene Detalles, Usuarios, Notificaciones y Configuración) y no lleva marca «soloDemo» :: Sistema Sigma diamond OWNER ROLE logout corporate_fare Cerro Verde (entorno local) CV analytics Detalles group Usuarios permitidos notifications_active Notificaciones settings Configuración 
+OK    UI-12 El administrador de CV tampoco llega a Análisis de gases (404) :: SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio
+OK    UI-13 La navegación que entrega el servidor: Minsur incluye analisis_datos y CV no; ninguna lleva «soloDemo» :: CV: false; Minsur: true
+errores de página: 0 []

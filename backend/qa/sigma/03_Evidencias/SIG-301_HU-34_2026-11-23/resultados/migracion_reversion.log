@@ -1,0 +1,5 @@
+psql:drizzle/0130_migrar_gases_cv_a_minsur.down.sql:92: ERROR:  update or delete on table "gas_lecturas" violates foreign key constraint "fk_gas_lectura_fuentes_lectura_id_tenant" on table "gas_lectura_fuentes"
+DETALLE:  Key (id, tenant_id)=(3695312, be693524-66db-4d6a-b003-4207339cd023) is still referenced from table "gas_lectura_fuentes".
+CONTEXTO:  SQL statement "DELETE FROM gas_lecturas l USING gas_migracion_espacio t
+     WHERE t.tabla = 'gas_lecturas' AND t.accion = 'copiada' AND l.id::text = t.id_destino"
+PL/pgSQL function inline_code_block line 63 at SQL statement

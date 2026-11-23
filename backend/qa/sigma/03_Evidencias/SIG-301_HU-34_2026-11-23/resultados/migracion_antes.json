@@ -1,0 +1,111 @@
+{
+ "antes": {
+  "gas_importaciones": {
+   "cv": 5,
+   "mn": 8
+  },
+  "gas_lecturas": {
+   "cv": 77,
+   "mn": 1175
+  },
+  "gas_lectura_fuentes": {
+   "cv": 77,
+   "mn": 48
+  },
+  "gas_umbrales": {
+   "cv": 4,
+   "mn": 3
+  },
+  "gas_detectores": {
+   "cv": 4,
+   "mn": 11
+  },
+  "gas_registro_seguridad": {
+   "cv": 0,
+   "mn": 1
+  },
+  "gas_alarma_justificaciones": {
+   "cv": 0,
+   "mn": 2
+  },
+  "gas_justificaciones": {
+   "cv": 0,
+   "mn": 0
+  },
+  "gas_analisis_ia": {
+   "cv": 0,
+   "mn": 4
+  },
+  "gas_archivos_originales": {
+   "cv": 5,
+   "mn": 4
+  }
+ },
+ "solapeLecturas": 25,
+ "huellaMinsurAntes": "1666803a1b4705882d6f6021adc5a089",
+ "umbMn": [
+  {
+   "gas": "H2S",
+   "limite_superior": "10.0000",
+   "evacuacion": "15.0000",
+   "fuente_norma": "SSOst0026 6.1.5.A"
+  },
+  {
+   "gas": "O2",
+   "limite_superior": "23.5000",
+   "evacuacion": null,
+   "fuente_norma": "SSOst0026 6.1.5.A"
+  },
+  {
+   "gas": "SO2",
+   "limite_superior": "2.0000",
+   "evacuacion": "5.0000",
+   "fuente_norma": "SSOst0026 6.1.5.A"
+  }
+ ],
+ "umbCv": [
+  {
+   "gas": "CO",
+   "limite_superior": null,
+   "evacuacion": null
+  },
+  {
+   "gas": "H2S",
+   "limite_superior": "7.0000",
+   "evacuacion": "12.0000"
+  },
+  {
+   "gas": "NO2",
+   "limite_superior": null,
+   "evacuacion": null
+  },
+  {
+   "gas": "O2",
+   "limite_superior": null,
+   "evacuacion": null
+  }
+ ],
+ "originalesCv": [
+  {
+   "nombre_archivo": "QA_HU34_comun_h2s.csv",
+   "m": "ae13757e5e437a259dd55fb78e47ced7"
+  },
+  {
+   "nombre_archivo": "QA_HU34_solo_cv_co.csv",
+   "m": "f7090492e9fb0f0b5787ceb72d0310aa"
+  },
+  {
+   "nombre_archivo": "QA_HU34_solo_cv_h2s.csv",
+   "m": "6d5d7156d54728611590d9de7f7704c2"
+  },
+  {
+   "nombre_archivo": "QA_HU34_solo_cv_no2.csv",
+   "m": "0e3f4b6608fc8ac1b462cf1914984672"
+  },
+  {
+   "nombre_archivo": "QA_HU34_solo_cv_o2.csv",
+   "m": "53470dce39b2f9d766c9be935f61971e"
+  }
+ ],
+ "n_lecturas_mn": 1175
+}

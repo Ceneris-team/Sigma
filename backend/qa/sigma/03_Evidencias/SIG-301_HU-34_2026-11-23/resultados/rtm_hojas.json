@@ -1,0 +1,14 @@
+{
+ "rtm": {
+  "Portada": 20,
+  "RTM": 36,
+  "Resumen": 9
+ },
+ "casos": {
+  "Portada": 21,
+  "Casos de Prueba": 59,
+  "Pruebas de Estrés": 10,
+  "Resumen": 12,
+  "Ejecución automática": 60
+ }
+}

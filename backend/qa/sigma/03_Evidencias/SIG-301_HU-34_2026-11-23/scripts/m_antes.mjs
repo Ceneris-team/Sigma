@@ -1,0 +1,21 @@
+import { writeFileSync } from 'node:fs';
+import { bd, S } from './lib.mjs';
+const sql = bd();
+const tablas = ['gas_importaciones', 'gas_lecturas', 'gas_lectura_fuentes', 'gas_umbrales', 'gas_detectores', 'gas_registro_seguridad', 'gas_alarma_justificaciones', 'gas_justificaciones', 'gas_analisis_ia', 'gas_archivos_originales'];
+const id = async (c) => (await sql`SELECT id FROM programas WHERE codigo=${c}`)[0].id;
+const cv = await id('CV'), mn = await id('MINSUR');
+// CV vuelve al estado real previo a HU-34: módulo apagado desde 0112, con los datos todavía dentro
+await sql`UPDATE programa_modulos SET activo=false WHERE programa_id=${cv} AND modulo_clave='analisis_datos'`;
+const conteos = async () => { const r = {}; for (const t of tablas) { const [c] = await sql.unsafe(`SELECT (SELECT count(*) FROM ${t} WHERE tenant_id='${cv}')::int cv, (SELECT count(*) FROM ${t} WHERE tenant_id='${mn}')::int mn`); r[t] = c; } return r; };
+const antes = await conteos();
+const [{ solape }] = await sql`SELECT count(*)::int solape FROM gas_lecturas a JOIN gas_lecturas b ON b.hash=a.hash AND b.tenant_id=${mn} WHERE a.tenant_id=${cv}`;
+const lecturasMn = await sql`SELECT hash FROM gas_lecturas WHERE tenant_id=${mn} ORDER BY hash`;
+const huella = (await sql`SELECT md5(string_agg(hash || valor::text, ',' ORDER BY hash)) m FROM gas_lecturas WHERE tenant_id=${mn}`)[0].m;
+const umbMn = await sql`SELECT gas, limite_superior, evacuacion, fuente_norma FROM gas_umbrales WHERE tenant_id=${mn} ORDER BY gas`;
+const umbCv = await sql`SELECT gas, limite_superior, evacuacion FROM gas_umbrales WHERE tenant_id=${cv} ORDER BY gas`;
+const orig = await sql`SELECT i.nombre_archivo, md5(o.contenido) m FROM gas_archivos_originales o JOIN gas_importaciones i ON i.id=o.importacion_id WHERE o.tenant_id=${cv} ORDER BY 1`;
+const estado = { antes, solapeLecturas: solape, huellaMinsurAntes: huella, umbMn, umbCv, originalesCv: orig, n_lecturas_mn: lecturasMn.length };
+writeFileSync(S + 'migracion_antes.json', JSON.stringify(estado, null, 1));
+console.log(JSON.stringify(antes));
+console.log('lecturas de CV que ya existen en Minsur (mismo hash):', solape);
+await sql.end();

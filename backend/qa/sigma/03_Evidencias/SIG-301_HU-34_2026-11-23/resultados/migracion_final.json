@@ -1,0 +1,91 @@
+{
+ "D": {
+  "gas_importaciones": {
+   "cv": 0,
+   "mn": 13
+  },
+  "gas_lecturas": {
+   "cv": 0,
+   "mn": 1227
+  },
+  "gas_lectura_fuentes": {
+   "cv": 0,
+   "mn": 125
+  },
+  "gas_umbrales": {
+   "cv": 0,
+   "mn": 5
+  },
+  "gas_detectores": {
+   "cv": 0,
+   "mn": 14
+  },
+  "gas_registro_seguridad": {
+   "cv": 0,
+   "mn": 1
+  },
+  "gas_alarma_justificaciones": {
+   "cv": 0,
+   "mn": 2
+  },
+  "gas_justificaciones": {
+   "cv": 0,
+   "mn": 0
+  },
+  "gas_analisis_ia": {
+   "cv": 0,
+   "mn": 4
+  },
+  "gas_archivos_originales": {
+   "cv": 0,
+   "mn": 9
+  }
+ },
+ "traza": [
+  {
+   "tabla": "gas_archivos_originales",
+   "accion": "copiada",
+   "n": 5
+  },
+  {
+   "tabla": "gas_detectores",
+   "accion": "conservada",
+   "n": 1
+  },
+  {
+   "tabla": "gas_detectores",
+   "accion": "copiada",
+   "n": 3
+  },
+  {
+   "tabla": "gas_importaciones",
+   "accion": "copiada",
+   "n": 5
+  },
+  {
+   "tabla": "gas_lectura_fuentes",
+   "accion": "copiada",
+   "n": 77
+  },
+  {
+   "tabla": "gas_lecturas",
+   "accion": "copiada",
+   "n": 52
+  },
+  {
+   "tabla": "gas_lecturas",
+   "accion": "fusionada",
+   "n": 25
+  },
+  {
+   "tabla": "gas_umbrales",
+   "accion": "conservada",
+   "n": 2
+  },
+  {
+   "tabla": "gas_umbrales",
+   "accion": "copiada",
+   "n": 2
+  }
+ ]
+}
