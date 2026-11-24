@@ -440,8 +440,8 @@ describeBase('QA · HU-23 vista de flota sobre el esquema real', () => {
       enFlota(async (e) => {
         await e.lectura('D-1', '2026-10-01 08:00');
         await e.inventario('D-1', 'vigente', '2026-10-01');
-        expect((await e.consultar()).equipos[0].motivos).not.toContain(
-          'calibracion_vencida',
+        expect((await e.consultar()).equipos[0].estadoCalibracion).toBe(
+          'por_vencer',
         );
       }));
     it('venció el día anterior al último: está vencida', () =>
@@ -470,22 +470,67 @@ describeBase('QA · HU-23 vista de flota sobre el esquema real', () => {
           estadoCalibracion: 'sin_certificado',
         });
       }));
-    it('OBS-16 · hoy el inventario solo coincide con la serie exacta, a diferencia del catálogo', () =>
+    it('OBS-16 · la serie del inventario coincide sin distinguir mayúsculas ni espacios exteriores', () =>
       enFlota(async (e) => {
         await e.lectura('d-min', '2026-10-01 08:00');
         await e.jornada('d-min', '2026-10-01');
-        await e.inventario('D-MIN', 'vigente', '2026-12-31');
-        expect((await e.consultar()).equipos[0].estadoCalibracion).toBe(
-          'sin_certificado',
-        );
+        await e.inventario(' D-MIN ', 'vigente', '2026-12-31');
+        expect((await e.consultar()).equipos).toEqual([
+          expect.objectContaining({
+            equipo: 'd-min',
+            estadoCalibracion: 'vigente',
+            motivos: [],
+          }),
+        ]);
+        expect((await e.consultar(true)).equipos).toEqual([]);
       }));
-    it('OBS-17 · hoy un estado guardado manda sobre una fecha futura ya renovada', () =>
+    it('OBS-16 · con varias coincidencias devuelve una sola fila y prioriza la serie exacta', () =>
+      enFlota(async (e) => {
+        await e.limpio('d-min');
+        await e.inventario('D-MIN', 'vencida', '2026-09-30');
+        const resultado = await e.consultar();
+        expect(resultado.totalEquipos).toBe(1);
+        expect(resultado.equipos).toEqual([
+          expect.objectContaining({
+            equipo: 'd-min',
+            estadoCalibracion: 'vigente',
+            motivos: [],
+          }),
+        ]);
+        expect((await e.consultar(true)).equipos).toEqual([]);
+      }));
+    it('OBS-17 · la fecha renovada prevalece sobre el estado vencido guardado', () =>
       enFlota(async (e) => {
         await e.lectura('D-1', '2026-10-01 08:00');
         await e.jornada('D-1', '2026-10-01');
         await e.inventario('D-1', 'vencida', '2026-12-31');
         const [d] = (await e.consultar()).equipos;
-        expect(d.estadoCalibracion).toBe('vencida');
+        expect(d).toMatchObject({ estadoCalibracion: 'vigente', motivos: [] });
+        expect((await e.consultar(true)).equipos).toEqual([]);
+      }));
+    it('OBS-17 · conserva el estado guardado cuando el inventario no tiene fecha', () =>
+      enFlota(async (e) => {
+        await e.lectura('D-1', '2026-10-01 08:00');
+        await e.jornada('D-1', '2026-10-01');
+        await e.inventario('D-1', 'vencida', null);
+        expect((await e.consultar(true)).equipos).toEqual([
+          expect.objectContaining({
+            estadoCalibracion: 'vencida',
+            motivos: ['calibracion_vencida'],
+          }),
+        ]);
+      }));
+    it.each([
+      ['2026-10-31', 'por_vencer'],
+      ['2026-11-01', 'vigente'],
+    ])('OBS-17 · para el vencimiento %s el estado es %s', (fecha, estadoCalibracion) =>
+      enFlota(async (e) => {
+        await e.limpio('D-1', 'vencida', fecha);
+        expect((await e.consultar()).equipos[0]).toMatchObject({
+          estadoCalibracion,
+          motivos: [],
+        });
+        expect((await e.consultar(true)).equipos).toEqual([]);
       }));
   });
 

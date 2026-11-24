@@ -53,11 +53,28 @@ jobs:
           # Reponer retención real, incluida su vista y triggers, antes de verificar RLS.
           npm run db:migrate -- 0116b_gas_archivos_originales.sql
           npm run db:migrate -- 0117b_retencion_legal.sql
+          npm run db:migrate -- 0120_exportacion_excel_por_agente.sql
+          npm run db:migrate -- 0121b_plantillas_entregables.sql
+          npm run db:migrate -- 0124_invitaciones_organizacion.sql
+          npm run db:migrate -- 0125_revocar_invitaciones.sql
           npm run db:migrate -- 0126_tenant_archivos_retencion.sql
           npm run db:migrate -- 0127_rls_tenant.sql
           npm run db:migrate -- 0128_rol_aplicacion_rls.sql
+          npm run db:migrate -- 0130_migrar_gases_cv_a_minsur.sql
+          npm run db:migrate -- 0131_versiones_agente_ficha.sql
+          npm run db:migrate -- 0132_editor_agentes.sql
           npm run db:migrate -- 0135_retencion_vista_rls.sql
           npm run db:migrate -- 0136_completar_politicas_rls.sql
+          npm run db:migrate -- 0137_originales_fk_tenant.sql
+          npm run db:migrate -- 0138_conflictos_sync_fichas.sql
+          npm run db:migrate -- 0139_integridad_cadenas_custodia.sql
+          npm run db:migrate -- 0140_plantillas_extraccion_pdf.sql
+          npm run db:migrate -- 0141_exportaciones_excel_fk_agente_tenant.sql
+          npm run db:migrate -- 0142_notificaciones_organizacion.sql
+          npm run db:migrate -- 0143_roles_tenant.sql
+          npm run db:migrate -- 0144_hu03_fuente_o2.sql
+          npm run db:migrate -- 0145_visibilidad_catalogos_maestros.sql
+          npm run db:migrate -- 0146_lmp_excedencias.sql
       - name: Sin contexto de tenant, 0 filas (HT-21)
         run: |
           # Clave de un solo uso para esta base desechable; no se guarda en ningún lado.

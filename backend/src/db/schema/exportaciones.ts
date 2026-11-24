@@ -108,8 +108,11 @@ export const exportacionesExcel = pgTable(
     }),
   },
   (table) => [
+    // OBS-44 (0141): la FK compuesta del agente hace SET NULL solo sobre
+    // agente_id; Drizzle no lo expresa, la acción real la fija la migración.
     ...restriccionesTenant('exportaciones_excel', table.tenantId, table.id, [
       [table.programaId, programas.id, programas.tenantId],
+      [table.agenteId, agentesMonitoreo.id, agentesMonitoreo.tenantId],
     ]),
     indiceTenant('exportaciones_excel', table.tenantId),
     index('idx_exportaciones_excel_solicitante').on(

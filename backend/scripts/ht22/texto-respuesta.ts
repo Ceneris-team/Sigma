@@ -8,7 +8,7 @@ import JSZip from 'jszip';
 // pdf-parse 1.x no trae tipos.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pdfParse = require('pdf-parse/lib/pdf-parse.js') as (
-  b: Buffer,
+  b: Uint8Array,
 ) => Promise<{ text: string }>;
 
 export async function textoDeRespuesta(
@@ -27,7 +27,7 @@ export async function textoDeRespuesta(
       return `[zip ${tipo}] ${partes.join('\n')}`;
     }
     if (cuerpo.subarray(0, 5).toString('latin1') === '%PDF-') {
-      const { text } = await pdfParse(cuerpo);
+      const { text } = await pdfParse(new Uint8Array(cuerpo));
       return `[pdf] ${text}`;
     }
   } catch (e) {

@@ -1,0 +1,3 @@
+$ NODE_ENV=production JWT_SECRET=corto npx ts-node --transpile-only src/main.ts  (local, commit 22082be8 qa_jorge)
+[SIGMA] No se pudo arrancar: Configuración inválida para producción: JWT_SECRET tiene 5 caracteres; el mínimo es 32. Revisa el secreto de AWS Secrets Manager (docs/runbooks/secretos-aws.md).
+exit=1

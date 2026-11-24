@@ -32,6 +32,9 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   pattern: RegExp;
 }> = [
   { methods: '*', pattern: /^\/auth(\/|$)/ },
+  { methods: ['GET'], pattern: /^\/notificaciones-organizacion\/mis-preferencias$/ },
+  { methods: ['PUT'], pattern: /^\/notificaciones-organizacion\/mis-preferencias\/[^/]+$/ },
+  { methods: ['POST', 'DELETE'], pattern: /^\/push-tokens$/ },
   { methods: '*', pattern: /^\/monitoreo(\/|$)/ },
   { methods: ['GET'], pattern: /^\/reportes-campo(\/|$)/ },
   { methods: ['GET'], pattern: /^\/equipos(\/|$)/ },

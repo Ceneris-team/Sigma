@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../../db/schema';
 import { equipos, tiposEquipo } from '../../../db/schema/equipos';
+import { gasDetectores } from '../../../db/schema/monitoreo';
 import { auditoriaAcciones } from '../../../db/schema/auth';
 import {
   filtroPrograma,
@@ -29,7 +30,11 @@ export { serieDetector } from './parsers/analisis-datos-parseo-comun';
 
 export interface ArchivoDetector {
   nombreArchivo: string;
-  leido: { origen: OrigenLecturas; filas: Array<{ equipo: string }> } | null;
+  leido: {
+    origen: OrigenLecturas;
+    filas: Array<{ equipo: string }>;
+    eventosDetectores?: Array<{ equipo: string }>;
+  } | null;
 }
 export interface DetectorNuevo {
   numeroSerie: string;
@@ -55,12 +60,12 @@ export function marcaCompatible(
 /** Las claves de los fabricantes conocidos, para reconocer un detector en el inventario. */
 const PATRON_MARCAS = PARSERS.map((p) => p.origen).join('|');
 
-/** Catálogo de inventario, con las mismas reglas de aislamiento que Equipos. */
+/** Identidades disponibles en el catálogo de detectores y el inventario del espacio. */
 export class DetectoresImportacion {
   constructor(private readonly db: PostgresJsDatabase<typeof schema>) {}
 
   async catalogo(db = this.db): Promise<DetectorCatalogo[]> {
-    return db
+    const inventario = await db
       .select({
         id: equipos.id,
         numeroSerie: equipos.numeroSerie,
@@ -77,7 +82,40 @@ export class DetectoresImportacion {
           sql`(${tiposEquipo.nombre} ~* ${`detector|gas|${PATRON_MARCAS}`} OR ${equipos.marca} ~* ${PATRON_MARCAS})`,
         ),
       )
-      .orderBy(equipos.numeroSerie);
+      .orderBy(equipos.numeroSerie, equipos.id);
+    const detectores = await db
+      .select({
+        id: gasDetectores.id,
+        numeroSerie: gasDetectores.serie,
+        marca: gasDetectores.marca,
+        nombreModelo: gasDetectores.modelo,
+      })
+      .from(gasDetectores)
+      .where(filtroPrograma(gasDetectores.programaId));
+
+    const porSerie = new Map<string, DetectorCatalogo>();
+    // Conserva la serie y el estado del inventario si ya se usaban al importar.
+    for (const equipo of inventario) {
+      const clave = normalizar(equipo.numeroSerie);
+      if (!porSerie.has(clave)) porSerie.set(clave, equipo);
+    }
+    for (const detector of detectores) {
+      const clave = normalizar(detector.numeroSerie);
+      const equipo = porSerie.get(clave);
+      porSerie.set(
+        clave,
+        equipo
+          ? {
+              ...equipo,
+              marca: equipo.marca || detector.marca,
+              nombreModelo: equipo.nombreModelo || detector.nombreModelo,
+            }
+          : { ...detector, activo: true },
+      );
+    }
+    return [...porSerie.values()].sort((a, b) =>
+      a.numeroSerie.localeCompare(b.numeroSerie),
+    );
   }
 
   private solicitudes(archivos: ArchivoDetector[]) {
@@ -86,13 +124,15 @@ export class DetectoresImportacion {
       DetectorPendiente & { indices: number[] }
     >();
     archivos.forEach((a, indice) => {
-      if (!a.leido || !a.leido.filas.length) return;
+      if (!a.leido) return;
+      const registros = [...a.leido.filas, ...(a.leido.eventosDetectores ?? [])];
+      if (!registros.length) return;
       const { origen } = a.leido;
       // Si el export no trae la serie (el CSV de Crowcon), cada archivo es un
       // detector por identificar; si la trae, se agrupa por serie entre archivos.
       const { serieEnArchivo } = parserDeOrigen(origen);
       const series = serieEnArchivo
-        ? [...new Set(a.leido.filas.map((f) => serieDetector(f.equipo)))]
+        ? [...new Set(registros.map((f) => serieDetector(f.equipo)))]
         : [null];
       for (const numeroSerie of series) {
         const clave = serieEnArchivo
@@ -245,7 +285,22 @@ export class DetectoresImportacion {
     await db.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`detector-importacion:${programaId ?? 'compartido'}`}, 0))`,
     );
+    const catalogo = await this.catalogo(db);
     for (const n of unicos) {
+      const registrado = catalogo.find(
+        (d) => normalizar(d.numeroSerie) === normalizar(n.numeroSerie),
+      );
+      if (registrado) {
+        if (!registrado.activo || !marcaCompatible(registrado.marca, n.origen))
+          throw new BadRequestException(
+            `La serie ${n.numeroSerie} ya existe y no está disponible para ${n.origen}.`,
+          );
+        if (serieDetector(registrado.numeroSerie) !== n.numeroSerie)
+          throw new ConflictException(
+            `La serie ${registrado.numeroSerie} acaba de registrarse. Revisa los detectores y vuelve a importar para usar su identificador del catálogo.`,
+          );
+        continue;
+      }
       const [existente] = await db
         .select()
         .from(equipos)
@@ -256,21 +311,10 @@ export class DetectoresImportacion {
           ),
         );
       if (existente) {
-        if (!existente.activo || !marcaCompatible(existente.marca, n.origen))
-          throw new BadRequestException(
-            `La serie ${n.numeroSerie} ya existe y no está disponible para ${n.origen}.`,
-          );
-        if (existente.numeroSerie !== n.numeroSerie)
-          throw new ConflictException(
-            `La serie ${existente.numeroSerie} acaba de registrarse. Revisa los detectores y vuelve a importar para usar su identificador del catálogo.`,
-          );
         // No convertir silenciosamente otro instrumento del inventario en detector.
-        const permitidos = await this.catalogo(db);
-        if (!permitidos.some((e) => e.id === existente.id))
-          throw new BadRequestException(
-            `La serie ${n.numeroSerie} ya pertenece a otro equipo del catálogo.`,
-          );
-        continue;
+        throw new BadRequestException(
+          `La serie ${n.numeroSerie} ya pertenece a otro equipo del catálogo.`,
+        );
       }
       const buscarTipo = () =>
         db

@@ -1,3 +1,4 @@
+import { resolverPerfilTenant } from '../../roles-tenant/rol-tenant-sesion';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
@@ -121,6 +122,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     // Un rol renombrado (roles.alias, 0101) sigue valiendo en los JWT viejos.
     const rolNombre = await rolVigente(payload.rolNombre);
-    return rolNombre === payload.rolNombre ? payload : { ...payload, rolNombre };
+    return resolverPerfilTenant(db, rolNombre === payload.rolNombre ? payload : { ...payload, rolNombre });
   }
 }

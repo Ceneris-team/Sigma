@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { apiFetch, ApiError } from '@/lib/api';
 import {
   configMedicionPorAgente,
@@ -16,6 +17,7 @@ import { CustomSelect } from '@/components/campo/CustomSelect';
 import { AgentPicker } from '@/components/campo/AgentPicker';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
+import { ROL_ADMINISTRADOR, ROL_OWNER, ROL_SUPERVISOR } from '@/modules/auth/roles.generated';
 import { getAgentVisual } from '@/components/campo/agentIcons';
 import {
   buscarEquipoCacheado,
@@ -768,9 +770,24 @@ function CampoPageContent() {
       <CampoInformesTabs proyectoId={proyectoId} />
       <div className="max-w-6xl mx-auto">
       {/* Header — solo visual: tipografía, jerarquía y animación de entrada */}
-      <div className="flex items-center justify-between mb-6 animate-fade-in-up">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 animate-fade-in-up">
         <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Generar ficha nueva</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(usuario?.rol?.nombre === ROL_ADMINISTRADOR || usuario?.rol?.nombre === ROL_OWNER) && (
+            <Link href={enEspacio('/campo/plantillas-pdf')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">
+              Plantillas de extracción PDF
+            </Link>
+          )}
+          {usuario?.rol?.nombre === ROL_SUPERVISOR && (
+            <>
+              <Link href={enEspacio('/campo/cadenas-custodia')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">
+                Cadenas de custodia
+              </Link>
+              <Link href={enEspacio('/campo/conflictos')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">
+                Conflictos de sincronización
+              </Link>
+            </>
+          )}
           {mounted ? (
             <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors duration-300 animate-fade-in ${apiOnline ? 'bg-[rgba(16,185,129,0.12)] border-[rgba(16,185,129,0.3)] text-[#065F46] dark:bg-green-900/30 dark:border-green-700/40 dark:text-green-400' : 'bg-amber-100 border-amber-300/60 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700/40 dark:text-amber-400'}`}>
               <span className="relative inline-flex h-2 w-2">

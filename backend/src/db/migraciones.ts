@@ -171,6 +171,16 @@ export const MIGRACIONES: readonly string[] = [
   '0134_organizaciones_actividad.sql', // HU-46 SIG-596: historial de activa/plan por organización para MRR, churn y activos por mes
   '0135_retencion_vista_rls.sql', // HT-21 DEF-HT21-01: la vista de retención respeta RLS del invocador
   '0136_completar_politicas_rls.sql', // HT-21: cubre tablas posteriores o aplicadas fuera de orden
+  '0137_originales_fk_tenant.sql', // SIG-245: conserva el original al desvincular la importación
+  '0138_conflictos_sync_fichas.sql', // SIG-96: versiones de edición y resolución de conflictos
+  '0139_integridad_cadenas_custodia.sql', // SIG-92: PDF firmado y código de verificación
+  '0140_plantillas_extraccion_pdf.sql', // SIG-150: configuración de extracción por equipo
+  '0141_exportaciones_excel_fk_agente_tenant.sql', // HU-35 OBS-44: agente del mismo espacio
+  '0142_notificaciones_organizacion.sql', // SIG-147: notificaciones de la organización
+  '0143_roles_tenant.sql', // HU-20: roles propios por organización
+  '0144_hu03_fuente_o2.sql', // SIG-275: aclarar fuente O2 sin alterar límites
+  '0145_visibilidad_catalogos_maestros.sql', // SIG-85: administración de datos maestros
+  '0146_lmp_excedencias.sql', // HU-42: normas, configuración y evaluación al aprobar
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

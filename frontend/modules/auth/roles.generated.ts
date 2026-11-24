@@ -12,7 +12,7 @@ export const ROL_APROBADOR_FIRMANTE = 'aprobador_firmante';
 
 export const ROLES_ADMIN_MONITORISTAS: readonly string[] = ['owner', 'administrador', 'lider_proyecto'];
 export const ROLES_EQUIPO_TRABAJO: readonly string[] = ['owner', 'lider_proyecto', 'supervisor'];
-export const ROLES_GESTION_CATALOGOS: readonly string[] = ['owner', 'supervisor'];
+export const ROLES_GESTION_CATALOGOS: readonly string[] = ['owner', 'supervisor', 'administrador'];
 export const ROLES_CON_FIRMA_PROPIA: readonly string[] = ['aprobador_firmante', 'monitorista'];
 export const ROLES_BASE_DATOS: readonly string[] = ['gabinete', 'aprobador_firmante'];
 export const ROLES_FIRMA_FINAL: readonly string[] = ['aprobador_firmante'];

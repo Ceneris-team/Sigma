@@ -1,0 +1,1294 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\playwright.config.ts",
+    "rootDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/e2e/flujos",
+    "forbidOnly": true,
+    "fullyParallel": false,
+    "globalSetup": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\preparacion.ts",
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "reporte/ht52-local-20261120-131420-10160/html",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "reporte/ht52-local-20261120-131420-10160/resultados.json"
+        }
+      ],
+      [
+        "junit",
+        {
+          "outputFile": "reporte/ht52-local-20261120-131420-10160/junit.xml"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/e2e/flujos",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.56.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "f1-login.spec.ts",
+      "file": "f1-login.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "[SM] F1 · login y sesión",
+          "file": "f1-login.spec.ts",
+          "line": 8,
+          "column": 8,
+          "specs": [
+            {
+              "title": "[SM] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9546,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:16:02.420Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-103c6abff716a8d8477f",
+              "file": "f1-login.spec.ts",
+              "line": 9,
+              "column": 5
+            },
+            {
+              "title": "[SM] F1.4 · sin sesión el API responde 401 y la página vuelve al login",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 916,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:16:14.776Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-c4db09ac956d2cd72f7d",
+              "file": "f1-login.spec.ts",
+              "line": 25,
+              "column": 5
+            },
+            {
+              "title": "[SM] F1.5 · una clave errónea responde 401 y no abre sesión",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8641,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:16:15.745Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-0b4b3540272bc8261258",
+              "file": "f1-login.spec.ts",
+              "line": 32,
+              "column": 5
+            },
+            {
+              "title": "[SM] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 37084,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:16:24.412Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-2e01478ee472cbf3062c",
+              "file": "f1-login.spec.ts",
+              "line": 46,
+              "column": 5
+            },
+            {
+              "title": "[SM] F1.8 · cerrar sesión invalida el token en el servidor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5388,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:17:01.513Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-2258dac331109aa0e478",
+              "file": "f1-login.spec.ts",
+              "line": 69,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "[CV] F1 · login y sesión",
+          "file": "f1-login.spec.ts",
+          "line": 8,
+          "column": 8,
+          "specs": [
+            {
+              "title": "[CV] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6308,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:17:06.924Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-e2d9ae6dfc93a0a53d87",
+              "file": "f1-login.spec.ts",
+              "line": 9,
+              "column": 5
+            },
+            {
+              "title": "[CV] F1.4 · sin sesión el API responde 401 y la página vuelve al login",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 659,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:17:13.274Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-211d6aefc6ea3388d46c",
+              "file": "f1-login.spec.ts",
+              "line": 25,
+              "column": 5
+            },
+            {
+              "title": "[CV] F1.5 · una clave errónea responde 401 y no abre sesión",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6905,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:17:13.955Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-c16d54cc5a6ae0f2ea09",
+              "file": "f1-login.spec.ts",
+              "line": 32,
+              "column": 5
+            },
+            {
+              "title": "[CV] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 36024,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:17:20.883Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-0e432f42456503d04509",
+              "file": "f1-login.spec.ts",
+              "line": 46,
+              "column": 5
+            },
+            {
+              "title": "[CV] F1.8 · cerrar sesión invalida el token en el servidor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5838,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:17:56.934Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a1530c6af5b56974438-3bd2eeb3546497912f41",
+              "file": "f1-login.spec.ts",
+              "line": 69,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "f2-ficha-online.spec.ts",
+      "file": "f2-ficha-online.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "[SM] F2 · ficha en línea",
+          "file": "f2-ficha-online.spec.ts",
+          "line": 9,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[SM] F2.1–F2.2 · sin área ni zona «Guardar y firmar» se frena en el navegador",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1473,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:02.931Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f5fa1b279d52fc10c22e-608fffbb293ad5fbcf27",
+              "file": "f2-ficha-online.spec.ts",
+              "line": 25,
+              "column": 3
+            },
+            {
+              "title": "[SM] F2.3 · «Guardar borrador» crea la ficha en borrador",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2029,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:04.427Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f5fa1b279d52fc10c22e-9fdbacc3819ff0a3519f",
+              "file": "f2-ficha-online.spec.ts",
+              "line": 39,
+              "column": 3
+            },
+            {
+              "title": "[SM] F2.4 · «Guardar y firmar» crea la ficha y abre la pantalla de firmas",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1449,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:06.489Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f5fa1b279d52fc10c22e-1a6e57b8aa123d4002ef",
+              "file": "f2-ficha-online.spec.ts",
+              "line": 52,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "[CV] F2 · cadena en línea",
+          "file": "f2-ficha-online.spec.ts",
+          "line": 68,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[CV] F2.1, F2.3 · «Guardar borrador» crea la cadena en borrador y lleva a Borradores",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2205,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:07.962Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f5fa1b279d52fc10c22e-3ca2321748e2276ef9b4",
+              "file": "f2-ficha-online.spec.ts",
+              "line": 105,
+              "column": 3
+            },
+            {
+              "title": "[CV] F2.4 · «Pasar a revisión» deja la cadena en la cola de oficina",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2408,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:10.189Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f5fa1b279d52fc10c22e-4f24d9e5784875446b08",
+              "file": "f2-ficha-online.spec.ts",
+              "line": 118,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "f3-ficha-offline.spec.ts",
+      "file": "f3-ficha-offline.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "[SM] F3 · ficha sin conexión",
+          "file": "f3-ficha-offline.spec.ts",
+          "line": 53,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[SM] F3.1–F3.5 · sin red queda en el dispositivo y, al volver, sube sola con su origen offline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6746,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:12.649Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb00312682b696199f8e-a6d40403d1dcde2e65b9",
+              "file": "f3-ficha-offline.spec.ts",
+              "line": 59,
+              "column": 3
+            },
+            {
+              "title": "[SM] F3.6 · un corte después de crear la ficha no la duplica al reintentar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10316,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:19.431Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb00312682b696199f8e-7b08165c5df23d2d9e70",
+              "file": "f3-ficha-offline.spec.ts",
+              "line": 92,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "[CV] F3 · cadena sin conexión",
+          "file": "f3-ficha-offline.spec.ts",
+          "line": 137,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[CV] F3.1–F3.5 · sin red se fuerza borrador, queda en el dispositivo y sube sola al volver",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5081,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:29.806Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb00312682b696199f8e-ed230ebe7b48d1afff7b",
+              "file": "f3-ficha-offline.spec.ts",
+              "line": 157,
+              "column": 3
+            },
+            {
+              "title": "[CV] F3.6 · un corte después de crear la cadena no la duplica al reintentar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11607,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:34.983Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb00312682b696199f8e-91fc499ef1b5b7e75b3a",
+              "file": "f3-ficha-offline.spec.ts",
+              "line": 187,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "f456-cv-revision-firma-pdf.spec.ts",
+      "file": "f456-cv-revision-firma-pdf.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "[CV] F4 · revisión de la cadena",
+          "file": "f456-cv-revision-firma-pdf.spec.ts",
+          "line": 28,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[CV] F4.1, F4.2, F4.5 · oficina completa y genera el reporte; gabinete la abre y aprueba la cadena",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8491,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:46.740Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9315784489a34f2db0e3-c54bc0c256829d167678",
+              "file": "f456-cv-revision-firma-pdf.spec.ts",
+              "line": 37,
+              "column": 3
+            },
+            {
+              "title": "[CV] F4.3 · gabinete puede observar la cadena con un motivo",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "fail",
+                      "description": "OBS-HT52-01: CV no tiene control para observar la cadena",
+                      "location": {
+                        "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\flujos\\f456-cv-revision-firma-pdf.spec.ts",
+                        "line": 72,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 6778,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /OBSERVAR/i })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /OBSERVAR/i })\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /OBSERVAR/i })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /OBSERVAR/i })\u001b[22m\n\n    at C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\flujos\\f456-cv-revision-firma-pdf.spec.ts:80:71",
+                        "location": {
+                          "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\flujos\\f456-cv-revision-firma-pdf.spec.ts",
+                          "column": 71,
+                          "line": 80
+                        },
+                        "snippet": "  78 |     await sup.page.locator(`a[href*=\"ficha_id=${fichaId}\"]`, { hasText: 'Revisar' }).click();\n  79 |     await sup.page.waitForURL(/modo=revision/);\n> 80 |     await expect(sup.page.getByRole('button', { name: /OBSERVAR/i })).toBeVisible({ timeout: 5_000 });\n     |                                                                       ^\n  81 |     await sup.cerrar();\n  82 |   });\n  83 |"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\flujos\\f456-cv-revision-firma-pdf.spec.ts",
+                            "column": 71,
+                            "line": 80
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /OBSERVAR/i })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /OBSERVAR/i })\u001b[22m\n\n\n  78 |     await sup.page.locator(`a[href*=\"ficha_id=${fichaId}\"]`, { hasText: 'Revisar' }).click();\n  79 |     await sup.page.waitForURL(/modo=revision/);\n> 80 |     await expect(sup.page.getByRole('button', { name: /OBSERVAR/i })).toBeVisible({ timeout: 5_000 });\n     |                                                                       ^\n  81 |     await sup.cerrar();\n  82 |   });\n  83 |\n    at C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\flujos\\f456-cv-revision-firma-pdf.spec.ts:80:71"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:18:55.279Z",
+                      "annotations": [
+                        {
+                          "type": "fail",
+                          "description": "OBS-HT52-01: CV no tiene control para observar la cadena",
+                          "location": {
+                            "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\flujos\\f456-cv-revision-firma-pdf.spec.ts",
+                            "line": 72,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\test-results\\f456-cv-revision-firma-pdf-9ad49-var-la-cadena-con-un-motivo\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\e2e\\flujos\\f456-cv-revision-firma-pdf.spec.ts",
+                        "column": 71,
+                        "line": 80
+                      }
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9315784489a34f2db0e3-b65b569b15fbce425b9e",
+              "file": "f456-cv-revision-firma-pdf.spec.ts",
+              "line": 67,
+              "column": 3
+            },
+            {
+              "title": "[CV] F4.6 · el monitorista no puede aprobar ni observar (403)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1109,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:02.109Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9315784489a34f2db0e3-b3ad9c2503f03280bbe7",
+              "file": "f456-cv-revision-firma-pdf.spec.ts",
+              "line": 92,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "[CV] F5 · firma final del aprobador",
+          "file": "f456-cv-revision-firma-pdf.spec.ts",
+          "line": 106,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[CV] F5.1–F5.3 · el aprobador firmante firma la cadena aprobada",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6319,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:03.261Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9315784489a34f2db0e3-5266efc5bf9da485ca01",
+              "file": "f456-cv-revision-firma-pdf.spec.ts",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "[CV] F5.4 · quien no es aprobador firmante no puede firmar (403)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1505,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:09.625Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9315784489a34f2db0e3-1a57b6c7000b4e1d2114",
+              "file": "f456-cv-revision-firma-pdf.spec.ts",
+              "line": 127,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "[CV] F6 · exportación oficial",
+          "file": "f456-cv-revision-firma-pdf.spec.ts",
+          "line": 135,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[CV] F6.1–F6.3 · la cadena firmada se exporta en PDF y Excel, y sin sesión no",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8467,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:11.177Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9315784489a34f2db0e3-6a0bb4c65d00b0fa2cb4",
+              "file": "f456-cv-revision-firma-pdf.spec.ts",
+              "line": 136,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "f456-sm-revision-firma-pdf.spec.ts",
+      "file": "f456-sm-revision-firma-pdf.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "[SM] F5 · firma de la ficha",
+          "file": "f456-sm-revision-firma-pdf.spec.ts",
+          "line": 44,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[SM] F5.1–F5.3 · firmar y enviar a Informes deja la ficha pendiente de revisión",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7487,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:19.780Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "96d090a3d565b457a26c-ccbf45b703fafff474ea",
+              "file": "f456-sm-revision-firma-pdf.spec.ts",
+              "line": 45,
+              "column": 3
+            },
+            {
+              "title": "[SM] F5.4 · con datos obligatorios vacíos la firma se guarda pero la ficha sigue en Borradores",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3711,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:27.335Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "96d090a3d565b457a26c-1346ed96292158fafb56",
+              "file": "f456-sm-revision-firma-pdf.spec.ts",
+              "line": 56,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "[SM] F4 · aprobación u observación",
+          "file": "f456-sm-revision-firma-pdf.spec.ts",
+          "line": 73,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[SM] F4.1–F4.5 · el supervisor observa, el monitorista reenvía y el supervisor aprueba",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 22801,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:31.091Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "96d090a3d565b457a26c-5e465deab45bd488a717",
+              "file": "f456-sm-revision-firma-pdf.spec.ts",
+              "line": 83,
+              "column": 3
+            },
+            {
+              "title": "[SM] F4.6 · el monitorista no puede aprobar su propia ficha (403)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4858,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:53.958Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "96d090a3d565b457a26c-a490ceb6f06acf94074d",
+              "file": "f456-sm-revision-firma-pdf.spec.ts",
+              "line": 122,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "[SM] F6 · PDF de la ficha de campo",
+          "file": "f456-sm-revision-firma-pdf.spec.ts",
+          "line": 135,
+          "column": 6,
+          "specs": [
+            {
+              "title": "[SM] F6.1–F6.3 · el PDF se genera para la ficha y exige sesión",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15069,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T18:19:58.858Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "96d090a3d565b457a26c-12488d02868a9c678281",
+              "file": "f456-sm-revision-firma-pdf.spec.ts",
+              "line": 136,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-20T18:15:59.102Z",
+    "duration": 257483.013,
+    "expected": 30,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

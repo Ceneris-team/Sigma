@@ -2,6 +2,7 @@
 
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useNotificacionesEspacio } from '@/modules/espacios/hooks';
+import { ConfiguracionNotificaciones } from '@/modules/notificaciones/ConfiguracionNotificaciones';
 import { GlassCard } from '../../ui/GlassCard';
 
 function formatearFecha(iso: string): string {
@@ -26,6 +27,9 @@ export function NotificacionesTab() {
         <h2 className="text-4xl font-bold text-[var(--lg-on-surface)] leading-none">Notificaciones</h2>
       </header>
 
+      <ConfiguracionNotificaciones key={espacio.codigo} codigo={espacio.codigo} />
+
+      <h3 className="mb-3 mt-6 text-lg font-semibold">Bandeja del espacio</h3>
       <GlassCard className="!p-0 overflow-hidden">
         {notificaciones.length === 0 ? (
           <p className="px-6 py-8 text-center text-sm text-[var(--lg-on-surface-variant)]">

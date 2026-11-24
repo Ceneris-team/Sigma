@@ -8,6 +8,7 @@ import { fetchNormasGases, fetchPresetsFicha, type NormaGases } from '@/modules/
 import { MODULO_FICHAS, type PresetFicha } from '@/modules/espacios/types';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
+import { ModulosPorPlan } from './ModulosPorPlan';
 
 const TOAST_DURATION_MS = 3000;
 
@@ -175,6 +176,7 @@ export function DetallesTab() {
       </header>
 
       <div className="flex flex-col gap-10">
+          <ModulosPorPlan codigo={espacio.programaCodigo ?? espacio.codigo} catalogo={catalogo} />
           <GlassCard className="flex-1">
             <h3 className="text-lg font-medium text-[var(--lg-on-surface)] mb-6 border-b border-[var(--lg-outline-variant)] pb-4">
               Información General

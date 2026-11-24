@@ -1,0 +1,48 @@
+{
+  "entregable": 131,
+  "historia": "SIG-97 / HT-52",
+  "subtarea": "SIG-456",
+  "generado": "2026-11-20T18:00:05.792Z",
+  "inicio": null,
+  "commit": "9d73d3587725d56af767f3f4229c493e1478609b",
+  "entorno": "staging-local-compose",
+  "baseURL": "http://127.0.0.1:43002",
+  "ejecucion": null,
+  "ejecutor": "local",
+  "veredicto": "VALIDACIÓN INCOMPLETA O FALLIDA",
+  "resumen": {
+    "total": 0,
+    "aprobados": 0,
+    "fallidos": 0,
+    "defectos": 0,
+    "omitidos": 0,
+    "inestables": 0,
+    "erroresGlobales": 0
+  },
+  "criterios": [
+    {
+      "id": "CA-01",
+      "requisito": "Corre en CI contra staging",
+      "resultado": "Pendiente o fallido"
+    },
+    {
+      "id": "CA-02",
+      "requisito": "Cubre flujos de secuencia #61",
+      "resultado": "Cobertura incompleta o sin evidencia de esta corrida"
+    },
+    {
+      "id": "CA-03",
+      "requisito": "Genera reporte #131",
+      "resultado": "Generado; el veredicto depende de los resultados"
+    }
+  ],
+  "trazabilidad": null,
+  "casos": [],
+  "limitaciones": [
+    "Staging efímero Docker Compose: no valida DNS, TLS ni infraestructura de un staging permanente.",
+    "MINSUR no tiene escenarios propios; consultar el alcance acordado en pasos.json.",
+    "Una falla prevista (test.fail), una omisión o un reintento inestable impide aprobar la suite.",
+    "No hay JSON de Playwright: no se acredita ejecución; revisar instalación, build, arranque o semilla en los logs del job.",
+    "Falta matriz de esta misma ejecución; no se reutiliza evidencia anterior."
+  ]
+}

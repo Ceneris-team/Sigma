@@ -1,3 +1,5 @@
+import { IdentidadService } from '../identidad/identidad.service';
+import type { Identidad } from '../identidad/identidad.dto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -15,7 +17,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { agentesMonitoreo, presetsFicha, programas, proyectos } from '../../db/schema/proyectos';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
-import { roles, usuarios } from '../../db/schema/auth';
+import { auditoriaAcciones, roles, usuarios } from '../../db/schema/auth';
 import {
   moduloDependencias,
   notificacionesEspacio,
@@ -24,6 +26,9 @@ import {
   programaModulos,
   programaRolModulos,
 } from '../../db/schema/configuracion';
+import { organizaciones } from '../../db/schema/organizaciones';
+import { planesConfigurados } from '../usuarios/cupo-usuarios';
+import { permitidosDelPlan } from './politica-modulos';
 import { DB } from '../../db/tokens';
 import { archivoProtegidoSql } from '../retencion/archivo-protegido';
 import { esMiembroDelPrograma, exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
@@ -55,6 +60,7 @@ const PREFIJO_PORTADAS = '/uploads/portadas/';
 const LIMITE_NOTIFICACIONES = 50;
 
 export interface MarcaEspacioResponse {
+  identidadVisual?: Identidad | null;
   codigo: string;
   nombre: string;
   icono: string;
@@ -199,6 +205,7 @@ export class ConfiguracionEspacioService {
   private readonly logger = new Logger(ConfiguracionEspacioService.name);
 
   constructor(
+    private readonly identidad: IdentidadService,
     @Inject(DB) private readonly db: Db,
     private readonly modulosActivos: ModulosActivosService,
   ) {}
@@ -512,6 +519,48 @@ export class ConfiguracionEspacioService {
     // El API y la navegación dejan de ofrecer lo apagado desde la siguiente petición.
     this.modulosActivos.invalidar(programa.id);
     return this.obtenerEspacio(programa.codigo);
+  }
+
+  /** Contrato de módulos de la organización del espacio. No modifica el plan contratado. */
+  async politicaModulos(codigo: string) {
+    const programa = await this._programa(codigo);
+    const [org] = await this.db.select({ id: organizaciones.id, plan: organizaciones.plan,
+      configuracion: organizaciones.configuracion }).from(programas)
+      .innerJoin(organizaciones, eq(organizaciones.id, programas.tenantId))
+      .where(eq(programas.id, programa.id)).limit(1);
+    if (!org) throw new NotFoundException('Organización no encontrada.');
+    const planes = [...new Set([org.plan, ...planesConfigurados()])];
+    return { tenantId: org.id, planActual: org.plan,
+      planes: planes.map((plan) => ({ plan, permitidos: permitidosDelPlan(org.configuracion, plan) })),
+      efectivos: [...await this.modulosActivos.activos(programa.id)].sort() };
+  }
+
+  async guardarPoliticaModulos(codigo: string, plan: string, permitidos: string[], actor: Actor) {
+    if (actor.rolNombre !== ROL_OWNER) throw new ForbiddenException('Solo el owner cambia el contrato de módulos del tenant.');
+    const programa = await this._programa(codigo);
+    const [p] = await this.db.select({ tenantId: programas.tenantId }).from(programas)
+      .where(eq(programas.id, programa.id)).limit(1);
+    if (!p) throw new NotFoundException('Organización no encontrada.');
+    await this.db.transaction(async (tx) => {
+      const [org] = await tx.select().from(organizaciones).where(eq(organizaciones.id, p.tenantId)).for('update');
+      if (!org) throw new NotFoundException('Organización no encontrada.');
+      if (![org.plan, ...planesConfigurados()].includes(plan)) {
+        throw new UnprocessableEntityException('El plan no está configurado en la plataforma.');
+      }
+      await this._validarModulos(permitidos, [], tx);
+      const anterior = org.configuracion.modulosPorPlan;
+      const reglas = anterior && typeof anterior === 'object' && !Array.isArray(anterior)
+        ? anterior as Record<string, unknown> : {};
+      const nueva = { ...reglas, [plan]: [...new Set(permitidos)].sort() };
+      await tx.update(organizaciones).set({ configuracion: { ...org.configuracion, modulosPorPlan: nueva },
+        updatedAt: sql`now()` }).where(eq(organizaciones.id, org.id));
+      await tx.insert(auditoriaAcciones).values({ usuarioId: actor.sub,
+        accion: 'organizacion.modulos_plan.actualizar', tablaAfectada: 'organizaciones', registroId: org.id,
+        datosAntes: { plan, permitidos: permitidosDelPlan(org.configuracion, plan) },
+        datosDespues: { plan, permitidos: nueva[plan] } });
+    });
+    this.modulosActivos.invalidar();
+    return this.politicaModulos(codigo);
   }
 
   // ── Visibilidad por rol ─────────────────────────────────────────────────
@@ -833,7 +882,7 @@ export class ConfiguracionEspacioService {
     if (!esMiembroDelPrograma(actor, programa.id)) {
       throw new ForbiddenException(`No perteneces a ${programa.nombre}.`);
     }
-    return { codigo: programa.codigo, nombre: programa.nombre, icono: programa.icono, colorRgb: programa.colorRgb };
+    return { codigo: programa.codigo, nombre: programa.nombre, icono: programa.icono, colorRgb: programa.colorRgb, identidadVisual: await this.identidad.obtener(programa.id) };
   }
 
   /**
@@ -852,7 +901,7 @@ export class ConfiguracionEspacioService {
       throw new ForbiddenException(`No perteneces a ${programa.nombre}.`);
     }
 
-    const encendidos = await this.db
+    const configurados = await this.db
       .select({
         clave: modulos.clave,
         etiqueta: modulos.etiqueta,
@@ -864,6 +913,9 @@ export class ConfiguracionEspacioService {
       .innerJoin(modulos, eq(modulos.clave, programaModulos.moduloClave))
       .where(and(eq(programaModulos.programaId, programa.id), eq(programaModulos.activo, true)))
       .orderBy(asc(modulos.orden));
+
+    const efectivos = await this.modulosActivos.activos(programa.id);
+    const encendidos = configurados.filter((m) => efectivos.has(m.clave));
 
     let visibles = encendidos;
     if (actor.rolNombre !== ROL_OWNER) {
@@ -884,6 +936,7 @@ export class ConfiguracionEspacioService {
     }
 
     return {
+      identidadVisual: await this.identidad.obtener(programa.id),
       codigo: programa.codigo,
       nombre: programa.nombre,
       icono: programa.icono,

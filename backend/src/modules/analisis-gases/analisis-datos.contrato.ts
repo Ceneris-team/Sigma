@@ -82,7 +82,7 @@ export interface Umbral {
   norma: UmbralNorma | null;
 }
 
-/** Los valores normativos de un gas según `UMBRALES_REFERENCIA`. */
+/** Valores de una plantilla de norma elegida explícitamente. */
 export interface UmbralNorma {
   limiteInferior: number | null;
   limiteSuperior: number | null;
@@ -123,6 +123,8 @@ export type CampoUmbralEditable =
   | 'toleranciaDeriva';
 
 export interface GuardarUmbralInput {
+  /** Obligatoria para crear un gas; no modifica unidades existentes. */
+  unidad?: string;
   limiteInferior: number | null;
   limiteSuperior: number | null;
   evacuacion: number | null;

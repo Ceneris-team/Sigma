@@ -71,15 +71,17 @@ const idEquipo = async (serie, codigo = 'QA03A') => (await sql`SELECT id FROM eq
 const lecturasDe = async (serie, codigo = 'QA03A') => (await sql`SELECT count(*)::int n FROM gas_lecturas WHERE programa_id = ${await programa(codigo)} AND equipo = ${serie}`)[0].n;
 const hayEquipo = async (serie) => !!(await idEquipo(serie));
 
+// HU-06 (f3ce0d7c): la importación dejó el modal del panel y vive en la pantalla Importar.
+// El formulario es la sección «subir-archivos-titulo»; al importar bien vuelve al paso 1.
 async function abrirModal(page, marca, archivos) {
-  await page.goto(PANTALLA);
-  await page.getByRole('button', { name: 'Subir archivos' }).first().click();
-  const dialogo = page.getByRole('dialog');
-  await dialogo.getByRole('radio', { name: new RegExp(marca) }).click();
-  await dialogo.locator('input[type=file]').setInputFiles(archivos);
-  return dialogo;
+  await page.goto(`${PANTALLA}/importar`);
+  const formulario = page.locator('section[aria-labelledby="subir-archivos-titulo"]');
+  await formulario.getByRole('radio', { name: new RegExp(marca) }).click();
+  await formulario.locator('input[type=file]').setInputFiles(archivos);
+  return formulario;
 }
-const enviar = (d) => d.getByRole('button', { name: 'Enviar', exact: true });
+const enviar = (d) => d.getByRole('button', { name: 'Importar lote', exact: true });
+const importado = (d) => expect(d.locator('#subir-archivos-titulo')).toHaveText('1 · Marca del detector', { timeout: 30_000 });
 const foto = (page, nombre) => page.screenshot({ path: `${SALIDA}/${nombre}.png` });
 
 test.describe('CP-078 · CA-01 en pantalla: elegir del catálogo', () => {
@@ -94,10 +96,10 @@ test.describe('CP-078 · CA-01 en pantalla: elegir del catálogo', () => {
     await d.getByRole('combobox').selectOption({ label: 'CW-100 · Gas-Pro' });
     await foto(page, 'EV-CP-078_crowcon-elegir-catalogo');
     await enviar(d).click();
-    await expect(d).toBeHidden({ timeout: 30_000 });
+    await importado(d);
     expect(await lecturasDe('CW-100')).toBeGreaterThan(0);
     expect((await sql`SELECT count(*)::int n FROM gas_lecturas WHERE programa_id = ${await programa()} AND equipo ~* 'jorge|por identificar'`)[0].n).toBe(0);
-    await page.reload();
+    await page.goto(PANTALLA); // HU-06: las lecturas se ven en el panel, no en Importar
     // El selector de equipo es un <select> nativo: se elige la serie para ver sus lecturas.
     const selector = page.locator('select').filter({ has: page.locator('option[value="CW-100"]') }).first();
     await expect(selector).toHaveCount(1, { timeout: 20_000 });
@@ -117,7 +119,7 @@ test.describe('CP-079 · CA-01 y CA-03 en pantalla: registrar la serie', () => {
     await d.getByRole('textbox', { name: 'Número de serie del detector Crowcon' }).fill('CW-PANTALLA');
     await foto(page, 'EV-CP-079_crowcon-registrar-serie');
     await enviar(d).click();
-    await expect(d).toBeHidden({ timeout: 30_000 });
+    await importado(d);
     expect(await hayEquipo('CW-PANTALLA')).toBe(true);
     expect(await lecturasDe('CW-PANTALLA')).toBeGreaterThan(0);
   });
@@ -128,7 +130,7 @@ test.describe('CP-080 · CA-02 en pantalla: Blackline conocido', () => {
     await entrar(page, 'gabinete.a@qa03.test');
     const d = await abrirModal(page, 'Blackline', await blackline('BL-200'));
     await enviar(d).click();
-    await expect(d).toBeHidden({ timeout: 30_000 });
+    await importado(d);
     expect(await lecturasDe('BL-200')).toBeGreaterThan(0);
     await foto(page, 'EV-CP-080_blackline-sin-datos');
   });
@@ -142,8 +144,8 @@ test.describe('CP-081 · CA-03 en pantalla: Blackline desconocido', () => {
     await expect(d.getByRole('checkbox')).toHaveCount(1, { timeout: 20_000 });
     await expect(enviar(d)).toBeDisabled();
     await foto(page, 'EV-CP-081_blackline-oferta-alta');
-    await d.getByRole('button', { name: 'Cancelar' }).click();
-    await expect(d).toBeHidden();
+    await d.getByRole('button', { name: 'Volver a los archivos' }).click();
+    await expect(d.locator('#subir-archivos-titulo')).toHaveText('2 · Archivos');
     expect(await hayEquipo('BL-CANCELA')).toBe(false);
     expect(await lecturasDe('BL-CANCELA')).toBe(0);
   });
@@ -153,11 +155,11 @@ test.describe('CP-081 · CA-03 en pantalla: Blackline desconocido', () => {
     await enviar(d).click();
     await d.getByRole('checkbox').check();
     await enviar(d).click();
-    await expect(d).toBeHidden({ timeout: 30_000 });
+    await importado(d);
     expect(await hayEquipo('BL-ALTA')).toBe(true);
     d = await abrirModal(page, 'Blackline', await blackline('BL-ALTA'));
     await enviar(d).click();
-    await expect(d).toBeHidden({ timeout: 30_000 });
+    await importado(d);
   });
 });
 
@@ -204,7 +206,7 @@ test.describe('CP-083 · la confirmación de cadencia conserva el detector', () 
     await expect(d.getByRole('alert')).toContainText('CW-200');
     await foto(page, 'EV-CP-083_cadencia-con-serie');
     await d.getByRole('button', { name: 'Importar de todos modos' }).click();
-    await expect(d).toBeHidden({ timeout: 30_000 });
+    await importado(d);
     expect(await lecturasDe('CW-200')).toBeGreaterThan(0);
   });
 });
@@ -262,21 +264,19 @@ test.describe('CP-085 · el rol de la HU registra con los permisos que tiene', (
 
 test.describe('CP-086 · DEF-13 de punta a punta: detector registrado en HU-22', () => {
   test('Blackline del catálogo se importa sin pedir datos', async ({ page }) => {
-    test.fail(true, 'DEF-13 abierto: la importación consulta equipos, no gas_detectores');
     await entrar(page, 'gabinete.a@qa03.test');
     const d = await abrirModal(page, 'Blackline', await blackline('H22-BL'));
     await enviar(d).click();
     await page.waitForTimeout(4000);
-    await foto(page, 'EV-CP-086_blackline-catalogo-pide-alta');
-    await expect(d).toBeHidden();
+    await foto(page, 'EV-CP-086_blackline-catalogo-importa');
+    await importado(d);
   });
   test('Crowcon del catálogo aparece para elegirlo', async ({ page }) => {
-    test.fail(true, 'DEF-13 abierto: la importación consulta equipos, no gas_detectores');
     await entrar(page, 'gabinete.a@qa03.test');
     const d = await abrirModal(page, 'Crowcon', [csv()]);
     await enviar(d).click();
     await expect(d.getByRole('combobox')).toBeVisible({ timeout: 20_000 });
-    await foto(page, 'EV-CP-086_crowcon-catalogo-no-aparece');
+    await foto(page, 'EV-CP-086_crowcon-catalogo-aparece');
     await expect(d.getByRole('combobox').getByRole('option', { name: /H22-CW/ })).toHaveCount(1, { timeout: 3000 });
   });
 });

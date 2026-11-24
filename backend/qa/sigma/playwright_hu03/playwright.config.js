@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: `${process.env.QA_HU03_SALIDA}/playwright`, open: 'never' }]],
   outputDir: `${process.env.QA_HU03_SALIDA}/resultados`,
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: 'http://localhost:3002',
     channel: 'msedge',
     viewport: { width: 1280, height: 800 },
     locale: 'es-PE',

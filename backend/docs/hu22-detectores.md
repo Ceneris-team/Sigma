@@ -18,13 +18,21 @@ el detector queda pendiente de completar; no se presume aptitud.
 
 ## Eventos importados
 
-La importación crea las identidades faltantes y registra el último bump de los
-eventos reconocidos: `Gas bump`, `Bump test`, `Bump`, `Cal check`, `Calibration`,
+La revisión previa reconoce detectores del catálogo y del inventario del
+programa por serie, sin distinguir mayúsculas ni espacios exteriores. Si
+figuran en ambos, se usa la serie del inventario para conservar la continuidad
+de las lecturas. Para una serie nueva, se pide confirmar el alta.
+
+La importación registra el último bump de los eventos reconocidos:
+`Gas bump`, `Bump test`, `Bump`, `Cal check`, `Calibration`,
 `Calibracion` y `Gas calibration`, sin distinguir mayúsculas ni acentos.
 Los eventos de calibración también se conservan en `ultima_calibracion_evento`.
-Se admiten eventos con equipo y fecha aunque no incluyan concentración; no se
-convierten en lecturas de exposición. Eventos de fallo o de alarma no se toman
-como un bump realizado.
+Un Excel Blackline con serie, fecha y eventos válidos de mantenimiento puede
+importarse por separado, tanto en la carga individual como en un lote. Se
+guarda el original y se actualiza el detector sin generar lecturas ni dar por
+completo el juego de exports de exposición. Ese juego sigue siendo obligatorio
+para los archivos de medición. Eventos de fallo o de alarma no se toman como
+un bump realizado.
 
 La fecha más reciente prevalece al reimportar archivos antiguos o repetir
 eventos de varios sensores. La actualización del catálogo usa la misma

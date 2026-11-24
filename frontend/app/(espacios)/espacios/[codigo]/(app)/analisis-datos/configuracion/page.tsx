@@ -12,7 +12,7 @@ import {
 } from "@/components/cerro-verde/CvPanelUi";
 import { ApiError, getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
-import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { AccesosConfiguracion } from "../AccesosConfiguracion";
 import {
   guardarUmbral,
   obtenerDerivaCero,
@@ -67,11 +67,10 @@ type Seccion = (typeof SECCIONES)[number][0];
 
 export default function ConfiguracionGasesPage() {
   return (
-    <AccesoAnalisisDatos>
-      <Suspense fallback={<CvEsqueleto />}>
-        <Configuracion />
-      </Suspense>
-    </AccesoAnalisisDatos>
+    // El acceso al módulo lo confirma el layout (HU-06).
+    <Suspense fallback={<CvEsqueleto />}>
+      <Configuracion />
+    </Suspense>
   );
 }
 
@@ -130,7 +129,9 @@ function Configuracion() {
   /** Un umbral guardado en cualquier sección: se refleja en todas. */
   const alGuardar = (u: Umbral) => {
     setResumen((r) =>
-      r ? { ...r, umbrales: r.umbrales.map((x) => (x.gas === u.gas ? u : x)) } : r,
+      r ? { ...r, umbrales: r.umbrales.some((x) => x.gas === u.gas)
+        ? r.umbrales.map((x) => (x.gas === u.gas ? u : x))
+        : [...r.umbrales, u].sort((a, b) => a.gas.localeCompare(b.gas)) } : r,
     );
     void cargarHistorial();
   };
@@ -148,6 +149,7 @@ function Configuracion() {
           </Link>
         }
       />
+      <AccesosConfiguracion />
       {sinPermiso ? (
         <CvError>
           Esta pantalla es solo para quien configura el módulo de gases (permiso
@@ -217,24 +219,56 @@ function SeccionNorma({
   const [gas, setGas] = useState(umbrales[0]?.gas ?? "");
   const [origen, setOrigen] = useState<OrigenLimites>("norma");
   const [editando, setEditando] = useState(false);
-  const umbral = umbrales.find((u) => u.gas === gas) ?? null;
-  if (!umbral) return <CvVacio>No hay gases importados en este espacio.</CvVacio>;
+  const [nuevoGas, setNuevoGas] = useState("");
+  const [unidad, setUnidad] = useState("ppm");
+  const [borrador, setBorrador] = useState<Umbral | null>(null);
+  const [errorAlta, setErrorAlta] = useState<string | null>(null);
+  const umbral = umbrales.find((u) => u.gas === gas) ?? (borrador?.gas === gas ? borrador : null);
+  const prepararGas = () => {
+    const codigo = nuevoGas.trim().toUpperCase();
+    if (!/^[A-Z0-9][A-Z0-9_+().%-]{0,19}$/.test(codigo) || !unidad.trim()) {
+      setErrorAlta("Indica el código del gas y su unidad.");
+      return;
+    }
+    if (umbrales.some((u) => u.gas === codigo)) {
+      setErrorAlta("Este gas ya está en el catálogo; selecciónalo para editarlo.");
+      return;
+    }
+    setErrorAlta(null);
+    setBorrador({ gas: codigo, unidad: unidad.trim(), limiteInferior: null,
+      limiteSuperior: null, evacuacion: null, holgura: null, stel: null, twa: null,
+      umbralCambio: 1, toleranciaDeriva: 0, fuenteNorma: null, equipo: null, norma: null });
+    setGas(codigo);
+    setOrigen("norma");
+    setEditando(true);
+  };
   return (
-    <Tarjeta titulo="Límites vigentes por gas">
+    <Tarjeta titulo="Catálogo de normas de gases del espacio">
       <p className="mb-3 text-[13px] text-[var(--lg-on-surface-variant)]">
         Son los que aplica todo el espacio: con ellos se pintan los gráficos y
         se marcan las horas fuera de límite. Cada cambio queda en el historial
         con quién lo hizo y cuándo.
       </p>
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <label className={labelCls}>Gas
+          <input className={inputCls} maxLength={20} placeholder="Ej. H2S" value={nuevoGas} onChange={(e) => setNuevoGas(e.target.value)} />
+        </label>
+        <label className={labelCls}>Unidad
+          <input className={inputCls} maxLength={20} placeholder="Ej. ppm" value={unidad} onChange={(e) => setUnidad(e.target.value)} />
+        </label>
+        <button type="button" className={btnSecundario} onClick={prepararGas}>Añadir gas y configurar límites</button>
+      </div>
+      {errorAlta && <CvError>{errorAlta}</CvError>}
+      {!umbral && <CvVacio>Registra un gas para configurar su norma antes de importar lecturas.</CvVacio>}
       <SelectorGas
-        gases={umbrales.map((u) => u.gas)}
+        gases={[...umbrales.map((u) => u.gas), ...(borrador && !umbrales.some((u) => u.gas === borrador.gas) ? [borrador.gas] : [])]}
         valor={gas}
         onCambiar={(g) => {
           setGas(g);
           setEditando(false);
         }}
       />
-      <PanelLimites
+      {umbral && <PanelLimites
         umbral={umbral}
         twaConfigurado={umbral.twa}
         origen={origen}
@@ -248,10 +282,12 @@ function SeccionNorma({
           },
           onGuardado: (u) => {
             onGuardado(u);
+            setBorrador(null);
+            setNuevoGas("");
             setEditando(false);
           },
         }}
-      />
+      />}
     </Tarjeta>
   );
 }

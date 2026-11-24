@@ -1,0 +1,54 @@
+{
+  "proyecto": "SIGMA",
+  "version": "1.0",
+  "generadoEn": "2026-11-23T22:35:30.904Z",
+  "resultado": "validacion_documental_aprobada",
+  "secciones": [
+    {
+      "numero": 1,
+      "titulo": "Propósito, alcance y control documental"
+    },
+    {
+      "numero": 2,
+      "titulo": "Contexto del sistema y restricciones"
+    },
+    {
+      "numero": 3,
+      "titulo": "Vista lógica y comportamiento"
+    },
+    {
+      "numero": 4,
+      "titulo": "Vista de despliegue y operación"
+    },
+    {
+      "numero": 5,
+      "titulo": "Vista de datos e integración"
+    },
+    {
+      "numero": 6,
+      "titulo": "Vista de seguridad y privacidad"
+    },
+    {
+      "numero": 7,
+      "titulo": "Stack, versiones y justificación"
+    },
+    {
+      "numero": 8,
+      "titulo": "Escenarios medibles de calidad"
+    },
+    {
+      "numero": 9,
+      "titulo": "Decisiones, deuda técnica y riesgos"
+    },
+    {
+      "numero": 10,
+      "titulo": "Evolución, trazabilidad y comprobación de criterios"
+    }
+  ],
+  "diagramas": 5,
+  "tipoControl": "Estructura, enlaces locales, versiones y huellas; no renderizado Mermaid ni pruebas operativas.",
+  "criteriosParciales": [
+    "CA4: historial S1/fases/cierre final no acreditado",
+    "CA5: plantilla y catálogo externos no recibidos"
+  ]
+}

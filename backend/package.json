@@ -60,7 +60,10 @@
     "db:rol-app": "ts-node scripts/habilitar-rol-app.ts",
     "test:ht20": "ts-node scripts/qa-ht20-organizaciones.ts",
     "test:ht21": "ts-node scripts/qa-ht21-rls.ts",
-    "test:ht22": "ts-node scripts/qa-ht22-aislamiento.ts"
+    "test:ht22": "ts-node scripts/qa-ht22-aislamiento.ts",
+    "test:hu40": "node scripts/qa-hu40.mjs",
+    "test:hu42": "node scripts/qa-hu42.mjs",
+    "test:hu30": "node scripts/qa-hu30.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1155.0",

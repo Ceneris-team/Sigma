@@ -1,0 +1,22 @@
+{
+  "subtarea": "SIG-456",
+  "padre": "SIG-97 / HT-52",
+  "fecha": "2026-11-20",
+  "rama": "jorge",
+  "commit": "fa38fdc96ffc4901e7f99ac074a5e6ff8b5fe761",
+  "repositorio": "Ceneris-team/Sigma",
+  "privado": true,
+  "workflow": ".github/workflows/e2e.yml",
+  "run_id": 44784088060,
+  "url": "https://github.com/Ceneris-team/Sigma/actions/runs/44784088060",
+  "creado": "2026-11-20T17:31:21Z",
+  "job_id": 136454176900,
+  "conclusion": "failure",
+  "pasos_ejecutados": 0,
+  "artefactos": 0,
+  "anotacion_github": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+  "clasificacion": "Bloqueo del entorno de CI / facturación; no acredita un defecto del producto.",
+  "criterio": "Corre en CI contra staging",
+  "resultado": "Pendiente: GitHub no asignó runner. No se levantó staging ni se ejecutó Playwright.",
+  "accion_requerida": "El administrador de Ceneris-team debe revisar Billing & plans y habilitar la ejecución de Actions. Después, reejecutar este workflow y verificar reportes."
+}

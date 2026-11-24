@@ -85,11 +85,20 @@ export function sqlFlota(programaId: string, inicio: string, fin: string, hasta:
         WHEN gd.fecha_vencimiento <= ${hasta}::date + 30 THEN 'por_vencer'
         ELSE 'vigente' END
         WHEN e.id IS NULL THEN 'sin_certificado'
+        WHEN e.fecha_proxima_calibracion IS NULL THEN e.estado_calibracion::text
         WHEN e.fecha_proxima_calibracion < ${hasta}::date THEN 'vencida'
-        ELSE e.estado_calibracion::text END AS calibracion,
+        WHEN e.fecha_proxima_calibracion <= ${hasta}::date + 30 THEN 'por_vencer'
+        ELSE 'vigente' END AS calibracion,
       to_char(CASE WHEN gd.id IS NOT NULL THEN gd.fecha_vencimiento ELSE e.fecha_proxima_calibracion END, 'YYYY-MM-DD') AS proxima
     FROM dispositivos d LEFT JOIN tiempos t ON t.equipo = d.equipo
-    LEFT JOIN equipos e ON e.programa_id = ${programaId} AND e.numero_serie = d.equipo
+    LEFT JOIN LATERAL (
+      SELECT e.id, e.estado_calibracion, e.fecha_proxima_calibracion
+      FROM equipos e
+      WHERE e.programa_id = ${programaId}
+        AND lower(btrim(e.numero_serie)) = lower(btrim(d.equipo))
+      ORDER BY (e.numero_serie = d.equipo) DESC, e.numero_serie COLLATE "C", e.id
+      LIMIT 1
+    ) e ON TRUE
     LEFT JOIN gas_detectores gd ON gd.programa_id = ${programaId} AND lower(btrim(gd.serie)) = lower(btrim(d.equipo))
     ORDER BY d.equipo
   `;

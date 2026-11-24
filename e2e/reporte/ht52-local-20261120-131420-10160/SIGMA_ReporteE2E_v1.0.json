@@ -1,0 +1,328 @@
+{
+  "entregable": 131,
+  "historia": "SIG-97 / HT-52",
+  "subtarea": "SIG-456",
+  "generado": "2026-11-20T18:20:19.783Z",
+  "inicio": "2026-11-20T18:15:59.102Z",
+  "commit": "c3494d71124f699f3855cf703de06d3f0b1bc8a7",
+  "entorno": "staging-local-compose",
+  "baseURL": "http://127.0.0.1:43002",
+  "ejecucion": null,
+  "ejecutor": "local",
+  "veredicto": "VALIDACIÓN INCOMPLETA O FALLIDA",
+  "resumen": {
+    "total": 30,
+    "aprobados": 29,
+    "fallidos": 0,
+    "defectos": 1,
+    "omitidos": 0,
+    "inestables": 0,
+    "erroresGlobales": 0
+  },
+  "criterios": [
+    {
+      "id": "CA-01",
+      "requisito": "Corre en CI contra staging",
+      "resultado": "Pendiente o fallido"
+    },
+    {
+      "id": "CA-02",
+      "requisito": "Cubre flujos de secuencia #61",
+      "resultado": "Cobertura estructural completa; revisar resultados de cada escenario"
+    },
+    {
+      "id": "CA-03",
+      "requisito": "Genera reporte #131",
+      "resultado": "Generado; el veredicto depende de los resultados"
+    }
+  ],
+  "trazabilidad": {
+    "pasos": 31,
+    "espacios": [
+      "SM",
+      "CV"
+    ],
+    "huecos": 0,
+    "fallas": 0,
+    "defectos": 1
+  },
+  "casos": [
+    {
+      "titulo": "[SM] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio",
+      "archivo": "f1-login.spec.ts:9",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F1.4 · sin sesión el API responde 401 y la página vuelve al login",
+      "archivo": "f1-login.spec.ts:25",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F1.5 · una clave errónea responde 401 y no abre sesión",
+      "archivo": "f1-login.spec.ts:32",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión",
+      "archivo": "f1-login.spec.ts:46",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F1.8 · cerrar sesión invalida el token en el servidor",
+      "archivo": "f1-login.spec.ts:69",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio",
+      "archivo": "f1-login.spec.ts:9",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F1.4 · sin sesión el API responde 401 y la página vuelve al login",
+      "archivo": "f1-login.spec.ts:25",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F1.5 · una clave errónea responde 401 y no abre sesión",
+      "archivo": "f1-login.spec.ts:32",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión",
+      "archivo": "f1-login.spec.ts:46",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F1.8 · cerrar sesión invalida el token en el servidor",
+      "archivo": "f1-login.spec.ts:69",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F2.1–F2.2 · sin área ni zona «Guardar y firmar» se frena en el navegador",
+      "archivo": "f2-ficha-online.spec.ts:25",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F2.3 · «Guardar borrador» crea la ficha en borrador",
+      "archivo": "f2-ficha-online.spec.ts:39",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F2.4 · «Guardar y firmar» crea la ficha y abre la pantalla de firmas",
+      "archivo": "f2-ficha-online.spec.ts:52",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F2.1, F2.3 · «Guardar borrador» crea la cadena en borrador y lleva a Borradores",
+      "archivo": "f2-ficha-online.spec.ts:105",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F2.4 · «Pasar a revisión» deja la cadena en la cola de oficina",
+      "archivo": "f2-ficha-online.spec.ts:118",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F3.1–F3.5 · sin red queda en el dispositivo y, al volver, sube sola con su origen offline",
+      "archivo": "f3-ficha-offline.spec.ts:59",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F3.6 · un corte después de crear la ficha no la duplica al reintentar",
+      "archivo": "f3-ficha-offline.spec.ts:92",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F3.1–F3.5 · sin red se fuerza borrador, queda en el dispositivo y sube sola al volver",
+      "archivo": "f3-ficha-offline.spec.ts:157",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F3.6 · un corte después de crear la cadena no la duplica al reintentar",
+      "archivo": "f3-ficha-offline.spec.ts:187",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F4.1, F4.2, F4.5 · oficina completa y genera el reporte; gabinete la abre y aprueba la cadena",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:37",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F4.3 · gabinete puede observar la cadena con un motivo",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:67",
+      "estado": "expected",
+      "esperado": "failed",
+      "obtenido": "failed",
+      "defectoAbierto": true,
+      "anotaciones": [
+        "OBS-HT52-01: CV no tiene control para observar la cadena"
+      ]
+    },
+    {
+      "titulo": "[CV] F4.6 · el monitorista no puede aprobar ni observar (403)",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:92",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F5.1–F5.3 · el aprobador firmante firma la cadena aprobada",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:107",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F5.4 · quien no es aprobador firmante no puede firmar (403)",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:127",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[CV] F6.1–F6.3 · la cadena firmada se exporta en PDF y Excel, y sin sesión no",
+      "archivo": "f456-cv-revision-firma-pdf.spec.ts:136",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F5.1–F5.3 · firmar y enviar a Informes deja la ficha pendiente de revisión",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:45",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F5.4 · con datos obligatorios vacíos la firma se guarda pero la ficha sigue en Borradores",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:56",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F4.1–F4.5 · el supervisor observa, el monitorista reenvía y el supervisor aprueba",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:83",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F4.6 · el monitorista no puede aprobar su propia ficha (403)",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:122",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    },
+    {
+      "titulo": "[SM] F6.1–F6.3 · el PDF se genera para la ficha y exige sesión",
+      "archivo": "f456-sm-revision-firma-pdf.spec.ts:136",
+      "estado": "expected",
+      "esperado": "passed",
+      "obtenido": "passed",
+      "defectoAbierto": false,
+      "anotaciones": []
+    }
+  ],
+  "limitaciones": [
+    "Staging efímero Docker Compose: no valida DNS, TLS ni infraestructura de un staging permanente.",
+    "MINSUR no tiene escenarios propios; consultar el alcance acordado en pasos.json.",
+    "Una falla prevista (test.fail), una omisión o un reintento inestable impide aprobar la suite."
+  ]
+}

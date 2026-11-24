@@ -1,0 +1,12 @@
+Error: La base «sigma_db» no parece de prueba y esta suite escribe en ella. Usa una base con «test» en el nombre o HT22_PERMITIR_BASE=1.
+    at conexiones (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:60:11)
+    at main (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:145:56)
+    at Object.<anonymous> (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:415:1)
+    at Module._compile (node:internal/modules/cjs/loader:1830:14)
+    at Module.m._compile (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1618:23)
+    at node:internal/modules/cjs/loader:1961:10
+    at Object.require.extensions.<computed> [as .ts] (C:\Users\COMERCIAL\Desktop\Proyectos\Plataforma_San_Martin\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1553:32)
+    at Module._load (node:internal/modules/cjs/loader:1355:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+salida=2

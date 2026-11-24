@@ -1,4 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { IdentidadService } from '../identidad/identidad.service';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { ROLES_GESTION_CATALOGOS } from '../../db/rbac-catalogo';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -8,27 +11,20 @@ import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { CatalogosService } from './catalogos.service';
 import { CrearOpcionCatalogoDto } from './dto/crear-opcion-catalogo.dto';
 import { ActualizarOpcionCatalogoDto } from './dto/actualizar-opcion-catalogo.dto';
+import { LIMITE_EXCEL_CATALOGO } from './libro-catalogos';
 
 /**
- * Quién puede **modificar** los catálogos: solo el rol `supervisor` (pedido
- * explícito del cliente 2026-08-21 — antes podían monitorista, gabinete,
- * líder de proyecto y administrador, y cualquiera de ellos podía cambiar las
- * listas que ve todo el equipo).
- *
- * `owner` se mantiene porque es el superusuario del sistema, que ya salta
- * cualquier restricción de módulo en el resto de la plataforma (ver el
- * `esOwner ||` del menú del espacio); dejarlo fuera lo bloquearía de un
- * módulo que sí puede ver, sin ganar nada en seguridad.
- *
- * ⚠ La LECTURA (`GET`) sigue abierta a cualquier usuario autenticado: los 14
- * formularios de agente necesitan estas listas para poblar sus desplegables,
- * y quien los llena es el monitorista, no el supervisor.
+ * Los formularios de campo leen las opciones de su organización. Los cambios
+ * y el intercambio en Excel requieren un rol de gestión de catálogos.
  */
 
 @RequiereModulo('catalogos')
 @Controller('catalogos')
 export class CatalogosController {
-  constructor(private readonly catalogosService: CatalogosService) {}
+  constructor(
+    private readonly identidad: IdentidadService,
+    private readonly catalogosService: CatalogosService,
+  ) {}
 
   @RequiereModulo('catalogos', 'campo')
   @Get()
@@ -36,10 +32,28 @@ export class CatalogosController {
     return this.catalogosService.listarTodos();
   }
 
+  @Get('exportar')
+  @Roles(...ROLES_GESTION_CATALOGOS)
+  @UseGuards(RolesGuard)
+  async exportar(@CurrentUser() user: JwtPayload, @Res() res: Response) {
+    const archivo = await this.catalogosService.exportar(user.sub);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.attachment('catalogos-maestros.xlsx').send(await this.identidad.aplicar(archivo, 'catalogos.xlsx'));
+  }
+
+  @Post('importar')
+  @Roles(...ROLES_GESTION_CATALOGOS)
+  @UseGuards(RolesGuard)
+  @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: LIMITE_EXCEL_CATALOGO, files: 1 } }))
+  importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload) {
+    if (!archivo) throw new BadRequestException('Selecciona el archivo Excel.');
+    return this.catalogosService.importar(archivo.buffer, user.sub);
+  }
+
   @RequiereModulo('catalogos', 'campo')
   @Get(':campo')
-  listarPorCampo(@Param('campo') campo: string) {
-    return this.catalogosService.listarPorCampo(campo);
+  listarPorCampo(@Param('campo') campo: string, @Query('incluirInactivas') incluirInactivas?: string) {
+    return this.catalogosService.listarPorCampo(campo, incluirInactivas === 'true');
   }
 
   @Post(':campo')
@@ -52,14 +66,14 @@ export class CatalogosController {
   @Patch('opciones/:id')
   @Roles(...ROLES_GESTION_CATALOGOS)
   @UseGuards(RolesGuard)
-  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActualizarOpcionCatalogoDto) {
-    return this.catalogosService.actualizar(id, dto);
+  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActualizarOpcionCatalogoDto, @CurrentUser() user: JwtPayload) {
+    return this.catalogosService.actualizar(id, dto, user.sub);
   }
 
   @Delete('opciones/:id')
   @Roles(...ROLES_GESTION_CATALOGOS)
   @UseGuards(RolesGuard)
-  eliminar(@Param('id', ParseUUIDPipe) id: string) {
-    return this.catalogosService.eliminar(id);
+  eliminar(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload) {
+    return this.catalogosService.eliminar(id, user.sub);
   }
 }

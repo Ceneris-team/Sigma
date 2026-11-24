@@ -11,7 +11,7 @@ import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import * as ExcelJS from 'exceljs';
 import { parsearExcel } from './importacion/parsers/analisis-datos-parser-blackline';
-import { REFERENCIA_SSO, UMBRALES_REFERENCIA } from './umbrales/analisis-datos-umbrales';
+import { REFERENCIA_SSO, NORMAS_GASES } from './umbrales/analisis-datos-umbrales';
 import {
   AnalisisDatosService,
   faltantesBlackline,
@@ -167,7 +167,7 @@ describe('CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A', () 
 
   const sql = readFileSync('drizzle/0079_gas_umbrales_setpoints.sql', 'utf8');
   function delCodigo(gas: string) {
-    const referencia = UMBRALES_REFERENCIA[gas];
+    const referencia = NORMAS_GASES[REFERENCIA_SSO].valores[gas];
     return {
       inferior: referencia.limiteInferior,
       superior: referencia.limiteSuperior,
@@ -183,19 +183,7 @@ describe('CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A', () 
       expect(c.evacuacion).toBe(n.alta);
       expect(c.inferior).toBeNull(); // solo el O2 tiene mínimo
       expect(c.citaNorma).toBe(true);
-      // Y la migración que siembra la base dice exactamente lo mismo.
-      const fila = new RegExp(`\\('${gas}',[^)]*\\)`, 'g').exec(sql);
-      expect(fila).not.toBeNull();
-      expect(sql).toContain(`'${gas}'`);
-      const filas = sql.match(new RegExp(`\\('${gas}',[^)]*\\)`, 'g')) ?? [];
-      expect(filas.length).toBeGreaterThanOrEqual(2); // UPDATE + INSERT
-      for (const f of filas) {
-        const nums = (f.match(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g) ?? []).map(
-          Number,
-        );
-        expect(nums).toContain(n.baja);
-        expect(nums).toContain(n.alta);
-      }
+      expect(sql).not.toMatch(/INSERT INTO gas_umbrales|UPDATE gas_umbrales/);
     });
   }
 
@@ -204,12 +192,10 @@ describe('CP-018 · los umbrales sembrados son los del SSOst0026 §6.1.5.A', () 
     expect(o2.inferior).toBe(19.5);
     expect(o2.superior).toBe(23.5);
     expect(o2.evacuacion).toBeNull();
-    expect(sql).toMatch(/\('O2',\s*19\.5::numeric,\s*23\.5::numeric/);
   });
 
   it('el LEL no se presenta como norma: no está en el estándar', () => {
-    expect(delCodigo('LEL').citaNorma).toBe(false);
-    expect(sql).toMatch(/\('LEL'[^)]*Config\. detectores C1/);
+    expect(NORMAS_GASES[REFERENCIA_SSO].valores.LEL).toBeUndefined();
   });
 });
 

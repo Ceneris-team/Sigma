@@ -12,6 +12,7 @@ import { aplicarSnapshotVersionCv } from '@/modules/monitoreo/snapshot-version-c
  */
 export interface FichaGuardada {
   id: string;
+  versionEdicion?: number;
   proyectoId: string;
   agenteId: string;
   equipoId: string | null;

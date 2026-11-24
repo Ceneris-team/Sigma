@@ -127,7 +127,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
             background: A.alfa(0.06),
           }}
         >
-          <span className="material-symbols-outlined">{espacio.icono}</span>
+          <>{espacio.identidadVisual?.logo ? <img src={espacio.identidadVisual.logo} alt={espacio.nombre} className="h-9 w-9 object-contain" /> : <span className="material-symbols-outlined">{espacio.icono}</span>}</>
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{NOMBRE_PROYECTO_PUBLICO}</p>
@@ -254,6 +254,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
         </div>
       )}
 
+      {espacio.modulos.some(m => m.clave === "campo") && [ROL_OWNER, "administrador"].includes(usuario?.rol?.nombre ?? "") && <Link href={ruta("/campo/excedencias")} className="block px-4 py-3 text-sm text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)]">Límites y excedencias</Link>}
       <div className="border-t border-[var(--lg-overlay-border)] px-4 py-3">
         <div className="flex items-center gap-3">
           <div
@@ -275,6 +276,16 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
               {usuario?.hibrido && ' · Híbrido'}
             </p>
           </div>
+          {usuario && usuario.rol?.nombre !== ROL_OWNER && (
+            <Link
+              href={ruta('/preferencias-notificaciones')}
+              className="shrink-0 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)]"
+              aria-label="Mis notificaciones"
+              title="Mis notificaciones"
+            >
+              <IconBell size={16} />
+            </Link>
+          )}
           {/* HU-19 (SIG-228): cerrar la sesión en todos los dispositivos. */}
           <button
             onClick={() => void cerrarSesionEnTodos()}
@@ -324,7 +335,9 @@ export function AppShell({
     if (titulo) document.title = `${titulo} | SIGMA`;
   }, [titulo]);
 
-  const estilo = variablesAcento(espacio.resuelta ? espacio.colorRgb : null, theme === 'light');
+  const hex = espacio.identidadVisual?.primario;
+  const brandRgb = hex && /^#[0-9a-f]{6}$/i.test(hex) ? [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)).join(', ') : espacio.colorRgb;
+  const estilo = variablesAcento(espacio.resuelta ? brandRgb : null, theme === 'light');
 
   if (sinShell) {
     return (
@@ -343,7 +356,7 @@ export function AppShell({
           style={{ visibility: espacio.resuelta ? 'visible' : 'hidden' }}
           className="sticky top-0 z-30 flex h-[74px] items-center justify-between border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-8 backdrop-blur-xl"
         >
-          <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
+          <div><h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>{espacio.identidadVisual?.encabezado && <p className="text-xs">{espacio.identidadVisual.encabezado}</p>}</div>
           <div className="flex items-center gap-4">
             <IndicadorOffline motor={espacio.resuelta ? espacio.motor : null} />
             {conPendientes && <CampanaPendientes />}
@@ -361,6 +374,7 @@ export function AppShell({
         <main className={contenidoClassName ?? (espacio.motor === 'excel_plantilla' ? 'flex-1 p-6 md:p-10' : 'flex-1 p-6')}>
           {children}
         </main>
+        {espacio.identidadVisual?.pie && <footer className="px-8 py-3 text-white" style={{ background: espacio.identidadVisual.secundario }}>{espacio.identidadVisual.pie}</footer>}
       </div>
     </div>
   );

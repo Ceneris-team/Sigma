@@ -17,10 +17,17 @@ sesión, módulo y permisos que las series de gases.
 - Jornadas sin registrar: días con mediciones válidas que no tienen fila en
   `gas_registro_seguridad`. Varios gases del mismo día cuentan una sola jornada.
   No se presume actividad en días sin mediciones.
-- Calibración: el detector se vincula por número de serie al inventario del mismo
-  programa. Una fecha de próxima calibración anterior al último día seleccionado
-  se muestra vencida; en los demás casos se conserva el estado del inventario.
-  Sin coincidencia en el inventario se muestra «Sin certificado».
+- Calibración: se consulta primero el catálogo de detectores y luego el
+  inventario del mismo programa. En ambos se compara la serie sin distinguir
+  mayúsculas ni espacios al inicio o al final. Si coinciden varias filas del
+  inventario, se elige una sola: primero la serie exacta y luego por serie e ID
+  en orden ascendente.
+- Con fecha de próxima calibración, el estado se calcula al último día del
+  rango. Es «Vencida» si la fecha es anterior a ese día, «Por vencer» si cae
+  entre ese día y los 30 días siguientes, inclusive, y «Vigente» si es posterior.
+  Si la fila del inventario no tiene fecha, se conserva su estado guardado.
+  Si no hay coincidencia o el catálogo tiene una fila sin fecha, se muestra
+  «Sin certificado».
 - Se consideran excepciones: alarmas, tiempo fuera de límite, jornadas sin
   registro de seguridad, calibración vencida y falta de certificado.
   «Por vencer» por sí solo no activa el filtro.

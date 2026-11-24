@@ -1,0 +1,43 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGMA · Reporte E2E #131 · HT-52</title><style>
+body{font:16px/1.5 system-ui,sans-serif;color:#172b42;background:#f4f6f8;margin:0}main{max-width:1100px;margin:auto;padding:32px}h1,h2{color:#1f3a5f}table{border-collapse:collapse;width:100%;background:white;margin:16px 0}th,td{padding:10px;text-align:left;border-bottom:1px solid #d5dbe1;overflow-wrap:anywhere}th{background:#1f3a5f;color:white}tr:nth-child(even){background:#eef2f6}.veredicto{padding:16px;border-left:6px solid #9a5b00;background:white}a{color:#235f94}@media print{body{background:white}main{padding:0}tr{break-inside:avoid}}</style>
+<main><h1>SIGMA · Reporte E2E #131</h1><p>HT-52 / SIG-97 · SIG-456 · 2026-11-20T18:20:19.783Z</p>
+<p class="veredicto"><strong>VALIDACIÓN INCOMPLETA O FALLIDA</strong></p>
+<table><thead><tr><th>Commit</th><th>Entorno</th><th>URL probada</th></tr></thead><tbody><tr><td>c3494d71124f699f3855cf703de06d3f0b1bc8a7</td><td>staging-local-compose</td><td>http://127.0.0.1:43002</td></tr></tbody></table>
+<p>Ejecución local: no acredita el criterio CI.</p>
+<h2>Resultados</h2><table><thead><tr><th>Total</th><th>Aprobados reales</th><th>Fallidos</th><th>Defectos previstos</th><th>Omitidos</th><th>Inestables</th><th>Errores globales</th></tr></thead><tbody><tr><td>30</td><td>29</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr></tbody></table>
+<h2>Criterios de aceptación</h2><table><thead><tr><th>CA</th><th>Requisito</th><th>Resultado</th></tr></thead><tbody><tr><td>CA-01</td><td>Corre en CI contra staging</td><td>Pendiente o fallido</td></tr>
+<tr><td>CA-02</td><td>Cubre flujos de secuencia #61</td><td>Cobertura estructural completa; revisar resultados de cada escenario</td></tr>
+<tr><td>CA-03</td><td>Genera reporte #131</td><td>Generado; el veredicto depende de los resultados</td></tr></tbody></table>
+<h2>Escenarios</h2><table><thead><tr><th>Escenario</th><th>Fuente</th><th>Estado</th><th>Obtenido</th><th>Observación</th></tr></thead><tbody><tr><td>[SM] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio</td><td>f1-login.spec.ts:9</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F1.4 · sin sesión el API responde 401 y la página vuelve al login</td><td>f1-login.spec.ts:25</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F1.5 · una clave errónea responde 401 y no abre sesión</td><td>f1-login.spec.ts:32</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión</td><td>f1-login.spec.ts:46</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F1.8 · cerrar sesión invalida el token en el servidor</td><td>f1-login.spec.ts:69</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F1.1–F1.3 · el login entrega las dos cookies HttpOnly y lleva al espacio</td><td>f1-login.spec.ts:9</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F1.4 · sin sesión el API responde 401 y la página vuelve al login</td><td>f1-login.spec.ts:25</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F1.5 · una clave errónea responde 401 y no abre sesión</td><td>f1-login.spec.ts:32</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F1.6–F1.7 · el refresh rota y el refresh viejo, fuera de la gracia, cierra la sesión</td><td>f1-login.spec.ts:46</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F1.8 · cerrar sesión invalida el token en el servidor</td><td>f1-login.spec.ts:69</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F2.1–F2.2 · sin área ni zona «Guardar y firmar» se frena en el navegador</td><td>f2-ficha-online.spec.ts:25</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F2.3 · «Guardar borrador» crea la ficha en borrador</td><td>f2-ficha-online.spec.ts:39</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F2.4 · «Guardar y firmar» crea la ficha y abre la pantalla de firmas</td><td>f2-ficha-online.spec.ts:52</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F2.1, F2.3 · «Guardar borrador» crea la cadena en borrador y lleva a Borradores</td><td>f2-ficha-online.spec.ts:105</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F2.4 · «Pasar a revisión» deja la cadena en la cola de oficina</td><td>f2-ficha-online.spec.ts:118</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F3.1–F3.5 · sin red queda en el dispositivo y, al volver, sube sola con su origen offline</td><td>f3-ficha-offline.spec.ts:59</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F3.6 · un corte después de crear la ficha no la duplica al reintentar</td><td>f3-ficha-offline.spec.ts:92</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F3.1–F3.5 · sin red se fuerza borrador, queda en el dispositivo y sube sola al volver</td><td>f3-ficha-offline.spec.ts:157</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F3.6 · un corte después de crear la cadena no la duplica al reintentar</td><td>f3-ficha-offline.spec.ts:187</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F4.1, F4.2, F4.5 · oficina completa y genera el reporte; gabinete la abre y aprueba la cadena</td><td>f456-cv-revision-firma-pdf.spec.ts:37</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F4.3 · gabinete puede observar la cadena con un motivo</td><td>f456-cv-revision-firma-pdf.spec.ts:67</td><td>expected</td><td>failed</td><td>Defecto abierto: OBS-HT52-01: CV no tiene control para observar la cadena</td></tr>
+<tr><td>[CV] F4.6 · el monitorista no puede aprobar ni observar (403)</td><td>f456-cv-revision-firma-pdf.spec.ts:92</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F5.1–F5.3 · el aprobador firmante firma la cadena aprobada</td><td>f456-cv-revision-firma-pdf.spec.ts:107</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F5.4 · quien no es aprobador firmante no puede firmar (403)</td><td>f456-cv-revision-firma-pdf.spec.ts:127</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[CV] F6.1–F6.3 · la cadena firmada se exporta en PDF y Excel, y sin sesión no</td><td>f456-cv-revision-firma-pdf.spec.ts:136</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F5.1–F5.3 · firmar y enviar a Informes deja la ficha pendiente de revisión</td><td>f456-sm-revision-firma-pdf.spec.ts:45</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F5.4 · con datos obligatorios vacíos la firma se guarda pero la ficha sigue en Borradores</td><td>f456-sm-revision-firma-pdf.spec.ts:56</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F4.1–F4.5 · el supervisor observa, el monitorista reenvía y el supervisor aprueba</td><td>f456-sm-revision-firma-pdf.spec.ts:83</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F4.6 · el monitorista no puede aprobar su propia ficha (403)</td><td>f456-sm-revision-firma-pdf.spec.ts:122</td><td>expected</td><td>passed</td><td></td></tr>
+<tr><td>[SM] F6.1–F6.3 · el PDF se genera para la ficha y exige sesión</td><td>f456-sm-revision-firma-pdf.spec.ts:136</td><td>expected</td><td>passed</td><td></td></tr></tbody></table>
+<h2>Evidencias</h2><ul><li><a href="html/index.html">Reporte interactivo Playwright</a></li><li><a href="resultados.json">JSON original</a></li><li><a href="junit.xml">JUnit</a></li><li><a href="MATRIZ.md">Matriz de secuencias #61</a></li><li><a href="matriz.json">Trazabilidad JSON</a></li></ul>
+<h2>Alcance y limitaciones</h2><ul><li>Staging efímero Docker Compose: no valida DNS, TLS ni infraestructura de un staging permanente.</li><li>MINSUR no tiene escenarios propios; consultar el alcance acordado en pasos.json.</li><li>Una falla prevista (test.fail), una omisión o un reintento inestable impide aprobar la suite.</li></ul></main></html>

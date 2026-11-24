@@ -94,9 +94,9 @@ describe('ModuloActivoGuard — un módulo apagado no responde', () => {
     expect(activosFn).not.toHaveBeenCalled();
   });
 
-  it('sin programa en la petición no hay qué comprobar', async () => {
+  it('sin programa no permite eludir los flags del tenant', async () => {
     const { guard, activosFn } = guardCon([]);
-    await expect(guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.fichas, null))).resolves.toBe(true);
+    await expect(guard.canActivate(contexto(Monitoreo, Monitoreo.prototype.fichas, null))).rejects.toBeInstanceOf(ForbiddenException);
     expect(activosFn).not.toHaveBeenCalled();
   });
 });

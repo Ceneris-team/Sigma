@@ -9,6 +9,7 @@ import { olvidarExpiracionAcceso, refrescarSesion } from './sesion-refresco';
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 interface FetchOptions {
+  responseType?: 'blob';
   method?: HttpMethod;
   body?: unknown;
   /**
@@ -129,6 +130,7 @@ export async function apiFetch<T>(
   }
 
   if (res.status === 204) return undefined as T;
+  if (options.responseType === 'blob') return res.blob() as Promise<T>;
   return res.json() as Promise<T>;
 }
 

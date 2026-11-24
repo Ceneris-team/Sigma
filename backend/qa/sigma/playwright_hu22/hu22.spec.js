@@ -272,7 +272,6 @@ test.describe('CP-061 · flujo: detector desconocido en el archivo', () => {
 
 test.describe('CP-062 · flujo: registrar en el catálogo y luego importar esa serie', () => {
   test('la revisión previa reconoce al detector ya registrado', async ({ page }) => {
-    test.fail(true, 'DEF-13 abierto: la importación consulta equipos, no gas_detectores');
     await entrar(page, 'admin.a@qa22.test');
     expect((await page.request.post(`${API}/detectores`, { data: cuerpo({ serie: 'QA-CAT-1' }) })).status()).toBe(201);
     const f = formulario(await lote('QA-CAT-1', [[`${dia(-2)} 07:00:00`, 'Gas bump']]));
@@ -282,7 +281,6 @@ test.describe('CP-062 · flujo: registrar en el catálogo y luego importar esa s
   });
 
   test('importar sin confirmar nada actualiza su último bump', async ({ page }) => {
-    test.fail(true, 'DEF-13 abierto: la importación consulta equipos, no gas_detectores');
     await entrar(page, 'admin.a@qa22.test');
     await page.request.post(`${API}/detectores`, { data: cuerpo({ serie: 'QA-CAT-2' }) });
     const r = await importarLote(page, await lote('QA-CAT-2', [[`${dia(-2)} 07:00:00`, 'Gas bump']]));
@@ -291,15 +289,14 @@ test.describe('CP-062 · flujo: registrar en el catálogo y luego importar esa s
   });
 
   test('en pantalla, el modal no pide registrar otra vez un detector del catálogo', async ({ page }) => {
-    test.fail(true, 'DEF-13 abierto: la importación consulta equipos, no gas_detectores');
     await entrar(page, 'admin.a@qa22.test');
     await page.request.post(`${API}/detectores`, { data: cuerpo({ serie: 'QA-CAT-3' }) });
-    await page.goto(serieDe('QA-VIGENTE'));
-    await page.getByRole('button', { name: 'Subir archivos' }).click();
-    const dialogo = page.getByRole('dialog');
+    // HU-06 (f3ce0d7c): la importación dejó el modal del panel y vive en la pantalla Importar.
+    await page.goto('/espacios/QA22A/analisis-datos/importar');
+    const dialogo = page.getByRole('main');
     await dialogo.getByRole('radio', { name: /Blackline/ }).click();
     await dialogo.locator('input[type=file]').setInputFiles(await lote('QA-CAT-3', [[`${dia(-2)} 07:00:00`, 'Gas bump']]));
-    await dialogo.getByRole('button', { name: 'Enviar' }).click();
+    await dialogo.getByRole('button', { name: 'Importar lote' }).click();
     await page.waitForTimeout(5000);
     await page.screenshot({ path: `${SALIDA}/EV-CP-062_modal-importar.png`, fullPage: false });
     await expect(page.getByText('Registrar el detector Blackline')).toHaveCount(0);
@@ -322,7 +319,6 @@ test.describe('CP-063 · permisos del responsable sin revisión de fichas', () =
 test.describe('CP-065 · CA-02: un archivo que solo trae eventos', () => {
   // Criterio literal: «importo UN archivo con eventos». Es lo que el documento de la HU admite.
   test('un archivo solo con eventos de bump, sin lecturas, actualiza el catálogo', async ({ page }) => {
-    test.fail(true, 'DEF-14 abierto: el lote exige los tres exports aunque el archivo solo traiga eventos');
     await entrar(page, 'admin.a@qa22.test');
     await page.request.post(`${API}/detectores`, { data: cuerpo({ serie: 'QA-SOLO-EV' }) });
     const archivo = await deviceReport([[`${dia(-2)} 06:30:15`, 'Gas bump', 'QA-SOLO-EV', '', '', '']]);
@@ -331,8 +327,7 @@ test.describe('CP-065 · CA-02: un archivo que solo trae eventos', () => {
     expect((await detectorDe(page, 'QA-SOLO-EV')).ultimoBump).toBe(`${dia(-2)}T06:30:15`);
   });
 
-  test('el endpoint de un solo archivo tampoco acepta el archivo solo con eventos', async ({ page }) => {
-    test.fail(true, 'DEF-14 abierto: la rama de eventos sin lecturas no se alcanza por ningún endpoint');
+  test('el endpoint de un solo archivo actualiza eventos sin lecturas', async ({ page }) => {
     await entrar(page, 'admin.a@qa22.test');
     await page.request.post(`${API}/detectores`, { data: cuerpo({ serie: 'QA-EV-IND' }) });
     const archivo = await deviceReport([[`${dia(-2)} 06:30:15`, 'Gas bump', 'QA-EV-IND', '', '', '']]);

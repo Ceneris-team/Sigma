@@ -167,14 +167,15 @@ export async function leerCatalogo(sql: postgres.Sql): Promise<Catalogo> {
   const llaves: Record<string, string[]> = {};
   for (const f of pk) llaves[f.tabla] = f.cols;
   const fk = await sql`
-    SELECT c.relname AS tabla, a.attname AS columna, p.relname AS padre, pa.attname AS clave
+    SELECT DISTINCT c.relname AS tabla, a.attname AS columna, p.relname AS padre, pa.attname AS clave
       FROM pg_constraint k
       JOIN pg_class c ON c.oid = k.conrelid
       JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
       JOIN pg_class p ON p.oid = k.confrelid
-      JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.conkey[1]
-      JOIN pg_attribute pa ON pa.attrelid = p.oid AND pa.attnum = k.confkey[1]
-     WHERE k.contype = 'f' AND array_length(k.conkey, 1) = 1`;
+      CROSS JOIN LATERAL unnest(k.conkey, k.confkey) AS par(columna, referencia)
+      JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = par.columna
+      JOIN pg_attribute pa ON pa.attrelid = p.oid AND pa.attnum = par.referencia
+     WHERE k.contype = 'f'`;
   const relaciones: Relacion[] = fk.map((f) => ({
     tabla: f.tabla,
     columna: f.columna,
@@ -222,7 +223,9 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
     personal_sin_programa: false,
   }),
   organizaciones: () => ({}),
+  alertas_vencimiento: () => ({ tipo_entidad: 'equipo_calibracion' }),
   cadenas_custodia: () => ({ estado: 'borrador' }),
+  ficha_conflictos_sync: () => ({ decision: null, version_base: 1, version_detectada: 2 }),
   ficha_firmas: () => ({ estado_firma: 'capturada' }),
   fichas_monitoreo: () => ({ hora_inicio: '08:00', hora_fin: '16:00' }),
   gas_archivos_originales: (t) => {
@@ -235,16 +238,44 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
     };
   },
   gas_registro_seguridad: () => ({ estado: 'borrador', cerrado_en: null }),
+  gas_migracion_espacio: () => ({ accion: 'copiada' }),
   historial_ficha: () => ({ accion: 'enviada' }),
   horas_extra_solicitudes: () => ({ horas_solicitadas: 2 }),
   informe_versiones: () => ({ estado: 'borrador', formato: 'pdf' }),
   jornadas_campo: () => ({ horas_jornada: 8 }),
+  notificacion_eventos: (t) => ({
+    evento: 'calibracion',
+    datos: JSON.stringify({ referencia: t.marca, fecha: FECHA }),
+    procesado_en: `${FECHA}T13:00:00Z`,
+  }),
+  notificacion_preferencias: () => ({ evento: 'calibracion', canales: JSON.stringify(['correo']) }),
+  notificacion_reglas: (t) => ({
+    evento: 'calibracion',
+    regla: JSON.stringify({
+      canales: ['correo'],
+      destinatarios: [t.usuario.id],
+      autorFicha: false,
+      plantillas: {
+        correo: { titulo: t.marca, mensaje: t.marca },
+        push: { titulo: t.marca, mensaje: t.marca },
+      },
+    }),
+  }),
+  notificacion_envios: () => ({ estado: 'aceptado', canal: 'correo' }),
   plantillas_entregables: () => ({
     agente_id: null,
     ambito: 'base',
     tipo: 'informe',
     version: 1,
   }),
+  regimenes_laborales: (t) => ({ codigo: t.id === TENANT_A.id ? '91x1' : '92x1' }),
+  retencion_bloqueos: () => ({
+    tipo: 'fichas', fuente: null, recurso_id: null,
+    liberado_en: null, liberado_por: null, motivo_liberacion: null,
+  }),
+  retencion_ejecuciones: () => ({ origen: 'manual' }),
+  retencion_politicas: () => ({ tipo: 'fichas' }),
+  retencion_recursos: () => ({ tipo: 'fichas', fuente: 'fichas_monitoreo' }),
   sedes_config_mensual: () => ({ anio_mes: '2026-11' }),
   exportaciones_excel: () => ({ estado: 'lista' }),
 };
@@ -304,6 +335,8 @@ function fila(
   const pk = cat.llaves[tabla] ?? [];
   for (const c of cat.columnas[tabla]) {
     if (c.generada) continue;
+    // El trigger de HU-26 fija la revisión publicada y su definición.
+    if (tabla === 'fichas_monitoreo' && ['agente_version_id', 'agente_definicion'].includes(c.nombre)) continue;
     const rel = cat.relaciones.find(
       (r) => r.tabla === tabla && r.columna === c.nombre,
     );
@@ -509,7 +542,12 @@ export async function sembrarDosTenants(
       if (omitidas[tabla]) continue;
       try {
         await sql.begin(async (tx) => {
-          await insertar(tx, tabla, fila(cat, ctx, tenant, tabla, insertadas));
+          if (tabla === 'agente_definicion_versiones') {
+            const [vigente] = await tx`SELECT id FROM agente_definicion_versiones WHERE tenant_id = ${tenant.id} AND agente_id = ${tenant.id}`;
+            if (!vigente) throw new Error('El agente de prueba no tiene versión publicada.');
+          } else {
+            await insertar(tx, tabla, fila(cat, ctx, tenant, tabla, insertadas));
+          }
         });
         insertadas.add(tabla);
       } catch (e) {
@@ -529,6 +567,7 @@ export async function sembrarDosTenants(
       if (
         !insertadas.has(r.tabla) ||
         !insertadas.has(r.padre) ||
+        r.tabla === 'usuarios' ||
         r.padre === r.tabla ||
         r.columna === 'tenant_id'
       )
