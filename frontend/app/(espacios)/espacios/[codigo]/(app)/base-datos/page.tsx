@@ -14,8 +14,8 @@ import {
 import {
   descargarCadenaDosimetriaExcel,
   descargarCadenaDosimetriaPdf,
-  descargarCadenaVibracionCvExcel,
-  descargarCadenaVibracionCvPdf,
+  descargarCadenaVibracionPlantillaExcel,
+  descargarCadenaVibracionPlantillaPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
   descargarCadenaArsenicoExcel,
@@ -32,7 +32,7 @@ import {
   descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 function esDosimetria(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('dosimetr');
@@ -160,8 +160,8 @@ export default function BaseDatosPage() {
     setError(null);
     try {
       if (esVibracion(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaVibracionCvExcel(f.fichaId);
-        else await descargarCadenaVibracionCvPdf(f.fichaId);
+        if (formato === 'excel') await descargarCadenaVibracionPlantillaExcel(f.fichaId);
+        else await descargarCadenaVibracionPlantillaPdf(f.fichaId);
       } else if (esPolvo(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
         else await descargarCadenaPolvoPdf(f.fichaId);
@@ -212,7 +212,7 @@ export default function BaseDatosPage() {
             className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
             style={{
               border: '1px solid rgba(255, 225, 108, 0.45)',
-              color: CV_ACCENT,
+              color: PLANTILLA_ACCENT,
               boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
               background: 'rgba(255, 225, 108, 0.06)',
             }}
@@ -236,7 +236,7 @@ export default function BaseDatosPage() {
             onClick={() => void exportarTodo()}
             disabled={exportandoTodo}
             className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2.5 rounded-full text-black disabled:opacity-50"
-            style={{ background: CV_ACCENT }}
+            style={{ background: PLANTILLA_ACCENT }}
           >
             <IconDownload size={14} />
             {exportandoTodo ? 'Exportando…' : 'Exportar todo (Excel)'}

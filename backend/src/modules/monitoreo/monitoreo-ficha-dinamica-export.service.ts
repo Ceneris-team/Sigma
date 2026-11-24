@@ -1,3 +1,6 @@
+import { rutaPortable } from '../../pdf-worker/rutas-recursos';
+import { generarPdfRemoto } from '../../pdf-worker/cliente';
+import { enWorkerPdf } from '../../pdf-worker/contexto';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -183,6 +186,12 @@ export class MonitoreoFichaDinamicaExportService {
 
   async generarPdf(fichaId: string) {
     const d = await this.armarDatos(fichaId);
+    const buffer = await this.renderizarDatos(d);
+    return { buffer, esBorrador: d.esBorrador, fileName: nombreArchivoFicha(d.cabecera, 'pdf') };
+  }
+
+  async renderizarDatos(d: DatosFichaDinamicaExport): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('ficha-dinamica', 'renderizarDatos', [{ ...d, fotos: d.fotos.map(f => ({...f, ruta: rutaPortable(f.ruta)})), firmas: d.firmas.map(f => ({...f, imagen: f.imagen ? rutaPortable(f.imagen) : null})) }]);
     const buffer = await new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({ size: 'A4', margin: 36, bufferPages: true });
       const partes: Buffer[] = [];
@@ -196,11 +205,7 @@ export class MonitoreoFichaDinamicaExportService {
         reject(e);
       }
     });
-    return {
-      buffer,
-      esBorrador: d.esBorrador,
-      fileName: nombreArchivoFicha(d.cabecera, 'pdf'),
-    };
+    return buffer;
   }
 
   private dibujarPdf(doc: PDFKit.PDFDocument, d: DatosFichaDinamicaExport) {

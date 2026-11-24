@@ -1,3 +1,5 @@
+import { UseInterceptors } from '@nestjs/common';
+import { MedirCadenaPdfInterceptor } from '../../pdf-worker/medir-cadena.interceptor';
 import {
   Controller,
   Get,
@@ -40,6 +42,7 @@ export class CadenasCustodiaController {
   }
 
   @Post('generar')
+  @UseInterceptors(MedirCadenaPdfInterceptor)
   @HttpCode(HttpStatus.CREATED)
   async generar(
     @Body() body: { proyectoId: string; agenteId: string; periodoInicio: string; periodoFin: string },

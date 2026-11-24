@@ -20,10 +20,10 @@ import {
   type JornadaSeguridad,
 } from "@/modules/monitoreo/analisis-datos.api";
 import {
-  CvError,
-  CvEsqueleto,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
+  PlantillaError,
+  PlantillaEsqueleto,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { fmtDia, fmtDuracion, fmtEntero, fmtValor, gasLabel } from "./formato";
 import { nombreSigla } from "./siglas";
 import {
@@ -828,10 +828,10 @@ export function SeguridadJornadas({
         </p>
       )}
 
-      {error && <CvError>{error}</CvError>}
-      {cargando && !jornadas && <CvEsqueleto filas={2} alto="h-12" />}
+      {error && <PlantillaError>{error}</PlantillaError>}
+      {cargando && !jornadas && <PlantillaEsqueleto filas={2} alto="h-12" />}
       {jornadas && jornadas.length === 0 && !error && (
-        <CvVacio>No hay días con lecturas de este equipo en el rango.</CvVacio>
+        <PlantillaVacio>No hay días con lecturas de este equipo en el rango.</PlantillaVacio>
       )}
 
       <div className="flex flex-col divide-y divide-[var(--lg-overlay-border)]">

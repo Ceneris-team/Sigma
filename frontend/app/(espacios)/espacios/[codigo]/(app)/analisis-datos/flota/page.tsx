@@ -4,10 +4,10 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
-  CvError,
-  CvEsqueleto,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
+  PlantillaError,
+  PlantillaEsqueleto,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
 import {
   obtenerFlota,
   obtenerResumen,
@@ -37,7 +37,7 @@ const CALIBRACION = {
 export default function FlotaPage() {
   // El acceso al módulo lo confirma el layout (HU-06).
   return (
-    <Suspense fallback={<CvEsqueleto />}>
+    <Suspense fallback={<PlantillaEsqueleto />}>
       <EntradaFlota />
     </Suspense>
   );
@@ -70,7 +70,7 @@ function EntradaFlota() {
     };
   }, [conFechas]);
 
-  if (!resuelto) return <CvEsqueleto />;
+  if (!resuelto) return <PlantillaEsqueleto />;
   return (
     <VistaFlota
       key={filtros.toString()}
@@ -196,8 +196,8 @@ function VistaFlota({
         certificado. La calibración se contrasta con el último día del periodo;
         los tramos simultáneos cuentan una sola vez.
       </p>
-      {error && <CvError>{error}</CvError>}
-      {!datos && !error && <CvEsqueleto filas={5} />}
+      {error && <PlantillaError>{error}</PlantillaError>}
+      {!datos && !error && <PlantillaEsqueleto filas={5} />}
       {datos && (
         <>
           <p className="text-sm" role="status">
@@ -206,11 +206,11 @@ function VistaFlota({
             {datos.hasta}
           </p>
           {datos.equipos.length === 0 ? (
-            <CvVacio>
+            <PlantillaVacio>
               {datos.totalEquipos === 0
                 ? "No hay mediciones válidas en este periodo. Selecciona otras fechas."
                 : "Ningún detector requiere atención. Desactiva “Solo excepciones” para ver toda la flota."}
-            </CvVacio>
+            </PlantillaVacio>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[var(--lg-overlay-border)]">
               <table className="w-full text-left text-sm">

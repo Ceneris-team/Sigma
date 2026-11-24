@@ -14,10 +14,10 @@ import {
   PERMISOS_ACTUALIZADOS,
 } from "@/modules/auth/services/auth.service";
 import {
-  CvError,
-  CvEsqueleto,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
+  PlantillaError,
+  PlantillaEsqueleto,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import { btnSecundario, inputCls } from "../ui";
@@ -193,7 +193,7 @@ function CatalogoDetectores() {
           {mensaje}
         </p>
       )}
-      {error && <CvError>{error}</CvError>}
+      {error && <PlantillaError>{error}</PlantillaError>}
       {formulario && (
         <form
           onSubmit={(e) => void guardar(e)}
@@ -281,14 +281,14 @@ function CatalogoDetectores() {
           </div>
         </form>
       )}
-      {!detectores && !error && <CvEsqueleto filas={5} />}
+      {!detectores && !error && <PlantillaEsqueleto filas={5} />}
       {detectores &&
         (visibles.length === 0 ? (
-          <CvVacio>
+          <PlantillaVacio>
             {detectores.length
               ? "No hay detectores que coincidan con la búsqueda."
               : "Aún no hay detectores. Registra uno o importa sus mediciones para completar sus datos."}
-          </CvVacio>
+          </PlantillaVacio>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-[var(--lg-overlay-border)]">
             <table className="w-full text-left text-sm">

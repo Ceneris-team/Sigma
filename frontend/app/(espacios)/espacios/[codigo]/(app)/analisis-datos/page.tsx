@@ -12,11 +12,11 @@ import { rutaEspacio } from "@/lib/rutas-espacio";
 import { AvisoDetector } from "@/modules/monitoreo/AvisoDetector";
 import type { VeredictoJornada } from "@/modules/monitoreo/analisis-datos.api";
 import {
-  CvEsqueleto,
-  CvError,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
-import { EChart, type RangoZoom } from "@/components/cerro-verde/EChart";
+  PlantillaEsqueleto,
+  PlantillaError,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
+import { EChart, type RangoZoom } from "@/components/fichas-plantilla/EChart";
 import { useTheme } from "@/modules/theme/ThemeContext";
 import { GraficoExposicion, LecturaInstantanea } from "./GraficoExposicion";
 import { eventosMarcados, idGraficoTrazo } from "./grafico-exposicion";
@@ -176,12 +176,12 @@ export default function PanelGasesPage() {
     );
   };
 
-  if (m.cargandoResumen && !m.resumen) return <CvEsqueleto filas={2} alto="h-10" />;
+  if (m.cargandoResumen && !m.resumen) return <PlantillaEsqueleto filas={2} alto="h-10" />;
   if (!m.resumen) return null;
 
   if (m.resumen.importaciones.length === 0) {
     return (
-      <CvVacio>
+      <PlantillaVacio>
         <span className="flex flex-col items-center gap-3">
           Aún no hay lecturas importadas en este espacio.
           <Link
@@ -192,13 +192,13 @@ export default function PanelGasesPage() {
             Importar archivos de detectores
           </Link>
         </span>
-      </CvVacio>
+      </PlantillaVacio>
     );
   }
 
   if (m.resumen.series.length === 0) {
     return (
-      <CvVacio>Los archivos importados no contienen lecturas válidas.</CvVacio>
+      <PlantillaVacio>Los archivos importados no contienen lecturas válidas.</PlantillaVacio>
     );
   }
 
@@ -258,8 +258,8 @@ export default function PanelGasesPage() {
           </div>
         ))}
 
-      {m.errorSerie && <CvError>{m.errorSerie}</CvError>}
-      {m.cargandoSerie && !serie && <CvEsqueleto filas={3} alto="h-28" />}
+      {m.errorSerie && <PlantillaError>{m.errorSerie}</PlantillaError>}
+      {m.cargandoSerie && !serie && <PlantillaEsqueleto filas={3} alto="h-28" />}
 
       {serie && expo && !m.errorSerie && (
         <>
@@ -448,7 +448,7 @@ export default function PanelGasesPage() {
                     </div>
                   </>
                 ) : (
-                  <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
+                  <PlantillaVacio>Sin lecturas en el rango elegido.</PlantillaVacio>
                 )}
               </Tarjeta>
             }

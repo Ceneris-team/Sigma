@@ -384,7 +384,7 @@ interface InfoSync {
 type FichaOffline = Record<string, unknown> & { _sync: InfoSync };
 
 /** Colección cifrada (IndexedDB) de las fichas de San Martín. Distinta de la
- *  de Cerro Verde (`modules/cerro-verde/cv-offline.ts`). */
+ *  de Cerro Verde (`modules/fichas-plantilla/plantilla-offline.ts`). */
 const COLECCION = 'campo-sm-fichas';
 
 function metaDe(sync: InfoSync): MetaRegistro {

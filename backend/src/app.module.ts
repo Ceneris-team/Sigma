@@ -1,3 +1,4 @@
+import { PdfWorkerClienteModule } from './pdf-worker/lifecycle';
 import { IdentidadModule } from './modules/identidad/identidad.module';
 import { RolTenantPermisosGuard } from './modules/roles-tenant/rol-tenant-permisos.guard';
 import { RolesTenantModule } from './modules/roles-tenant/roles-tenant.module';
@@ -41,6 +42,7 @@ import { ColaTrabajosModule } from './modules/cola-trabajos/cola-trabajos.module
 
 @Module({
   imports: [
+    PdfWorkerClienteModule,
     IdentidadModule,
     RolesTenantModule,
     ConfigModule.forRoot({

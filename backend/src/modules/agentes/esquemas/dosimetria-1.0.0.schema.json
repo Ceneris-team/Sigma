@@ -1,0 +1,221 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:sigma:higiene:dosimetria:1.0.0",
+  "title": "Ficha dosimetria",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ubicacion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "title": "Zona donde labora"
+    },
+    "temperatura": {
+      "type": "number",
+      "minimum": -80,
+      "maximum": 80,
+      "title": "Temperatura ambiental (°C)"
+    },
+    "humedad": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "title": "Humedad relativa (%)"
+    },
+    "presion": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1200,
+      "title": "Presión atmosférica (hPa)"
+    },
+    "fotos": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["archivoId", "mime", "bytes", "descripcion"],
+        "properties": {
+          "archivoId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "mime": {
+            "enum": ["image/jpeg", "image/png"]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 15728640
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "respuesta": {
+      "enum": ["Lenta", "Rápida"]
+    },
+    "tasaCambio": {
+      "enum": [3, 5]
+    },
+    "ponderacion": {
+      "enum": ["A", "C"]
+    },
+    "precalibracionDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 160
+    },
+    "postcalibracionDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 160
+    },
+    "periodoEvaluacion": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24,
+      "exclusiveMinimum": 0
+    },
+    "dosisPorcentaje": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "twa12DbA": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "lpAeqT": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "lmp": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "serieDosimetro": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "serieCalibrador": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "operaEquipo": {
+      "enum": ["si", "no"],
+      "title": "¿Opera equipo?"
+    },
+    "numeroEquipo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "ubicacion",
+    "respuesta",
+    "tasaCambio",
+    "ponderacion",
+    "precalibracionDb",
+    "postcalibracionDb",
+    "periodoEvaluacion",
+    "dosisPorcentaje",
+    "twa12DbA",
+    "lpAeqT",
+    "lmp",
+    "serieDosimetro",
+    "serieCalibrador",
+    "operaEquipo"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "operaEquipo": {
+            "const": "si"
+          }
+        },
+        "required": ["operaEquipo"]
+      },
+      "then": {
+        "required": ["numeroEquipo"]
+      }
+    }
+  ],
+  "x-sigma": {
+    "contrato": 1,
+    "agente": "dosimetria",
+    "revision": "1.0.0",
+    "secciones": [
+      {
+        "id": "identificacion",
+        "titulo": "Identificación",
+        "campos": ["ubicacion"]
+      },
+      {
+        "id": "medicion",
+        "titulo": "Medición",
+        "campos": [
+          "respuesta",
+          "tasaCambio",
+          "ponderacion",
+          "precalibracionDb",
+          "postcalibracionDb",
+          "periodoEvaluacion",
+          "dosisPorcentaje",
+          "twa12DbA",
+          "lpAeqT",
+          "lmp",
+          "serieDosimetro",
+          "serieCalibrador",
+          "operaEquipo"
+        ]
+      },
+      {
+        "id": "equipo",
+        "titulo": "Equipo operado",
+        "campos": ["numeroEquipo"],
+        "cuando": {
+          "campo": "operaEquipo",
+          "valor": "si"
+        }
+      },
+      {
+        "id": "ambiente",
+        "titulo": "Condiciones ambientales",
+        "campos": ["temperatura", "humedad", "presion"]
+      },
+      {
+        "id": "evidencias",
+        "titulo": "Fotografías",
+        "campos": ["fotos"]
+      }
+    ],
+    "fotos": {
+      "campo": "fotos",
+      "mime": ["image/jpeg", "image/png"],
+      "maxBytes": 15728640,
+      "maxCantidad": 10
+    },
+    "condicionesAmbientales": ["temperatura", "humedad", "presion"],
+    "calculos": []
+  }
+}

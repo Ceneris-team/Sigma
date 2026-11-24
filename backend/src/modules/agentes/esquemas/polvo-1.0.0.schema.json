@@ -1,0 +1,254 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:sigma:higiene:polvo:1.0.0",
+  "title": "Ficha polvo",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ubicacion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "title": "Zona donde labora"
+    },
+    "temperatura": {
+      "type": "number",
+      "minimum": -80,
+      "maximum": 80,
+      "title": "Temperatura ambiental (°C)"
+    },
+    "humedad": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "title": "Humedad relativa (%)"
+    },
+    "presion": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1200,
+      "title": "Presión atmosférica (hPa)"
+    },
+    "fotos": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["archivoId", "mime", "bytes", "descripcion"],
+        "properties": {
+          "archivoId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "mime": {
+            "enum": ["image/jpeg", "image/png"]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 15728640
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "tipoMuestreo": {
+      "enum": ["Personal", "Ambiental"]
+    },
+    "nombreColaborador": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "registro": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "regimen": {
+      "enum": ["5x5", "2x2", "4x3", "No Aplica"]
+    },
+    "serieBomba": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "serieCalibrador": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "codigoCassette": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "flujoPre": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 20
+    },
+    "flujoPost": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 20
+    },
+    "tiempoMuestreo": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1440,
+      "exclusiveMinimum": 0
+    },
+    "flujoPromedio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20,
+      "readOnly": true
+    },
+    "volumenLitros": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 28800,
+      "readOnly": true
+    },
+    "volumenM3": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 28.8,
+      "readOnly": true
+    }
+  },
+  "required": [
+    "ubicacion",
+    "tipoMuestreo",
+    "serieBomba",
+    "serieCalibrador",
+    "codigoCassette",
+    "flujoPre",
+    "flujoPost",
+    "tiempoMuestreo",
+    "flujoPromedio",
+    "volumenLitros",
+    "volumenM3"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "tipoMuestreo": {
+            "const": "Personal"
+          }
+        },
+        "required": ["tipoMuestreo"]
+      },
+      "then": {
+        "required": ["nombreColaborador", "registro", "regimen"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tipoMuestreo": {
+            "const": "Ambiental"
+          }
+        },
+        "required": ["tipoMuestreo"]
+      },
+      "then": {
+        "required": ["nombreColaborador", "registro", "regimen"],
+        "properties": {
+          "nombreColaborador": {
+            "const": "No Aplica"
+          },
+          "registro": {
+            "const": "No Aplica"
+          },
+          "regimen": {
+            "const": "No Aplica"
+          }
+        }
+      }
+    }
+  ],
+  "x-sigma": {
+    "contrato": 1,
+    "agente": "polvo",
+    "revision": "1.0.0",
+    "secciones": [
+      {
+        "id": "identificacion",
+        "titulo": "Identificación",
+        "campos": ["ubicacion"]
+      },
+      {
+        "id": "muestra",
+        "titulo": "Muestreo",
+        "campos": [
+          "tipoMuestreo",
+          "serieBomba",
+          "serieCalibrador",
+          "codigoCassette",
+          "flujoPre",
+          "flujoPost",
+          "tiempoMuestreo",
+          "flujoPromedio",
+          "volumenLitros",
+          "volumenM3"
+        ]
+      },
+      {
+        "id": "colaborador",
+        "titulo": "Colaborador",
+        "campos": ["nombreColaborador", "registro", "regimen"]
+      },
+      {
+        "id": "ambiente",
+        "titulo": "Condiciones ambientales",
+        "campos": ["temperatura", "humedad", "presion"]
+      },
+      {
+        "id": "evidencias",
+        "titulo": "Fotografías",
+        "campos": ["fotos"]
+      }
+    ],
+    "fotos": {
+      "campo": "fotos",
+      "mime": ["image/jpeg", "image/png"],
+      "maxBytes": 15728640,
+      "maxCantidad": 10
+    },
+    "condicionesAmbientales": ["temperatura", "humedad", "presion"],
+    "calculos": [
+      {
+        "destino": "flujoPromedio",
+        "operacion": "promedio",
+        "entradas": ["flujoPre", "flujoPost"]
+      },
+      {
+        "destino": "volumenLitros",
+        "operacion": "producto",
+        "entradas": ["flujoPromedio", "tiempoMuestreo"]
+      },
+      {
+        "destino": "volumenM3",
+        "operacion": "division",
+        "entradas": ["volumenLitros", 1000]
+      }
+    ]
+  }
+}

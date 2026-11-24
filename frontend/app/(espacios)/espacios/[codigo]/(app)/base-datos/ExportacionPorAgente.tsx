@@ -23,7 +23,7 @@ import {
 } from '@/modules/monitoreo/exportacion-excel.api';
 import { ConfigurarColumnas } from './ConfigurarColumnas';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 const INTERVALO_MS = 4000;
 const TODOS = '';
 
@@ -139,7 +139,7 @@ export function ExportacionPorAgente() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="titulo-exportar" className="text-base font-semibold text-[var(--lg-on-surface)] flex items-center gap-2">
-            <IconFileSpreadsheet size={18} style={{ color: CV_ACCENT }} />
+            <IconFileSpreadsheet size={18} style={{ color: PLANTILLA_ACCENT }} />
             Exportar Excel por agente
           </h2>
           <p className="text-xs text-[var(--lg-on-surface-variant)] mt-0.5">
@@ -265,7 +265,7 @@ export function ExportacionPorAgente() {
           onClick={() => void pedir()}
           disabled={pidiendo || !opciones}
           className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
-          style={{ background: CV_ACCENT }}
+          style={{ background: PLANTILLA_ACCENT }}
         >
           <IconFileSpreadsheet size={14} />
           {pidiendo ? 'Pidiendo…' : 'Generar Excel'}

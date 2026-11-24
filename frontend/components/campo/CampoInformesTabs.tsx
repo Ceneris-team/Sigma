@@ -11,6 +11,8 @@ import {
 import { apiFetch } from '@/lib/api';
 import { rutaRelativa } from '@/lib/modulos-rutas';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
+import { rutaVisibleParaTenant } from '@/lib/menu-tenant';
 
 interface TabDef {
   href: string;
@@ -56,6 +58,8 @@ export function CampoInformesTabs({
 }) {
   // Las pestañas comparan rutas relativas al espacio ('/campo/…'), no la URL completa.
   const pathname = rutaRelativa(usePathname()) ?? '';
+  const espacio = useEspacioActivo();
+  const tabs = TABS.filter(tab => rutaVisibleParaTenant(espacio, tab.href));
   const [proyectoIdUrl, setProyectoIdUrl] = useState('');
   const [pendientesSyncLocal, setPendientesSyncLocal] = useState<number | null>(null);
   const [observadasCount, setObservadasCount] = useState(0);
@@ -102,20 +106,20 @@ export function CampoInformesTabs({
   const qs = pidEfectivo ? `?proyecto_id=${encodeURIComponent(pidEfectivo)}` : '';
   const pendientesCount = pendientesSyncCountProp ?? pendientesSyncLocal;
 
-  const indiceActivo = Math.max(0, TABS.findIndex((tab) => tab.match(pathname)));
+  const indiceActivo = Math.max(0, tabs.findIndex((tab) => tab.match(pathname)));
 
   return (
     <nav className="max-w-4xl mx-auto mb-5 animate-fade-in">
-      <div className={`relative grid gap-1 rounded-full bg-white dark:bg-white/[0.04] border-b border-gray-200/70 dark:border-white/10 p-1.5 px-2 backdrop-blur-sm`} style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
+      <div className={`relative grid gap-1 rounded-full bg-white dark:bg-white/[0.04] border-b border-gray-200/70 dark:border-white/10 p-1.5 px-2 backdrop-blur-sm`} style={{ gridTemplateColumns: `repeat(${Math.max(1, tabs.length)}, minmax(0, 1fr))` }}>
         {/* Indicador deslizable */}
         <div
           className="absolute inset-y-1.5 left-2 rounded-full bg-gradient-to-br from-[#1E3A5F] to-[#2563EB] shadow-[0_4px_12px_rgba(37,99,235,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{
-            width: `calc((100% - 1rem) / ${TABS.length})`,
+            width: `calc((100% - 1rem) / ${Math.max(1, tabs.length)})`,
             transform: `translateX(calc(${indiceActivo} * (100% + 0.15rem)))`,
           }}
         />
-        {TABS.map((tab, idx) => {
+        {tabs.map((tab, idx) => {
           const activo = idx === indiceActivo;
           return (
             <Link

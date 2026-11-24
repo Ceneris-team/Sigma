@@ -1,3 +1,4 @@
+import { ejecutarEnWorkerPdf } from '../../../pdf-worker/contexto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, realpathSync } from 'fs';
 import { basename, join } from 'path';
 import PDFDocument from 'pdfkit';
@@ -33,7 +34,7 @@ describe('Recursos privados en exportaciones PDF', () => {
 
   it('genera un informe legible con la firma leída del disco', async () => {
     const image = jest.spyOn(PDFDocument.prototype, 'image');
-    const buffer = await new PdfGeneratorService().generarPdf(payload(url));
+    const buffer = await ejecutarEnWorkerPdf(() => new PdfGeneratorService().generarPdf(payload(url)));
     expect((await PdfReader.load(buffer)).getPageCount()).toBeGreaterThan(0);
     expect(image.mock.calls.some(([ruta]) => ruta === realpathSync(join(carpeta, 'firma.png')))).toBe(true);
   });
@@ -41,7 +42,7 @@ describe('Recursos privados en exportaciones PDF', () => {
   it.each(['https://example.com/uploads/firma.png', '/uploads/../package.json', '/uploads/ausente.png'])(
     'genera el informe sin intentar cargar el recurso inseguro o ausente: %s', async (ruta) => {
       const image = jest.spyOn(PDFDocument.prototype, 'image');
-      const buffer = await new PdfGeneratorService().generarPdf(payload(ruta));
+      const buffer = await ejecutarEnWorkerPdf(() => new PdfGeneratorService().generarPdf(payload(ruta)));
       expect((await PdfReader.load(buffer)).getPageCount()).toBeGreaterThan(0);
       expect(image).not.toHaveBeenCalled();
     },

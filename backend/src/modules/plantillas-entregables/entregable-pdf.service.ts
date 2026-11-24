@@ -1,12 +1,9 @@
+import { generarPdfRemoto } from '../../pdf-worker/cliente';
 import { Injectable } from '@nestjs/common';
-import PDFDocument from 'pdfkit';
 import { PDFDocument as PdfLib, StandardFonts, rgb } from 'pdf-lib';
-import { existsSync } from 'node:fs';
-import { optionalUploadPath } from '../../common/upload-path';
 import type { InformePayload } from '../informes/services/pdf-generator.service';
 import {
   SECCIONES,
-  esVacio,
   etiquetaVersion,
   type PlantillaResuelta,
   type Seccion,
@@ -207,114 +204,12 @@ export class EntregablePdfService {
     datos: DatosEntregable,
     preview = false,
   ): Promise<Buffer> {
-    const c = plantilla.configuracion;
-    const buffer = await new Promise<Buffer>((resolve, reject) => {
-      const doc = new PDFDocument({
-        size: 'A4',
-        margins: { top: 45, bottom: 48, left: 45, right: 45 },
-      });
-      const chunks: Buffer[] = [];
-      doc.on('data', (b: Buffer) => chunks.push(b));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
-      doc.on('error', reject);
-      const espacio = (alto = 45) => {
-        if (doc.y + alto > 785) doc.addPage();
-      };
-      doc
-        .font('Helvetica-Bold')
-        .fontSize(21)
-        .fillColor('#133653')
-        .text(c.titulo);
-      doc
-        .moveDown(0.5)
-        .font('Helvetica')
-        .fontSize(9)
-        .fillColor('#617286')
-        .text(
-          preview
-            ? 'VISTA PREVIA · DATOS FICTICIOS · SIN VALIDEZ'
-            : 'SIGMA · Entregable de monitoreo',
-        );
-      doc.moveDown();
-      for (const key of c.orden) {
-        const section = c.secciones[key];
-        if (!section.visible) continue;
-        const blocks =
-          key === 'legal'
-            ? [{ campos: { Texto: c.textoLegal } }]
-            : (datos[key] ?? []);
-        const filtrados = blocks
-          .map((b) => ({
-            ...b,
-            campos: Object.fromEntries(
-              Object.entries(b.campos).filter(
-                ([, v]) => !c.omitirVacios || !esVacio(v),
-              ),
-            ),
-          }))
-          .filter(
-            (b) =>
-              !c.omitirVacios ||
-              Object.keys(b.campos).length ||
-              b.imagenes?.length,
-          );
-        if (c.omitirVacios && !filtrados.length) continue;
-        espacio(65);
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(13)
-          .fillColor('#133653')
-          .text(section.titulo);
-        doc.moveDown(0.4);
-        if (!filtrados.length)
-          doc
-            .font('Helvetica')
-            .fontSize(9)
-            .fillColor('#617286')
-            .text('Sin datos registrados.');
-        for (const bloque of filtrados) {
-          if (bloque.titulo) {
-            espacio();
-            doc.font('Helvetica-Bold').fontSize(10).text(bloque.titulo);
-          }
-          for (const [label, value] of Object.entries(bloque.campos)) {
-            espacio(24);
-            const text = esVacio(value)
-              ? 'Sin registrar'
-              : typeof value === 'boolean'
-                ? value
-                  ? 'Sí'
-                  : 'No'
-                : String(value);
-            doc
-              .font('Helvetica')
-              .fontSize(9)
-              .fillColor('#334155')
-              .text(`${label}: ${text}`, { width: 505, lineGap: 3 });
-          }
-          for (const url of bloque.imagenes ?? []) {
-            // Solo archivos de uploads del servidor; nunca se descargan URLs de una plantilla.
-            const file = optionalUploadPath(url);
-            if (file && existsSync(file)) {
-              espacio(180);
-              try {
-                doc.image(file, 45, doc.y, { fit: [480, 160] });
-                doc.y += 170;
-              } catch {
-                doc
-                  .fontSize(9)
-                  .text(
-                    'Evidencia visual no compatible; consulte el archivo original en la ficha.',
-                  );
-              }
-            }
-          }
-          doc.moveDown(0.7);
-        }
-        doc.moveDown(0.5);
-      }
-      doc.end();
-    });
+    const buffer = await generarPdfRemoto(
+      'plantilla',
+      'generar',
+      [plantilla, datos, preview],
+      plantilla.programaId,
+    );
     return this.registrarVersion(buffer, plantilla);
   }
 

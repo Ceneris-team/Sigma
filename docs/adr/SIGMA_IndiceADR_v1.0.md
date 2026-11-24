@@ -14,6 +14,8 @@ Estado del índice: publicado para revisión; conformidad con catálogo externo 
 | ADR-004 | [Colas offline y trabajos durables](SIGMA_ADR004Colas_v1.0.md) | Propuesta, pendiente de medición y revisión. | Sin broker en la línea base original; BullMQ/Redis opcional observado el 23/11/2026; ver SAD. | Ninguna. |
 | ADR-005 | [Pasarela de pago](SIGMA_ADR005Pasarela_v1.0.md) | Diferida; alcance comercial por confirmar. | No se identificó integración de cobro. | Ninguna. |
 | ADR-006 | [RLS por tenant y rol de aplicación](SIGMA_ADR006RLSTenant_v1.0.md) · HT-21, catálogo #69 (declarado) | Implementada, pendiente de aceptación del Arquitecto. | En código (0127, 0128, contexto por conexión); probada en local y CI; no desplegada. | Sustituye a ADR-001. |
+| ADR-007 | [Worker independiente PDF](SIGMA_ADR007PDFWorker_v1.0.md) · HT-44 / SIG-88 | Implementado en código; aceptación pendiente. | HTML/Playwright y adaptadores en worker; p95 y escalado pendientes de verificación. | Concreta la separación de procesos propuesta en ADR-003. |
+| ADR-008 | [Esquemas versionados de higiene](SIGMA_ADR008EsquemasHigiene_v1.0.md) — HT-42 / SIG-67 | Implementado; ratificación pendiente. | Contrato Draft-07, motor y tres agentes comprobados; adopción en pantallas pendiente. | Concreta la opción declarativa de ADR-002; conserva sus flujos anteriores. |
 | ADR 0115 (legado) | [Borrador y cierre de jornadas](0115-jornada-gases-borrador-y-cierre.md) | «Decisión implementada; aceptación funcional del responsable pendiente», según su documento. | Implementación y migración descritas en el ADR existente. | Ninguna declarada. |
 
 «Implementada observada» describe el repositorio, no una aprobación formal.

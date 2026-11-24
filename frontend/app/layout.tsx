@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     default: "SIGMA",
     template: "%s | SIGMA",
   },
-  description: "Plataforma de Gestión Operativa - San Martín Contratistas Generales",
+  description: "SIGMA - Plataforma de Gestión Operativa",
   icons: {
     icon: "/images/sigma-logo.png",
     shortcut: "/images/sigma-logo.png",
