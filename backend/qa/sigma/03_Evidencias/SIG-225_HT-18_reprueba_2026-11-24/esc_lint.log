@@ -1,0 +1,54 @@
+### E1 · error inyectado (4 líneas) en un archivo heredado con 219 errores
+Lint de archivos modificados: 1 revisados (base → PR):
+  src/modules/monitoreo/monitoreo.controller.ts: 230 → 236 errores  (6 NUEVOS)
+
+✖ 6 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+   salida: 0
+### E2 · se RENOMBRA un archivo heredado (219 errores) sin cambiar su contenido
+Lint de archivos modificados: 1 revisados (base → PR):
+  src/modules/monitoreo/monitoreo-renombrado.controller.ts: 0 → 230 errores  (230 NUEVOS)
+
+✖ 230 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+   salida: 0
+### E3 · archivo NUEVO sin errores
+Lint de archivos modificados: 1 revisados (base → PR):
+  src/qa-limpio.ts: 0 → 0 errores
+
+✔ Sin errores nuevos.
+   salida: 0
+### E4 · archivo NUEVO con errores (var, let sin reasignar, any)
+Lint de archivos modificados: 1 revisados (base → PR):
+  src/qa-malo.ts: 0 → 2 errores  (2 NUEVOS)
+
+✖ 2 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+   salida: 0
+### E5 · se agrega un error de sintaxis a un archivo limpio
+Lint de archivos modificados: 1 revisados (base → PR):
+  src/common/idempotencia/idempotencia.interceptor.ts: 0 → 1 errores  (1 NUEVOS)
+
+✖ 1 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+   salida: 0
+### E6 · solo cambia un .md y un .sql (sin TypeScript)
+Lint: el PR no modifica archivos de este paquete.
+   salida: 0
+### E7 · se compensa: se corrigen errores de una regla y se agregan de otra, mismo total
+Lint de archivos modificados: 1 revisados (base → PR):
+  src/qa-compensa.ts: 2 → 0 errores
+
+✔ Sin errores nuevos.
+   salida: 0
+### E8 · se BORRA un archivo con errores
+Lint: el PR no modifica archivos de este paquete.
+   salida: 0
+### E9 · solo cambia formato (espacios) en un archivo con 219 errores
+Lint de archivos modificados: 1 revisados (base → PR):
+  src/modules/monitoreo/monitoreo.controller.ts: 230 → 232 errores  (2 NUEVOS)
+
+✖ 2 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+   salida: 0
+### E10 · frontend: archivo nuevo con un error (var)
+Lint de archivos modificados: 1 revisados (base → PR):
+  lib/qa-malo.ts: 0 → 1 errores  (1 NUEVOS)
+
+✖ 1 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+   salida: 0
