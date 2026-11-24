@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
 
 export class UpdateUsuarioDto {
   @IsString()
@@ -23,4 +23,8 @@ export class UpdateUsuarioDto {
   @IsString()
   @Matches(/^\d{7,15}$/, { message: 'El DNI debe ser numérico y tener entre 7 y 15 dígitos' })
   dni?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  activo?: boolean;
 }

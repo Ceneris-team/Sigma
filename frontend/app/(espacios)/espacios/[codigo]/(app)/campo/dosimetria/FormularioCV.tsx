@@ -1294,7 +1294,7 @@ function DosimetriaCerroVerdeContent() {
               />
             </Field>
             <Field label="NRR (dB)">
-              <input type="number" step="0.1" className={inputCls} value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)} />
+              <input type="number" list="dosimetria-nrr" step="0.1" className={inputCls} value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)} />
             </Field>
           </div>
 
@@ -1314,11 +1314,13 @@ function DosimetriaCerroVerdeContent() {
               />
             </Field>
             <Field label="NRR (dB)">
-              <input type="number" step="0.1" className={inputCls} value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)} />
+              <input type="number" list="dosimetria-nrr" step="0.1" className={inputCls} value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)} />
             </Field>
           </div>
         </div>
       </section>
+
+      <datalist id="dosimetria-nrr">{opcionesCatalogo('cv_nrr').map((nrr) => <option key={nrr} value={nrr.replace(',', '.')} />)}</datalist>
 
       {/* Información técnica */}
       <Section title="Información técnica" subtitle="Puede autocompletar los campos subiendo el PDF de calibración/dosímetro.">

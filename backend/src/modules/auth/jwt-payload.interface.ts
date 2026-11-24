@@ -1,4 +1,8 @@
 export interface JwtPayload {
+  /** HU-20: metadatos y permisos del perfil vigente de la organización. */
+  rolTenantId?: string;
+  rolTenantEtiqueta?: string;
+  permisosTenant?: boolean;
   sub: string; // usuario.id (UUID)
   email: string;
   /**

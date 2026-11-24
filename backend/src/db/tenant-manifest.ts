@@ -84,6 +84,12 @@ export const TABLAS_TENANT_POSTERIORES_A_0117 = [
   'gas_migracion_espacio', // 0130, HU-34: trazabilidad CV → MINSUR
   'ficha_conflictos_sync', // 0138, HU-33
   'plantillas_extraccion_pdf', // 0140, HU-39
+  'roles_tenant', // 0143, HU-20
+  'roles_tenant_asignaciones',
+  'notificacion_reglas',
+  'notificacion_preferencias',
+  'notificacion_eventos',
+  'notificacion_envios',
 ] as const;
 
 /** Las identidades, sesiones y auditoría de plataforma pueden indicar el programa. */

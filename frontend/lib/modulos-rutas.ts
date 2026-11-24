@@ -186,7 +186,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
   },
   catalogos: {
     rutas: ['/catalogos'],
-    menu: { excel_plantilla: { href: '/catalogos' } },
+    menu: { pdf_descriptor: { href: '/catalogos' }, excel_plantilla: { href: '/catalogos' } },
     titulos: [['/catalogos', 'Listas administrables']],
   },
   analisis_datos: {

@@ -102,6 +102,10 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0139_integridad_cadenas_custodia.sql',
     '0140_plantillas_extraccion_pdf.sql',
     '0141_exportaciones_excel_fk_agente_tenant.sql',
+    '0142_notificaciones_organizacion.sql',
+    '0143_roles_tenant.sql',
+    '0144_hu03_fuente_o2.sql',
+    '0145_visibilidad_catalogos_maestros.sql',
   ];
   pendingNew.push(
     '0014_proyecto_alcance_servicio.sql',

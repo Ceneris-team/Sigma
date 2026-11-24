@@ -111,7 +111,7 @@ export default function AdminMonitoristasPage() {
   };
 
   const quitar = (id: string) => {
-    setItems((prev) => prev.filter((m) => m.id !== id));
+    setItems((prev) => prev.map((m) => m.id === id ? { ...m, activo: false } : m));
   };
 
   // `usuario` llega null en el primer render (la sesión se resuelve aparte): se
@@ -238,7 +238,7 @@ export default function AdminMonitoristasPage() {
                     <button
                       onClick={() => setEliminando(m)}
                       className="p-1.5 rounded hover:bg-red-50 dark:hover:bg-red-950/30 text-gray-500 hover:text-red-600"
-                      title="Eliminar monitorista"
+                      title="Desactivar monitorista"
                     >
                       <IconTrash size={13} />
                     </button>
@@ -473,7 +473,7 @@ function MonitoristaEliminarModal({
       await eliminarMonitorista(monitorista.id);
       onEliminado(monitorista.id);
     } catch (e) {
-      setError(getErrorMessage(e, 'No se pudo eliminar el monitorista.'));
+      setError(getErrorMessage(e, 'No se pudo desactivar el monitorista.'));
       setEliminando(false);
     }
   };
@@ -491,7 +491,7 @@ function MonitoristaEliminarModal({
           <div className="flex items-center gap-2">
             <IconAlertTriangle size={17} className="text-red-500" />
             <h3 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-              Eliminar monitorista
+              Desactivar monitorista
             </h3>
           </div>
 
@@ -502,18 +502,14 @@ function MonitoristaEliminarModal({
           )}
 
           <p className="text-[12.5px] text-gray-600 dark:text-[#7a9ab5]">
-            Se eliminará la cuenta de <strong>{monitorista.nombreCompleto}</strong> y su firma
-            adjunta. No podrá volver a iniciar sesión.
+            La cuenta de <strong>{monitorista.nombreCompleto}</strong> perderá el acceso.
           </p>
           <ul className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] list-disc pl-4 space-y-1">
             <li>
               Su ficha de personal se conserva: la comparten el equipo de los proyectos ylos descansos.
             </li>
             <li>Las fichas de campo que ya firmó mantienen su nombre y su firma.</li>
-            <li>
-              Si solo quieres quitarle el acceso, cierra esto y desmarca{' '}
-              <strong>Cuenta activa</strong> en la edición.
-            </li>
+            <li>Puedes reactivar la cuenta desde la edición del monitorista.</li>
           </ul>
         </div>
 
@@ -533,7 +529,7 @@ function MonitoristaEliminarModal({
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 text-white text-[12px] font-medium hover:bg-red-700 disabled:opacity-60"
           >
             <IconTrash size={13} />
-            {eliminando ? 'Eliminando...' : 'Eliminar cuenta'}
+            {eliminando ? 'Desactivando…' : 'Desactivar cuenta'}
           </button>
         </div>
       </div>

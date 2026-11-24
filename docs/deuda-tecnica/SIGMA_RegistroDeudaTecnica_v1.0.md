@@ -23,7 +23,7 @@ Son prioridades relativas de esta revisión, pendientes del equipo.
 | DT-004 | Aislamiento depende de aplicación; RLS no identificado en fuentes. | Endurecimiento propuesto. | P1 | Implementada en código por [ADR-006](../adr/SIGMA_ADR006RLSTenant_v1.0.md) (HT-21); se cierra al desplegar con `sigma_app` y `test:ht21` en verde en producción. | Arquitecto / BD. |
 | DT-005 | Dos pools y estrategias de acceso a PostgreSQL. | Consistencia técnica observada. | P1 | En curso: los dos pools comparten el contrato de contexto RLS ([ADR-006](../adr/SIGMA_ADR006RLSTenant_v1.0.md)); consolidarlos sigue abierto. | Backend / BD. |
 | DT-006 | Colas locales con ámbitos y reintentos diferentes. | Consistencia offline observada. | P1 | Requiere pruebas de aislamiento y entrega. | Campo / Frontend / Backend. |
-| DT-007 | Trabajos durables del servidor sin contrato verificado. | Capacidad propuesta. | P2 | Pendiente de medición y diseño. | Backend / Operación. |
+| DT-007 | Trabajos durables del servidor sin contrato verificado. | Capacidad propuesta. | P2 | Infraestructura de cola presente; medición y cobertura pendientes (HT-93, 23/11/2026). | Backend / Operación. |
 | DT-008 | Pasarela sin alcance comercial confirmado. | Definición pendiente, no defecto implementado. | P3 | Diferida. | Producto / Comercial / Arquitecto. |
 | DT-009 | Estado aplicado de migraciones no verificado en entornos. | Trazabilidad operativa pendiente. | P2 | Pendiente de evidencia de despliegue. | Operación / BD. |
 | DT-010 | Catálogo #69–71 y plantilla oficial no disponibles. | Conformidad documental pendiente. | P3 | Abierta; bloquea cierre de CA4 de HT-28. | Responsable documental / Arquitecto. |
@@ -130,7 +130,7 @@ Decisión: [ADR-004](../adr/SIGMA_ADR004Colas_v1.0.md).
 
 ## DT-007 · Trabajos durables de servidor
 
-No se identificó un contrato de trabajos/outbox ni dependencias de broker en
+En la línea base original no se identificó un contrato de trabajos/outbox ni dependencias de broker en
 las fuentes revisadas. [El cron existente](../../backend/src/modules/usuarios/equipo-trabajo-expiracion.cron.ts)
 no demuestra esa capacidad. Propuesta: medir operaciones largas y decidir si
 requieren cola; no introducir infraestructura solo por aparecer en un roadmap.
@@ -167,3 +167,8 @@ en cambios de arquitectura. Cada cierre debe registrar commit/evidencia, fecha
 y rol revisor. No borrar entradas cerradas: conservar su historial y enlazar
 el ADR sustituto cuando corresponda. Recontar servicios con el script de
 auditoría al actualizar la línea base; no arrastrar cifras como si fueran actuales.
+
+## Observación de implementación HT-93 — 23/11/2026
+
+El SAD v1.0 registra contrato de trabajos y BullMQ/Redis opcional en el código actual. DT-007 sigue pendiente de medición, cobertura de consumidores y recuperación comprobada. No se atribuye aceptación nueva al ADR-004 ni se cierra la deuda por disponer de las dependencias. Véase ../arquitectura/SIGMA_SAD_v1.0.md y su inventario de fuentes.
+

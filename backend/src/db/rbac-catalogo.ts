@@ -41,8 +41,8 @@ export const ROLES_ADMIN_MONITORISTAS = [ROL_OWNER, ROL_ADMINISTRADOR, ROL_LIDER
 /** Componen la cuadrilla en "Equipo de trabajo" (usuarios/equipo-trabajo). */
 export const ROLES_EQUIPO_TRABAJO = [ROL_OWNER, ROL_LIDER_PROYECTO, ROL_SUPERVISOR];
 
-/** Escriben los catálogos de desplegables (catalogos). Pedido del cliente 2026-08-21: solo el supervisor. */
-export const ROLES_GESTION_CATALOGOS = [ROL_OWNER, ROL_SUPERVISOR];
+/** Gestionan las opciones de la organización (SIG-85). */
+export const ROLES_GESTION_CATALOGOS = [ROL_OWNER, ROL_SUPERVISOR, ROL_ADMINISTRADOR];
 
 /** Pueden registrar una firma propia (auth/me/firma). */
 export const ROLES_CON_FIRMA_PROPIA = [ROL_APROBADOR_FIRMANTE, ROL_MONITORISTA];

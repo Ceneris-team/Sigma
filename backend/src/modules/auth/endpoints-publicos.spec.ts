@@ -25,6 +25,8 @@ const LISTA_BLANCA = [
   'POST /auth/invitaciones/consultar', // HU-18: su credencial es el token del enlace de invitación; con ThrottlerGuard
   'POST /auth/invitaciones/aceptar', // HU-18: su credencial es el token del enlace de invitación, de un solo uso
   'POST /ausencias/sync', // integración RRHH, autenticada con RrhhApiKeyGuard
+  'POST /notificaciones-organizacion/integracion/emo', // autenticación de la fuente de vencimientos
+  'POST /notificaciones-organizacion/integracion/rebote', // autenticación del receptor de rebotes
   'POST /verificar-documento/:token', // HU-31: código opaco y comparación de huella sin exponer la cadena
   'GET /health', // sondeo de nginx/pm2; no devuelve dato de negocio alguno
 ].sort();
@@ -126,10 +128,9 @@ describe('superficie pública del API', () => {
   });
 
   it('los endpoints públicos que escriben están autenticados de otra forma', () => {
-    // Verificar un PDF usa POST para enviar la huella en el cuerpo y hacer una consulta.
-    // Los POST públicos que gestionan credenciales o escriben siguen inventariados aparte.
+    // Verificar un PDF usa un código aleatorio para consultar su huella.
     const escritura = publicos
-      .filter((p) => /^(POST|PATCH|PUT|DELETE)/.test(p.firma) && p.firma !== 'POST /verificar-documento/:token')
+      .filter((p) => /^(POST|PATCH|PUT|DELETE)/.test(p.firma))
       .map((p) => p.firma)
       .sort();
     expect(escritura).toEqual([
@@ -141,6 +142,9 @@ describe('superficie pública del API', () => {
       'POST /auth/recuperar-contrasena',
       'POST /auth/refresh',
       'POST /auth/restablecer-contrasena',
+      'POST /notificaciones-organizacion/integracion/emo',
+      'POST /notificaciones-organizacion/integracion/rebote',
+      'POST /verificar-documento/:token',
     ]);
   });
 });

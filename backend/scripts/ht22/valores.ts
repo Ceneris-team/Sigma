@@ -158,6 +158,8 @@ export class Valores {
   ): unknown {
     const lista = (x: unknown) => (c.esArreglo && !Array.isArray(x) ? [x] : x);
     const t = this.tenant(refs);
+    if (c.nombre === 'destinatarios' && ruta.startsWith('/notificaciones-organizacion/'))
+      return [t?.usuario.id ?? ID_CONTROL];
     if (esId(c.nombre) || c.reglas.includes('isUuid'))
       return lista(this.param(c.nombre.replace(/s$/, ''), ruta, refs));
     if (esPrograma(c.nombre)) return lista(t?.codigo ?? MARCA_CONTROL);
