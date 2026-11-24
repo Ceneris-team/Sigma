@@ -35,6 +35,7 @@ import { programaContextoStorage } from '../../common/programa-contexto';
 import { PERMISOS_KEY, PermisosGuard } from '../../common/guards/permisos.guard';
 import * as schema from '../../db/schema';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { IdentidadService } from '../identidad/identidad.service';
 import { CodigosFichaService } from '../monitoreo/codigos-ficha.service';
 import { EntregablePdfService } from '../plantillas-entregables/entregable-pdf.service';
 import { PlantillasEntregablesService } from '../plantillas-entregables/plantillas-entregables.service';
@@ -133,7 +134,7 @@ describeBase('SIG-437 · HU-31 contra PostgreSQL', () => {
           return { id: cadena.id, original, ruta };
         };
         const service = new CadenasCustodiaService(
-          tx, new CadenasCustodiaPdfService(), new CodigosFichaService(tx),
+          new IdentidadService(tx as never), tx, new CadenasCustodiaPdfService(), new CodigosFichaService(tx),
           new PlantillasEntregablesService(tx), new EntregablePdfService(),
         );
         const contexto = { id: programaId, codigo: programa.codigo, esDemo: false, plantillaCodigo: null };

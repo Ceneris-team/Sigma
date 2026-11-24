@@ -1,7 +1,7 @@
 """Genera el informe de QA de HU-31 (SIG-92, subtarea SIG-437) desde los JSON de Jest, la RTM y las capturas.
 
 Uso, desde esta carpeta:  py -3 generar_informe_HU-31.py
-Sale como BORRADOR mientras DEF-22 siga abierto.
+v1.1 (24/11/2026, con RG-094): ronda 2, reprueba de DEF-22. La v0.1 borrador del 20/11 queda como PDF aparte.
 """
 import json
 from pathlib import Path
@@ -23,9 +23,10 @@ from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplat
 HERE = Path(__file__).resolve().parent
 QA = HERE.parent
 EV = QA / "03_Evidencias/HU-31"
-DATE = "20/11/2026"
-VERSION = "v0.1 borrador"
-OUT = HERE / "Informe_QA_HU-31_2026-11-20_borrador.pdf"
+R2 = EV / "reprueba_2026-11-24"
+DATE = "24/11/2026"
+VERSION = "v1.1"
+OUT = HERE / "Informe_QA_HU-31_2026-11-24.pdf"
 RESP = "Jorge Luis Sacayco Rojas"
 W = A4[0] - 3.2 * cm
 
@@ -38,8 +39,8 @@ TAGS = {
     "azul": ("#33536F", "#E6EEF5"), "gris": ("#4B5563", "#ECEEF1"),
 }
 TAG_DE = {
-    "Listo": "verde", "Aprobado": "verde", "Cumple": "verde", "Cerrado": "verde",
-    "En curso": "ambar", "PO": "ambar", "Parcial": "ambar", "Informativo": "ambar", "Pendiente": "ambar",
+    "Listo": "verde", "Aprobado": "verde", "Cumple": "verde", "Cerrado": "verde", "Cerrada": "verde",
+    "En curso": "ambar", "PO": "ambar", "Parcial": "ambar", "Informativo": "ambar", "Pendiente": "ambar", "Fallos ajenos": "ambar",
     "Fallido": "rojo", "Abierto": "rojo", "Sí": "rojo", "No cumple": "rojo",
     "Dev": "azul", "QA": "azul",
     "No aplica": "gris", "Por hacer": "gris", "No probado": "gris", "No": "gris",
@@ -151,19 +152,27 @@ def resumen_jest(ruta):
     for s in j["testResults"]:
         f = sum(a["status"] == "failed" for a in s["assertionResults"])
         if f:
-            por_archivo[Path(s["name"].replace("\\", "/")).name] = f
+            por_archivo[Path(s["name"].replace(chr(92), "/")).name] = f
     return {"ok": j["numPassedTests"], "fallos": j["numFailedTests"], "omitidas": j["numPendingTests"],
             "porhacer": j["numTodoTests"], "archivos": por_archivo}
 
 
+def desglose(r, quitar=()):
+    return ", ".join(f"{k.replace('.spec.ts', '')} {v}" for k, v in sorted(r["archivos"].items(), key=lambda x: -x[1]) if k not in quitar)
+
+
 def main():
-    jest = json.loads((EV / "Jest_HU-31.json").read_text(encoding="utf-8"))
-    jest_ok, jest_n = jest["numPassedTests"], jest["numTotalTests"]
-    assert jest_ok == jest_n == 19, (jest_ok, jest_n)
-    pw_ok, pw_n = 9, 9  # EV/playwright/index.html: 9 de 9
-    sin, con = resumen_jest(EV / "Regresion_sin-base.json"), resumen_jest(EV / "Regresion_con-base.json")
-    assert sin["archivos"] == {"endpoints-publicos.spec.ts": 2, "analisis-datos.parser.spec.ts": 1}, sin["archivos"]
-    assert con["archivos"].get("endpoints-publicos.spec.ts") == 2 and con["fallos"] == 103, con
+    def2, r2 = resumen_jest(R2 / "DEF-22_endpoints-publicos.json"), resumen_jest(R2 / "Reprueba_con-base.json")
+    assert (def2["ok"], def2["fallos"], r2["ok"], r2["fallos"]) == (4, 0, 23, 0)
+    sin = resumen_jest(R2 / "Regresion_sin-base.json")
+    con = resumen_jest(R2 / "Regresion_con-base.json") if (R2 / "Regresion_con-base.json").exists() else None
+    for r in (sin, con or {"archivos": {}}):
+        assert "endpoints-publicos.spec.ts" not in r["archivos"], r
+    hu31_sin = sin["archivos"].get("qa-hu31-integridad.spec.ts", 0)
+    assert con is None or "qa-hu31-integridad.spec.ts" not in con["archivos"], con
+    con_res = f"{con['ok']} aprobadas · {con['fallos']} fallidas" if con else "Pendiente"
+    ajenos_sin = sin["fallos"] - hu31_sin
+    pw_ok = 9  # ronda 1, EV-HU31-10: 9 de 9
     rtm = openpyxl.load_workbook(QA / "05_Matriz_Trazabilidad_RTM/Matriz_de_Trazabilidad_RTM.xlsx", read_only=True)
     reqs = [row for row in rtm["RTM"].values if row[3] == "SIG-92"]
     rtm.close()
@@ -171,17 +180,17 @@ def main():
 
     s = [
         p("HU-31 · Firmar documentos y verificar su integridad", 17, BLUE, True),
-        p("Proyecto Plataforma San Martin (tablero SIG) · Local: base sigma_qa_hu31 (aparte), API :3011 y web :3012, espacio QA31A, "
-          f"roles supervisor y monitorista · Fecha {DATE}", 8.2, GRAY),
-        p("Rama revisada: qa_jorge 98f036fe (= origin/develop, commit de serujos del 20/11/2026) · Revisa: Product Owner · "
-          "BORRADOR: DEF-22 sigue abierto", 8.2, GRAY),
+        p("Proyecto Plataforma San Martin (tablero SIG) · Local: base sigma_qa_hu31 (aparte, migrada a 04b87280), Jest en serie · "
+          f"Ronda 2, reprueba de DEF-22 · Fecha {DATE}", 8.2, GRAY),
+        p("Rama revisada: qa_jorge 04b87280 (incluye origin/develop c01fcb88; corrección de DEF-22 en e3fc68cf, serujos 23/11). "
+          "Ronda 1: 98f036fe, 20/11 · Revisa: Product Owner", 8.2, GRAY),
         Spacer(1, 8),
     ]
-    vfg, vbg = TAGS["rojo"]
-    vt = Table([[p("NO APTO<br/>(borrador)", 12, colors.white, True, center=True, markup=True),
-                 p("Los 3 criterios de aceptación se cumplen: 12 de 12 casos aprobados en API y pantalla, sin defectos del producto en las "
-                   "funciones de HU-31. La regresión halló <b>1 defecto (DEF-22, Media)</b>: el endpoint público de verificación no está en la "
-                   "lista blanca de endpoints-publicos.spec.ts y el CI queda en rojo. Pasa a APTO al corregirlo y reaprobar RG-080 y RG-081. "
+    vfg, vbg = TAGS["verde"]
+    vt = Table([[p("APTO CON<br/>OBSERVACIONES", 12, colors.white, True, center=True, markup=True),
+                 p("DEF-22 quedó <b>cerrado</b>: POST /verificar-documento/:token ya está en la lista blanca y endpoints-publicos.spec.ts pasa "
+                   "4 de 4 sin DATABASE_URL y con base, y sin fallos en la regresión completa. Los 3 criterios siguen cumpliendo sobre el código "
+                   f"integrado (23 de 23 con base). La regresión completa tiene {ajenos_sin} fallos en archivos ajenos a HU-31 (OBS-80). "
                    "<b>2 observaciones necesitan decisión del PO</b> (OBS-69, OBS-70).", 8.8, markup=True)]],
                colWidths=[W * .26, W * .74])
     vt.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(vfg)),
@@ -190,113 +199,117 @@ def main():
                             ("BOTTOMPADDING", (0, 0), (-1, -1), 9), ("LEFTPADDING", (1, 0), (1, 0), 9)]))
     s += [vt, Spacer(1, 7), kpis([
         ("12 / 12", "casos funcionales aprobados", "verde"),
-        ("1 / 0", "defectos del producto abiertos / cerrados", "rojo"),
-        (f"{jest_ok + pw_ok}", f"pruebas automatizadas aprobadas ({jest_ok} Jest + {pw_ok} Playwright)", "verde"),
-        ("4 / 4", "requisitos aprobados (RTM); RQ-68 con DEF-22", "ambar"),
-        ("6", "observaciones (2 para el PO, 3 para Dev, 1 para QA)", "ambar"),
+        ("0 / 1", "defectos del producto abiertos / cerrados (DEF-22)", "verde"),
+        (f"{r2['ok']}", f"pruebas Jest aprobadas en la ronda 2 (+{pw_ok} Playwright de la ronda 1)", "verde"),
+        ("4 / 4", "requisitos aprobados (RTM)", "verde"),
+        ("8", "observaciones (2 PO, 3 Dev, 3 QA; OBS-79 cerrada)", "ambar"),
     ])]
 
     s += [title("1. Subtareas y estado propuesto"), table(["Subtarea", "Tarea", "Estado", "Fundamento"], [
         ["SIG-434", "HU-31-T01 Guardar el hash SHA-256 del PDF con su firma", "Listo",
-         "CA-1: CP-175, CP-176 y CP-183 aprobados; el hash guardado coincide con el PDF firmado."],
+         "CA-1: CP-175, CP-176 y CP-183 aprobados; sigue en verde sobre 04b87280 (RG-092)."],
         ["SIG-435", "HU-31-T02 Incluir el QR o enlace de verificación en el PDF", "Listo",
          "CA-2: CP-177, CP-178 y CP-183 aprobados. Enlace clicable e impreso; sin QR (OBS-69)."],
-        ["SIG-436", "HU-31-T03 Publicar la consulta de integridad del documento", "En curso",
-         "CA-3 cumple (CP-179 a CP-182), pero DEF-22 deja el CI en rojo. Vuelve a Listo al corregirlo."],
+        ["SIG-436", "HU-31-T03 Publicar la consulta de integridad del documento", "Listo",
+         "CA-3 cumple y DEF-22 está cerrado: RG-091 4 de 4 en las dos configuraciones (e3fc68cf)."],
         ["SIG-437", "Validar criterios, flujos y errores; registrar evidencias y defectos", "Listo",
          "QA terminó: pruebas ejecutadas, evidencias y defectos registrados, e informe adjunto en esta subtarea."],
     ], [.85, 2.45, .7, 3.2], tag_cols=(2,))]
 
-    s += [Spacer(1, 8), recuadro("2. Fallos previos y cómo se resolvieron · 1 defecto del producto", [
-        "<b>Producto (DEF-22, SIG-436).</b> <i>Síntoma:</i> la regresión falla 2 pruebas de endpoints-publicos.spec.ts en las dos "
-        "configuraciones; sobra «POST /verificar-documento/:token». <i>Causa:</i> 98f036fe añadió VerificarDocumentoController con "
-        "@Public() y no lo declaró en LISTA_BLANCA (mismo patrón de un defecto de HU-18, ya cerrado). <i>Solución:</i> agregarlo a LISTA_BLANCA y al "
-        "arreglo de «los públicos que escriben». El endpoint debe seguir público (CA-3). <b>Abierto.</b>",
-        "<b>Pruebas (Jest, ensayo).</b> <i>Síntoma:</i> CP-HU31-03 falló una vez. <i>Causa:</i> la aserción buscaba el texto del enlace "
-        "sin descomprimir el flujo del PDF. <i>Solución:</i> se corrigió la prueba, no el producto; corrida oficial 19 de 19.",
-        "<b>Entorno.</b> <i>Síntoma:</i> el primer login de Playwright excedió 30 s y la regresión completa dio 102 timeouts de 5 s. "
-        "<i>Causa:</i> compilación inicial de Next en modo dev y carga de la máquina con API, web y base a la vez. "
-        "Las 4 suites afectadas pasan 189 de 189 en aislado (OBS-73).",
+    s += [Spacer(1, 8), recuadro("2. Fallos previos y cómo se resolvieron · 1 defecto del producto, cerrado", [
+        "<b>Producto (DEF-22, SIG-436), cerrado.</b> <i>Síntoma:</i> el 20/11 la regresión fallaba 2 pruebas de endpoints-publicos.spec.ts; "
+        "sobraba «POST /verificar-documento/:token». <i>Causa:</i> 98f036fe añadió el controlador con @Public() sin declararlo en LISTA_BLANCA. "
+        "<i>Solución:</i> ac8725fe lo añadió, pero lo excluía con un filtro de la prueba de los públicos que escriben; e3fc68cf quitó el filtro y "
+        "lo puso en el arreglo esperado. El decorador sigue @Public() (CA-3).",
+        "<b>Pruebas (OBS-79), cerrada.</b> <i>Síntoma:</i> qa-hu31-integridad.spec.ts falló 15 de 19 sobre 04b87280 («this.db.select is not a "
+        "function»). <i>Causa:</i> c01fcb88 añadió IdentidadService al constructor del servicio y la prueba de QA usaba el anterior. "
+        "<i>Solución:</i> QA actualizó la prueba; 23 de 23. La marca de identidad se aplica antes del hash, así que CA-1 se mantiene.",
+        "<b>Entorno (OBS-73, ronda 1).</b> 102 timeouts de 5 s por carga de la máquina; pasaban 189 de 189 en aislado.",
     ], "rojo")]
 
     s += [title("3. Cobertura por criterio de aceptación"), table(
         ["Criterio", "Requisito verificado", "Casos", "Resultado", "Obs."],
         [[f"CA-{i}" if i < 4 else "Transversal", f"{r[0]} · {r[1]}", r[6], r[9],
-          {1: "OBS-70", 2: "OBS-69, OBS-72", 3: "DEF-22; OBS-71", 4: "—"}[i]] for i, r in enumerate(reqs, 1)] +
-        [["Transversal", "Regresión del backend: por defecto y con base (RG-080, RG-081) y en aislado (RG-082)",
-          "RG-080, RG-081, RG-082", "Fallido", "DEF-22; OBS-73"]],
-        [.85, 3.4, 1.45, .85, 1.15], tag_cols=(3,), size=7.9)]
+          {1: "OBS-70", 2: "OBS-69, OBS-72", 3: "DEF-22 cerrado; OBS-71", 4: "—"}[i]] for i, r in enumerate(reqs, 1)] +
+        [["Transversal", "Reprueba de DEF-22 y de la suite de HU-31 sobre 04b87280", "RG-091, RG-092", "Aprobado", "OBS-79"],
+         ["Transversal", "Regresión completa del backend: por defecto (RG-093)" + ("; con base (RG-094)" if con else "; con base en curso (RG-094)"),
+          "RG-093, RG-094", "Fallos ajenos", "OBS-80"]],
+        [.85, 3.4, 1.45, .95, 1.05], tag_cols=(3,), size=7.9)]
 
     s += [title("4. Herramientas y tipo de prueba"), table(["Herramienta", "¿Se usó?", "Tipo de prueba", "Por qué", "Resultado"], [
-        ["Jest + PostgreSQL", "Sí", "API, reglas y seguridad",
-         "Servicio real contra tablas reales en una transacción que se deshace; trigger de inmutabilidad; permisos con el guard real.",
-         f"{jest_ok} aprobadas · {jest_n - jest_ok} fallidas"],
-        ["Playwright 1.56 (Edge)", "Sí", "UI y HTTP real",
-         "Firmar desde la pantalla, descargar, abrir el enlace sin sesión, PDF íntegro y alterado, 401 y 403.",
-         f"{pw_ok} aprobadas · {pw_n - pw_ok} fallidas"],
-        ["Jest (npm run test:ci)", "Sí", "Regresión · por defecto", "Configuración del CI, sin DATABASE_URL.",
+        ["Jest (lista blanca)", "Sí", "Reprueba · sin DATABASE_URL", "La configuración del CI, donde fallaba DEF-22 (RG-091).",
+         f"{def2['ok']} aprobadas · {def2['fallos']} fallidas"],
+        ["Jest + PostgreSQL", "Sí", "Reprueba · con base", "Lista blanca, suite de HU-31 e integridad de Josmer con sigma_qa_hu31 (RG-092).",
+         f"{r2['ok']} aprobadas · {r2['fallos']} fallidas"],
+        ["Jest --runInBand", "Sí", "Regresión · por defecto", "Sin DATABASE_URL en el shell; las suites que cargan .env usan sigma_db (RG-093).",
          f"{sin['ok']} aprobadas · {sin['fallos']} fallidas"],
-        ["Jest --runInBand", "Sí", "Regresión · con base", "DATABASE_URL de sigma_qa_hu31, en serie.",
-         f"{con['ok']} aprobadas · {con['fallos']} fallidas"],
-        ["Jest (4 suites aisladas)", "Sí", "Regresión · repetición", "Las suites con timeout, sin carga.", "189 aprobadas · 0 fallidas"],
+        ["Jest --runInBand", "Sí" if con else "En curso", "Regresión · con base",
+         "DATABASE_URL de sigma_qa_hu31, migrada a 04b87280 (RG-094)." + ("" if con else " Seguía corriendo al emitir este informe."),
+         con_res],
+        ["Playwright 1.56 (Edge)", "No", "UI y HTTP real", f"Ronda 1: {pw_ok} de {pw_ok}. La pantalla no cambió y DEF-22 era solo de la prueba.", "No aplica"],
         ["k6 / Locust / ZAP / axe", "No", "Carga, seguridad y accesibilidad",
          "Ningún criterio las pide; la falta de límite de peticiones queda como OBS-71.", "No aplica"],
-    ], [1.35, .6, 1.2, 2.75, 1.45], tag_cols=(4,), size=7.9)]
-    s += [p(f"Desglose de la regresión. Por defecto ({sin['omitidas']} omitidas por no haber DATABASE_URL): endpoints-publicos.spec.ts 2 (DEF-22) y "
-            f"analisis-datos.parser.spec.ts 1 (timeout de 5 s por carga, OBS-73). Con base ({con['omitidas']} omitidas): endpoints-publicos.spec.ts 2 (DEF-22), "
-            "qa-ht03-acceso-espacio.spec.ts 92, analisis-datos-veredicto.spec.ts 8 y analisis-datos-migraciones.spec.ts 1 (todas timeouts por carga, "
-            "previas a HU-31, OBS-73). <b>La regresión no queda en verde en ninguna configuración; el PO decide si DEF-22 se corrige ahora o después.</b>",
+    ], [1.35, .6, 1.3, 2.65, 1.45], tag_cols=(4,), size=7.9)]
+    s += [p(f"Desglose de la regresión. <b>Por defecto</b> ({sin['omitidas']} omitidas): qa-hu31-integridad {hu31_sin} (la corrida empezó antes de "
+            f"actualizar la prueba, OBS-79) y {ajenos_sin} ajenos a HU-31: {desglose(sin, ('qa-hu31-integridad.spec.ts',))}. "
+            + (f"<b>Con base</b> ({con['omitidas']} omitidas): {desglose(con) or 'sin fallos'}. " if con else
+               "<b>Con base</b>: en curso al emitir el informe; se registra como RG-094 al terminar. ") + "Ninguno toca cadenas-custodia ni la lista blanca "
+            "(OBS-80). <b>La regresión no queda en verde en ninguna configuración por fallos ajenos a HU-31; el PO decide si se corrigen ahora.</b>",
             8, markup=True)]
 
     s += [title("5. Evidencias: captura del HTML que generó cada herramienta"),
-          captura(f"<b>Jest</b> · <font color='#1E7B4A'><b>{jest_ok} aprobadas · 0 fallidas</b></font> · tabla de casos",
-                  EV / "EV-HU31-09_captura-informe-jest.png", "EV-HU31-09",
-                  "QA/03_Evidencias/HU-31/Jest_HU-31_reporte.html", ancho=.85, alto_max=210),
-          captura(f"<b>Playwright</b> · <font color='#1E7B4A'><b>{pw_ok} aprobadas · 0 fallidas</b></font> · lista completa",
+          captura(f"<b>Jest con sigma_qa_hu31</b> · <font color='#1E7B4A'><b>{r2['ok']} aprobadas · 0 fallidas</b></font> · resumen y primeras 10 filas",
+                  R2 / "EV-HU31-14_captura-reprueba-con-base.png", "EV-HU31-14",
+                  "QA/03_Evidencias/HU-31/reprueba_2026-11-24/Reprueba_con-base_reporte.html", ancho=.75, alto_max=330),
+          captura(f"<b>Jest sin DATABASE_URL</b> · <font color='#1E7B4A'><b>{def2['ok']} aprobadas · 0 fallidas</b></font> · endpoints-publicos.spec.ts",
+                  R2 / "EV-HU31-11_captura-reprueba-DEF-22.png", "EV-HU31-11",
+                  "QA/03_Evidencias/HU-31/reprueba_2026-11-24/DEF-22_endpoints-publicos_reporte.html", ancho=.7, alto_max=230),
+          captura(f"<b>Playwright (ronda 1, 20/11)</b> · <font color='#1E7B4A'><b>{pw_ok} aprobadas · 0 fallidas</b></font> · lista completa",
                   EV / "EV-HU31-10_captura-informe-playwright.png", "EV-HU31-10",
-                  "QA/03_Evidencias/HU-31/playwright/index.html", ancho=.72, alto_max=280),
-          captura("<b>Pantalla</b> · página pública sin sesión: «Documento íntegro» para el PDF firmado (la burbuja «Issue» es de Next en modo dev)",
-                  EV / "EV-CP-HU31-21b_integro.png", "EV-CP-182b",
-                  "QA/03_Evidencias/HU-31/playwright/index.html", ancho=.7, alto_max=210),
-          p("Regresión: JSON y log de cada corrida en QA/03_Evidencias/HU-31/ (Regresion_sin-base.json y .log, Regresion_con-base.json y .log).",
-            7.8, GRAY)]
+                  "QA/03_Evidencias/HU-31/playwright/index.html", ancho=.6, alto_max=250),
+          p("Regresión completa: JSON de Jest en QA/03_Evidencias/HU-31/reprueba_2026-11-24/ (Regresion_sin-base.json, EV-HU31-18; "
+            "Regresion_con-base.json, EV-HU31-19, al terminar).", 7.8, GRAY)]
 
     filas_obs = [
-        ["DEF-22", "Abierto. La lista blanca de endpoints-publicos.spec.ts no incluye POST /verificar-documento/:token: CI en rojo (SIG-436).", "Dev"],
+        ["DEF-22", "Cerrado el 24/11. La lista blanca no incluía POST /verificar-documento/:token; corregido en e3fc68cf.", "Dev"],
         ["OBS-69", "El PDF trae enlace clicable e impreso, sin código QR. El criterio dice «QR o enlace»: cumple. ¿Basta o se quiere QR?", "PO"],
         ["OBS-70", "El «sello de tiempo» es la fecha de la base (firmado_en), no un sello de una autoridad externa. ¿Basta como prueba?", "PO"],
         ["OBS-71", "El endpoint público no lleva ThrottlerGuard, a diferencia de /auth/invitaciones/*. Limitar por IP.", "Dev"],
-        ["OBS-72", "Sin APP_URL en producción firmar responde 503. Confirmar APP_URL al desplegar; producción aún no incluye 98f036fe.", "Dev"],
-        ["OBS-73", "Regresión con 102 timeouts de 5 s por carga de la máquina; 189 de 189 en aislado. Repetir sin otros procesos.", "QA"],
-        ["OBS-74", "El commit 98f036fe mezcla HU-31 con fichas, HT-20 y correcciones de QA, y no cita SIG-434 a SIG-437.", "Dev"],
+        ["OBS-72", "Sin APP_URL en producción firmar responde 503. Confirmar APP_URL al desplegar HU-31.", "Dev"],
+        ["OBS-73", "(Ronda 1) Regresión con 102 timeouts de 5 s por carga de la máquina; 189 de 189 en aislado.", "QA"],
+        ["OBS-74", "98f036fe y e3fc68cf no citan SIG-434 a SIG-437; la corrección de DEF-22 vino en un commit de SIG-274 a SIG-408.", "Dev"],
+        ["OBS-79", "Cerrada. La prueba de QA usaba el constructor anterior a c01fcb88 (IdentidadService); QA la actualizó.", "QA"],
+        ["OBS-80", "La regresión completa falla en archivos ajenos a HU-31 (qa-ht03, politica-modulos, inserts en programas, otros), también con la base migrada. Atribuirlos.", "QA"],
     ]
     s += [title("6. Observaciones (no cambian el estado)"),
           table(["ID", "Observación", "Decide"], filas_obs, [.8, 5.7, .7], tag_cols=(2,), size=7.9)]
 
     s += [title("7. Conclusión y pendientes"),
-          p("<b>NO APTO (borrador).</b> Los 3 criterios se cumplen y SIG-434, SIG-435 y SIG-437 pasan a Listo; SIG-436 queda En curso por DEF-22. "
-            "No hay entregas pendientes: es un defecto del producto.", 9, markup=True),
+          p("<b>APTO CON OBSERVACIONES.</b> DEF-22 está cerrado y las 4 subtareas pasan a Listo. Quedan decisiones del PO (OBS-69, OBS-70) y "
+            "fallos de regresión ajenos a HU-31 (OBS-80).", 9, markup=True),
           Spacer(1, 4),
           table(["Tema", "Estado", "Qué significa"], [
-              ["Criterios CA-1 a CA-3", "Cumple", f"12 de 12 casos; {jest_ok + pw_ok} pruebas automatizadas en verde."],
-              ["Regresión por defecto (CI)", "Fallido", f"{sin['ok']} aprobadas, {sin['fallos']} fallidas: DEF-22 (2) y un timeout por carga (1)."],
-              ["Regresión con base", "Fallido", f"{con['ok']} aprobadas, {con['fallos']} fallidas: DEF-22 (2) y 101 timeouts por carga, previos a HU-31."],
+              ["Criterios CA-1 a CA-3", "Cumple", f"12 de 12 casos; {r2['ok']} pruebas Jest en verde sobre 04b87280."],
+              ["DEF-22 (lista blanca)", "Cerrado", "4 de 4 sin DATABASE_URL y con base; 0 fallos de esa prueba en las dos regresiones completas."],
+              ["Regresión por defecto", "Fallos ajenos", f"{sin['ok']} aprobadas, {sin['fallos']} fallidas: {hu31_sin} de OBS-79 (ya corregida) y {ajenos_sin} ajenas (OBS-80)."],
+              ["Regresión con base", "Fallos ajenos" if con else "Pendiente",
+               f"{con['ok']} aprobadas, {con['fallos']} fallidas, todas ajenas a HU-31 (OBS-80)." if con else "En curso al emitir el informe (RG-094); la reprueba acotada con base dio 23 de 23."],
               ["Decisiones de alcance", "Pendiente", "QR y sello de tiempo de terceros (OBS-69, OBS-70)."],
-          ], [1.7, .8, 4.7], tag_cols=(1,), size=7.9),
+          ], [1.7, .95, 4.55], tag_cols=(1,), size=7.9),
           Spacer(1, 4),
           table(["No se probó", "Estado", "Por qué", "Qué falta"], [
-              ["Producción y otros navegadores", "No aplica", "La subtarea pide entorno local; solo Edge. Producción no incluye 98f036fe", "Probar al desplegar con APP_URL definido"],
+              *([["Regresión completa con base", "Pendiente", "Seguía corriendo al emitir el informe", "Registrar RG-094 y atribuir sus fallos"]] if not con else []),
+              ["Playwright en la ronda 2", "No aplica", "La pantalla no cambió; DEF-22 era de la prueba de la lista blanca", "Repetir si cambia la página pública"],
+              ["Producción y otros navegadores", "No aplica", "La subtarea pide entorno local; solo Edge", "Probar al desplegar con APP_URL (OBS-72)"],
               ["Carga sobre el endpoint público", "No aplica", "No la pide la subtarea", "Meta del PO si se quiere (OBS-71)"],
-              ["Regresión completa sin carga", "Parcial", "Se corrió con API y web encendidos", "Repetirla sola (OBS-73)"],
           ], [1.9, .95, 2.3, 2.05], tag_cols=(1,), size=7.9),
-          p("Parcial: se probó con una limitación. No aplica: no lo pide la subtarea.", 7.8, GRAY),
+          p("No aplica: no lo pide la subtarea o no cambió desde la ronda anterior.", 7.8, GRAY),
           Spacer(1, 4),
           table(["#", "Pendiente", "Responsable", "¿Bloquea?"], [
-              ["1", "Corregir DEF-22: agregar POST /verificar-documento/:token a LISTA_BLANCA en endpoints-publicos.spec.ts (SIG-436).", "Dev", "Sí"],
-              ["2", "QA reaprueba RG-080 y RG-081 tras la corrección y emite la versión final de este informe.", "QA", "Sí"],
-              ["3", "Decidir si DEF-22 se corrige ahora o después, y OBS-69 y OBS-70.", "PO", "No"],
-              ["4", "Atender OBS-71, OBS-72 y OBS-74.", "Dev", "No"],
-              ["5", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
+              ["1", "Decidir OBS-69 (QR) y OBS-70 (sello de tiempo), y si los fallos ajenos de OBS-80 se corrigen ahora.", "PO", "No"],
+              ["2", ("" if con else "Cerrar RG-094 y ") + "Atribuir los fallos de la regresión completa a su HU o al entorno (OBS-80).", "QA", "No"],
+              ["3", "Atender OBS-71, OBS-72 y OBS-74; citar SIG-436 en el aviso de la corrección.", "Dev", "No"],
+              ["4", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
           ], [.35, 5.0, .95, .8], tag_cols=(2, 3), first_bold=False, size=7.9)]
 
     doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm, topMargin=1.6 * cm,
