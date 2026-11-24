@@ -18,3 +18,6 @@ export * from './alcance';
 export * from './exportaciones';
 export * from './plantillas-entregables';
 export * from './versiones-agente';
+export * from './notificaciones';
+
+export * from './roles-tenant';

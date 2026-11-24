@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { listarCatalogosSap, type CatalogosSap } from '@/modules/personal/personal-sap.api';
+import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
+import { listarCatalogo, type OpcionCatalogo } from '@/modules/catalogos/api';
 
 /**
  * Bloque "Datos del Puesto y Personal Evaluado" de las fichas de campo de Cerro
@@ -74,16 +76,27 @@ export function coincidePorPrefijo(texto: string, consulta: string): boolean {
  */
 export function useCatalogosSap(): CatalogosSap {
   const [catalogos, setCatalogos] = useState<CatalogosSap>({ puestos: [], superintendencias: [] });
+  const [maestras, setMaestras] = useState<OpcionCatalogo[]>([]);
 
   useEffect(() => {
     let activo = true;
     void listarCatalogosSap()
       .then((c) => { if (activo) setCatalogos(c); })
       .catch(() => { /* sin catálogo los combos quedan como texto libre */ });
+    void listarCatalogo(CAT_GENERAL.SUPERINTENDENCIA, true)
+      .then((filas) => { if (activo) setMaestras(filas); })
+      .catch(() => { /* sin cambios se usa el listado SAP */ });
     return () => { activo = false; };
   }, []);
 
-  return catalogos;
+  const administradas = new Set(maestras.map((o) => o.valor));
+  return {
+    puestos: catalogos.puestos,
+    superintendencias: [
+      ...maestras.filter((o) => o.activo).map((o) => o.valor),
+      ...catalogos.superintendencias.filter((valor) => !administradas.has(valor)),
+    ],
+  };
 }
 
 /**

@@ -44,12 +44,6 @@ export type { CampoUmbralEditable } from '../analisis-datos.contrato';
 
 type ValoresUmbral = Record<CampoUmbralEditable, number | null>;
 
-// La tolerancia de deriva no se siembra: la base la inicia en 0 (migración 0121).
-type UmbralSembrado = Omit<
-  Umbral,
-  'gas' | 'unidad' | 'equipo' | 'norma' | 'toleranciaDeriva'
->;
-
 /** Cambios que devuelve el historial de Configuración: suficiente para meses de ajustes. */
 const LIMITE_HISTORIAL_CONFIGURACION = 200;
 
@@ -87,176 +81,17 @@ function cambioUmbralDesde(f: {
   };
 }
 
-/** Cita de SSOst0026 §6.1.5.A; también es su clave en `NORMAS_GASES`. */
-export const REFERENCIA_SSO = 'SSOst0026 6.1.5.A';
-
-/**
- * Valores de referencia de **SSOst0026 "Gases Peligrosos" v.02 §6.1.5.A**.
- * Se aplican a los gases cubiertos al importarlos por primera vez en un
- * espacio cuya `programas.norma_gases` es `REFERENCIA_SSO` (HU-34).
- * El STEL y el TWA de H2S y SO2 vienen del D.S. 024-2016-EM.
- *
- * El LEL no está en el estándar: sus valores son los que tienen configurados
- * los detectores del turno C1 (`1: COMB_ALARMA_BAJA (>= 10 %LEL)`).
- *
- * La tabla vigente del programa manda. Esta copia sirve para comprobar una
- * cita SSOst0026 declarada en una fila existente.
- */
-export const UMBRALES_REFERENCIA: Record<string, UmbralSembrado> = {
-  O2: {
-    limiteInferior: 19.5,
-    limiteSuperior: 23.5,
-    evacuacion: null,
-    holgura: null,
-    stel: null,
-    twa: null,
-    umbralCambio: 0.5,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  H2S: {
-    limiteInferior: null,
-    limiteSuperior: 10,
-    evacuacion: 15,
-    holgura: null,
-    stel: 15,
-    twa: 10,
-    umbralCambio: 1,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  SO2: {
-    limiteInferior: null,
-    limiteSuperior: 2,
-    evacuacion: 5,
-    holgura: null,
-    stel: 5,
-    twa: 2,
-    umbralCambio: 0.5,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  CO: {
-    limiteInferior: null,
-    limiteSuperior: 25,
-    evacuacion: 50,
-    holgura: null,
-    stel: null,
-    twa: 25,
-    umbralCambio: 5,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  CO2: {
-    limiteInferior: null,
-    limiteSuperior: 5000,
-    evacuacion: 30000,
-    holgura: null,
-    stel: null,
-    twa: null,
-    umbralCambio: 250,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  CL2: {
-    limiteInferior: null,
-    limiteSuperior: 0.5,
-    evacuacion: 1,
-    holgura: null,
-    stel: null,
-    twa: null,
-    umbralCambio: 0.1,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  NH3: {
-    limiteInferior: null,
-    limiteSuperior: 25,
-    evacuacion: 35,
-    holgura: null,
-    stel: null,
-    twa: null,
-    umbralCambio: 5,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  NOX: {
-    limiteInferior: null,
-    limiteSuperior: 3,
-    evacuacion: 5,
-    holgura: null,
-    stel: null,
-    twa: null,
-    umbralCambio: 0.5,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  CS2: {
-    limiteInferior: null,
-    limiteSuperior: 10,
-    evacuacion: 30,
-    holgura: null,
-    stel: null,
-    twa: null,
-    umbralCambio: 2,
-    fuenteNorma: REFERENCIA_SSO,
-  },
-  LEL: {
-    limiteInferior: null,
-    limiteSuperior: 10,
-    evacuacion: 20,
-    holgura: null,
-    stel: null,
-    twa: null,
-    umbralCambio: 2,
-    fuenteNorma: 'Config. detectores C1',
-  },
-};
-
-export const SIN_REFERENCIA: UmbralSembrado = {
-  limiteInferior: null,
-  limiteSuperior: null,
-  evacuacion: null,
-  holgura: null,
-  stel: null,
-  twa: null,
-  umbralCambio: 1,
-  fuenteNorma: null,
-};
-
-/** Una norma que un espacio puede elegir para sembrar sus límites de gases. */
-export interface NormaGases {
-  clave: string;
-  etiqueta: string;
-  /** Valores por gas; un gas ausente nace sin límites. */
-  valores: Readonly<Record<string, UmbralSembrado>>;
-}
-
-/**
- * Normas elegibles en `programas.norma_gases` (HU-34 · SIG-298). Un espacio la
- * elige desde PATCH /configuracion-espacio/:codigo; la norma solo decide con
- * qué valores nace un gas en su primera importación y nunca pisa un límite ya
- * configurado en `gas_umbrales`.
- *
- * Solo entran los gases que el estándar cubre: el LEL de la tabla de arriba es
- * configuración de equipos y no se siembra.
- */
-export const NORMAS_GASES: Readonly<Record<string, NormaGases>> = {
-  [REFERENCIA_SSO]: {
-    clave: REFERENCIA_SSO,
-    etiqueta: 'SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A',
-    valores: Object.fromEntries(
-      Object.entries(UMBRALES_REFERENCIA).filter(
-        ([, r]) => r.fuenteNorma === REFERENCIA_SSO,
-      ),
-    ),
-  },
-};
-
-/**
- * Límites con que nace `gas` en un espacio con la norma `norma`. Sin norma, o
- * si la norma no cubre el gas, `SIN_REFERENCIA`.
- */
-export function referenciaDeNorma(
-  norma: string | null | undefined,
-  gas: string,
-): UmbralSembrado {
-  return (
-    (norma ? NORMAS_GASES[norma]?.valores[gas] : undefined) ?? SIN_REFERENCIA
-  );
-}
+export {
+  NORMAS_GASES,
+  REFERENCIA_SSO,
+  SIN_REFERENCIA,
+  referenciaDeNorma,
+} from './normas-gases.catalogo';
+import {
+  FUENTE_O2,
+  NORMAS_GASES,
+  REFERENCIA_SSO,
+} from './normas-gases.catalogo';
 
 /**
  * Los límites tienen que ser coherentes entre sí (HU-16, criterio 2): el
@@ -267,8 +102,23 @@ export function incoherenciaDeLimites(
   v: Pick<
     GuardarUmbralInput,
     'limiteInferior' | 'limiteSuperior' | 'evacuacion'
-  >,
+  > &
+    Partial<
+      Pick<
+        GuardarUmbralInput,
+        'stel' | 'twa' | 'holgura' | 'umbralCambio' | 'toleranciaDeriva'
+      >
+    >,
 ): string | null {
+  for (const campo of CAMPOS_UMBRAL_EDITABLES) {
+    const valor = v[campo];
+    if (
+      valor != null &&
+      (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0)
+    ) {
+      return 'Los límites, STEL, TWA, evacuación y márgenes deben ser números mayores o iguales a cero.';
+    }
+  }
   const { limiteInferior: inf, limiteSuperior: sup, evacuacion: evac } = v;
   if (inf != null && sup != null && inf >= sup) {
     return `El límite inferior (${inf}) debe ser menor que el límite superior (${sup}).`;
@@ -290,7 +140,7 @@ export function texto(v: number | null | undefined): string | null {
  * de la pantalla y no invalidan la cita.
  */
 function sigueSiendoNorma(gas: string, input: GuardarUmbralInput): boolean {
-  const ref = UMBRALES_REFERENCIA[gas];
+  const ref = NORMAS_GASES[REFERENCIA_SSO].valores[gas];
   if (!ref) return false;
   const campos = [
     'limiteInferior',
@@ -303,9 +153,8 @@ function sigueSiendoNorma(gas: string, input: GuardarUmbralInput): boolean {
 }
 
 function normaDe(gas: string, fuenteNorma: string | null): UmbralNorma | null {
-  const ref = UMBRALES_REFERENCIA[gas];
-  if (ref?.fuenteNorma !== REFERENCIA_SSO || fuenteNorma !== REFERENCIA_SSO)
-    return null;
+  const ref = NORMAS_GASES[REFERENCIA_SSO].valores[gas];
+  if (!ref?.fuenteNorma || fuenteNorma !== ref.fuenteNorma) return null;
   const { limiteInferior, limiteSuperior, evacuacion, stel, twa } = ref;
   return {
     limiteInferior,
@@ -358,9 +207,17 @@ export function mapUmbral(u: typeof gasUmbrales.$inferSelect): Umbral {
     twa: num(u.twa),
     umbralCambio: num(u.umbralCambio) ?? 1,
     toleranciaDeriva: num(u.toleranciaDeriva) ?? 0,
-    fuenteNorma: u.fuenteNorma,
+    fuenteNorma:
+      u.gas === 'O2' && u.fuenteNorma === REFERENCIA_SSO
+        ? FUENTE_O2
+        : u.fuenteNorma,
     equipo: traeAlgo ? equipo : null,
-    norma: normaDe(u.gas, u.fuenteNorma),
+    norma: normaDe(
+      u.gas,
+      u.gas === 'O2' && u.fuenteNorma === REFERENCIA_SSO
+        ? FUENTE_O2
+        : u.fuenteNorma,
+    ),
   };
 }
 
@@ -388,10 +245,25 @@ export class AnalisisDatosUmbrales {
     if (incoherencia) throw new BadRequestException(incoherencia);
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
-    const fuenteDeclarada = input.fuenteNorma?.trim() || null;
+    if (!/^[A-Z0-9][A-Z0-9_+().%-]{0,19}$/.test(gasLimpio)) {
+      throw new BadRequestException(
+        'Indica un código de gas válido de hasta 20 caracteres.',
+      );
+    }
+    let fuenteDeclarada = input.fuenteNorma?.trim() || null;
+    // Un cliente anterior puede reenviar la cita antigua del O2. Solo se
+    // corrige automáticamente cuando conserva los valores de la plantilla.
     if (
+      gasLimpio === 'O2' &&
       fuenteDeclarada === REFERENCIA_SSO &&
-      (UMBRALES_REFERENCIA[gasLimpio]?.fuenteNorma !== REFERENCIA_SSO ||
+      sigueSiendoNorma(gasLimpio, input)
+    ) {
+      fuenteDeclarada = FUENTE_O2;
+    }
+    if (
+      (fuenteDeclarada === REFERENCIA_SSO || fuenteDeclarada === FUENTE_O2) &&
+      (NORMAS_GASES[REFERENCIA_SSO].valores[gasLimpio]?.fuenteNorma !==
+        fuenteDeclarada ||
         !sigueSiendoNorma(gasLimpio, input))
     ) {
       throw new BadRequestException(
@@ -402,7 +274,7 @@ export class AnalisisDatosUmbrales {
       // Serializa las ediciones del mismo gas. El estado anterior debe leerse
       // dentro de la transacción y con bloqueo para que la auditoría refleje
       // el último valor confirmado, incluso con dos configuradores a la vez.
-      const [existente] = await tx
+      let [existente] = await tx
         .select()
         .from(gasUmbrales)
         .where(
@@ -413,10 +285,46 @@ export class AnalisisDatosUmbrales {
         )
         .limit(1)
         .for('update');
-      if (!existente)
-        throw new NotFoundException(
-          `No hay umbral para el gas "${gasLimpio}" en este espacio.`,
+      let creado = false;
+      if (!existente) {
+        const unidad = input.unidad?.trim();
+        if (!unidad || unidad.length > 20) {
+          throw new BadRequestException(
+            'Indica la unidad del gas para registrarlo en el catálogo.',
+          );
+        }
+        const insertados = await tx
+          .insert(gasUmbrales)
+          .values({
+            programaId,
+            gas: gasLimpio,
+            unidad,
+          })
+          .onConflictDoNothing({
+            target: [gasUmbrales.programaId, gasUmbrales.gas],
+          })
+          .returning();
+        creado = insertados.length > 0;
+        [existente] = await tx
+          .select()
+          .from(gasUmbrales)
+          .where(
+            and(
+              eq(gasUmbrales.programaId, programaId),
+              eq(gasUmbrales.gas, gasLimpio),
+            ),
+          )
+          .limit(1)
+          .for('update');
+      }
+      if (
+        input.unidad !== undefined &&
+        input.unidad.trim() !== existente.unidad
+      ) {
+        throw new BadRequestException(
+          'La unidad debe coincidir con la del gas registrado; convierte las lecturas antes de cambiarla.',
         );
+      }
       const limitesCambiaron = !(
         [
           'limiteInferior',
@@ -455,7 +363,11 @@ export class AnalisisDatosUmbrales {
       const valoresCambiaron = CAMPOS_UMBRAL_EDITABLES.some(
         (campo) => antes[campo] !== valores[campo],
       );
-      if (!valoresCambiaron && fuenteNueva === existente.fuenteNorma) {
+      if (
+        !creado &&
+        !valoresCambiaron &&
+        fuenteNueva === existente.fuenteNorma
+      ) {
         return mapUmbral(existente);
       }
       const [actualizado] = await tx
@@ -478,18 +390,20 @@ export class AnalisisDatosUmbrales {
         .where(eq(gasUmbrales.id, existente.id))
         .returning();
       const despues = valoresUmbral(actualizado);
-      if (valoresCambiaron || fuenteNueva !== existente.fuenteNorma) {
+      if (creado || valoresCambiaron || fuenteNueva !== existente.fuenteNorma) {
         await tx.insert(auditoriaAcciones).values({
           usuarioId,
           accion: ACCION_UMBRAL,
           tablaAfectada: 'gas_umbrales',
           registroId: existente.id,
-          datosAntes: {
-            programaId,
-            gas: gasLimpio,
-            ...antes,
-            fuenteNorma: existente.fuenteNorma,
-          },
+          datosAntes: creado
+            ? null
+            : {
+                programaId,
+                gas: gasLimpio,
+                ...antes,
+                fuenteNorma: existente.fuenteNorma,
+              },
           datosDespues: {
             programaId,
             gas: gasLimpio,

@@ -23,6 +23,8 @@ import {
 } from 'recharts';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useOpcionesCatalogo } from '@/modules/catalogos/useOpcionesCatalogo';
+import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
@@ -222,6 +224,8 @@ function parsearCsvDosimetro(contenido: string): DatosDosimetroExtraidos {
 }
 
 function DosimetriaForm() {
+  const opcionesNrr = useOpcionesCatalogo(CAT_GENERAL.NRR);
+  const actividades = useOpcionesCatalogo(CAT_GENERAL.ACTIVIDAD);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
@@ -339,7 +343,7 @@ function DosimetriaForm() {
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
-            <input type="number" step="0.1" value={det.nrr} onChange={(e) => setDetalle(keyId, 'nrr', e.target.value)} className={inputDetalleCls} />
+            <input type="number" list="dsm-nrr" step="0.1" value={det.nrr} onChange={(e) => setDetalle(keyId, 'nrr', e.target.value)} className={inputDetalleCls} />
           </div>
           <label className="flex items-center gap-2 text-[12px] self-end pb-2">
             <input type="checkbox" checked={det.usoConstante} onChange={(e) => setDetalle(keyId, 'usoConstante', e.target.checked)} />
@@ -905,6 +909,8 @@ function DosimetriaForm() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+      <datalist id="dsm-nrr">{opcionesNrr.map((nrr) => <option key={nrr} value={nrr.replace(',', '.')} />)}</datalist>
+      <datalist id="dsm-actividades">{actividades.map((actividad) => <option key={actividad} value={actividad} />)}</datalist>
       <Link href="/campo" className="flex items-center gap-1 text-[12px] text-gray-400 hover:text-gray-600">
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
@@ -1204,7 +1210,7 @@ function DosimetriaForm() {
                         className="w-full px-2 py-1 text-[11px] bg-transparent outline-none text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
-                      <input value={row.descripcion} onChange={(e) => setTareaField(i, 'descripcion', e.target.value)}
+                      <input list="dsm-actividades" value={row.descripcion} onChange={(e) => setTareaField(i, 'descripcion', e.target.value)}
                         className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[160px] text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">

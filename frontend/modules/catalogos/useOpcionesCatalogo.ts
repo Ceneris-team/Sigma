@@ -31,13 +31,13 @@ export const CAMPO_SUPERVISOR_RESPONSABLE = CAT_GENERAL.SUPERVISOR_RESPONSABLE;
  * cuanto haya opciones en BD manda la BD.
  */
 export function useOpcionesCatalogo(campo: string, respaldo: readonly string[] = []): string[] {
-  const [opciones, setOpciones] = useState<string[]>([]);
+  const [catalogo, setCatalogo] = useState<{ campo: string; opciones: string[] }>();
 
   useEffect(() => {
     let vivo = true;
-    listarCatalogo(campo)
+    listarCatalogo(campo, true)
       .then((filas) => {
-        if (vivo) setOpciones(filas.filter((f) => f.activo).map((f) => f.valor));
+        if (vivo) setCatalogo(filas.length ? { campo, opciones: filas.filter((f) => f.activo).map((f) => f.valor) } : undefined);
       })
       .catch(() => {
         /* sin sesión o sin catálogo: se queda con el respaldo, no se rompe nada */
@@ -47,5 +47,5 @@ export function useOpcionesCatalogo(campo: string, respaldo: readonly string[] =
     };
   }, [campo]);
 
-  return opciones.length ? opciones : [...respaldo];
+  return catalogo?.campo === campo ? catalogo.opciones : [...respaldo];
 }

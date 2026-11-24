@@ -243,6 +243,25 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
   horas_extra_solicitudes: () => ({ horas_solicitadas: 2 }),
   informe_versiones: () => ({ estado: 'borrador', formato: 'pdf' }),
   jornadas_campo: () => ({ horas_jornada: 8 }),
+  notificacion_eventos: (t) => ({
+    evento: 'calibracion',
+    datos: JSON.stringify({ referencia: t.marca, fecha: FECHA }),
+    procesado_en: `${FECHA}T13:00:00Z`,
+  }),
+  notificacion_preferencias: () => ({ evento: 'calibracion', canales: JSON.stringify(['correo']) }),
+  notificacion_reglas: (t) => ({
+    evento: 'calibracion',
+    regla: JSON.stringify({
+      canales: ['correo'],
+      destinatarios: [t.usuario.id],
+      autorFicha: false,
+      plantillas: {
+        correo: { titulo: t.marca, mensaje: t.marca },
+        push: { titulo: t.marca, mensaje: t.marca },
+      },
+    }),
+  }),
+  notificacion_envios: () => ({ estado: 'aceptado', canal: 'correo' }),
   plantillas_entregables: () => ({
     agente_id: null,
     ambito: 'base',

@@ -6,15 +6,19 @@ import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import * as schema from '../../db/schema';
 import { roles, usuarios } from '../../db/schema/auth';
 import { programaModulos, programaRolModulos } from '../../db/schema/configuracion';
+import { programas } from '../../db/schema/proyectos';
+import { organizaciones } from '../../db/schema/organizaciones';
+import { modulos, moduloDependencias } from '../../db/schema/configuracion';
+import { modulosEfectivos, permitidosDelPlan } from './politica-modulos';
 import { DB } from '../../db/tokens';
 
 /** Corto a propósito: si falla una invalidación, un módulo apagado tarda esto en cerrarse. */
 const CACHE_TTL_MS = 30_000;
 
 /**
- * Módulos encendidos de cada programa (`programa_modulos.activo`) y los que
+ * Módulos efectivos de cada programa y contrato de tenant/plan (sin caché de autorización), y los que
  * cada rol tiene ocultos en él (`programa_rol_modulos.visible = false`),
- * cacheados en memoria para el `ModuloActivoGuard`, que los consulta en CADA
+ * estos últimos cacheados en memoria para el `ModuloActivoGuard`, que los consulta en CADA
  * petición a un endpoint con @RequiereModulo. Los cambios del panel
  * (fijarModulos / cambiarModulo / fijarRolesModulos) llaman a `invalidar` y
  * se notan en la siguiente petición.
@@ -27,7 +31,7 @@ export class ModulosActivosService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
   async activos(programaId: string): Promise<Set<string>> {
-    return this.cacheado(`activos|${programaId}`, () => this.cargarActivos(programaId));
+    return this.cargarActivos(programaId);
   }
 
   /**
@@ -83,11 +87,18 @@ export class ModulosActivosService {
   }
 
   private async cargarActivos(programaId: string): Promise<Set<string>> {
-    const filas = await this.db
-      .select({ clave: programaModulos.moduloClave })
-      .from(programaModulos)
-      .where(and(eq(programaModulos.programaId, programaId), eq(programaModulos.activo, true)));
-    return new Set(filas.map((f) => f.clave));
+    const [filas, catalogo, deps, [organizacion]] = await Promise.all([
+      this.db.select({ clave: programaModulos.moduloClave }).from(programaModulos)
+        .where(and(eq(programaModulos.programaId, programaId), eq(programaModulos.activo, true))),
+      this.db.select({ clave: modulos.clave, esCore: modulos.esCore }).from(modulos),
+      this.db.select().from(moduloDependencias),
+      this.db.select({ plan: organizaciones.plan, configuracion: organizaciones.configuracion })
+        .from(programas).innerJoin(organizaciones, eq(organizaciones.id, programas.tenantId))
+        .where(eq(programas.id, programaId)).limit(1),
+    ]);
+    if (!organizacion) return new Set();
+    return modulosEfectivos(filas.map((f) => f.clave),
+      permitidosDelPlan(organizacion.configuracion, organizacion.plan), catalogo, deps);
   }
 
   private async cargarOcultos(programaId: string, rolNombre: string): Promise<Set<string>> {

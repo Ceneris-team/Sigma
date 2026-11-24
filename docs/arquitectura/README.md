@@ -28,3 +28,10 @@ SIG-844 (validación de criterios, evidencias y defectos) la ejecuta QA por sepa
 - **OBS-HT14-01** · El catálogo de entregables y la plantilla oficial no se han recibido:
   la carpeta `docs/arquitectura`, el prefijo `SIGMA` y los números #63–66 son
   organización local, pendiente de cotejo con el CSV original.
+
+## SAD consolidado — HT-93
+
+[SIGMA_SAD_v1.0](SIGMA_SAD_v1.0.md) reúne contexto, vistas, stack, calidad,
+ADRs y deuda sobre el commit ac8725fe y las huellas del árbol local inspeccionado.
+No reemplaza las líneas base históricas anteriores ni acredita producción.
+CA4 (S1/fases/final) y el cotejo del catálogo #51–53 siguen pendientes.

@@ -166,6 +166,17 @@ describe('CP-035 · configuración de gases por HTTP', () => {
       });
     }
   }
+  it.each(['limiteInferior', 'limiteSuperior', 'evacuacion', 'holgura', 'stel', 'twa'])(
+    'HU-03 / DEF-HU03-01: PUT rechaza %s negativo con 400 antes de escribir',
+    async (campo) => {
+      await request(app.getHttpServer())
+        .put(base + 'umbrales/H2S')
+        .set('x-permisos', 'campo:gases_configurar')
+        .send({ umbralCambio: 1, [campo]: -1 })
+        .expect(400);
+      expect(service.guardarUmbral).not.toHaveBeenCalled();
+    },
+  );
   it('el historial sigue accesible con permiso de consulta', async () => {
     await request(app.getHttpServer())
       .get(base + 'umbrales/H2S/historial')

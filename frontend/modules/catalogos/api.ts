@@ -24,8 +24,8 @@ export interface OpcionCatalogo {
  * el resto del dashboard. Con conexión el comportamiento es idéntico: se pide
  * al API y de paso se cachea.
  */
-export function listarCatalogo(campo: string) {
-  return cvFetchCache<OpcionCatalogo[]>(`/catalogos/${encodeURIComponent(campo)}`);
+export function listarCatalogo(campo: string, incluirInactivas = false) {
+  return cvFetchCache<OpcionCatalogo[]>(`/catalogos/${encodeURIComponent(campo)}${incluirInactivas ? '?incluirInactivas=true' : ''}`);
 }
 
 export function listarTodosCatalogos() {

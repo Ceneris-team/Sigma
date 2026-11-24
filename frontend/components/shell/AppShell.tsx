@@ -275,6 +275,16 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
               {usuario?.hibrido && ' · Híbrido'}
             </p>
           </div>
+          {usuario && usuario.rol?.nombre !== ROL_OWNER && (
+            <Link
+              href={ruta('/preferencias-notificaciones')}
+              className="shrink-0 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)]"
+              aria-label="Mis notificaciones"
+              title="Mis notificaciones"
+            >
+              <IconBell size={16} />
+            </Link>
+          )}
           {/* HU-19 (SIG-228): cerrar la sesión en todos los dispositivos. */}
           <button
             onClick={() => void cerrarSesionEnTodos()}

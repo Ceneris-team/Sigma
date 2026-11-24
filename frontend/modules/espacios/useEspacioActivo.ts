@@ -83,6 +83,7 @@ export function codigoProgramaDeSesion(): string | null {
 const CLAVE_STORAGE = 'sigma:navegacion:';
 const cache = new Map<string, EspacioActivo>();
 const enCurso = new Map<string, Promise<EspacioActivo>>();
+const revisiones = new Map<string, number>();
 /** Cada montaje de useEspacioActivo: si uno falla, la respuesta de otro también lo corrige. */
 const suscriptores = new Map<string, Set<(e: EspacioActivo) => void>>();
 
@@ -156,8 +157,10 @@ function leerCopiaOffline(codigo: string): EspacioActivo | null {
 function pedir(codigo: string): Promise<EspacioActivo> {
   let p = enCurso.get(codigo);
   if (!p) {
+    const revision = revisiones.get(codigo) ?? 0;
     p = apiFetch<NavegacionApi>(`/configuracion-espacio/${encodeURIComponent(codigo)}/navegacion`)
       .then((n) => {
+        if ((revisiones.get(codigo) ?? 0) !== revision) return pedir(codigo);
         const e = desdeApi(n);
         cache.set(codigo, e);
         suscriptores.get(codigo)?.forEach((avisar) => avisar(e));
@@ -170,7 +173,7 @@ function pedir(codigo: string): Promise<EspacioActivo> {
         if (usuarioId) guardarNavegacionOffline(usuarioId, codigo, e);
         return e;
       })
-      .finally(() => enCurso.delete(codigo));
+      .finally(() => { if (enCurso.get(codigo) === p) enCurso.delete(codigo); });
     enCurso.set(codigo, p);
   }
   return p;
@@ -184,7 +187,10 @@ function pedir(codigo: string): Promise<EspacioActivo> {
  * al proxy no llega, su caché vence sola.
  */
 export async function invalidarEspacioActivo(codigo?: string): Promise<void> {
-  for (const c of codigo ? [codigo] : [...cache.keys()]) {
+  const codigos = codigo ? [codigo] : [...new Set([...cache.keys(), ...suscriptores.keys(), ...enCurso.keys()])];
+  for (const c of codigos) {
+    revisiones.set(c, (revisiones.get(c) ?? 0) + 1);
+    enCurso.delete(c);
     cache.delete(c);
     try {
       almacen()?.removeItem(CLAVE_STORAGE + c);
@@ -199,6 +205,7 @@ export async function invalidarEspacioActivo(codigo?: string): Promise<void> {
   } catch {
     /* proxy inalcanzable: vence por TTL */
   }
+  await Promise.allSettled(codigos.filter((c) => suscriptores.get(c)?.size).map(pedir));
 }
 
 /**
@@ -237,7 +244,9 @@ export function useEspacioActivo(): EspacioActivo {
           if (!cancelado) setEspacio(e);
         })
         .catch((err: unknown) => {
-          if (cancelado || guardado) return;
+          if (cancelado) return;
+          const rechazo = err instanceof ApiError && [401, 403, 404].includes(err.status);
+          if (guardado && !rechazo) return;
           // Sin conexión (HU-27, OBS-58): el último menú que vio este usuario en
           // este espacio. Se vuelve a pedir al recuperar la red (listener abajo).
           if (err instanceof ApiError && esFalloDeConexion(err.status)) {
@@ -261,10 +270,17 @@ export function useEspacioActivo(): EspacioActivo {
     cargar(0);
     // Al volver la red se refresca el menú desde el API (puede haber cambiado).
     const alReconectar = () => cargar(0);
+    const refrescar = () => { if (document.visibilityState === 'visible' && navigator.onLine) cargar(0); };
+    const refresco = setInterval(refrescar, 15_000);
+    window.addEventListener('focus', refrescar);
+    document.addEventListener('visibilitychange', refrescar);
     window.addEventListener('online', alReconectar);
     return () => {
       cancelado = true;
       if (timer) clearTimeout(timer);
+      clearInterval(refresco);
+      window.removeEventListener('focus', refrescar);
+      document.removeEventListener('visibilitychange', refrescar);
       window.removeEventListener('online', alReconectar);
       delCodigo.delete(aplicar);
     };

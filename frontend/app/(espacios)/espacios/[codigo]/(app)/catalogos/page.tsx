@@ -12,6 +12,7 @@ import {
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROLES_GESTION_CATALOGOS } from '@/modules/auth/roles.generated';
+import { ExcelMaestros } from '@/components/campo/ExcelMaestros';
 import { rolesEfectivosDeUsuario } from '@/modules/roles/hibrido';
 import { getErrorMessage } from '@/lib/api';
 import {
@@ -29,12 +30,6 @@ import {
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-/**
- * Solo el supervisor administra los catálogos (pedido del cliente 2026-08-21);
- * `owner` se conserva por ser el superusuario del sistema. La lista es la del
- * backend (`ROLES_GESTION_CATALOGOS`, generada desde rbac-catalogo): no puede
- * desalinearse y dejar a un rol viendo la pantalla con cada guardado en 403.
- */
 const ROLES_PERMITIDOS = ROLES_GESTION_CATALOGOS;
 
 const inputCls =
@@ -169,17 +164,17 @@ export default function CatalogosPage() {
   };
 
   const eliminar = async (o: OpcionCatalogo, esGeneral: boolean) => {
-    const aviso = esGeneral
-      ? `¿Eliminar "${o.valor}"?\n\nEs un campo GENERAL: dejará de aparecer en todas las cadenas que lo usan, no solo en esta.`
-      : `¿Eliminar "${o.valor}"? Dejará de aparecer en el formulario.`;
-    if (!window.confirm(aviso)) return;
+    if (o.activo && !window.confirm(esGeneral
+      ? `¿Desactivar "${o.valor}" en todas las cadenas que lo usan?`
+      : `¿Desactivar "${o.valor}" para las nuevas fichas?`)) return;
     setEliminandoId(o.id);
     setError(null);
     try {
-      await eliminarOpcionCatalogo(o.id);
-      setOpciones((prev) => prev.filter((x) => x.id !== o.id));
+      if (o.activo) await eliminarOpcionCatalogo(o.id);
+      else await actualizarOpcionCatalogo(o.id, { activo: true });
+      setOpciones((prev) => prev.map((x) => x.id === o.id ? { ...x, activo: !o.activo } : x));
     } catch (e) {
-      setError(getErrorMessage(e, 'No se pudo eliminar la opción.'));
+      setError(getErrorMessage(e, 'No se pudo actualizar el estado de la opción.'));
     } finally {
       setEliminandoId(null);
     }
@@ -189,8 +184,7 @@ export default function CatalogosPage() {
     return (
       <div className="mx-auto w-full max-w-4xl">
         <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-          Los catálogos solo los administra el <strong>supervisor</strong>. Si necesitas agregar o
-          corregir una opción de algún desplegable, pídeselo a tu supervisor.
+          Los catálogos los gestionan el administrador y el supervisor de la organización.
         </div>
       </div>
     );
@@ -215,7 +209,7 @@ export default function CatalogosPage() {
             Catálogos
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Opciones de los desplegables de cada cadena. Los campos marcados como{' '}
+          Opciones de las fichas de la organización. Los campos marcados como{' '}
             <span className="font-semibold" style={{ color: CV_ACCENT }}>
               General
             </span>{' '}
@@ -223,6 +217,10 @@ export default function CatalogosPage() {
           </p>
         </div>
       </div>
+
+      <ExcelMaestros ruta="/catalogos" nombre="catalogos-maestros.xlsx"
+        onImportar={async () => setOpciones(await listarTodosCatalogos())}
+        ayuda="Exporta el Excel para usar las claves e IDs actuales. Edita las filas o agrega nuevas sin ID. Para desactivar una opción, marca No en Activo." />
 
       {error && (
         <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
@@ -318,10 +316,12 @@ export default function CatalogosPage() {
 
                   {abierto && (
                     <div className="px-5 pb-5 flex flex-col gap-3">
+                      <p className="text-xs text-[var(--lg-on-surface-variant)]">
+                        Código para la columna Campo del Excel <code>{c.campo}</code>
+                      </p>
                       {c.esGeneral && (
                         <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
-                          Este campo lo comparten varias cadenas. Lo que agregues o borres aquí las
-                          afecta a todas.
+                          Este campo se comparte entre varias cadenas.
                         </p>
                       )}
 
@@ -397,6 +397,7 @@ export default function CatalogosPage() {
                                 <>
                                   <span className="flex-1 text-sm text-[var(--lg-on-surface)]">
                                     {o.valor}
+                                    {!o.activo && <span className="ml-2 text-xs text-[var(--lg-on-surface-variant)]">Inactiva</span>}
                                   </span>
                                   <button
                                     type="button"
@@ -415,10 +416,10 @@ export default function CatalogosPage() {
                                     onClick={() => void eliminar(o, c.esGeneral)}
                                     disabled={eliminandoId === o.id}
                                     className="shrink-0 text-[var(--lg-on-surface-variant)] hover:text-red-400 transition-colors disabled:opacity-50"
-                                    aria-label="Eliminar"
-                                    title="Eliminar"
+                                    aria-label={o.activo ? 'Desactivar' : 'Reactivar'}
+                                    title={o.activo ? 'Desactivar' : 'Reactivar'}
                                   >
-                                    <IconTrash size={16} />
+                                    {o.activo ? <IconTrash size={16} /> : <IconCheck size={16} />}
                                   </button>
                                 </>
                               )}

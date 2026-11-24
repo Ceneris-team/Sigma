@@ -23,7 +23,7 @@ import { PermisosGuard } from '../../common/guards/permisos.guard';
 import { ROL_OWNER, ROLES_ADMINISTRAN_PROGRAMA, esOwner } from '../../common/acceso-programa';
 import { ConfiguracionEspacioService } from './configuracion-espacio.service';
 import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
-import { CambiarModuloDto, FijarModulosDto } from './dto/modulos-programa.dto';
+import { CambiarModuloDto, FijarModulosDto, FijarPoliticaModulosDto } from './dto/modulos-programa.dto';
 import { FijarRolesModulosDto } from './dto/roles-modulos.dto';
 import { FijarAgentesDto } from './dto/agentes-programa.dto';
 import { VersionesAgenteService } from '../agentes/versiones-agente.service';
@@ -236,6 +236,19 @@ export class ConfiguracionEspacioController {
   ) {
     await this.service.programaAdministrable(codigo, user);
     return this.service.cambiarModulo(codigo, clave, dto.activo);
+  }
+
+  @Get(':codigo/politica-modulos')
+  async politicaModulos(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    await this.service.programaAdministrable(codigo, user);
+    return this.service.politicaModulos(codigo);
+  }
+
+  @Put(':codigo/politica-modulos')
+  @Roles(ROL_OWNER)
+  async guardarPoliticaModulos(@Param('codigo') codigo: string,
+    @Body() dto: FijarPoliticaModulosDto, @CurrentUser() user: JwtPayload) {
+    return this.service.guardarPoliticaModulos(codigo, dto.plan, dto.permitidos, user);
   }
 
   @Get(':codigo/roles-modulos')
