@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import { randomUUID } from 'node:crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { config } from 'dotenv';
@@ -62,7 +63,7 @@ describeBase(
         'CREATE TABLE programas (id uuid PRIMARY KEY, tenant_id uuid NOT NULL)',
       );
       flags = new ModulosActivosService(db as never);
-      servicio = new ConfiguracionEspacioService(db as never, flags);
+      servicio = new ConfiguracionEspacioService(new IdentidadService(db as never), db as never, flags);
       const interno = servicio as unknown as {
         _programa(codigo: string): Promise<unknown>;
       };

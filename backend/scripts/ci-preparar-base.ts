@@ -35,6 +35,7 @@ const TRIGGERS = [
   '0140_plantillas_extraccion_pdf.sql',
   '0141_exportaciones_excel_fk_agente_tenant.sql', // SET NULL limitado a agente_id
   '0142_notificaciones_organizacion.sql',
+  '0146_lmp_excedencias.sql', // HU-42: funciones y normativa inmutable en bases creadas desde schema
 ];
 
 async function main() {

@@ -32,9 +32,11 @@ export class RolTenantPermisosGuard implements CanActivate {
       ctx.getClass(),
     );
     const ruta = this.reflector.get<string>(PATH_METADATA, ctx.getHandler());
-    // Identidad propia y navegación siguen disponibles; el servicio valida pertenencia.
+    // Identidad, navegación y preferencias propias; el servicio valida membresía y usuario.
     if (
       controlador === 'auth' ||
+      (controlador === 'notificaciones-organizacion' &&
+        ['mis-preferencias', 'mis-preferencias/:evento'].includes(ruta)) ||
       (controlador === 'configuracion-espacio' &&
         [':codigo/navegacion', ':codigo/marca'].includes(ruta))
     )

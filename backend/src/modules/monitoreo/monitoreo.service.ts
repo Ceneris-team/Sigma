@@ -1,3 +1,4 @@
+import { evaluarAprobacionLmp } from '../lmp/lmp.evaluacion';
 import { fichaConFormularioDisenado, nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 import {
   Injectable,
@@ -3549,6 +3550,7 @@ export class MonitoreoService {
       if (!actualizada) throw new BadRequestException('El estado de la ficha cambió. Vuelve a cargarla.');
       const [historial] = await tx.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId })
         .returning({ id: historialFicha.id });
+      await evaluarAprobacionLmp(tx, actualizada, historial.id);
       await registrarEventoNotificacion(tx, actualizada.tenantId, 'ficha_aprobada', historial.id, {
         referencia: actualizada.codigoCadena ?? fichaId,
         autorId: ficha.creadoPor,

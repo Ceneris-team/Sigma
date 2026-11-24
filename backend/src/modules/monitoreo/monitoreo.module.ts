@@ -1,3 +1,5 @@
+import { LmpController } from '../lmp/lmp.controller';
+import { LmpService } from '../lmp/lmp.service';
 import { Module, forwardRef } from '@nestjs/common';
 import { MonitoreoController } from './monitoreo.controller';
 import { MonitoreoService } from './monitoreo.service';
@@ -74,8 +76,9 @@ import { PlantillasExtraccionPdfService } from './plantillas-extraccion-pdf.serv
     // PresetExportGuard de los endpoints fichas/:id/export/*.
     ConfiguracionEspacioModule,
   ],
-  controllers: [MonitoreoController, ExportacionExcelController, PlantillasExtraccionPdfController],
+  controllers: [LmpController, MonitoreoController, ExportacionExcelController, PlantillasExtraccionPdfController],
   providers: [
+    LmpService,
     PlantillasExtraccionPdfService,
     VersionAgenteExportService,
     MonitoreoService,

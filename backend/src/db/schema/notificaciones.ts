@@ -23,7 +23,7 @@ import type {
 const evento = () => text().$type<EventoNotificacion>().notNull();
 const marca = (nombre: string) =>
   timestamp(nombre, { withTimezone: true, mode: 'string' });
-const eventoValido = sql`evento IN ('calibracion','emo','ficha_observada','ficha_aprobada')`;
+const eventoValido = sql`evento IN ('calibracion','emo','ficha_observada','ficha_aprobada','ficha_excedencia')`;
 
 export const notificacionReglas = pgTable(
   'notificacion_reglas',

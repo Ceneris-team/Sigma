@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PlantillasEntregablesService } from '../plantillas-entregables/plantillas-entregables.service';
@@ -102,6 +103,7 @@ function bucketEstadoFicha(estado: string): keyof ConteoEstadosFicha | null {
 @Injectable()
 export class InformesService {
   constructor(
+    private readonly identidad: IdentidadService,
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly pdfGenerator: PdfGeneratorService,
@@ -114,9 +116,9 @@ export class InformesService {
 
   private async pdfConPlantilla(payload: InformePayload, plantilla: PlantillaResuelta) {
     if (plantilla.versionBase || plantilla.versionAgente) {
-      return this.entregablePdf.generar(plantilla, datosInforme(payload), payload.esPrevisualizacion);
+      return this.identidad.aplicar(await this.entregablePdf.generar(plantilla, datosInforme(payload), payload.esPrevisualizacion), 'informe.pdf');
     }
-    return this.entregablePdf.registrarVersion(await this.pdfGenerator.generarPdf(payload), plantilla);
+    return this.identidad.aplicar(await this.entregablePdf.registrarVersion(await this.pdfGenerator.generarPdf(payload), plantilla), 'informe.pdf');
   }
 
   private _resolverFuenteExposicion(

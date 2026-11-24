@@ -1,4 +1,5 @@
 'use client';
+import type { IdentidadVisual } from '@/components/espacios/panel/IdentidadPanel';
 
 import { useLayoutEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -25,6 +26,7 @@ export interface ModuloNavegacion {
 }
 
 interface NavegacionApi {
+  identidadVisual?: IdentidadVisual | null;
   codigo: string;
   nombre: string;
   icono: string;
@@ -39,6 +41,7 @@ interface NavegacionApi {
 
 /** Lo que el AppShell necesita del espacio en el que se está trabajando. */
 export interface EspacioActivo {
+  identidadVisual?: IdentidadVisual | null;
   /** false mientras no se sabe: el shell reserva su sitio sin pintar una marca equivocada. */
   resuelta: boolean;
   codigo: string | null;
@@ -116,6 +119,7 @@ function limpiarCopiasViejas(): void {
 function desdeApi(n: NavegacionApi): EspacioActivo {
   return {
     resuelta: true,
+    identidadVisual: n.identidadVisual,
     codigo: n.codigo,
     nombre: n.nombre,
     icono: n.icono,
