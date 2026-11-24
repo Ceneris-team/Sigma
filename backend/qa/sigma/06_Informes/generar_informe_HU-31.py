@@ -268,7 +268,7 @@ def main():
                   EV / "EV-HU31-10_captura-informe-playwright.png", "EV-HU31-10",
                   "QA/03_Evidencias/HU-31/playwright/index.html", ancho=.6, alto_max=250),
           p("Regresión completa: JSON de Jest en QA/03_Evidencias/HU-31/reprueba_2026-11-24/ (Regresion_sin-base.json, EV-HU31-18; "
-            "Regresion_con-base.json, EV-HU31-19, al terminar).", 7.8, GRAY)]
+            "Regresion_con-base.json, EV-HU31-19).", 7.8, GRAY)]
 
     filas_obs = [
         ["DEF-22", "Cerrado el 24/11. La lista blanca no incluía POST /verificar-documento/:token; corregido en e3fc68cf.", "Dev"],
