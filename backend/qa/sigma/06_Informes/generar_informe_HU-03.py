@@ -15,9 +15,10 @@ from reportlab.platypus import BaseDocTemplate, Frame, Image, KeepTogether, Page
 
 AQUI = Path(__file__).resolve().parent
 EV = AQUI.parent / "03_Evidencias" / "HU-03"
-SALIDA = AQUI / "Informe_QA_HU-03_2026-11-06_borrador.pdf"
-FECHA = "06/11/2026"
-VERSION = "v0.1 borrador"
+REP = EV / "reprueba_2026-11-24"
+SALIDA = AQUI / "Informe_QA_HU-03_2026-11-24_borrador.pdf"
+FECHA = "24/11/2026"
+VERSION = "v0.2 borrador"
 PROYECTO = "PLATAFORMA SAN MARTIN"
 
 F = Path("C:/Windows/Fonts")
@@ -124,19 +125,24 @@ def recorte(nombre, caja, ancho_cm):
     salida.seek(0)
     return Image(salida, width=ancho_cm * cm, height=ancho_cm * cm * img.height / img.width)
 
+def captura_rep(nombre, ancho_cm):
+    ruta = REP / nombre
+    w, h = PILImage.open(ruta).size
+    return Image(str(ruta), width=ancho_cm * cm, height=ancho_cm * cm * h / w)
+
 A = []
 A.append(Paragraph("HU-03 · Identificar el detector al importar", TIT))
-A.append(Paragraph("Proyecto Plataforma San Martin, SIGMA (tablero SIG) · Local, PostgreSQL sigma_db e identidad real por login · Fecha 06/11/2026", E("m", fontSize=8.4, leading=10.6, textColor=GRIS)))
-A.append(Paragraph("Ramas revisadas: qa_jorge en 002b9cc1; HU-03 entró por bb498d0c, que está en origin/develop y origin/main · Revisa: Product Owner", E("m2", fontSize=8.4, leading=10.6, textColor=GRIS, spaceAfter=5)))
+A.append(Paragraph("Proyecto Plataforma San Martin, SIGMA (tablero SIG) · Local, PostgreSQL sigma_db e identidad real por login · Ronda 1 06/11/2026 · Ronda 2 (reprueba de DEF-13) 24/11/2026", E("m", fontSize=8.4, leading=10.6, textColor=GRIS)))
+A.append(Paragraph("Ramas revisadas: qa_jorge en 002b9cc1 (ronda 1) y 0f633a4f (ronda 2); HU-03 entró por bb498d0c y la corrección de DEF-13 por 98f036fe, en develop · Revisa: Product Owner", E("m2", fontSize=8.4, leading=10.6, textColor=GRIS, spaceAfter=5)))
 bloque = Table([[Paragraph('<font color="white"><b>NO APTO</b></font>', E("v", fontSize=13, leading=16, alignment=TA_CENTER)),
-                 Paragraph("CA-03 cumple. <b>CA-01 y CA-02 fallan con los detectores del catálogo de HU-22</b> (DEF-13): con equipos registrados en Equipos sí funcionan. DEF-15: la pantalla ofrece un alta imposible con series de otro instrumento. Cinco decisiones esperan al PO. Informe en borrador: SIG-784 y SIG-785 siguen pendientes.", E("r", fontSize=8.8, leading=11.2))]],
+                 Paragraph("CA-01, CA-02 y CA-03 cumplen: <b>DEF-13 se corrigió en 98f036fe y la reprueba del 24/11 pasa</b> (CP-077, CP-086). <b>Sigue DEF-15:</b> la pantalla ofrece un alta imposible con series de otro instrumento (CP-082). Cinco decisiones esperan al PO. Informe en borrador hasta cerrar SIG-785.", E("r", fontSize=8.8, leading=11.2))]],
                 colWidths=[4.6 * cm, 13.2 * cm])
 bloque.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(TIPO["no"][0])), ("BACKGROUND", (1, 0), (1, 0), colors.HexColor(TIPO["no"][1])),
                             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
 bloque.spaceAfter = 6
 A.append(bloque)
-ind = Table([[indicador("18 / 21", "casos funcionales<br/>aprobados (3 fallidos)", "no"), indicador("2", "defectos abiertos<br/>0 cerrados", "no"),
-              indicador("84", "pruebas aprobadas (69 Jest + 15 Playwright); 5 con fallo esperado", "am"), indicador("3 / 6", "requisitos aprobados<br/>(RTM)", "no"),
+ind = Table([[indicador("20 / 21", "casos funcionales<br/>aprobados (1 fallido)", "no"), indicador("1", "defecto abierto<br/>1 cerrado (DEF-13)", "no"),
+              indicador("56", "pruebas aprobadas en la ronda 2 (39 Jest + 17 Playwright); 1 con fallo esperado", "am"), indicador("5 / 6", "requisitos aprobados<br/>(RTM)", "am"),
               indicador("7", "observaciones nuevas<br/>(6 para el PO)", "am")]], colWidths=[3.56 * cm] * 5)
 ind.setStyle(TableStyle([("BOX", (i, 0), (i, 0), 0.5, LINEA) for i in range(5)] + [("BACKGROUND", (0, 0), (-1, -1), ALT), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
 ind.spaceAfter = 3
@@ -146,17 +152,17 @@ A.append(Paragraph("1. Subtareas y estado propuesto", SEC))
 A.append(tabla([
     ["Subtarea", "Tarea", "Estado", "Fundamento"],
     ["SIG-783", "Revisar los datos del archivo que permiten identificar el detector", "", "Blackline se identifica por Device ID; Crowcon no aporta serie. Queda OBS-27 para el PO."],
-    ["SIG-784", "Implementar la identificación y asociación de registros al detector", "", "DEF-13: la importación no reconoce los detectores del catálogo de HU-22."],
+    ["SIG-784", "Implementar la identificación y asociación de registros al detector", "", "DEF-13 corregido en 98f036fe; la reprueba del 24/11 pasa (sección 7)."],
     ["SIG-785", "Mostrar y permitir resolver los casos de detector no identificado", "", "DEF-15: ofrece un alta imposible con series de otro instrumento; no guarda datos."],
     ["SIG-786", "Probar identificaciones correctas, ambiguas y sin coincidencia", "", "Las pruebas de desarrollo pasan y QA confirma esos casos (CP-067, CP-070, CP-071)."],
     ["SIG-819", "Validar criterios de aceptación, flujos y errores. Registrar evidencias y defectos", "", "QA terminó: pruebas ejecutadas, evidencias y defectos registrados, e informe adjunto en esta subtarea."],
-], [1.5, 6.4, 1.6, 8.3], {(1, 2): ("Listo", "ok"), (2, 2): ("Por hacer", "gr"), (3, 2): ("En curso", "am"), (4, 2): ("Listo", "ok"), (5, 2): ("Listo", "ok")}))
+], [1.5, 6.4, 1.6, 8.3], {(1, 2): ("Listo", "ok"), (2, 2): ("Listo", "ok"), (3, 2): ("En curso", "am"), (4, 2): ("Listo", "ok"), (5, 2): ("Listo", "ok")}))
 
 fallos = Table([[Paragraph(
-    '<font color="#8A2D2D"><b>2. Fallos previos y cómo se resolvieron · 2 defectos del producto, ambos abiertos</b></font><br/>'
-    "<b>DEF-13, producto (Alta, viene de HU-22).</b> <i>Síntoma:</i> un detector registrado pide registrarse o no aparece en la lista. <i>Causa:</i> HU-22 guarda en gas_detectores y la importación consulta equipos. <i>Solución:</i> pendiente de desarrollo.<br/>"
+    '<font color="#8A2D2D"><b>2. Fallos previos y cómo se resolvieron · 2 defectos del producto, 1 cerrado y 1 abierto</b></font><br/>'
+    "<b>DEF-13, producto (Alta, viene de HU-22).</b> <i>Síntoma:</i> un detector registrado pide registrarse o no aparece en la lista. <i>Causa:</i> HU-22 guarda en gas_detectores y la importación consulta equipos. <i>Solución:</i> la importación une gas_detectores con equipos (98f036fe). Cerrado el 24/11.<br/>"
     "<b>DEF-15, producto (Media).</b> <i>Síntoma:</i> ofrece registrar una serie de otro instrumento y luego la rechaza. <i>Causa:</i> la pantalla busca el conflicto en un catálogo que excluye esos equipos. <i>Solución:</i> pendiente de desarrollo.<br/>"
-    "<b>Pruebas y entorno (QA).</b> <i>Síntoma:</i> dos fallos en la primera corrida y 108 en la primera regresión. <i>Causa:</i> un selector, un mensaje esperado y demasiada carga simultánea. <i>Solución:</i> ajustar las pruebas y correr con 2 procesos, sin servidores activos.",
+    "<b>Pruebas y entorno (QA).</b> <i>Síntoma:</i> dos fallos en la primera corrida y 108 en la primera regresión; en la ronda 2, las pruebas de pantalla buscaban el modal. <i>Causa:</i> un selector, un mensaje esperado y demasiada carga; HU-06 llevó la importación a la pantalla Importar. <i>Solución:</i> ajustar las pruebas, correr con 2 procesos y adaptar el spec a la pantalla Importar.",
     E("f", fontSize=8.4, leading=10.8))]], colWidths=[17.8 * cm])
 fallos.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(TIPO["no"][1])), ("LINEBEFORE", (0, 0), (0, -1), 3, colors.HexColor(TIPO["no"][0])), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
 A.append(Spacer(1, 3))
@@ -165,13 +171,13 @@ A.append(fallos)
 A.append(Paragraph("3. Cobertura por criterio de aceptación", SEC))
 A.append(tabla([
     ["Criterio", "Requisito verificado", "Casos", "Resultado", "Obs."],
-    ["CA-01", "RQ-34 · Sin identificador, elegir del catálogo o registrar la serie", "CP-066 a CP-068, CP-077 a CP-079, CP-083, CP-086", "", "DEF-13, OBS-27, OBS-28"],
-    ["CA-02", "RQ-35 · Con identificador, se toma del archivo sin pedir datos", "CP-069, CP-077, CP-080, CP-086", "", "DEF-13"],
+    ["CA-01", "RQ-34 · Sin identificador, elegir del catálogo o registrar la serie", "CP-066 a CP-068, CP-077 a CP-079, CP-083, CP-086", "", "OBS-27, OBS-28"],
+    ["CA-02", "RQ-35 · Con identificador, se toma del archivo sin pedir datos", "CP-069, CP-077, CP-080, CP-086", "", "Ninguna"],
     ["CA-03", "RQ-36 · Si no existe, se ofrece registrarlo al confirmar", "CP-070, CP-075, CP-076, CP-081, CP-085", "", "OBS-30"],
     ["Declaración", "RQ-37 · Las lecturas se agrupan por equipo, no por archivo", "CP-073", "", "OBS-29, OBS-31"],
     ["SIG-785", "RQ-38 · Casos ambiguos o sin coincidencia", "CP-071, CP-082", "", "DEF-15"],
     ["Transversal", "RQ-39 · Sesión, permiso, módulo, espacio y entradas inválidas", "CP-072, CP-074, CP-084", "", "Ninguna"],
-], [2.2, 6.6, 3.9, 1.7, 3.4], {(1, 3): ("Fallido", "no"), (2, 3): ("Fallido", "no"), (3, 3): ("Aprobado", "ok"), (4, 3): ("Aprobado", "ok"), (5, 3): ("Fallido", "no"), (6, 3): ("Aprobado", "ok")}))
+], [2.2, 6.6, 3.9, 1.7, 3.4], {(1, 3): ("Aprobado", "ok"), (2, 3): ("Aprobado", "ok"), (3, 3): ("Aprobado", "ok"), (4, 3): ("Aprobado", "ok"), (5, 3): ("Fallido", "no"), (6, 3): ("Aprobado", "ok")}))
 
 A.append(Paragraph("4. Comportamiento esperado vs. obtenido", SEC))
 A.append(Paragraph("Cada celda es el <b>comportamiento esperado</b> según los criterios y las subtareas. «Rechazado» es un resultado correcto, no un error. La última columna dice si el sistema lo cumplió.", NOT))
@@ -186,7 +192,7 @@ for i, (s, rev, imp, ok, por, cp) in enumerate([
     ("Blackline desconocido", "Ofrece el alta", 1, 1, "CA-03", "CP-070, CP-081"),
     ("Serie inactiva o de otra marca", "Avisa, sin alta", 0, 1, "No se reasigna un equipo no disponible", "CP-071, CP-082"),
     ("Serie de otro instrumento", "Avisa, sin alta", 0, 0, "Mismo caso; hoy ofrece el alta (DEF-15)", "CP-071, CP-082"),
-    ("Detector del catálogo de HU-22", "Lo reconoce", 1, 0, "CA-01 y CA-02; hoy no lo ve (DEF-13)", "CP-077, CP-086"),
+    ("Detector del catálogo de HU-22", "Lo reconoce", 1, 1, "CA-01 y CA-02; DEF-13 cerrado el 24/11", "CP-077, CP-086"),
 ], 1):
     filas.append([s, rev, "", por, cp, ""])
     m[(i, 2)] = ("Permitido", "ok") if imp else ("Rechazado", "az")
@@ -218,25 +224,40 @@ A.append(Paragraph("Jest y Playwright marcan «passed» en 71 y 18 pruebas porqu
 
 A.append(KeepTogether([
     Paragraph("6. Evidencias: captura del HTML que generó cada herramienta", SEC),
-    Paragraph("<b>Jest · 69 aprobadas · 2 con fallo esperado · extracto: primeras 2 de 71 filas</b>", TXT), Spacer(1, 2),
+    Paragraph("<b>Ronda 1 · Jest · 69 aprobadas · 2 con fallo esperado · extracto: primeras 2 de 71 filas</b>", TXT), Spacer(1, 2),
     recorte("EV-CP-066_captura-informe-jest.png", (0, 0, 1800, 1072), 12.4),
     Paragraph("EV-CP-066. HTML completo: backend/qa/sigma/03_Evidencias/HU-03/reporte-qa.html. Lo cuenta como «passed» por it.failing.", NOT), Spacer(1, 4)]))
 A.append(KeepTogether([
-    Paragraph("<b>Playwright · 15 aprobadas · 3 con fallo esperado · extracto: primeras 7 de 18 filas</b>", TXT), Spacer(1, 2),
+    Paragraph("<b>Ronda 1 · Playwright · 15 aprobadas · 3 con fallo esperado · extracto: primeras 7 de 18 filas</b>", TXT), Spacer(1, 2),
     recorte("EV-CP-078_captura-informe-playwright.png", (0, 0, 2000, 1285), 12.5),
     Paragraph("EV-CP-078. HTML completo: backend/qa/sigma/03_Evidencias/HU-03/playwright/index.html", NOT), Spacer(1, 4)]))
 d13 = recorte("EV-CP-086_blackline-catalogo-pide-alta.png", (345, 232, 935, 568), 8.7)
 d15 = recorte("EV-CP-082_error-otro-instrumento.png", (345, 205, 935, 595), 8.7)
 A.append(KeepTogether([
-    Paragraph("<b>DEF-13 en pantalla · pide registrar un detector que ya está en el catálogo de HU-22</b>", TXT), Spacer(1, 2), d13,
+    Paragraph("<b>Ronda 1 · DEF-13 en pantalla · pide registrar un detector que ya está en el catálogo de HU-22</b>", TXT), Spacer(1, 2), d13,
     Paragraph("EV-CP-086-A. Archivo: backend/qa/sigma/03_Evidencias/HU-03/EV-CP-086_blackline-catalogo-pide-alta.png", NOT), Spacer(1, 4)]))
 A.append(KeepTogether([
-    Paragraph("<b>DEF-15 en pantalla · ofrece el alta y la rechaza al enviar</b>", TXT), Spacer(1, 2), d15,
+    Paragraph("<b>Ronda 1 · DEF-15 en pantalla · ofrece el alta y la rechaza al enviar</b>", TXT), Spacer(1, 2), d15,
     Paragraph("EV-CP-082-C. Archivo: backend/qa/sigma/03_Evidencias/HU-03/EV-CP-082_error-otro-instrumento.png", NOT), Spacer(1, 3)]))
 
-A.append(Paragraph("7. Observaciones (no cambian el estado)", SEC))
+A.append(Paragraph("7. Reprueba de DEF-13 (ronda 2, 24/11/2026)", SEC))
+A.append(Paragraph("DEF-13 se corrigió en 98f036fe (serujos, 20/11, ya en develop): la importación reconoce también los detectores de gas_detectores, el catálogo de HU-22. El desarrollador quitó los it.failing y test.fail de DEF-13. Con HU-06 la importación pasó a la pantalla Importar: QA adaptó playwright_hu03 (sin modal, botón «Importar lote», «Volver a los archivos») y su siembra ahora espera 61 s a la caché de espacios del API.", E("r2", fontSize=9, leading=11.4)))
+A.append(Spacer(1, 3))
+A.append(tabla([
+    ["Prueba", "Herramienta", "Resultado"],
+    ["CP-077 · CP-HU03-12: Blackline de gas_detectores no pide datos; Crowcon lo ofrece para elegir", "Jest con base", ""],
+    ["CP-086 · Blackline del catálogo se importa sin pedir datos (RG-043)", "Playwright", ""],
+    ["CP-086 · Crowcon del catálogo aparece para elegirlo (RG-043)", "Playwright", ""],
+    ["CP-082 · la serie de otro instrumento se explica antes de ofrecer un alta imposible (RG-044)", "Playwright", ""],
+], [11.6, 3.4, 2.8], {(1, 2): ("Aprobado", "ok"), (2, 2): ("Aprobado", "ok"), (3, 2): ("Aprobado", "ok"), (4, 2): ("Fallo esperado", "no")}))
+A.append(Paragraph("Jest qa-hu03-identificacion 39 de 39, sin it.failing. Playwright 17 de 17 y 1 fallo esperado por DEF-15. La mutación M1 de la reprueba de HU-22 (catálogo solo de equipos) hace fallar las dos pruebas de CP-HU03-12 (EV-HU22-08).", E("r3", fontSize=9, leading=11.4)))
+A.append(KeepTogether([
+    Paragraph("<b>Ronda 2 · CP-086 · Blackline del catálogo de HU-22 importado sin pedir alta</b>", TXT), Spacer(1, 2),
+    captura_rep("EV-CP-086_blackline-catalogo-importa.png", 11.5),
+    Paragraph("EV-HU03-09. RG-043 · EV-HU03-06 a EV-HU03-09 en backend/qa/sigma/03_Evidencias/HU-03/reprueba_2026-11-24/.", NOT), Spacer(1, 3)]))
+
+A.append(Paragraph("8. Observaciones (no cambian el estado)", SEC))
 o = [["ID", "Observación", "Decide"],
-     ["DEF-13", "Alta. (Ya registrado en HU-22) La importación no reconoce los detectores del catálogo de HU-22.", ""],
      ["DEF-15", "Media. La pantalla ofrece registrar una serie de otro instrumento, que el servidor siempre rechaza.", ""],
      ["OBS-19", "(Ya registrada en HU-23) 18 fallos de regresión ajenos a la HU, solo visibles con base de datos.", ""],
      ["OBS-26", "(Ya registrada en HU-22) 21 fallos de regresión previos a HU-22. Decidir si se corrigen ahora.", ""],
@@ -247,19 +268,19 @@ o = [["ID", "Observación", "Decide"],
      ["OBS-31", "El mismo CSV asignado a dos detectores guarda las lecturas dos veces, sin aviso ni forma de reasignar.", ""],
      ["OBS-32", "De los 39 fallos reproducibles, ninguno está en la suite de HU-03; qa-cp-importacion debe actualizarse.", ""],
      ["OBS-33", "La regresión con base debe correr con 2 procesos y sin servidores activos.", ""]]
-A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("Dev", "az"), (2, 2): ("Dev", "az"), (3, 2): ("PO", "am"), (4, 2): ("PO", "am"), (5, 2): ("PO", "am"), (6, 2): ("PO", "am"), (7, 2): ("PO", "am"), (8, 2): ("PO", "am"), (9, 2): ("PO", "am"), (10, 2): ("PO", "am"), (11, 2): ("QA", "az")}))
+A.append(tabla(o, [1.6, 14.7, 1.5], {(1, 2): ("Dev", "az"), (2, 2): ("PO", "am"), (3, 2): ("PO", "am"), (4, 2): ("PO", "am"), (5, 2): ("PO", "am"), (6, 2): ("PO", "am"), (7, 2): ("PO", "am"), (8, 2): ("PO", "am"), (9, 2): ("PO", "am"), (10, 2): ("QA", "az")}))
 
-A.append(Paragraph("8. Conclusión y pendientes", SEC))
-A.append(Paragraph("<b>No apto:</b> 18 de 21 casos aprobados y 3 fallidos (CP-077, CP-082, CP-086), sin bloqueados ni pendientes.", TXT))
-barra = Table([["", ""]], colWidths=[17.8 * 18 / 21 * cm, 17.8 * 3 / 21 * cm], rowHeights=[0.22 * cm])
+A.append(Paragraph("9. Conclusión y pendientes", SEC))
+A.append(Paragraph("<b>No apto:</b> 20 de 21 casos aprobados y 1 fallido (CP-082, por DEF-15), sin bloqueados ni pendientes. La reprueba del 24/11 aprobó CP-077 y CP-086.", TXT))
+barra = Table([["", ""]], colWidths=[17.8 * 20 / 21 * cm, 17.8 * 1 / 21 * cm], rowHeights=[0.22 * cm])
 barra.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(TIPO["ok"][0])), ("BACKGROUND", (1, 0), (1, 0), colors.HexColor(TIPO["no"][0]))]))
 A.extend([Spacer(1, 3), barra, Spacer(1, 4)])
 A.append(tabla([
     ["Tema", "Estado", "Qué significa"],
-    ["Criterios", "", "CA-03 cumple. CA-01 y CA-02 fallan con detectores del catálogo de HU-22."],
+    ["Criterios", "", "CA-01, CA-02 y CA-03 cumplen. Falla RQ-38 (SIG-785) por DEF-15."],
     ["Seguridad", "", "401 sin sesión; 403 sin permiso, sin módulo o con módulo oculto; sin cruce entre espacios."],
     ["Regresión", "", "Con base 1 250 aprobadas y 44 fallidas; sin base 731 aprobadas, 18 fallidas y 545 omitidas. Desglose en la sección 5."],
-], [2.6, 1.8, 13.4], {(1, 1): ("Fallido", "no"), (2, 1): ("Aprobado", "ok"), (3, 1): ("Parcial", "am")}))
+], [2.6, 1.8, 13.4], {(1, 1): ("Parcial", "am"), (2, 1): ("Aprobado", "ok"), (3, 1): ("Parcial", "am")}))
 A.append(tabla([
     ["No se probó", "Estado", "Por qué", "Qué falta"],
     ["Staging y producción", "", "Los criterios no los nombran.", "Repetir humo RG-040 a RG-042 al desplegar."],
@@ -270,12 +291,11 @@ A.append(Paragraph("Parcial: cubierto solo en parte. Bloqueado: no se pudo ejecu
 A.append(Paragraph("Pendientes", SEC))
 A.append(tabla([
     ["#", "Pendiente", "Responsable", "¿Bloquea?"],
-    ["1", "Corregir DEF-13 en SIG-784; QA reprueba RG-043 y RG-036.", "Dev", "Sí"],
-    ["2", "Corregir DEF-15 en SIG-785; QA reprueba RG-044.", "Dev", "Sí"],
-    ["3", "Responder OBS-27 y OBS-28: pueden cambiar CA-01.", "PO", "No"],
-    ["4", "Decidir OBS-29, OBS-30 y OBS-31.", "PO", "No"],
-    ["5", "Decidir OBS-19, OBS-26 y OBS-32: corregir ahora o después, y asignar responsables.", "PO", "No"],
-    ["6", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
+    ["1", "Corregir DEF-15 en SIG-785; QA reprueba RG-044.", "Dev", "Sí"],
+    ["2", "Responder OBS-27 y OBS-28: pueden cambiar CA-01.", "PO", "No"],
+    ["3", "Decidir OBS-29, OBS-30 y OBS-31.", "PO", "No"],
+    ["4", "Decidir OBS-19, OBS-26 y OBS-32: corregir ahora o después, y asignar responsables.", "PO", "No"],
+    ["5", "Pasar SIG-784 a Listo en Jira con la reprueba; el commit 98f036fe no cita la clave.", "QA", "No"],
 ], [0.8, 13.2, 2.1, 1.7], negrita=()))
 
 doc = BaseDocTemplate(str(SALIDA), pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm, topMargin=1.5 * cm, bottomMargin=1.55 * cm,

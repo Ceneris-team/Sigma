@@ -117,6 +117,11 @@ async function sembrar() {
       VALUES (${a}, ${imp.id}, 'H2S', 'BL-100', ${'2026-10-01 08:00'}::timestamp + ${i * 5} * interval '1 minute', 1, 'ppm', false, ${'qa03e2e' + i})`;
   });
   console.log('Siembra de QA lista en', url.pathname.slice(1));
+  // El API guarda los espacios en caché 60 s (ProgramaContextoService, CACHE_TTL_MS) y
+  // esta siembra los crea directo en la base: sin esperar, responde 403 «Entra desde un espacio».
+  console.log('Esperando 61 s a que el API refresque su caché de espacios…');
+  await new Promise((r) => setTimeout(r, 61_000));
+  console.log('Listo para correr Playwright.');
 }
 
 (process.argv[2] === 'limpiar' ? limpiar() : sembrar())

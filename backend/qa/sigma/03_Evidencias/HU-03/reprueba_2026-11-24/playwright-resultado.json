@@ -1,0 +1,913 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\playwright.config.js",
+    "rootDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/backend/qa/sigma/playwright_hu03",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ],
+      [
+        "html"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/COMERC~1/AppData/Local/Temp/claude/569a7ce9e5351da7/739007e3-f097-4cc2-8ec9-f365bf717355/scratchpad/hu03final/resultados",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/backend/qa/sigma/playwright_hu03",
+        "testIgnore": [],
+        "testMatch": [
+          "hu03.spec.js"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.56.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "hu03.spec.js",
+      "file": "hu03.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "CP-078 · CA-01 en pantalla: elegir del catálogo",
+          "file": "hu03.spec.js",
+          "line": 111,
+          "column": 6,
+          "specs": [
+            {
+              "title": "pide el detector, bloquea Enviar y las lecturas quedan bajo la serie al recargar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 17161,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:53:10.541Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-078-·-CA-01-en-pan-3c3d2-n-bajo-la-serie-al-recargar\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-4cb0b7a830abf62cf417",
+              "file": "hu03.spec.js",
+              "line": 112,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-079 · CA-01 y CA-03 en pantalla: registrar la serie",
+          "file": "hu03.spec.js",
+          "line": 151,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sin serie no deja enviar; con serie registra el equipo y las lecturas",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10244,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:53:29.641Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-079-·-CA-01-y-CA-0-5c5bc-ra-el-equipo-y-las-lecturas\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-6465e86af43dee3dac52",
+              "file": "hu03.spec.js",
+              "line": 152,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-080 · CA-02 en pantalla: Blackline conocido",
+          "file": "hu03.spec.js",
+          "line": 170,
+          "column": 6,
+          "specs": [
+            {
+              "title": "se importa sin pasar por la identificación",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8505,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:53:39.912Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-080-·-CA-02-en-pan-fd7c9-pasar-por-la-identificación\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-f20151122a7057c486ea",
+              "file": "hu03.spec.js",
+              "line": 171,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-081 · CA-03 en pantalla: Blackline desconocido",
+          "file": "hu03.spec.js",
+          "line": 182,
+          "column": 6,
+          "specs": [
+            {
+              "title": "ofrece el alta una vez; cancelar no crea nada",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 17854,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:53:48.476Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-081-·-CA-03-en-pan-7f590-a-vez-cancelar-no-crea-nada\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-808129196069be26987d",
+              "file": "hu03.spec.js",
+              "line": 183,
+              "column": 3
+            },
+            {
+              "title": "al confirmar registra el equipo y una segunda importación ya no pregunta",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 27404,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:54:06.347Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-081-·-CA-03-en-pan-1b23d--importación-ya-no-pregunta\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-6ff6e7991fcacac2b6b7",
+              "file": "hu03.spec.js",
+              "line": 201,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-082 · casos no resolubles en pantalla",
+          "file": "hu03.spec.js",
+          "line": 216,
+          "column": 6,
+          "specs": [
+            {
+              "title": "una serie inactiva avisa, no ofrece el alta y deja Enviar bloqueado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10350,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:54:33.772Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-082-·-casos-no-res-57a49-lta-y-deja-Enviar-bloqueado\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-3d4d42204fbaff73d7b9",
+              "file": "hu03.spec.js",
+              "line": 217,
+              "column": 3
+            },
+            {
+              "title": "la serie de otro instrumento se explica antes de ofrecer un alta imposible",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [
+                    {
+                      "type": "fail",
+                      "description": "DEF-15 abierto: la pantalla ofrece un alta que el servidor siempre rechaza",
+                      "location": {
+                        "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\hu03.spec.js",
+                        "line": 177,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 21211,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('section[aria-labelledby=\"subir-archivos-titulo\"]').getByRole('checkbox')\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m1\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('section[aria-labelledby=\"subir-archivos-titulo\"]').getByRole('checkbox')\u001b[22m\n\u001b[2m    9 × locator resolved to 1 element\u001b[22m\n\u001b[2m      - unexpected value \"1\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('section[aria-labelledby=\"subir-archivos-titulo\"]').getByRole('checkbox')\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m1\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('section[aria-labelledby=\"subir-archivos-titulo\"]').getByRole('checkbox')\u001b[22m\n\u001b[2m    9 × locator resolved to 1 element\u001b[22m\n\u001b[2m      - unexpected value \"1\"\u001b[22m\n\n    at C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\hu03.spec.js:183:43",
+                        "location": {
+                          "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\hu03.spec.js",
+                          "column": 43,
+                          "line": 183
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 181 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForTimeout(\u001b[35m3000\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 182 |\u001b[39m     \u001b[36mawait\u001b[39m foto(page\u001b[33m,\u001b[39m \u001b[32m'EV-CP-082_serie-otro-instrumento'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 183 |\u001b[39m     \u001b[36mawait\u001b[39m expect(d\u001b[33m.\u001b[39mgetByRole(\u001b[32m'checkbox'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 184 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 185 |\u001b[39m   test(\u001b[32m'el mensaje del servidor llega a la persona si el alta no procede'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 186 |\u001b[39m     \u001b[36mawait\u001b[39m entrar(page\u001b[33m,\u001b[39m \u001b[32m'gabinete.a@qa03.test'\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\hu03.spec.js",
+                            "column": 43,
+                            "line": 183
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('section[aria-labelledby=\"subir-archivos-titulo\"]').getByRole('checkbox')\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m1\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('section[aria-labelledby=\"subir-archivos-titulo\"]').getByRole('checkbox')\u001b[22m\n\u001b[2m    9 × locator resolved to 1 element\u001b[22m\n\u001b[2m      - unexpected value \"1\"\u001b[22m\n\n\n  181 |     await page.waitForTimeout(3000);\n  182 |     await foto(page, 'EV-CP-082_serie-otro-instrumento');\n> 183 |     await expect(d.getByRole('checkbox')).toHaveCount(0);\n      |                                           ^\n  184 |   });\n  185 |   test('el mensaje del servidor llega a la persona si el alta no procede', async ({ page }) => {\n  186 |     await entrar(page, 'gabinete.a@qa03.test');\n    at C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\hu03.spec.js:183:43"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:54:44.138Z",
+                      "annotations": [
+                        {
+                          "type": "fail",
+                          "description": "DEF-15 abierto: la pantalla ofrece un alta que el servidor siempre rechaza",
+                          "location": {
+                            "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\hu03.spec.js",
+                            "line": 177,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-082-·-casos-no-res-9dbaf-e-ofrecer-un-alta-imposible\\test-finished-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-082-·-casos-no-res-9dbaf-e-ofrecer-un-alta-imposible\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu03\\hu03.spec.js",
+                        "column": 43,
+                        "line": 183
+                      }
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-ac726c1d37a8c16e16aa",
+              "file": "hu03.spec.js",
+              "line": 230,
+              "column": 3
+            },
+            {
+              "title": "el mensaje del servidor llega a la persona si el alta no procede",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13008,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:55:05.367Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-082-·-casos-no-res-7c9c6-rsona-si-el-alta-no-procede\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-4d7a28f2f17b7cb7a861",
+              "file": "hu03.spec.js",
+              "line": 241,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-083 · la confirmación de cadencia conserva el detector",
+          "file": "hu03.spec.js",
+          "line": 257,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Crowcon cada 60 min: el aviso muestra la serie y al importar la conserva",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8057,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:55:18.390Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-083-·-la-confirmac-2856a-e-y-al-importar-la-conserva\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-e879d48d123e93e397ea",
+              "file": "hu03.spec.js",
+              "line": 258,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-084 · permisos y aislamiento por HTTP real",
+          "file": "hu03.spec.js",
+          "line": 282,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sin sesión responde 401 en revisar e importar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 771,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:55:26.462Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-389805e02cc4547fc785",
+              "file": "hu03.spec.js",
+              "line": 283,
+              "column": 3
+            },
+            {
+              "title": "un rol sin campo.fichas_revisar recibe 403",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6695,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:55:27.246Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-084-·-permisos-y-a-462b9-o-fichas-revisar-recibe-403\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-c39d27e2fe22c259bbcd",
+              "file": "hu03.spec.js",
+              "line": 293,
+              "column": 3
+            },
+            {
+              "title": "un espacio sin el módulo recibe 403",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13774,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:55:33.955Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-084-·-permisos-y-a-34c87-io-sin-el-módulo-recibe-403\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-3aaa7d222c8ec08c79cc",
+              "file": "hu03.spec.js",
+              "line": 305,
+              "column": 3
+            },
+            {
+              "title": "un rol con el módulo oculto recibe 403",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7633,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:55:47.744Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-084-·-permisos-y-a-18981-el-módulo-oculto-recibe-403\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-25fd21c80b53d90600a3",
+              "file": "hu03.spec.js",
+              "line": 311,
+              "column": 3
+            },
+            {
+              "title": "un detector de otro espacio no aparece y su UUID se rechaza con 400",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15338,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:55:55.399Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-084-·-permisos-y-a-ea32b--su-UUID-se-rechaza-con-400\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-0c8a194bf233237248fa",
+              "file": "hu03.spec.js",
+              "line": 317,
+              "column": 3
+            },
+            {
+              "title": "los códigos de error llegan por HTTP: 409 sin elección, 400 con selección inválida",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 14700,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:56:10.754Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-084-·-permisos-y-a-aa789--400-con-selección-inválida\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-782f945755182ea2a17e",
+              "file": "hu03.spec.js",
+              "line": 331,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-085 · el rol de la HU registra con los permisos que tiene",
+          "file": "hu03.spec.js",
+          "line": 349,
+          "column": 6,
+          "specs": [
+            {
+              "title": "gabinete da de alta desde la importación y queda en la auditoría",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8164,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:56:25.468Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-085-·-el-rol-de-la-7de70-ión-y-queda-en-la-auditoría\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-3764d99982926f1eb1c3",
+              "file": "hu03.spec.js",
+              "line": 350,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-086 · DEF-13 de punta a punta: detector registrado en HU-22",
+          "file": "hu03.spec.js",
+          "line": 364,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Blackline del catálogo se importa sin pedir datos",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11967,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:56:33.651Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-086-·-DEF-13-de-pu-c9fca--se-importa-sin-pedir-datos\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-0e0b70b760e277836d82",
+              "file": "hu03.spec.js",
+              "line": 365,
+              "column": 3
+            },
+            {
+              "title": "Crowcon del catálogo aparece para elegirlo",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8522,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:56:45.634Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu03final\\resultados\\hu03-CP-086-·-DEF-13-de-pu-6828d-álogo-aparece-para-elegirlo\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d2802c80a7c9b25980a3-6633cafaef25aa810fb4",
+              "file": "hu03.spec.js",
+              "line": 375,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-24T15:53:06.384Z",
+    "duration": 228511.989,
+    "expected": 18,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
