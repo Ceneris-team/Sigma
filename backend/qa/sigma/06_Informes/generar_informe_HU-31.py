@@ -1,7 +1,7 @@
 """Genera el informe de QA de HU-31 (SIG-92, subtarea SIG-437) desde los JSON de Jest, la RTM y las capturas.
 
 Uso, desde esta carpeta:  py -3 generar_informe_HU-31.py
-v1.1 (24/11/2026, con RG-094): ronda 2, reprueba de DEF-22. La v0.1 borrador del 20/11 queda como PDF aparte.
+v1.2 (24/11/2026, con RG-094 y la atribución de OBS-80): ronda 2, reprueba de DEF-22. La v0.1 borrador del 20/11 queda como PDF aparte.
 """
 import json
 from pathlib import Path
@@ -25,7 +25,7 @@ QA = HERE.parent
 EV = QA / "03_Evidencias/HU-31"
 R2 = EV / "reprueba_2026-11-24"
 DATE = "24/11/2026"
-VERSION = "v1.1"
+VERSION = "v1.2"
 OUT = HERE / "Informe_QA_HU-31_2026-11-24.pdf"
 RESP = "Jorge Luis Sacayco Rojas"
 W = A4[0] - 3.2 * cm
@@ -190,7 +190,7 @@ def main():
     vt = Table([[p("APTO CON<br/>OBSERVACIONES", 12, colors.white, True, center=True, markup=True),
                  p("DEF-22 quedó <b>cerrado</b>: POST /verificar-documento/:token ya está en la lista blanca y endpoints-publicos.spec.ts pasa "
                    "4 de 4 sin DATABASE_URL y con base, y sin fallos en la regresión completa. Los 3 criterios siguen cumpliendo sobre el código "
-                   f"integrado (23 de 23 con base). La regresión completa tiene {ajenos_sin} fallos en archivos ajenos a HU-31 (OBS-80). "
+                   f"integrado (23 de 23 con base). La regresión completa tiene {ajenos_sin} fallos ajenos a HU-31, todos introducidos por e3fc68cf (OBS-80). "
                    "<b>2 observaciones necesitan decisión del PO</b> (OBS-69, OBS-70).", 8.8, markup=True)]],
                colWidths=[W * .26, W * .74])
     vt.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(vfg)),
@@ -202,7 +202,7 @@ def main():
         ("0 / 1", "defectos del producto abiertos / cerrados (DEF-22)", "verde"),
         (f"{r2['ok']}", f"pruebas Jest aprobadas en la ronda 2 (+{pw_ok} Playwright de la ronda 1)", "verde"),
         ("4 / 4", "requisitos aprobados (RTM)", "verde"),
-        ("8", "observaciones (2 PO, 3 Dev, 3 QA; OBS-79 cerrada)", "ambar"),
+        ("10", "observaciones (3 PO, 4 Dev, 3 QA; OBS-79 cerrada)", "ambar"),
     ])]
 
     s += [title("1. Subtareas y estado propuesto"), table(["Subtarea", "Tarea", "Estado", "Fundamento"], [
@@ -254,7 +254,11 @@ def main():
             f"actualizar la prueba, OBS-79) y {ajenos_sin} ajenos a HU-31: {desglose(sin, ('qa-hu31-integridad.spec.ts',))}. "
             + (f"<b>Con base</b> ({con['omitidas']} omitidas): {desglose(con) or 'sin fallos'}. " if con else
                "<b>Con base</b>: en curso al emitir el informe; se registra como RG-094 al terminar. ") + "Ninguno toca cadenas-custodia ni la lista blanca "
-            "(OBS-80). <b>La regresión no queda en verde en ninguna configuración por fallos ajenos a HU-31; el PO decide si se corrigen ahora.</b>",
+            "(OBS-80). <b>Atribución:</b> los mismos 11 archivos aislados pasan sin fallos en 65d5f718 (285 aprobadas) y fallan 77 en 2d9d72d7 y en 04b87280: "
+            "todos entran con e3fc68cf (serujos, 23/11); c01fcb88 no añade ninguno. qa-ht03 62 (la base de la prueba no tiene las tablas que HT-25 "
+            "ahora lee), politica-modulos 6 (jsonb como objeto en la prueba), 4 integraciones (roles con guion contra el CHECK de roles_tenant, OBS-81), "
+            "CP-HU16-01 y CP-048 (gas inexistente ya no da 404, OBS-82), CP-HU16-05 y CP-003 (texto nuevo de fuente_norma), CP-050 (2 crons nuevos de "
+            "notificaciones). El timeout de qa-hu23 es de carga (OBS-73). <b>La regresión no queda en verde por fallos ajenos a HU-31; el PO decide si se corrigen ahora.</b>",
             8, markup=True)]
 
     s += [title("5. Evidencias: captura del HTML que generó cada herramienta"),
@@ -279,13 +283,15 @@ def main():
         ["OBS-73", "(Ronda 1) Regresión con 102 timeouts de 5 s por carga de la máquina; 189 de 189 en aislado.", "QA"],
         ["OBS-74", "98f036fe y e3fc68cf no citan SIG-434 a SIG-437; la corrección de DEF-22 vino en un commit de SIG-274 a SIG-408.", "Dev"],
         ["OBS-79", "Cerrada. La prueba de QA usaba el constructor anterior a c01fcb88 (IdentidadService); QA la actualizó.", "QA"],
-        ["OBS-80", "La regresión completa falla en archivos ajenos a HU-31 (qa-ht03, politica-modulos, inserts en programas, otros), también con la base migrada. Atribuirlos.", "QA"],
+        ["OBS-80", "Atribuida: los 77 fallos ajenos de la regresión entran con e3fc68cf; pruebas desactualizadas o con datos que el esquema nuevo rechaza.", "QA"],
+        ["OBS-81", "0143 copia los roles a roles_tenant, que exige nombres en minúscula sin guion; la tabla roles no tiene esa regla. Riesgo al crear organizaciones.", "Dev"],
+        ["OBS-82", "Guardar el umbral de un gas inexistente ya no da 404: lo crea si trae unidad o da 400. Cambia CP-HU16-01 y CP-048. ¿Se acepta?", "PO"],
     ]
     s += [title("6. Observaciones (no cambian el estado)"),
           table(["ID", "Observación", "Decide"], filas_obs, [.8, 5.7, .7], tag_cols=(2,), size=7.9)]
 
     s += [title("7. Conclusión y pendientes"),
-          p("<b>APTO CON OBSERVACIONES.</b> DEF-22 está cerrado y las 4 subtareas pasan a Listo. Quedan decisiones del PO (OBS-69, OBS-70) y "
+          p("<b>APTO CON OBSERVACIONES.</b> DEF-22 está cerrado y las 4 subtareas pasan a Listo. Quedan decisiones del PO (OBS-69, OBS-70, OBS-82) y "
             "fallos de regresión ajenos a HU-31 (OBS-80).", 9, markup=True),
           Spacer(1, 4),
           table(["Tema", "Estado", "Qué significa"], [
@@ -294,7 +300,7 @@ def main():
               ["Regresión por defecto", "Fallos ajenos", f"{sin['ok']} aprobadas, {sin['fallos']} fallidas: {hu31_sin} de OBS-79 (ya corregida) y {ajenos_sin} ajenas (OBS-80)."],
               ["Regresión con base", "Fallos ajenos" if con else "Pendiente",
                f"{con['ok']} aprobadas, {con['fallos']} fallidas, todas ajenas a HU-31 (OBS-80)." if con else "En curso al emitir el informe (RG-094); la reprueba acotada con base dio 23 de 23."],
-              ["Decisiones de alcance", "Pendiente", "QR y sello de tiempo de terceros (OBS-69, OBS-70)."],
+              ["Decisiones de alcance", "Pendiente", "QR, sello de tiempo de terceros y gas inexistente (OBS-69, OBS-70, OBS-82)."],
           ], [1.7, .95, 4.55], tag_cols=(1,), size=7.9),
           Spacer(1, 4),
           table(["No se probó", "Estado", "Por qué", "Qué falta"], [
@@ -306,9 +312,9 @@ def main():
           p("No aplica: no lo pide la subtarea o no cambió desde la ronda anterior.", 7.8, GRAY),
           Spacer(1, 4),
           table(["#", "Pendiente", "Responsable", "¿Bloquea?"], [
-              ["1", "Decidir OBS-69 (QR) y OBS-70 (sello de tiempo), y si los fallos ajenos de OBS-80 se corrigen ahora.", "PO", "No"],
-              ["2", ("" if con else "Cerrar RG-094 y ") + "Atribuir los fallos de la regresión completa a su HU o al entorno (OBS-80).", "QA", "No"],
-              ["3", "Atender OBS-71, OBS-72 y OBS-74; citar SIG-436 en el aviso de la corrección.", "Dev", "No"],
+              ["1", "Decidir OBS-69 (QR), OBS-70 (sello de tiempo) y OBS-82 (gas inexistente), y si los fallos de OBS-80 se corrigen ahora.", "PO", "No"],
+              ["2", "Actualizar qa-ht03, qa-hu16, qa-hu05, qa-cp-importacion y qa-cp-sprint2 al código de e3fc68cf (OBS-80).", "QA", "No"],
+              ["3", "Atender OBS-71, OBS-72, OBS-74 y OBS-81; corregir politica-modulos y las 4 integraciones (OBS-80).", "Dev", "No"],
               ["4", "Cambiar los estados de las subtareas en Jira según la sección 1.", "QA", "No"],
           ], [.35, 5.0, .95, .8], tag_cols=(2, 3), first_bold=False, size=7.9)]
 
