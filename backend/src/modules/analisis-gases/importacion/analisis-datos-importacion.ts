@@ -420,6 +420,10 @@ export class AnalisisDatosImportacion {
    * Marca como prueba las lecturas que siguen a cada bump del equipo mientras
    * el gas no vuelve al nivel que tenía antes (`COLA_BUMP_MIN`). Devuelve el
    * hash de todas las de la cola, también las ya marcadas por otro archivo.
+   *
+   * Los bumps se calculan una sola vez (`MATERIALIZED`): justo después de una
+   * importación grande PostgreSQL aún no tiene estadísticas de lo insertado y,
+   * sin esto, los volvía a buscar por cada lectura del equipo (HU-04).
    */
   async marcarColaDeBump(
     programaId: string | null,
@@ -451,7 +455,7 @@ export class AnalisisDatosImportacion {
       sql` AND `,
     );
     const filas = await this.db.execute<{ hash: string }>(sql`
-      WITH bump AS (
+      WITH bump AS MATERIALIZED (
         SELECT b.programa_id, b.equipo, b.gas, b.fecha_local AS t0,
                COALESCE(
                  (SELECT p.valor FROM gas_lecturas p
@@ -464,7 +468,7 @@ export class AnalisisDatosImportacion {
         FROM gas_lecturas b
         WHERE ${deBump}
       ),
-      limite AS (
+      limite AS MATERIALIZED (
         SELECT bump.*,
                LEAST(
                  bump.t0 + make_interval(mins => ${COLA_BUMP_MIN}),

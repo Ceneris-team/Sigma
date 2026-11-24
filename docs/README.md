@@ -10,6 +10,7 @@
 - [ADR existente: cierre de jornadas de gases](adr/0115-jornada-gases-borrador-y-cierre.md).
 - [LMP, alertas y reporte de excedencias HU-42 / SIG-148](../backend/docs/hu42-lmp-excedencias.md).
 - [Norma de gases por cliente HU-03 / SIG-52](hu03-norma-gases.md).
+- [Importar exportaciones de Hanwei HU-04 / SIG-745](hu04-hanwei.md).
 - [Catálogos maestros de la organización HU-22 / SIG-85](hu22-catalogos-maestros.md).
 - [Catálogo de detectores HU-22](../backend/docs/hu22-detectores.md).
 - [Vista de flota HU-23](../backend/docs/hu23-flota.md).

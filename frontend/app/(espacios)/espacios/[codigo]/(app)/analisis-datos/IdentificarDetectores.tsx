@@ -4,6 +4,7 @@ import type {
   EleccionDetector,
   RevisionDetectores,
 } from "@/modules/monitoreo/analisis-datos.api";
+import { ORIGEN } from "./formato";
 
 export function IdentificarDetectores({
   revision,
@@ -46,14 +47,14 @@ export function IdentificarDetectores({
               className="grid gap-2 rounded-xl border border-[var(--lg-overlay-border)] p-3"
             >
               <legend className="px-1 font-semibold text-[var(--lg-on-surface)]">
-                {p.origen === "crowcon"
-                  ? "Crowcon: identifica el detector"
-                  : `Blackline · ${p.numeroSerie}`}
+                {p.numeroSerie === null
+                  ? `${ORIGEN[p.origen].nombre}: identifica el detector`
+                  : `${ORIGEN[p.origen].nombre} · ${p.numeroSerie}`}
               </legend>
               <p className="break-words text-[12px] text-[var(--lg-on-surface-variant)]">
                 {p.archivos.join(", ")}
               </p>
-              {p.origen === "crowcon" ? (
+              {p.numeroSerie === null ? (
                 <>
                   <label className="grid gap-1">
                     Detector del catálogo
@@ -90,7 +91,7 @@ export function IdentificarDetectores({
                   </label>
                   {e?.registrar && (
                     <label className="grid gap-1">
-                      Número de serie del detector Crowcon
+                      Número de serie del detector {ORIGEN[p.origen].nombre}
                       <input
                         type="text"
                         required

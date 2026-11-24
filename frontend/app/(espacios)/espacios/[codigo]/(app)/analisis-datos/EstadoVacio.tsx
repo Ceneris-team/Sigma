@@ -32,6 +32,16 @@ export function FormatosAceptados() {
           </dd>
         </div>
         <div>
+          <dt className="font-medium text-[var(--lg-on-surface)]">
+            Hanwei ({ORIGEN.hanwei.extension})
+          </dt>
+          <dd>
+            Columnas Channel, Gas, Unit, Alarm, Value y Date, una fila por gas y
+            por minuto. El detector se selecciona del catálogo o se registra por
+            su serie, porque el archivo no la trae.
+          </dd>
+        </div>
+        <div>
           <dd>Volver a subir el mismo archivo no duplica lecturas.</dd>
         </div>
       </dl>

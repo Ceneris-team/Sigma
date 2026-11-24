@@ -1,7 +1,7 @@
 "use client";
 
 import type { ArchivoLote } from "@/modules/monitoreo/analisis-datos.api";
-import { TIPO_EXPORT, fmtEntero } from "./formato";
+import { EXPORTS_CONSOLA, TIPO_EXPORT, fmtEntero } from "./formato";
 
 /**
  * Qué hizo cada archivo del lote. Una línea por archivo, porque los cinco
@@ -24,7 +24,8 @@ export function ResumenLote({ archivos }: { archivos: ArchivoLote[] }) {
             <> — {a.error}</>
           ) : a.importacion ? (
             <>
-              {a.tipoExport !== "desconocido" && a.tipoExport !== "crowcon" && (
+              {a.tipoExport !== "desconocido" &&
+                EXPORTS_CONSOLA[a.importacion.origen].length > 1 && (
                 <> · {TIPO_EXPORT[a.tipoExport].nombre}</>
               )}
               {" — "}
@@ -38,7 +39,7 @@ export function ResumenLote({ archivos }: { archivos: ArchivoLote[] }) {
                       {fmtEntero(a.importacion.filasDuplicadas)} ya estaban
                     </>
                   )}
-                  .
+                  .{a.nota && <> {a.nota}</>}
                 </>
               ) : (
                 (a.nota ?? "sin lecturas nuevas.")

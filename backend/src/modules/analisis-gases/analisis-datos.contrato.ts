@@ -21,7 +21,7 @@
  * Fabricante del detector cuyo export se importó. Cada valor tiene su parser
  * en `analisis-datos-parsers.ts`, que no compila si falta alguno.
  */
-export type OrigenLecturas = 'blackline' | 'crowcon';
+export type OrigenLecturas = 'blackline' | 'crowcon' | 'hanwei';
 
 /**
  * Cuál de los exports de la consola es el archivo. No es una etiqueta
@@ -37,6 +37,7 @@ export type TipoExport =
   | 'pivot-promedio'
   | 'pivot-twa'
   | 'crowcon'
+  | 'hanwei'
   | 'desconocido';
 
 /** Qué cubre cada tipo de export. Es lo que el checklist compara. */

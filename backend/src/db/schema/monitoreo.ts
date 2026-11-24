@@ -518,7 +518,7 @@ export const gasImportaciones = pgTable("gas_importaciones", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	nombreArchivo: varchar("nombre_archivo", { length: 300 }).notNull(),
-	/** 'blackline' (Excel) | 'crowcon' (CSV). */
+	/** 'blackline' (.xlsx) | 'crowcon' (.csv) | 'hanwei' (.xls). */
 	origen: varchar({ length: 20 }).default('blackline').notNull(),
 	/** Qué export era: 'device-log' | 'device-report' | 'largo' | 'pivot-promedio' | 'pivot-twa' | 'crowcon'. Ver drizzle/0083. */
 	tipoExport: varchar("tipo_export", { length: 30 }),
@@ -598,7 +598,8 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	hash: char({ length: 40 }).notNull(),
 }, (table) => [
 	...restriccionesTenant('gas_lecturas', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId], [table.importacionId, gasImportaciones.id, gasImportaciones.tenantId]]),
-	indiceTenant('gas_lecturas', table.tenantId),
+	// Con `id` detrás: la clave foránea de gas_lectura_fuentes comprueba (id, tenant_id).
+	index("idx_gas_lecturas_tenant").on(table.tenantId, table.id),
 	uniqueIndex("gas_lecturas_programa_hash_key").on(table.programaId, table.hash),
 	index("idx_gas_lecturas_serie").on(table.programaId, table.equipo, table.gas, table.fechaLocal),
 	index("idx_gas_lecturas_importacion").on(table.importacionId),

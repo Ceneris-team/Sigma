@@ -46,6 +46,10 @@ import {
 } from '../../common/guards/permisos.guard';
 
 const MAX_XLSX_BYTES = 25 * 1024 * 1024;
+/** Lo que se puede subir: cada fabricante exporta en un formato distinto. */
+const EXTENSION_IMPORTABLE = /\.(xlsx|xls|csv)$/i;
+const EXTENSIONES_TEXTO =
+  '.xlsx (export de Blackline), .csv (export de Crowcon) o .xls (export de Hanwei)';
 /** Blackline suelta cinco exports por jornada; el margen cubre subir dos turnos. */
 const MAX_ARCHIVOS_LOTE = 12;
 
@@ -311,9 +315,9 @@ export class AnalisisDatosController {
       throw new BadRequestException(
         'No se recibió archivo. Usa el campo "archivo".',
       );
-    if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
+    if (!EXTENSION_IMPORTABLE.test(archivo.originalname)) {
       throw new BadRequestException(
-        'Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).',
+        `Solo se aceptan archivos ${EXTENSIONES_TEXTO}.`,
       );
     }
     return this.analisisDatosService.importar(
@@ -337,8 +341,10 @@ export class AnalisisDatosController {
   ) {
     if (!archivos?.length)
       throw new BadRequestException('No se recibió ningún archivo.');
-    if (archivos.some((a) => !/\.(xlsx|csv)$/i.test(a.originalname)))
-      throw new BadRequestException('Solo se aceptan archivos .xlsx o .csv.');
+    if (archivos.some((a) => !EXTENSION_IMPORTABLE.test(a.originalname)))
+      throw new BadRequestException(
+        `Solo se aceptan archivos ${EXTENSIONES_TEXTO}.`,
+      );
     return this.analisisDatosService.revisarDetectores(
       archivos.map((a) => ({
         buffer: a.buffer,
@@ -372,11 +378,11 @@ export class AnalisisDatosController {
         'No se recibió ningún archivo. Usa el campo "archivos".',
       );
     const invalido = archivos.find(
-      (a) => !/\.(xlsx|csv)$/i.test(a.originalname),
+      (a) => !EXTENSION_IMPORTABLE.test(a.originalname),
     );
     if (invalido) {
       throw new BadRequestException(
-        `"${invalido.originalname}": solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).`,
+        `"${invalido.originalname}": solo se aceptan archivos ${EXTENSIONES_TEXTO}.`,
       );
     }
     const lote = archivos.map((a) => ({

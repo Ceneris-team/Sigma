@@ -4,7 +4,7 @@ import type { TipoExport } from "@/modules/monitoreo/analisis-datos.api";
 /**
  * Qué export es un archivo, leído por sus columnas antes de subirlo. Replica
  * la detección del backend (`parsearExcel` / `parsearFilasAncho` en
- * analisis-datos-parser-blackline.ts) para que la ventana de subida sepa en qué
+ * analisis-datos-parser-blackline.ts y analisis-datos-parser-hanwei.ts) para que la ventana de subida sepa en qué
  * casilla va cada archivo aunque se llame distinto: "DATA 3571044063.xlsx" es
  * el Device Report y "STEL.xlsx" el export largo, y el nombre no lo garantiza.
  * Frontend y backend se despliegan por separado y no comparten el módulo: el
@@ -26,6 +26,9 @@ const FECHA_ANCHO = [
   "user datetime",
   "fecha/hora",
 ];
+
+/** Las del export de Hanwei (HU-04), en un Excel 97-2003. */
+const HANWEI = ["channel", "gas", "unit", "alarm", "value", "date"];
 
 const normalizar = (v: unknown) =>
   String(v ?? "")
@@ -56,6 +59,12 @@ export async function detectarExport(archivo: File): Promise<TipoExport> {
   }
 
   const encabezados = filas.slice(0, 20).map((f) => new Set(f.map(normalizar)));
+
+  // Cada extensión la lee un solo fabricante, igual que en el backend.
+  if (/\.xls$/i.test(archivo.name))
+    return encabezados.some((f) => HANWEI.every((c) => f.has(c)))
+      ? "hanwei"
+      : "desconocido";
 
   for (const f of encabezados)
     if (
