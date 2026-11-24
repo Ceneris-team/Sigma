@@ -1,0 +1,18 @@
+[
+ {
+  "r": "/panel · cambiar gas: antes [QA-HU06-A / CO · 1,443 lec] → elegí H2S → después [QA-HU06-A / CO · 1,443 lec] · URL ?gas=H2S",
+  "aplicado": false
+ },
+ {
+  "r": "/panel · cambiar equipo: antes [QA-HU06-A / CO · 1,443 lec] → elegí QA-HU06-B → después [QA-HU06-B / CO · 1,443 lec] · URL ?equipo=QA-HU06-B",
+  "aplicado": true
+ },
+ {
+  "r": "/jornadas · cambiar gas: antes [QA-HU06-A / CO · 1,443 lec] → elegí H2S → después [QA-HU06-A / CO · 1,443 lec] · URL ?gas=H2S",
+  "aplicado": false
+ },
+ {
+  "r": "/reportes · cambiar gas: antes [QA-HU06-A / CO · 1,443 lec] → elegí H2S → después [QA-HU06-A / CO · 1,443 lec] · URL ?gas=H2S",
+  "aplicado": false
+ }
+]

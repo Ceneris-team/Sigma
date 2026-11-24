@@ -1,0 +1,23 @@
+[
+ {
+  "id": "IMP-06",
+  "ca": "CA2",
+  "prueba": "Importar un CSV vacío: se rechaza con un mensaje y no se importa nada",
+  "obtenido": "mensaje: «El archivo original debe tener contenido y no superar 25 MB.»; archivos importados antes/después: 1/1",
+  "ok": true
+ },
+ {
+  "id": "IMP-07",
+  "ca": "CA2",
+  "prueba": "Importar un CSV cuya columna de fecha no se llama como las conocidas («Hora_x» en lugar de «Time»): se rechaza con un mensaje y no se importa nada",
+  "obtenido": "mensaje: «no tiene lecturas reconocibles.»; archivos importados antes/después: 1/1",
+  "ok": true
+ },
+ {
+  "id": "NAV-07",
+  "ca": "CA1",
+  "prueba": "Un espacio que no tiene el módulo de gases no ofrece la pantalla (ruta no disponible), y el menú lateral no lo lista",
+  "obtenido": "QAHU20X: HTTP 404; SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio; «Análisis de gases» en el menú: false",
+  "ok": true
+ }
+]

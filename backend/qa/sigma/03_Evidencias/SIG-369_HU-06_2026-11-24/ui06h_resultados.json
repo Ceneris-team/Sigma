@@ -1,0 +1,30 @@
+[
+ {
+  "id": "IMP-04",
+  "ca": "CA2",
+  "prueba": "El archivo importado aparece en «Archivos importados» con su rango y lecturas, y el Panel ya muestra datos (veredicto por jornada)",
+  "obtenido": "lista: 2 archivos · 1,445 lecturas Limpiar todo sin_time.csvCrowcon 19 nov. 2026 → 19 nov. 2026 2 lect. Descargar original Quitar crowcon_I1.csvCrowcon 19 nov. 2026 → 19 nov. 2026 1,443 lect. Descargar original Quitar Historial de elimi; Panel con veredicto: true",
+  "ok": true
+ },
+ {
+  "id": "IMP-10",
+  "ca": "CA2",
+  "prueba": "«cambiar» (la marca) vuelve al paso 1 con las 3 marcas",
+  "obtenido": "marcas visibles: 3; texto: s 1 Marca 2 Archivos 3 Resultado del lote Cobertura 1 · Marca del detector ¿De qué marca es el detector? Blackline .xlsx 5 archivos por jornada: 3 obl",
+  "ok": true
+ },
+ {
+  "id": "IMP-11",
+  "ca": "CA2",
+  "prueba": "Quitar un archivo importado pide confirmación y, al confirmar, desaparece de la lista y del Panel",
+  "obtenido": "confirmación: (sin diálogo) Análisis de gases Lecturas de detectores Blackline y Crowcon, hora a hora. Actua; antes 2 / 1,445 → después 2 / 1,445",
+  "ok": false
+ },
+ {
+  "id": "IMP-12",
+  "ca": "CA2",
+  "prueba": "«Limpiar todo» quita todos los archivos pidiendo confirmación y el módulo vuelve al estado vacío (Panel sin datos)",
+  "obtenido": "Panel: EQUIPO QA-HU06-I1 QA-HU06-X7 GAS CO · 481 lecturas H₂S · 481 lecturas · ⚠ 2 h fuera O₂",
+  "ok": false
+ }
+]

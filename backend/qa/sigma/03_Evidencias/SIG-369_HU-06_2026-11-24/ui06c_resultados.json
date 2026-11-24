@@ -1,0 +1,37 @@
+[
+ {
+  "id": "NAV-08",
+  "ca": "CA1",
+  "prueba": "Rodeo del defecto de filtros: en el Panel sin filtros, el segundo intento de elegir H₂S sí se aplica",
+  "obtenido": "tras el 1.er intento: CO · 1,443 l; tras el 2.º: CO · 1,443 l; URL ?gas=H2S",
+  "ok": false
+ },
+ {
+  "id": "INT-05",
+  "ca": "Integración",
+  "prueba": "HU-56 · El asistente lateral solo se ve en el Panel; «Resumir jornada» responde (resumen automático sin IA) y la conversación sobrevive a ir a Jornadas y volver",
+  "obtenido": "ERROR DE LA PRUEBA: locator.click: Timeout 30000ms exceeded.",
+  "ok": false
+ },
+ {
+  "id": "SIM-01",
+  "ca": "Integración",
+  "prueba": "HU-18 · «Simular escenario» con una alarma baja válida (5 ppm) se aplica; Jornadas marca «Escenario simulado» y Reportes bloquea el PDF",
+  "obtenido": "error de validación=false; Jornadas «Escenario simulado»=true; PDF deshabilitado=true; Jornadas dice: , 16:00 Eje Y: Auto Límites Datos Variación elige por gas: este llegó cerca del límite, se dibujan los límites ALARMAS POR RANGO ESCENARIO S",
+  "ok": true
+ },
+ {
+  "id": "SIM-02",
+  "ca": "Integración",
+  "prueba": "HU-18 · «Salir de la simulación» habilita otra vez el PDF y Jornadas deja de marcar el escenario",
+  "obtenido": "Jornadas aún marca escenario=false; PDF deshabilitado=false",
+  "ok": true
+ },
+ {
+  "id": "IMP-00",
+  "ca": "CA2",
+  "prueba": "Con el espacio sin lecturas el Panel, Jornadas y Reportes muestran un estado vacío que explica qué hacer (sin errores)",
+  "obtenido": "/panel: Aún no hay lecturas importadas en este espacio. Importar archivos de detectores · /jornadas: No hay lecturas importadas. Importa los archivos de los detectores para ver el detalle de cada jornada. · /reportes: No hay lecturas importadas: los reportes se generan a partir de lo que se importa.",
+  "ok": true
+ }
+]

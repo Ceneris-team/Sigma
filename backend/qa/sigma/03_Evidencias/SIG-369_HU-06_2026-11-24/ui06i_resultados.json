@@ -1,0 +1,16 @@
+[
+ {
+  "id": "IMP-11",
+  "ca": "CA2",
+  "prueba": "Quitar un archivo importado abre una confirmación («¿Quitar esta importación?» con el nombre y lo que se conserva) y, al confirmar, desaparece de la lista",
+  "obtenido": "confirmación visible=true; expuesta como role=dialog: false; antes 2 / 1,445 → después 1 / 2",
+  "ok": true
+ },
+ {
+  "id": "IMP-12",
+  "ca": "CA2",
+  "prueba": "«Limpiar todo» pide confirmación y deja el módulo en estado vacío (Panel sin datos, con el historial de eliminaciones)",
+  "obtenido": "confirmación: «¿De qué marca es el detector? Blackline »; Panel: Aún no hay lecturas importadas en este espacio. Importar archivos de detecto; historial de eliminaciones: true",
+  "ok": true
+ }
+]

@@ -1,0 +1,42 @@
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+import { CLAVE, S } from './lib.mjs';
+const require = createRequire('C:/Proyectos/CERVEMANT/apps/client/package.json');
+const { chromium } = require('@playwright/test');
+const res = [];
+const reg = (id, ca, prueba, obt, ok) => { res.push({ id, ca, prueba, obtenido: String(obt).replace(/\s+/g, ' ').slice(0, 320), ok: !!ok }); console.log((ok ? 'OK   ' : 'FALLA') + ' ' + id + ' ' + prueba.slice(0, 100) + ' :: ' + String(obt).replace(/\s+/g, ' ').slice(0, 280)); };
+const paso = async (id, ca, prueba, fn) => { try { const [obt, ok] = await fn(); reg(id, ca, prueba, obt, ok); } catch (e) { reg(id, ca, prueba, 'ERROR DE LA PRUEBA: ' + String(e.message).split('\n')[0], false); } };
+const BASE = 'http://localhost:3002/espacios/QAHU06/analisis-datos';
+const VAC = 'http://localhost:3002/espacios/QAHU06I/analisis-datos';
+const NAV = 'nav[aria-label="Pantallas del módulo de gases"]';
+const b = await chromium.launch({ channel: 'msedge' });
+const errs = [];
+async function sesion(correo) {
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'es-PE', timezoneId: 'America/Lima', acceptDownloads: true });
+  const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto('http://localhost:3002/login'); await p.fill('input[type="email"]', correo); await p.fill('input[type="password"]', CLAVE); await p.keyboard.press('Enter');
+  await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 90000 }).catch(() => {});
+  return p;
+}
+const foto = (p, n, full = false) => p.screenshot({ path: S + `capturas/${n}.png`, fullPage: full });
+const listo = async (p) => { await p.getByRole('heading', { name: 'Análisis de gases' }).waitFor({ timeout: 120000 }); await p.waitForTimeout(5000); };
+const txt = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, ' ');
+// ───────── CA-2 · importar por pantalla (espacio vacío) ─────────
+const q = await sesion('admin.qahu06i@qa-hu06.example.com');
+await q.goto(VAC + '/importar', { waitUntil: 'load' }); await listo(q);
+const radios = await q.getByRole('radio').evaluateAll((l) => l.map((r) => `${(r.closest('label') ?? r.parentElement).innerText.split('\n')[0].trim().slice(0, 14)}:${r.disabled ? 'deshabilitado' : 'ok'}`));
+const t0 = await txt(q);
+reg('IMP-01', 'CA2', 'Importar es una pantalla propia con los 4 bloques (1 Marca, 2 Archivos, 3 Resultado del lote, 4 Cobertura) y las marcas: Blackline y Crowcon activas; Hanwei deshabilitada («Próximamente»)', `marcas: ${radios.join(', ')}; bloques: marca=${/1 · Marca del detector/.test(t0)}, resultado=${/3 · RESULTADO DEL LOTE/i.test(t0)}, cobertura=${/4 · COBERTURA/i.test(t0)}`, radios.length === 3 && radios[2].includes('deshabilitado') && !radios[0].includes('deshabilitado') && /3 · RESULTADO DEL LOTE/i.test(t0) && /4 · COBERTURA/i.test(t0));
+const rad = q.getByRole('radio'); console.log('aria antes:', await rad.evaluateAll((l) => l.map((r) => r.getAttribute('aria-checked') + '/' + r.textContent.slice(0, 12)))); await rad.nth(1).click(); await q.waitForTimeout(1500); console.log('aria despues:', await rad.evaluateAll((l) => l.map((r) => r.getAttribute('aria-checked'))));
+await foto(q, 'EV-HU06-importar-paso2');
+const t1 = await txt(q);
+console.log('TEXTO TRAS ELEGIR CROWCON:', t1.slice(0, 800));
+console.log('inputs file:', await q.locator('input[type=file]').count());
+const finput = q.locator('input[type=file]').first();
+console.log('accept:', await finput.getAttribute('accept').catch(() => null), 'multiple:', await finput.getAttribute('multiple').catch(() => null));
+await finput.setInputFiles(S + 'datos/crowcon_I1.csv', { timeout: 15000 }).catch((e) => console.log('setInputFiles:', e.message.split('\n')[0]));
+await q.waitForTimeout(2500);
+await foto(q, 'EV-HU06-importar-archivo-elegido');
+console.log('TEXTO TRAS ELEGIR ARCHIVO:', (await txt(q)).slice(0, 1000));
+writeFileSync(S + 'ui06d_resultados.json', JSON.stringify(res, null, 1));
+await b.close();

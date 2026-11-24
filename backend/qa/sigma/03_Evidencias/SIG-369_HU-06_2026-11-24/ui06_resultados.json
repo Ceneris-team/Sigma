@@ -1,0 +1,142 @@
+[
+ {
+  "id": "NAV-01",
+  "ca": "CA1",
+  "prueba": "Cada una de las 7 pantallas (Panel, Importar, Jornadas, Reportes, Configuración, Detectores y Flota) tiene su propia ruta, muestra las 5 pestañas, marca la activa (Detectores y Flota cuelgan de Configuración) y trae el botón «Ayuda y glosario»",
+  "obtenido": "Panel→Panel; Importar→Importar; Jornadas→Jornadas; Reportes→Reportes; Configuración→Configuración; Detectores→Configuración; Flota→Configuración",
+  "ok": true
+ },
+ {
+  "id": "NAV-02",
+  "ca": "CA1",
+  "prueba": "Con otros roles (supervisor y gabinete) las rutas responden sin errores del servidor (200); se anota a cuáles se les muestra la pantalla",
+  "obtenido": "supervisor/:200 supervisor/importar:200 supervisor/jornadas:200 supervisor/reportes:200 supervisor/configuracion:200 supervisor/detectores:200 supervisor/flota:200 gabinete/:200 gabinete/importar:200 gabinete/jornadas:200 gabinete/reportes:200 gabinete/configuracion:200 gabinete/detectores:200 gabinete/flota:200",
+  "ok": true
+ },
+ {
+  "id": "NAV-03",
+  "ca": "CA1",
+  "prueba": "Un enlace viejo con «?tab=registro» lleva a Jornadas conservando equipo y gas",
+  "obtenido": "/analisis-datos/jornadas?equipo=QA-HU06-A&gas=H2S",
+  "ok": true
+ },
+ {
+  "id": "NAV-04",
+  "ca": "CA1",
+  "prueba": "Los filtros (equipo, gas, rango) viajan por la URL y las pestañas los llevan en su enlace",
+  "obtenido": "gas en la URL: H2S; enlaces: ?equipo=QA-HU06-A&gas=CO · /importar?equipo=QA-HU06-A&gas=CO · /jornadas?equipo=QA-HU06-A&gas=CO · /reportes?equipo=QA-HU06-A&gas=CO · /configuracion?equipo=QA-HU06-A&gas=CO",
+  "ok": false
+ },
+ {
+  "id": "NAV-05",
+  "ca": "CA1",
+  "prueba": "Al pasar a Jornadas el gas elegido se conserva en el filtro",
+  "obtenido": "gas en el filtro: CO",
+  "ok": false
+ },
+ {
+  "id": "NAV-06",
+  "ca": "CA1",
+  "prueba": "Al recargar una pantalla con filtros en la URL se mantienen",
+  "obtenido": "gas tras recargar: CO",
+  "ok": false
+ },
+ {
+  "id": "NAV-07",
+  "ca": "CA1",
+  "prueba": "Un espacio sin el módulo de gases no lo muestra (SM)",
+  "obtenido": "SIGMA 503 No se pudo comprobar el acceso No pudimos confirmar que este módulo esté habilitado en el espacio. Intenta nue",
+  "ok": true
+ },
+ {
+  "id": "AYU-01",
+  "ca": "CA3",
+  "prueba": "«Ayuda y glosario» abre un panel lateral (diálogo modal) con «Preguntas frecuentes» y «Glosario» en las 7 pantallas y se cierra con Escape",
+  "obtenido": "Panel:ok Importar:ok Jornadas:ok Reportes:ok Configuración:ok Detectores:ok Flota:ok",
+  "ok": true
+ },
+ {
+  "id": "AYU-02",
+  "ca": "CA3",
+  "prueba": "El panel de ayuda trae preguntas frecuentes y, en la otra pestaña, el glosario (siglas como STEL y TWA); se cierra con su botón",
+  "obtenido": "preguntas: cuentes El detector graba cada 5 minutos. Si hay una fuga en el minuto 1, ¿la veo o espero al minuto 5? La ves · glosario: true",
+  "ok": true
+ },
+ {
+  "id": "AYU-03",
+  "ca": "CA3",
+  "prueba": "Con el panel abierto el resto de la pantalla queda inactivo detrás (modal); al cerrarlo se puede seguir navegando",
+  "obtenido": "pestañas cubiertas por el panel: true",
+  "ok": true
+ },
+ {
+  "id": "INT-01",
+  "ca": "Integración",
+  "prueba": "HU-08 · Veredicto por jornada: lista las jornadas con su estado (conforme / no conforme con alarmas) y contadores",
+  "obtenido": "contadores: No conforme 1 Con alarmas 0 Incompleta 0 Conforme 5; true",
+  "ok": true
+ },
+ {
+  "id": "INT-02",
+  "ca": "Integración",
+  "prueba": "HU-08 · «Abrir jornada» desde el veredicto fija el rango del día en la URL y lleva al detalle",
+  "obtenido": "/analisis-datos?equipo=QA-HU06-A&gas=H2S&desde=2026-11-18T00%3A00%3A00&hasta=2026-11-18T23%3A59%3A59",
+  "ok": true
+ },
+ {
+  "id": "INT-03",
+  "ca": "Integración",
+  "prueba": "HU-11 · Panel: aviso de peligro cuando hay horas fuera de límite, resultado por gas y avisos de calidad agrupados",
+  "obtenido": "fuera de límite: true; resultado por gas: true; avisos: Muestreo irregular",
+  "ok": true
+ },
+ {
+  "id": "INT-04",
+  "ca": "Integración",
+  "prueba": "HU-56 · Carrusel de gráficos: un gráfico a la vez, con flechas y selector («1 de N»)",
+  "obtenido": "1 de 3 → 1 de 3",
+  "ok": false
+ },
+ {
+  "id": "INT-05",
+  "ca": "Integración",
+  "prueba": "HU-56 · El asistente lateral solo se ve en el Panel (en otras pantallas está oculto) y sus preguntas rápidas responden con el resumen automático sin IA",
+  "obtenido": "visible en Panel=true; en Jornadas=false; conversación tras ir a Jornadas y volver: vuelve al estado inicial",
+  "ok": false
+ },
+ {
+  "id": "SIM-01",
+  "ca": "Integración",
+  "prueba": "HU-18 · Simulación: «Simular escenario» abre el modo, y al pasar a Jornadas la tabla marca «Escenario simulado»; en Reportes el PDF queda bloqueado; al salir se habilita",
+  "obtenido": "campos de simulación: 0; Jornadas dice «Escenario simulado»: true; Reportes: botón PDF deshabilitado=true; texto: Hay una simulación abierta en el Panel.",
+  "ok": true
+ },
+ {
+  "id": "SIM-02",
+  "ca": "Integración",
+  "prueba": "HU-18 · Al salir de la simulación el PDF de Reportes se habilita y Jornadas deja de marcar el escenario",
+  "obtenido": "ERROR DE LA PRUEBA: locator.click: Timeout 30000ms exceeded.",
+  "ok": false
+ },
+ {
+  "id": "REP-01",
+  "ca": "Integración",
+  "prueba": "Reportes: el PDF del reporte se genera (la petición al API responde 200 y se descarga un PDF)",
+  "obtenido": "ERROR DE LA PRUEBA: locator.click: Timeout 30000ms exceeded.",
+  "ok": false
+ },
+ {
+  "id": "RSP-01",
+  "ca": "CA1",
+  "prueba": "En un teléfono (390 px) las 7 pantallas no se desbordan en horizontal (diferencia de ancho en px)",
+  "obtenido": "Panel:172 Importar:82 Jornadas:172 Reportes:172 Configuración:121 Detectores:140 Flota:82",
+  "ok": false
+ },
+ {
+  "id": "ERR-01",
+  "ca": "General",
+  "prueba": "Sin errores de JavaScript durante todo el recorrido",
+  "obtenido": "0 errores ",
+  "ok": true
+ }
+]

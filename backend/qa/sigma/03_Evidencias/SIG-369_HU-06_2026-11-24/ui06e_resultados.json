@@ -1,0 +1,79 @@
+[
+ {
+  "id": "IMP-02",
+  "ca": "CA2",
+  "prueba": "Con la marca Crowcon el bloque «2 · Archivos» pide el export esperado (CSV, una columna por gas, el nombre da el equipo) y «Importar lote» queda inactivo hasta adjuntarlo",
+  "obtenido": "pide: Export CSV <equipo>.; Importar lote deshabilitado=true; Falta: Export CSV.",
+  "ok": true
+ },
+ {
+  "id": "IMP-03",
+  "ca": "CA2",
+  "prueba": "Importar un export válido de Crowcon: tras identificar el detector («Registrar detector por su serie»), el resultado del lote muestra el archivo y sus lecturas nuevas, y la cobertura se actualiza",
+  "obtenido": "resultado: crowcon_I1.csv — 1,443 lecturas nuevas de 481 filas. | cobertura: Qué equipos tienen todos sus archivos. Uno incompleto deja huecos en el gráfico. Los exports importados cubren todo lo que la plataforma sabe leer. Lecturas",
+  "ok": true
+ },
+ {
+  "id": "IMP-04",
+  "ca": "CA2",
+  "prueba": "El archivo importado aparece en «Archivos importados» con su rango y lecturas, y el Panel ya muestra datos (veredicto por jornada)",
+  "obtenido": "ERROR DE LA PRUEBA: locator.click: Timeout 30000ms exceeded.",
+  "ok": false
+ },
+ {
+  "id": "IMP-05",
+  "ca": "CA2",
+  "prueba": "Importar un archivo de texto (.txt): se rechaza con un mensaje que dice qué se esperaba y no se importa nada",
+  "obtenido": "botón deshabilitado=true; mensaje: «no tiene las columnas que se esperan.»; resultado: Aquí aparece, archivo por archivo, qué se importó y con qué avisos en cuanto envíes un lote.; archivos importados antes/después: 1/1",
+  "ok": true
+ },
+ {
+  "id": "IMP-06",
+  "ca": "CA2",
+  "prueba": "Importar un CSV vacío: se rechaza con un mensaje que dice qué se esperaba y no se importa nada",
+  "obtenido": "botón deshabilitado=false; mensaje: «»; resultado: Aquí aparece, archivo por archivo, qué se importó y con qué avisos en cuanto envíes un lote.; archivos importados antes/después: 1/1",
+  "ok": false
+ },
+ {
+  "id": "IMP-07",
+  "ca": "CA2",
+  "prueba": "Importar un CSV sin la columna «Time»: se rechaza con un mensaje que dice qué se esperaba y no se importa nada",
+  "obtenido": "botón deshabilitado=false; mensaje: «»; resultado: sin_time.csv — 2 lecturas nuevas de 2 filas.; archivos importados antes/después: 1/2",
+  "ok": false
+ },
+ {
+  "id": "IMP-08",
+  "ca": "CA2",
+  "prueba": "Importar un CSV con fechas que no se leen: se rechaza con un mensaje que dice qué se esperaba y no se importa nada",
+  "obtenido": "botón deshabilitado=false; mensaje: «no tiene lecturas reconocibles.»; resultado: Aquí aparece, archivo por archivo, qué se importó y con qué avisos en cuanto envíes un lote.; archivos importados antes/después: 2/2",
+  "ok": true
+ },
+ {
+  "id": "IMP-09",
+  "ca": "CA2",
+  "prueba": "Con la marca Blackline la pantalla lista los 5 archivos (3 obligatorios y 2 opcionales) y no deja importar mientras falten los obligatorios",
+  "obtenido": "obligatorios=3, opcionales=2; Importar lote deshabilitado=true; Faltan: STEL, Device Log, Device Report.",
+  "ok": true
+ },
+ {
+  "id": "IMP-10",
+  "ca": "CA2",
+  "prueba": "«cambiar» (marca) vuelve al paso 1 con las 3 marcas",
+  "obtenido": "marcas visibles: 0",
+  "ok": false
+ },
+ {
+  "id": "IMP-11",
+  "ca": "CA2",
+  "prueba": "Quitar un archivo importado pide confirmación y, al confirmar, el módulo vuelve al estado vacío",
+  "obtenido": "ERROR DE LA PRUEBA: locator.click: Timeout 30000ms exceeded.",
+  "ok": false
+ },
+ {
+  "id": "ERR-03",
+  "ca": "General",
+  "prueba": "Sin errores de JavaScript durante la importación",
+  "obtenido": "0 errores ",
+  "ok": true
+ }
+]

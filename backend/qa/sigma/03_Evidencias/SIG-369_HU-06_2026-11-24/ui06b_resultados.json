@@ -1,0 +1,58 @@
+[
+ {
+  "id": "NAV-04",
+  "ca": "CA1",
+  "prueba": "Los filtros viajan por la URL: tras elegir H₂S en el Panel, la URL y los enlaces de las pestañas llevan gas=H₂S, y al pasar a Jornadas el gas se conserva",
+  "obtenido": "URL del Panel: ?gas=H2S; enlace a Jornadas: /jornadas?equipo=QA-HU06-A&gas=CO; gas en Jornadas: CO",
+  "ok": false
+ },
+ {
+  "id": "INT-04",
+  "ca": "Integración",
+  "prueba": "HU-56 · Carrusel de gráficos: un gráfico a la vez, con selector («1 de N») y flechas; la flecha avanza al siguiente",
+  "obtenido": "1 de 4 → 2 de 4; vistas: Lecturas | Promedio de 15 minutos (STEL) · media móvil | Promedio de la jornada (TWA) acumulado · jornada de 8 h | Comparar trazos",
+  "ok": true
+ },
+ {
+  "id": "INT-05",
+  "ca": "Integración",
+  "prueba": "HU-56 · El asistente lateral solo se ve en el Panel; su conversación sobrevive a ir a Jornadas y volver",
+  "obtenido": "ERROR DE LA PRUEBA: locator.click: Timeout 30000ms exceeded.",
+  "ok": false
+ },
+ {
+  "id": "SIM-01",
+  "ca": "Integración",
+  "prueba": "HU-18 · «Simular escenario» + «Aplicar escenario» (alarma baja 20): el Panel recalcula; Jornadas marca «Escenario simulado»; Reportes bloquea el PDF",
+  "obtenido": "Panel simulado: true; Jornadas «Escenario simulado»: false; Reportes PDF deshabilitado: true",
+  "ok": false
+ },
+ {
+  "id": "SIM-02",
+  "ca": "Integración",
+  "prueba": "HU-18 · «Salir de la simulación» habilita otra vez el PDF y Jornadas deja de marcar el escenario",
+  "obtenido": "Jornadas aún marca escenario: false; PDF deshabilitado: false",
+  "ok": true
+ },
+ {
+  "id": "REP-01",
+  "ca": "Integración",
+  "prueba": "Reportes: el PDF se genera y se descarga (petición 200 con contenido PDF)",
+  "obtenido": "200 application/pdf",
+  "ok": true
+ },
+ {
+  "id": "RSP-01",
+  "ca": "CA1",
+  "prueba": "En un teléfono (390 px) las pantallas del módulo no desbordan; se compara con «Inicio» para saber si el desborde es del módulo o del marco general",
+  "obtenido": "Inicio: 70px; Panel: 172px (h1.text-lg(41px), div.flex(137px), a.relative(81px), svg.[object(70px)); Importar: 82px (div.flex(82px), a.relative(26px), svg.[object(15px), path.[object(12px))",
+  "ok": false
+ },
+ {
+  "id": "ERR-02",
+  "ca": "General",
+  "prueba": "Sin errores de JavaScript en esta tanda",
+  "obtenido": "0 errores ",
+  "ok": true
+ }
+]

@@ -1,0 +1,9 @@
+[
+ {
+  "id": "IMP-01",
+  "ca": "CA2",
+  "prueba": "Importar es una pantalla propia con los 4 bloques (1 Marca, 2 Archivos, 3 Resultado del lote, 4 Cobertura) y las marcas: Blackline y Crowcon activas; Hanwei deshabilitada («Próximamente»)",
+  "obtenido": "marcas: Blackline:ok, Blackline:ok, Blackline:deshabilitado; bloques: marca=true, resultado=true, cobertura=true",
+  "ok": true
+ }
+]

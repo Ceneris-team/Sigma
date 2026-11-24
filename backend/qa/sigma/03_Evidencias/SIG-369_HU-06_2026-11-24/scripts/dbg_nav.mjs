@@ -1,0 +1,28 @@
+import { createRequire } from 'node:module';
+import { CLAVE } from './lib.mjs';
+const require = createRequire('C:/Proyectos/CERVEMANT/apps/client/package.json');
+const { chromium } = require('@playwright/test');
+const BASE = 'http://localhost:3002/espacios/QAHU06/analisis-datos';
+const NAV = 'nav[aria-label="Pantallas del módulo de gases"]';
+const b = await chromium.launch({ channel: 'msedge' });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'es-PE', timezoneId: 'America/Lima' });
+const p = await ctx.newPage();
+await p.goto('http://localhost:3002/login'); await p.fill('input[type="email"]', 'admin.qahu06@qa-hu06.example.com'); await p.fill('input[type="password"]', CLAVE); await p.keyboard.press('Enter');
+await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 90000 }).catch(() => {});
+const estado = async (et) => {
+  const href = (await p.locator(NAV + ' a').evaluateAll((l) => l.map((a) => a.getAttribute('href'))))[2].replace(/^.*analisis-datos/, '');
+  const sels = await p.locator('select').evaluateAll((l) => l.slice(0, 3).map((s) => s.options[s.selectedIndex]?.text.slice(0, 18)));
+  console.log(et.padEnd(34), '| URL', new URL(p.url()).search.padEnd(40), '| enlace Jornadas', href.padEnd(48), '| selects', sels.join(' / '));
+};
+await p.goto(BASE, { waitUntil: 'load' }); await p.getByRole('heading', { name: 'Análisis de gases' }).waitFor(); await p.waitForTimeout(6000);
+await estado('inicio (sin filtros)');
+const gas = p.locator('select').nth(1); const eq = p.locator('select').nth(0);
+const opG = await gas.evaluate((e) => [...e.options].map((o) => o.value));
+const opE = await eq.evaluate((e) => [...e.options].map((o) => o.value));
+await gas.selectOption(opG.find((v) => /H2S/.test(v))); await p.waitForTimeout(500); await estado('gas=H2S a los 0.5 s');
+await p.waitForTimeout(6000); await estado('gas=H2S a los 6.5 s');
+await eq.selectOption(opE[opE.length - 1]); await p.waitForTimeout(6000); await estado('cambia equipo (último)');
+await p.goto(BASE + '?equipo=QA-HU06-B&gas=O2', { waitUntil: 'load' }); await p.waitForTimeout(7000); await estado('abre con ?equipo=B&gas=O2');
+await gas.selectOption(opG.find((v) => /CO/.test(v) && !/CO2/.test(v))); await p.waitForTimeout(6000); await estado('desde ahí elige gas=CO');
+await p.locator(NAV + ' a', { hasText: 'Reportes' }).click(); await p.waitForTimeout(6000); await estado('en Reportes');
+await b.close();
