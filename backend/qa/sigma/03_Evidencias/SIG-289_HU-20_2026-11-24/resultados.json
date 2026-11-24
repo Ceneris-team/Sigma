@@ -1,0 +1,218 @@
+{
+ "p20": [
+  {
+   "id": "ROL-01",
+   "desc": "CA-1 · todos los tenants que ya existían quedaron con los 8 roles base precargados (todas las plantillas salvo owner) y solo el administrador protegido",
+   "ok": true,
+   "detalle": "QA Norma propia: 8 bases/1 protegido; QA Con norma: 8 bases/1 protegido; QA HU20 nuevo QAHU508909: 8 bases/1 protegido; San Martín: 8 bases/1 protegido; QA Gas sin lecturas: 8 bases/1 protegido; QA HU20 nuevo: 8 bases/1 protegido; QA Sin norma: 8 bases/1 protegido; Cerro Verde: 8 bases/1 protegido"
+  },
+  {
+   "id": "ROL-02",
+   "desc": "CA-1 · cada rol base del tenant trae exactamente los permisos de su plantilla global",
+   "ok": true,
+   "detalle": "8 bases coinciden con sus plantillas"
+  },
+  {
+   "id": "ROL-03",
+   "desc": "CA-1 · un espacio nuevo, creado desde cero por el owner, nace con los 8 roles base ya precargados (y la precarga queda auditada)",
+   "ok": true,
+   "detalle": "201 · bases 8, protegido 1, filas de auditoría de la precarga 8"
+  },
+  {
+   "id": "ROL-04",
+   "desc": "CA-1 · el administrador consulta los roles de su tenant (8 base, plantillas delegables sin owner ni administrador) y las asignaciones del espacio",
+   "ok": true,
+   "detalle": "200 · roles 8, plantillas 7, asignaciones 0"
+  },
+  {
+   "id": "ROL-10",
+   "desc": "CA-2 · el administrador crea un rol propio sobre la plantilla «supervisor» con un subconjunto de sus permisos",
+   "ok": true,
+   "detalle": "201 {\"id\":\"d5181d63-5ec1-46a6-b281-1e95951ccc89\",\"tenant_id\":\"83287bab-d56a-49ab-9da0-7531d8f5a11d\",\"rol_base_id\":\"626891c2-4946-412f-9f29-b3cc3e0a6c50\",\"nombre\":\"revisor_qa\",\"etiqueta"
+  },
+  {
+   "id": "ROL-11",
+   "desc": "CA-2 · creación inválida rechazada y sin dejar filas: permiso que no es de la plantilla (2), nombre con mayúsculas o de 1 letra, duplicado en el tenant (409), plantilla owner o administrador (403) o inexistente, id no UUID, etiqueta vacía, descripción > 500, permisos repetidos o ausentes",
+   "ok": true,
+   "detalle": "{\"permisoAjeno\":400,\"permisoDeOtraPlantilla\":400,\"nombreMayus\":400,\"nombreCorto\":400,\"duplicado\":409,\"plantillaAdmin\":403,\"plantillaOwner\":403,\"plantillaInexistente\":403,\"plantillaNoUuid\":400,\"etiquetaVacia\":409,\"descripcionLarga\":400,\"permisosRepetidos\":400,\"sinPermisosCampo\":400} · roles propios en el tenant: 1"
+  },
+  {
+   "id": "ROL-12",
+   "desc": "CA-2 · editar etiqueta y permisos: sube la versión (2) y guarda los permisos nuevos",
+   "ok": true,
+   "detalle": "200 v2 [\"campo:fichas_revisar\",\"campo:fichas_ver\"]"
+  },
+  {
+   "id": "ROL-13",
+   "desc": "CA-2 · edición inválida rechazada: permiso ajeno 400, nombre inválido 400, rol inexistente 404, id no UUID 400, activo no booleano 400, administrador base protegido 409 (no se renombra ni desactiva), nombre duplicado 409, y la plantilla de un rol no se puede cambiar",
+   "ok": true,
+   "detalle": "{\"permisoAjeno\":400,\"nombreMal\":400,\"noExiste\":404,\"noUuid\":400,\"activoNoBool\":400,\"adminProtegido\":409,\"nombreDuplicado\":409,\"cambiarPlantilla\":400} · plantilla tras intentar cambiarla: sigue supervisor"
+  },
+  {
+   "id": "ROL-14",
+   "desc": "CA-2 (observación de diseño) · una base NO protegida (supervisor) sí se puede editar: queda con menos permisos que su plantilla global",
+   "ok": true,
+   "detalle": "200 permisos ahora: [\"proyectos:ver\"]"
+  },
+  {
+   "id": "ROL-15",
+   "desc": "CA-2 · desactivar y reactivar un rol propio (sin borrarlo: sigue en el listado con activo=false) y cada cambio sube la versión",
+   "ok": true,
+   "detalle": "versiones 2/3/4; en el listado activo=false"
+  },
+  {
+   "id": "ROL-16",
+   "desc": "CA-2 · permisos: sin sesión 401, el supervisor no lista, crea ni edita (403) y el owner de la plataforma sí puede consultar",
+   "ok": true,
+   "detalle": "sin sesión 401; supervisor 403/403/403; owner 200"
+  },
+  {
+   "id": "ROL-17",
+   "desc": "CA-2 · un espacio inexistente responde 404 y un espacio de otro tenant 403/404 (el administrador de N no administra C)",
+   "ok": true,
+   "detalle": "inexistente 404; espacio de otro tenant 403"
+  },
+  {
+   "id": "ROL-20",
+   "desc": "CA-2 · asignar el rol propio (plantilla supervisor) a un usuario supervisor del espacio: queda guardada una sola asignación",
+   "ok": true,
+   "detalle": "200 {\"tenant_id\":\"83287bab-d56a-49ab-9da0-7531d8f5a11d\",\"programa_id\":\"83287bab-d56a-49ab-9da0-7531d8f5a11d\",\"usuario_id\":\"1"
+  },
+  {
+   "id": "ROL-21",
+   "desc": "CA-2 · asignación inválida rechazada: usuario de otra plantilla funcional 409, usuario de otro espacio 404, rol desactivado 409, administrador base protegido 409, usuario inexistente 404, id no UUID 400; la asignación original no cambia",
+   "ok": true,
+   "detalle": "{\"otraPlantilla\":409,\"otroEspacio\":404,\"rolDesactivado\":409,\"baseProtegida\":409,\"usuarioInexistente\":404,\"usuarioNoUuid\":400}"
+  },
+  {
+   "id": "ROL-30",
+   "desc": "CA-2 · el permiso editado rige de inmediato con la sesión abierta: con «campo:fichas_revisar» el supervisor consulta los conflictos (200), sin él 403, y al devolvérselo vuelve a 200 (sin volver a iniciar sesión)",
+   "ok": true,
+   "detalle": "con 200 → sin 403 → con 200"
+  },
+  {
+   "id": "ROL-31",
+   "desc": "CA-2 · desactivar el rol corta su autorización de inmediato aunque el token siga vigente (OBSERVADO: qué pasa con ese usuario)",
+   "ok": true,
+   "detalle": "consulta de conflictos 401; /auth/me 401 {\"message\":\"El rol de tu organización está desactivado.\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+  },
+  {
+   "id": "ROL-32",
+   "desc": "CA-2 · reactivar el rol devuelve la autorización y volver a asignar la base «supervisor» retira el efecto de la variante (200 en la consulta)",
+   "ok": true,
+   "detalle": "reactivado 200; reasignar base 200; consulta 200"
+  },
+  {
+   "id": "ROL-40",
+   "desc": "CA-3 · cada operación sobre el rol queda en la auditoría con el usuario actor: crear, editar (varias) y asignar",
+   "ok": true,
+   "detalle": "7 registros: rol_tenant.crear, rol_tenant.editar, rol_tenant.asignar"
+  },
+  {
+   "id": "ROL-41",
+   "desc": "CA-3 · la auditoría guarda el estado antes y después (crear: antes null; editar: la versión anterior y la nueva con el tenant)",
+   "ok": true,
+   "detalle": "crear antes=null; 1ª edición v1→v2"
+  },
+  {
+   "id": "ROL-42",
+   "desc": "CA-3 · desactivar y reactivar se auditan (con el estado anterior y el nuevo), aunque con la misma acción «rol_tenant.editar» (observación: no hay una acción propia para desactivar)",
+   "ok": true,
+   "detalle": "desactivaciones 1, reactivaciones 1"
+  },
+  {
+   "id": "ROL-43",
+   "desc": "CA-3 · asignar se audita con usuario, espacio y rol; la reasignación guarda el estado anterior",
+   "ok": true,
+   "detalle": "2 asignaciones auditadas; 1ª antes=null; 2ª antes rol=el rol propio"
+  },
+  {
+   "id": "ROL-44",
+   "desc": "CA-3 · el historial del rol por API lista sus cambios del más nuevo al más antiguo, solo de su tenant",
+   "ok": true,
+   "detalle": "200 7 registros (en base: 7)"
+  },
+  {
+   "id": "ROL-45",
+   "desc": "CA-3 · si la auditoría falla, el rol no se crea (misma transacción): con un fallo simulado de la tabla de auditoría la creación da error y no deja fila",
+   "ok": true,
+   "detalle": "respuesta 500; filas del rol que fallaba: 0"
+  },
+  {
+   "id": "ROL-50",
+   "desc": "CA-4 · el mismo nombre de rol («revisor_qa») se puede crear en otro tenant sin chocar: cada tenant tiene su espacio de nombres",
+   "ok": true,
+   "detalle": "201 tenant C"
+  },
+  {
+   "id": "ROL-51",
+   "desc": "CA-4 · cada administrador ve solo los roles de su tenant (los listados no comparten ningún id) y las asignaciones de su espacio",
+   "ok": true,
+   "detalle": "N 10 roles, C 9; sin ids en común"
+  },
+  {
+   "id": "ROL-52",
+   "desc": "CA-4 · el administrador de un tenant no puede leer el historial, editar, desactivar ni asignar un rol de otro tenant, ni con su URL (404 si pasa por su espacio, 403/404 si usa el código del otro); el rol ajeno queda intacto",
+   "ok": true,
+   "detalle": "{\"leerHistorial\":404,\"editar\":404,\"desactivar\":404,\"asignar\":404,\"historialPorCodigoAjeno\":403,\"editarPorCodigoAjeno\":403}"
+  },
+  {
+   "id": "ROL-53",
+   "desc": "CA-4 · a nivel de base de datos, una asignación que apunta al rol de otro tenant se rechaza (clave foránea compuesta con el tenant)",
+   "ok": true,
+   "detalle": "23503 fk_roles_tenant_asignaciones_rol"
+  },
+  {
+   "id": "ROL-54",
+   "desc": "CA-4 · RLS: con el rol de la aplicación (sigma_app) y sin tenant en la sesión no se ve ningún rol de tenant",
+   "ok": true,
+   "detalle": "{\"sinTenant\":0,\"func\":\"SELECT nullif(current_setting('app.tenant_id', true), '')::uuid\"}"
+  },
+  {
+   "id": "ROL-55",
+   "desc": "CA-4 · RLS: con el tenant N en la sesión de sigma_app solo se ven filas de N (en roles y asignaciones) y no se puede insertar un rol en el tenant C",
+   "ok": true,
+   "detalle": "{\"N\":{\"n\":10,\"t\":1},\"asigN\":1,\"insertAjeno\":\"42501 new row violates row-level security policy for table \\\"roles_tenant\\\"\"}"
+  }
+ ],
+ "p21": [
+  {
+   "id": "BAR-01",
+   "desc": "guard global · 114 endpoints GET sin parámetros recorridos con el supervisor de base: sin errores 500",
+   "ok": true,
+   "detalle": "{\"200\":15,\"400\":5,\"403\":94}"
+  },
+  {
+   "id": "BAR-02",
+   "desc": "guard global · el mismo supervisor con un rol propio que copia TODOS los permisos de su plantilla: sin errores 500",
+   "ok": true,
+   "detalle": "{\"200\":15,\"400\":5,\"403\":94}"
+  },
+  {
+   "id": "BAR-03",
+   "desc": "guard global (OBSERVADO) · endpoints que el supervisor de base consulta (2xx) y que con la copia exacta de sus permisos dan 403 por no tener permiso explícito declarado: 0",
+   "ok": true,
+   "detalle": "ninguno"
+  },
+  {
+   "id": "BAR-04",
+   "desc": "guard global · los endpoints con permiso explícito que el supervisor de base ya podía usar siguen respondiendo igual con la copia (ninguna diferencia entre los endpoints que declaran su permiso)",
+   "ok": true,
+   "detalle": "15 respuestas 2xx de base; diferencias en endpoints con permiso declarado: 0"
+  }
+ ],
+ "p22": [
+  {
+   "id": "DES-01",
+   "desc": "CA-2 · desactivar un rol que tiene un usuario asignado no se bloquea ni avisa (200) y lo deja sin acceso: la sesión abierta y un inicio de sesión nuevo dan 401 hasta que el administrador reactive el rol o le reasigne la base",
+   "ok": true,
+   "detalle": "desactivar 200; sesión abierta 401; nuevo login 401 {\"message\":\"El rol de tu organización está desactivado.\",\"error\":\"Unauthorized\",\"statusCode\":401}; asignación en el listado: sigue apuntando al rol inactivo"
+  },
+  {
+   "id": "DES-02",
+   "desc": "CA-2 · el administrador rescata al usuario reasignándole la base «supervisor» (aunque el rol propio siga desactivado) y vuelve a entrar",
+   "ok": true,
+   "detalle": "reasignar 200; login 200"
+  }
+ ]
+}

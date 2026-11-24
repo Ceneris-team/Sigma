@@ -1,0 +1,74 @@
+[
+ {
+  "id": "UI-01",
+  "prueba": "El panel «Roles de la organización» lista los roles base del tenant con su plantilla y estado; el administrador base no ofrece Editar ni Desactivar",
+  "obtenido": "12 filas; Roles de la organización Crea variantes de los roles funcionales con los permisos que tu organización necesita. El administrador base está protegido. Los roles desactivad",
+  "ok": true
+ },
+ {
+  "id": "UI-02",
+  "prueba": "Con la plantilla elegida, el botón «Guardar rol» sigue deshabilitado mientras falten el código y el nombre visible, y rechaza un código con mayúsculas",
+  "obtenido": "deshabilitado: true",
+  "ok": true
+ },
+ {
+  "id": "UI-03",
+  "prueba": "Con código en mayúsculas el botón sigue deshabilitado; con código válido se habilita y los permisos de la plantilla aparecen marcados para quitar los que no se deleguen",
+  "obtenido": "con código inválido deshabilitado=true; ahora habilitado=true; permisos: 7 (marcados 5)",
+  "ok": true
+ },
+ {
+  "id": "UI-04",
+  "prueba": "DEFECTO · «Guardar rol» crea el rol: aparece «Cambio guardado y auditado.» y la fila queda en la base",
+  "obtenido": "guardó=false; mensaje de error en pantalla: «Unexpected token '\"', \"\"{\\\"nombre\"... is not valid JSON»; fila en la base: no",
+  "ok": false
+ },
+ {
+  "id": "UI-05",
+  "prueba": "DEFECTO · Editar abre el formulario («Editar rol», plantilla bloqueada) y «Guardar rol» cambia el nombre visible y sube la versión",
+  "obtenido": "Editar rol · guardó=false; error: «Unexpected token '\"', \"\"{\\\"nombre\"... is not valid JSON»; en la base: Revisor UI 72466 v1",
+  "ok": false
+ },
+ {
+  "id": "UI-06",
+  "prueba": "En «Asignar roles a usuarios del espacio» el supervisor ofrece solo roles de su plantilla y al elegir la variante queda asignada (esta acción no envía cuerpo y sí funciona)",
+  "obtenido": "opciones: Seleccionar rol | Supervisor | Copia total | Revisor QA v2 | Revisor UI 72466; guardó=true; asignado: ui_revisor_72466",
+  "ok": true
+ },
+ {
+  "id": "UI-07",
+  "prueba": "DEFECTO · «Desactivar» deja el rol Inactivo",
+  "obtenido": "guardó=false; error: «Unexpected token '\"', \"\"{\\\"activo\\\":false}\"\" is not valid JSON»; activo en la base: true",
+  "ok": false
+ },
+ {
+  "id": "UI-08",
+  "prueba": "Un rol desactivado se ve «Inactivo» y el usuario que lo tenía queda marcado «Rol asignado inactivo o incompatible». OBSERVADO: no hay aviso ni confirmación sobre ese usuario (que no puede iniciar sesión)",
+  "obtenido": "Revisor UI 72466 supervisor Inactivo Editar Reactivar Ver auditoría · el usuario muestra: Rol asignado inactivo o incompatible",
+  "ok": true
+ },
+ {
+  "id": "UI-09",
+  "prueba": "DEFECTO · «Reactivar» vuelve a dejar el rol Activo",
+  "obtenido": "guardó=false; activo en la base: false",
+  "ok": false
+ },
+ {
+  "id": "UI-10",
+  "prueba": "Ver auditoría muestra el historial del rol. OBSERVADO: se presenta como JSON en bruto, no como una lista legible",
+  "obtenido": "acciones: rol_tenant.editar, rol_tenant.asignar, rol_tenant.crear; 5084 caracteres",
+  "ok": true
+ },
+ {
+  "id": "UI-11",
+  "prueba": "Un supervisor (aunque tenga un rol propio) no ve la gestión de roles de la organización",
+  "obtenido": "Espacio no encontrado.",
+  "ok": true
+ },
+ {
+  "id": "UI-12",
+  "prueba": "Sin errores de página durante el recorrido",
+  "obtenido": "0 errores ",
+  "ok": true
+ }
+]

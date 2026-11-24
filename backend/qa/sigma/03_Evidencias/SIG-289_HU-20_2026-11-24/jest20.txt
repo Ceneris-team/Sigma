@@ -1,0 +1,7 @@
+PASS src/modules/roles-tenant/rol-tenant-permisos.guard.spec.ts
+PASS src/modules/roles-tenant/roles-tenant.spec.ts
+PASS src/modules/usuarios/usuarios.service.acceso.spec.ts (6.446 s)
+PASS src/modules/auth/endpoints-publicos.spec.ts
+PASS src/modules/auth/permisos-version.spec.ts
+Test Suites: 5 passed, 5 total
+Tests:       38 passed, 38 total
