@@ -1,0 +1,44 @@
+[
+ {
+  "id": "UI-01",
+  "ca": "CA1",
+  "prueba": "La tarjeta «Norma de gases» de Detalles del espacio permite elegir entre «Sin norma» y la norma del catálogo",
+  "obtenido": "Sin norma: los gases nacen sin límites | SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A => SSOst0026 6.1.5.A",
+  "ok": true
+ },
+ {
+  "id": "UI-02",
+  "ca": "CA1",
+  "prueba": "Con norma, el análisis de datos muestra los gases con sus límites (sin avisos de «sin límite» para H₂S)",
+  "obtenido": "corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio calendar_month Cronograma groups Personal construction Equipos track_changes Metas de monitoreo assignment Fichas de campo signa",
+  "ok": true
+ },
+ {
+  "id": "UI-03",
+  "ca": "CA1",
+  "prueba": "La pantalla de configuración lista los 7 gases con sus límites y la fuente «SSOst0026 6.1.5.A» (CL2: acción 0.5 ppm, evacuación 1 ppm)",
+  "obtenido": "Fuente: SSOst0026 6.1.5.A",
+  "ok": true
+ },
+ {
+  "id": "UI-04",
+  "ca": "CA4",
+  "prueba": "Sin norma, la pantalla avisa que el gas no tiene límites (textos encontrados)",
+  "obtenido": "sin límites Configurar límites LÍMITES DE H₂S Sin u",
+  "ok": true
+ },
+ {
+  "id": "UI-05",
+  "ca": "CA4",
+  "prueba": "El texto literal «Sin umbral configurado para este gas» pedido por el CA-4 aparece en el panel del gas sin norma",
+  "obtenido": "literal presente: true",
+  "ok": true
+ },
+ {
+  "id": "UI-06",
+  "ca": "CA4",
+  "prueba": "En la configuración de un espacio sin norma se ve el gas sin límites y se pueden cargar a mano",
+  "obtenido": "Sin fuente registrada: verifica los límites usados para evaluar alarmas Sin valores para este gas.",
+  "ok": true
+ }
+]

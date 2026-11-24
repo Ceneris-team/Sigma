@@ -1,0 +1,118 @@
+{
+ "p1b_norma": [
+  {
+   "id": "NRM-01",
+   "desc": "CA-2 · «UMBRALES_REFERENCIA» ya no existe en el código productivo (solo en pruebas o comentarios): archivos de código que aún la nombran: 0",
+   "ok": true,
+   "detalle": "archivos: ninguno"
+  },
+  {
+   "id": "NRM-02",
+   "desc": "CA-2 · la migración 0079 ya no siembra valores de la norma (solo estructura): filas con «SSOst0026 6.1.5.A»: 0, con valores de gases: 0",
+   "ok": true,
+   "detalle": "0079: fuente 0, valores 0"
+  },
+  {
+   "id": "NRM-03",
+   "desc": "CA-2 · la prueba que obligaba a mantener sincronizadas las dos copias (CP-109 «dicen lo mismo») ya no existe",
+   "ok": true,
+   "detalle": "apariciones: 0"
+  },
+  {
+   "id": "NRM-04",
+   "desc": "CA-2 (observación) · los valores quedan en un solo lugar de código (el catálogo de plantillas «normas-gases.catalogo.ts») y en migraciones históricas ya desplegadas: backend/drizzle/0052b_catalogo_opciones.sql, backend/drizzle/0113_minsur_referencia_gases_primera_importacion.sql",
+   "ok": true,
+   "detalle": "catálogo: 1 aparición(es) de 30000; migraciones: backend/drizzle/0052b_catalogo_opciones.sql backend/drizzle/0113_minsur_referencia_gases_primera_importacion.sql"
+  },
+  {
+   "id": "NRM-10",
+   "desc": "CA-1 · el catálogo de normas (GET /configuracion-espacio/normas-gases) lista cada norma con su clave, etiqueta y los gases que cubre",
+   "ok": true,
+   "detalle": "1 norma(s): SSOst0026 6.1.5.A (9 gases)"
+  },
+  {
+   "id": "NRM-11",
+   "desc": "CA-1 · OBSERVADO: el catálogo no es administrable por API ni por pantalla (hay una sola norma y vive en el código, igual que sus valores); el espacio solo elige una de ellas",
+   "ok": true,
+   "detalle": "normas en el catálogo: 1"
+  },
+  {
+   "id": "NRM-12",
+   "desc": "CA-1 · en un espacio con la norma, cada gas nace con su catálogo propio: gas, unidad, límites, evacuación, STEL, TWA y fuente (campos presentes en los 7 gases del CP-018)",
+   "ok": true,
+   "detalle": "gases: CL2,CO,CO2,H2S,NH3,O2,SO2"
+  },
+  {
+   "id": "NRM-13",
+   "desc": "CA-3 · CP-018 reverificado contra la norma del espacio: H₂S 10/15, Cl₂ 0.5/1, SO₂ 2/5, CO₂ 5000/30000, O₂ 19.5–23.5, NH₃ 25/35 y CO 25/50 (con sus STEL, TWA y fuente SSOst0026 6.1.5.A)",
+   "ok": true,
+   "detalle": "7 gases coinciden con la tabla del caso"
+  },
+  {
+   "id": "NRM-14",
+   "desc": "CA-3 · OBS-02: la fuente del O₂ ya no atribuye el máximo a 6.1.5.A sin aclarar: ahora dice «SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)»",
+   "ok": true,
+   "detalle": "fuente del O₂: SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018); límites 19.5–23.5"
+  },
+  {
+   "id": "NRM-15",
+   "desc": "CA-4 (API) · en un espacio sin norma los gases se registran con todos los límites en null (sin umbral): H₂S y O₂",
+   "ok": true,
+   "detalle": "[{\"gas\":\"H2S\",\"ls\":null,\"ev\":null,\"fuente\":null},{\"gas\":\"O2\",\"ls\":null,\"ev\":null,\"fuente\":null}]"
+  },
+  {
+   "id": "NRM-16",
+   "desc": "CA-1 · el administrador carga los umbrales de su propia norma con su fuente (H₂S 3/6, STEL 6, TWA 3, «Norma interna del cliente QA v1 §4») y quedan solo en su espacio: el espacio con la norma SSOst0026 conserva 10/15",
+   "ok": true,
+   "detalle": "200 · propio: 3/6 (Norma interna del cliente QA v1 §4) · SSO: 10/15"
+  },
+  {
+   "id": "NRM-17",
+   "desc": "CA-1 · permisos: el supervisor no edita la norma (403), el administrador de otro espacio solo toca el suyo (el cambio no llega a QAHU03C) y sin sesión 401",
+   "ok": true,
+   "detalle": "supervisor 403; administrador de otro espacio 200 (QAHU03C sigue en 3); sin sesión 401"
+  },
+  {
+   "id": "NRM-18c",
+   "desc": "DEF-HU03-01 corregido en los 6 campos: límite inferior, superior, evacuación, holgura, STEL y TWA negativos se rechazan (400) y una unidad en blanco también; lo guardado no cambia",
+   "ok": true,
+   "detalle": "{\"limiteInferior\":400,\"limiteSuperior\":400,\"evacuacion\":400,\"holgura\":400,\"stel\":400,\"twa\":400,\"unidadBlanco\":400,\"guardadoLS\":3}"
+  },
+  {
+   "id": "NRM-22",
+   "desc": "CA-1 (SIG-274) · el administrador registra un gas con unidad, límites, evacuación, STEL, TWA y fuente ANTES de importar lecturas (el espacio tiene 0 lecturas)",
+   "ok": true,
+   "detalle": "200 {\"gas\":\"CO\",\"unidad\":\"ppm\",\"limiteInferior\":null,\"limiteSuperior\":25,\"evacuacion\":50,\"holgura\":null,\"stel\":50,\"twa\":25,\" · lecturas 0 · resumen: {\"gas\":\"CO\",\"unidad\":\"ppm\",\"limiteInferior\":null,\"limiteSuperior\":25,\"evacuacion\":50,\"holgura\":null,\"stel\":50,\"twa\":25,\"umbralCambio\":5,\"toleranciaDeriva\":0,\"fu"
+  },
+  {
+   "id": "NRM-18",
+   "desc": "CA-1 · validaciones de la norma propia: evacuación menor que el límite, fuente de más de 120 caracteres, falta de umbral de cambio y gas desconocido se rechazan (4xx)",
+   "ok": true,
+   "detalle": "{\"evacMenor\":400,\"fuenteLarga\":400,\"sinCambio\":400,\"gasRaro\":400}"
+  },
+  {
+   "id": "NRM-18b",
+   "desc": "CA-1 · DEFECTO: un límite superior negativo (-1 ppm) debe rechazarse con 4xx y no guardarse",
+   "ok": true,
+   "detalle": "PUT con limiteSuperior -1 → 400; guardado: 3"
+  },
+  {
+   "id": "NRM-19",
+   "desc": "CA-1/CA-3 · los mismos datos se evalúan con la norma de cada espacio: con SSOst0026 (10/15) solo las 2 horas de los picos salen fuera de límite; con la norma propia (3/6) las 8 horas (línea base 4 ppm); sin norma ninguna",
+   "ok": true,
+   "detalle": "fuera de límite: SSOst0026 2, norma propia 9, sin norma 0"
+  },
+  {
+   "id": "NRM-20",
+   "desc": "CA-1 · la serie informa el umbral que usó (límite, evacuación, STEL, TWA y fuente) de la norma del espacio: SSOst0026 → 10/15/15/10; propia → 3/6/6/3; sin norma → null",
+   "ok": true,
+   "detalle": "{\"N\":[10,15,15,10],\"C\":[3,6,6,3],\"S\":[null]}"
+  },
+  {
+   "id": "NRM-21",
+   "desc": "CA-1 · las alarmas siguen la norma del espacio: con 10/15 hay episodios solo en los picos, con 3/6 toda la jornada está en alarma y sin norma no hay ninguna",
+   "ok": true,
+   "detalle": "episodios: SSOst0026 2, propia 5, sin norma 0 (estado 200/200/200)"
+  }
+ ]
+}

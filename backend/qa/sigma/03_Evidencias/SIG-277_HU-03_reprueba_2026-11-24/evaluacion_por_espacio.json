@@ -1,0 +1,117 @@
+{
+ "N": {
+  "umbral": {
+   "gas": "H2S",
+   "unidad": "ppm",
+   "limiteInferior": null,
+   "limiteSuperior": 10,
+   "evacuacion": 15,
+   "holgura": null,
+   "stel": 15,
+   "twa": 10,
+   "umbralCambio": 1,
+   "toleranciaDeriva": 0,
+   "fuenteNorma": "SSOst0026 6.1.5.A",
+   "equipo": null,
+   "norma": {
+    "limiteInferior": null,
+    "limiteSuperior": 10,
+    "evacuacion": 15,
+    "stel": 15,
+    "twa": 10,
+    "fuente": "SSOst0026 6.1.5.A"
+   }
+  },
+  "fuera": 2,
+  "expo": {
+   "pico": {
+    "valor": 20,
+    "hora": "2026-11-19T12:00:00"
+   },
+   "minimo": {
+    "valor": 4,
+    "hora": "2026-11-19T08:00:00"
+   },
+   "stel": {
+    "valor": 20,
+    "inicio": "2026-11-19T12:00:00",
+    "coberturaMin": 15,
+    "confiable": true
+   },
+   "twa": {
+    "valor": 5.333333333333333,
+    "fecha": "2026-11-19",
+    "coberturaMin": 480,
+    "confiable": true
+   },
+   "aplicaExposicion": true,
+   "lecturas": 97,
+   "negativas": 0,
+   "coberturaMin": 480,
+   "periodoMin": 480
+  }
+ },
+ "C": {
+  "umbral": {
+   "gas": "H2S",
+   "unidad": "ppm",
+   "limiteInferior": null,
+   "limiteSuperior": 3,
+   "evacuacion": 6,
+   "holgura": null,
+   "stel": 6,
+   "twa": 3,
+   "umbralCambio": 1,
+   "toleranciaDeriva": 0,
+   "fuenteNorma": "Norma interna del cliente QA v1 §4",
+   "equipo": null,
+   "norma": null
+  },
+  "fuera": 9,
+  "expo": {
+   "pico": {
+    "valor": 20,
+    "hora": "2026-11-19T12:00:00"
+   },
+   "minimo": {
+    "valor": 4,
+    "hora": "2026-11-19T08:00:00"
+   },
+   "stel": {
+    "valor": 20,
+    "inicio": "2026-11-19T12:00:00",
+    "coberturaMin": 15,
+    "confiable": true
+   },
+   "twa": {
+    "valor": 5.333333333333333,
+    "fecha": "2026-11-19",
+    "coberturaMin": 480,
+    "confiable": true
+   },
+   "aplicaExposicion": true,
+   "lecturas": 97,
+   "negativas": 0,
+   "coberturaMin": 480,
+   "periodoMin": 480
+  }
+ },
+ "S": {
+  "umbral": {
+   "gas": "H2S",
+   "unidad": "ppm",
+   "limiteInferior": null,
+   "limiteSuperior": null,
+   "evacuacion": null,
+   "holgura": null,
+   "stel": null,
+   "twa": null,
+   "umbralCambio": 1,
+   "toleranciaDeriva": 0,
+   "fuenteNorma": null,
+   "equipo": null,
+   "norma": null
+  },
+  "fuera": 0
+ }
+}

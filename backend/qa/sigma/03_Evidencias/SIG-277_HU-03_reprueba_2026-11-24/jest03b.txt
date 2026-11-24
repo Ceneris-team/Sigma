@@ -1,0 +1,8 @@
+PASS src/modules/analisis-gases/hu03-norma-cliente-sql.integration.spec.ts
+PASS src/modules/analisis-gases/hu03-norma-cliente.spec.ts
+PASS src/modules/analisis-gases/qa-cp-configuracion.spec.ts
+PASS src/modules/analisis-gases/qa-cp-ejecucion.spec.ts
+PASS src/modules/analisis-gases/normas-gases.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-umbrales-referencia.contrato.spec.ts
+Test Suites: 6 passed, 6 total
+Tests:       78 passed, 78 total

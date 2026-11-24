@@ -1,0 +1,90 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe QA HU-03 reprueba</title>
+<style>
+@page{size:A4;margin:18mm 13mm 16mm}*{box-sizing:border-box}
+body{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:8.8pt;color:#1f2937;line-height:1.35;margin:0}
+h1{font-size:17pt;color:#1e3a5f;margin:0 0 3px}.sub{color:#4b5563;margin:0 0 3px;font-size:8.5pt}
+h2{font-size:11pt;color:#1e3a5f;margin:12px 0 4px;break-after:avoid}
+.veredicto{display:flex;margin:10px 0 8px;break-inside:avoid}
+.sello{background:#1f7a3a;color:#fff;font-weight:700;font-size:10.5pt;text-align:center;width:30%;padding:12px 8px;display:flex;align-items:center;justify-content:center}
+.texto{background:#e8f5ec;padding:8px 12px;width:70%}
+.tarjetas{display:flex;gap:6px;margin-bottom:4px}.tarjeta{flex:1;background:#f3f4f6;text-align:center;padding:6px 4px}
+.tarjeta b{display:block;font-size:16pt;line-height:1.1}.tarjeta span{color:#4b5563;font-size:7.4pt}
+.verde{color:#1f7a3a}.ambar{color:#b45309}
+table{width:100%;border-collapse:collapse;margin:3px 0 4px}tr{break-inside:avoid}
+th{background:#1e3a5f;color:#fff;text-align:left;padding:3px 6px;font-size:8pt}
+td{border-bottom:1px solid #e5e7eb;padding:3px 6px;vertical-align:top;font-size:8.2pt}
+tr:nth-child(even) td{background:#f9fafb}td.id{font-weight:700;white-space:nowrap}
+td.ok{background:#e8f5ec!important;color:#1f7a3a;font-weight:700;text-align:center}
+td.mal{background:#fde8e8!important;color:#b91c1c;font-weight:700;text-align:center}
+td.par{background:#fff3e0!important;color:#b45309;font-weight:700;text-align:center}
+.aviso{border-left:4px solid #b45309;background:#fff8e6;padding:6px 10px;margin:8px 0;break-inside:avoid}
+code{font-family:Consolas,monospace;font-size:7.2pt;color:#374151}
+.fotos{display:flex;gap:8px;break-inside:avoid}.fotos figure{margin:4px 0;flex:1}.fotos img{width:100%;border:1px solid #d1d5db}
+figcaption{font-size:7.4pt;color:#4b5563}
+</style></head><body>
+<h1>HU-03 · Configurar la norma de gases por cliente — reprueba</h1>
+<p class="sub">Proyecto SIGMA (tablero SIG) · Historia SIG-52 (EP SIG-2) · Desarrollo SIG-274, 275 y 276 · QA SIG-277 · Reprueba 24/11/2026 de la entrega del commit <code>e3fc68cf</code> de develop (23/11, 17:36, usuario serujos) · Entorno local: <b>base nueva con las 155 migraciones</b> (hasta la 0145), API compilada de ese código, espacios QAHU03N (con norma), QAHU03S (sin norma), QAHU03C (norma propia) y QAHU03R (gas sin lecturas)</p>
+<p class="sub">Esta reprueba sustituye al informe del 23/11, que se hizo sobre develop antes de la entrega: DEF-HU03-01, DEF-HU03-02, OBS-123 y OBS-124 de aquel informe se vuelven a comprobar aquí.</p>
+<div class="veredicto"><div class="sello">APROBADA<br>con observaciones</div><div class="texto"><b>Los dos defectos del informe anterior están corregidos y los 4 criterios se cumplen.</b> La tabla duplicada salió del código y de la migración 0079, los límites negativos se rechazan en los 6 campos, un gas se puede registrar antes de importar lecturas, el O₂ ya no cita una sección que no justifica su máximo y el panel dice «Sin umbral configurado para este gas». Quedan dos puntos para el PO que la propia entrega declara abiertos: la fuente documental del máximo de O₂ (OBS-02) y si basta una sola norma predefinida (OBS-125).</div></div>
+<div class="tarjetas"><div class="tarjeta"><b class="verde">25</b><span>pruebas OK de 25</span></div><div class="tarjeta"><b class="verde">0</b><span>defectos abiertos</span></div><div class="tarjeta"><b class="ambar">3</b><span>observaciones</span></div><div class="tarjeta"><b class="verde">78</b><span>Jest de la entrega, 6/6 suites</span></div></div>
+
+<h2>1. Criterios de aceptación</h2>
+<table><tr><th>CA</th><th>Criterio</th><th>Resultado</th><th>Cómo se comprobó</th></tr>
+<tr><td class="id">CA-1</td><td>Catálogo de umbrales por espacio: gas, unidad, límites, evacuación, STEL, TWA y fuente</td><td class="ok">CUMPLE</td><td>Cada espacio tiene el suyo y lo edita su administrador (NRM-12, 16, 17). Nuevo: el gas se registra con todos esos campos <b>antes</b> de importar lecturas (NRM-22, 0 lecturas). Los mismos datos se evalúan con la norma de cada espacio: 2 horas fuera con SSOst0026, 9 con la norma propia y ninguna sin norma (NRM-19 a 21). Límites negativos y unidad en blanco se rechazan con 400 (NRM-18b, 18c).</td></tr>
+<tr><td class="id">CA-2</td><td>Se elimina la tabla duplicada en el código y en la migración 0079</td><td class="ok">CUMPLE</td><td><code>UMBRALES_REFERENCIA</code> ya no existe en el código productivo; 0079 no siembra ningún valor; se retiró la prueba que obligaba a mantener las copias iguales (NRM-01 a 03). Los valores quedan una vez en el catálogo de plantillas <code>normas-gases.catalogo.ts</code> y en migraciones históricas ya desplegadas (0052b, 0113), que no se reescriben (NRM-04).</td></tr>
+<tr><td class="id">CA-3</td><td>CP-018 y OBS-02 se reverifican contra la norma del cliente</td><td class="ok">CUMPLE (OBS-02 abierta)</td><td>Los 7 gases coinciden con la tabla del caso (NRM-13). La fuente del O₂ ahora dice «mínimo O2; máximo O2 pendiente de fuente validada» (NRM-14) y la migración 0144 la aclara en bases con datos viejos, con auditoría y sin tocar fuentes propias del cliente. El cierre de OBS-02 exige la fuente documental, que no se puede comprobar con pruebas.</td></tr>
+<tr><td class="id">CA-4</td><td>Un gas sin norma se marca como «sin umbral configurado»</td><td class="ok">CUMPLE</td><td>Con la API los límites, la fuente y la norma quedan en null (NRM-15) y el panel muestra «Sin umbral configurado para este gas.» (UI-04, 05; captura).</td></tr></table>
+
+<h2>2. Defectos del informe anterior</h2>
+<table><tr><th>ID</th><th>Estado</th><th>Verificación</th></tr>
+<tr><td class="id">DEF-HU03-01</td><td class="ok">CORREGIDO</td><td>Límite inferior, superior, evacuación, holgura, STEL y TWA negativos devuelven 400 y no cambian lo guardado; una unidad en blanco también (NRM-18c). Antes un -1 se guardaba con 200.</td></tr>
+<tr><td class="id">DEF-HU03-02</td><td class="ok">CORREGIDO</td><td>Sin tabla duplicada en código ni en 0079, y sin la prueba de sincronía (NRM-01 a 04).</td></tr></table>
+
+<h2>3. Observaciones</h2>
+<table><tr><th>ID</th><th>Observación</th><th>Sugerencia</th></tr>
+<tr><td class="id">OBS-123 (abierta)</td><td>La fuente del máximo de O₂ (23.5 %vol) sigue sin respaldo documental: la entrega lo reconoce y deja la etiqueta «pendiente de fuente validada» en lugar de inventar una cita.</td><td>El PO o el ingeniero de SSO deben aportar la fuente (por ejemplo la tabla del tipo de aire D) y cerrar OBS-02.</td></tr>
+<tr><td class="id">OBS-125 (abierta)</td><td>El catálogo global sigue teniendo una sola norma predefinida (SSOst0026). El cliente carga sus valores y su fuente por gas, pero no hay un administrador de varias normas versionadas; la entrega lo declara como decisión del PO.</td><td>PO: confirmar si basta con lo actual para Minsur.</td></tr>
+<tr><td class="id">OBS-128</td><td>El commit <code>e3fc68cf</code> llega bajo SIG-274/275/276 y SIG-406/407/408, pero integra además notificaciones de organización, roles por tenant, política de módulos y catálogos maestros (130 archivos, +8 733 líneas). No hay nota de entrega para HU-03 en Jira; solo el documento <code>docs/hu03-norma-gases.md</code>.</td><td>Dejar comentario de entrega y separar o etiquetar lo que no es de esta HU.</td></tr></table>
+<p style="font-size:8pt">Cerradas respecto al informe anterior: OBS-124 (el texto «Sin umbral configurado» ya está en el panel) y la parte de OBS-126 sobre falta de código (ahora hay commit).</p>
+
+<h2>4. Detalle de pruebas</h2>
+<h3 style="font-size:9.5pt;margin:6px 0 2px">API y base de datos (19)</h3>
+<table><tr><th>ID</th><th>Prueba y resultado obtenido</th><th>Estado</th></tr><tr><td class="id">NRM-01</td><td>CA-2 · «UMBRALES_REFERENCIA» ya no existe en el código productivo (solo en pruebas o comentarios): archivos de código que aún la nombran: 0<br><code>archivos: ninguno</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-02</td><td>CA-2 · la migración 0079 ya no siembra valores de la norma (solo estructura): filas con «SSOst0026 6.1.5.A»: 0, con valores de gases: 0<br><code>0079: fuente 0, valores 0</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-03</td><td>CA-2 · la prueba que obligaba a mantener sincronizadas las dos copias (CP-109 «dicen lo mismo») ya no existe<br><code>apariciones: 0</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-04</td><td>CA-2 (observación) · los valores quedan en un solo lugar de código (el catálogo de plantillas «normas-gases.catalogo.ts») y en migraciones históricas ya desplegadas: backend/drizzle/0052b_catalogo_opciones.sql, backend/drizzle/0113_minsur_referencia_gases_primera_importacion.sql<br><code>catálogo: 1 aparición(es) de 30000; migraciones: backend/drizzle/0052b_catalogo_opciones.sql backend/drizzle/0113_minsur_referencia_gases_primera_importacion.sql</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-10</td><td>CA-1 · el catálogo de normas (GET /configuracion-espacio/normas-gases) lista cada norma con su clave, etiqueta y los gases que cubre<br><code>1 norma(s): SSOst0026 6.1.5.A (9 gases)</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-11</td><td>CA-1 · OBSERVADO: el catálogo no es administrable por API ni por pantalla (hay una sola norma y vive en el código, igual que sus valores); el espacio solo elige una de ellas<br><code>normas en el catálogo: 1</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-12</td><td>CA-1 · en un espacio con la norma, cada gas nace con su catálogo propio: gas, unidad, límites, evacuación, STEL, TWA y fuente (campos presentes en los 7 gases del CP-018)<br><code>gases: CL2,CO,CO2,H2S,NH3,O2,SO2</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-13</td><td>CA-3 · CP-018 reverificado contra la norma del espacio: H₂S 10/15, Cl₂ 0.5/1, SO₂ 2/5, CO₂ 5000/30000, O₂ 19.5–23.5, NH₃ 25/35 y CO 25/50 (con sus STEL, TWA y fuente SSOst0026 6.1.5.A)<br><code>7 gases coinciden con la tabla del caso</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-14</td><td>CA-3 · OBS-02: la fuente del O₂ ya no atribuye el máximo a 6.1.5.A sin aclarar: ahora dice «SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)»<br><code>fuente del O₂: SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018); límites 19.5–23.5</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-15</td><td>CA-4 (API) · en un espacio sin norma los gases se registran con todos los límites en null (sin umbral): H₂S y O₂<br><code>[{"gas":"H2S","ls":null,"ev":null,"fuente":null},{"gas":"O2","ls":null,"ev":null,"fuente":null}]</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-16</td><td>CA-1 · el administrador carga los umbrales de su propia norma con su fuente (H₂S 3/6, STEL 6, TWA 3, «Norma interna del cliente QA v1 §4») y quedan solo en su espacio: el espacio con la norma SSOst0026 conserva 10/15<br><code>200 · propio: 3/6 (Norma interna del cliente QA v1 §4) · SSO: 10/15</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-17</td><td>CA-1 · permisos: el supervisor no edita la norma (403), el administrador de otro espacio solo toca el suyo (el cambio no llega a QAHU03C) y sin sesión 401<br><code>supervisor 403; administrador de otro espacio 200 (QAHU03C sigue en 3); sin sesión 401</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-18c</td><td>DEF-HU03-01 corregido en los 6 campos: límite inferior, superior, evacuación, holgura, STEL y TWA negativos se rechazan (400) y una unidad en blanco también; lo guardado no cambia<br><code>{"limiteInferior":400,"limiteSuperior":400,"evacuacion":400,"holgura":400,"stel":400,"twa":400,"unidadBlanco":400,"guardadoLS":3}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-22</td><td>CA-1 (SIG-274) · el administrador registra un gas con unidad, límites, evacuación, STEL, TWA y fuente ANTES de importar lecturas (el espacio tiene 0 lecturas)<br><code>200 {"gas":"CO","unidad":"ppm","limiteInferior":null,"limiteSuperior":25,"evacuacion":50,"holgura":null,"stel":50,"twa":25," · lecturas 0 · resumen: {"gas":"CO","unidad":"ppm","limiteInferior":null,"limiteSuperior":25,"evacuacion":50,"holgura":null,"stel":50,"twa":25,"umbralCambio":5,"toleranciaDeriva":0,"fu</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-18</td><td>CA-1 · validaciones de la norma propia: evacuación menor que el límite, fuente de más de 120 caracteres, falta de umbral de cambio y gas desconocido se rechazan (4xx)<br><code>{"evacMenor":400,"fuenteLarga":400,"sinCambio":400,"gasRaro":400}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-18b</td><td>CA-1 · DEFECTO: un límite superior negativo (-1 ppm) debe rechazarse con 4xx y no guardarse<br><code>PUT con limiteSuperior -1 → 400; guardado: 3</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-19</td><td>CA-1/CA-3 · los mismos datos se evalúan con la norma de cada espacio: con SSOst0026 (10/15) solo las 2 horas de los picos salen fuera de límite; con la norma propia (3/6) las 8 horas (línea base 4 ppm); sin norma ninguna<br><code>fuera de límite: SSOst0026 2, norma propia 9, sin norma 0</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-20</td><td>CA-1 · la serie informa el umbral que usó (límite, evacuación, STEL, TWA y fuente) de la norma del espacio: SSOst0026 → 10/15/15/10; propia → 3/6/6/3; sin norma → null<br><code>{"N":[10,15,15,10],"C":[3,6,6,3],"S":[null]}</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">NRM-21</td><td>CA-1 · las alarmas siguen la norma del espacio: con 10/15 hay episodios solo en los picos, con 3/6 toda la jornada está en alarma y sin norma no hay ninguna<br><code>episodios: SSOst0026 2, propia 5, sin norma 0 (estado 200/200/200)</code></td><td class="ok">OK</td></tr></table>
+<h3 style="font-size:9.5pt;margin:6px 0 2px">Pantalla en Edge (6)</h3>
+<table><tr><th>ID</th><th>Prueba y resultado obtenido</th><th>Estado</th></tr><tr><td class="id">UI-01</td><td>La tarjeta «Norma de gases» de Detalles del espacio permite elegir entre «Sin norma» y la norma del catálogo<br><code>Sin norma: los gases nacen sin límites | SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A => SSOst0026 6.1.5.A</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-02</td><td>Con norma, el análisis de datos muestra los gases con sus límites (sin avisos de «sin límite» para H₂S)<br><code>corporate_fare Proyecto demo GESTIÓN OPERATIVA MÓDULOS dashboard Inicio calendar_month Cronograma groups Personal construction Equipos track_changes Metas de monitoreo assignment Fichas de campo signa</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-03</td><td>La pantalla de configuración lista los 7 gases con sus límites y la fuente «SSOst0026 6.1.5.A» (CL2: acción 0.5 ppm, evacuación 1 ppm)<br><code>Fuente: SSOst0026 6.1.5.A</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-04</td><td>Sin norma, la pantalla avisa que el gas no tiene límites (textos encontrados)<br><code>sin límites Configurar límites LÍMITES DE H₂S Sin u</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-05</td><td>El texto literal «Sin umbral configurado para este gas» pedido por el CA-4 aparece en el panel del gas sin norma<br><code>literal presente: true</code></td><td class="ok">OK</td></tr>
+<tr><td class="id">UI-06</td><td>En la configuración de un espacio sin norma se ve el gas sin límites y se pueden cargar a mano<br><code>Sin fuente registrada: verifica los límites usados para evaluar alarmas Sin valores para este gas.</code></td><td class="ok">OK</td></tr></table>
+
+<h2>5. Capturas</h2>
+<div class="fotos"><figure><img src="capturas/EV-HU03-UI03_config_umbrales_con_norma.png"><figcaption>Espacio con norma: límites vigentes por gas y fuente SSOst0026 6.1.5.A</figcaption></figure>
+<figure><img src="capturas/EV-HU03-UI04_analisis_sin_norma.png"><figcaption>Espacio sin norma: «Sin umbral configurado para este gas.»</figcaption></figure></div>
+
+<h2>6. Cobertura</h2>
+<table><tr><th>Área</th><th>Qué se ejecutó</th><th>Resultado</th></tr>
+<tr><td class="id">API y base</td><td>19 pruebas: tabla duplicada, catálogo, CP-018 en 7 gases, aislamiento por espacio, permisos, validaciones en los 6 campos, gas antes de importar, evaluación con tres normas y alarmas.</td><td class="ok">19 / 19</td></tr>
+<tr><td class="id">Pantalla (Edge)</td><td>6 pruebas: tarjeta «Norma de gases», configuración y panel con y sin norma.</td><td class="ok">6 / 6</td></tr>
+<tr><td class="id">Migración 0144</td><td>Sobre una base con O₂ heredado («SSOst0026 6.1.5.A») y otra fuente propia de H₂S: aclara solo la del O₂, deja un registro de auditoría y no toca la del cliente.</td><td class="ok">OK</td></tr>
+<tr><td class="id">Jest de la entrega</td><td>6 suites (hu03-norma-cliente, su prueba SQL, normas-gases, contrato de umbrales, qa-cp-ejecucion y qa-cp-configuracion): 78 pruebas.</td><td class="ok">78 / 78</td></tr></table>
+<div class="aviso"><b>Límites.</b> (1) La fuente documental del O₂ y la vigencia de la norma del cliente no se pueden comprobar con pruebas. (2) El commit integra más trabajo (roles por tenant, política de módulos, notificaciones); no se ejecutó la regresión completa de Jest ni se repitió la matriz de HT-25, aunque cambió el guard de módulos. (3) Datos sintéticos de 7 gases con series cortas. (4) No se repitió la migración 0144 una segunda vez (es idempotente por su filtro y por la prueba SQL de la entrega).</div>
+</body></html>

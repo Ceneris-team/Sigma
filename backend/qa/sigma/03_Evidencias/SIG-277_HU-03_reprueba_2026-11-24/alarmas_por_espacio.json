@@ -1,0 +1,164 @@
+{
+ "N": {
+  "desde": "2026-11-19T08:00:00",
+  "hasta": "2026-11-19T16:00:00",
+  "limites": [
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "limiteInferior": null,
+    "limiteSuperior": 10,
+    "evacuacion": 15,
+    "fuenteNorma": "SSOst0026 6.1.5.A"
+   }
+  ],
+  "alarmas": [
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "nivel": "baja",
+    "sentido": "sobre",
+    "umbral": 10,
+    "inicio": "2026-11-19T10:00:00",
+    "fin": "2026-11-19T10:30:00",
+    "cierre": "aproximado",
+    "duracionSeg": 1800,
+    "lecturas": 6,
+    "pico": 12,
+    "picoEn": "2026-11-19T10:00:00",
+    "eventos": [],
+    "justificacion": null
+   },
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "nivel": "alta",
+    "sentido": "sobre",
+    "umbral": 15,
+    "inicio": "2026-11-19T12:00:00",
+    "fin": "2026-11-19T12:25:00",
+    "cierre": "aproximado",
+    "duracionSeg": 1500,
+    "lecturas": 5,
+    "pico": 20,
+    "picoEn": "2026-11-19T12:00:00",
+    "eventos": [],
+    "justificacion": null
+   }
+  ],
+  "truncado": false
+ },
+ "C": {
+  "desde": "2026-11-19T08:00:00",
+  "hasta": "2026-11-19T16:00:00",
+  "limites": [
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "limiteInferior": null,
+    "limiteSuperior": 3,
+    "evacuacion": 6,
+    "fuenteNorma": "Norma interna del cliente QA v1 §4"
+   }
+  ],
+  "alarmas": [
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "nivel": "baja",
+    "sentido": "sobre",
+    "umbral": 3,
+    "inicio": "2026-11-19T08:00:00",
+    "fin": "2026-11-19T09:55:00",
+    "cierre": "sin-lectura",
+    "duracionSeg": 6900,
+    "lecturas": 24,
+    "pico": 4,
+    "picoEn": "2026-11-19T08:00:00",
+    "eventos": [],
+    "justificacion": null
+   },
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "nivel": "alta",
+    "sentido": "sobre",
+    "umbral": 6,
+    "inicio": "2026-11-19T10:00:00",
+    "fin": "2026-11-19T10:30:00",
+    "cierre": "aproximado",
+    "duracionSeg": 1800,
+    "lecturas": 6,
+    "pico": 12,
+    "picoEn": "2026-11-19T10:00:00",
+    "eventos": [],
+    "justificacion": null
+   },
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "nivel": "baja",
+    "sentido": "sobre",
+    "umbral": 3,
+    "inicio": "2026-11-19T10:30:00",
+    "fin": "2026-11-19T11:55:00",
+    "cierre": "sin-lectura",
+    "duracionSeg": 5100,
+    "lecturas": 18,
+    "pico": 4,
+    "picoEn": "2026-11-19T10:30:00",
+    "eventos": [],
+    "justificacion": null
+   },
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "nivel": "alta",
+    "sentido": "sobre",
+    "umbral": 6,
+    "inicio": "2026-11-19T12:00:00",
+    "fin": "2026-11-19T12:25:00",
+    "cierre": "aproximado",
+    "duracionSeg": 1500,
+    "lecturas": 5,
+    "pico": 20,
+    "picoEn": "2026-11-19T12:00:00",
+    "eventos": [],
+    "justificacion": null
+   },
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "nivel": "baja",
+    "sentido": "sobre",
+    "umbral": 3,
+    "inicio": "2026-11-19T12:25:00",
+    "fin": "2026-11-19T16:00:00",
+    "cierre": "sin-lectura",
+    "duracionSeg": 12900,
+    "lecturas": 44,
+    "pico": 4,
+    "picoEn": "2026-11-19T12:25:00",
+    "eventos": [],
+    "justificacion": null
+   }
+  ],
+  "truncado": false
+ },
+ "S": {
+  "desde": "2026-11-19T08:00:00",
+  "hasta": "2026-11-19T16:00:00",
+  "limites": [
+   {
+    "gas": "H2S",
+    "unidad": "ppm",
+    "limiteInferior": null,
+    "limiteSuperior": null,
+    "evacuacion": null,
+    "fuenteNorma": null
+   }
+  ],
+  "alarmas": [],
+  "truncado": false
+ }
+}
