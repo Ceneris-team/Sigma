@@ -21,3 +21,5 @@ export * from './versiones-agente';
 export * from './notificaciones';
 
 export * from './roles-tenant';
+
+export * from './lmp';

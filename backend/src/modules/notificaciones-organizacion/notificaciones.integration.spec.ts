@@ -1,4 +1,8 @@
+import type { Request, Response, NextFunction } from 'express';
+import type { Server } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { Reflector } from '@nestjs/core';
+import { RolTenantPermisosGuard } from '../roles-tenant/rol-tenant-permisos.guard';
 import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -17,6 +21,15 @@ import { NotificacionesOrganizacionController } from './notificaciones.controlle
 import { NotificacionesOrganizacionService } from './notificaciones.service';
 import type { CanalesNotificacionService } from './canales-notificacion.service';
 
+type ConfiguracionRespuesta = Awaited<
+  ReturnType<NotificacionesOrganizacionService['configuracion']>
+>;
+type PreferenciasRespuesta = Awaited<
+  ReturnType<NotificacionesOrganizacionService['misPreferencias']>
+>;
+type HistorialRespuesta = Awaited<
+  ReturnType<NotificacionesOrganizacionService['historial']>
+>;
 const url = process.env.HU40_TEST_ADMIN_URL;
 const appUrl = process.env.HU40_TEST_APP_URL;
 const local = (valor?: string) =>
@@ -35,6 +48,12 @@ conBase(
       const appSql = postgres(appUrl!, { onnotice: () => {} });
       const admin = drizzle(adminSql, { schema: s });
       const db = drizzle(postgresJsConRls(appSql), { schema: s });
+      const [rolAplicacion] =
+        await appSql`SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`;
+      expect(rolAplicacion).toMatchObject({
+        rolsuper: false,
+        rolbypassrls: false,
+      });
       const transportes = {
         correo: jest.fn().mockResolvedValue({ estado: 'aceptado' }),
         movil: jest
@@ -94,6 +113,7 @@ conBase(
         ],
       }).compile();
       const app = modulo.createNestApplication();
+      app.useGlobalGuards(new RolTenantPermisosGuard(new Reflector()));
       app.useGlobalPipes(
         new ValidationPipe({
           transform: true,
@@ -101,21 +121,23 @@ conBase(
           forbidNonWhitelisted: true,
         }),
       );
-      app.use((req, _res, next) => {
+      app.use((req: Request, _res: Response, next: NextFunction) => {
         const otro = req.headers['x-qa-tenant'] === 'b';
         const usuario = otro ? beto : ana;
         const org = otro ? b : a;
         req.user = {
           sub: usuario.id,
+          permisos: [],
+          permisosTenant: req.headers['x-qa-perfil-propio'] === 'true',
           programaId: org.id,
-          rolNombre: req.headers['x-qa-rol'] ?? 'administrador',
+          rolNombre: String(req.headers['x-qa-rol'] ?? 'administrador'),
         };
         return comoTenant(org.id, next);
       });
       await app.init();
 
       try {
-        const http = request(app.getHttpServer());
+        const http = request(app.getHttpServer() as Server);
         const api = '/notificaciones-organizacion';
         const reglasA = `${api}/${a.codigo}/configuracion`;
         const regla = {
@@ -153,18 +175,30 @@ conBase(
           .get(`${api}/${b.codigo}/configuracion`)
           .set('x-qa-tenant', 'b')
           .expect(200);
-        expect(confB.body.reglas.calibracion.canales).toEqual([]);
+        expect(
+          (confB.body as ConfiguracionRespuesta).reglas.calibracion.canales,
+        ).toEqual([]);
 
         const pref = `${api}/mis-preferencias`;
         await http
           .put(`${pref}/calibracion`)
+          .set('x-qa-perfil-propio', 'true')
           .set('x-qa-rol', 'monitorista')
           .send({ canales: ['correo'] })
           .expect(200);
-        const prefA = await http.get(pref).expect(200);
-        expect(prefA.body.calibracion).toEqual(['correo']);
+        const prefA = await http
+          .get(pref)
+          .set('x-qa-perfil-propio', 'true')
+          .expect(200);
+        await http.get(reglasA).set('x-qa-perfil-propio', 'true').expect(403);
+        expect((prefA.body as PreferenciasRespuesta).calibracion).toEqual([
+          'correo',
+        ]);
         const prefB = await http.get(pref).set('x-qa-tenant', 'b').expect(200);
-        expect(prefB.body.calibracion).toEqual(['correo', 'push']);
+        expect((prefB.body as PreferenciasRespuesta).calibracion).toEqual([
+          'correo',
+          'push',
+        ]);
 
         const fecha = sql<string>`(now() AT TIME ZONE 'America/Lima')::date + 15`;
         const [tipo] = await admin
@@ -300,7 +334,8 @@ conBase(
           ficha.id,
         );
         const log = `${api}/${a.codigo}/historial`;
-        const envios = (await http.get(log).expect(200)).body;
+        const envios = (await http.get(log).expect(200))
+          .body as HistorialRespuesta;
         expect(envios).toHaveLength(5);
         expect(
           envios.find((e) => e.evento === 'calibracion' && e.canal === 'push'),
@@ -308,13 +343,12 @@ conBase(
           estado: 'omitido',
           detalle: 'preferencia_del_usuario',
         });
-        expect(
-          envios.find((e) => e.evento === 'ficha_observada'),
-        ).toMatchObject({
-          estado: 'rebotado',
-          rebotadoEn: expect.any(String),
-        });
+        const observada = envios.find((e) => e.evento === 'ficha_observada');
+        expect(observada?.estado).toBe('rebotado');
+        expect(observada?.rebotadoEn).toEqual(expect.any(String));
         const envioCorreo = envios.find((e) => e.evento === 'emo');
+        if (!envioCorreo)
+          throw new Error('Falta el envío EMO que se verificará como rebote.');
         const rebote = `${api}/integracion/rebote`;
         await http.post(rebote).send({ envioId: envioCorreo.id }).expect(401);
         await http
@@ -322,16 +356,14 @@ conBase(
           .set('Authorization', `Bearer ${claveRebote}`)
           .send({ envioId: envioCorreo.id })
           .expect(204);
-        expect(
-          (await http.get(log).expect(200)).body.find(
-            (e) => e.id === envioCorreo.id,
-          ),
-        ).toMatchObject({
-          estado: 'rebotado',
-          enviadoEn: expect.any(String),
-          rebotadoEn: expect.any(String),
-        });
+        const rebotado = (
+          (await http.get(log).expect(200)).body as HistorialRespuesta
+        ).find((e) => e.id === envioCorreo.id);
+        expect(rebotado?.estado).toBe('rebotado');
+        expect(rebotado?.enviadoEn).toEqual(expect.any(String));
+        expect(rebotado?.rebotadoEn).toEqual(expect.any(String));
         await http.get(log).set('x-qa-tenant', 'b').expect(404);
+        expect(await db.select().from(s.notificacionEnvios)).toEqual([]);
         expect(
           await comoTenant(b.id, () => db.select().from(s.notificacionEnvios)),
         ).toEqual([]);
@@ -348,6 +380,9 @@ conBase(
           await admin
             .delete(s.notificacionReglas)
             .where(inArray(s.notificacionReglas.tenantId, ids));
+          await admin
+            .delete(s.historialFicha)
+            .where(inArray(s.historialFicha.tenantId, ids));
           await admin
             .delete(s.fichasMonitoreo)
             .where(inArray(s.fichasMonitoreo.tenantId, ids));

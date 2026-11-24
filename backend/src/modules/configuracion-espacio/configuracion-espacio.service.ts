@@ -1,3 +1,5 @@
+import { IdentidadService } from '../identidad/identidad.service';
+import type { Identidad } from '../identidad/identidad.dto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -58,6 +60,7 @@ const PREFIJO_PORTADAS = '/uploads/portadas/';
 const LIMITE_NOTIFICACIONES = 50;
 
 export interface MarcaEspacioResponse {
+  identidadVisual?: Identidad | null;
   codigo: string;
   nombre: string;
   icono: string;
@@ -202,6 +205,7 @@ export class ConfiguracionEspacioService {
   private readonly logger = new Logger(ConfiguracionEspacioService.name);
 
   constructor(
+    private readonly identidad: IdentidadService,
     @Inject(DB) private readonly db: Db,
     private readonly modulosActivos: ModulosActivosService,
   ) {}
@@ -878,7 +882,7 @@ export class ConfiguracionEspacioService {
     if (!esMiembroDelPrograma(actor, programa.id)) {
       throw new ForbiddenException(`No perteneces a ${programa.nombre}.`);
     }
-    return { codigo: programa.codigo, nombre: programa.nombre, icono: programa.icono, colorRgb: programa.colorRgb };
+    return { codigo: programa.codigo, nombre: programa.nombre, icono: programa.icono, colorRgb: programa.colorRgb, identidadVisual: await this.identidad.obtener(programa.id) };
   }
 
   /**
@@ -932,6 +936,7 @@ export class ConfiguracionEspacioService {
     }
 
     return {
+      identidadVisual: await this.identidad.obtener(programa.id),
       codigo: programa.codigo,
       nombre: programa.nombre,
       icono: programa.icono,

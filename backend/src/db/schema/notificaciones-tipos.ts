@@ -3,6 +3,7 @@ export const EVENTOS_NOTIFICACION = [
   'emo',
   'ficha_observada',
   'ficha_aprobada',
+  'ficha_excedencia',
 ] as const;
 export const CANALES_NOTIFICACION = ['correo', 'push'] as const;
 
@@ -35,6 +36,7 @@ const titulos: Record<EventoNotificacion, string> = {
   emo: 'Vencimiento de EMO',
   ficha_observada: 'Ficha observada',
   ficha_aprobada: 'Ficha aprobada',
+  ficha_excedencia: 'Excedencia de LMP al aprobar',
 };
 const mensajes: Record<EventoNotificacion, string> = {
   calibracion: 'La calibración del equipo {{referencia}} vence el {{fecha}}.',
@@ -42,12 +44,16 @@ const mensajes: Record<EventoNotificacion, string> = {
   ficha_observada:
     'La ficha {{referencia}} fue observada. Consulta el detalle en SIGMA.',
   ficha_aprobada: 'La ficha {{referencia}} fue aprobada.',
+  ficha_excedencia:
+    'La ficha {{referencia}} fue aprobada con un resultado que incumple el límite configurado. Consulta el reporte de excedencias.',
 };
 
 export function reglaInicial(evento: EventoNotificacion): ReglaNotificacion {
   const plantilla = { titulo: titulos[evento], mensaje: mensajes[evento] };
   return {
-    canales: evento === 'ficha_observada' ? ['push'] : [],
+    canales: ['ficha_observada', 'ficha_excedencia'].includes(evento)
+      ? ['push']
+      : [],
     destinatarios: [],
     autorFicha: evento.startsWith('ficha_'),
     plantillas: { correo: { ...plantilla }, push: { ...plantilla } },

@@ -5,6 +5,7 @@ export const alertas = {
   emo: "Vencimiento de EMO",
   ficha_observada: "Ficha observada",
   ficha_aprobada: "Ficha aprobada",
+  ficha_excedencia: "Excedencia de LMP al aprobar",
 } as const;
 export type Evento = keyof typeof alertas;
 export const eventos = Object.keys(alertas) as Evento[];

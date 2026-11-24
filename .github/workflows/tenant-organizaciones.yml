@@ -74,6 +74,7 @@ jobs:
           npm run db:migrate -- 0143_roles_tenant.sql
           npm run db:migrate -- 0144_hu03_fuente_o2.sql
           npm run db:migrate -- 0145_visibilidad_catalogos_maestros.sql
+          npm run db:migrate -- 0146_lmp_excedencias.sql
       - name: Sin contexto de tenant, 0 filas (HT-21)
         run: |
           # Clave de un solo uso para esta base desechable; no se guarda en ningún lado.

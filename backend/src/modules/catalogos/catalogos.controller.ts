@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -20,7 +21,10 @@ import { LIMITE_EXCEL_CATALOGO } from './libro-catalogos';
 @RequiereModulo('catalogos')
 @Controller('catalogos')
 export class CatalogosController {
-  constructor(private readonly catalogosService: CatalogosService) {}
+  constructor(
+    private readonly identidad: IdentidadService,
+    private readonly catalogosService: CatalogosService,
+  ) {}
 
   @RequiereModulo('catalogos', 'campo')
   @Get()
@@ -34,7 +38,7 @@ export class CatalogosController {
   async exportar(@CurrentUser() user: JwtPayload, @Res() res: Response) {
     const archivo = await this.catalogosService.exportar(user.sub);
     res.setHeader('Cache-Control', 'private, no-store');
-    res.attachment('catalogos-maestros.xlsx').send(archivo);
+    res.attachment('catalogos-maestros.xlsx').send(await this.identidad.aplicar(archivo, 'catalogos.xlsx'));
   }
 
   @Post('importar')

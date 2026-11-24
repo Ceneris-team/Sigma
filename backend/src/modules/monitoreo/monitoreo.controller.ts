@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 ﻿import {
   BadRequestException,
   ForbiddenException,
@@ -121,6 +122,7 @@ import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto'
 @Controller('monitoreo')
 export class MonitoreoController {
   constructor(
+    private readonly identidad: IdentidadService,
     private readonly monitoreoService: MonitoreoService,
     private readonly versionExport: VersionAgenteExportService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
@@ -1479,7 +1481,7 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.send(buffer);
+    res.send(await this.identidad.aplicar(Buffer.from(buffer as unknown as Uint8Array), 'base-datos.xlsx'));
   }
 
   @Get('fichas/firmas-pendientes')
@@ -1599,7 +1601,7 @@ export class MonitoreoController {
     const buffer = await this.baseDatosService.exportarExcel();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="base-datos-${(programaActual()?.codigo ?? 'espacio').toLowerCase()}.xlsx"`);
-    res.send(buffer);
+    res.send(await this.identidad.aplicar(Buffer.from(buffer as unknown as Uint8Array), 'base-datos.xlsx'));
   }
 
   /** Bandeja del aprobador firmante: las cadenas del programa ya aprobadas

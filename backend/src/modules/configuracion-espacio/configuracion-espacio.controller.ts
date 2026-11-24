@@ -1,3 +1,10 @@
+import { IdentidadService } from '../identidad/identidad.service';
+import { IdentidadDto } from '../identidad/identidad.dto';
+import { validarIdentidad, identidadPdf, identidadExcel } from '../identidad/identidad.archivos';
+import { PDFDocument } from 'pdf-lib';
+import ExcelJS from 'exceljs';
+import { Res } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   Body,
   Controller,
@@ -55,10 +62,45 @@ import {
 @Roles(...ROLES_ADMINISTRAN_PROGRAMA)
 export class ConfiguracionEspacioController {
   constructor(
+    private readonly identidad: IdentidadService,
     private readonly service: ConfiguracionEspacioService,
     private readonly versiones: VersionesAgenteService,
     private readonly editor: EditorAgentesService,
   ) {}
+
+  @Get(':codigo/identidad')
+  async obtenerIdentidad(@Param('codigo') codigo: string, @CurrentUser() user: JwtPayload) {
+    const programa = await this.service.programaAdministrable(codigo, user);
+    return this.identidad.obtener(programa.id);
+  }
+
+  @Put(':codigo/identidad')
+  async guardarIdentidad(@Param('codigo') codigo: string, @Body() dto: IdentidadDto, @CurrentUser() user: JwtPayload) {
+    const programa = await this.service.programaAdministrable(codigo, user);
+    return this.identidad.guardar(programa.id, dto, user.sub);
+  }
+
+  @Post(':codigo/identidad/previsualizar/:formato')
+  @HttpCode(HttpStatus.OK)
+  async previsualizarIdentidad(@Param('codigo') codigo: string, @Param('formato') formato: string, @Body() dto: IdentidadDto, @CurrentUser() user: JwtPayload, @Res() res: Response) {
+    await this.service.programaAdministrable(codigo, user);
+    const marca = await validarIdentidad(dto);
+    if (!['pdf', 'xlsx'].includes(formato)) throw new ForbiddenException('Formato no permitido.');
+    let archivo: Buffer;
+    if (formato === 'pdf') {
+      const doc = await PDFDocument.create();
+      const page = doc.addPage();
+      page.drawText('Vista previa de identidad - documento de ejemplo', { x: 40, y: 700, size: 14 });
+      archivo = await identidadPdf(Buffer.from(await doc.save()), marca);
+    } else {
+      const wb = new ExcelJS.Workbook();
+      wb.addWorksheet('Ejemplo').addRow(['Vista previa', 'Sin guardar']);
+      archivo = await identidadExcel(Buffer.from(await wb.xlsx.writeBuffer()), marca);
+    }
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.type(formato === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.attachment('vista-previa.' + formato).send(archivo);
+  }
 
   // ── HU-28: editor visual de agentes ─────────────────────────────────────
 

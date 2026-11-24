@@ -1,5 +1,6 @@
 'use client';
 
+import { IdentidadPanel } from '../IdentidadPanel';
 import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '@/lib/api';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
@@ -119,6 +120,7 @@ export function ConfiguracionTab() {
         <h2 className="text-4xl font-bold text-[var(--lg-on-surface)] leading-none">Configuración</h2>
       </header>
 
+      <IdentidadPanel key={espacio.id} codigo={espacio.codigo} />
       <GlassCard className="max-w-xl">
         <form className="space-y-6" onSubmit={handleSubmit}>
           <GlassField label="Ícono del proyecto">

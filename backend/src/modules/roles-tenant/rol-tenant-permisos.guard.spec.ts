@@ -1,4 +1,4 @@
-import { Controller, ExecutionContext, Get } from '@nestjs/common';
+import { Controller, ExecutionContext, Get, Put } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   RequierePermiso,
@@ -22,6 +22,13 @@ class Identidad {
 class Configuracion {
   @Get(':codigo/navegacion') navegar(this: void) {}
   @Get(':codigo') administrar(this: void) {}
+}
+@Controller('notificaciones-organizacion')
+class Notificaciones {
+  @Get('mis-preferencias') preferencias(this: void) {}
+  @Put('mis-preferencias/:evento') guardar(this: void) {}
+  @Put(':codigo/configuracion/:evento') administrar(this: void) {}
+  @Get(':codigo/historial') historial(this: void) {}
 }
 const contexto = (clase: object, metodo: unknown, user: object) =>
   ({
@@ -65,6 +72,26 @@ describe('HU-20: no escalar privilegios por heredar el nombre de una plantilla',
         contexto(Configuracion, Configuracion.prototype.administrar, user),
       ),
     ).toThrow();
+  });
+  it('HU-40: cada rol propio accede a sus preferencias, sin abrir la administración ni el historial', () => {
+    for (const metodo of [
+      Notificaciones.prototype.preferencias,
+      Notificaciones.prototype.guardar,
+    ]) {
+      expect(
+        guard.canActivate(
+          contexto(Notificaciones, metodo, { ...user, permisos: [] }),
+        ),
+      ).toBe(true);
+    }
+    for (const metodo of [
+      Notificaciones.prototype.administrar,
+      Notificaciones.prototype.historial,
+    ]) {
+      expect(() =>
+        guard.canActivate(contexto(Notificaciones, metodo, user)),
+      ).toThrow();
+    }
   });
   it('no cambia los roles base intactos ni el owner', () => {
     expect(

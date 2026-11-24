@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import {
   nombreAgenteDeFicha,
   nombreAgenteDeCadena,
@@ -111,6 +112,7 @@ export interface GenerarCadenaCustodiaParams {
 @Injectable()
 export class CadenasCustodiaService {
   constructor(
+    private readonly identidad: IdentidadService,
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly pdfService: CadenasCustodiaPdfService,
     private readonly codigosFichaService: CodigosFichaService,
@@ -730,6 +732,7 @@ export class CadenasCustodiaService {
     const fileName = `${codigo}.pdf`;
     const archivo = `${cadenaId}.pdf`;
     const filePath = path.join(UPLOAD_DIR, archivo);
+    pdfBuffer = await this.identidad.aplicar(pdfBuffer, 'cadena.pdf');
     await fs.writeFile(filePath, pdfBuffer);
     const hash = sha256(pdfBuffer);
     await this.db

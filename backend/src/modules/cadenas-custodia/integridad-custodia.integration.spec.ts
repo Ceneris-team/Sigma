@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -67,7 +68,7 @@ describeSql('HU-31 · integridad de cadenas de custodia', () => {
           archivoPdfUrl: `/uploads/cadenas-custodia/${nombre}`, archivoPdfNombre: nombre, hashDocumento: sha256(original),
         }).returning({ id: schema.cadenasCustodia.id });
         const service = new CadenasCustodiaService(
-          tx, new CadenasCustodiaPdfService(), new CodigosFichaService(tx),
+          new IdentidadService(tx as never), tx, new CadenasCustodiaPdfService(), new CodigosFichaService(tx),
           new PlantillasEntregablesService(tx), new EntregablePdfService(),
         );
         const contexto = { id: programaId, codigo: programa.codigo, esDemo: false, plantillaCodigo: null };

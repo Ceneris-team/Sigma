@@ -1,3 +1,4 @@
+import { IdentidadModule } from './modules/identidad/identidad.module';
 import { RolTenantPermisosGuard } from './modules/roles-tenant/rol-tenant-permisos.guard';
 import { RolesTenantModule } from './modules/roles-tenant/roles-tenant.module';
 import { MiddlewareConsumer, Module, NestModule, ValidationPipe } from '@nestjs/common';
@@ -40,6 +41,7 @@ import { ColaTrabajosModule } from './modules/cola-trabajos/cola-trabajos.module
 
 @Module({
   imports: [
+    IdentidadModule,
     RolesTenantModule,
     ConfigModule.forRoot({
       isGlobal: true,

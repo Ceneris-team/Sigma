@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -60,6 +61,7 @@ export async function conservarDefinicionEnArchivo(
 @Injectable()
 export class VersionAgenteExportService {
   constructor(
+    private readonly identidad: IdentidadService,
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
   async anotar(fichaId: string, buffer: Buffer, nombre: string) {
@@ -71,7 +73,7 @@ export class VersionAgenteExportService {
     if (!f?.definicion)
       throw new NotFoundException('Ficha o definición no encontrada.');
     return conservarDefinicionEnArchivo(
-      buffer,
+      await this.identidad.aplicar(buffer, nombre),
       nombre,
       f.definicion as Record<string, unknown>,
     );
