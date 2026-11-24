@@ -1,0 +1,176 @@
+{
+ "api": [
+  {
+   "id": "HW-01",
+   "desc": "CA-1 · el API reconoce el .xls como Hanwei y pide identificar el detector, porque el archivo no trae la serie",
+   "ok": true,
+   "detalle": "{\"catalogo\":[],\"pendientes\":[{\"clave\":\"archivo:0\",\"origen\":\"hanwei\",\"numeroSerie\":null,\"archivos\":[\"s4.xls\"]}]}"
+  },
+  {
+   "id": "HW-02",
+   "desc": "sin elegir detector no se importa (409) y no queda nada guardado",
+   "ok": true,
+   "detalle": "409 {\"code\":\"DETECTOR_REQUERIDO\",\"message\":\"Selecciona un detector o registra su serie para s4.xls.\"}"
+  },
+  {
+   "id": "HW-03",
+   "desc": "la revisión de cadencia previa responde sin guardar",
+   "ok": true,
+   "detalle": "200 {\"requiereConfirmacion\":false,\"advertencias\":[]}"
+  },
+  {
+   "id": "HW-04",
+   "desc": "CA-1 · se importa el export real: 50 187 lecturas, 10 omitidas y los avisos del archivo",
+   "ok": true,
+   "detalle": "201 en 80.1 s · {\"id\":\"f40da00a-5715-4bbc-a37d-ac7be2c09058\",\"nombreArchivo\":\"s4.xls\",\"origen\":\"hanwei\",\"tipoExport\":\"hanwei\",\"filasTotal\":50200,\"filasImportadas\":50187,\"filasDuplicadas\":0,\"filasOmitidas\":10,\"desde\":\"2025-06-16T16:55:00\",\"hasta\":\"2025-10-28T14:20:56\",\"createdAt\":\"2026-11-24 15:13:15.134292-05\",\"originalDisponible\":true,\"origina · nota: Se omitieron 10 lecturas con fecha fuera de s"
+  },
+  {
+   "id": "HW-05",
+   "desc": "CA-1 · cada lectura de la base coincide con el .xls (gas, hora, valor y alarma), comparado sin usar el parser",
+   "ok": true,
+   "detalle": "50187 en la base, 50187 en el archivo; distintas 0; alarma distinta 0; CO ppm 10037 máx 212 ev 134 · LEL %LEL 10037 máx 0 ev 1 · NO ppm 10037 máx 23 ev 24 · NO2 ppm 10038 máx 15.4 ev 7 · SO2 ppm 10038 máx 7.5 ev 33"
+  },
+  {
+   "id": "HW-06",
+   "desc": "el original se guarda y se descarga idéntico, como Excel 97-2003",
+   "ok": true,
+   "detalle": "200 application/vnd.ms-excel 9042944 bytes"
+  },
+  {
+   "id": "HW-07",
+   "desc": "volver a subir el mismo archivo, eligiendo el detector del catálogo, no duplica lecturas",
+   "ok": true,
+   "detalle": "201 nuevas 0 duplicadas 50187; en la base 50187"
+  },
+  {
+   "id": "HW-08",
+   "desc": "CA-2 · el export no trae límites y no se inventan límites del equipo",
+   "ok": true,
+   "detalle": "CO: norma 25/50; equipo null · LEL: norma null/null; equipo null · NO: norma null/null; equipo null · NO2: norma null/null; equipo null · SO2: norma 2/5; equipo null (7 columnas de equipo)"
+  },
+  {
+   "id": "HW-09",
+   "desc": "CA-3 · los formatos no reconocidos se rechazan (400) diciendo qué columnas se esperaban, y no guardan nada",
+   "ok": true,
+   "detalle": "otro.xls 400 \"No se reconoce el export de Hanwei. Se esperan las columnas: Channel, Gas, Unit, Alarm, Value, Date.\" | incompleto.xls 400 \"No se reconoce el export de Hanwei. Se esperan las columnas: Channel, Gas, Unit, Alarm, Value, Date. Faltan:  | csv.xls 400 \"El archivo no es un Excel 97-2003 (.xls). Se espera el export de Hanwei tal como se descarga, con las columna | roto.xls 400 \"No se pudo "
+  },
+  {
+   "id": "HW-10",
+   "desc": "un lote con Hanwei y Crowcon importa los dos, cada uno con su detector (todos los detectores en un solo lugar)",
+   "ok": true,
+   "detalle": "201 [{\"equipo\":\"CW-M\",\"origen\":\"crowcon\"},{\"equipo\":\"HW-M\",\"origen\":\"hanwei\"}] "
+  },
+  {
+   "id": "HW-11",
+   "desc": "no se puede asignar un archivo de Hanwei a un detector registrado como Crowcon",
+   "ok": true,
+   "detalle": "400 {\"message\":\"El detector CW-M está inactivo o pertenece a otra marca.\",\"error\":\"Bad Request\",\"statusCode\":400}"
+  },
+  {
+   "id": "HW-12",
+   "desc": "permisos: sin sesión 401, y el .xls exige lo mismo que un .csv para el supervisor",
+   "ok": true,
+   "detalle": "sin sesión 401; supervisor .xls 200, .csv 200"
+  }
+ ],
+ "ui": [
+  {
+   "id": "UI-01",
+   "ca": "CA-1",
+   "prueba": "Hanwei ya se puede elegir en el selector de marca (antes «Próximamente», deshabilitado), con su extensión .xls",
+   "obtenido": "Hanwei .xls Un archivo por equipo.; habilitado=true; marcas=3",
+   "ok": true
+  },
+  {
+   "id": "UI-02",
+   "ca": "CA-1",
+   "prueba": "Con Hanwei se pide un solo archivo .xls y «Importar lote» espera a tenerlo",
+   "obtenido": "Registro XLS <equipo>.xls OBLIGATORIO Una fila por gas y por minuto con la lectura y el estado de alarma. El archivo no dice qué equipo lo grabó: se elige al impo; acepta .xls; deshabilitado=true",
+   "ok": true
+  },
+  {
+   "id": "UI-03",
+   "ca": "CA-3",
+   "prueba": "Un .xls que no es de Hanwei se rechaza antes de enviarlo y dice por qué",
+   "obtenido": "otro.xls no se reconoce como ningún export de Hanwei: no tiene las columnas que se esperan (Channel, Gas, Unit, Alarm, Value y Date). Revisa que sea el archivo tal como se descargó de la consola.",
+   "ok": true
+  },
+  {
+   "id": "UI-04",
+   "ca": "CA-3",
+   "prueba": "Un archivo de otra marca se identifica como de esa marca",
+   "obtenido": "crowcon.csv es un export de Crowcon, no de Hanwei: no se agregó.",
+   "ok": true
+  },
+  {
+   "id": "UI-05",
+   "ca": "CA-1",
+   "prueba": "El export real (9 MB) se reconoce y pasa a identificar el detector por su marca",
+   "obtenido": "listo=true; Hanwei: identifica el detector s4.xls Detector del catálogo Selecciona un detector Registr",
+   "ok": true
+  },
+  {
+   "id": "UI-06",
+   "ca": "CA-1",
+   "prueba": "Registrando la serie a mano se importa: el resultado dice cuántas lecturas entraron y muestra los avisos del archivo",
+   "obtenido": "82 s (mientras: «Importando… 3 · RESULTADO DEL LOTE Aquí aparece, a»); s4.xls — 50,187 lecturas nuevas de 50,200 filas. Se omitieron 10 lecturas con fecha fuera de secuencia (10/07/2026, 10/07/2027): el reloj del equipo saltó. 2 lecturas marcadas OL por el equipo con valor 0: verifica si fue la autoprueba o una medición fuera de rango. ",
+   "ok": true
+  },
+  {
+   "id": "UI-07",
+   "ca": "CA-1",
+   "prueba": "El archivo queda en la lista como Hanwei con su rango real (16/06 a 28/10/2025, sin 2026 ni 2027) y la cobertura no pide más",
+   "obtenido": "s4.xlsHanwei 16 jun. 2025 → 28 oct. 2025 50,187 lect. Descargar original Quitar Historial de eliminaciones · Los exports importados cubren todo lo que la plataforma sabe leer.",
+   "ok": true
+  },
+  {
+   "id": "UI-08",
+   "ca": "CA-1",
+   "prueba": "El Panel muestra el detector Hanwei con sus 5 gases",
+   "obtenido": "NO₂ · 10,038 lecturas / SO₂ · 10,038 lecturas / CO · 10,037 lecturas / LEL · 10,037 lecturas / NO · 10,037 lecturas · SO₂ fuera de límite en 4 horas4 sin justificar Se midieron 7 h 48 min con 10,038 lecturas Pico 7",
+   "ok": true
+  },
+  {
+   "id": "UI-09",
+   "ca": "CA-1",
+   "prueba": "Las alarmas que registró el equipo se ven en la jornada del 08/08/2025",
+   "obtenido": "en pantalla: Alarma High; 3 alarmas en 2 de 9 bloques",
+   "ok": true
+  },
+  {
+   "id": "UI-10",
+   "ca": "CA-1",
+   "prueba": "SO₂ usa la norma del espacio y NO, sin norma, dice «Sin umbral configurado»",
+   "obtenido": "Sin umbral configurado para este gas.",
+   "ok": true
+  },
+  {
+   "id": "UI-11",
+   "ca": "Regresión",
+   "prueba": "Crowcon sigue igual: identifica su detector y se importa",
+   "obtenido": "crowcon.csv — 60 lecturas nuevas de 60 filas.",
+   "ok": true
+  },
+  {
+   "id": "UI-12",
+   "ca": "Regresión",
+   "prueba": "Blackline sigue pidiendo 3 obligatorios y 2 opcionales",
+   "obtenido": "3 obligatorios, 2 opcionales; acepta .xlsx",
+   "ok": true
+  },
+  {
+   "id": "UI-13",
+   "ca": "CA-1",
+   "prueba": "Los textos del módulo nombran a Hanwei (cabecera y «Formatos aceptados»)",
+   "obtenido": "cabecera: true; formatos: no visible",
+   "ok": true
+  },
+  {
+   "id": "UI-14",
+   "ca": "General",
+   "prueba": "Sin errores de JavaScript en el recorrido",
+   "obtenido": "0 ",
+   "ok": true
+  }
+ ]
+}

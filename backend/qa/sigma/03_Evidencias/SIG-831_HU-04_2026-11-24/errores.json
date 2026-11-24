@@ -1,0 +1,44 @@
+[
+ [
+  "otro.xls",
+  400,
+  "\"No se reconoce el export de Hanwei. Se esperan las columnas: Channel, Gas, Unit, Alarm, Value, Date.\"",
+  true
+ ],
+ [
+  "incompleto.xls",
+  400,
+  "\"No se reconoce el export de Hanwei. Se esperan las columnas: Channel, Gas, Unit, Alarm, Value, Date. Faltan: Alarm, Date.\"",
+  true
+ ],
+ [
+  "csv.xls",
+  400,
+  "\"El archivo no es un Excel 97-2003 (.xls). Se espera el export de Hanwei tal como se descarga, con las columnas: Channel, Gas, Unit, Alarm, Value, Date.\"",
+  true
+ ],
+ [
+  "roto.xls",
+  400,
+  "\"No se pudo leer el archivo .xls: está dañado o protegido con contraseña.\"",
+  true
+ ],
+ [
+  "vacio.xls",
+  400,
+  "\"El archivo de Hanwei no tiene lecturas reconocibles. Se esperan las columnas: Channel, Gas, Unit, Alarm, Value, Date, con la fecha como día/mes/año hora:minuto:segundo.\"",
+  true
+ ],
+ [
+  "s4.txt",
+  400,
+  "\"\\\"s4.txt\\\": solo se aceptan archivos .xlsx (export de Blackline), .csv (export de Crowcon) o .xls (export de Hanwei).\"",
+  true
+ ],
+ [
+  "hanwei.xlsx",
+  400,
+  "\"El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline (\\\"Sensor Type\\\", \\\"Date/Time\\\", \\\"Device ID\\\", \\\"Sensor Reading\\\", \\\"Units\\\"/\\\"Sensor Units\\\") y el ancho del Device Log / Device Report (\\\"Date/Time\\\" o \\\"User_DateTime\\\" más \\\"Sensor 1 Type\\\"/\\\"Sensor 1 Reading\\\").\"",
+  true
+ ]
+]
