@@ -1,3 +1,5 @@
+import { generarPdfRemoto } from '../../../pdf-worker/cliente';
+import { enWorkerPdf } from '../../../pdf-worker/contexto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -338,6 +340,11 @@ export class AnalisisDatosReporteService {
       .where(eq(gasUmbrales.programaId, await this.analisis.programaId()))
       .orderBy(gasUmbrales.gas);
 
+    return generarPdfRemoto('reporte-gases', 'renderizarDatos', [bloques, params, nombrePrograma, umbrales]);
+  }
+
+  async renderizarDatos(bloques: BloqueEquipo[], params: ParamsReporte, nombrePrograma: string, umbrales: (typeof gasUmbrales.$inferSelect)[]): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('reporte-gases', 'renderizarDatos', [bloques, params, nombrePrograma, umbrales]);
     const doc = new PDFDocument({
       size: [PAGINA.ancho, PAGINA.alto],
       margin: PAGINA.margen,

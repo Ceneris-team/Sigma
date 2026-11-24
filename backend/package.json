@@ -63,7 +63,11 @@
     "test:ht22": "ts-node scripts/qa-ht22-aislamiento.ts",
     "test:hu40": "node scripts/qa-hu40.mjs",
     "test:hu42": "node scripts/qa-hu42.mjs",
-    "test:hu30": "node scripts/qa-hu30.mjs"
+    "test:hu30": "node scripts/qa-hu30.mjs",
+    "start:pdf-worker": "node dist/src/pdf-worker/main.js",
+    "start:pdf-worker:dev": "ts-node src/pdf-worker/main.ts",
+    "test:ht44": "npm run build && node dist/scripts/qa-ht44.js",
+    "test:ht42": "jest src/modules/agentes/esquemas/motor-esquema.spec.ts --runInBand --reporters=default"
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1155.0",
@@ -95,11 +99,13 @@
     "pdf-parse": "^1.1.1",
     "pdfkit": "^0.18.0",
     "pg": "^8.20.0",
+    "playwright": "1.65.1",
     "postgres": "^3.4.9",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "^0.35.3",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "ajv": "6.15.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

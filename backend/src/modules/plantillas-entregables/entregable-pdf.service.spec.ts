@@ -1,19 +1,13 @@
 import { PDFDocument, PDFName } from 'pdf-lib';
-import parseModule from 'pdf-parse/lib/pdf-parse.js';
 import { EntregablePdfService } from './entregable-pdf.service';
+import { plantillaHtml } from '../../pdf-worker/plantilla-html';
 import {
   basePlantilla,
   aplicarAjustes,
   type PlantillaResuelta,
 } from './plantilla.model';
-// pdf-parse sin ruta de fichero utiliza únicamente su función de análisis.
-const parse = parseModule as (
-  buffer: Uint8Array,
-) => Promise<{ text: string; numpages: number }>;
-const parsePdf = (buffer: Buffer) => parse(new Uint8Array(buffer));
 
-describe('HU-29 · PDF real', () => {
-  const service = new EntregablePdfService();
+describe('HU-29: contrato HTML y evidencia de versión para el worker HT-44', () => {
   const plantilla = (omitirVacios: boolean): PlantillaResuelta => ({
     motor: 'sigma-entregables-1',
     tipo: 'informe',
@@ -37,8 +31,8 @@ describe('HU-29 · PDF real', () => {
       ],
     }),
   });
-  it('usa el orden configurado, conserva cero y No, y omite solo campos vacíos', async () => {
-    const buffer = await service.generar(
+  it('conserva el orden, cero, No y omite solo vacíos', async () => {
+    const html = await plantillaHtml(
       plantilla(true),
       {
         proyecto: [
@@ -47,34 +41,49 @@ describe('HU-29 · PDF real', () => {
       },
       true,
     );
-    const { text } = await parsePdf(buffer);
-    expect(text).toContain('DATOS FICTICIOS');
-    expect(text).toContain('Valor cero: 0');
-    expect(text).toContain('Bandera: No');
-    expect(text).not.toContain('Campo vacío');
-    expect(text.indexOf('Texto legal de ejemplo')).toBeLessThan(
-      text.indexOf('Valor cero'),
+    expect(html).toContain('DATOS FICTICIOS');
+    expect(html).toContain('<th>Valor cero</th><td>0</td>');
+    expect(html).toContain('<th>Bandera</th><td>No</td>');
+    expect(html).not.toContain('Campo vacío');
+    expect(html.indexOf('Texto legal de ejemplo')).toBeLessThan(
+      html.indexOf('Valor cero'),
     );
-    const pdf = await PDFDocument.load(buffer);
-    expect(pdf.getSubject()).toContain('base v1 | agente v2');
-    expect(pdf.catalog.has(PDFName.of('Names'))).toBe(true);
   });
-  it('muestra vacíos cuando se solicita y oculta secciones desactivadas', async () => {
+  it('incluye vacíos solicitados y oculta secciones; escapa texto del tenant', async () => {
     const p = plantilla(false);
     p.configuracion.secciones.legal.visible = false;
-    const { text } = await parsePdf(
-      await service.generar(p, { proyecto: [{ campos: { Opcional: null } }] }),
+    const html = await plantillaHtml(
+      p,
+      {
+        proyecto: [
+          { campos: { Opcional: null, Ataque: '<script>alert(1)</script>' } },
+        ],
+      },
+      false,
     );
-    expect(text).toContain('Opcional: Sin registrar');
-    expect(text).not.toContain('Texto legal de ejemplo');
+    expect(html).toContain('<th>Opcional</th><td>Sin registrar</td>');
+    expect(html).not.toContain('Texto legal de ejemplo');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
-  it('pagina textos legales largos y registra versión visible en todas las páginas', async () => {
+  it('conserva textos largos y condiciones de paginación HTML', async () => {
     const p = plantilla(false);
-    p.configuracion.textoLegal = 'Condición de prueba para el cliente. '.repeat(
-      200,
+    p.configuracion.textoLegal = 'Condición legal. '.repeat(200);
+    const html = await plantillaHtml(p, {}, false);
+    expect(html).toContain(p.configuracion.textoLegal);
+    expect(html).toContain('break-inside:avoid');
+    expect(html).toContain('base v1 | agente v2');
+  });
+  it('adjunta snapshot, metadatos y versión a todas las páginas tras el renderizado', async () => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage();
+    pdf.addPage();
+    const buffer = await new EntregablePdfService().registrarVersion(
+      Buffer.from(await pdf.save()),
+      plantilla(false),
     );
-    const { text, numpages } = await parsePdf(await service.generar(p, {}));
-    expect(numpages).toBeGreaterThan(1);
-    expect(text.match(/base v1 \| agente v2/g)?.length).toBe(numpages);
+    const result = await PDFDocument.load(buffer);
+    expect(result.getPageCount()).toBe(2);
+    expect(result.getSubject()).toContain('base v1 | agente v2');
+    expect(result.catalog.has(PDFName.of('Names'))).toBe(true);
   });
 });

@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { IconArrowLeft, IconSettings } from "@tabler/icons-react";
 import {
-  CvError,
-  CvEsqueleto,
-  CvPanelHero,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
+  PlantillaError,
+  PlantillaEsqueleto,
+  PlantillaPanelHero,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { ApiError, getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import { AccesosConfiguracion } from "../AccesosConfiguracion";
@@ -68,7 +68,7 @@ type Seccion = (typeof SECCIONES)[number][0];
 export default function ConfiguracionGasesPage() {
   return (
     // El acceso al módulo lo confirma el layout (HU-06).
-    <Suspense fallback={<CvEsqueleto />}>
+    <Suspense fallback={<PlantillaEsqueleto />}>
       <Configuracion />
     </Suspense>
   );
@@ -138,7 +138,7 @@ function Configuracion() {
 
   return (
     <div className="flex flex-col gap-4">
-      <CvPanelHero
+      <PlantillaPanelHero
         icon={<IconSettings size={28} />}
         titulo="Configuración de gases"
         descripcion="Parámetros técnicos del módulo: no se muestran en la vista del cliente."
@@ -151,15 +151,15 @@ function Configuracion() {
       />
       <AccesosConfiguracion />
       {sinPermiso ? (
-        <CvError>
+        <PlantillaError>
           Esta pantalla es solo para quien configura el módulo de gases (permiso
           «Configurar umbrales y justificaciones de gases»). Pídelo al
           administrador del espacio.
-        </CvError>
+        </PlantillaError>
       ) : error ? (
-        <CvError>{error}</CvError>
+        <PlantillaError>{error}</PlantillaError>
       ) : !resumen || !historial ? (
-        <CvEsqueleto />
+        <PlantillaEsqueleto />
       ) : (
         <>
           <div
@@ -258,8 +258,8 @@ function SeccionNorma({
         </label>
         <button type="button" className={btnSecundario} onClick={prepararGas}>Añadir gas y configurar límites</button>
       </div>
-      {errorAlta && <CvError>{errorAlta}</CvError>}
-      {!umbral && <CvVacio>Registra un gas para configurar su norma antes de importar lecturas.</CvVacio>}
+      {errorAlta && <PlantillaError>{errorAlta}</PlantillaError>}
+      {!umbral && <PlantillaVacio>Registra un gas para configurar su norma antes de importar lecturas.</PlantillaVacio>}
       <SelectorGas
         gases={[...umbrales.map((u) => u.gas), ...(borrador && !umbrales.some((u) => u.gas === borrador.gas) ? [borrador.gas] : [])]}
         valor={gas}
@@ -403,7 +403,7 @@ function SeccionOrigenes({ resumen }: { resumen: Resumen }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (equipos.length === 0) return <CvVacio>No hay lecturas importadas.</CvVacio>;
+  if (equipos.length === 0) return <PlantillaVacio>No hay lecturas importadas.</PlantillaVacio>;
   const comparar = () => {
     setCargando(true);
     setError(null);
@@ -456,7 +456,7 @@ function SeccionOrigenes({ resumen }: { resumen: Resumen }) {
         <button type="button" className={`${btnPrimario} mt-3`} onClick={comparar} disabled={!gas || cargando}>
           {cargando ? "Comparando…" : "Comparar orígenes"}
         </button>
-        {error && <CvError>{error}</CvError>}
+        {error && <PlantillaError>{error}</PlantillaError>}
       </Tarjeta>
       {serie && <ComparacionOrigenes serie={serie} tema={theme} />}
     </div>
@@ -537,11 +537,11 @@ function SeccionDeriva({
           </label>
         </div>
         {error ? (
-          <CvError>{error}</CvError>
+          <PlantillaError>{error}</PlantillaError>
         ) : !filas ? (
-          <CvEsqueleto />
+          <PlantillaEsqueleto />
         ) : filas.length === 0 ? (
-          <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
+          <PlantillaVacio>Sin lecturas en el rango elegido.</PlantillaVacio>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
@@ -625,7 +625,7 @@ function FilaTolerancia({
         {guardando ? "Guardando…" : "Guardar"}
       </button>
       {!valido && <span className="text-[12px] text-red-600">Debe ser un número mayor o igual a 0.</span>}
-      {error && <CvError>{error}</CvError>}
+      {error && <PlantillaError>{error}</PlantillaError>}
     </div>
   );
 }
@@ -647,7 +647,7 @@ function SeccionHistorial({ cambios }: { cambios: CambioConfiguracionGas[] }) {
   return (
     <Tarjeta titulo="Historial de cambios de configuración">
       {cambios.length === 0 ? (
-        <CvVacio>Nadie ha cambiado la configuración de gases en este espacio.</CvVacio>
+        <PlantillaVacio>Nadie ha cambiado la configuración de gases en este espacio.</PlantillaVacio>
       ) : (
         <ol className="flex flex-col gap-3">
           {cambios.map((c, i) => (

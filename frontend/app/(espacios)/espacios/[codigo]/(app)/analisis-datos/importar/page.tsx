@@ -12,7 +12,7 @@ import {
   type AlertaImportacion,
   type EleccionDetector,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { CvEsqueleto } from "@/components/cerro-verde/CvPanelUi";
+import { PlantillaEsqueleto } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { FormularioImportacion } from "../FormularioImportacion";
 import { ResumenLote } from "../ResumenLote";
 import { CoberturaExports } from "../CoberturaExports";
@@ -130,7 +130,7 @@ export default function ImportarGasesPage() {
     }
   };
 
-  if (m.cargandoResumen && !m.resumen) return <CvEsqueleto filas={2} alto="h-10" />;
+  if (m.cargandoResumen && !m.resumen) return <PlantillaEsqueleto filas={2} alto="h-10" />;
 
   const importaciones = m.resumen?.importaciones ?? [];
   const pasos: Array<[string, boolean]> = [

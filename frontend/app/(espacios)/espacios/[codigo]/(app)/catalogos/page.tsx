@@ -28,7 +28,7 @@ import {
   type CampoCatalogo,
 } from '@/modules/catalogos/campos-catalogo';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 const ROLES_PERMITIDOS = ROLES_GESTION_CATALOGOS;
 
@@ -197,7 +197,7 @@ export default function CatalogosPage() {
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
             border: '1px solid rgba(255, 225, 108, 0.45)',
-            color: CV_ACCENT,
+            color: PLANTILLA_ACCENT,
             boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
             background: 'rgba(255, 225, 108, 0.06)',
           }}
@@ -210,7 +210,7 @@ export default function CatalogosPage() {
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
           Opciones de las fichas de la organización. Los campos marcados como{' '}
-            <span className="font-semibold" style={{ color: CV_ACCENT }}>
+            <span className="font-semibold" style={{ color: PLANTILLA_ACCENT }}>
               General
             </span>{' '}
             se comparten entre varias cadenas: al editarlos cambian en todas.
@@ -300,7 +300,7 @@ export default function CatalogosPage() {
                     {c.esGeneral && (
                       <span
                         className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                        style={{ background: 'rgba(255, 225, 108, 0.12)', color: CV_ACCENT }}
+                        style={{ background: 'rgba(255, 225, 108, 0.12)', color: PLANTILLA_ACCENT }}
                         title="Campo compartido: al editarlo cambia en todas las cadenas que lo usan."
                       >
                         General
@@ -341,7 +341,7 @@ export default function CatalogosPage() {
                           onClick={() => void agregar(c.campo)}
                           disabled={guardandoNuevo || !nuevoValor.trim()}
                           className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 h-11 text-sm font-semibold text-black transition-opacity disabled:opacity-50"
-                          style={{ background: CV_ACCENT }}
+                          style={{ background: PLANTILLA_ACCENT }}
                         >
                           <IconPlus size={16} />
                           Añadir
@@ -457,7 +457,7 @@ function BotonGrupo({
       className="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-[13px] font-medium transition-colors"
       style={
         activo
-          ? { background: 'rgba(255, 225, 108, 0.12)', color: CV_ACCENT }
+          ? { background: 'rgba(255, 225, 108, 0.12)', color: PLANTILLA_ACCENT }
           : { color: 'var(--lg-on-surface-variant)' }
       }
     >

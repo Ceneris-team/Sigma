@@ -21,3 +21,5 @@ los entregables #69–71 y la plantilla del catálogo externo sigue pendiente de
 recibir y cotejar esos materiales; no se presenta como verificada.
 
 - [HU-30: identidad visual, vistas previas y validación](../backend/docs/hu30-identidad-visual.md)
+
+- [HT-44: worker PDF, escalado y evidencia de rendimiento](../backend/docs/ht44-worker-pdf.md)

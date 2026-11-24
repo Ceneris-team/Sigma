@@ -8,7 +8,7 @@
 // (tabla `notificaciones_espacio`, 0096). En localStorage no queda nada.
 import { apiFetch } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
-import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
+import { comprimirFotoPlantilla } from '@/modules/fichas-plantilla/fotos-plantilla';
 import { espacioIdParaPrograma, type DemoCreado } from './programa-api';
 import type {
   CrearEspacioInput,
@@ -406,7 +406,7 @@ async function subirPortada(dataUri: string): Promise<string> {
   const blob = await (await fetch(dataUri)).blob();
   const original = new File([blob], 'portada', { type: blob.type || 'image/jpeg' });
   // Mismo compresor que las fotos de las fichas: el proxy de producción corta en 1 MB.
-  const archivo = await comprimirFotoCv(original);
+  const archivo = await comprimirFotoPlantilla(original);
   const form = new FormData();
   form.append('file', archivo, archivo.name || 'portada.jpg');
   const { url } = await apiFetch<{ url: string }>('/uploads/portada-espacio', {

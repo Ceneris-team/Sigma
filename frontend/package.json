@@ -10,7 +10,9 @@
     "lint:fix": "eslint . --fix",
     "lint:staged": "eslint --fix",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "test:ht26": "node --test lib/menu-tenant.test.mjs",
+    "test:ht26:e2e": "node ../scripts/qa/ht26-e2e.mjs"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.43.0",

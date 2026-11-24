@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import { cvFetchCache } from '@/modules/cerro-verde/cv-offline';
+import { plantillaFetchCache } from '@/modules/fichas-plantilla/plantilla-offline';
 
 export interface OpcionCatalogo {
   id: string;
@@ -13,7 +13,7 @@ export interface OpcionCatalogo {
 }
 
 /**
- * Las dos lecturas van por `cvFetchCache` (no por `apiFetch` pelado) porque de
+ * Las dos lecturas van por `plantillaFetchCache` (no por `apiFetch` pelado) porque de
  * aquí salen desplegables que el monitorista necesita EN CAMPO, sin señal:
  * Jornada laboral y Régimen de Dosimetría, "Responsable de la revisión",
  * "Supervisor responsable". Sin caché la petición fallaba, los cargadores se
@@ -25,11 +25,11 @@ export interface OpcionCatalogo {
  * al API y de paso se cachea.
  */
 export function listarCatalogo(campo: string, incluirInactivas = false) {
-  return cvFetchCache<OpcionCatalogo[]>(`/catalogos/${encodeURIComponent(campo)}${incluirInactivas ? '?incluirInactivas=true' : ''}`);
+  return plantillaFetchCache<OpcionCatalogo[]>(`/catalogos/${encodeURIComponent(campo)}${incluirInactivas ? '?incluirInactivas=true' : ''}`);
 }
 
 export function listarTodosCatalogos() {
-  return cvFetchCache<OpcionCatalogo[]>('/catalogos');
+  return plantillaFetchCache<OpcionCatalogo[]>('/catalogos');
 }
 
 export function crearOpcionCatalogo(campo: string, valor: string) {

@@ -2,7 +2,7 @@
 
 import { Suspense, type ReactNode } from "react";
 import { AccesoAnalisisDatos } from "@/modules/monitoreo/AccesoAnalisisDatos";
-import { CvEsqueleto } from "@/components/cerro-verde/CvPanelUi";
+import { PlantillaEsqueleto } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { ModuloGasesProvider } from "./ModuloGases";
 import { MarcoGases } from "./MarcoGases";
 
@@ -22,7 +22,7 @@ export default function AnalisisDatosLayout({
 }) {
   return (
     <AccesoAnalisisDatos>
-      <Suspense fallback={<CvEsqueleto filas={3} alto="h-28" />}>
+      <Suspense fallback={<PlantillaEsqueleto filas={3} alto="h-28" />}>
         <ModuloGasesProvider>
           <MarcoGases>{children}</MarcoGases>
         </ModuloGasesProvider>

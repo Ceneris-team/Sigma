@@ -1,34 +1,36 @@
 ﻿'use client';
 
+import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+
 import { programaParam } from '@/lib/programa-activo';
 import { useCallback, useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
-import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
-import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { ErroresFichaModal } from '@/components/fichas-plantilla/ErroresFichaModal';
+import { urlBorradoresPlantilla } from '@/components/fichas-plantilla/FichasCampoTabs';
+import ImagePasteInput from '@/components/fichas-plantilla/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
-import { useCargarBorradorCv } from '@/modules/cerro-verde/useCargarBorradorCv';
+import { useCargarBorradorPlantilla } from '@/modules/fichas-plantilla/useCargarBorradorPlantilla';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
-import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import { SuperintendenciaSap } from '@/components/fichas-plantilla/SuperintendenciaSap';
 import {
   ColaboradorBuscador,
   ComboSap,
   normalizarBusqueda,
   useCatalogosSap,
   useRosterDelPuesto,
-  type RosterPersonalCV,
-} from '@/components/cerro-verde/PersonalSapCampos';
-import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
-import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
+  type RosterPersonalExcel,
+} from '@/components/fichas-plantilla/PersonalSapCampos';
+import { CadenaResultadoModal } from '@/components/fichas-plantilla/CadenaResultadoModal';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/fichas-plantilla/EstadoConexionBadge';
 import {
-  cvFetchCache,
-  guardarOfflineCv,
-  type FotoDelFormularioCv,
-} from '@/modules/cerro-verde/cv-offline';
-import { subirFotosCv } from '@/modules/cerro-verde/fotos-cv';
+  plantillaFetchCache,
+  guardarOfflinePlantilla,
+  type FotoDelFormularioPlantilla,
+} from '@/modules/fichas-plantilla/plantilla-offline';
+import { subirFotosPlantilla } from '@/modules/fichas-plantilla/fotos-plantilla';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { CAT_GENERAL, CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
@@ -124,7 +126,7 @@ const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'In
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
-interface ProyectoCV {
+interface ProyectoExcel {
   id: string;
   codigo: string | null;
   nombre: string;
@@ -239,12 +241,12 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
  * Buscador de colaborador por CÓDIGO SAP (así lo hacen en campo, según lo confirmó
  * la ingeniera Jenny: identifican al colaborador por su número SAP, no por nombre).
  * Muestra nombre/DNI/puesto en la sugerencia solo como confirmación visual antes
- * de elegir. Un colaborador sin código SAP cargado en /inicioCV/personal no
+ * de elegir. Un colaborador sin código SAP cargado en /personal no
  * aparece en los resultados.
  */
 
-function PlomoCerroVerdeContent() {
-  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+function PlomoPlantillaExcelContent() {
+  // Opciones administrables desde /catalogos. El segundo argumento
   // es la lista que esta pantalla traía fija: se sigue usando mientras el
   // catálogo esté vacío o la petición falle (offline), así el desplegable
   // nunca se queda sin opciones.
@@ -271,7 +273,7 @@ function PlomoCerroVerdeContent() {
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
-  // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
+  // components/fichas-plantilla/CondicionesAmbientalesModal.tsx): llegan por query
   // string y solo sirven como valor inicial — el monitorista puede corregirlas
   // aquí y, al reabrir un borrador, lo guardado manda sobre ellas.
   const caFecha = searchParams.get('caFecha') ?? '';
@@ -282,7 +284,7 @@ function PlomoCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorPlantilla` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
   // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
   // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
@@ -294,7 +296,7 @@ function PlomoCerroVerdeContent() {
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
 
-  const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
+  const [proyecto, setProyecto] = useState<ProyectoExcel | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
@@ -316,7 +318,7 @@ function PlomoCerroVerdeContent() {
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
 
   // Datos del puesto y personal evaluado
-  const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
+  const [roster, setRoster] = useState<RosterPersonalExcel[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
@@ -364,7 +366,7 @@ function PlomoCerroVerdeContent() {
   // sueltan con él para no dejar el puesto de una persona junto al nombre de otra.
   const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); setPuestoEvaluado(''); setSuperintendencia(''); }, []);
 
-  const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
+  const seleccionarColaborador = useCallback((p: RosterPersonalExcel) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni);
     setPuestoEvaluado(p.cargo ?? '');
@@ -518,9 +520,9 @@ function PlomoCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          cvFetchCache<ProyectoCV[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
-          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
-          cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+          plantillaFetchCache<ProyectoExcel[]>(`/monitoreo/proyectos?programa=${programaParam()}`),
+          plantillaFetchCache<AgenteApi[]>('/monitoreo/agentes'),
+          plantillaFetchCache<RosterPersonalExcel[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -538,7 +540,7 @@ function PlomoCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorradorCv((f) => {
+  useCargarBorradorPlantilla((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const bool = (v: unknown): boolean => v === true;
@@ -615,7 +617,7 @@ function PlomoCerroVerdeContent() {
   });
 
   const volver = () => {
-    router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
+    router.push(enEspacio(`/cadenas${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`));
   };
 
   // Inventario único de las fotos del formulario. Lo consumen los dos
@@ -626,7 +628,7 @@ function PlomoCerroVerdeContent() {
   // `fotoNombre` identifica de qué campo salió cada foto: sin esa etiqueta
   // no hay forma de saber cuál es cuál al reabrir el borrador ni de
   // exportarlas a su ancla correcta.
-  const fotosDelFormulario = (): FotoDelFormularioCv[] => [
+  const fotosDelFormulario = (): FotoDelFormularioPlantilla[] => [
     { file: fotoRegistro1, nombre: 'Fotografía 1', limpiar: () => setFotoRegistro1(null) },
     { file: fotoRegistro2, nombre: 'Fotografía 2', limpiar: () => setFotoRegistro2(null) },
     { file: fotoPrecalibracion, nombre: 'Foto de precalibración', limpiar: () => setFotoPrecalibracion(null) },
@@ -638,10 +640,10 @@ function PlomoCerroVerdeContent() {
     })),
   ];
 
-  // Delegado a `subirFotosCv`: comprime cada foto antes de subirla (una foto
+  // Delegado a `subirFotosPlantilla`: comprime cada foto antes de subirla (una foto
   // de cámara supera el tope del proxy en producción) y, si alguna falla, avisa
-  // dejando claro que la CADENA sí se guardó. Ver modules/cerro-verde/fotos-cv.ts.
-  const subirFotos = (fichaId: string) => subirFotosCv(fichaId, fotosDelFormulario());
+  // dejando claro que la CADENA sí se guardó. Ver modules/fichas-plantilla/fotos-plantilla.ts.
+  const subirFotos = (fichaId: string) => subirFotosPlantilla(fichaId, fotosDelFormulario());
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (versionHistorica) {
@@ -761,9 +763,9 @@ function PlomoCerroVerdeContent() {
       };
 
       // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
-      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
+      // fotos, y sube sola al volver la red (modules/fichas-plantilla/plantilla-offline.ts).
       if (!hayInternet) {
-        const guardado = await guardarOfflineCv({
+        const guardado = await guardarOfflinePlantilla({
           fichaId,
           rutaAgente: 'plomo',
           agente,
@@ -781,7 +783,7 @@ function PlomoCerroVerdeContent() {
           setError(guardado.aviso);
           return;
         }
-        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
+        router.push(urlBorradoresPlantilla(proyectoIdParam, guardado.idLocal));
         return;
       }
 
@@ -811,7 +813,7 @@ function PlomoCerroVerdeContent() {
         setExito('Borrador guardado.');
         // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
         // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
-        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
+        router.push(urlBorradoresPlantilla(proyectoIdParam, res.fichaId));
       }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
@@ -1537,7 +1539,7 @@ function PlomoCerroVerdeContent() {
                 placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
             </Field>
             {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
-                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                desde /catalogos. Es el mismo Administrador de Contrato
                 para todos los agentes, por eso se reutiliza ese catálogo. */}
             <Field label="Responsable de la revisión">
               <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
@@ -1551,10 +1553,10 @@ function PlomoCerroVerdeContent() {
   );
 }
 
-export default function PlomoCerroVerdePage() {
+export default function PlomoPlantillaExcelPage() {
   return (
     <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />}>
-      <PlomoCerroVerdeContent />
+      <PlomoPlantillaExcelContent />
     </Suspense>
   );
 }

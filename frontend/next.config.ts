@@ -35,6 +35,8 @@ function verificarApiUrlRelativa() {
 }
 
 const nextConfig: NextConfig = {
+  // Las pruebas de navegador usan su propia compilación, sin ocupar la del desarrollador.
+  distDir: process.env.SIGMA_NEXT_DIST_DIR ?? '.next',
   // HT-30: el contenedor transporta solo el servidor y dependencias trazadas.
   output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
   // HU-27: el Service Worker (public/sw.js) nunca debe quedar en caché HTTP, o

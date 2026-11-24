@@ -71,7 +71,7 @@ export function separarRutaEspacio(pathname: string): RutaDeEspacio | null {
 
 /**
  * Formularios de agente de la familia excel_plantilla. Colgaban del dashboard
- * viejo (<PREFIJO_DASHBOARD_LEGADO>/<slug>); ahora /campo/<slug>.
+ * unificado: /campo/<slug>.
  */
 export const FORMULARIOS_PLANTILLA_EXCEL = [
   'acido-inorganico-volatil',
@@ -89,22 +89,6 @@ export const FORMULARIOS_PLANTILLA_EXCEL = [
   'sonometria',
   'vibracion',
 ] as const;
-
-/**
- * Prefijo del dashboard viejo de la familia excel_plantilla. Se conserva SOLO
- * como redirección: los formularios de campo (Fase 4) todavía navegan a
- * <prefijo>/nueva-ficha al volver, y sin esto quedarían en un 404. Cuando la
- * Fase 4 los corrija, esta constante y su rama de `rutaLegada` se borran.
- */
-const PREFIJO_DASHBOARD_LEGADO = '/inicioCV';
-
-/** <PREFIJO_DASHBOARD_LEGADO>/<x> → /<y>: lo que cambió de nombre al montarse por módulo. */
-const RENOMBRES_DASHBOARD_LEGADO: Record<string, string> = {
-  'nueva-ficha': '/cadenas',
-  firmas: '/firmar-cadenas',
-  informes: '/cadenas?tab=informes',
-  ...Object.fromEntries(FORMULARIOS_PLANTILLA_EXCEL.map((s) => [s, `/campo/${s}`])),
-};
 
 /** Prefijos de la app de antes de la Fase 3 que pasan tal cual bajo el espacio. */
 const PREFIJOS_LEGADOS = [
@@ -140,15 +124,7 @@ export type DestinoLegado =
  * ser permanentes: dependen de quién pregunta).
  */
 export function rutaLegada(pathname: string, search = ''): DestinoLegado | null {
-  if (pathname === '/inicio' || pathname === PREFIJO_DASHBOARD_LEGADO) return { tipo: 'app', ruta: conQuery('/inicio', search) };
-
-  if (pathname.startsWith(`${PREFIJO_DASHBOARD_LEGADO}/`)) {
-    const [primero, ...resto] = pathname.slice(PREFIJO_DASHBOARD_LEGADO.length + 1).split('/');
-    const base = RENOMBRES_DASHBOARD_LEGADO[primero] ?? `/${primero}`;
-    const [ruta, q] = base.split('?');
-    const completa = `${ruta}${resto.length ? `/${resto.join('/')}` : ''}${q ? `?${q}` : ''}`;
-    return { tipo: 'app', ruta: conQuery(completa, search) };
-  }
+  if (pathname === '/inicio') return { tipo: 'app', ruta: conQuery('/inicio', search) };
 
   if (bajoPrefijo('/admin/monitoristas', pathname)) {
     return { tipo: 'app', ruta: conQuery(pathname.replace(/^\/admin\/monitoristas/, '/monitoristas'), search) };

@@ -9,7 +9,7 @@ import {
   type JornadasVeredicto,
   type VeredictoJornada,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { CvError, CvEsqueleto, CvVacio } from "@/components/cerro-verde/CvPanelUi";
+import { PlantillaError, PlantillaEsqueleto, PlantillaVacio } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { fmtDia, fmtValor, gasLabel } from "./formato";
 import { nombreSigla } from "./siglas";
 import { Chip, Tarjeta, btnSecundario, inputCls, labelCls } from "./ui";
@@ -260,14 +260,14 @@ export function ListaJornadas({
           </p>
         </form>
       )}
-      {error && <CvError>{error}</CvError>}
-      {!datos && !error && <CvEsqueleto filas={3} alto="h-10" />}
+      {error && <PlantillaError>{error}</PlantillaError>}
+      {!datos && !error && <PlantillaEsqueleto filas={3} alto="h-10" />}
       {datos && datos.jornadas.length === 0 && (
-        <CvVacio>
+        <PlantillaVacio>
           {filtros.equipo || filtros.trabajador
             ? "Ninguna jornada coincide con los filtros elegidos."
             : "No hay jornadas con lecturas en este periodo."}
-        </CvVacio>
+        </PlantillaVacio>
       )}
       {datos && datos.jornadas.length > 0 && (
         <>
