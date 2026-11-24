@@ -120,6 +120,12 @@ async function sembrar() {
     await tx`INSERT INTO gas_detectores (programa_id, serie) VALUES (${a}, 'QA-SINCERT2')`;
   });
   console.log('Siembra de QA lista en', url.pathname.slice(1));
+  // El API guarda los espacios en caché 60 s (ProgramaContextoService, CACHE_TTL_MS) y
+  // esta siembra los crea directo en la base: sin esperar, el API no los reconoce y
+  // responde 403 «Entra desde un espacio» (CP-055 falló así el 24/11).
+  console.log('Esperando 61 s a que el API refresque su caché de espacios…');
+  await new Promise((r) => setTimeout(r, 61_000));
+  console.log('Listo para correr Playwright.');
 }
 
 (process.argv[2] === 'limpiar' ? limpiar() : sembrar())
