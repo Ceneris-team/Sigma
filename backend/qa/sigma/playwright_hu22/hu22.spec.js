@@ -291,12 +291,12 @@ test.describe('CP-062 · flujo: registrar en el catálogo y luego importar esa s
   test('en pantalla, el modal no pide registrar otra vez un detector del catálogo', async ({ page }) => {
     await entrar(page, 'admin.a@qa22.test');
     await page.request.post(`${API}/detectores`, { data: cuerpo({ serie: 'QA-CAT-3' }) });
-    await page.goto(serieDe('QA-VIGENTE'));
-    await page.getByRole('button', { name: 'Subir archivos' }).click();
-    const dialogo = page.getByRole('dialog');
+    // HU-06 (f3ce0d7c): la importación dejó el modal del panel y vive en la pantalla Importar.
+    await page.goto('/espacios/QA22A/analisis-datos/importar');
+    const dialogo = page.getByRole('main');
     await dialogo.getByRole('radio', { name: /Blackline/ }).click();
     await dialogo.locator('input[type=file]').setInputFiles(await lote('QA-CAT-3', [[`${dia(-2)} 07:00:00`, 'Gas bump']]));
-    await dialogo.getByRole('button', { name: 'Enviar' }).click();
+    await dialogo.getByRole('button', { name: 'Importar lote' }).click();
     await page.waitForTimeout(5000);
     await page.screenshot({ path: `${SALIDA}/EV-CP-062_modal-importar.png`, fullPage: false });
     await expect(page.getByText('Registrar el detector Blackline')).toHaveCount(0);

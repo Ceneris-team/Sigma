@@ -1,0 +1,1345 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu22\\playwright.config.js",
+    "rootDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/backend/qa/sigma/playwright_hu22",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ],
+      [
+        "html"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/COMERC~1/AppData/Local/Temp/claude/569a7ce9e5351da7/739007e3-f097-4cc2-8ec9-f365bf717355/scratchpad/hu22final2/resultados",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/COMERCIAL/Desktop/Proyectos/Plataforma_San_Martin/Plataforma_San_Martin/backend/qa/sigma/playwright_hu22",
+        "testIgnore": [],
+        "testMatch": [
+          "hu22.spec.js"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.56.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "hu22.spec.js",
+      "file": "hu22.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "CP-055 · permisos por HTTP real",
+          "file": "hu22.spec.js",
+          "line": 49,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sin sesión responde 401 al consultar, crear y editar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 50,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:15:08.911Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-f3cff620042e25f9e9fb",
+              "file": "hu22.spec.js",
+              "line": 50,
+              "column": 3
+            },
+            {
+              "title": "con solo equipos:ver consulta, pero crear y editar responden 403",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 9080,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m403\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m403\u001b[39m\n    at C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu22\\hu22.spec.js:51:28",
+                        "location": {
+                          "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu22\\hu22.spec.js",
+                          "column": 28,
+                          "line": 51
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 49 |\u001b[39m     \u001b[36mconst\u001b[39m lista \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mrequest\u001b[33m.\u001b[39m\u001b[36mget\u001b[39m(\u001b[32m`${API}/detectores`\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 50 |\u001b[39m     \u001b[36mif\u001b[39m (lista\u001b[33m.\u001b[39mstatus() \u001b[33m!==\u001b[39m \u001b[35m200\u001b[39m) console\u001b[33m.\u001b[39mlog(\u001b[32m\"DIAG\"\u001b[39m\u001b[33m,\u001b[39m lista\u001b[33m.\u001b[39mstatus()\u001b[33m,\u001b[39m \u001b[36mawait\u001b[39m lista\u001b[33m.\u001b[39mtext()\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify((\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mcontext()\u001b[33m.\u001b[39mcookies())\u001b[33m.\u001b[39mmap(c\u001b[33m=>\u001b[39mc\u001b[33m.\u001b[39mname))\u001b[33m,\u001b[39m page\u001b[33m.\u001b[39murl())\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 51 |\u001b[39m     expect(lista\u001b[33m.\u001b[39mstatus())\u001b[33m.\u001b[39mtoBe(\u001b[35m200\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 52 |\u001b[39m     \u001b[36mconst\u001b[39m [d] \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m lista\u001b[33m.\u001b[39mjson()\u001b[33m;\u001b[39m\n \u001b[90m 53 |\u001b[39m     expect((\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mrequest\u001b[33m.\u001b[39mpost(\u001b[32m`${API}/detectores`\u001b[39m\u001b[33m,\u001b[39m { data\u001b[33m:\u001b[39m cuerpo({ serie\u001b[33m:\u001b[39m \u001b[32m'QA-LIDER'\u001b[39m }) }))\u001b[33m.\u001b[39mstatus())\u001b[33m.\u001b[39mtoBe(\u001b[35m403\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 54 |\u001b[39m     expect((\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mrequest\u001b[33m.\u001b[39mput(\u001b[32m`${API}/detectores/${d.id}`\u001b[39m\u001b[33m,\u001b[39m { data\u001b[33m:\u001b[39m cuerpo({ serie\u001b[33m:\u001b[39m d\u001b[33m.\u001b[39mserie }) }))\u001b[33m.\u001b[39mstatus())\u001b[33m.\u001b[39mtoBe(\u001b[35m403\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu22\\hu22.spec.js",
+                            "column": 28,
+                            "line": 51
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m403\u001b[39m\n\n  49 |     const lista = await page.request.get(`${API}/detectores`);\n  50 |     if (lista.status() !== 200) console.log(\"DIAG\", lista.status(), await lista.text(), JSON.stringify((await page.context().cookies()).map(c=>c.name)), page.url());\n> 51 |     expect(lista.status()).toBe(200);\n     |                            ^\n  52 |     const [d] = await lista.json();\n  53 |     expect((await page.request.post(`${API}/detectores`, { data: cuerpo({ serie: 'QA-LIDER' }) })).status()).toBe(403);\n  54 |     expect((await page.request.put(`${API}/detectores/${d.id}`, { data: cuerpo({ serie: d.serie }) })).status()).toBe(403);\n    at C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu22\\hu22.spec.js:51:28"
+                        }
+                      ],
+                      "stdout": [
+                        {
+                          "text": "DIAG \u001b[33m403\u001b[39m {\"message\":\"Entra desde un espacio para acceder al módulo.\",\"error\":\"Forbidden\",\"statusCode\":403} [\"sigma_token\",\"sigma_refresh\"] http://localhost:3002/espacios/QA22A/inicio\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:15:08.983Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-055-·-permisos-por-58249-rear-y-editar-responden-403\\test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-055-·-permisos-por-58249-rear-y-editar-responden-403\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\COMERCIAL\\Desktop\\Proyectos\\Plataforma_San_Martin\\Plataforma_San_Martin\\backend\\qa\\sigma\\playwright_hu22\\hu22.spec.js",
+                        "column": 28,
+                        "line": 51
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-a1ca99401f99787eac0e",
+              "file": "hu22.spec.js",
+              "line": 61,
+              "column": 3
+            },
+            {
+              "title": "un rol sin permisos de equipos recibe 403 al consultar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8278,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:15:21.646Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-055-·-permisos-por-1764e-pos-recibe-403-al-consultar\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-1182bd866dca9372f496",
+              "file": "hu22.spec.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "un espacio sin el módulo responde 403",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7297,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:15:30.764Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-055-·-permisos-por-860e4--sin-el-módulo-responde-403\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-6a4ab581820e98deec71",
+              "file": "hu22.spec.js",
+              "line": 86,
+              "column": 3
+            },
+            {
+              "title": "un rol con el módulo oculto responde 403",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6337,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:15:38.086Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-055-·-permisos-por-998d9--módulo-oculto-responde-403\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-21000b03e2c5fe7526c4",
+              "file": "hu22.spec.js",
+              "line": 92,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-056 · errores de la API: nunca 500",
+          "file": "hu22.spec.js",
+          "line": 99,
+          "column": 6,
+          "specs": [
+            {
+              "title": "entradas inválidas responden 400, el duplicado 409 y otro programa 404",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7445,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:15:44.450Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-056-·-errores-de-l-5836f-ado-409-y-otro-programa-404\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-a3d48118549384521340",
+              "file": "hu22.spec.js",
+              "line": 100,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-057 · CA-01: registrar desde la pantalla",
+          "file": "hu22.spec.js",
+          "line": 145,
+          "column": 6,
+          "specs": [
+            {
+              "title": "el detector vigente aparece con su estado y sigue al recargar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9013,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:15:51.941Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-057-·-CA-01-regist-7dcb7--estado-y-sigue-al-recargar\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-336be0e367389f540736",
+              "file": "hu22.spec.js",
+              "line": 147,
+              "column": 5
+            },
+            {
+              "title": "el detector por vencer aparece con su estado y sigue al recargar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9001,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:00.982Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-057-·-CA-01-regist-b4198--estado-y-sigue-al-recargar\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-93f2d5bedc1025ec5ce5",
+              "file": "hu22.spec.js",
+              "line": 147,
+              "column": 5
+            },
+            {
+              "title": "el detector vencido aparece con su estado y sigue al recargar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7979,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:10.001Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-057-·-CA-01-regist-5d1d3--estado-y-sigue-al-recargar\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-d0c63e83020b7816a02f",
+              "file": "hu22.spec.js",
+              "line": 147,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "CP-058 · errores y consulta en pantalla",
+          "file": "hu22.spec.js",
+          "line": 179,
+          "column": 6,
+          "specs": [
+            {
+              "title": "el duplicado muestra el motivo y no agrega filas",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7745,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:18.001Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-058-·-errores-y-co-efea4-el-motivo-y-no-agrega-filas\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-1a6e4e0fcbb2565d8e20",
+              "file": "hu22.spec.js",
+              "line": 180,
+              "column": 3
+            },
+            {
+              "title": "sin campos obligatorios el navegador no envía el formulario",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7251,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:25.772Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-058-·-errores-y-co-1c85e-ador-no-envía-el-formulario\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-af5a7ec6d07ec6651928",
+              "file": "hu22.spec.js",
+              "line": 210,
+              "column": 3
+            },
+            {
+              "title": "al editar, la serie es de solo lectura y los datos se actualizan",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8399,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:33.045Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-058-·-errores-y-co-3321b-a-y-los-datos-se-actualizan\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-5682a4bc2c05cc8ec738",
+              "file": "hu22.spec.js",
+              "line": 227,
+              "column": 3
+            },
+            {
+              "title": "la búsqueda filtra por serie, marca y modelo y avisa si no hay coincidencias",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7067,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:41.460Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-058-·-errores-y-co-a72ee-isa-si-no-hay-coincidencias\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-1e071b264cadbff7fc4e",
+              "file": "hu22.spec.js",
+              "line": 250,
+              "column": 3
+            },
+            {
+              "title": "con solo equipos:ver se ve el catálogo sin Registrar ni Editar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7404,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:48.545Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-058-·-errores-y-co-37285-ogo-sin-Registrar-ni-Editar\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-4c9c3ffaa37dab21a2dc",
+              "file": "hu22.spec.js",
+              "line": 265,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-059 · CA-03: el aviso en la serie",
+          "file": "hu22.spec.js",
+          "line": 284,
+          "column": 6,
+          "specs": [
+            {
+              "title": "calibración vencida: aviso con fecha y acceso al catálogo",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9821,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:16:55.975Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-059-·-CA-03-el-avi-e8841--fecha-y-acceso-al-catálogo\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-6266bccc17f2617be7fb",
+              "file": "hu22.spec.js",
+              "line": 285,
+              "column": 3
+            },
+            {
+              "title": "sin vigencia registrada: aviso propio, no se presume apto",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9067,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:17:05.827Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-059-·-CA-03-el-avi-91989-o-propio-no-se-presume-apto\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-2fc7e0e1b0c842385965",
+              "file": "hu22.spec.js",
+              "line": 307,
+              "column": 3
+            },
+            {
+              "title": "QA-VIGENTE: muestra la identidad, sin aviso de calibración vencida",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7258,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:17:14.921Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-059-·-CA-03-el-avi-ea3ee-viso-de-calibración-vencida\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-def409e9945ed2e4478e",
+              "file": "hu22.spec.js",
+              "line": 316,
+              "column": 5
+            },
+            {
+              "title": "QA-PORVENCER: muestra la identidad, sin aviso de calibración vencida",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7012,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:17:22.196Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-059-·-CA-03-el-avi-595ae-viso-de-calibración-vencida\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-5d1b739fc7f0b50dbd10",
+              "file": "hu22.spec.js",
+              "line": 316,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "CP-060 · CA-02: importar el lote real por HTTP",
+          "file": "hu22.spec.js",
+          "line": 353,
+          "column": 6,
+          "specs": [
+            {
+              "title": "el Gas bump del Device Report actualiza el catálogo",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7708,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:17:29.229Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-060-·-CA-02-import-9e86c-eport-actualiza-el-catálogo\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-a95d06bfaef7b810eba5",
+              "file": "hu22.spec.js",
+              "line": 354,
+              "column": 3
+            },
+            {
+              "title": "un lote incompleto no se importa ni toca el último bump",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7399,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:17:36.967Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-060-·-CA-02-import-e881a-orta-ni-toca-el-último-bump\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-96be6ee9abae79a5c07c",
+              "file": "hu22.spec.js",
+              "line": 377,
+              "column": 3
+            },
+            {
+              "title": "un archivo de otro formato se rechaza con 400",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7935,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:17:44.388Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-060-·-CA-02-import-d396c--formato-se-rechaza-con-400\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-05b0cecd2ef52a62f30d",
+              "file": "hu22.spec.js",
+              "line": 386,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-061 · flujo: detector desconocido en el archivo",
+          "file": "hu22.spec.js",
+          "line": 402,
+          "column": 6,
+          "specs": [
+            {
+              "title": "pide confirmar el alta, queda por completar y se ve en el catálogo",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11060,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:17:52.346Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-061-·-flujo-detect-ae779-etar-y-se-ve-en-el-catálogo\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-6aad45b0de3a445d92f8",
+              "file": "hu22.spec.js",
+              "line": 403,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-062 · flujo: registrar en el catálogo y luego importar esa serie",
+          "file": "hu22.spec.js",
+          "line": 430,
+          "column": 6,
+          "specs": [
+            {
+              "title": "la revisión previa reconoce al detector ya registrado",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6984,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:18:03.420Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-062-·-flujo-regist-be989-e-al-detector-ya-registrado\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-c089a00c2d62bdbe0220",
+              "file": "hu22.spec.js",
+              "line": 431,
+              "column": 3
+            },
+            {
+              "title": "importar sin confirmar nada actualiza su último bump",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6856,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:18:10.422Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-062-·-flujo-regist-b53a1-da-actualiza-su-último-bump\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-9d9f2cec4548ff718b63",
+              "file": "hu22.spec.js",
+              "line": 447,
+              "column": 3
+            },
+            {
+              "title": "en pantalla, el modal no pide registrar otra vez un detector del catálogo",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13839,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:18:17.294Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-062-·-flujo-regist-e2357-ez-un-detector-del-catálogo\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-7c18e4d1570b2c92610d",
+              "file": "hu22.spec.js",
+              "line": 460,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-063 · permisos del responsable sin revisión de fichas",
+          "file": "hu22.spec.js",
+          "line": 487,
+          "column": 6,
+          "specs": [
+            {
+              "title": "con equipos:ver y sin campo.fichas_revisar, importar responde 403",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5414,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:18:31.147Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-063-·-permisos-del-033e7-visar-importar-responde-403\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-e850206f199b77badc92",
+              "file": "hu22.spec.js",
+              "line": 488,
+              "column": 3
+            },
+            {
+              "title": "con equipos:ver y sin campo.fichas_revisar, la pantalla del catálogo abre",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6379,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:18:36.576Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-063-·-permisos-del-53cb8--pantalla-del-catálogo-abre\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-e4ea276048b4c3e9dda9",
+              "file": "hu22.spec.js",
+              "line": 495,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "CP-065 · CA-02: un archivo que solo trae eventos",
+          "file": "hu22.spec.js",
+          "line": 506,
+          "column": 6,
+          "specs": [
+            {
+              "title": "un archivo solo con eventos de bump, sin lecturas, actualiza el catálogo",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6969,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:18:42.972Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-065-·-CA-02-un-arc-276c4-turas-actualiza-el-catálogo\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-793bebc3ea656a5323fb",
+              "file": "hu22.spec.js",
+              "line": 508,
+              "column": 3
+            },
+            {
+              "title": "el endpoint de un solo archivo actualiza eventos sin lecturas",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8694,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-24T15:18:49.967Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\COMERC~1\\AppData\\Local\\Temp\\claude\\569a7ce9e5351da7\\739007e3-f097-4cc2-8ec9-f365bf717355\\scratchpad\\hu22final2\\resultados\\hu22-CP-065-·-CA-02-un-arc-ed2cc-ualiza-eventos-sin-lecturas\\test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9804013a19d9edff27aa-f750a9a62b35fed04cfd",
+              "file": "hu22.spec.js",
+              "line": 526,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-24T15:15:06.549Z",
+    "duration": 234050.641,
+    "expected": 28,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
