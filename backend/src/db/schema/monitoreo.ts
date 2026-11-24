@@ -598,8 +598,7 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	hash: char({ length: 40 }).notNull(),
 }, (table) => [
 	...restriccionesTenant('gas_lecturas', table.tenantId, table.id, [[table.programaId, programas.id, programas.tenantId], [table.importacionId, gasImportaciones.id, gasImportaciones.tenantId]]),
-	// Con `id` detrás: la clave foránea de gas_lectura_fuentes comprueba (id, tenant_id).
-	index("idx_gas_lecturas_tenant").on(table.tenantId, table.id),
+	index('idx_gas_lecturas_tenant').on(table.tenantId, table.id),
 	uniqueIndex("gas_lecturas_programa_hash_key").on(table.programaId, table.hash),
 	index("idx_gas_lecturas_serie").on(table.programaId, table.equipo, table.gas, table.fechaLocal),
 	index("idx_gas_lecturas_importacion").on(table.importacionId),
