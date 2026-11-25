@@ -1,0 +1,61 @@
+{
+ "fuente": "playwright/index.html (report.json embebido)",
+ "stats": {
+  "total": 8,
+  "expected": 8,
+  "unexpected": 0,
+  "flaky": 0,
+  "skipped": 0,
+  "ok": true
+ },
+ "pruebas": [
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-198 · CA-1: el administrador configura destinatarios, canales y plantillas de su organización › guarda la alerta EMO con correo y push, tres destinatarios y plantillas propias por canal",
+   "resultado": "expected",
+   "ms": 9581
+  },
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-198 · CA-1: el administrador configura destinatarios, canales y plantillas de su organización › la plantilla es por tenant: la organización QA40B conserva la regla inicial de EMO",
+   "resultado": "expected",
+   "ms": 6519
+  },
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-199 · CA-1: solo el administrador de la organización configura y ve el historial › sin sesión 401; monitorista 403; administrador de otra organización 403",
+   "resultado": "expected",
+   "ms": 13175
+  },
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-200 · CA-2: cada usuario guarda sus propias preferencias › Mario desactiva el correo de EMO desde Mis notificaciones y la preferencia persiste",
+   "resultado": "expected",
+   "ms": 8153
+  },
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-200 · CA-2: cada usuario guarda sus propias preferencias › la preferencia de Mario no cambia la de Rita",
+   "resultado": "expected",
+   "ms": 7307
+  },
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-201 · CA-3: un evento EMO deja registrado cada envío con su resultado › la integración EMO exige su clave y el despacho registra aceptado, omitido y rebote inmediato",
+   "resultado": "expected",
+   "ms": 58994
+  },
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-202 · CA-3: un rebote posterior queda registrado y el historial no cruza organizaciones › el receptor de rebotes exige su propia clave y marca el envío como rebotado",
+   "resultado": "expected",
+   "ms": 9991
+  },
+  {
+   "archivo": "hu40.spec.js",
+   "titulo": "CP-202 · CA-3: un rebote posterior queda registrado y el historial no cruza organizaciones › el administrador de QA40B ve su historial vacío y no el de QA40A",
+   "resultado": "expected",
+   "ms": 6808
+  }
+ ]
+}

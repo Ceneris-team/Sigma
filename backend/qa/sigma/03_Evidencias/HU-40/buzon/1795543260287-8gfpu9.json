@@ -1,0 +1,10 @@
+{
+  "recibido": "2026-11-24T18:01:00.287Z",
+  "tls": true,
+  "de": "\"SIGMA\" <notificaciones@sigma.test>",
+  "para": "admin@qa40.test",
+  "asunto": "EMO QA40 · QA HU-40 A",
+  "texto": "Tu EMO vence el 2026-12-01. Agenda tu cita.\n",
+  "messageId": "<sigma-notificacion.12d30a65-dcdb-4e93-9988-f8d852231f0a@sigma.test>",
+  "xSigma": "12d30a65-dcdb-4e93-9988-f8d852231f0a"
+}

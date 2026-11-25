@@ -1,0 +1,1 @@
+{"name":"qa-playwright-hu40","private":true,"type":"module","devDependencies":{"@playwright/test":"1.56.1","smtp-server":"^3.13.6","mailparser":"^3.7.1"}}
