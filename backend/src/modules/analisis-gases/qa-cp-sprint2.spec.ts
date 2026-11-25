@@ -415,11 +415,23 @@ describeBase('QA · historias del MIN Sprint 2', () => {
         )
         .map((f) => f.slice(src.length + 1).replace(/\\/g, '/'));
       // La retención HU-SA65 se ejecuta por programa y solo con reglas activas;
-      // el otro cron vence el modo híbrido de cada cuenta.
+      // el otro cron vence el modo híbrido de cada cuenta. HU-40 (e3fc68cf)
+      // añade el despacho de notificaciones y su revisión diaria de calibración:
+      // los avisos los configura cada organización y se recorren de a una.
       expect(programados).toEqual([
+        'modules/notificaciones-organizacion/notificaciones.service.ts',
         'modules/retencion/retencion.service.ts',
         'modules/usuarios/equipo-trabajo-expiracion.cron.ts',
       ]);
+      const notificaciones = readFileSync(
+        join(src, 'modules/notificaciones-organizacion/notificaciones.service.ts'),
+        'utf8',
+      );
+      // HT-11: ningún cron trabaja fuera del tenant que recorre.
+      expect(notificaciones).toMatch(
+        /for \(const \{ id \} of await this\.organizacionesActivas\(\)\)[\s\S]{0,80}comoTenant\(id,/,
+      );
+      expect(notificaciones).toMatch(/programaId: tenant\.id/);
       for (const retirado of [
         'modules/emos-sync/jobs/emos-sync.job.ts',
         'modules/equipos/jobs/calibracion-alert.job.ts',
