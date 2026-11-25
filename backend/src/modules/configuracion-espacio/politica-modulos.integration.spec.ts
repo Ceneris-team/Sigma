@@ -1,4 +1,5 @@
 import { IdentidadService } from '../identidad/identidad.service';
+import { comoTenant } from '../../db/contexto-rls';
 import { randomUUID } from 'node:crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { config } from 'dotenv';
@@ -18,10 +19,11 @@ describeBase(
   'HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada)',
   () => {
     const esquema = 'qa_ht25_' + randomUUID().replaceAll('-', '');
+    // programas_tenant_identidad_check (0117): el programa y su organización comparten id.
     const tenantA = randomUUID(),
       tenantB = randomUUID(),
-      programaA = randomUUID(),
-      programaB = randomUUID();
+      programaA = tenantA,
+      programaB = tenantB;
     const owner = {
       sub: randomUUID(),
       rolNombre: 'owner',
@@ -93,11 +95,11 @@ describeBase(
           tenantA,
           'Tenant A',
           'estandar',
-          { otroAjuste: true },
+          JSON.stringify({ otroAjuste: true }),
           tenantB,
           'Tenant B',
           'estandar',
-          {},
+          '{}',
         ],
       );
       await cx.unsafe('INSERT INTO programas VALUES ($1, $2), ($3, $4)', [
@@ -156,7 +158,8 @@ describeBase(
       expect((await flags.activos(programaA)).has('cronograma')).toBe(true);
       await servicio.guardarPoliticaModulos('A', 'estandar', ['inicio'], owner);
       expect([...(await flags.activos(programaA))]).toEqual(['inicio']);
-      const nav = await servicio.navegacion('A', owner);
+      // c01fcb88: la navegación lee la identidad visual, que exige el contexto RLS del tenant.
+      const nav = await comoTenant(tenantA, () => servicio.navegacion('A', owner));
       expect(nav.modulosActivos).toEqual(['inicio']);
       expect(nav.modulos.map((m) => m.clave)).toEqual(['inicio']);
       await servicio.guardarPoliticaModulos(
