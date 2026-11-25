@@ -153,16 +153,17 @@ describe('SIG-656: resultados SMTP y push sin envíos reales', () => {
     jest
       .mocked(nodemailer.createTransport)
       .mockReturnValue({ sendMail } as never);
+    // ConfigService.get consulta process.env antes que estos valores: con SMTP_* en el
+    // entorno (el .env local o un CI con secretos) la prueba dejaría de ser determinista (OBS-83).
+    const valores: Record<string, string> = configurar
+      ? {
+          SMTP_HOST: 'smtp.qa.invalid',
+          SMTP_USER: 'qa@sigma.test',
+          SMTP_PASS: 'solo-qa',
+        }
+      : {};
     return new CanalesNotificacionService(
-      new ConfigService(
-        configurar
-          ? {
-              SMTP_HOST: 'smtp.qa.invalid',
-              SMTP_USER: 'qa@sigma.test',
-              SMTP_PASS: 'solo-qa',
-            }
-          : {},
-      ),
+      { get: (clave: string) => valores[clave] } as unknown as ConfigService,
       { enviarConResultado } as never,
     );
   }
