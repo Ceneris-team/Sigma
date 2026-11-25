@@ -762,6 +762,7 @@ export function PreguntasFrecuentes({
   abiertoInicial = false,
   conGraficos = false,
   sinPuntosRojos = false,
+  alIrAGrafico,
 }: {
   abiertoInicial?: boolean;
   /** Si los gráficos de exposición están en pantalla y se puede saltar a ellos. */
@@ -771,6 +772,8 @@ export function PreguntasFrecuentes({
    * se busca el punto rojo que promete la respuesta y no aparece.
    */
   sinPuntosRojos?: boolean;
+  /** HU-06: desde el panel lateral de ayuda, cerrarlo antes de saltar al gráfico. */
+  alIrAGrafico?: () => void;
 }) {
   const queVerAhora = (p: Pregunta) =>
     p.clave === "entrePuntos" && sinPuntosRojos
@@ -817,9 +820,10 @@ export function PreguntasFrecuentes({
                     <button
                       key={g.id}
                       type="button"
-                      onClick={() =>
-                        irAGrafico(g.id, queVerAhora(p), idPregunta(p.clave))
-                      }
+                      onClick={() => {
+                        alIrAGrafico?.();
+                        irAGrafico(g.id, queVerAhora(p), idPregunta(p.clave));
+                      }}
                       className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 px-2 py-0.5 text-[12px] text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300"
                     >
                       <IconChartLine size={14} />

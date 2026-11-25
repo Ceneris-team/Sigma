@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { IconClipboardList, IconLink, IconArrowRight } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
-import { PorCompletarWidget } from '@/components/cerro-verde/PorCompletarWidget';
+import { PorCompletarWidget } from '@/components/fichas-plantilla/PorCompletarWidget';
 import { acento } from '@/modules/theme/acento';
 import { useTheme } from '@/modules/theme/ThemeContext';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
@@ -47,7 +47,7 @@ export default function InicioExcelPage() {
   const color = acento(espacio.colorRgb, theme === 'light');
   const ACENTO = color.solido;
   // Mismo criterio que el menú: módulos encendidos en el espacio y visibles para el rol.
-  const tiene = (modulo: ModuloEspacioId) => espacio.modulos.some((v) => v.clave === modulo);
+  const tiene = (modulo: ModuloEspacioId) => espacio.modulosActivos.includes(modulo) && espacio.modulos.some((v) => v.clave === modulo);
   const modulos = MODULOS.filter((m) => tiene(m.modulo));
 
   return (

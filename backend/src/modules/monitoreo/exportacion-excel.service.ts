@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return -- el lint con tipos resuelve como `any` las tablas de Drizzle de schema/proyectos y schema/auth (programas, agentes, personal), aunque tsc las tipa bien; mismo caso que el resto de servicios que las consultan. */
 /**
  * HU-35: exportación Excel de la Base de Datos por agente.
@@ -61,6 +62,7 @@ import {
   type FiltrosBaseDatos,
 } from './base-datos.service';
 import {
+  agruparMonitoristas,
   CATALOGO_COLUMNAS,
   columnasCompletas,
   columnasSugeridas,
@@ -86,6 +88,7 @@ export class ExportacionExcelService implements OnModuleInit {
   private cola: Promise<void> = Promise.resolve();
 
   constructor(
+    private readonly identidad: IdentidadService,
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly baseDatos: BaseDatosService,
   ) {}
@@ -179,20 +182,22 @@ export class ExportacionExcelService implements OnModuleInit {
         .where(filtroPrograma(sedesMineras.programaId))
         .orderBy(sedesMineras.nombre),
       this.db
-        .selectDistinct({
+        .select({
           nombre: sql<string>`trim(${fichasMonitoreo.datosAgente}->>'responsableEvaluacion')`,
+          fichas: sql<number>`count(*)::int`,
         })
         .from(fichasMonitoreo)
         .innerJoin(proyectos, delPrograma)
         .where(
           sql`coalesce(trim(${fichasMonitoreo.datosAgente}->>'responsableEvaluacion'), '') <> ''`,
         )
-        .orderBy(sql`1`),
+        .groupBy(sql`1`),
     ]);
     return {
       agentes,
       sedes,
-      monitoristas: monitoristas.map((m) => m.nombre),
+      // OBS-43: una opción por persona, igual que la compara el filtro.
+      monitoristas: agruparMonitoristas(monitoristas),
       estados: ESTADOS_FICHA,
       catalogoColumnas: CATALOGO_COLUMNAS,
     };
@@ -398,7 +403,7 @@ export class ExportacionExcelService implements OnModuleInit {
       );
       const relativo = `${ctx.id}/${exp.id}.xlsx`;
       await fs.mkdir(resolve(RAIZ_EXPORTACIONES, ctx.id), { recursive: true });
-      await fs.writeFile(resolve(RAIZ_EXPORTACIONES, relativo), buffer);
+      await fs.writeFile(resolve(RAIZ_EXPORTACIONES, relativo), await this.identidad.aplicar(buffer, 'exportacion.xlsx', ctx.id));
 
       const ahora = new Date();
       await this.db

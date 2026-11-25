@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
-import { CvError, CvEsqueleto } from '@/components/cerro-verde/CvPanelUi';
+import { PlantillaError, PlantillaEsqueleto } from '@/components/fichas-plantilla/PlantillaPanelUi';
 import { puedeAbrirAnalisisDatos, type NavegacionGases } from './acceso-analisis-datos';
 
 const GasesSoloLectura = createContext(false);
@@ -33,8 +33,8 @@ export function AccesoAnalisisDatos({ children }: { children: ReactNode }) {
     return () => { vigente = false; };
   }, [codigo]);
 
-  if (!acceso || acceso.codigo !== codigo) return <CvEsqueleto />;
-  if (!acceso.permitido) return <CvError>No se pudo habilitar el análisis de gases. Comprueba que el módulo esté activo en este espacio y que tu rol tenga acceso.</CvError>;
+  if (!acceso || acceso.codigo !== codigo) return <PlantillaEsqueleto />;
+  if (!acceso.permitido) return <PlantillaError>No se pudo habilitar el análisis de gases. Comprueba que el módulo esté activo en este espacio y que tu rol tenga acceso.</PlantillaError>;
   return (
     <GasesSoloLectura.Provider value={acceso.soloLectura}>
       {acceso.soloLectura && (

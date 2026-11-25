@@ -1,0 +1,47 @@
+FAIL src/modules/retencion/retencion.integration.spec.ts
+  ● HU-SA65 · PostgreSQL real con rollback › no permite que la regla de fichas elimine fotos con otra retención; procesa primero las dependencias
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 1
+
+      84 |     expect((await s.ejecutar(p, 'manual', u)).eliminados).toBe(0);
+      85 |     await s.guardar(p, 'fotos', { dias: 90, activa: true, version: 0 }, u);
+    > 86 |     expect((await s.ejecutar(p, 'manual', u)).eliminados).toBe(2);
+         |                                                           ^
+      87 |     expect(await filas(tx, sql`SELECT id FROM fichas_monitoreo WHERE id=${f}::uuid`)).toHaveLength(0);
+      88 |   }));
+      89 |   it('hold de foto bloquea purga y borrados manuales de foto, ficha, proyecto y organización', async () => escenario(async (s, tx, p, u, proy, f) => {
+
+      at modules/retencion/retencion.integration.spec.ts:86:59
+      at modules/retencion/retencion.integration.spec.ts:35:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/retencion/retencion.integration.spec.ts:23:7)
+
+PASS src/modules/retencion/retencion.http.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/analisis-datos-migraciones.spec.ts
+PASS src/modules/retencion/retencion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/db/contexto-rls.spec.ts
+PASS src/db/migraciones.spec.ts
+
+Test Suites: 1 failed, 5 passed, 6 total
+Tests:       1 failed, 60 passed, 61 total
+Snapshots:   0 total
+Time:        7.864 s, estimated 237 s
+Ran all test suites matching contexto-rls|pools-rls|migraciones.spec|retencion.

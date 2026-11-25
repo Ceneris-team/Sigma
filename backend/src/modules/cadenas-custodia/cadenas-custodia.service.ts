@@ -1,14 +1,14 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import {
   nombreAgenteDeFicha,
   nombreAgenteDeCadena,
 } from '../agentes/definicion-ficha.sql';
 import { conservarDefinicionEnArchivo } from '../monitoreo/version-agente-export.service';
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PlantillasEntregablesService } from '../plantillas-entregables/plantillas-entregables.service';
 import { EntregablePdfService, datosCadena } from '../plantillas-entregables/entregable-pdf.service';
-import { eq, and, asc, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, asc, desc, sql, inArray, isNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { createHash } from 'crypto';
 import * as fs from 'fs/promises';
 import { existsSync } from 'fs';
 import { join } from 'path';
@@ -29,6 +29,9 @@ import { equipos } from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { proyectoDelPrograma } from '../../common/programa-contexto';
+import { uploadPath } from '../../common/upload-path';
+import { comoPlataforma } from '../../db/contexto-rls';
+import { crearEnlaceVerificacion, incluirVerificacion, sha256 } from './integridad-pdf';
 import {
   CadenasCustodiaPdfService,
   type AgentesQuimicosFichaPdfData,
@@ -109,6 +112,7 @@ export interface GenerarCadenaCustodiaParams {
 @Injectable()
 export class CadenasCustodiaService {
   constructor(
+    private readonly identidad: IdentidadService,
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly pdfService: CadenasCustodiaPdfService,
     private readonly codigosFichaService: CodigosFichaService,
@@ -245,11 +249,12 @@ export class CadenasCustodiaService {
         archivoPdfNombre: cadenasCustodia.archivoPdfNombre,
         generadoEn: cadenasCustodia.generadoEn,
         firmadoEn: cadenasCustodia.firmadoEn,
+        verificable: sql<boolean>`${cadenasCustodia.hashTokenVerificacion} IS NOT NULL AND ${cadenasCustodia.estado} = 'firmada'`,
         agenteNombre: nombreAgenteDeCadena,
       })
       .from(cadenasCustodia)
       .leftJoin(agentesMonitoreo, eq(cadenasCustodia.agenteId, agentesMonitoreo.id))
-      .where(eq(cadenasCustodia.proyectoId, proyectoId))
+      .where(and(eq(cadenasCustodia.proyectoId, proyectoId), proyectoDelPrograma(cadenasCustodia.proyectoId)))
       .orderBy(desc(cadenasCustodia.generadoEn));
   }
 
@@ -421,7 +426,11 @@ export class CadenasCustodiaService {
 
   async firmar(id: string, usuarioId: string) {
     const [cadena] = await this.db
-      .select({ id: cadenasCustodia.id, estado: cadenasCustodia.estado })
+      .select({
+        estado: cadenasCustodia.estado,
+        hashDocumento: cadenasCustodia.hashDocumento,
+        updatedAt: cadenasCustodia.updatedAt,
+      })
       .from(cadenasCustodia)
       .where(and(eq(cadenasCustodia.id, id), proyectoDelPrograma(cadenasCustodia.proyectoId)))
       .limit(1);
@@ -429,19 +438,59 @@ export class CadenasCustodiaService {
     if (cadena.estado === 'firmada') {
       throw new BadRequestException('La cadena de custodia ya está firmada');
     }
-    if (cadena.estado === 'anulada') {
-      throw new BadRequestException('La cadena de custodia está anulada');
+    if (cadena.estado !== 'emitida') {
+      throw new BadRequestException('Solo se puede firmar una cadena de custodia emitida.');
     }
-    await this.db
+    const original = await this.descargarPdf(id);
+    if (cadena.hashDocumento && sha256(original.buffer) !== cadena.hashDocumento) {
+      throw new ConflictException('El PDF cambió después de generarse. Regenera la cadena antes de firmar.');
+    }
+
+    const { token, enlace } = crearEnlaceVerificacion();
+    const firmadoEn = new Date().toISOString();
+    const pdfFirmado = await incluirVerificacion(original.buffer, enlace, firmadoEn);
+    const hashDocumento = sha256(pdfFirmado);
+    const [firmada] = await this.db
       .update(cadenasCustodia)
       .set({
         estado: 'firmada',
-        firmadoEn: new Date().toISOString(),
+        firmadoEn,
         firmadoPor: usuarioId,
-        updatedAt: new Date().toISOString(),
+        hashDocumento,
+        pdfFirmado,
+        hashTokenVerificacion: sha256(token),
+        archivoPdfUrl: `/cadenas-custodia/${id}/descargar`,
+        updatedAt: firmadoEn,
       })
-      .where(eq(cadenasCustodia.id, id));
-    return { id, estado: 'firmada' };
+      .where(and(
+        eq(cadenasCustodia.id, id),
+        proyectoDelPrograma(cadenasCustodia.proyectoId),
+        eq(cadenasCustodia.estado, 'emitida'),
+        eq(cadenasCustodia.updatedAt, cadena.updatedAt),
+        cadena.hashDocumento === null
+          ? isNull(cadenasCustodia.hashDocumento)
+          : eq(cadenasCustodia.hashDocumento, cadena.hashDocumento),
+      ))
+      .returning({ id: cadenasCustodia.id });
+    if (!firmada) throw new ConflictException('La cadena cambió mientras se firmaba. Vuelve a abrirla.');
+    return { id, estado: 'firmada', firmadoEn, hashDocumento, enlaceVerificacion: enlace };
+  }
+
+  /** El código público solo autoriza a comprobar un hash, sin devolver datos de la cadena. */
+  async verificarIntegridad(token: string, hash: string) {
+    const [firma] = await comoPlataforma('consulta pública de integridad por código aleatorio', () =>
+      this.db.select({
+        hashDocumento: cadenasCustodia.hashDocumento,
+        firmadoEn: cadenasCustodia.firmadoEn,
+      }).from(cadenasCustodia).where(and(
+        eq(cadenasCustodia.hashTokenVerificacion, sha256(token)),
+        eq(cadenasCustodia.estado, 'firmada'),
+      )).limit(1),
+    );
+    if (!firma?.hashDocumento || !firma.firmadoEn) {
+      throw new NotFoundException('El código de verificación no está disponible.');
+    }
+    return { integro: firma.hashDocumento === hash.toLowerCase(), firmadoEn: firma.firmadoEn };
   }
 
   /** Cadena de custodia individual desde una ficha Dosimetría (HU específica). */
@@ -634,11 +683,11 @@ export class CadenasCustodiaService {
     if (!ficha?.cadenaCustodiaId) return { actualizado: false };
 
     const [cadena] = await this.db
-      .select({ codigo: cadenasCustodia.codigo })
+      .select({ codigo: cadenasCustodia.codigo, estado: cadenasCustodia.estado })
       .from(cadenasCustodia)
       .where(eq(cadenasCustodia.id, ficha.cadenaCustodiaId))
       .limit(1);
-    if (!cadena) return { actualizado: false };
+    if (!cadena || !['borrador', 'emitida'].includes(cadena.estado)) return { actualizado: false };
 
     const pdfPayload = await this._armarPdfDosimetria(fichaId, generadoPor);
     await this._escribirPdfCadena(ficha.cadenaCustodiaId, cadena.codigo, pdfPayload);
@@ -662,6 +711,7 @@ export class CadenasCustodiaService {
 
   private async _guardarPdfBuffer(cadenaId: string, codigo: string, pdfBuffer: Buffer) {
     const cadena = await this.obtener(cadenaId);
+    if (!['borrador', 'emitida'].includes(cadena.estado)) return;
     const plantillaSnapshot = cadena.plantillaSnapshot ?? await this.plantillas.actual('cadena', cadena.agenteId);
     pdfBuffer = plantillaSnapshot.versionBase || plantillaSnapshot.versionAgente
       ? await this.entregablePdf.generar(plantillaSnapshot, datosCadena(cadena))
@@ -680,19 +730,21 @@ export class CadenasCustodiaService {
       });
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
     const fileName = `${codigo}.pdf`;
-    const filePath = path.join(UPLOAD_DIR, fileName);
+    const archivo = `${cadenaId}.pdf`;
+    const filePath = path.join(UPLOAD_DIR, archivo);
+    pdfBuffer = await this.identidad.aplicar(pdfBuffer, 'cadena.pdf');
     await fs.writeFile(filePath, pdfBuffer);
-    const hash = createHash('sha256').update(pdfBuffer).digest('hex');
+    const hash = sha256(pdfBuffer);
     await this.db
       .update(cadenasCustodia)
       .set({
-        archivoPdfUrl: `/uploads/cadenas-custodia/${fileName}`,
+        archivoPdfUrl: `/uploads/cadenas-custodia/${archivo}`,
         archivoPdfNombre: fileName,
         hashDocumento: hash,
         plantillaSnapshot,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(cadenasCustodia.id, cadenaId));
+      .where(and(eq(cadenasCustodia.id, cadenaId), inArray(cadenasCustodia.estado, ['borrador', 'emitida'])));
   }
 
   private async _armarPdfDosimetria(
@@ -4078,17 +4130,28 @@ export class CadenasCustodiaService {
         codigo: cadenasCustodia.codigo,
         archivoPdfUrl: cadenasCustodia.archivoPdfUrl,
         archivoPdfNombre: cadenasCustodia.archivoPdfNombre,
+        pdfFirmado: cadenasCustodia.pdfFirmado,
+        hashDocumento: cadenasCustodia.hashDocumento,
       })
       .from(cadenasCustodia)
       .where(and(eq(cadenasCustodia.id, id), proyectoDelPrograma(cadenasCustodia.proyectoId)))
       .limit(1);
-    if (!cadena || !cadena.archivoPdfUrl) {
+    if (!cadena) {
       throw new NotFoundException('PDF no encontrado. Genere primero la cadena de custodia.');
     }
-    const filePath = path.join(process.cwd(), cadena.archivoPdfUrl.replace(/^\//, ''));
+    const fileName = cadena.archivoPdfNombre ?? `${cadena.codigo}.pdf`;
+    if (cadena.pdfFirmado) {
+      if (sha256(cadena.pdfFirmado) !== cadena.hashDocumento) {
+        throw new ConflictException('El PDF firmado no coincide con el hash registrado.');
+      }
+      return { buffer: cadena.pdfFirmado, fileName };
+    }
+    if (!cadena.archivoPdfUrl) {
+      throw new NotFoundException('PDF no encontrado. Genere primero la cadena de custodia.');
+    }
     try {
-      const buffer = await fs.readFile(filePath);
-      return { buffer, fileName: cadena.archivoPdfNombre ?? `${cadena.codigo}.pdf` };
+      const buffer = await fs.readFile(uploadPath(cadena.archivoPdfUrl));
+      return { buffer, fileName };
     } catch {
       throw new NotFoundException('Archivo PDF no encontrado en el servidor');
     }

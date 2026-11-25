@@ -270,6 +270,8 @@ export async function parsearExcel(buffer: Buffer): Promise<ResultadoParseo> {
   ) {
     return {
       ...lecturas,
+      // Se conserva en el historial, pero no cuenta como export de exposición.
+      tipo: 'desconocido',
       total: eventosDetectores.length,
       omitidas: 0,
       eventosDetectores,

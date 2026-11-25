@@ -88,8 +88,33 @@ services:
     depends_on:
       bootstrap:
         condition: service_completed_successfully
+      pdf-worker:
+        condition: service_healthy
       redis:
         condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  pdf-worker:
+    image: sigma-pdf-worker:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: pdf-worker
+    init: true
+    environment:
+      REDIS_URL: redis://redis:6379
+      PDF_WORKER_CONCURRENCIA: "2"
+    volumes:
+      - uploads:/app/uploads:ro
+    tmpfs: [/tmp]
+    shm_size: 256mb
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

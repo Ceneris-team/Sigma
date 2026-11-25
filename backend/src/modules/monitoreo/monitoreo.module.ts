@@ -1,3 +1,5 @@
+import { LmpController } from '../lmp/lmp.controller';
+import { LmpService } from '../lmp/lmp.service';
 import { Module, forwardRef } from '@nestjs/common';
 import { MonitoreoController } from './monitoreo.controller';
 import { MonitoreoService } from './monitoreo.service';
@@ -62,6 +64,8 @@ import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-exp
 import { SonometriaCvExportService } from './sonometria-cv-export.service';
 import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service';
 import { VersionAgenteExportService } from './version-agente-export.service';
+import { PlantillasExtraccionPdfController } from './plantillas-extraccion-pdf.controller';
+import { PlantillasExtraccionPdfService } from './plantillas-extraccion-pdf.service';
 
 @Module({
   imports: [
@@ -72,8 +76,10 @@ import { VersionAgenteExportService } from './version-agente-export.service';
     // PresetExportGuard de los endpoints fichas/:id/export/*.
     ConfiguracionEspacioModule,
   ],
-  controllers: [MonitoreoController, ExportacionExcelController],
+  controllers: [LmpController, MonitoreoController, ExportacionExcelController, PlantillasExtraccionPdfController],
   providers: [
+    LmpService,
+    PlantillasExtraccionPdfService,
     VersionAgenteExportService,
     MonitoreoService,
     CodigosFichaService,

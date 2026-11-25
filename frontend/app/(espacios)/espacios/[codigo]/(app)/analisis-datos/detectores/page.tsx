@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AccesoAnalisisDatos, useGasesSoloLectura } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { useGasesSoloLectura } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import {
   guardarDetector,
   obtenerDetectores,
@@ -15,10 +15,10 @@ import {
   PERMISOS_ACTUALIZADOS,
 } from "@/modules/auth/services/auth.service";
 import {
-  CvError,
-  CvEsqueleto,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
+  PlantillaError,
+  PlantillaEsqueleto,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import { btnSecundario, inputCls } from "../ui";
@@ -40,9 +40,9 @@ const ESTADOS = {
 
 export default function DetectoresPage() {
   return (
-    <AccesoAnalisisDatos>
+    <>
       <CatalogoDetectores />
-    </AccesoAnalisisDatos>
+    </>
   );
 }
 function CatalogoDetectores() {
@@ -195,7 +195,7 @@ function CatalogoDetectores() {
           {mensaje}
         </p>
       )}
-      {error && <CvError>{error}</CvError>}
+      {error && <PlantillaError>{error}</PlantillaError>}
       {!soloLectura && formulario && (
         <form
           onSubmit={(e) => void guardar(e)}
@@ -283,14 +283,14 @@ function CatalogoDetectores() {
           </div>
         </form>
       )}
-      {!detectores && !error && <CvEsqueleto filas={5} />}
+      {!detectores && !error && <PlantillaEsqueleto filas={5} />}
       {detectores &&
         (visibles.length === 0 ? (
-          <CvVacio>
+          <PlantillaVacio>
             {detectores.length
               ? "No hay detectores que coincidan con la búsqueda."
               : "Aún no hay detectores. Registra uno o importa sus mediciones para completar sus datos."}
-          </CvVacio>
+          </PlantillaVacio>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-[var(--lg-overlay-border)]">
             <table className="w-full text-left text-sm">

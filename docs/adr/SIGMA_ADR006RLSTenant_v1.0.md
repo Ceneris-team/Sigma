@@ -1,13 +1,13 @@
 # ADR-006 · Aislamiento por tenant en PostgreSQL con RLS y rol de aplicación
 
-Versión: 1.0. Fecha: 2026-11-16. Historia: HT-21 (código anterior HT-SA12) / SIG-261.
+Versión: 1.1. Fecha: 2026-11-20. Historia: HT-21 (código anterior HT-SA12) / SIG-261.
 Catálogo (declarado): #69. Pendiente de cotejo con el CSV original (ver OBS-HT14-01).
 Estado de implementación: **implementada en código** (rama `jorge`), aplicada y
 probada en la base local; **no desplegada** en producción.
 Estado de decisión: **implementada, pendiente de aceptación** del Arquitecto de Software.
 Revisión: Arquitecto de Software y responsable de base de datos.
-Línea base: `fb78d6dda6528158220e02fcee4a3411863356f5` más los cambios de HT-21
-(SIG-258 a SIG-260), aún sin commit. Registrar aquí el commit al integrarlos.
+Implementación inicial: `f3f85583` (SIG-258 a SIG-261). Corrección de
+DEF-HT21-01: registrada en el historial de `qa/correcciones` con el commit de esta corrección.
 Sustituye: la propuesta de [ADR-001](SIGMA_ADR001RLS_v1.0.md), que la anticipaba.
 Depende de: HT-20 ([organizaciones y `tenant_id`](../ht-20-organizaciones-tenant.md)).
 Plantilla: [plantilla local provisional](../01_Plantillas_y_Estandares/SIGMA_PlantillaADR_v1.0.md).
@@ -93,6 +93,21 @@ RLS es una segunda barrera, no la reemplaza.
     `SET ROLE sigma_plataforma`.
 - No se usa `FORCE ROW LEVEL SECURITY`: la aplicación no es dueña de las tablas,
   así que no le hace falta. El dueño (migraciones) no pasa por RLS, a propósito.
+- [0135_retencion_vista_rls.sql](../../backend/drizzle/0135_retencion_vista_rls.sql):
+  `retencion_recursos_vivos` usa `security_invoker=true` (PostgreSQL >= 15).
+  Sus tablas se evalúan con los permisos y políticas del invocador; el dueño de
+  la vista deja de permitir eludir RLS. Referencia:
+  [CREATE VIEW de PostgreSQL](https://www.postgresql.org/docs/18/sql-createview.html).
+  El verificador recorre dependencias de vistas, incluso indirectas, aunque no
+  expongan `tenant_id`. Las vistas tenant de `public` deben usar esta opción.
+- [0136_completar_politicas_rls.sql](../../backend/drizzle/0136_completar_politicas_rls.sql):
+  activa RLS y completa ambas políticas donde falten, para cubrir tablas añadidas
+  después de 0127/0128 o instaladas fuera de orden. No sustituye políticas existentes.
+- **Tablas globales (OBS-63):** `usuarios` (incluye `password_hash`), `sesiones`
+  (incluye `token_hash`), `organizaciones` y `auditoria_acciones` son legibles sin
+  tenant por el diseño de HT-14. Este ADR no les atribuye aislamiento por RLS:
+  requieren la autorización y filtros de aplicación. Es una limitación explícita
+  del alcance, no una garantía de confidencialidad de esas tablas.
 
 **Backend**
 
@@ -157,6 +172,19 @@ RLS es una segunda barrera, no la reemplaza.
 
 ## Evidencia y límites
 
+### Corrección de DEF-HT21-01 · 20/11/2026
+
+Prueba de desarrollo sobre copia desechable local (PostgreSQL 18.4), sin cambios
+en la base original ni en producción. `test:ht21` pasa 16 comprobaciones sobre
+73 tablas y una vista. `qa-ht21-vistas.ts` verifica 647 recursos: sin contexto 0,
+por tenant 2 y 645 propios respectivamente, tenant sin recursos 0, plataforma 647.
+El control negativo reproduce 647 filas expuestas y el verificador lo detecta;
+también detecta una vista indirecta sin `tenant_id`. Los cambios de control se
+revierten. Evidencias y límites de regresión:
+[corrección HT-21](../../backend/qa/correcciones/HT-21/README.md).
+
+### Evidencia histórica · 16/11/2026
+
 Todo lo siguiente se ejecutó el 16/11/2026 en la base local `sigma_db`
 (PostgreSQL 18.4) y en una base desechable que reproduce el workflow de CI.
 **No se ejecutó contra producción.**
@@ -203,10 +231,13 @@ Para aceptar la decisión:
    ```bash
    npm run db:migrate -- 0127_rls_tenant.sql
    npm run db:migrate -- 0128_rol_aplicacion_rls.sql
+   npm run db:migrate -- 0135_retencion_vista_rls.sql
+   npm run db:migrate -- 0136_completar_politicas_rls.sql
    SIGMA_APP_DB_PASSWORD=<secreto> npm run db:rol-app
    ```
    Luego `DATABASE_URL` → `sigma_app`, `DATABASE_URL_ADMIN` → dueño, reiniciar
-   y correr `npm run test:ht21` y `npm run db:verificar:organizaciones`.
+   y correr `npm run test:ht21`, `npx ts-node scripts/qa-ht21-vistas.ts`
+   y `npm run db:verificar:organizaciones`.
    Para revertir: el backend vuelve al rol anterior y se aplican
    `0128_…down.sql` y `0127_…down.sql`.
 3. Medir el coste por consulta con la prueba de estrés vigente (k6) contra una

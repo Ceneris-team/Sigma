@@ -44,6 +44,10 @@ export const CAT_GENERAL = {
   CLIMA: 'cv_condiciones_ambientales_clima',
   SUPERVISOR_RESPONSABLE: 'cv_supervisor_responsable',
   RESPONSABLE_REVISION: 'cv_responsable_revision',
+  NRR: 'cv_nrr',
+  AREA: 'cv_area',
+  SUPERINTENDENCIA: 'cv_superintendencia',
+  ACTIVIDAD: 'cv_actividad',
 } as const;
 
 /** Claves de catálogo propias de una sola cadena. */
@@ -100,6 +104,10 @@ const A = CAT_AGENTE;
 
 /** Campos compartidos, con la etiqueta que ve el supervisor. */
 export const CAMPOS_GENERALES: CampoCatalogo[] = [
+  { campo: G.AREA, etiqueta: 'Áreas', seccion: 'Datos del puesto' },
+  { campo: G.SUPERINTENDENCIA, etiqueta: 'Superintendencias', seccion: 'Datos del puesto' },
+  { campo: G.ACTIVIDAD, etiqueta: 'Actividades', seccion: 'Resultados' },
+  { campo: G.NRR, etiqueta: 'NRR (dB)', seccion: 'EPP auditivo' },
   { campo: G.JORNADA_LABORAL, etiqueta: 'Jornada laboral', seccion: 'Datos del puesto' },
   { campo: G.REGIMEN, etiqueta: 'Régimen', seccion: 'Datos del puesto' },
   { campo: G.CLIMA, etiqueta: 'Clima', seccion: 'Condiciones ambientales' },

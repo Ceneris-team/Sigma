@@ -1,3 +1,5 @@
+import { generarPdfRemoto } from '../../../pdf-worker/cliente';
+import { enWorkerPdf } from '../../../pdf-worker/contexto';
 import { optionalUploadPath } from '../../../common/upload-path';
 import { Injectable } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
@@ -113,6 +115,7 @@ export class PdfGeneratorService {
    * Genera un PDF profesional de Informe Técnico y lo devuelve como Buffer.
    */
   async generarPdf(payload: InformePayload): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('informe', 'generarPdf', [payload]);
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       const doc = new PDFDocument({ margin: PAGE.margin, size: 'A4' });

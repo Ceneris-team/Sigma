@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconDatabase, IconEdit, IconFileSpreadsheet, IconFileTypePdf, IconDownload } from '@tabler/icons-react';
-import { getErrorMessage } from '@/lib/api';
+import { ApiError, getErrorMessage } from '@/lib/api';
 import { ExportacionPorAgente } from './ExportacionPorAgente';
 import {
   listarBaseDatos,
@@ -14,8 +14,8 @@ import {
 import {
   descargarCadenaDosimetriaExcel,
   descargarCadenaDosimetriaPdf,
-  descargarCadenaVibracionCvExcel,
-  descargarCadenaVibracionCvPdf,
+  descargarCadenaVibracionPlantillaExcel,
+  descargarCadenaVibracionPlantillaPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
   descargarCadenaArsenicoExcel,
@@ -32,7 +32,7 @@ import {
   descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 function esDosimetria(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('dosimetr');
@@ -108,6 +108,9 @@ export default function BaseDatosPage() {
   const [items, setItems] = useState<FilaBaseDatos[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** OBS-45: el rol no ve la tabla consolidada (solo Gabinete y Aprobador
+   *  firmante), pero puede tener la exportación por agente: no es un error. */
+  const [sinAccesoTabla, setSinAccesoTabla] = useState(false);
   const [exportandoTodo, setExportandoTodo] = useState(false);
   const [exportandoFila, setExportandoFila] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
   const [editando, setEditando] = useState<FilaBaseDatos | null>(null);
@@ -120,7 +123,10 @@ export default function BaseDatosPage() {
           setItems(data);
           setError(null);
         })
-        .catch((e) => setError(getErrorMessage(e, 'No se pudo cargar la Base de Datos.')))
+        .catch((e) => {
+          if (e instanceof ApiError && e.status === 403) setSinAccesoTabla(true);
+          else setError(getErrorMessage(e, 'No se pudo cargar la Base de Datos.'));
+        })
         .finally(() => setCargando(false)),
     [],
   );
@@ -154,8 +160,8 @@ export default function BaseDatosPage() {
     setError(null);
     try {
       if (esVibracion(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaVibracionCvExcel(f.fichaId);
-        else await descargarCadenaVibracionCvPdf(f.fichaId);
+        if (formato === 'excel') await descargarCadenaVibracionPlantillaExcel(f.fichaId);
+        else await descargarCadenaVibracionPlantillaPdf(f.fichaId);
       } else if (esPolvo(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
         else await descargarCadenaPolvoPdf(f.fichaId);
@@ -206,7 +212,7 @@ export default function BaseDatosPage() {
             className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
             style={{
               border: '1px solid rgba(255, 225, 108, 0.45)',
-              color: CV_ACCENT,
+              color: PLANTILLA_ACCENT,
               boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
               background: 'rgba(255, 225, 108, 0.06)',
             }}
@@ -224,16 +230,18 @@ export default function BaseDatosPage() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => void exportarTodo()}
-          disabled={exportandoTodo}
-          className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2.5 rounded-full text-black disabled:opacity-50"
-          style={{ background: CV_ACCENT }}
-        >
-          <IconDownload size={14} />
-          {exportandoTodo ? 'Exportando…' : 'Exportar todo (Excel)'}
-        </button>
+        {!sinAccesoTabla && (
+          <button
+            type="button"
+            onClick={() => void exportarTodo()}
+            disabled={exportandoTodo}
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2.5 rounded-full text-black disabled:opacity-50"
+            style={{ background: PLANTILLA_ACCENT }}
+          >
+            <IconDownload size={14} />
+            {exportandoTodo ? 'Exportando…' : 'Exportar todo (Excel)'}
+          </button>
+        )}
       </div>
 
       {error && (
@@ -242,88 +250,94 @@ export default function BaseDatosPage() {
 
       <ExportacionPorAgente />
 
-      <section className="glass-card rounded-2xl p-4">
-        {cargando ? (
-          <div className="flex flex-col gap-2 p-4">
-            <div className="h-10 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
-            <div className="h-10 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
-          </div>
-        ) : items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-            Aún no hay cadenas aprobadas por gabinete.
-          </div>
-        ) : (
-          <div className="overflow-x-auto max-h-[75vh]">
-            <table className="text-[11px] border-collapse">
-              <thead className="sticky top-0 z-10 bg-[var(--lg-surface-container)]">
-                <tr>
-                  <th className="sticky left-0 z-20 bg-[var(--lg-surface-container)] px-2 py-2 border border-[var(--lg-overlay-border)]" />
-                  {COLUMNAS_BASE_DATOS.map((c) => (
-                    <th
-                      key={c.codigo}
-                      className="px-2 py-2 border border-[var(--lg-overlay-border)] text-left font-semibold text-[var(--lg-on-surface-variant)] whitespace-nowrap"
-                    >
-                      {c.encabezado}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((f) => (
-                  <tr key={f.filaId} className="hover:bg-[var(--lg-overlay-medium)]">
-                    <td className="sticky left-0 z-10 bg-[var(--lg-surface)] px-2 py-1.5 border border-[var(--lg-overlay-border)] whitespace-nowrap">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => pedirEditar(f)}
-                          disabled={confirmandoId === f.fichaId}
-                          className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-7 h-7 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
-                          title="Editar fila"
-                        >
-                          <IconEdit size={12} />
-                        </button>
-                        {formatosExportables(f.agenteNombre).excel && (
-                          <button
-                            type="button"
-                            onClick={() => void exportarFila(f, 'excel')}
-                            disabled={exportandoFila !== null}
-                            title="Excel de esta cadena"
-                            className="flex items-center justify-center rounded-lg border border-green-500/40 text-green-400 w-7 h-7 hover:bg-green-500/10 disabled:opacity-50"
-                          >
-                            <IconFileSpreadsheet size={12} />
-                          </button>
-                        )}
-                        {formatosExportables(f.agenteNombre).pdf && (
-                          <button
-                            type="button"
-                            onClick={() => void exportarFila(f, 'pdf')}
-                            disabled={exportandoFila !== null}
-                            title="PDF de esta cadena"
-                            className="flex items-center justify-center rounded-lg border border-red-500/40 text-red-400 w-7 h-7 hover:bg-red-500/10 disabled:opacity-50"
-                          >
-                            <IconFileTypePdf size={12} />
-                          </button>
-                        )}
-                      </div>
-                      {(ocupadaFila(f, 'excel') || ocupadaFila(f, 'pdf')) && (
-                        <span className="text-[9px] text-[var(--lg-on-surface-variant)]">exportando…</span>
-                      )}
-                    </td>
+      {sinAccesoTabla ? (
+        <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+          La tabla consolidada y su edición son solo para Gabinete y el Aprobador firmante.
+        </div>
+      ) : (
+        <section className="glass-card rounded-2xl p-4">
+          {cargando ? (
+            <div className="flex flex-col gap-2 p-4">
+              <div className="h-10 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+              <div className="h-10 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+            </div>
+          ) : items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+              Aún no hay cadenas aprobadas por gabinete.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-[75vh]">
+              <table className="text-[11px] border-collapse">
+                <thead className="sticky top-0 z-10 bg-[var(--lg-surface-container)]">
+                  <tr>
+                    <th className="sticky left-0 z-20 bg-[var(--lg-surface-container)] px-2 py-2 border border-[var(--lg-overlay-border)]" />
                     {COLUMNAS_BASE_DATOS.map((c) => (
-                      <td
+                      <th
                         key={c.codigo}
-                        className="px-2 py-1.5 border border-[var(--lg-overlay-border)] whitespace-nowrap text-[var(--lg-on-surface)]"
+                        className="px-2 py-2 border border-[var(--lg-overlay-border)] text-left font-semibold text-[var(--lg-on-surface-variant)] whitespace-nowrap"
                       >
-                        {f.columnas[c.codigo] || <span className="text-[var(--lg-on-surface-variant)]/50">—</span>}
-                      </td>
+                        {c.encabezado}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {items.map((f) => (
+                    <tr key={f.filaId} className="hover:bg-[var(--lg-overlay-medium)]">
+                      <td className="sticky left-0 z-10 bg-[var(--lg-surface)] px-2 py-1.5 border border-[var(--lg-overlay-border)] whitespace-nowrap">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => pedirEditar(f)}
+                            disabled={confirmandoId === f.fichaId}
+                            className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-7 h-7 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                            title="Editar fila"
+                          >
+                            <IconEdit size={12} />
+                          </button>
+                          {formatosExportables(f.agenteNombre).excel && (
+                            <button
+                              type="button"
+                              onClick={() => void exportarFila(f, 'excel')}
+                              disabled={exportandoFila !== null}
+                              title="Excel de esta cadena"
+                              className="flex items-center justify-center rounded-lg border border-green-500/40 text-green-400 w-7 h-7 hover:bg-green-500/10 disabled:opacity-50"
+                            >
+                              <IconFileSpreadsheet size={12} />
+                            </button>
+                          )}
+                          {formatosExportables(f.agenteNombre).pdf && (
+                            <button
+                              type="button"
+                              onClick={() => void exportarFila(f, 'pdf')}
+                              disabled={exportandoFila !== null}
+                              title="PDF de esta cadena"
+                              className="flex items-center justify-center rounded-lg border border-red-500/40 text-red-400 w-7 h-7 hover:bg-red-500/10 disabled:opacity-50"
+                            >
+                              <IconFileTypePdf size={12} />
+                            </button>
+                          )}
+                        </div>
+                        {(ocupadaFila(f, 'excel') || ocupadaFila(f, 'pdf')) && (
+                          <span className="text-[9px] text-[var(--lg-on-surface-variant)]">exportando…</span>
+                        )}
+                      </td>
+                      {COLUMNAS_BASE_DATOS.map((c) => (
+                        <td
+                          key={c.codigo}
+                          className="px-2 py-1.5 border border-[var(--lg-overlay-border)] whitespace-nowrap text-[var(--lg-on-surface)]"
+                        >
+                          {f.columnas[c.codigo] || <span className="text-[var(--lg-on-surface-variant)]/50">—</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       {editando && (
         <EditarFilaModal

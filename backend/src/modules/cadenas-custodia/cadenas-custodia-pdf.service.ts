@@ -1,3 +1,6 @@
+import { renderizarHtml, documentoHtml, escaparHtml as e } from '../../pdf-worker/html';
+import { generarPdfRemoto } from '../../pdf-worker/cliente';
+import { enWorkerPdf } from '../../pdf-worker/contexto';
 import { optionalUploadPath } from '../../common/upload-path';
 import { Injectable } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
@@ -1189,6 +1192,7 @@ export interface DosimetriaFichaPdfData {
 @Injectable()
 export class CadenasCustodiaPdfService {
   async generarDosimetria(data: DosimetriaFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarDosimetria', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1212,6 +1216,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarAgentesQuimicos(data: AgentesQuimicosFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarAgentesQuimicos', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1231,6 +1236,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarHumosMetalicos(data: HumosMetalicosFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarHumosMetalicos', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1256,6 +1262,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarGases(data: GasesFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarGases', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1281,6 +1288,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarBiologicos(data: BiologicosFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarBiologicos', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1298,6 +1306,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarBiologicosAire(data: BiologicosAireFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarBiologicosAire', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1315,6 +1324,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarEstresTermicoCalor(data: EstresTermicoCalorFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarEstresTermicoCalor', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1334,6 +1344,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarEstresTermicoFrio(data: EstresTermicoFrioFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarEstresTermicoFrio', [data]);
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1365,6 +1376,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarDisergonomicos(data: DisergonomicosFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarDisergonomicos', [data]);
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1389,6 +1401,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarUsoPantallas(data: UsoPantallasFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarUsoPantallas', [data]);
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1409,6 +1422,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarPsicosocial(data: PsicosocialFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarPsicosocial', [data]);
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1436,6 +1450,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarIluminacion(data: IluminacionFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarIluminacion', [data]);
     let paginasDatos = 1;
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
@@ -1454,6 +1469,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarRadiacionUv(data: RadiacionUvFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarRadiacionUv', [data]);
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1485,6 +1501,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarSonometria(data: SonometriaFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarSonometria', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1511,6 +1528,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarVibracionManoBrazo(data: VibracionManoBrazoFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarVibracionManoBrazo', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1537,6 +1555,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarVibracionCuerpoCompleto(data: VibracionCuerpoCompletoFichaPdfData): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generarVibracionCuerpoCompleto', [data]);
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1578,24 +1597,15 @@ export class CadenasCustodiaPdfService {
       unidad: string;
     }>;
   }): Promise<Buffer> {
-    return new Promise<Buffer>((resolve, reject) => {
-      try {
-        const doc = new PDFDocument({ size: 'A4', margin: 40 });
-        const chunks: Buffer[] = [];
-        doc.on('data', (c) => chunks.push(c));
-        doc.on('end', () => resolve(Buffer.concat(chunks)));
-        doc.on('error', reject);
-        doc.fontSize(14).font('Helvetica-Bold').text('CADENA DE CUSTODIA', { align: 'center' });
-        doc.fontSize(9).font('Helvetica').text(`SIGMA — ${cadena.codigo}`, { align: 'center' });
-        doc.text(`${cadena.proyectoCodigo ?? ''} — ${cadena.proyectoNombre}`);
-        for (const it of cadena.items) {
-          doc.text(`${it.numeroMuestra}. ${it.fechaMuestra} — ${it.nombreTrabajador ?? '-'} · TWA ${it.valorTwa ?? '-'}`);
-        }
-        doc.end();
-      } catch (e) {
-        reject(e);
-      }
-    });
+    if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generar', [cadena]);
+    return renderizarHtml(documentoHtml('CADENA DE CUSTODIA',
+      '<h1>CADENA DE CUSTODIA</h1><p>SIGMA · ' + e(cadena.codigo) + '</p>' +
+      '<p>' + e(cadena.proyectoCodigo) + ' · ' + e(cadena.proyectoNombre) + '</p>' +
+      '<p>Sede: ' + e(cadena.sedeNombre) + ' · Agente: ' + e(cadena.agenteNombre) + '</p>' +
+      '<p>Periodo: ' + e(cadena.periodoInicio) + ' — ' + e(cadena.periodoFin) + '</p>' +
+      '<table><thead><tr><th>Muestra</th><th>Fecha</th><th>Trabajador</th><th>TWA</th><th>Unidad</th></tr></thead><tbody>' +
+      cadena.items.map(i => '<tr><td>' + e(i.numeroMuestra) + '</td><td>' + e(i.fechaMuestra) + '</td><td>' + e(i.nombreTrabajador ?? '-') + '</td><td>' + e(i.valorTwa ?? '-') + '</td><td>' + e(i.unidad) + '</td></tr>').join('') +
+      '</tbody></table>'));
   }
 
   /* ── PÁGINA 1: datos generales, equipos, tareas, resultados ─────────── */

@@ -169,7 +169,9 @@ async function renovarAcceso(
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   // HU-57: la presentación es pública; las rutas del software conservan su sesión.
-  if (pathname === '/' || pathname === '/certificado-eliminacion') return NextResponse.next();
+  if (pathname === '/' || pathname === '/certificado-eliminacion' || /^\/verificar-documento\/[A-Za-z0-9_-]{43}\/?$/.test(pathname)) {
+    return NextResponse.next();
+  }
   let token = request.cookies.get(COOKIE_SESION)?.value;
   const refresh = request.cookies.get(COOKIE_REFRESH)?.value;
 

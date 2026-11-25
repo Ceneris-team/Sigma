@@ -17,7 +17,7 @@ import type {
   Serie,
   SimulacionSerie,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { CvVacio } from "@/components/cerro-verde/CvPanelUi";
+import { PlantillaVacio } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import {
   ContadorAlarmas,
   ControlesRangoAlarmas,
@@ -164,12 +164,12 @@ export function TablaHoras(props: PropsTabla) {
         <p className="-mt-2 mb-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
           Análisis técnico: cada bloque se evalúa contra los límites vigentes del programa
           para identificar exactamente cuándo y por cuánto se excedió el umbral.
-          La pestaña Registro de la jornada contiene el sustento
+          El Registro de la jornada, más abajo, contiene el sustento
           operativo; esta tabla es el respaldo técnico que lo fundamenta.
         </p>
       )}
       {!inicial ? (
-        <CvVacio>Sin lecturas en el rango elegido.</CvVacio>
+        <PlantillaVacio>Sin lecturas en el rango elegido.</PlantillaVacio>
       ) : (
         // La clave reinicia el rango cuando cambia el equipo o las fechas de
         // la página: el rango anterior ya no tendría lecturas.

@@ -20,8 +20,7 @@
  * el owner ve todo. Un monitorista con híbrido vigente se juzga con el rol al
  * que está prestado (ver common/roles-hibridos).
  *
- * Los controladores con `@RequiereModuloEnEspacio` (gases) responden 403
- * también sin contexto. Los demás conservan la regla de tenencia existente.
+ * Todo endpoint con módulo requerido responde 403 sin contexto de espacio (HT-25).
  *
  * Es un APP_GUARD global (app.module), detrás de JwtAuthGuard. Los
  * controladores que quedan sin cubrir, y por qué, están en
@@ -63,11 +62,7 @@ export class ModuloActivoGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Record<string, unknown>>();
     const programa = request[REQUEST_PROGRAMA_KEY] as ProgramaContexto | null | undefined;
     if (!programa) {
-      const requiereEspacio = this.reflector.getAllAndOverride<boolean>(REQUIERE_ESPACIO_KEY, [
-        context.getHandler(), context.getClass(),
-      ]);
-      if (requiereEspacio) throw new ForbiddenException('Entra desde un espacio para acceder al módulo.');
-      return true;
+      throw new ForbiddenException('Entra desde un espacio para acceder al módulo.');
     }
 
     const escrituraGases = claves.includes(MODULO_GASES) &&

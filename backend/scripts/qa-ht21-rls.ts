@@ -13,7 +13,7 @@
  *   - aplicación: HT21_APP_DATABASE_URL, o la del dueño con usuario sigma_app y
  *     la clave de SIGMA_APP_DB_PASSWORD
  *
- * Qué comprueba, sobre TODAS las tablas con tenant_id:
+ * Qué comprueba, sobre TODAS las tablas con tenant_id y sus vistas dependientes:
  *   1. sigma_app no es superusuario, no tiene BYPASSRLS y no es dueño de tablas.
  *   2. RLS y las políticas de 0127/0128 están en cada tabla.
  *   3. Sin contexto, 0 filas: por una conexión directa sin el envoltorio del
@@ -35,7 +35,7 @@ import { drizzle as drizzleJs } from 'drizzle-orm/postgres-js';
 import { PoolRls, postgresJsConRls } from '../src/db/pools-rls';
 import { comoPlataforma } from '../src/db/contexto-rls';
 import { programaContextoStorage } from '../src/common/programa-contexto';
-import { verificarRls } from './verificar-organizaciones';
+import { listarVistasTenant, verificarRls } from './verificar-organizaciones';
 
 type Ejecutable = {
   execute: (q: ReturnType<typeof sql>) => Promise<unknown>;
@@ -116,6 +116,8 @@ async function main() {
          WHERE c.relkind IN ('r', 'p') ORDER BY 1`
     ).map((f) => f.t);
     ok(`RLS y políticas en las ${tablas.length} tablas con tenant_id`);
+    const vistas = (await listarVistasTenant(admin)).map((v) => v.vista);
+    const relaciones = [...tablas, ...vistas];
 
     // Línea base con el dueño: filas totales y del tenant con más datos.
     const totales: Record<string, number> = {};
@@ -142,12 +144,25 @@ async function main() {
       esDemo: false,
       plantillaCodigo: null,
     };
+    for (const v of vistas) {
+      const [total] = await admin.unsafe(
+        `SELECT count(*)::int AS n FROM "${v}"`,
+      );
+      totales[v] = total.n;
+    }
+    // La vista reportada no expone tenant_id: programa_id identifica su organización.
+    if (vistas.includes('retencion_recursos_vivos')) {
+      const [r] =
+        await admin`SELECT count(*)::int AS n FROM retencion_recursos_vivos
+                              WHERE programa_id = ${tenant}::uuid`;
+      porTenant[tenant].retencion_recursos_vivos = r.n;
+    }
     console.log(
       `   Base: ${filasTotales} filas en ${conDatos.length} de ${tablas.length} tablas; control con el tenant ${tenant}.`,
     );
 
     // 3. Sin contexto: conexión directa, sin el envoltorio del backend (CA-3)
-    for (const t of tablas) {
+    for (const t of relaciones) {
       const [r] = await directa.unsafe(`SELECT count(*)::int AS n FROM "${t}"`);
       assert.equal(
         r.n,
@@ -156,26 +171,29 @@ async function main() {
       );
     }
     ok(
-      `conexión directa de sigma_app sin contexto: 0 filas en ${tablas.length} tablas`,
+      `conexión directa de sigma_app sin contexto: 0 filas en ${tablas.length} tablas y ${vistas.length} vistas`,
     );
 
     for (const [nombre, db] of Object.entries(clientes)) {
       const sinContexto = async (momento: string) => {
-        for (const t of tablas)
+        for (const t of relaciones)
           assert.equal(
             await contar(db, t),
             0,
             `${t}: filas sin contexto (${nombre}, ${momento})`,
           );
         ok(
-          `${nombre} sin contexto ${momento}: 0 filas en ${tablas.length} tablas`,
+          `${nombre} sin contexto ${momento}: 0 filas en ${tablas.length} tablas y ${vistas.length} vistas`,
         );
       };
       await sinContexto('al empezar');
 
       // 4. Controles positivos sobre la MISMA conexión física (pool de 1)
       await programaContextoStorage.run(ctx, async () => {
-        for (const t of tablas)
+        for (const t of [
+          ...tablas,
+          ...vistas.filter((v) => v === 'retencion_recursos_vivos'),
+        ])
           assert.equal(
             await contar(db, t),
             porTenant[tenant][t] ?? 0,
@@ -186,7 +204,7 @@ async function main() {
       await sinContexto('después de atender a un tenant');
 
       await comoPlataforma('QA HT-21', async () => {
-        for (const t of tablas)
+        for (const t of relaciones)
           assert.equal(
             await contar(db, t),
             totales[t],

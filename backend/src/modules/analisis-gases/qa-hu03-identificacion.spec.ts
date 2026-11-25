@@ -610,7 +610,6 @@ describeSql('QA · HU-03 identificación del detector (rollback)', () => {
       }));
   });
 
-  // DEF-13 abierto: la importación consulta `equipos`, no `gas_detectores`. Al corregirlo, estas pruebas saltan.
   describe('CP-HU03-12 · un detector del catálogo de HU-22 se reconoce al importar', () => {
     const delCatalogo = (
       tx: Tx,
@@ -630,7 +629,7 @@ describeSql('QA · HU-03 identificación del detector (rollback)', () => {
           (await s.detectores()).filter((d) => d.serie === 'H22-CW'),
         ).toHaveLength(1);
       }));
-    it.failing('Blackline registrado en gas_detectores no pide datos', () =>
+    it('Blackline registrado en gas_detectores no pide datos', () =>
       escenario(async ({ s, tx, programaId }) => {
         await delCatalogo(tx, programaId, 'H22-BL', 'Blackline');
         expect(
@@ -638,7 +637,7 @@ describeSql('QA · HU-03 identificación del detector (rollback)', () => {
         ).toEqual([]);
       }),
     );
-    it.failing(
+    it(
       'Crowcon registrado en gas_detectores aparece para elegirlo',
       () =>
         escenario(async ({ s, tx, programaId }) => {

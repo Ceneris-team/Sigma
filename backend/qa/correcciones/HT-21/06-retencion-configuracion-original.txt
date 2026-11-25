@@ -1,0 +1,40 @@
+FAIL src/modules/retencion/retencion.integration.spec.ts
+  HU-SA65 · PostgreSQL real con rollback
+    √ no activa reglas por defecto y no elimina registros al consultar ni ejecutar sin reglas (439 ms)
+    √ guarda por tipo, detecta edición concurrente y audita actor y organización (76 ms)
+    √ purga solo vencidos, registra cada eliminación y conserva registros recientes (112 ms)
+    × no permite que la regla de fichas elimine fotos con otra retención; procesa primero las dependencias (123 ms)
+    √ hold de foto bloquea purga y borrados manuales de foto, ficha, proyecto y organización (66 ms)
+    √ hold de ficha se hereda a sus fotos; liberar exige registro y habilita la purga (64 ms)
+    √ hold por proyecto protege también recursos nuevos (33 ms)
+    √ no mezcla recursos ni bloqueos entre organizaciones (36 ms)
+    √ el original binario solo se elimina con regla de documentos activa y sin hold (52 ms)
+    √ si la auditoría falla, el borrado también se revierte (23 ms)
+    √ conserva archivos compartidos y respeta un hold creado después del borrado lógico (162 ms)
+
+  ● HU-SA65 · PostgreSQL real con rollback › no permite que la regla de fichas elimine fotos con otra retención; procesa primero las dependencias
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 1
+
+      84 |     expect((await s.ejecutar(p, 'manual', u)).eliminados).toBe(0);
+      85 |     await s.guardar(p, 'fotos', { dias: 90, activa: true, version: 0 }, u);
+    > 86 |     expect((await s.ejecutar(p, 'manual', u)).eliminados).toBe(2);
+         |                                                           ^
+      87 |     expect(await filas(tx, sql`SELECT id FROM fichas_monitoreo WHERE id=${f}::uuid`)).toHaveLength(0);
+      88 |   }));
+      89 |   it('hold de foto bloquea purga y borrados manuales de foto, ficha, proyecto y organización', async () => escenario(async (s, tx, p, u, proy, f) => {
+
+      at modules/retencion/retencion.integration.spec.ts:86:59
+      at modules/retencion/retencion.integration.spec.ts:35:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/retencion/retencion.integration.spec.ts:23:7)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 10 passed, 11 total
+Snapshots:   0 total
+Time:        4.46 s
+Ran all test suites matching retencion.integration.spec.

@@ -1,5 +1,6 @@
 import {
   Body,
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -10,8 +11,14 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { LIMITE_EXCEL_CATALOGO } from '../catalogos/libro-catalogos';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
@@ -39,6 +46,24 @@ export class UsuariosController {
     private readonly usuariosService: UsuariosService,
     private readonly invitacionesService: InvitacionesService,
   ) {}
+
+  @Get('personal-maestro/exportar')
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  async exportarMaestros(@CurrentUser() user: JwtPayload, @Res() res: Response) {
+    const archivo = await this.usuariosService.exportarMaestros(user);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.attachment('monitoristas-y-supervisores.xlsx').send(archivo);
+  }
+
+  @Post('personal-maestro/importar')
+  @Roles(...ROLES_GESTION_USUARIOS)
+  @UseGuards(RolesGuard)
+  @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: LIMITE_EXCEL_CATALOGO, files: 1 } }))
+  importarMaestros(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload) {
+    if (!archivo) throw new BadRequestException('Selecciona el archivo Excel.');
+    return this.usuariosService.importarMaestros(archivo.buffer, user);
+  }
 
   @Post('invitaciones')
   @Roles(...ROLES_GESTION_USUARIOS)

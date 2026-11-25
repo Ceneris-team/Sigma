@@ -1,3 +1,4 @@
+import { IdentidadService } from '../identidad/identidad.service';
 import {
   Controller,
   Get,
@@ -25,7 +26,10 @@ import { GuardarProgramadosDto } from './dto/guardar-programados.dto';
 @RequiereModulo('informes')
 @Controller('informes')
 export class InformesController {
-  constructor(private readonly informesService: InformesService) {}
+  constructor(
+    private readonly identidad: IdentidadService,
+    private readonly informesService: InformesService,
+  ) {}
 
   /* ── LISTAR informes de un proyecto ─────────────────────────────────── */
 
@@ -175,6 +179,6 @@ export class InformesController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.send(buffer);
+    res.send(await this.identidad.aplicar(buffer, filename));
   }
 }

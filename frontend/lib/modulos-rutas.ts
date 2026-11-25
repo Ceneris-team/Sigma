@@ -144,6 +144,10 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
       ['/campo/seguimiento', 'Seguimiento de campo'],
       ['/campo/carga-data', 'Carga de datos de equipo'],
       ['/campo/sincronizacion', 'Sincronización'],
+      ['/campo/conflictos', 'Conflictos de sincronización'],
+      ['/campo/cadenas-custodia', 'Cadenas de custodia'],
+      ['/campo/excedencias', 'Límites y excedencias'],
+      ['/campo/plantillas-pdf', 'Plantillas de extracción PDF'],
       ['/campo/borradores', 'Borradores'],
       ['/campo/observadas', 'Fichas observadas'],
       ['/campo/firmas/:x', 'Firmas de la ficha'],
@@ -183,7 +187,7 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
   },
   catalogos: {
     rutas: ['/catalogos'],
-    menu: { excel_plantilla: { href: '/catalogos' } },
+    menu: { pdf_descriptor: { href: '/catalogos' }, excel_plantilla: { href: '/catalogos' } },
     titulos: [['/catalogos', 'Listas administrables']],
   },
   analisis_datos: {
@@ -191,6 +195,11 @@ export const MODULOS_RUTAS: Record<string, DefinicionModulo> = {
     menu: { excel_plantilla: { href: '/analisis-datos' } },
     titulos: [
       ['/analisis-datos', 'Concentraciones y alarmas por detector'],
+      // HU-06: una ruta por pantalla del módulo.
+      ['/analisis-datos/importar', 'Importar archivos de detectores'],
+      ['/analisis-datos/jornadas', 'Jornadas: hora a hora y registro'],
+      ['/analisis-datos/reportes', 'Reportes de gases'],
+      ['/analisis-datos/configuracion', 'Configuración de gases'],
       ['/analisis-datos/flota', 'Flota de detectores'],
       ['/analisis-datos/detectores', 'Registro de detectores'],
     ],

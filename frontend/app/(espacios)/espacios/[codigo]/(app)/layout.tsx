@@ -7,7 +7,7 @@ import { AppShell } from '@/components/shell/AppShell';
 function ShellSegunUrl({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   // Las versiones históricas de una ficha (`?version=campo|oficina|gabinete`,
-  // ver `CvRevisionFichaModal` → `VersionOverlay`) se abren dentro de un
+  // ver `PlantillaRevisionFichaModal` → `VersionOverlay`) se abren dentro de un
   // iframe en otro modal: ahí no debe verse NADA del shell (ni barra lateral
   // ni topbar); dos niveles de navegación dentro de un modal confunden. El
   // resto de rutas, incluidos todos los formularios, llevan el shell.

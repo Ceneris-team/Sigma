@@ -1,0 +1,746 @@
+{
+  "historia": "HT-26 / SIG-65",
+  "fecha": "2026-11-24",
+  "base": "c01fcb887d7240ef67ca9d06dea08882a46531e6",
+  "rutasPrevias": {
+    "routeGroupCliente": false,
+    "inicioCVPaginas": false,
+    "redireccionLegada": true
+  },
+  "movimientos": [
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/cerro-verde-agentes.ts",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/agentes-plantilla.ts"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioCV.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioExcel.tsx"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioSM.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioDescriptor.tsx"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioCV.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioExcel.tsx"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioSM.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioDescriptor.tsx"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/iluminacion/FormularioCV.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/iluminacion/FormularioExcel.tsx"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/iluminacion/FormularioSM.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/iluminacion/FormularioDescriptor.tsx"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioCV.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioExcel.tsx"
+    },
+    {
+      "anterior": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioSM.tsx",
+      "nuevo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioDescriptor.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/BloqueEstadoEquipo.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/BloqueEstadoEquipo.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/BorradoresTabContent.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/BorradoresTabContent.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CadenaResultadoModal.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/CadenaResultadoModal.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CadenasAprobadasTabContent.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/CadenasAprobadasTabContent.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CadenasEnProcesoPanel.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/CadenasEnProcesoPanel.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CadenasRevisadasPanel.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/CadenasRevisadasPanel.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CadenasRevisadasTabContent.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/CadenasRevisadasTabContent.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CondicionesAmbientalesModal.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/CondicionesAmbientalesModal.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CvBotonesExport.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/PlantillaBotonesExport.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CvPanelUi.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/PlantillaPanelUi.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/CvRevisionFichaModal.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/PlantillaRevisionFichaModal.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/EChart.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/EChart.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/EquipoTrabajoPanel.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/EquipoTrabajoPanel.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/ErroresFichaModal.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/ErroresFichaModal.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/EstadoConexionBadge.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/EstadoConexionBadge.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/FichasCampoTabs.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/FichasCampoTabs.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/HibridoDuracionModal.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/HibridoDuracionModal.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/ImagePasteInput.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/ImagePasteInput.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/InformesTabContent.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/InformesTabContent.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/PersonalSapCampos.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/PersonalSapCampos.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/PorCompletarTabContent.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/PorCompletarTabContent.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/PorCompletarWidget.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/PorCompletarWidget.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/RevisionPanel.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/RevisionPanel.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/RevisionTabContent.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/RevisionTabContent.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/SincronizacionPanel.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/SincronizacionPanel.tsx"
+    },
+    {
+      "anterior": "frontend/components/cerro-verde/SuperintendenciaSap.tsx",
+      "nuevo": "frontend/components/fichas-plantilla/SuperintendenciaSap.tsx"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/cv-offline.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/plantilla-offline.ts"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/dosimetria-pdf.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/dosimetria-pdf.ts"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/equipo-trabajo.api.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/equipo-trabajo.api.ts"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/fotos-cv.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/fotos-plantilla.ts"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/pdf-local.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/pdf-local.ts"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/sonometria-pdf.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/sonometria-pdf.ts"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/useCargarBorradorCv.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/useCargarBorradorPlantilla.ts"
+    },
+    {
+      "anterior": "frontend/modules/cerro-verde/vibracion-cv-pdf.ts",
+      "nuevo": "frontend/modules/fichas-plantilla/vibracion-plantilla-pdf.ts"
+    },
+    {
+      "anterior": "frontend/modules/monitoreo/cerro-verde-cadenas.util.ts",
+      "nuevo": "frontend/modules/monitoreo/cadenas-plantilla.util.ts"
+    },
+    {
+      "anterior": "frontend/modules/monitoreo/snapshot-version-cv.ts",
+      "nuevo": "frontend/modules/monitoreo/snapshot-version-plantilla.ts"
+    }
+  ],
+  "identificadores": {
+    "CvError": "PlantillaError",
+    "CvPanelUi": "PlantillaPanelUi",
+    "CvEsqueleto": "PlantillaEsqueleto",
+    "CvVacio": "PlantillaVacio",
+    "CvPanelHero": "PlantillaPanelHero",
+    "CV_ACCENT": "PLANTILLA_ACCENT",
+    "descargarCadenaVibracionCvExcel": "descargarCadenaVibracionPlantillaExcel",
+    "descargarCadenaVibracionCvPdf": "descargarCadenaVibracionPlantillaPdf",
+    "AGENTES_CERRO_VERDE": "AGENTES_PLANTILLA_EXCEL",
+    "AGENTES_CV_HABILITADOS": "AGENTES_PLANTILLA_HABILITADOS",
+    "AgenteCerroVerde": "AgentePlantillaExcel",
+    "cvFetchCache": "plantillaFetchCache",
+    "urlBorradoresCv": "urlBorradoresPlantilla",
+    "useCargarBorradorCv": "useCargarBorradorPlantilla",
+    "guardarOfflineCv": "guardarOfflinePlantilla",
+    "FotoDelFormularioCv": "FotoDelFormularioPlantilla",
+    "subirFotosCv": "subirFotosPlantilla",
+    "RosterPersonalCV": "RosterPersonalExcel",
+    "ProyectoCV": "ProyectoExcel",
+    "AcidoInorganicoVolatilCerroVerdeContent": "AcidoInorganicoVolatilPlantillaExcelContent",
+    "AcidoInorganicoVolatilCerroVerdePage": "AcidoInorganicoVolatilPlantillaExcelPage",
+    "ArsenicoCerroVerdeContent": "ArsenicoPlantillaExcelContent",
+    "ArsenicoCerroVerdePage": "ArsenicoPlantillaExcelPage",
+    "DosimetriaCerroVerdeContent": "DosimetriaPlantillaExcelContent",
+    "DosimetriaCerroVerdePage": "DosimetriaPlantillaExcelPage",
+    "FormularioSM": "FormularioDescriptor",
+    "FormularioCV": "FormularioExcel",
+    "GasesSo2H2sCerroVerdeContent": "GasesSo2H2sPlantillaExcelContent",
+    "GasesSo2H2sCerroVerdePage": "GasesSo2H2sPlantillaExcelPage",
+    "GasesVocBlacklineCerroVerdeContent": "GasesVocBlacklinePlantillaExcelContent",
+    "GasesVocBlacklineCerroVerdePage": "GasesVocBlacklinePlantillaExcelPage",
+    "GasesVocCerroVerdeContent": "GasesVocPlantillaExcelContent",
+    "GasesVocCerroVerdePage": "GasesVocPlantillaExcelPage",
+    "HumosMetalicosCerroVerdeContent": "HumosMetalicosPlantillaExcelContent",
+    "HumosMetalicosCerroVerdePage": "HumosMetalicosPlantillaExcelPage",
+    "IluminacionCerroVerdeContent": "IluminacionPlantillaExcelContent",
+    "IluminacionCerroVerdePage": "IluminacionPlantillaExcelPage",
+    "MetalesPesadosCerroVerdeContent": "MetalesPesadosPlantillaExcelContent",
+    "MetalesPesadosCerroVerdePage": "MetalesPesadosPlantillaExcelPage",
+    "NeblinaAcidaCerroVerdeContent": "NeblinaAcidaPlantillaExcelContent",
+    "NeblinaAcidaCerroVerdePage": "NeblinaAcidaPlantillaExcelPage",
+    "PlomoCerroVerdeContent": "PlomoPlantillaExcelContent",
+    "PlomoCerroVerdePage": "PlomoPlantillaExcelPage",
+    "PolvoCerroVerdeContent": "PolvoPlantillaExcelContent",
+    "PolvoCerroVerdePage": "PolvoPlantillaExcelPage",
+    "SonometriaCerroVerdeContent": "SonometriaPlantillaExcelContent",
+    "SonometriaCerroVerdePage": "SonometriaPlantillaExcelPage",
+    "aplicarSnapshotVersionCv": "aplicarSnapshotVersionPlantilla",
+    "extraerPdfVibracionCv": "extraerPdfVibracionPlantilla",
+    "VibracionCerroVerdeContent": "VibracionPlantillaExcelContent",
+    "VibracionCerroVerdePage": "VibracionPlantillaExcelPage",
+    "fmtFechaCv": "fmtFechaPlantilla",
+    "CvBotonesExport": "PlantillaBotonesExport",
+    "CvRevisionFichaModal": "PlantillaRevisionFichaModal",
+    "comprimirFotoCv": "comprimirFotoPlantilla",
+    "contarPendientesCv": "contarPendientesPlantilla",
+    "eliminarPendienteCv": "eliminarPendientePlantilla",
+    "listarPendientesCv": "listarPendientesPlantilla",
+    "sincronizarPendientesCv": "sincronizarPendientesPlantilla",
+    "FichaPendienteCv": "FichaPendientePlantilla",
+    "AGENTE_NOMBRE_A_RUTA_CV": "AGENTE_NOMBRE_A_RUTA_PLANTILLA",
+    "proyectosCV": "proyectosExcel",
+    "nombresCV": "nombresExcel",
+    "descargarCadenaIluminacionCvExcel": "descargarCadenaIluminacionPlantillaExcel",
+    "descargarCadenaIluminacionCvPdf": "descargarCadenaIluminacionPlantillaPdf",
+    "esAgenteCv": "esAgentePlantilla",
+    "rutaFichaCv": "rutaFichaPlantilla",
+    "CvSeccion": "PlantillaSeccion",
+    "descargarCadenaCv": "descargarCadenaPlantilla",
+    "formatosExportablesCv": "formatosExportablesPlantilla",
+    "slugAgenteCv": "slugAgentePlantilla",
+    "cvErrorFade": "plantillaErrorFade",
+    "cvErrorScale": "plantillaErrorScale",
+    "suscribirPendientesCv": "suscribirPendientesPlantilla",
+    "descargarCadenaSonometriaCvExcel": "descargarCadenaSonometriaPlantillaExcel",
+    "descargarCadenaSonometriaCvPdf": "descargarCadenaSonometriaPlantillaPdf",
+    "resumenPendienteCv": "resumenPendientePlantilla",
+    "sincronizarPendienteCv": "sincronizarPendientePlantilla",
+    "fmtFechaHoraCv": "fmtFechaHoraPlantilla",
+    "contarPendientesCvDetalle": "contarPendientesPlantillaDetalle",
+    "REINTENTO_CV_MS": "REINTENTO_PLANTILLA_MS",
+    "iniciarSincronizacionAutomaticaCv": "iniciarSincronizacionAutomaticaPlantilla",
+    "EVENTO_PENDIENTES_CV": "EVENTO_PENDIENTES_PLANTILLA",
+    "FotoPendienteCv": "FotoPendientePlantilla",
+    "COLECCION_CV": "COLECCION_PLANTILLA",
+    "metaCv": "metaPlantilla",
+    "asegurarMigracionCv": "asegurarMigracionPlantilla",
+    "escribirPendienteCv": "escribirPendientePlantilla",
+    "obtenerPendienteCv": "obtenerPendientePlantilla",
+    "prepararFotosOfflineCv": "prepararFotosOfflinePlantilla",
+    "ResultadoGuardadoCv": "ResultadoGuardadoPlantilla",
+    "guardarPendienteCv": "guardarPendientePlantilla",
+    "OpcionesCompresionCv": "OpcionesCompresionPlantilla",
+    "ExtraccionPdfVibracionCv": "ExtraccionPdfVibracionPlantilla",
+    "VibracionCvPdfService": "VibracionPlantillaPdfService",
+    "AgenteCadenaCv": "AgenteCadenaPlantilla",
+    "AGENTES_CADENA_CV": "AGENTES_CADENA_PLANTILLA"
+  },
+  "contratosConservados": [
+    "Endpoints API con sufijo -cv",
+    "Claves históricas de localStorage / IndexedDB",
+    "Identificadores cv_* de catálogos",
+    "Datos de identidad del tenant y fotografías de marca"
+  ],
+  "endpointsProtegidos": [
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/KpiGrid.tsx",
+      "firmas": [
+        "\"/analisis-datos/configuracion\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/MarcoGases.tsx",
+      "firmas": [
+        "\"/analisis-datos\"",
+        "\"/analisis-datos\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/configuracion/page.tsx",
+      "firmas": [
+        "\"/analisis-datos\"",
+        "\"/analisis-datos/configuracion\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/detectores/page.tsx",
+      "firmas": [
+        "\"/analisis-datos\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/flota/page.tsx",
+      "firmas": [
+        "\"/analisis-datos\"",
+        "\"/analisis-datos/flota\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/importar/page.tsx",
+      "firmas": [
+        "\"/analisis-datos\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/page.tsx",
+      "firmas": [
+        "\"/analisis-datos/configuracion\"",
+        "\"/analisis-datos/importar\"",
+        "\"/analisis-datos/jornadas\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/reportes/page.tsx",
+      "firmas": [
+        "\"/analisis-datos/jornadas\""
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/cadenas/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/acido-inorganico-volatil/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/arsenico/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/campo-offline.ts",
+      "firmas": [
+        "'/monitoreo/fichas/biologicos'",
+        "'/monitoreo/fichas/dinamica'",
+        "'/monitoreo/fichas/dinamica'",
+        "'/monitoreo/fichas/disergonomicos'",
+        "'/monitoreo/fichas/dosimetria'",
+        "'/monitoreo/fichas/estres-termico-calor'",
+        "'/monitoreo/fichas/estres-termico-frio'",
+        "'/monitoreo/fichas/gases'",
+        "'/monitoreo/fichas/humos-metalicos'",
+        "'/monitoreo/fichas/iluminacion'",
+        "'/monitoreo/fichas/iluminacion'",
+        "'/monitoreo/fichas/particulas-inhalables'",
+        "'/monitoreo/fichas/particulas-respirables'",
+        "'/monitoreo/fichas/psicosocial'",
+        "'/monitoreo/fichas/radiacion-uv'",
+        "'/monitoreo/fichas/silice'",
+        "'/monitoreo/fichas/sonometria'",
+        "'/monitoreo/fichas/sync'",
+        "'/monitoreo/fichas/uso-pantallas'",
+        "'/monitoreo/fichas/vibracion-cuerpo-completo'",
+        "'/monitoreo/fichas/vibracion-mano-brazo'",
+        "`/monitoreo/equipos?${qs}`",
+        "`/monitoreo/fichas/${fichaId}/firmas`",
+        "`/monitoreo/fichas/${fichaId}/fotos`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioExcel.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/dosimetria'",
+        "'/monitoreo/fichas/dosimetria'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioDescriptor.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/dosimetria'",
+        "'/monitoreo/fichas/dosimetria'",
+        "'/monitoreo/proyectos'",
+        "`/monitoreo/dosimetria/prefill?${qs}`",
+        "`/monitoreo/equipos?proyecto_id=${nextId}`",
+        "`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`",
+        "`/monitoreo/fichas/${fichaId}/fotos`",
+        "`/monitoreo/fichas/${id}/fotos`",
+        "`/monitoreo/fichas/${id}/fotos`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${nextId}`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-so2-h2s/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc-blackline/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioExcel.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/iluminacion/FormularioExcel.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/metales-pesados/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/neblina-acida/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/plomo/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/polvo/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioExcel.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/polvo'",
+        "'/monitoreo/fichas/polvo'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioDescriptor.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/sonometria'",
+        "'/monitoreo/fichas/sonometria'",
+        "'/monitoreo/proyectos'",
+        "`/monitoreo/equipos?proyecto_id=${nextId}`",
+        "`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`",
+        "`/monitoreo/fichas/${fichaId}/fotos`",
+        "`/monitoreo/fichas/${id}/fotos`",
+        "`/monitoreo/fichas/${id}/fotos`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${nextId}`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/sonometria/prefill?${qs}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/useCargarBorrador.ts",
+      "firmas": [
+        "`/monitoreo/fichas/${fichaIdParam}`"
+      ]
+    },
+    {
+      "archivo": "frontend/app/(espacios)/espacios/[codigo]/(app)/campo/vibracion/page.tsx",
+      "firmas": [
+        "'/monitoreo/agentes'",
+        "'/monitoreo/fichas/vibracion-cv'",
+        "'/monitoreo/fichas/vibracion-cv'",
+        "`/monitoreo/fichas/${fichaId}/aprobar`",
+        "`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/components/campo/CampoInformesTabs.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/observadas'"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/BorradoresTabContent.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/borradores'",
+        "`/monitoreo/fichas/${b.id}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/CadenasAprobadasTabContent.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/aprobadas'"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/CadenasEnProcesoPanel.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/borradores'",
+        "'/monitoreo/fichas/pendientes-oficina'",
+        "`/monitoreo/fichas/${c.id}`",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/CadenasRevisadasPanel.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/revisadas-mias'"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/CadenasRevisadasTabContent.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/revisadas-mias'"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/PlantillaRevisionFichaModal.tsx",
+      "firmas": [
+        "`/monitoreo/fichas/${fichaId}/revision`"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/FichasCampoTabs.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/revisadas-mias'"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/InformesTabContent.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/aprobadas-por-mi'"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/PorCompletarTabContent.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/pendientes-oficina'",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/PorCompletarWidget.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/pendientes-oficina'",
+        "`/monitoreo/proyectos?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/RevisionPanel.tsx",
+      "firmas": [
+        "'/monitoreo/fichas/aprobadas'",
+        "`/monitoreo/fichas/pendientes-revision?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/components/fichas-plantilla/RevisionTabContent.tsx",
+      "firmas": [
+        "`/monitoreo/fichas/pendientes-revision?programa=${programaParam()}`"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/fichas-plantilla/plantilla-offline.ts",
+      "firmas": [
+        "`/monitoreo/fichas/${fichaIdCreada}/fotos`",
+        "`/monitoreo/fichas/${fichaIdCreada}/marcar-origen-offline`"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/fichas-plantilla/dosimetria-pdf.ts",
+      "firmas": [
+        "'/monitoreo/dosimetria/extraer-pdf'"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/fichas-plantilla/equipo-trabajo.api.ts",
+      "firmas": [
+        "`/equipo-trabajo/${encodeURIComponent(usuarioId)}/hibrido`",
+        "`/equipo-trabajo?programa=${encodeURIComponent(programa)}`"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/fichas-plantilla/fotos-plantilla.ts",
+      "firmas": [
+        "`/monitoreo/fichas/${fichaId}/fotos`"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/fichas-plantilla/sonometria-pdf.ts",
+      "firmas": [
+        "'/monitoreo/sonometria/extraer-pdf'"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/fichas-plantilla/useCargarBorradorPlantilla.ts",
+      "firmas": [
+        "`/monitoreo/fichas/${fichaIdParam}`"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/fichas-plantilla/vibracion-plantilla-pdf.ts",
+      "firmas": [
+        "'/monitoreo/vibracion-cv/extraer-pdf'"
+      ]
+    },
+    {
+      "archivo": "frontend/modules/monitoreo/export.api.ts",
+      "firmas": [
+        "`/monitoreo/fichas/${fichaId}/export/acido-inorganico-volatil-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/acido-inorganico-volatil-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/arsenico-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/arsenico-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/dosimetria-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/dosimetria-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/ficha-dinamica-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/gases-so2-h2s-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/gases-so2-h2s-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/gases-voc-blackline-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/gases-voc-blackline-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/gases-voc-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/gases-voc-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/humos-metalicos-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/humos-metalicos-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/iluminacion-cv-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/iluminacion-cv-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/metales-pesados-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/metales-pesados-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/neblina-acida-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/neblina-acida-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/plomo-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/plomo-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/polvo-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/polvo-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/sonometria-cv-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/sonometria-cv-pdf`",
+        "`/monitoreo/fichas/${fichaId}/export/vibracion-cv-excel`",
+        "`/monitoreo/fichas/${fichaId}/export/vibracion-cv-pdf`"
+      ]
+    }
+  ]
+}

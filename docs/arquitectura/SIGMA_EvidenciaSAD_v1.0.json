@@ -1,0 +1,840 @@
+{
+  "proyecto": "SIGMA",
+  "version": "1.0",
+  "fecha": "2026-11-23",
+  "generadoEn": "2026-11-23T22:35:30.849Z",
+  "commit": "931202b70c3194ce2864160b1a2a42b32623b1e2",
+  "alcance": "Commit más árbol de trabajo; no acredita despliegue ni pruebas de negocio.",
+  "nodeEjecutor": "v26.4.0",
+  "fuentes": [
+    {
+      "ruta": ".github/workflows/ci.yml",
+      "sha256": "40dd8570fae95f07a650b5bebdbf200b98713aebf246747c2c728fbd836f7a90",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": ".github/workflows/containers.yml",
+      "sha256": "e4ab5f14e2aafaedd666df1079e2795bc29257e16b8437ce5dc8a3cf210157fb",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": ".github/workflows/tenant-organizaciones.yml",
+      "sha256": "2a8b193b13a3dedb78ac2c15799ca3b567ccc92e4d70405671183c9a1dd007fb",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "README.md",
+      "sha256": "43d5a9b9ad6e954d17e145ec2670a7b2faa741b6027cee4b6bde3759b2989acd",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/Dockerfile",
+      "sha256": "77d3b9034a62f434f528c3d75d40caa8863c07020550ae4d7a854419d23e0888",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/docker/healthcheck.cjs",
+      "sha256": "13c4ea4db6dbbb4dc0cf1c97be89fa9d35d8179c720592803e91346d411aedf2",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/docs/hu22-detectores.md",
+      "sha256": "2d442741d419618dfb92b5868b9fc90384cec48255e3ede1c1d6fa9a2b3a97ac",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/docs/hu23-flota.md",
+      "sha256": "505572d0aeb016d6ea732f04f7b2477a4a00d20e4ced6f7617e4af9c74f1cf90",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/drizzle/0117_organizaciones_tenant.sql",
+      "sha256": "051d3495c3f010ae86843c1c10e4733d87070c47b9424b7b469336702bf59dcf",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/drizzle/0126_tenant_archivos_retencion.sql",
+      "sha256": "c1ae9a37675d65cef1d7e93ffcdbe2f3a4d8cd46e27976c213843ccb3adec5df",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/drizzle/0127_rls_tenant.sql",
+      "sha256": "c2cb9f04e404751e3fd14d2087c867898513d8b216ed973b390a609b07182b6e",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/drizzle/0128_rol_aplicacion_rls.sql",
+      "sha256": "a4bf21a1c0f0f815f2b0e64e0baad4b556ec124618dd1b2dec17f20b7165e2bb",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/drizzle/0135_retencion_vista_rls.sql",
+      "sha256": "894cb872f226e6eccecc1dadd2836124a10ea080a7bda9e8ab24d0202f3421b4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/drizzle/0136_completar_politicas_rls.sql",
+      "sha256": "4617213251156afedb974c74612441dd5f89040ea6e555c0476bff8301e18835",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/drizzle/0143_roles_tenant.sql",
+      "sha256": "423cdf1e6c9d83a608ba989c390f9d47e36d0ba707ea5d502035156ab876d7c3",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/package-lock.json",
+      "sha256": "e6a964fd231e246985d82dd1b98752241585fa88a689eb557eb9c21642500d30",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/package.json",
+      "sha256": "cee411a31dd8fa28ae1a0a1b99feabc7bb02f6a037f2bc64c2143ceafcfe4acf",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/qa/correcciones/HT-21/README.md",
+      "sha256": "a894e13482827ba56173ee25e14a9ed56376dc486b7c3239d52601effd01b66b",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/scripts/qa-ht21-rls.ts",
+      "sha256": "4d74dbbfe057db2b3ced017218c1c63c0ba528b23779309c47b3deda8b4265a4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/scripts/run-migrations.ts",
+      "sha256": "b0fd0b9baaf691d5f556fd30f6bb946e4f1b5b08452dbd0edaff45c1ae489541",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/app.module.ts",
+      "sha256": "3ecc852f6c3ab773fadecf07413d5876ebb0e0a742399a10725a8130d8d3e6af",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/arranque.ts",
+      "sha256": "5c4088e6710e23fea7940d86bcf394d4bc31b298cf8772cd410b9a40ef7007bf",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/common/guards/modulo-activo.guard.ts",
+      "sha256": "76b0757fb70d59685cfe64d15079f7a1d7edc31ec6a9dee6c5f9303a2779838d",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/common/guards/permisos.guard.ts",
+      "sha256": "1aca78f545cebc66379cfff2f35720dfb8cd6bda1554559da95bf1127d3f13cc",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/common/guards/proyecto-del-programa.guard.ts",
+      "sha256": "15cb494edaa58436f4e9327f6c87ab06803d0d54dcddd2abd587ef1a0461661e",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/common/programa-contexto.ts",
+      "sha256": "5ff645f6a7eb8dd7109db0d9f89a5dda7f424acfe464dd383896b63e9a2dd676",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/common/upload-path.ts",
+      "sha256": "b2c7bcca0e3391a1a85ae4aaa7e233014bc39a7fc38d5e9b14ecdcb0f990c88d",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/config/cargar-secretos.ts",
+      "sha256": "7b9f2a16cf42bf5784129edf8b313b86845b3cafe6d35fc4359fd5a512c091f9",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/config/validar-entorno.ts",
+      "sha256": "71a21f8cc4df2dde328721abe6d4e2a00abf5cbc6b5c1b6865c12fc4442a4a44",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/client.ts",
+      "sha256": "dead4bb0b37cfcfd0cbb68f54c5fd77a18fb0dd457c87d396332a37d1e5b73ed",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/contexto-rls.spec.ts",
+      "sha256": "15bec9187a904e5798f0c2515298a873b4e3f2b0256598a761b5272dc77addd7",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/contexto-rls.ts",
+      "sha256": "7ff983597e77f76283add2389e125bdfe71b153a47301531f06fb67b696064d4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/drizzle.module.ts",
+      "sha256": "3da3ddec67ea399e5db71cbb4cac0a781ce3ad0f01d2499ec481b4c831ff2f9e",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/migraciones.ts",
+      "sha256": "b06e28d385b8fc2250f2063e23bdc11b94a00916b52e44743496052337529d47",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/db/pools-rls.ts",
+      "sha256": "fa73d240463ca152e7fb5a51157a081d311d11d0c2c25720411396cc3bb32558",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/rbac-catalogo.ts",
+      "sha256": "62993363875ef76211e3645af9f8861bb67f45388ba06af4db01e10f4f400714",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/db/schema/auth.ts",
+      "sha256": "0c7d142b7e2de7bcb03afaad1c82f8e2bc2677e7243494d4cc2caf8e6f02fe6a",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/schema/configuracion.ts",
+      "sha256": "d35a473bf465ae5281bd109e924cadea3687772bbd3b1bf717f1548f34cf29ad",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/schema/invitaciones.ts",
+      "sha256": "7392b150c989bf7234ebca3c8678c91c9ffde12d89dc2b8eb697dc8b03128114",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/schema/monitoreo.ts",
+      "sha256": "32c25d5c6434709abd038f10f67f09a971c7303654498a2bdf892e3655c42db2",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/schema/organizaciones.ts",
+      "sha256": "514dd0a7f42e18065e8fad1a5a2343a3049d0e05b1a31ab1a72c1be930f1501f",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/schema/proyectos.ts",
+      "sha256": "68b9b1e35ed6824137cb568cb937636ec4aef6ac5960f809bda849b17d2e8c1c",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/schema/roles-tenant.ts",
+      "sha256": "94ee140798b19ae004e6b01c8e3e27f152ed57fe0e954bd9f1175543297d5eb5",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/db/schema/tenant.ts",
+      "sha256": "7fa3cdaa11cca9d624199ef3875f67869c4f8841ad039517ff8050800add2674",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/db/tenant-manifest.ts",
+      "sha256": "9057d2ca45a39604a7f8a24df86de4cc60ffc8f41ebae5039b96b36649bc35a8",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/main.ts",
+      "sha256": "f474edaa44a64f892b169cb8303883e7cad393551c68890bf5ae450f1fe04fec",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/ausencias/ausencias-email.service.ts",
+      "sha256": "938bfe4038f09e21ef390af37d7e56de01f31731d2e262698439b936b7df7e51",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/ausencias/ausencias-sync.service.ts",
+      "sha256": "cf6b54ce70eeaff6bc4eb231a994cde1febbf1a9ae8eba2ac4bdd600cc5b6f14",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/ausencias/ausencias.controller.ts",
+      "sha256": "49377c57b18d7fc776e87d7854bc033a3300c43fda42787c6290e2f6fc8a5404",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/ausencias/guards/rrhh-api-key.guard.ts",
+      "sha256": "9a4c714d083bb3fe945764d3071e311fb3adefad8d7a9f0a8b03e87f0ce327eb",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/auth/auth-correo.service.ts",
+      "sha256": "c9dc76937867353b858a0b1d3e24bf6914fda96e0b2ac04fc488999f52ccef98",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/auth/auth.controller.ts",
+      "sha256": "1f487df10a77238886c8f4e465967095b7edd488ce549211ae84742c7e8cb32b",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/auth/auth.service.ts",
+      "sha256": "82c696156f14285e3a09a25526c0b48f424cb79de2dbcb50a0ab7ef6ce87f5c5",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/auth/bloqueo-login.ts",
+      "sha256": "f1e666a6933d5c5e8937f2cb056fd827c238279d9813c478414713842eb0708b",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/auth/jwt-payload.interface.ts",
+      "sha256": "179fe508620b5ef2ca20469de26ce6fa750b4ea05df70da6a72c60dbcc469e96",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/auth/limite-login.ts",
+      "sha256": "7850106511026b632ced74d91c2f7c1777c49610ba004053458dc3e851b02253",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/auth/sesiones.ts",
+      "sha256": "39a005198e85b7edf10d7159c487e7cbe2bc2120eeb4c2371ccbb282e0abb811",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/auth/strategies/jwt.strategy.ts",
+      "sha256": "9d33071e1339eb3a56c8a1a4fa50a465d774026c34a15880aeadc1ee7b76a7fd",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/auth/usuario-firma.util.ts",
+      "sha256": "83def189a4aec469a34083027f7cee6f9fc1dd806e9c99ebf4cd40c4b67a7157",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/cadenas-custodia/cadenas-custodia-pdf.service.ts",
+      "sha256": "c69cf046736d103392e9fad5c23f59f06053c47330a311a2bbbb6989ddd2eba9",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/cadenas-custodia/cadenas-custodia.service.ts",
+      "sha256": "66d4b5f8f7ab68e843b99ffb7285038bfdfbc354a39b444dec979061c7c89315",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/cadenas-custodia/integridad-pdf.ts",
+      "sha256": "a5dfcfaf3924f7fc559629bc9c21caf63bc86349e9aaca8dd4a772e4c651e134",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/ceneris/ceneris-db.service.ts",
+      "sha256": "bf577113b383023494b49179776701766d8d068380a44a5e02e5b1c0a7db1554",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/cola-trabajos/cola-trabajos.service.ts",
+      "sha256": "43b71deff5fdb15cc5ab974221b39287f30a01a818c8e9329e9e04647257d661",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/cola-trabajos/motor-bullmq.ts",
+      "sha256": "bdb08b37400cc0310c768a39954306ab8c7784dea465749364c3928bdd717f74",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/configuracion-espacio/configuracion-espacio.service.ts",
+      "sha256": "07606d31061f5b09ca4973a2b330297c0e8019d6d2ee8988b75e8714933d2ea5",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/configuracion-espacio/modulos-activos.service.ts",
+      "sha256": "83d0f0123410472cb8cb33eb7f3423c74d0d9df321e2e47f0cfe436918874aed",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/configuracion-espacio/politica-modulos.ts",
+      "sha256": "01f6ba6b0b485bf7d713738370a51ceffcb2715f9f0843120a11bc044808d2af",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/informes/services/pdf-generator.service.ts",
+      "sha256": "ff51f948c7c4df018dad95cdf9f015aa63ccb2b1dff9841ec841b4d2ba34ea13",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/informes/services/pdf-storage.spec.ts",
+      "sha256": "71933f28e9d4a2b379fda0e2cc854276515363a321b11dd075cca2ef26877bcc",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/monitoreo/arsenico-pdf-export.service.ts",
+      "sha256": "c2c932b8c38cf87a1f44f29293ea0a3a33c5d519a5c7a616bbff173265270988",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/monitoreo/dosimetria-pdf-export.service.ts",
+      "sha256": "542f31f93c38433acfd525bf85ef9ea78c0e476ea8c4288d5d7c1311f0224da3",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/monitoreo/hoja-excel-pdf.service.ts",
+      "sha256": "2c6e559121bbc5e1085990b8774b7fb31ca4d295ca7d6c3ee6d377a7f241bf8d",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/monitoreo/monitoreo.service.ts",
+      "sha256": "4eb24bbfbd74f1cf5db2073db040b368b1d3afb224590bfab1603632cdb8d51b",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/monitoreo/polvo-pdf-export.service.ts",
+      "sha256": "5975b2a11c18b2c8fd4e2bb53be45f0295ea9f49b8a5949916a4b8b0e49f0d43",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/programas/programa-contexto.middleware.ts",
+      "sha256": "267773580a8c5faca36b11188bf671ea35cfefce8200ef52ff4e44e76b91c741",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/push-notifications/push-notifications.service.ts",
+      "sha256": "63ecaf88be9432e79b3a98b0c582e18e542fd8d307f7942cd4edd9a49d0547a4",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/retencion/retencion.service.ts",
+      "sha256": "1aa10e73e34259f44ef6e700d042b9c8b87ed91c058dcfc8e3767664f19c120a",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/roles-tenant/rol-tenant-permisos.guard.ts",
+      "sha256": "16b08f484b24ca4e2b9a5e6953d53aa7833d8890a40c16ae6e24aa576d4e5727",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/roles-tenant/rol-tenant-sesion.ts",
+      "sha256": "9bcefe8be6a17201edc772c1f8a126ea62abb728c1cb06911ce758404a13e807",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/roles-tenant/roles-tenant.service.ts",
+      "sha256": "bfbd359587d482b6a527feee06ae9a849b70086007d5dcc89f2a0e453ba34bb3",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "backend/src/modules/upload/upload-download.service.ts",
+      "sha256": "2672827c7be51c0b37a9b212fb473da7329b5564005ed534b74f1be1fb58ef59",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/upload/upload.controller.ts",
+      "sha256": "bf7c4d37e56b4231de1801b89033bb9bb36c3894fb2305e0c55dde4eb17bd30c",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/usuarios/equipo-trabajo-expiracion.cron.ts",
+      "sha256": "55231d30ca82a9e65ba954f93bd5b4de9b1b05b19818bba3fb73117509fbfdd4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "backend/src/modules/usuarios/invitaciones.service.ts",
+      "sha256": "feae5b1779bd9427a118b9dd783c224fbe48c4d20de2c04d03510065de7bfaf4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "compose.yaml",
+      "sha256": "a287985ddd30ea2170359d9e91bc6e46136d1979ba27effd7a57f7eadfdeadd4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/01_Plantillas_y_Estandares/SIGMA_EstandarDocumental_v1.0.md",
+      "sha256": "1a2ae4e244672ef04666402a11ea5ccc2417602b5d0cf9eede500564f35873a4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/01_Plantillas_y_Estandares/SIGMA_PlantillaADR_v1.0.md",
+      "sha256": "59b446b19732a9409cbafc9bcfc8e90c2b8a9e2ba55c385f546bc2bb0506fbca",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/01_Plantillas_y_Estandares/SIGMA_PlantillaArquitectura_v1.0.md",
+      "sha256": "d50cf316d773b33832c10a388de59338e0bdc6baf40a34744da5ce3a554374b6",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/01_Plantillas_y_Estandares/SIGMA_PlantillaRequerimientos_v1.0.md",
+      "sha256": "df9e76626c5d85ab9b96b6c1d172af8a7b698cbc58857a2db7e4dadf36b1c120",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/01_Plantillas_y_Estandares/SIGMA_PlantillaSAD_v1.0.md",
+      "sha256": "c41f9a5756d7b654dec32a05631da0728b2804128613ac7c30fe65573793a38e",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/README.md",
+      "sha256": "04e874ba07814cc5bb6fdb4552d0bad8819d53e338f359763f37dbff662af563",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/adr/0115-jornada-gases-borrador-y-cierre.md",
+      "sha256": "c4d836d6bd0b72259d8a50010ff6d40dd4c2c0491c58bb16b5cff4c18adc0fbd",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_ADR001RLS_v1.0.md",
+      "sha256": "20ab93de0397628269cd2588ab6d424ee555de3fc0bd67e4e11ccc07ba860323",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_ADR002Formularios_v1.0.md",
+      "sha256": "dfd2411f8e3afb6a434727c79688a3da9a09fdc8ba3741a91ae213ba8bb19ec1",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_ADR003PDF_v1.0.md",
+      "sha256": "6e61fe13f0870ed68c6251d669c0b464eb312e9a18f2006cb9da8a42b6f25081",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_ADR004Colas_v1.0.md",
+      "sha256": "d76eefbc5e31da3dbcedade1ffbd916320ee0b88721ce918a2d0c16fd7c12db5",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_ADR005Pasarela_v1.0.md",
+      "sha256": "0e5a5284e4631d4b04f98977bca44b3968abdd21cf55371db6f16be61107ea17",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_ADR006RLSTenant_v1.0.md",
+      "sha256": "369d7b9dc5ed6f9e4e106ec234a3dd675493bdca6a408e7d6f167971496823c0",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_EvidenciaArquitectura_v1.0.json",
+      "sha256": "f01922a87db0bfb356093dbb4c3f41cc6f7d58a0db40992cc8933c3836acf451",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_IndiceADR_v1.0.md",
+      "sha256": "0c8c5332206c249e486087c08a2eea0622ecf345dd97eba13d1720e5c65ba168",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/adr/SIGMA_RelevamientoArquitectura_v1.0.md",
+      "sha256": "05a8a5707349dddae356e1d844578710e2d6d68874896cea032a64b6b4f8b585",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/arquitectura/README.md",
+      "sha256": "a451ff8800fd87d6f400912cd3ccdb4d213c9b2f0f57d788c9d5f04dde4a1a8f",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/arquitectura/SIGMA_DFDDatosSensibles_v1.0.md",
+      "sha256": "93eedf6e780888fe47fbe8cf0fd061956fb3bfcfbbf51b1ad55d44b6a3026569",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/arquitectura/SIGMA_MapaIntegraciones_v1.0.md",
+      "sha256": "812219bfae274620e0903e7c4eccf2d58c32e564e422d1aebfa2002c422b5817",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/arquitectura/SIGMA_ModeloAuthNAuthZ_v1.0.md",
+      "sha256": "260062b3896ab26e4c440a373e901251ed8222107028a7c536a815e42781d4c9",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/arquitectura/SIGMA_ModeloConceptual_v1.0.md",
+      "sha256": "a2746b9ad1ec045f12ce51d9dc544494fef592ef8aec077bbdff932ea278acba",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/arquitectura/SIGMA_SAD_v1.0.md",
+      "sha256": "e5fd9b6392faf9b0e3f211a8f84c534d7ffea4162855f2bd8375b424689919af",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/deuda-tecnica/SIGMA_RegistroDeudaTecnica_v1.0.md",
+      "sha256": "66c835bdf7fad9153c7ba170d5113f6c547011b5096f04ce8fac85b67cd543e7",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/ht-20-organizaciones-tenant.md",
+      "sha256": "67018699b695ad59234f6e36cbb878ba501e73fd831981fad4d751c17dbd753f",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/ht25-modulos-tenant.md",
+      "sha256": "6e32a5d4cc18c73fa1dad37ce461be46215fd7b0071e197b9faba16e7b0b6c9b",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/ht30/ESTADO.md",
+      "sha256": "2401b6e6562ec60292af4af32f274a0c9e8eb27d75f7b44feb1d10b3be3925cd",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/ht30/README.md",
+      "sha256": "c977b561333c81c3235d92415504b2f596d95035be83b0ec13b4fc90b5ecb939",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/ht30/evidencias/ci-pendiente.json",
+      "sha256": "56b879473651876cd03e8b6428457e3b61b62b4fdedb98b1f3b11ddd2e2ace29",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/ht30/evidencias/ci/arranque-local.json",
+      "sha256": "e1e1bbfe3f8636d006f751a6f9d360ee196dfc346f5e3249ea828b990ac45537",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/ht30/evidencias/ci/resumen-ht30.json",
+      "sha256": "b28192c06b002c1e207b479ead3d0d4b2e87e65dab6ef449763e0aced39af3ff",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/ht30/evidencias/ci/secrets-sigma-backend-local.json",
+      "sha256": "2c17f6c9f629cec82ef47ba0d02f2fc96fc465cc230b08c04a6cb130a79d8a98",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/ht30/evidencias/ci/secrets-sigma-frontend-local.json",
+      "sha256": "299f945985a654390fef49c40f9d3b9763f87c39157c68e96278ba99a87ec215",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/hu03-norma-gases.md",
+      "sha256": "c9e7cd30f1f1861a14ffad3d207b3cefb26316a624ee939a420249dc3959e5f4",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/hu20-roles-tenant.md",
+      "sha256": "26526683b1c416880fbeabd399ea5647be2bf2f9d09bbe353064508f4a1340d8",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/hu22-catalogos-maestros.md",
+      "sha256": "ae78f7fb926c5311b6fa0bd0ef428cdebbfe6788582096f6f6e538216123632b",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/hu29/README.md",
+      "sha256": "55966b0136927f1d17fc2e1d4d04f8e63b96a52cc295673f955e482444bc6685",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/hu29/VALIDACION.md",
+      "sha256": "f76e8a71419b235c014f3f15403d99189575ec38f32eee762214306f03904c61",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/hu29/evidencias/ci/ejecucion.json",
+      "sha256": "0e2e2381509c6b7e9c24581f6a9dbfd2931312b4fee39441466b95f424eba0e4",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/hu29/evidencias/ci/hu29-integracion.json",
+      "sha256": "c3681443cd2f27bcda1e50885266d5fec58f82a4ae65364f6da27669213d9654",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/requerimientos/README.md",
+      "sha256": "e5357f1f7d492178eee11f0f74ebf712f4cb0ca3a13aa164c8c160282bde7142",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/requerimientos/SIGMA_EntregaHT12_v1.0.md",
+      "sha256": "69a4d7a28a9010a426a923a14f5af665bc4abd0d10e5335c9996d00ea0b6a9b2",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/requerimientos/SIGMA_EntregaHT12_v2.0.md",
+      "sha256": "4ed461df1cc1fa4e982c50d9797e471dc5716aec7e697a9ee5adce22076e75e6",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/requerimientos/SIGMA_Requerimientos_v1.0.md",
+      "sha256": "dbf545bb6e192146ca4877dd08f1358aa1f0b2479ab1edad0adeaff6ddad6edc",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/requerimientos/SIGMA_Requerimientos_v2.0.md",
+      "sha256": "5b97cbeebd51cf8c02ebde16d3508417b66dce2bed5e78589a1e25c9b70b8765",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/runbooks/cola-trabajos.md",
+      "sha256": "cc1836d47b94fca743aa5e0891d1ff09e23c4d951b6725b2d0478488b5103fa9",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/runbooks/recuperacion-ht27.md",
+      "sha256": "dc9ea20e794c139825d3b1b6e633e7ed6c971c76630312660d671054bead601f",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "docs/runbooks/secretos-aws.md",
+      "sha256": "1bf8f1920984d44e556942857fe6a0a4efe9e7f50a9eb67c45678e46af4a8533",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "docs/seguridad/inventario-secretos.md",
+      "sha256": "7a37507f2dc7e5bab78abfe5df848784c08c3cd8806610b03795c36a2e9860c1",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "frontend/Dockerfile",
+      "sha256": "15d542d85c94b58976a682b6b78e97057e838329fd3c90241e94250ef3c66d0a",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "frontend/lib/modulos-rutas.ts",
+      "sha256": "fc116dadc1d6d1dc9d132a8b70be3d7307d6fc4bd62cd05db31c2e8273a056ea",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "frontend/modules/cerro-verde/cv-offline.ts",
+      "sha256": "e5e6a65b2e8f0f4d2f93b64c565477797b9b60d6de03fedd9eba80f8dabccbfb",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "frontend/modules/espacios/useEspacioActivo.ts",
+      "sha256": "134ffb3d0335604705460e9550a8e250a120b1c425448bdf4a0e3cae9d31c21c",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "frontend/next.config.ts",
+      "sha256": "b0ac3dc9d400385dc20d69eda8e3217df58a7a9ed1a2d2d5e9a363621f99fecc",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "frontend/package-lock.json",
+      "sha256": "09d7a3e84a8ccd13d7264f25f79c9b1c073b72766c34d4df340093169b2f4658",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "frontend/package.json",
+      "sha256": "48825fe22ec76eec61cee606c27104953162a409dd96580f64e792c9023d19d3",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "frontend/proxy.ts",
+      "sha256": "f5e0aca7265536182f368cc9545d4a49abeb42ef1bd9f8ffcb6ae55de988bcbe",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "frontend/public/sw.js",
+      "sha256": "994ec3d67693ce67e6658687d5f23cfcc31183e38de085c0c0f65f2ed822c99a",
+      "estado": "en_commit"
+    },
+    {
+      "ruta": "scripts/documentar-sad.mjs",
+      "sha256": "049f4195acdcc42c2500b9c459e48bde5251fb37a87ffac99a419e4bd0063e5c",
+      "estado": "modificada"
+    },
+    {
+      "ruta": "scripts/recuperacion/evidencia.plantilla.json",
+      "sha256": "f1b4d658d7290fac30e61f51a1f4924a62bda157b5bba6afb6964bee32e39953",
+      "estado": "modificada"
+    }
+  ],
+  "dependencias": [
+    {
+      "carpeta": "backend",
+      "nombre": "@nestjs/core",
+      "declarada": "^11.0.1",
+      "resuelta": "11.1.19"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "drizzle-orm",
+      "declarada": "^0.45.2",
+      "resuelta": "0.45.2"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "postgres",
+      "declarada": "^3.4.9",
+      "resuelta": "3.4.9"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "pg",
+      "declarada": "^8.20.0",
+      "resuelta": "8.20.0"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "bullmq",
+      "declarada": "^5.81.5",
+      "resuelta": "5.81.5"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "ioredis",
+      "declarada": "^5.11.1",
+      "resuelta": "5.11.1"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "exceljs",
+      "declarada": "^4.4.0",
+      "resuelta": "4.4.0"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "pdfkit",
+      "declarada": "^0.18.0",
+      "resuelta": "0.18.0"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "pdf-lib",
+      "declarada": "^1.17.1",
+      "resuelta": "1.17.1"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "sharp",
+      "declarada": "^0.35.3",
+      "resuelta": "0.35.5"
+    },
+    {
+      "carpeta": "backend",
+      "nombre": "jest",
+      "declarada": "^30.0.0",
+      "resuelta": "30.5.2"
+    },
+    {
+      "carpeta": "frontend",
+      "nombre": "next",
+      "declarada": "16.4.6",
+      "resuelta": "16.4.6"
+    },
+    {
+      "carpeta": "frontend",
+      "nombre": "react",
+      "declarada": "19.2.4",
+      "resuelta": "19.2.4"
+    },
+    {
+      "carpeta": "frontend",
+      "nombre": "typescript",
+      "declarada": "^5",
+      "resuelta": "5.9.3"
+    },
+    {
+      "carpeta": "frontend",
+      "nombre": "tailwindcss",
+      "declarada": "^4.3.0",
+      "resuelta": "4.3.0"
+    },
+    {
+      "carpeta": "frontend",
+      "nombre": "echarts",
+      "declarada": "^5.6.0",
+      "resuelta": "5.6.0"
+    },
+    {
+      "carpeta": "frontend",
+      "nombre": "pdfjs-dist",
+      "declarada": "^6.4.299",
+      "resuelta": "6.4.299"
+    }
+  ]
+}

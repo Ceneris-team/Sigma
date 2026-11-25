@@ -54,12 +54,12 @@ export function descargarCadenaDosimetriaPdf(fichaId: string): Promise<void> {
 }
 
 /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
-export function descargarCadenaVibracionCvExcel(fichaId: string): Promise<void> {
+export function descargarCadenaVibracionPlantillaExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-excel`, `cadena-${fichaId}.xlsx`);
 }
 
 /** La misma cadena CEN.VB-01 en PDF (A3 horizontal, una página). */
-export function descargarCadenaVibracionCvPdf(fichaId: string): Promise<void> {
+export function descargarCadenaVibracionPlantillaPdf(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-pdf`, `cadena-${fichaId}.pdf`);
 }
 
@@ -142,7 +142,7 @@ export function descargarCadenaMetalesPesadosPdf(fichaId: string): Promise<void>
 }
 
 /** Cadena de Iluminación en el formato oficial CEN.SN-01 (Excel). */
-export function descargarCadenaIluminacionCvExcel(fichaId: string): Promise<void> {
+export function descargarCadenaIluminacionPlantillaExcel(fichaId: string): Promise<void> {
   return descargar(
     `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-excel`,
     `cadena-${fichaId}.xlsx`,
@@ -150,7 +150,7 @@ export function descargarCadenaIluminacionCvExcel(fichaId: string): Promise<void
 }
 
 /** La misma cadena CEN.SN-01 de Iluminación en PDF. */
-export function descargarCadenaIluminacionCvPdf(fichaId: string): Promise<void> {
+export function descargarCadenaIluminacionPlantillaPdf(fichaId: string): Promise<void> {
   return descargar(
     `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-pdf`,
     `cadena-${fichaId}.pdf`,
@@ -158,7 +158,7 @@ export function descargarCadenaIluminacionCvPdf(fichaId: string): Promise<void> 
 }
 
 /** Cadena de Sonometría en el formato oficial CEN.SN-01 (Excel). */
-export function descargarCadenaSonometriaCvExcel(fichaId: string): Promise<void> {
+export function descargarCadenaSonometriaPlantillaExcel(fichaId: string): Promise<void> {
   return descargar(
     `/monitoreo/fichas/${fichaId}/export/sonometria-cv-excel`,
     `cadena-${fichaId}.xlsx`,
@@ -166,7 +166,7 @@ export function descargarCadenaSonometriaCvExcel(fichaId: string): Promise<void>
 }
 
 /** La misma cadena CEN.SN-01 de Sonometría en PDF. */
-export function descargarCadenaSonometriaCvPdf(fichaId: string): Promise<void> {
+export function descargarCadenaSonometriaPlantillaPdf(fichaId: string): Promise<void> {
   return descargar(
     `/monitoreo/fichas/${fichaId}/export/sonometria-cv-pdf`,
     `cadena-${fichaId}.pdf`,

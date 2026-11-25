@@ -7,6 +7,7 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
+import { programaContextoStorage } from '../../common/programa-contexto';
 import { actualizarDetectoresImportados, consultarDetectores, estadoDetector, guardarDetector, validarDetector } from './detectores';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { ImportacionGasesService } from './importacion/importacion.service';
@@ -39,6 +40,9 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
     await admin`CREATE SCHEMA ${admin(esquema)}`;
     cx = postgres(process.env.DATABASE_URL!, { max:1, connection:{search_path:esquema}, onnotice: () => {} });
     await cx.unsafe('CREATE TABLE programas(id uuid PRIMARY KEY, codigo text, plantilla_codigo text, norma_gases text); CREATE TABLE usuarios(id uuid PRIMARY KEY);');
+    await cx.unsafe(`CREATE TABLE tipos_equipo (id uuid PRIMARY KEY, programa_id uuid, nombre text);
+      CREATE TABLE equipos (id uuid PRIMARY KEY, tipo_equipo_id uuid, programa_id uuid,
+        numero_serie text, marca text, nombre_modelo text, activo boolean);`);
     for (const m of ['0074_gas_lecturas.sql','0075_gas_lecturas_origen.sql','0076_gas_justificaciones.sql','0077_gas_lecturas_evento.sql','0078_gas_umbrales_equipo.sql','0079_gas_umbrales_setpoints.sql','0080_gas_lectura_fuentes.sql','0083_gas_importaciones_tipo.sql','0086_gas_lecturas_eventos.sql','0116_catalogo_detectores.sql','0121_gas_tolerancia_deriva.sql']) await cx.unsafe(archivo(m));
     await cx.unsafe('ALTER TABLE gas_importaciones ADD COLUMN IF NOT EXISTS jornada_horas smallint NOT NULL DEFAULT 8;');
     // La fixture histórica ejercita las migraciones del catálogo, mientras el
@@ -123,7 +127,12 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
     const wb = new ExcelJS.Workbook(); const hoja = wb.addWorksheet('eventos');
     hoja.addRow(['Device ID','Date/Time','Event Type']);
     hoja.addRow(['SOLO-EVENTOS','2026-08-24T07:00:00','Gas bump']);
-    const resultado = await svc.importar(Buffer.from(await wb.xlsx.writeBuffer()),'eventos.xlsx',null);
+    await guardarDetector(db, programa, { ...valido, serie: 'SOLO-EVENTOS' });
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const resultado = await programaContextoStorage.run(
+      { id: programa, codigo: 'QA', esDemo: false, plantillaCodigo: null },
+      () => svc.importar(buffer, 'eventos.xlsx', null),
+    );
     expect(resultado.importacion.filasImportadas).toBe(0);
     expect((await consultarDetectores(db,programa))[0]).toMatchObject({serie:'SOLO-EVENTOS',ultimoBump:'2026-08-24T07:00:00'});
     const [conteo] = await cx`SELECT COUNT(*)::int AS n FROM gas_lecturas`;

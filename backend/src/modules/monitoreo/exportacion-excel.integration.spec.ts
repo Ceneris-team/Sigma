@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return -- las filas de tx.execute y las tablas de schema/proyectos llegan como `any` al lint con tipos; tsc las tipa bien. */
+import { IdentidadService } from '../identidad/identidad.service';
 /**
  * HU-35 · exportación Excel por agente contra PostgreSQL real (rollback).
  *
@@ -174,7 +174,7 @@ describeSql(
             );
 
             const base = new BaseDatosService(tx);
-            const s = new ExportacionExcelService(tx, base);
+            const s = new ExportacionExcelService(new IdentidadService(tx as never), tx, base);
             // Sin cola: cada prueba llama a `procesar` dentro de la transacción.
             // `encolar` es privado: se espía por su forma, sin tocar el tipo público.
             jest
@@ -387,6 +387,64 @@ describeSql(
             usuarioId,
           ),
         ).rejects.toThrow('no pertenece');
+      });
+    });
+
+    it('OBS-43 · el desplegable muestra una sola opción por monitorista aunque se escriba distinto', async () => {
+      await escenario(async ({ s, tx }) => {
+        const t = tx as typeof db;
+        await t.execute(sql`
+          UPDATE fichas_monitoreo
+             SET datos_agente = ${JSON.stringify({ responsableEvaluacion: 'LUIS  PEREZ' })}::jsonb
+           WHERE nombre_evaluado = 'Dino Sur'`);
+        const opciones = await s.opciones();
+        expect(opciones.monitoristas).toEqual(['Luis Pérez', 'María Gómez']);
+      });
+    });
+
+    it('OBS-44 · la base rechaza una exportación con el agente de otro espacio y acepta la del propio o sin agente', async () => {
+      await escenario(async ({ tx, agenteId, usuarioId }) => {
+        const t = tx as typeof db;
+        const [{ programa_id: programaId, tenant_id: tenantId }] =
+          await t.execute<{
+            programa_id: string;
+            tenant_id: string;
+          }>(
+            sql`SELECT programa_id, tenant_id FROM agentes_monitoreo WHERE id = ${agenteId}`,
+          );
+
+        const [otro] = await t
+          .insert(schema.programas)
+          .values({
+            codigo: `QA35B-${randomUUID().slice(0, 8)}`,
+            nombre: 'HU-35 otro espacio',
+            esDemo: true,
+          })
+          .returning();
+        const [ajeno] = await t.execute<{ id: string }>(sql`
+          INSERT INTO agentes_monitoreo (nombre, clave, programa_id)
+          VALUES ('Agente ajeno', ${`ajeno-qa-${randomUUID().slice(0, 8)}`}, ${otro.id}) RETURNING id`);
+        const exportar = (agente: string | null) =>
+          t.execute<{ id: string }>(sql`
+            INSERT INTO exportaciones_excel (tenant_id, programa_id, agente_id, solicitado_por)
+            VALUES (${tenantId}, ${programaId}, ${agente}, ${usuarioId}) RETURNING id`);
+
+        let codigo: string | undefined;
+        try {
+          await t.transaction(async (sp) => {
+            await sp.execute(sql`
+              INSERT INTO exportaciones_excel (tenant_id, programa_id, agente_id, solicitado_por)
+              VALUES (${tenantId}, ${programaId}, ${ajeno.id}, ${usuarioId})`);
+          });
+        } catch (e) {
+          const err = e as { code?: string; cause?: { code?: string } };
+          codigo = err.code ?? err.cause?.code;
+        }
+        expect(codigo).toBe('23503');
+
+        // La FK compuesta no estorba lo válido: el agente del espacio o ninguno.
+        expect(await exportar(agenteId)).toHaveLength(1);
+        expect(await exportar(null)).toHaveLength(1);
       });
     });
 

@@ -82,8 +82,56 @@ export const TABLAS_TENANT_POSTERIORES_A_0117 = [
   'retencion_ejecuciones',
   'retencion_archivos_pendientes',
   'gas_migracion_espacio', // 0130, HU-34: trazabilidad CV → MINSUR
-  'complementos_gases', // 0137, HU-48
-  'gas_uso_mensual', // 0139, HU-48
+  'complementos_gases', // 0156, HU-48
+  'gas_uso_mensual', // 0158, HU-48
+  'ficha_conflictos_sync', // 0138, HU-33
+  'plantillas_extraccion_pdf', // 0140, HU-39
+  'lmp_configuraciones',
+  'lmp_evaluaciones',
+  'roles_tenant', // 0143, HU-20
+  'roles_tenant_asignaciones',
+  'notificacion_reglas',
+  'notificacion_preferencias',
+  'notificacion_eventos',
+  'notificacion_envios',
+] as const;
+
+/** Las identidades, sesiones y auditoría de plataforma pueden indicar el programa. */
+export const TABLAS_GLOBALES_CON_PROGRAMA = [
+  'usuarios',
+  'sesiones',
+  'auditoria_acciones',
+] as const;
+
+/** Relaciones de las seis tablas incorporadas por 0126 (SIG-245). */
+export const REFERENCIAS_TENANT_0126 = [
+  ...(
+    [
+      'gas_archivos_originales',
+      'retencion_politicas',
+      'retencion_recursos',
+      'retencion_bloqueos',
+      'retencion_ejecuciones',
+      'retencion_archivos_pendientes',
+    ] as const
+  ).map((table) => ({
+    table,
+    column: 'programa_id',
+    parent: 'programas',
+    key: 'id',
+  })),
+  {
+    table: 'gas_archivos_originales',
+    column: 'importacion_id',
+    parent: 'gas_importaciones',
+    key: 'id',
+  },
+  {
+    table: 'retencion_archivos_pendientes',
+    column: 'recurso_registro_id',
+    parent: 'retencion_recursos',
+    key: 'id',
+  },
 ] as const;
 
 /** Los actores (usuarios) no determinan el dueño de los datos. */

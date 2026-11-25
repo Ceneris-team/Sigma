@@ -50,6 +50,53 @@ describeSql('HU-03 · catálogo e importación en PostgreSQL (rollback)', () => 
     return archivos;
   }
 
+  async function reporte(serie: string, conLectura: boolean, hora = '06:30:15') {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Export');
+    ws.addRow(['User_DateTime', 'Event_Type', 'Unit_ID', 'Sensor_1_Gas', 'Sensor_1_Reading', 'Sensor_1_Unit']);
+    ws.addRow([`2026-10-23 ${hora}`, 'Gas bump', serie]);
+    if (conLectura) ws.addRow(['2026-10-23 06:00:00', 'Location', serie, 'SO2', 1, 'ppm']);
+    return { nombreArchivo: 'Device Report.xlsx', buffer: Buffer.from(await wb.xlsx.writeBuffer()) };
+  }
+
+  it('RG-036 · reconoce la serie del catálogo y actualiza su bump sin confirmar otro registro', async () => {
+    await escenario(async (s, tx, programaId) => {
+      const detector = await s.registrarDetector({ serie: 'QA-BL', marca: 'Blackline', modelo: 'G7c',
+        fechaCalibracion: '2026-01-01', fechaVencimiento: '2026-12-31' });
+      const archivos = (await blackline('qa-bl')).slice(0, 2);
+      archivos.push(await reporte('qa-bl', true));
+      expect((await s.revisarDetectores(archivos)).pendientes).toEqual([]);
+      const resultado = await s.importarLote(archivos, null);
+      expect(resultado.archivos).toHaveLength(3);
+      expect(resultado.archivos.every((a) => a.error === null)).toBe(true);
+      expect(await s.detectores()).toEqual([expect.objectContaining({
+        ...detector, ultimoBump: '2026-10-23T06:30:15',
+      })]);
+      expect(await tx.select().from(schema.equipos).where(sql`programa_id = ${programaId}`)).toHaveLength(0);
+    });
+  });
+
+  it('RG-037 · importa eventos solos por ambas rutas sin crear lecturas ni completar la cobertura', async () => {
+    await escenario(async (s, tx, programaId) => {
+      await tx.insert(schema.gasDetectores).values({ programaId, serie: 'QA-EV', marca: 'Blackline' });
+      const archivo = await reporte(' qa-ev ', false);
+      expect((await s.revisarDetectores([archivo])).pendientes).toEqual([]);
+      const lote = await s.importarLote([archivo], null);
+      expect(lote.archivos[0]).toMatchObject({ error: null, importacion: { filasImportadas: 0 } });
+      expect(lote.cobertura.cubierto).toEqual([]);
+      const anterior = await reporte('QA-EV', false, '05:00:00');
+      await s.importar(anterior.buffer, anterior.nombreArchivo, null);
+      expect(await s.detectores()).toEqual([expect.objectContaining({ serie: 'QA-EV', ultimoBump: '2026-10-23T06:30:15' })]);
+      expect(await tx.select().from(schema.gasLecturas).where(sql`programa_id = ${programaId}`)).toHaveLength(0);
+      expect(await tx.select().from(schema.gasArchivosOriginales).where(sql`programa_id = ${programaId}`)).toHaveLength(2);
+      const [incompleto] = await blackline('QA-EV');
+      await expect(s.importarLote([archivo, incompleto], null)).rejects.toThrow(/le falta/);
+      const desconocido = await reporte('QA-NUEVO', false);
+      expect((await s.revisarDetectores([desconocido])).pendientes).toEqual([expect.objectContaining({ numeroSerie: 'QA-NUEVO' })]);
+      await expect(s.importarLote([desconocido], null)).rejects.toThrow(/Confirma su registro/);
+    });
+  });
+
   it('revisar o rechazar Crowcon sin serie no registra equipos ni lecturas', async () => {
     await escenario(async (s, tx, programaId) => {
       const revision = await s.revisarDetectores([archivoCsv()]);
@@ -117,9 +164,14 @@ describeSql('HU-03 · catálogo e importación en PostgreSQL (rollback)', () => 
         VALUES ('Detector de gases', ${otro.id}) RETURNING id`);
       const [equipo] = await tx.insert(schema.equipos).values({ numeroSerie: 'CW-AJENO', marca: 'Crowcon',
         tipoEquipoId: String(tipo.id), programaId: otro.id }).returning();
+      const [detector] = await tx.insert(schema.gasDetectores).values({
+        programaId: otro.id, serie: 'CW-CATALOGO-AJENO', marca: 'Crowcon',
+      }).returning();
       expect((await s.revisarDetectores([archivoCsv()])).catalogo).toHaveLength(0);
-      await expect(s.importarLote([archivoCsv()], null, false, [{ clave: 'archivo:0', equipoId: equipo.id }]))
-        .rejects.toThrow(/este espacio/);
+      for (const id of [equipo.id, detector.id]) {
+        await expect(s.importarLote([archivoCsv()], null, false, [{ clave: 'archivo:0', equipoId: id }]))
+          .rejects.toThrow(/este espacio/);
+      }
     });
   });
   it('el alta de un detector se deshace si falla la transacción que guarda sus lecturas', async () => {

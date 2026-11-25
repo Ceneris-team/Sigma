@@ -1,3 +1,4 @@
+import { evaluarAprobacionLmp } from '../lmp/lmp.evaluacion';
 import { fichaConFormularioDisenado, nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
 import {
   Injectable,
@@ -88,7 +89,7 @@ import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
 import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
-import { PushNotificationService } from '../push-notifications/push-notifications.service';
+import { registrarEventoNotificacion } from '../notificaciones-organizacion/notificaciones.service';
 
 /**
  * Muro por programa tomado de la RUTA (`?programa=<código del espacio>`), no del
@@ -120,7 +121,6 @@ export class MonitoreoService {
     private readonly informesService: InformesService,
     @Inject(forwardRef(() => CadenasCustodiaService))
     private readonly cadenasCustodiaService: CadenasCustodiaService,
-    private readonly pushNotificationService: PushNotificationService,
   ) {}
 
   private async sincronizarInformePdfTrasExtraccion(fichaId: string) {
@@ -2834,6 +2834,7 @@ export class MonitoreoService {
   async recalcularEstadoFicha(
     fichaId: string,
     permitirAutoPromocion = true,
+    versionEdicion?: number,
   ): Promise<string | null> {
     let resumen: Awaited<ReturnType<typeof this.evaluarCompletitudFicha>>;
     try {
@@ -2860,26 +2861,33 @@ export class MonitoreoService {
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
 
+    const filtro = and(
+      eq(fichasMonitoreo.id, fichaId),
+      versionEdicion === undefined ? undefined : and(
+        eq(fichasMonitoreo.versionEdicion, versionEdicion),
+        eq(fichasMonitoreo.estado, resumen.estado),
+      ),
+    );
     // Borrador → Pendiente (solo cuando la ficha tiene todos sus campos).
     if (resumen.estado === ESTADO_FICHA_BORRADOR) {
       if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
-      await this.db
+      const actualizada = await this.db
         .update(fichasMonitoreo)
         .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
-        .where(eq(fichasMonitoreo.id, fichaId));
-      return ESTADO_FICHA_PENDIENTE;
+        .where(filtro);
+      return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_PENDIENTE : null;
     }
 
     // Ficha ya en Informes que sigue completa → nada que hacer.
     if (resumen.listaParaPendiente) return resumen.estado;
 
     // Ficha en Informes que quedó incompleta → vuelve a Borrador.
-    await this.db
+    const actualizada = await this.db
       .update(fichasMonitoreo)
       .set({ estado: ESTADO_FICHA_BORRADOR, updatedAt: new Date().toISOString() })
-      .where(eq(fichasMonitoreo.id, fichaId));
+      .where(filtro);
 
-    return ESTADO_FICHA_BORRADOR;
+    return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_BORRADOR : null;
   }
 
   /**
@@ -3537,10 +3545,17 @@ export class MonitoreoService {
       const [actualizada] = await tx
         .update(fichasMonitoreo)
         .set({ estado: 'aprobada', updatedAt: new Date().toISOString() })
-        .where(eq(fichasMonitoreo.id, fichaId))
+        .where(and(eq(fichasMonitoreo.id, fichaId), inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado'])))
         .returning();
-
-      await tx.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId });
+      if (!actualizada) throw new BadRequestException('El estado de la ficha cambió. Vuelve a cargarla.');
+      const [historial] = await tx.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId })
+        .returning({ id: historialFicha.id });
+      await evaluarAprobacionLmp(tx, actualizada, historial.id);
+      await registrarEventoNotificacion(tx, actualizada.tenantId, 'ficha_aprobada', historial.id, {
+        referencia: actualizada.codigoCadena ?? fichaId,
+        autorId: ficha.creadoPor,
+        fichaId,
+      });
 
       return actualizada;
     });
@@ -3565,31 +3580,23 @@ export class MonitoreoService {
       throw new BadRequestException('No se puede observar una ficha aprobada o anulada.');
     }
 
-    const actualizada = await this.db.transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(fichasMonitoreo)
         .set({ estado: 'observado', updatedAt: new Date().toISOString() })
-        .where(eq(fichasMonitoreo.id, fichaId))
+        .where(and(eq(fichasMonitoreo.id, fichaId), eq(fichasMonitoreo.estado, ficha.estado)))
         .returning();
-
-      await tx.insert(historialFicha).values({ fichaId, accion: 'observada', usuarioId, comentario });
+      if (!row) throw new BadRequestException('El estado de la ficha cambió. Vuelve a cargarla.');
+      const [historial] = await tx.insert(historialFicha).values({ fichaId, accion: 'observada', usuarioId, comentario })
+        .returning({ id: historialFicha.id });
+      await registrarEventoNotificacion(tx, row.tenantId, 'ficha_observada', historial.id, {
+        referencia: row.codigoCadena ?? fichaId,
+        autorId: ficha.creadoPor,
+        fichaId,
+      });
 
       return row;
     });
-
-    if (ficha.creadoPor) {
-      try {
-        await this.pushNotificationService.enviarAUsuario(ficha.creadoPor, {
-          title: 'Ficha observada',
-          body: comentario,
-          data: { fichaId },
-        });
-      } catch {
-        // Best-effort: un fallo de push no debe revertir la observación ya guardada.
-      }
-    }
-
-    return actualizada;
   }
 
   /** Anula una ficha de forma permanente (no se edita ni se vuelve a aprobar). */

@@ -28,9 +28,9 @@ export const MIGRACIONES_BASE: readonly string[] = [
 export const MIGRACIONES: readonly string[] = [
   '0004_hu11_alertas_emo.sql', // tabla alertas_emo (HU-11)
   '0005_migrate_alertas_vencimiento.sql',
-  '0140_hu09_trigger_descanso.sql', // jornadas_campo.notas + trigger descanso
+  '0159_hu09_trigger_descanso.sql', // jornadas_campo.notas + trigger descanso
   '0006_puntos_totales_monitoreo.sql',
-  '0141_hu10_ref_externa_rrhh.sql',
+  '0160_hu10_ref_externa_rrhh.sql',
   '0007_historial_estado_equipos.sql', // enum ubicacion + trigger (omite historial legacy)
   '0008_seed_tipos_habilitacion.sql',
   '0009_fix_trigger_ubicacion_equipo.sql',
@@ -49,17 +49,17 @@ export const MIGRACIONES: readonly string[] = [
   '0023_desactivar_sedes_extra.sql',
   '0024_proyecto_dias_traslado_induccion.sql',
   '0025_traslado_dias_individuales.sql',
-  '0142_reasignar_sedes_proyectos_activos.sql',
+  '0161_reasignar_sedes_proyectos_activos.sql',
   '0026_ficha_codigo_cadena.sql',
   '0027_proyecto_headcount.sql',
   '0028_proyecto_dias_gabinete.sql',
   '0029_personal_campos_rrhh.sql',
-  '0143_dias_descanso_regimenes.sql',
+  '0162_dias_descanso_regimenes.sql',
   '0030_backfill_personal_area_nombre.sql',
   '0031_oportunidades_comerciales.sql',
   '0032_cotizacion_conversion.sql',
   '0033_hu49_reprogramaciones.sql', // HU-49: enum cambio_estado, snapshot_original, índice
-  '0144_proyecto_headcounts.sql',
+  '0163_proyecto_headcounts.sql',
   '0034_proyecto_headcounts_import_info.sql',
   '0035_add_cliente_role.sql', // enum rol_firmante + valor 'cliente'
   '0036_contadores_codigo_ficha.sql', // contador atómico para código de evaluación de fichas
@@ -74,11 +74,11 @@ export const MIGRACIONES: readonly string[] = [
   '0047_ficha_monitoreo_equipo_opcional.sql', // fichas_monitoreo.equipo_id pasa a opcional (Dosimetría Cerro Verde no usa inventario de equipos)
   '0048_usuarios_programa.sql', // usuarios.programa_id (SM/CV) + backfill a SM: usuarios por espacio y redirect de login por programa
   '0049_personal_programa_origen.sql', // personal.programa_origen_id: distingue el origen para no perder al personal sin proyecto asignado
-  '0145_revision_ficha_permisos.sql', // historial_ficha admite accion 'enviada' + permiso campo.fichas_revisar (gabinete/lider_proyecto/administrador)
+  '0164_revision_ficha_permisos.sql', // historial_ficha admite accion 'enviada' + permiso campo.fichas_revisar (gabinete/lider_proyecto/administrador)
   '0050_fix_proyectos_historial_snapshot.sql', // repara bases donde 0033 quedó marcada aplicada sin crear snapshot_original (fallaba "Crear proyecto" en Cerro Verde)
   '0051_proyectos_activo.sql', // proyectos.activo (soft-delete, mismo patrón que equipos/personal)
   '0052_equipos_fuente_vibracion.sql', // catálogo de equipos fuente de vibración (TARMA) para autocompletar ficha VCC
-  '0146_catalogo_opciones.sql', // tabla catalogo_opciones + semilla de los <select> de Dosimetría CV
+  '0165_catalogo_opciones.sql', // tabla catalogo_opciones + semilla de los <select> de Dosimetría CV
   '0053_codigo_cadena_cerro_verde.sql', // fichas_monitoreo.codigo_cadena a varchar(300) para el formato largo de CV
   '0054_cadenas_custodia_codigo_largo.sql', // cadenas_custodia.codigo a varchar(300), mismo motivo que 0053
   '0055_historial_ficha_editada.sql', // historial_ficha admite accion 'editada' (correcciones del revisor)
@@ -168,11 +168,23 @@ export const MIGRACIONES: readonly string[] = [
   '0132_editor_agentes.sql', // HU-28: formulario diseñado en el editor visual, versionado con HU-26
   '0133_organizaciones_suspension.sql', // HU-46 SIG-595: el owner suspende o reactiva una organización; columnas propias para que el trigger de 0117 no la pise
   '0134_organizaciones_actividad.sql', // HU-46 SIG-596: historial de activa/plan por organización para MRR, churn y activos por mes
-  '0135_bajas_organizacion.sql', // HU-47-T02: baja programada y evidencia de borrado
-  '0136_certificados_baja.sql', // HU-47-T03: acceso y certificado de eliminación firmado
-  '0137_complementos_gases.sql', // HU-48-T01
-  '0138_cancelacion_complemento_gases.sql', // HU-48-T02
-  '0139_uso_y_precio_gases.sql', // HU-48-T03
+  '0135_retencion_vista_rls.sql', // HT-21 DEF-HT21-01: la vista de retención respeta RLS del invocador
+  '0136_completar_politicas_rls.sql', // HT-21: cubre tablas posteriores o aplicadas fuera de orden
+  '0137_originales_fk_tenant.sql', // SIG-245: conserva el original al desvincular la importación
+  '0138_conflictos_sync_fichas.sql', // SIG-96: versiones de edición y resolución de conflictos
+  '0139_integridad_cadenas_custodia.sql', // SIG-92: PDF firmado y código de verificación
+  '0140_plantillas_extraccion_pdf.sql', // SIG-150: configuración de extracción por equipo
+  '0141_exportaciones_excel_fk_agente_tenant.sql', // HU-35 OBS-44: agente del mismo espacio
+  '0142_notificaciones_organizacion.sql', // SIG-147: notificaciones de la organización
+  '0143_roles_tenant.sql', // HU-20: roles propios por organización
+  '0144_hu03_fuente_o2.sql', // SIG-275: aclarar fuente O2 sin alterar límites
+  '0145_visibilidad_catalogos_maestros.sql', // SIG-85: administración de datos maestros
+  '0146_lmp_excedencias.sql', // HU-42: normas, configuración y evaluación al aprobar
+  '0154_bajas_organizacion.sql', // HU-47-T02: baja programada y evidencia de borrado
+  '0155_certificados_baja.sql', // HU-47-T03: acceso y certificado de eliminación firmado
+  '0156_complementos_gases.sql', // HU-48-T01
+  '0157_cancelacion_complemento_gases.sql', // HU-48-T02
+  '0158_uso_y_precio_gases.sql', // HU-48-T03
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */
@@ -186,14 +198,14 @@ export const CADENA_MIGRACIONES: readonly string[] = [
  * la cadena. Así se mantienen las dependencias entre sus sentencias SQL.
  */
 const POSICIONES_HISTORICAS: Readonly<Record<string, string>> = {
-  '0140_hu09_trigger_descanso.sql': '0005b_hu09_trigger_descanso.sql',
-  '0141_hu10_ref_externa_rrhh.sql': '0006b_hu10_ref_externa_rrhh.sql',
-  '0142_reasignar_sedes_proyectos_activos.sql':
+  '0159_hu09_trigger_descanso.sql': '0005b_hu09_trigger_descanso.sql',
+  '0160_hu10_ref_externa_rrhh.sql': '0006b_hu10_ref_externa_rrhh.sql',
+  '0161_reasignar_sedes_proyectos_activos.sql':
     '0025b_reasignar_sedes_proyectos_activos.sql',
-  '0143_dias_descanso_regimenes.sql': '0029b_dias_descanso_regimenes.sql',
-  '0144_proyecto_headcounts.sql': '0033b_proyecto_headcounts.sql',
-  '0145_revision_ficha_permisos.sql': '0049b_revision_ficha_permisos.sql',
-  '0146_catalogo_opciones.sql': '0052b_catalogo_opciones.sql',
+  '0162_dias_descanso_regimenes.sql': '0029b_dias_descanso_regimenes.sql',
+  '0163_proyecto_headcounts.sql': '0033b_proyecto_headcounts.sql',
+  '0164_revision_ficha_permisos.sql': '0049b_revision_ficha_permisos.sql',
+  '0165_catalogo_opciones.sql': '0052b_catalogo_opciones.sql',
   '0147_fichas_completado_campo_oficina.sql':
     '0063b_fichas_completado_campo_oficina.sql',
   '0148_agente_gases_so2_h2s.sql': '0066b_agente_gases_so2_h2s.sql',
@@ -208,13 +220,27 @@ const POSICIONES_HISTORICAS: Readonly<Record<string, string>> = {
 
 const nombresHistoricos = Object.entries(POSICIONES_HISTORICAS);
 
-/** Alias de las dos numeraciones anteriores registrados en bases existentes. */
-export const RENOMBRADAS: Readonly<Record<string, string>> = Object.fromEntries(
-  nombresHistoricos.flatMap(([actual, anterior]) => [
-    [anterior, actual],
-    [anterior.replace(/^(\d{4})b_/, '$1_'), actual],
-  ]),
-);
+/** Alias de los nombres anteriores registrados en bases existentes. */
+export const RENOMBRADAS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    nombresHistoricos.flatMap(([actual, anterior]) => [
+      [anterior, actual],
+      [anterior.replace(/^(\d{4})b_/, '$1_'), actual],
+    ]),
+  ),
+  '0140_hu09_trigger_descanso.sql': '0159_hu09_trigger_descanso.sql',
+  '0141_hu10_ref_externa_rrhh.sql': '0160_hu10_ref_externa_rrhh.sql',
+  '0142_reasignar_sedes_proyectos_activos.sql': '0161_reasignar_sedes_proyectos_activos.sql',
+  '0143_dias_descanso_regimenes.sql': '0162_dias_descanso_regimenes.sql',
+  '0144_proyecto_headcounts.sql': '0163_proyecto_headcounts.sql',
+  '0145_revision_ficha_permisos.sql': '0164_revision_ficha_permisos.sql',
+  '0146_catalogo_opciones.sql': '0165_catalogo_opciones.sql',
+  '0135_bajas_organizacion.sql': '0154_bajas_organizacion.sql',
+  '0136_certificados_baja.sql': '0155_certificados_baja.sql',
+  '0137_complementos_gases.sql': '0156_complementos_gases.sql',
+  '0138_cancelacion_complemento_gases.sql': '0157_cancelacion_complemento_gases.sql',
+  '0139_uso_y_precio_gases.sql': '0158_uso_y_precio_gases.sql',
+};
 
 export function ordenarMigraciones(archivos: readonly string[]): string[] {
   return [...archivos].sort((primera, segunda) => {

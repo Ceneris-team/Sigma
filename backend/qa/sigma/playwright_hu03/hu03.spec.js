@@ -262,7 +262,6 @@ test.describe('CP-085 · el rol de la HU registra con los permisos que tiene', (
 
 test.describe('CP-086 · DEF-13 de punta a punta: detector registrado en HU-22', () => {
   test('Blackline del catálogo se importa sin pedir datos', async ({ page }) => {
-    test.fail(true, 'DEF-13 abierto: la importación consulta equipos, no gas_detectores');
     await entrar(page, 'gabinete.a@qa03.test');
     const d = await abrirModal(page, 'Blackline', await blackline('H22-BL'));
     await enviar(d).click();
@@ -271,7 +270,6 @@ test.describe('CP-086 · DEF-13 de punta a punta: detector registrado en HU-22',
     await expect(d).toBeHidden();
   });
   test('Crowcon del catálogo aparece para elegirlo', async ({ page }) => {
-    test.fail(true, 'DEF-13 abierto: la importación consulta equipos, no gas_detectores');
     await entrar(page, 'gabinete.a@qa03.test');
     const d = await abrirModal(page, 'Crowcon', [csv()]);
     await enviar(d).click();

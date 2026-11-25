@@ -113,6 +113,7 @@ export async function editarUsuarioReal(
       email: input.email,
       // Solo se manda si el formulario lo tocó: omitirlo deja la ficha intacta.
       ...(input.dni !== undefined ? { dni: input.dni } : {}),
+      ...(input.activo !== undefined ? { activo: input.activo } : {}),
     }),
   });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo editar el usuario'));

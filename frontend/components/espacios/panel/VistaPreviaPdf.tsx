@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { abrirPdf, type DocumentoPdf } from '@/modules/cerro-verde/pdf-local';
+import { abrirPdf, type DocumentoPdf } from '@/modules/fichas-plantilla/pdf-local';
 import { getErrorMessage } from '@/lib/api';
 
 /** Visor del PDF producido por el servidor; no depende del plugin PDF del navegador. */

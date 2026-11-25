@@ -1,0 +1,16 @@
+{
+  "historia": "HT-26 / SIG-65",
+  "fecha": "2026-11-24T19:56:29.087Z",
+  "alcance": "Navegador Chromium y Next reales, API aislada con fixtures; no certifica backend ni PDF productivo.",
+  "transporte": "HTTP TCP local",
+  "estado": "bloqueada",
+  "casosEjecutados": 0,
+  "resultados": [
+    {
+      "nombre": "Preparación E2E",
+      "correcto": false,
+      "error": "Error: El entorno bloquea las conexiones HTTP locales (EACCES); E2E sin ejecutar.\n    at file:///C:/Users/Josmer/Desktop/Plataforma_San_Martin/scripts/qa/ht26-e2e.mjs:162:17\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    }
+  ],
+  "peticiones": []
+}

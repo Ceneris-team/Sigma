@@ -48,3 +48,16 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=12 \
     CMD ["node", "docker/healthcheck.cjs", "http://127.0.0.1:3001/health", "api"]
 ENTRYPOINT ["node", "docker/runtime-env.cjs"]
 CMD ["node", "dist/src/main.js"]
+
+# HT-44: proceso independiente, sin API ni credenciales de PostgreSQL.
+FROM runtime AS pdf-worker
+USER root
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright PDF_CHROMIUM_SANDBOX=false
+RUN npx playwright install --with-deps chromium && chmod -R a+rX /ms-playwright
+USER node
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 CMD ["node", "docker/healthcheck-pdf.cjs"]
+ENTRYPOINT ["node"]
+CMD ["dist/src/pdf-worker/main.js"]
+
+# La construcción sin --target conserva la imagen de API como resultado.
+FROM runtime AS final

@@ -17,7 +17,7 @@ import {
   type Umbral,
   type UmbralEquipo,
 } from "@/modules/monitoreo/analisis-datos.api";
-import { CvError } from "@/components/cerro-verde/CvPanelUi";
+import { PlantillaError } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { TwaPorJornada } from "./TwaPorJornada";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
 import { fmtDia, fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
@@ -352,6 +352,12 @@ export function PanelLimites({
 
       {origen === "norma" ? (
         <div className="flex flex-col gap-2">
+          {umbral.limiteInferior == null && umbral.limiteSuperior == null &&
+            umbral.evacuacion == null && umbral.stel == null && umbral.twa == null && (
+              <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+                Sin umbral configurado para este gas.
+              </p>
+            )}
           <div className="flex flex-wrap items-center gap-2">
             <Chip tono="verde">Dibujados en los gráficos</Chip>
             <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
@@ -505,7 +511,7 @@ function HistorialLimites({ umbral }: { umbral: Umbral }) {
       </button>
       {abierto &&
         (error ? (
-          <CvError>{error}</CvError>
+          <PlantillaError>{error}</PlantillaError>
         ) : cambios === null ? (
           <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
             Cargando…
@@ -777,6 +783,7 @@ function EditorUmbral({
       s.trim() === "" ? null : Number(s);
     const toleranciaDeriva = num(valores.toleranciaDeriva) ?? 0;
     const input: GuardarUmbralInput = {
+      unidad: umbral.unidad,
       limiteInferior: num(valores.limiteInferior),
       limiteSuperior: num(valores.limiteSuperior),
       evacuacion: num(valores.evacuacion),
@@ -916,7 +923,7 @@ function EditorUmbral({
           Se mostrará junto a los límites y quedará en el historial de cambios.
         </span>
       </label>
-      {error && <CvError>{error}</CvError>}
+      {error && <PlantillaError>{error}</PlantillaError>}
       <div className="flex items-center gap-2">
         <button
           type="button"

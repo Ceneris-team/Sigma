@@ -1,18 +1,19 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconClipboardPlus, IconPencil, IconSearch, IconX } from '@tabler/icons-react';
 import {
-  AGENTES_CERRO_VERDE,
-  AGENTES_CV_HABILITADOS,
-  type AgenteCerroVerde,
-} from '../campo/cerro-verde-agentes';
+  AGENTES_PLANTILLA_EXCEL,
+  AGENTES_PLANTILLA_HABILITADOS,
+  type AgentePlantillaExcel,
+} from '../campo/agentes-plantilla';
 import { rutaFichaDinamica } from '@/modules/campo/ficha-dinamica';
 import {
   CondicionesAmbientalesModal,
   type CondicionesAmbientales,
-} from '@/components/cerro-verde/CondicionesAmbientalesModal';
+} from '@/components/fichas-plantilla/CondicionesAmbientalesModal';
 import {
   FichasCampoTabsNav,
   fichasCampoTabFromSearchParams,
@@ -20,18 +21,21 @@ import {
   vistaCadenasFromSearchParams,
   vistasVisiblesParaRol,
   type VistaCadenas,
-} from '@/components/cerro-verde/FichasCampoTabs';
+} from '@/components/fichas-plantilla/FichasCampoTabs';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { CadenasEnProcesoPanel } from '@/components/cerro-verde/CadenasEnProcesoPanel';
-import { CadenasRevisadasPanel } from '@/components/cerro-verde/CadenasRevisadasPanel';
-import { SincronizacionPanel } from '@/components/cerro-verde/SincronizacionPanel';
-import { RevisionPanel } from '@/components/cerro-verde/RevisionPanel';
-import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
-import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
-import { cvFetchCache } from '@/modules/cerro-verde/cv-offline';
+import { ROL_ADMINISTRADOR, ROL_OWNER, ROL_SUPERVISOR } from '@/modules/auth/roles.generated';
+import { CadenasEnProcesoPanel } from '@/components/fichas-plantilla/CadenasEnProcesoPanel';
+import { CadenasRevisadasPanel } from '@/components/fichas-plantilla/CadenasRevisadasPanel';
+import { SincronizacionPanel } from '@/components/fichas-plantilla/SincronizacionPanel';
+import { RevisionPanel } from '@/components/fichas-plantilla/RevisionPanel';
+import { InformesTabContent } from '@/components/fichas-plantilla/InformesTabContent';
+import { EstadoConexionBadge } from '@/components/fichas-plantilla/EstadoConexionBadge';
+import { plantillaFetchCache } from '@/modules/fichas-plantilla/plantilla-offline';
 import { getProgramaActivo, programaParam } from '@/lib/programa-activo';
 import { apiFetch } from '@/lib/api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
+import { rutaVisibleParaTenant } from '@/lib/menu-tenant';
 
 interface ProyectoEspacio {
   id: string;
@@ -39,7 +43,7 @@ interface ProyectoEspacio {
   nombre: string;
 }
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 function fechaHoyLocal(): string {
   const d = new Date();
@@ -105,7 +109,7 @@ const SIN_PROYECTO_OFFLINE =
  * espacio si existe, o se crea uno con datos por defecto la primera vez que no
  * hay ninguno (p. ej. un programa recién dado de alta).
  *
- * La lectura va por `cvFetchCache` —igual que en las 12 pantallas de agente—
+ * La lectura va por `plantillaFetchCache` —igual que en las 12 pantallas de agente—
  * porque en la mina esta pantalla es el paso previo a llenar una ficha offline:
  * con `fetch` pelado, sin red la lista fallaba, se caía al POST de creación
  * (que también falla) y el monitorista veía "No se pudo preparar el proyecto"
@@ -115,7 +119,7 @@ const SIN_PROYECTO_OFFLINE =
 async function resolverProyectoPorDefecto(): Promise<string> {
   let proyectos: ProyectoEspacio[];
   try {
-    proyectos = await cvFetchCache<ProyectoEspacio[]>(rutaProyectosDelEspacio());
+    proyectos = await plantillaFetchCache<ProyectoEspacio[]>(rutaProyectosDelEspacio());
   } catch {
     // Ni API ni copia local: es la primera vez que se abre esta pantalla y
     // encima sin red. No hay nada que inventar (crear el proyecto exige API).
@@ -155,12 +159,12 @@ interface RippleData {
 
 /**
  * HT-43-T04 (SIG-345): los agentes diseñados en el editor no están en
- * `AGENTES_CERRO_VERDE` (no tienen pantalla propia): se cargan del API y su
+ * `AGENTES_PLANTILLA_EXCEL` (no tienen pantalla propia): se cargan del API y su
  * tarjeta lleva este prefijo en el id. Siempre tienen formulario: la ficha única.
  */
 const PREFIJO_DISENADO = 'disenado:';
 const esDisenado = (id: string) => id.startsWith(PREFIJO_DISENADO);
-const estaDisponible = (id: string) => esDisenado(id) || AGENTES_CV_HABILITADOS.has(id);
+const estaDisponible = (id: string) => esDisenado(id) || AGENTES_PLANTILLA_HABILITADOS.has(id);
 
 /** Tarjeta de agente con ripple, tooltip y badge de disponibilidad. */
 function AgenteCard({
@@ -169,7 +173,7 @@ function AgenteCard({
   index,
   onToggle,
 }: {
-  agente: AgenteCerroVerde;
+  agente: AgentePlantillaExcel;
   activo: boolean;
   index: number;
   onToggle: () => void;
@@ -213,7 +217,7 @@ function AgenteCard({
       {activo && (
         <span
           className="animate-check-pop absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-black"
-          style={{ backgroundColor: CV_ACCENT, boxShadow: '0 0 12px rgba(255,225,108,0.6)' }}
+          style={{ backgroundColor: PLANTILLA_ACCENT, boxShadow: '0 0 12px rgba(255,225,108,0.6)' }}
         >
           ✓
         </span>
@@ -286,11 +290,11 @@ function FichasTabContent() {
   // Agente que disparó el modal (para saber a dónde navegar al confirmar). Si
   // el modal se abrió desde el botón "Editar" en vez de un agente, queda null
   // y confirmar solo actualiza las condiciones guardadas, sin navegar.
-  const [agentePendiente, setAgentePendiente] = useState<AgenteCerroVerde | null>(null);
+  const [agentePendiente, setAgentePendiente] = useState<AgentePlantillaExcel | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   /** HT-43-T04: agentes con formulario diseñado activos en el espacio. */
-  const [disenados, setDisenados] = useState<AgenteCerroVerde[]>([]);
-  const catalogo = useMemo(() => [...AGENTES_CERRO_VERDE, ...disenados], [disenados]);
+  const [disenados, setDisenados] = useState<AgentePlantillaExcel[]>([]);
+  const catalogo = useMemo(() => [...AGENTES_PLANTILLA_EXCEL, ...disenados], [disenados]);
 
   useEffect(() => {
     let vigente = true;
@@ -366,7 +370,7 @@ function FichasTabContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const agenteSeleccionado = useMemo<AgenteCerroVerde | undefined>(
+  const agenteSeleccionado = useMemo<AgentePlantillaExcel | undefined>(
     () => catalogo.find((a) => a.id === agenteId),
     [agenteId, catalogo],
   );
@@ -382,7 +386,7 @@ function FichasTabContent() {
     [q, catalogo],
   );
 
-  const irAFormulario = (agente: AgenteCerroVerde, condiciones?: CondicionesAmbientales) => {
+  const irAFormulario = (agente: AgentePlantillaExcel, condiciones?: CondicionesAmbientales) => {
     const params = new URLSearchParams({ proyectoId });
     if (condiciones) {
       if (condiciones.fecha) params.set('caFecha', condiciones.fecha);
@@ -407,7 +411,7 @@ function FichasTabContent() {
   // adelante reutilizan las ya guardadas (condicionesHoy) y no vuelven a
   // preguntar. Los que aún están en construcción solo se marcan como
   // seleccionados, para mostrar el aviso de "Pronto" — no hay a dónde navegar.
-  const seleccionarAgente = (agente: AgenteCerroVerde) => {
+  const seleccionarAgente = (agente: AgentePlantillaExcel) => {
     if (estaDisponible(agente.id)) {
       setAgenteId(agente.id);
       if (cargandoProyecto || !proyectoId) {
@@ -445,7 +449,7 @@ function FichasTabContent() {
             <div className="fixed right-6 top-24 z-50 animate-toast-in rounded-xl border px-4 py-3 text-sm font-medium text-[var(--lg-on-surface)] shadow-[0_12px_32px_rgba(0,0,0,0.18)]"
               style={{ borderColor: 'rgba(255,225,108,0.45)', background: 'var(--lg-surface-container)' }}
             >
-              <span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-black" style={{ background: CV_ACCENT }}>✓</span>
+              <span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-black" style={{ background: PLANTILLA_ACCENT }}>✓</span>
               {toast}
             </div>
           )}
@@ -456,7 +460,7 @@ function FichasTabContent() {
               className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 animate-fade-in"
               style={{
                 border: `1px solid rgba(255, 225, 108, 0.45)`,
-                color: CV_ACCENT,
+                color: PLANTILLA_ACCENT,
                 boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
                 background: 'rgba(255, 225, 108, 0.06)',
               }}
@@ -528,7 +532,7 @@ function FichasTabContent() {
                 <p className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
                   {agenteSeleccionado
                     ? agenteSeleccionado.nombre
-                    : `${AGENTES_CV_HABILITADOS.size + disenados.length} de ${catalogo.length} agentes con formulario disponible`}
+                    : `${AGENTES_PLANTILLA_HABILITADOS.size + disenados.length} de ${catalogo.length} agentes con formulario disponible`}
                 </p>
               </div>
 
@@ -646,12 +650,14 @@ function NuevaFichaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
+  const espacio = useEspacioActivo();
   const tabParam = searchParams.get('tab');
   const tab = fichasCampoTabFromSearchParams(tabParam);
   const vistaSolicitada = vistaCadenasFromSearchParams(tab, tabParam, searchParams.get('vista'));
 
-  const tabPermitido = !usuario || tabsVisiblesParaRol(usuario.rol?.nombre, usuario.hibrido).includes(tab);
-  const vistasPermitidas = vistasVisiblesParaRol(tab, usuario?.rol?.nombre, usuario?.hibrido);
+  const capturaHabilitada = rutaVisibleParaTenant(espacio, '/campo');
+  const tabPermitido = !usuario || tabsVisiblesParaRol(usuario.rol?.nombre, usuario.hibrido, capturaHabilitada).includes(tab);
+  const vistasPermitidas = vistasVisiblesParaRol(tab, usuario?.rol?.nombre, usuario?.hibrido, rutaVisibleParaTenant(espacio, '/informes'));
   // Si el rol no alcanza la sub-vista pedida (p. ej. gabinete entrando por URL
   // a ?vista=sincronizacion), cae a la primera que sí tiene en vez de quedar en
   // blanco.
@@ -666,10 +672,10 @@ function NuevaFichaContent() {
   // que por defecto resuelve a "fichas" (`fichasCampoTabFromSearchParams`) y
   // volvería a rebotar en bucle para un rol que no incluye esa pestaña.
   useEffect(() => {
-    if (tabPermitido) return;
-    const primeraPermitida = tabsVisiblesParaRol(usuario?.rol?.nombre, usuario?.hibrido)[0];
+    if (!espacio.resuelta || tabPermitido) return;
+    const primeraPermitida = tabsVisiblesParaRol(usuario?.rol?.nombre, usuario?.hibrido, capturaHabilitada)[0];
     router.replace(primeraPermitida ? enEspacio(`/cadenas?tab=${primeraPermitida}`) : enEspacio('/cadenas'));
-  }, [tabPermitido, router, usuario]);
+  }, [tabPermitido, router, usuario, capturaHabilitada, espacio.resuelta]);
 
   /** Cambiar de sub-vista no ensucia el historial: es navegación lateral. */
   const irAVista = (v: VistaCadenas) => {
@@ -682,6 +688,16 @@ function NuevaFichaContent() {
   return (
     <div className="mx-auto w-full max-w-6xl flex flex-col gap-6">
       <FichasCampoTabsNav active={tab} vista={vista} onVista={irAVista} />
+      {capturaHabilitada && (usuario?.rol?.nombre === ROL_ADMINISTRADOR || usuario?.rol?.nombre === ROL_OWNER) && (
+        <Link href={enEspacio('/campo/plantillas-pdf')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-[#185FA5] dark:text-blue-300">
+          Plantillas de extracción PDF
+        </Link>
+      )}
+      {capturaHabilitada && usuario?.rol?.nombre === ROL_SUPERVISOR && (
+        <Link href={enEspacio('/campo/conflictos')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-[#185FA5] dark:text-blue-300">
+          Conflictos de sincronización
+        </Link>
+      )}
       {/* La `key` remonta el panel al cambiar de vista, para que cada uno
           arranque con su propia carga en limpio. */}
       {tabPermitido && vista && (

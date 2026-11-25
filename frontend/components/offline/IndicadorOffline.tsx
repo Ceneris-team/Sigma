@@ -6,8 +6,8 @@
  * Va en la barra superior del shell, así que corre en CUALQUIER pantalla de la
  * app (antes la subida solo ocurría si el monitorista entraba a la pantalla de
  * sincronización o a Borradores):
- *  - San Martín: al volver la conexión sube SOLAS las fichas marcadas como
- *    revisadas ("lista"); las que siguen en revisión esperan (opción B).
+ *  - San Martín: al volver la conexión sube SOLAS todas las fichas, salvo las
+ *    que el servidor rechazó y siguen sin corregir (OBS-57).
  *  - Cerro Verde: sube la cola, salvo las que el servidor rechazó por sus datos.
  *
  * El indicador muestra cuántas fichas del dispositivo faltan por subir y si
@@ -29,28 +29,28 @@ import {
   suscribirFichasPendientes,
 } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/campo-offline';
 import {
-  contarPendientesCvDetalle,
-  sincronizarPendientesCv,
-  suscribirPendientesCv,
-} from '@/modules/cerro-verde/cv-offline';
+  contarPendientesPlantillaDetalle,
+  sincronizarPendientesPlantilla,
+  suscribirPendientesPlantilla,
+} from '@/modules/fichas-plantilla/plantilla-offline';
 import { solicitarPersistenciaOffline } from '@/lib/offline/almacen-offline';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
-const REINTENTO_CV_MS = 2 * 60 * 1000;
+const REINTENTO_PLANTILLA_MS = 2 * 60 * 1000;
 
 /** Subida automática de la cola de Cerro Verde: al volver la red y, con red,
- *  como mucho cada REINTENTO_CV_MS si quedó algo por un fallo del servidor. */
-function iniciarSincronizacionAutomaticaCv(): () => void {
+ *  como mucho cada REINTENTO_PLANTILLA_MS si quedó algo por un fallo del servidor. */
+function iniciarSincronizacionAutomaticaPlantilla(): () => void {
   let estabaOnline = false;
   let ultimoIntento = 0;
   const intentar = () => {
     ultimoIntento = Date.now();
-    void contarPendientesCvDetalle()
-      .then((c) => (c.total > 0 ? sincronizarPendientesCv({ automatica: true }) : null))
+    void contarPendientesPlantillaDetalle()
+      .then((c) => (c.total > 0 ? sincronizarPendientesPlantilla({ automatica: true }) : null))
       .catch(() => {});
   };
   return subscribeConnectivity((online) => {
-    if (online && (!estabaOnline || Date.now() - ultimoIntento > REINTENTO_CV_MS)) intentar();
+    if (online && (!estabaOnline || Date.now() - ultimoIntento > REINTENTO_PLANTILLA_MS)) intentar();
     estabaOnline = online;
   });
 }
@@ -73,7 +73,7 @@ export function IndicadorOffline({ motor }: { motor: string | null | undefined }
   // Subida en segundo plano de la cola de esta familia de espacio.
   useEffect(() => {
     if (familia === 'sm') return iniciarSincronizacionAutomaticaGlobal();
-    if (familia === 'cv') return iniciarSincronizacionAutomaticaCv();
+    if (familia === 'cv') return iniciarSincronizacionAutomaticaPlantilla();
   }, [familia]);
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export function IndicadorOffline({ motor }: { motor: string | null | undefined }
     const recontar = () => {
       const contar =
         familia === 'cv'
-          ? contarPendientesCvDetalle().then((c) => ({ ...c, listas: 0 }))
+          ? contarPendientesPlantillaDetalle().then((c) => ({ ...c, listas: 0 }))
           : contarFichasPendientes();
       void contar
         .catch(() => ({ total: 0, listas: 0, conError: 0 }))
@@ -91,7 +91,7 @@ export function IndicadorOffline({ motor }: { motor: string | null | undefined }
         });
     };
     const timer = window.setTimeout(recontar, 0);
-    const desuscribir = familia === 'cv' ? suscribirPendientesCv(recontar) : suscribirFichasPendientes(recontar);
+    const desuscribir = familia === 'cv' ? suscribirPendientesPlantilla(recontar) : suscribirFichasPendientes(recontar);
     window.addEventListener(EVENTO_FICHAS_SINCRONIZADAS, recontar);
     return () => {
       vivo = false;
