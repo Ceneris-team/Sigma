@@ -1,0 +1,152 @@
+diff --git a/backend/src/modules/auth/auth.service.ts b/backend/src/modules/auth/auth.service.ts
+index cbb7c993..435cb758 100644
+--- a/backend/src/modules/auth/auth.service.ts
++++ b/backend/src/modules/auth/auth.service.ts
+@@ -242,8 +242,12 @@ export class AuthService {
+       throw new ForbiddenException(mensajeOrganizacionSuspendida(suspension?.nombre));
+     }
+ 
+-    // 6. Login exitoso — contador a 0, sin bloqueo y último acceso
+-    await registrarLoginExitoso(db, usuario.id);
++    // 6. Login exitoso — contador a 0, sin bloqueo y último acceso. Si otra
++    // petición bloqueó la cuenta mientras se comparaba la contraseña, no entra.
++    const bloqueoConcurrente = await registrarLoginExitoso(db, usuario.id);
++    if (bloqueoConcurrente) {
++      throw new ForbiddenException(mensajeCuentaBloqueada(bloqueoConcurrente));
++    }
+ 
+     // 7. Rol del programa activo (Fase 1): si el usuario tiene membresía en su
+     // programa manda esa, no el `rol_id` global. Para el owner, que no tiene
+diff --git a/backend/src/modules/auth/bloqueo-login.spec.ts b/backend/src/modules/auth/bloqueo-login.spec.ts
+index 1e34f527..eb75b386 100644
+--- a/backend/src/modules/auth/bloqueo-login.spec.ts
++++ b/backend/src/modules/auth/bloqueo-login.spec.ts
+@@ -180,16 +180,59 @@ describeBase('Bloqueo atómico contra PostgreSQL (HU-15)', () => {
+     expect(estaBloqueado(final.bloqueadoHasta)).toBe(true);
+   });
+ 
+-  it('CA3: un login correcto deja el contador en 0 y quita el bloqueo', async () => {
+-    for (let i = 0; i < 5; i++) await registrarFalloLogin(db, usuarioId);
+-    expect(estaBloqueado((await estado()).bloqueadoHasta)).toBe(true);
++  it('CA3: un login correcto deja el contador en 0', async () => {
++    for (let i = 0; i < 4; i++) await registrarFalloLogin(db, usuarioId);
+ 
+-    await registrarLoginExitoso(db, usuarioId);
++    expect(await registrarLoginExitoso(db, usuarioId)).toBeNull();
+     const final = await estado();
+     expect(final.intentos).toBe(0);
+     expect(final.bloqueadoHasta).toBeNull();
+   });
+ 
++  it('CA3: vencido el bloqueo, un login correcto lo quita', async () => {
++    await db
++      .update(usuarios)
++      .set({
++        intentosFallidos: 5,
++        bloqueadoHasta: sql`now() - interval '1 minute'`,
++      })
++      .where(eq(usuarios.id, usuarioId));
++
++    expect(await registrarLoginExitoso(db, usuarioId)).toBeNull();
++    const final = await estado();
++    expect(final.intentos).toBe(0);
++    expect(final.bloqueadoHasta).toBeNull();
++  });
++
++  it('SS-40: con el bloqueo vigente, un login correcto no entra ni lo quita', async () => {
++    for (let i = 0; i < 5; i++) await registrarFalloLogin(db, usuarioId);
++    const antes = await estado();
++
++    const bloqueo = await registrarLoginExitoso(db, usuarioId);
++    expect(estaBloqueado(bloqueo)).toBe(true);
++    expect(await estado()).toEqual(antes);
++  });
++
++  it('SS-40: si la cuenta se bloquea mientras espera la fila, el login correcto no entra', async () => {
++    for (let i = 0; i < 4; i++) await registrarFalloLogin(db, usuarioId);
++    const otra = await pool.connect();
++    try {
++      await otra.query('BEGIN');
++      await otra.query(
++        `UPDATE usuarios SET intentos_fallidos = 5, bloqueado_hasta = now() + interval '15 minutes' WHERE id = $1`,
++        [usuarioId],
++      );
++      // Queda esperando la fila que tiene tomada la otra conexión.
++      const login = registrarLoginExitoso(db, usuarioId);
++      await new Promise((r) => setTimeout(r, 200));
++      await otra.query('COMMIT');
++      expect(estaBloqueado(await login)).toBe(true);
++    } finally {
++      otra.release();
++    }
++    expect((await estado()).intentos).toBe(5);
++  });
++
+   it('vencido el bloqueo, el siguiente fallo cuenta desde 1 (no vuelve a bloquear de inmediato)', async () => {
+     await db
+       .update(usuarios)
+diff --git a/backend/src/modules/auth/bloqueo-login.ts b/backend/src/modules/auth/bloqueo-login.ts
+index f96ad8a4..b823464d 100644
+--- a/backend/src/modules/auth/bloqueo-login.ts
++++ b/backend/src/modules/auth/bloqueo-login.ts
+@@ -17,8 +17,13 @@
+  * el valor que tiene la fila en ese momento: con peticiones simultáneas cada
+  * una suma sobre la anterior (el UPDATE bloquea la fila hasta terminar) y no
+  * hay lectura-modificación-escritura en JavaScript que se pueda pisar.
++ *
++ * El login correcto se cierra igual (SS-40): su UPDATE solo aplica si la cuenta
++ * no está bloqueada en ese momento. Entre la primera revisión del bloqueo y el
++ * resultado de bcrypt otras peticiones pueden haberla bloqueado; sin esta
++ * condición, una ráfaga simultánea probaba muchas más contraseñas que el máximo.
+  */
+-import { eq, sql } from 'drizzle-orm';
++import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
+ import type { Db } from '../../db/client';
+ import { usuarios } from '../../db/schema';
+ 
+@@ -120,19 +125,42 @@ export async function registrarFalloLogin(
+   };
+ }
+ 
+-/** Login correcto: contador a 0, sin bloqueo y último acceso. */
++/**
++ * Login correcto: contador a 0, sin bloqueo y último acceso.
++ *
++ * Devuelve `null` si quedó registrado. Si otra petición bloqueó la cuenta
++ * mientras se comparaba la contraseña, no cambia nada y devuelve hasta cuándo
++ * dura ese bloqueo: el login debe rechazarse.
++ */
+ export async function registrarLoginExitoso(
+   dbx: Db,
+   usuarioId: string,
+-): Promise<void> {
+-  await dbx
++): Promise<string | null> {
++  const [registrado] = await dbx
+     .update(usuarios)
+     .set({
+       intentosFallidos: 0,
+       bloqueadoHasta: null,
+       ultimoAcceso: new Date().toISOString(),
+     })
++    .where(
++      and(
++        eq(usuarios.id, usuarioId),
++        or(
++          isNull(usuarios.bloqueadoHasta),
++          lte(usuarios.bloqueadoHasta, sql`now()`),
++        ),
++      ),
++    )
++    .returning({ id: usuarios.id });
++  if (registrado) return null;
++
++  const [fila] = await dbx
++    .select({ bloqueadoHasta: usuarios.bloqueadoHasta })
++    .from(usuarios)
+     .where(eq(usuarios.id, usuarioId));
++  // Si alguien la desbloqueó justo ahora, se pide reintentar.
++  return fila?.bloqueadoHasta ?? new Date().toISOString();
+ }
+ 
+ export function mensajeCuentaBloqueada(

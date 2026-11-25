@@ -1,0 +1,32 @@
+[
+ {
+  "id": "UI-01",
+  "prueba": "Contraseña incorrecta: aviso y sigue en el login",
+  "ok": true,
+  "obtenido": "401; ste tu contraseña? Correo o contraseña incorrectos Ingresar al sistema"
+ },
+ {
+  "id": "UI-02",
+  "prueba": "Al 5.º fallo: cuenta bloqueada con los minutos",
+  "ok": true,
+  "obtenido": "401,401,401,401,403; Cuenta bloqueada por varios intentos fallidos. Intenta nuevamente en 15 minuto(s)."
+ },
+ {
+  "id": "UI-03",
+  "prueba": "Bloqueada, la contraseña correcta no entra",
+  "ok": true,
+  "obtenido": "403, sigue en /login"
+ },
+ {
+  "id": "UI-04",
+  "prueba": "Límite por IP: aviso de demasiados intentos",
+  "ok": true,
+  "obtenido": "429; Demasiados intentos de inicio de sesión desde esta conexión. Espera un minuto e intenta de nuevo."
+ },
+ {
+  "id": "UI-05",
+  "prueba": "Celular (390 px): aviso visible y sin desborde",
+  "ok": true,
+  "obtenido": "403; desborde 0 px"
+ }
+]
