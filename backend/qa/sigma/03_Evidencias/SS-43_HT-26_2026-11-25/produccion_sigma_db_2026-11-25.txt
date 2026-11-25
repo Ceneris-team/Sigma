@@ -1,0 +1,9 @@
+Consulta de solo lectura en produccion (Lightsail, PostgreSQL 5432, base sigma_db), 25/11/2026.
+Ejecutada por el responsable de la tarea por SSH; no se cambio nada.
+
+ultima migracion: 0120_exportacion_excel_por_agente.sql | total: 127
+0127_rls_tenant y 0128_rol_aplicacion_rls: no aplicadas (la consulta no devolvio filas)
+tablas con tenant_id: 63 | con RLS activa: 0
+conexiones: sigma_user = 10
+rol: sigma_user | superusuario false | elude RLS false
+duenos de tablas: sigma_user
