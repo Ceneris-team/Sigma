@@ -1,0 +1,4 @@
+Error: RLS no se aplica al rol «sigma_app». Revisa la conexión de la aplicación.
+    at verificarRlsActivo (ss33\wt_mut\backend\scripts\qa-ht22-aislamiento.ts:114:25)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async main (ss33\wt_mut\backend\scripts\qa-ht22-aislamiento.ts:146:23)

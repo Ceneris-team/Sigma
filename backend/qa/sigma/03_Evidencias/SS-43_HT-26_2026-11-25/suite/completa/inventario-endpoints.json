@@ -1,0 +1,8315 @@
+{
+  "generado": "2026-11-25T20:17:34.641Z",
+  "base": "sigma_ht22_test",
+  "total": 459,
+  "porMetodo": {
+    "GET": 248,
+    "POST": 122,
+    "PUT": 19,
+    "PATCH": 42,
+    "DELETE": 28
+  },
+  "rutasFueraDeControladores": [],
+  "tenants": {
+    "A": {
+      "id": "a22a0000-0000-4000-a000-00000000000a",
+      "codigo": "HT22A",
+      "usuario": "ht22a-admin@ht22.test"
+    },
+    "B": {
+      "id": "b22b0000-0000-4000-b000-00000000000b",
+      "codigo": "HT22B",
+      "usuario": "ht22b-admin@ht22.test"
+    }
+  },
+  "tablasSembradas": 79,
+  "tablasConTenant": 83,
+  "tablasOmitidas": {
+    "roles_tenant": "HT22A: new row for relation \"roles_tenant\" violates check constraint \"roles_tenant_nombre_check\"",
+    "lmp_configuraciones": "HT22A: lmp_configuraciones.norma_id → lmp_normas_globales sin fila previa",
+    "roles_tenant_asignaciones": "HT22A: roles_tenant_asignaciones.rol_tenant_id → roles_tenant sin fila previa",
+    "lmp_evaluaciones": "HT22A: lmp_evaluaciones.configuracion_id → lmp_configuraciones sin fila previa"
+  },
+  "endpoints": [
+    {
+      "firma": "GET /",
+      "controlador": "AppController.getHello",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /ajustes-descanso",
+      "controlador": "PersonalController.registrarAjuste",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "personalId",
+        "delta",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /api/proyectos/:id/metas",
+      "controlador": "MetasMonitoreoController.listarMetas",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "metas_monitoreo"
+      ]
+    },
+    {
+      "firma": "POST /api/proyectos/:id/metas",
+      "controlador": "MetasMonitoreoController.registrarMetas",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "puntosTotalesProyecto",
+        "metas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "metas_monitoreo"
+      ]
+    },
+    {
+      "firma": "GET /api/proyectos/agentes/monitoreo",
+      "controlador": "MetasMonitoreoController.listarAgentesMonitoreo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "metas_monitoreo"
+      ]
+    },
+    {
+      "firma": "GET /ausencias/personal/:id",
+      "controlador": "AusenciasController.getAusenciasPorPersonal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /ausencias/personal/:id/asignaciones",
+      "controlador": "AusenciasController.getAsignacionesPorPersonal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /ausencias/personal/:id/bloques-cronograma",
+      "controlador": "AusenciasController.getBloquesCronogramaPorPersonal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /ausencias/personal/:id/saldo-vacaciones",
+      "controlador": "AusenciasController.getSaldoVacaciones",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "POST /ausencias/sync",
+      "controlador": "AusenciasController.syncFromRrhh",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "personalId",
+        "dni",
+        "programaCodigo",
+        "ausenciaId",
+        "idExternoRrhh",
+        "tipo",
+        "fechaInicio",
+        "fechaFin",
+        "estado",
+        "accion",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/cambiar-programa",
+      "controlador": "AuthController.cambiarPrograma",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "codigo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/invitaciones/aceptar",
+      "controlador": "AceptarInvitacionController.aceptar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "nombres",
+        "apellidos",
+        "contrasena",
+        "dni",
+        "token"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/invitaciones/consultar",
+      "controlador": "AceptarInvitacionController.consultar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "token"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/login",
+      "controlador": "AuthController.login",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "email",
+        "password"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/logout",
+      "controlador": "AuthController.logout",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /auth/me",
+      "controlador": "AuthController.getMe",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "DELETE /auth/me/firma",
+      "controlador": "AuthController.eliminarMiFirma",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "mi_firma",
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /auth/me/firma",
+      "controlador": "AuthController.guardarMiFirma",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "imagenBase64"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "mi_firma",
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /auth/perfil",
+      "controlador": "AuthController.getPerfil",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /auth/permisos",
+      "controlador": "AuthController.getPermisos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/recuperar-contrasena",
+      "controlador": "AuthController.recuperarContrasena",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "email"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/refresh",
+      "controlador": "AuthController.refresh",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/restablecer-contrasena",
+      "controlador": "AuthController.restablecerContrasena",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "token",
+        "password"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /auth/sesiones",
+      "controlador": "AuthController.listarSesiones",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /auth/sesiones/cerrar-todas",
+      "controlador": "AuthController.cerrarTodas",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /cadenas-custodia/:id",
+      "controlador": "CadenasCustodiaController.obtener",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cadenas"
+      ]
+    },
+    {
+      "firma": "GET /cadenas-custodia/:id/descargar",
+      "controlador": "CadenasCustodiaController.descargar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cadenas",
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /cadenas-custodia/:id/firmar",
+      "controlador": "CadenasCustodiaController.firmar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "cadenas",
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /cadenas-custodia/generar",
+      "controlador": "CadenasCustodiaController.generar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cadenas"
+      ]
+    },
+    {
+      "firma": "GET /cadenas-custodia/proyecto/:proyectoId",
+      "controlador": "CadenasCustodiaController.listarPorProyecto",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cadenas",
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /catalogos",
+      "controlador": "CatalogosController.listarTodos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "catalogos",
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /catalogos/:campo",
+      "controlador": "CatalogosController.listarPorCampo",
+      "parametros": [
+        "campo"
+      ],
+      "query": [
+        "incluirInactivas"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "catalogos",
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /catalogos/:campo",
+      "controlador": "CatalogosController.crear",
+      "parametros": [
+        "campo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "valor",
+        "orden"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "supervisor",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": [
+        "catalogos"
+      ]
+    },
+    {
+      "firma": "GET /catalogos/exportar",
+      "controlador": "CatalogosController.exportar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "supervisor",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": [
+        "catalogos"
+      ]
+    },
+    {
+      "firma": "POST /catalogos/importar",
+      "controlador": "CatalogosController.importar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": [
+        "owner",
+        "supervisor",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": [
+        "catalogos"
+      ]
+    },
+    {
+      "firma": "DELETE /catalogos/opciones/:id",
+      "controlador": "CatalogosController.eliminar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "supervisor",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": [
+        "catalogos"
+      ]
+    },
+    {
+      "firma": "PATCH /catalogos/opciones/:id",
+      "controlador": "CatalogosController.actualizar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "valor",
+        "orden",
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "supervisor",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": [
+        "catalogos"
+      ]
+    },
+    {
+      "firma": "GET /clientes",
+      "controlador": "ClientesController.listar",
+      "parametros": [],
+      "query": [
+        "q"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /clientes",
+      "controlador": "ClientesController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "razonSocial",
+        "ruc",
+        "contacto",
+        "email",
+        "telefono"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "DELETE /clientes/:id",
+      "controlador": "ClientesController.eliminar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /clientes/:id",
+      "controlador": "ClientesController.obtener",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /clientes/:id",
+      "controlador": "ClientesController.actualizar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "razonSocial",
+        "ruc",
+        "contacto",
+        "email",
+        "telefono",
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /clientes/admin",
+      "controlador": "ClientesController.listarTodos",
+      "parametros": [],
+      "query": [
+        "q"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio",
+      "controlador": "ConfiguracionEspacioController.listar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo",
+      "controlador": "ConfiguracionEspacioController.obtener",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /configuracion-espacio/:codigo",
+      "controlador": "ConfiguracionEspacioController.actualizar",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "iaHabilitada",
+        "icono",
+        "colorRgb",
+        "imagenUrl",
+        "estado",
+        "presetFicha",
+        "normaGases"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/agentes",
+      "controlador": "ConfiguracionEspacioController.agentes",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /configuracion-espacio/:codigo/agentes",
+      "controlador": "ConfiguracionEspacioController.fijarAgentes",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "agentes"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/agentes/:id/versiones",
+      "controlador": "ConfiguracionEspacioController.versionesAgente",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/agentes/:id/versiones",
+      "controlador": "ConfiguracionEspacioController.publicarVersionAgente",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "versionActual",
+        "descripcion",
+        "metaPuntosPorDia",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/editor-agentes",
+      "controlador": "ConfiguracionEspacioController.agentesEditor",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/editor-agentes",
+      "controlador": "ConfiguracionEspacioController.crearAgente",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "clave",
+        "tipoReferencia",
+        "metaPuntosPorDia",
+        "descripcion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/editor-agentes/:id",
+      "controlador": "ConfiguracionEspacioController.agenteEditor",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/editor-agentes/:id/publicar",
+      "controlador": "ConfiguracionEspacioController.publicarFormularioAgente",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "versionActual",
+        "formulario",
+        "descripcion",
+        "metaPuntosPorDia",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/editor-agentes/biblioteca",
+      "controlador": "ConfiguracionEspacioController.bibliotecaAgentes",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/editor-agentes/clonar",
+      "controlador": "ConfiguracionEspacioController.clonarAgente",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "origen",
+        "nombre",
+        "clave"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/editor-agentes/validar",
+      "controlador": "ConfiguracionEspacioController.validarFormularioAgente",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "formulario"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/identidad",
+      "controlador": "ConfiguracionEspacioController.obtenerIdentidad",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /configuracion-espacio/:codigo/identidad",
+      "controlador": "ConfiguracionEspacioController.guardarIdentidad",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "logo",
+        "encabezado",
+        "pie",
+        "primario",
+        "secundario"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/identidad/previsualizar/:formato",
+      "controlador": "ConfiguracionEspacioController.previsualizarIdentidad",
+      "parametros": [
+        "codigo",
+        "formato"
+      ],
+      "query": [],
+      "cuerpo": [
+        "logo",
+        "encabezado",
+        "pie",
+        "primario",
+        "secundario"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/marca",
+      "controlador": "ConfiguracionEspacioController.marca",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /configuracion-espacio/:codigo/modulos",
+      "controlador": "ConfiguracionEspacioController.fijarModulos",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "activos"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /configuracion-espacio/:codigo/modulos/:clave",
+      "controlador": "ConfiguracionEspacioController.cambiarModulo",
+      "parametros": [
+        "codigo",
+        "clave"
+      ],
+      "query": [],
+      "cuerpo": [
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/navegacion",
+      "controlador": "ConfiguracionEspacioController.navegacion",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/notificaciones",
+      "controlador": "ConfiguracionEspacioController.notificaciones",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /configuracion-espacio/:codigo/notificaciones/:id/leida",
+      "controlador": "ConfiguracionEspacioController.marcarNotificacionLeida",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/politica-modulos",
+      "controlador": "ConfiguracionEspacioController.politicaModulos",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /configuracion-espacio/:codigo/politica-modulos",
+      "controlador": "ConfiguracionEspacioController.guardarPoliticaModulos",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "plan",
+        "permitidos"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/retencion",
+      "controlador": "RetencionController.estado",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/retencion/bloqueos",
+      "controlador": "RetencionController.bloquear",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "tipo",
+        "recursoRegistroId",
+        "proyectoId",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/retencion/bloqueos/:id/liberar",
+      "controlador": "RetencionController.liberar",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/retencion/ejecutar",
+      "controlador": "RetencionController.ejecutar",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /configuracion-espacio/:codigo/retencion/politicas/:tipo",
+      "controlador": "RetencionController.guardar",
+      "parametros": [
+        "codigo",
+        "tipo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "dias",
+        "activa",
+        "version"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/retencion/recursos",
+      "controlador": "RetencionController.recursos",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/roles-modulos",
+      "controlador": "ConfiguracionEspacioController.rolesModulos",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /configuracion-espacio/:codigo/roles-modulos",
+      "controlador": "ConfiguracionEspacioController.fijarRolesModulos",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "asignaciones"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/roles-tenant",
+      "controlador": "RolesTenantController.listar",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": "roles:gestionar",
+      "modulos": null
+    },
+    {
+      "firma": "POST /configuracion-espacio/:codigo/roles-tenant",
+      "controlador": "RolesTenantController.crear",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "etiqueta",
+        "descripcion",
+        "rolBaseId",
+        "permisos"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": "roles:gestionar",
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /configuracion-espacio/:codigo/roles-tenant/:id",
+      "controlador": "RolesTenantController.editar",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "etiqueta",
+        "descripcion",
+        "permisos",
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": "roles:gestionar",
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/:codigo/roles-tenant/:id/historial",
+      "controlador": "RolesTenantController.historial",
+      "parametros": [
+        "codigo",
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": "roles:gestionar",
+      "modulos": null
+    },
+    {
+      "firma": "PUT /configuracion-espacio/:codigo/roles-tenant/:id/usuarios/:usuarioId",
+      "controlador": "RolesTenantController.asignar",
+      "parametros": [
+        "codigo",
+        "id",
+        "usuarioId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": "roles:gestionar",
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/modulos",
+      "controlador": "ConfiguracionEspacioController.catalogo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/normas-gases",
+      "controlador": "ConfiguracionEspacioController.normasGases",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /configuracion-espacio/presets",
+      "controlador": "ConfiguracionEspacioController.presets",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /cronograma/preview-bloques",
+      "controlador": "CronogramaController.previewBloques",
+      "parametros": [],
+      "query": [
+        "sede_id",
+        "fecha_inicio",
+        "fecha_fin",
+        "dias_traslado",
+        "dias_induccion"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/activar",
+      "controlador": "CronogramaController.activarCronograma",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fecha_inicio",
+        "fecha_fin",
+        "sustento_doc_url",
+        "sustento_doc_nombre",
+        "dias_traslado",
+        "dias_induccion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/bloques",
+      "controlador": "CronogramaController.getBloques",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "PATCH /cronograma/proyectos/:proyectoId/bloques",
+      "controlador": "CronogramaController.actualizarCronograma",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fecha_inicio",
+        "fecha_fin",
+        "dias_traslado",
+        "dias_induccion",
+        "headcount",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/cronograma-completo",
+      "controlador": "CronogramaController.getConsolidado",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/dias-campo",
+      "controlador": "CronogramaController.getDiasCampo",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/dias-campo",
+      "controlador": "CronogramaController.registrarDiasCampo",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fechas",
+        "notas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "DELETE /cronograma/proyectos/:proyectoId/dias-campo/:diaId",
+      "controlador": "CronogramaController.eliminarDiaCampo",
+      "parametros": [
+        "proyectoId",
+        "diaId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/dias-descanso",
+      "controlador": "CronogramaController.getDiasDescanso",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/dias-descanso",
+      "controlador": "CronogramaController.registrarDiasDescanso",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fechas",
+        "regimenId",
+        "notas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "DELETE /cronograma/proyectos/:proyectoId/dias-descanso/:diaId",
+      "controlador": "CronogramaController.eliminarDiaDescanso",
+      "parametros": [
+        "proyectoId",
+        "diaId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/dias-gabinete",
+      "controlador": "CronogramaController.getDiasGabinete",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/dias-gabinete",
+      "controlador": "CronogramaController.registrarDiasGabinete",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fechas",
+        "notas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "DELETE /cronograma/proyectos/:proyectoId/dias-gabinete/:diaId",
+      "controlador": "CronogramaController.eliminarDiaGabinete",
+      "parametros": [
+        "proyectoId",
+        "diaId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/dias-induccion",
+      "controlador": "CronogramaController.getDiasInduccion",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/dias-induccion",
+      "controlador": "CronogramaController.registrarDiasInduccion",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fechas",
+        "notas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "DELETE /cronograma/proyectos/:proyectoId/dias-induccion/:diaId",
+      "controlador": "CronogramaController.eliminarDiaInduccion",
+      "parametros": [
+        "proyectoId",
+        "diaId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/dias-traslado",
+      "controlador": "CronogramaController.getDiasTraslado",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/dias-traslado",
+      "controlador": "CronogramaController.registrarDiasTraslado",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fechas",
+        "notas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "DELETE /cronograma/proyectos/:proyectoId/dias-traslado/:diaId",
+      "controlador": "CronogramaController.eliminarDiaTraslado",
+      "parametros": [
+        "proyectoId",
+        "diaId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/preview-reprogramacion",
+      "controlador": "CronogramaController.previewReprogramacion",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fecha_inicio",
+        "fecha_fin",
+        "dias_traslado",
+        "dias_induccion",
+        "headcount",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /cronograma/proyectos/:proyectoId/sustento",
+      "controlador": "CronogramaController.actualizarSustento",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "sustento_doc_url",
+        "sustento_doc_nombre"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/proyectos/:proyectoId/sustentos",
+      "controlador": "CronogramaController.listarSustentos",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/regimenes-laborales",
+      "controlador": "CronogramaController.listarRegimenes",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /cronograma/vista-general",
+      "controlador": "CronogramaController.getVistaGeneral",
+      "parametros": [],
+      "query": [
+        "clienteId",
+        "sedeId"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /equipo-trabajo",
+      "controlador": "EquipoTrabajoController.listar",
+      "parametros": [],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "lider_proyecto",
+        "supervisor"
+      ],
+      "permiso": null,
+      "modulos": [
+        "equipo_trabajo"
+      ]
+    },
+    {
+      "firma": "PATCH /equipo-trabajo/:id/hibrido",
+      "controlador": "EquipoTrabajoController.cambiarHibrido",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "hibrido",
+        "duracionCantidad",
+        "duracionUnidad"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "lider_proyecto",
+        "supervisor"
+      ],
+      "permiso": null,
+      "modulos": [
+        "equipo_trabajo"
+      ]
+    },
+    {
+      "firma": "GET /equipos",
+      "controlador": "EquiposController.listar",
+      "parametros": [],
+      "query": [
+        "estadoCalibracion",
+        "estadoOperatividad",
+        "tipoEquipoId",
+        "busqueda",
+        "ubicacion",
+        "certificado",
+        "page",
+        "limit"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "POST /equipos",
+      "controlador": "EquiposController.crearEquipo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "tipoEquipoId",
+        "numeroSerie",
+        "nombreModelo",
+        "marca",
+        "estadoOperatividad",
+        "ubicacion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "DELETE /equipos/:id",
+      "controlador": "EquiposController.eliminar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/:id",
+      "controlador": "EquiposController.obtenerPorId",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/:id/certificados",
+      "controlador": "EquiposController.getHistorial",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "POST /equipos/:id/certificados",
+      "controlador": "EquiposController.cargarCertificado",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "numeroCertificado",
+        "laboratorio",
+        "fechaEmision",
+        "fechaVencimiento",
+        "ubicacion"
+      ],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/:id/certificados/vigente",
+      "controlador": "EquiposController.getCertificadoVigente",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "PATCH /equipos/:id/estado",
+      "controlador": "EquiposController.actualizarEstado",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "estadoOperatividad",
+        "estadoCalibracion",
+        "ubicacion",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/:id/historial-estado",
+      "controlador": "EquiposController.getHistorialEstado",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/:id/historial-usos",
+      "controlador": "EquiposController.getHistorialUsos",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/:id/ultimo-uso",
+      "controlador": "EquiposController.getUltimoUso",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/alertas/calibracion",
+      "controlador": "EquiposController.getAlertasCalibracion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "PATCH /equipos/alertas/calibracion/:id/leer",
+      "controlador": "EquiposController.marcarAlertaLeida",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/buscar-serial/:numeroSerie",
+      "controlador": "EquiposController.buscarPorSerial",
+      "parametros": [
+        "numeroSerie"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/calibracion/resumen",
+      "controlador": "EquiposController.getResumenCalibracion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/exportar",
+      "controlador": "EquiposController.exportar",
+      "parametros": [],
+      "query": [
+        "estadoCalibracion",
+        "estadoOperatividad",
+        "tipoEquipoId",
+        "busqueda",
+        "ubicacion",
+        "certificado",
+        "page",
+        "limit"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "POST /equipos/importar",
+      "controlador": "EquiposController.importar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /equipos/serie/:numeroSerie",
+      "controlador": "EquiposController.buscarPorNumeroSerie",
+      "parametros": [
+        "numeroSerie"
+      ],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos",
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /equipos/tipos",
+      "controlador": "EquiposController.getTiposEquipo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos",
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /equipos/ubicaciones",
+      "controlador": "EquiposController.getTiposUbicacion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos"
+      ]
+    },
+    {
+      "firma": "GET /health",
+      "controlador": "AppController.getSalud",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /informes/agentes",
+      "controlador": "InformesController.listarAgentesCatalogo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "PATCH /informes/aprobar",
+      "controlador": "InformesController.aprobar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "versionId",
+        "notasRevision"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "POST /informes/generar",
+      "controlador": "InformesController.generar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "proyectoId",
+        "agenteId",
+        "notasRevision"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "POST /informes/previsualizar",
+      "controlador": "InformesController.previsualizar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "proyectoId",
+        "agenteId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/proyecto/:proyectoId",
+      "controlador": "InformesController.listarPorProyecto",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/proyecto/:proyectoId/agente/:agenteId/resultados",
+      "controlador": "InformesController.obtenerResultadosAgente",
+      "parametros": [
+        "proyectoId",
+        "agenteId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/proyecto/:proyectoId/agente/:agenteId/resultados/export/word",
+      "controlador": "InformesController.exportarResultadosWord",
+      "parametros": [
+        "proyectoId",
+        "agenteId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/proyecto/:proyectoId/agentes",
+      "controlador": "InformesController.listarAgentesConFichas",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/proyecto/:proyectoId/avance",
+      "controlador": "InformesController.obtenerAvance",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/proyecto/:proyectoId/avance/export",
+      "controlador": "InformesController.exportarAvanceExcel",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/proyecto/:proyectoId/programados",
+      "controlador": "InformesController.listarProgramados",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "PATCH /informes/proyecto/:proyectoId/programados",
+      "controlador": "InformesController.guardarProgramados",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "items"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/uso-por-proyecto",
+      "controlador": "InformesController.obtenerUsoPorProyecto",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/version/:versionId",
+      "controlador": "InformesController.obtenerVersion",
+      "parametros": [
+        "versionId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /informes/version/:versionId/descargar",
+      "controlador": "InformesController.descargar",
+      "parametros": [
+        "versionId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "POST /jornadas-campo",
+      "controlador": "PersonalController.registrarJornada",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "personalId",
+        "proyectoId",
+        "fecha",
+        "horasJornada",
+        "generaDescanso",
+        "notas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "PUT /lmp/agentes/:id",
+      "controlador": "LmpController.configurar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "normaId",
+        "valor",
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /lmp/configuracion",
+      "controlador": "LmpController.configuracion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /lmp/normas",
+      "controlador": "LmpController.catalogo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /lmp/normas",
+      "controlador": "LmpController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "codigo",
+        "version",
+        "agenteClave",
+        "parametro",
+        "campo",
+        "unidad",
+        "comparador",
+        "valor",
+        "fuente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /lmp/normas/:id",
+      "controlador": "LmpController.estado",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /lmp/reporte",
+      "controlador": "LmpController.reporte",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/agentes",
+      "controlador": "MonitoreoController.listarAgentes",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/agentes/:id/definicion",
+      "controlador": "MonitoreoController.definicionAgente",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/alarmas",
+      "controlador": "AnalisisDatosController.alarmasRango",
+      "parametros": [],
+      "query": [
+        "gas",
+        "hasta",
+        "desde",
+        "equipo"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "PUT /monitoreo/analisis-datos/alarmas/justificaciones",
+      "controlador": "AnalisisDatosController.guardarJustificacionAlarma",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "equipo",
+        "gas",
+        "nivel",
+        "sentido",
+        "inicio",
+        "texto"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:gases_configurar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/analisis-datos/asistente",
+      "controlador": "AnalisisDatosController.asistenteIa",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "equipo",
+        "gas",
+        "desde",
+        "hasta",
+        "refrescar",
+        "soloCache"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/analisis-datos/asistente/chat",
+      "controlador": "AnalisisDatosController.conversar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "equipo",
+        "gas",
+        "desde",
+        "hasta",
+        "mensajes"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/asistente/estado",
+      "controlador": "AnalisisDatosController.estadoAsistente",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/cobertura",
+      "controlador": "AnalisisDatosController.cobertura",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/configuracion/deriva",
+      "controlador": "AnalisisDatosController.derivaCero",
+      "parametros": [],
+      "query": [
+        "hasta",
+        "desde"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:gases_configurar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/configuracion/historial",
+      "controlador": "AnalisisDatosController.historialConfiguracion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:gases_configurar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/detectores",
+      "controlador": "AnalisisDatosController.detectores",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "equipos:ver",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/analisis-datos/detectores",
+      "controlador": "AnalisisDatosController.registrarDetector",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "serie",
+        "marca",
+        "modelo",
+        "fechaCalibracion",
+        "fechaVencimiento",
+        "ultimoBump"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "equipos:crear",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "PUT /monitoreo/analisis-datos/detectores/:id",
+      "controlador": "AnalisisDatosController.editarDetector",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "serie",
+        "marca",
+        "modelo",
+        "fechaCalibracion",
+        "fechaVencimiento",
+        "ultimoBump"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "equipos:editar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/estado-gases",
+      "controlador": "AnalisisDatosController.estadoGases",
+      "parametros": [],
+      "query": [
+        "hasta",
+        "desde",
+        "equipo"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/flota",
+      "controlador": "AnalisisDatosController.flota",
+      "parametros": [],
+      "query": [
+        "soloExcepciones",
+        "hasta",
+        "desde"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "DELETE /monitoreo/analisis-datos/importaciones",
+      "controlador": "AnalisisDatosController.limpiarImportaciones",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "DELETE /monitoreo/analisis-datos/importaciones/:id",
+      "controlador": "AnalisisDatosController.eliminarImportacion",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/importaciones/:id/original",
+      "controlador": "AnalisisDatosController.descargarOriginal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/importaciones/historial",
+      "controlador": "AnalisisDatosController.historialImportaciones",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/analisis-datos/importar",
+      "controlador": "AnalisisDatosController.importar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "detectores",
+        "confirmarCadencia"
+      ],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/analisis-datos/importar-lote",
+      "controlador": "AnalisisDatosController.importarLote",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "detectores",
+        "confirmarCadencia",
+        "previsualizar"
+      ],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/jornadas",
+      "controlador": "AnalisisDatosController.jornadas",
+      "parametros": [],
+      "query": [
+        "trabajador",
+        "equipo",
+        "hasta",
+        "desde"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "PUT /monitoreo/analisis-datos/justificaciones",
+      "controlador": "AnalisisDatosController.guardarJustificacion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "equipo",
+        "gas",
+        "hora",
+        "texto"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:gases_configurar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/reporte",
+      "controlador": "AnalisisDatosController.reporte",
+      "parametros": [],
+      "query": [
+        "hasta",
+        "desde",
+        "equipo"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/resumen",
+      "controlador": "AnalisisDatosController.resumen",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/analisis-datos/revisar-detectores",
+      "controlador": "AnalisisDatosController.revisarDetectores",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/seguridad",
+      "controlador": "AnalisisDatosController.seguridad",
+      "parametros": [],
+      "query": [
+        "hasta",
+        "desde",
+        "equipo"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "PUT /monitoreo/analisis-datos/seguridad",
+      "controlador": "AnalisisDatosController.guardarRegistroSeguridad",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "estado",
+        "version",
+        "equipo",
+        "fecha",
+        "horaInicio",
+        "horaFin",
+        "monitorista",
+        "acompanante",
+        "evacuacion",
+        "evacuacionHora",
+        "comunicadoA",
+        "comunicacionHora",
+        "observaciones"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/serie",
+      "controlador": "AnalisisDatosController.serie",
+      "parametros": [],
+      "query": [
+        "escenario",
+        "comparar",
+        "hasta",
+        "desde",
+        "gas",
+        "equipo"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "PUT /monitoreo/analisis-datos/umbrales/:gas",
+      "controlador": "AnalisisDatosController.guardarUmbral",
+      "parametros": [
+        "gas"
+      ],
+      "query": [],
+      "cuerpo": [
+        "unidad",
+        "limiteInferior",
+        "limiteSuperior",
+        "evacuacion",
+        "holgura",
+        "stel",
+        "twa",
+        "umbralCambio",
+        "toleranciaDeriva",
+        "fuenteNorma"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:gases_configurar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/analisis-datos/umbrales/:gas/historial",
+      "controlador": "AnalisisDatosController.historialUmbral",
+      "parametros": [
+        "gas"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "analisis_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/base-datos",
+      "controlador": "MonitoreoController.listarBaseDatos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/base-datos/:id",
+      "controlador": "MonitoreoController.actualizarBaseDatos",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "DELETE /monitoreo/base-datos/columnas/:agenteId",
+      "controlador": "ExportacionExcelController.restablecerColumnas",
+      "parametros": [
+        "agenteId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/base-datos/columnas/:agenteId",
+      "controlador": "ExportacionExcelController.columnas",
+      "parametros": [
+        "agenteId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "PUT /monitoreo/base-datos/columnas/:agenteId",
+      "controlador": "ExportacionExcelController.guardarColumnas",
+      "parametros": [
+        "agenteId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/base-datos/export",
+      "controlador": "MonitoreoController.exportarBaseDatos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/base-datos/exportacion/opciones",
+      "controlador": "ExportacionExcelController.opciones",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/base-datos/exportaciones",
+      "controlador": "ExportacionExcelController.listar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/base-datos/exportaciones",
+      "controlador": "ExportacionExcelController.solicitar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/base-datos/exportaciones/:id/aviso-visto",
+      "controlador": "ExportacionExcelController.avisoVisto",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/base-datos/exportaciones/:id/descargar",
+      "controlador": "ExportacionExcelController.descargar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "base_datos"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/biologicos/prefill",
+      "controlador": "MonitoreoController.prefillBiologicos",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/conflictos-sync",
+      "controlador": "MonitoreoController.listarConflictosSync",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/conflictos-sync/:id",
+      "controlador": "MonitoreoController.compararConflictoSync",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/conflictos-sync/:id/resolver",
+      "controlador": "MonitoreoController.resolverConflictoSync",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "decision",
+        "versionEdicion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/disergonomicos/catalogo",
+      "controlador": "MonitoreoController.catalogoDisergonomicos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/disergonomicos/prefill",
+      "controlador": "MonitoreoController.prefillDisergonomicos",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/dosimetria/codigo-cadena",
+      "controlador": "MonitoreoController.codigoCadenaDosimetria",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/dosimetria/extraer-pdf",
+      "controlador": "MonitoreoController.extraerPdfDosimetria",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/dosimetria/prefill",
+      "controlador": "MonitoreoController.prefillDosimetria",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/equipos",
+      "controlador": "MonitoreoController.buscarEquipos",
+      "parametros": [],
+      "query": [
+        "proyecto_id",
+        "tipo_equipo_id",
+        "q"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/esquema-tablas",
+      "controlador": "MonitoreoController.obtenerMapaTablas",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/estres-termico-calor/prefill",
+      "controlador": "MonitoreoController.prefillEstresTermicoCalor",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/estres-termico-frio/catalogos",
+      "controlador": "MonitoreoController.catalogosEstresTermicoFrio",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/estres-termico-frio/prefill",
+      "controlador": "MonitoreoController.prefillEstresTermicoFrio",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas",
+      "controlador": "MonitoreoController.listarFichas",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas",
+      "controlador": "MonitoreoController.crearFicha",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "proyectoId",
+        "personalId",
+        "vinculacionTipo",
+        "datosAgente",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "unidad",
+        "limitePermisible",
+        "superaLimite",
+        "puntoMonitoreo",
+        "pendienteOffline",
+        "notasCampo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:fichaId/archivos-equipo/:archivoId",
+      "controlador": "MonitoreoController.actualizarArchivoEquipo",
+      "parametros": [
+        "fichaId",
+        "archivoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "incluirGraficaInforme"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:fichaId/archivos-equipo/:archivoId/procesar",
+      "controlador": "MonitoreoController.procesarArchivoEquipo",
+      "parametros": [
+        "fichaId",
+        "archivoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:fichaId/archivos-equipo/:archivoId/serie",
+      "controlador": "MonitoreoController.obtenerSerieArchivoEquipo",
+      "parametros": [
+        "fichaId",
+        "archivoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "DELETE /monitoreo/fichas/:id",
+      "controlador": "MonitoreoController.eliminarFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id",
+      "controlador": "MonitoreoController.obtenerFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/anular",
+      "controlador": "MonitoreoController.anularFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/aprobar",
+      "controlador": "MonitoreoController.aprobarFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/aprobar-informe",
+      "controlador": "MonitoreoController.aprobarFichaEnInforme",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/archivos-equipo",
+      "controlador": "MonitoreoController.listarArchivosEquipo",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:id/archivos-equipo",
+      "controlador": "MonitoreoController.subirArchivoEquipo",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:id/cadena/regenerar-pdf",
+      "controlador": "MonitoreoController.regenerarPdfCadenaDosimetria",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/campos-generales",
+      "controlador": "MonitoreoController.actualizarCamposGenericosFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/completitud",
+      "controlador": "MonitoreoController.evaluarCompletitudFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:id/enviar-a-informes",
+      "controlador": "MonitoreoController.enviarFichaAInformes",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/enviar-revision",
+      "controlador": "MonitoreoController.enviarRevisionFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/acido-inorganico-volatil-excel",
+      "controlador": "MonitoreoController.exportarAcidoInorganicoVolatilExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/acido-inorganico-volatil-pdf",
+      "controlador": "MonitoreoController.exportarAcidoInorganicoVolatilPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/arsenico-excel",
+      "controlador": "MonitoreoController.exportarArsenicoExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/arsenico-pdf",
+      "controlador": "MonitoreoController.exportarArsenicoPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/dosimetria-excel",
+      "controlador": "MonitoreoController.exportarDosimetriaExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/dosimetria-pdf",
+      "controlador": "MonitoreoController.exportarDosimetriaPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/ficha-dinamica-excel",
+      "controlador": "MonitoreoController.exportarFichaDinamicaExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/gases-so2-h2s-excel",
+      "controlador": "MonitoreoController.exportarGasesSo2H2sExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/gases-so2-h2s-pdf",
+      "controlador": "MonitoreoController.exportarGasesSo2H2sPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/gases-voc-blackline-excel",
+      "controlador": "MonitoreoController.exportarGasesVocBlacklineExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/gases-voc-blackline-pdf",
+      "controlador": "MonitoreoController.exportarGasesVocBlacklinePdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/gases-voc-excel",
+      "controlador": "MonitoreoController.exportarGasesVocExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/gases-voc-pdf",
+      "controlador": "MonitoreoController.exportarGasesVocPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/humos-metalicos-excel",
+      "controlador": "MonitoreoController.exportarHumosMetalicosExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/humos-metalicos-pdf",
+      "controlador": "MonitoreoController.exportarHumosMetalicosPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/iluminacion-cv-excel",
+      "controlador": "MonitoreoController.exportarIluminacionCvExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/iluminacion-cv-pdf",
+      "controlador": "MonitoreoController.exportarIluminacionCvPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/metales-pesados-excel",
+      "controlador": "MonitoreoController.exportarMetalesPesadosExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/metales-pesados-pdf",
+      "controlador": "MonitoreoController.exportarMetalesPesadosPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/neblina-acida-excel",
+      "controlador": "MonitoreoController.exportarNeblinaAcidaExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/neblina-acida-pdf",
+      "controlador": "MonitoreoController.exportarNeblinaAcidaPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/plomo-excel",
+      "controlador": "MonitoreoController.exportarPlomoExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/plomo-pdf",
+      "controlador": "MonitoreoController.exportarPlomoPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/polvo-excel",
+      "controlador": "MonitoreoController.exportarPolvoExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/polvo-pdf",
+      "controlador": "MonitoreoController.exportarPolvoPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/sonometria-cv-excel",
+      "controlador": "MonitoreoController.exportarSonometriaCvExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/sonometria-cv-pdf",
+      "controlador": "MonitoreoController.exportarSonometriaCvPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/vibracion-cv-excel",
+      "controlador": "MonitoreoController.exportarVibracionCvExcel",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/export/vibracion-cv-pdf",
+      "controlador": "MonitoreoController.exportarVibracionCvPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/ficha-campo/pdf",
+      "controlador": "MonitoreoController.descargarFichaCampoPdf",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/firma-final",
+      "controlador": "MonitoreoController.firmarFinal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "cadenas_por_firmar"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/firmar-admin-contrato",
+      "controlador": "MonitoreoController.firmarFinal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "cadenas_por_firmar"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/firmas",
+      "controlador": "MonitoreoController.listarFirmas",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:id/firmas",
+      "controlador": "MonitoreoController.guardarFirmas",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "firmas",
+        "monitoristaPersonalId",
+        "nombreMonitorista"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "DELETE /monitoreo/fichas/:id/firmas/:rol",
+      "controlador": "MonitoreoController.eliminarFirmaCapturada",
+      "parametros": [
+        "id",
+        "rol"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/firmas/contexto",
+      "controlador": "MonitoreoController.contextoFirmas",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:id/firmas/monitorista/actualizar",
+      "controlador": "MonitoreoController.actualizarFirmaMonitorista",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:id/firmas/pendiente",
+      "controlador": "MonitoreoController.marcarFirmasPendiente",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombreSoma",
+        "nombreMonitorista",
+        "nombreCliente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/fotos",
+      "controlador": "MonitoreoController.listarFotosFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/:id/fotos",
+      "controlador": "MonitoreoController.subirFotoFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fotoNombre"
+      ],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "DELETE /monitoreo/fichas/:id/fotos/:fotoId",
+      "controlador": "MonitoreoController.eliminarFotoFicha",
+      "parametros": [
+        "id",
+        "fotoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/fotos/:fotoId",
+      "controlador": "MonitoreoController.actualizarFotoFicha",
+      "parametros": [
+        "id",
+        "fotoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "fotoNombre",
+        "incluirInforme"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/marcar-origen-offline",
+      "controlador": "MonitoreoController.marcarFichaOrigenOffline",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/observar",
+      "controlador": "MonitoreoController.observarFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "comentario"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/quitar-aprobado-informe",
+      "controlador": "MonitoreoController.quitarAprobacionFichaEnInforme",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/quitar-firma-admin-contrato",
+      "controlador": "MonitoreoController.quitarFirmaFinal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "cadenas_por_firmar"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/fichas/:id/quitar-firma-final",
+      "controlador": "MonitoreoController.quitarFirmaFinal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "cadenas_por_firmar"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/revision",
+      "controlador": "MonitoreoController.obtenerDetalleFichaParaRevision",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/:id/sustento",
+      "controlador": "MonitoreoController.obtenerSustentoFicha",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/aprobadas",
+      "controlador": "MonitoreoController.listarFichasAprobadas",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/aprobadas-para-firmar",
+      "controlador": "MonitoreoController.listarFichasAprobadasParaFirmar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "cadenas_por_firmar"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/aprobadas-por-mi",
+      "controlador": "MonitoreoController.listarFichasAprobadasPorMi",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/biologicos",
+      "controlador": "MonitoreoController.guardarFichaBiologicos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/borradores",
+      "controlador": "MonitoreoController.listarBorradores",
+      "parametros": [],
+      "query": [
+        "agente_id",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/carga-data/lista",
+      "controlador": "MonitoreoController.listarFichasCargaData",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/dinamica",
+      "controlador": "MonitoreoController.guardarFichaDinamica",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "versionEdicion",
+        "intentoEdicionId",
+        "codigoCadena",
+        "proyectoId",
+        "agenteId",
+        "personalId",
+        "equipoId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/disergonomicos",
+      "controlador": "MonitoreoController.guardarFichaDisergonomicos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/dosimetria",
+      "controlador": "MonitoreoController.guardarFichaDosimetria",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "comentarioEdicion",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "calibradorEquipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/estres-termico-calor",
+      "controlador": "MonitoreoController.guardarFichaEstresTermicoCalor",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/estres-termico-frio",
+      "controlador": "MonitoreoController.guardarFichaEstresTermicoFrio",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "equipoId2",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/export",
+      "controlador": "MonitoreoController.exportarFichas",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/firmas-pendientes",
+      "controlador": "MonitoreoController.listarFichasFirmasPendientes",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/gases",
+      "controlador": "MonitoreoController.guardarFichaGases",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/humos-metalicos",
+      "controlador": "MonitoreoController.guardarFichaHumosMetalicos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "calibradorEquipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/iluminacion",
+      "controlador": "MonitoreoController.guardarFichaIluminacion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/observadas",
+      "controlador": "MonitoreoController.listarObservadas",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/particulas-inhalables",
+      "controlador": "MonitoreoController.guardarFichaParticulasInhalables",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "calibradorEquipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/particulas-respirables",
+      "controlador": "MonitoreoController.guardarFichaParticulasRespirables",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "calibradorEquipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/pendientes-oficina",
+      "controlador": "MonitoreoController.listarPendientesOficina",
+      "parametros": [],
+      "query": [
+        "agente_id",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/pendientes-revision",
+      "controlador": "MonitoreoController.listarFichasPendientesRevision",
+      "parametros": [],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": "campo:fichas_revisar",
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/polvo",
+      "controlador": "MonitoreoController.guardarFichaPolvo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "comentarioEdicion",
+        "proyectoId",
+        "personalId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/psicosocial",
+      "controlador": "MonitoreoController.guardarFichaPsicosocial",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/radiacion-uv",
+      "controlador": "MonitoreoController.guardarFichaRadiacionUv",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/resumen",
+      "controlador": "MonitoreoController.resumenFichas",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/fichas/revisadas-mias",
+      "controlador": "MonitoreoController.listarFichasRevisadasMias",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/silice",
+      "controlador": "MonitoreoController.guardarFichaSilice",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "calibradorEquipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/sonometria",
+      "controlador": "MonitoreoController.guardarFichaSonometria",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "equipoId",
+        "calibradorEquipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "puntoMonitoreo",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/sync",
+      "controlador": "MonitoreoController.sincronizarOffline",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "fichas"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/uso-pantallas",
+      "controlador": "MonitoreoController.guardarFichaUsoPantallas",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "puntoMonitoreo",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/vibracion-cuerpo-completo",
+      "controlador": "MonitoreoController.guardarFichaVibracionCuerpoCompleto",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/vibracion-cv",
+      "controlador": "MonitoreoController.guardarFichaVibracionCv",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "comentarioEdicion",
+        "proyectoId",
+        "personalId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/fichas/vibracion-mano-brazo",
+      "controlador": "MonitoreoController.guardarFichaVibracionManoBrazo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "accion",
+        "fichaId",
+        "codigoCadena",
+        "proyectoId",
+        "personalId",
+        "equipoId",
+        "agenteId",
+        "fechaCampo",
+        "horaInicio",
+        "horaFin",
+        "dniEvaluado",
+        "nombreEvaluado",
+        "puestoEvaluado",
+        "areaEvaluado",
+        "valorMin",
+        "valorMax",
+        "valorPico",
+        "valorTwa",
+        "limitePermisible",
+        "superaLimite",
+        "notasCampo",
+        "datosAgente"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/gases/prefill",
+      "controlador": "MonitoreoController.prefillGases",
+      "parametros": [],
+      "query": [
+        "agente",
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/headcount/:dni",
+      "controlador": "MonitoreoController.buscarHeadcountPorDni",
+      "parametros": [
+        "dni"
+      ],
+      "query": [
+        "fecha_campo",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/humos-metalicos/prefill",
+      "controlador": "MonitoreoController.prefillHumosMetalicos",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/iluminacion/catalogo",
+      "controlador": "MonitoreoController.catalogoIluminacion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/iluminacion/prefill",
+      "controlador": "MonitoreoController.prefillIluminacion",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/monitoristas-con-borradores",
+      "controlador": "MonitoreoController.listarMonitoristasConBorradores",
+      "parametros": [],
+      "query": [
+        "programa",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/monitoristas-con-observadas",
+      "controlador": "MonitoreoController.listarMonitoristasConObservadas",
+      "parametros": [],
+      "query": [
+        "programa",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/particulas-inhalables/prefill",
+      "controlador": "MonitoreoController.prefillParticulasInhalables",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/particulas-respirables/prefill",
+      "controlador": "MonitoreoController.prefillParticulasRespirables",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/personal-proyecto",
+      "controlador": "MonitoreoController.listarPersonalProyecto",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/personal/:dni",
+      "controlador": "MonitoreoController.buscarPersonalPorDni",
+      "parametros": [
+        "dni"
+      ],
+      "query": [
+        "fecha_campo",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/personal/buscar",
+      "controlador": "MonitoreoController.buscarPersonalPorPrefijo",
+      "parametros": [],
+      "query": [
+        "fecha_campo",
+        "proyecto_id",
+        "q"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/plantillas-extraccion-pdf",
+      "controlador": "PlantillasExtraccionPdfController.listar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/plantillas-extraccion-pdf",
+      "controlador": "PlantillasExtraccionPdfController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "agenteId",
+        "marca",
+        "modelo",
+        "identificadores",
+        "separadorDecimal",
+        "reglas",
+        "activa"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "PATCH /monitoreo/plantillas-extraccion-pdf/:id",
+      "controlador": "PlantillasExtraccionPdfController.actualizar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "agenteId",
+        "marca",
+        "modelo",
+        "identificadores",
+        "separadorDecimal",
+        "reglas",
+        "activa"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/plantillas-extraccion-pdf/extraer",
+      "controlador": "PlantillasExtraccionPdfController.extraer",
+      "parametros": [],
+      "query": [
+        "agenteId",
+        "fichaId"
+      ],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/proyectos",
+      "controlador": "MonitoreoController.listarProyectos",
+      "parametros": [],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/psicosocial/catalogo",
+      "controlador": "MonitoreoController.catalogoPsicosocial",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/psicosocial/prefill",
+      "controlador": "MonitoreoController.prefillPsicosocial",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/radiacion-uv/catalogo",
+      "controlador": "MonitoreoController.catalogoRadiacionUv",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/radiacion-uv/equipos",
+      "controlador": "MonitoreoController.buscarEquiposRadiacionUv",
+      "parametros": [],
+      "query": [
+        "q",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/radiacion-uv/prefill",
+      "controlador": "MonitoreoController.prefillRadiacionUv",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/silice/prefill",
+      "controlador": "MonitoreoController.prefillSilice",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/sonometria/extraer-pdf",
+      "controlador": "MonitoreoController.extraerPdfSonometria",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/sonometria/prefill",
+      "controlador": "MonitoreoController.prefillSonometria",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/uso-pantallas/prefill",
+      "controlador": "MonitoreoController.prefillUsoPantallas",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/vibracion-cuerpo-completo/equipos-fuente",
+      "controlador": "MonitoreoController.equiposFuenteVibracionCuerpoCompleto",
+      "parametros": [],
+      "query": [
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/vibracion-cuerpo-completo/prefill",
+      "controlador": "MonitoreoController.prefillVibracionCuerpoCompleto",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /monitoreo/vibracion-cv/extraer-pdf",
+      "controlador": "MonitoreoController.extraerPdfVibracionCv",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /monitoreo/vibracion-mano-brazo/prefill",
+      "controlador": "MonitoreoController.prefillVibracionManoBrazo",
+      "parametros": [],
+      "query": [
+        "dni",
+        "proyecto_id"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /notificaciones-organizacion/:codigo/configuracion",
+      "controlador": "NotificacionesOrganizacionController.configuracion",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /notificaciones-organizacion/:codigo/configuracion/:evento",
+      "controlador": "NotificacionesOrganizacionController.guardarRegla",
+      "parametros": [
+        "codigo",
+        "evento"
+      ],
+      "query": [],
+      "cuerpo": [
+        "destinatarios",
+        "autorFicha",
+        "plantillas",
+        "canales"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /notificaciones-organizacion/:codigo/historial",
+      "controlador": "NotificacionesOrganizacionController.historial",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /notificaciones-organizacion/integracion/emo",
+      "controlador": "NotificacionesOrganizacionController.recibirEmo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "tenantId",
+        "eventoId",
+        "fecha"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /notificaciones-organizacion/integracion/rebote",
+      "controlador": "NotificacionesOrganizacionController.recibirRebote",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "envioId"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /notificaciones-organizacion/mis-preferencias",
+      "controlador": "NotificacionesOrganizacionController.misPreferencias",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /notificaciones-organizacion/mis-preferencias/:evento",
+      "controlador": "NotificacionesOrganizacionController.guardarPreferencia",
+      "parametros": [
+        "evento"
+      ],
+      "query": [],
+      "cuerpo": [
+        "canales"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /organizaciones",
+      "controlador": "OrganizacionesController.listar",
+      "parametros": [],
+      "query": [
+        "q",
+        "plan",
+        "estado",
+        "tipo"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /organizaciones/:id/auditoria",
+      "controlador": "OrganizacionesController.historial",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /organizaciones/:id/plan",
+      "controlador": "OrganizacionesController.cambiarPlan",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "plan",
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /organizaciones/:id/reactivar",
+      "controlador": "OrganizacionesController.reactivar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /organizaciones/:id/suspender",
+      "controlador": "OrganizacionesController.suspender",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "motivo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /organizaciones/indicadores",
+      "controlador": "OrganizacionesController.indicadores",
+      "parametros": [],
+      "query": [
+        "meses"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /personal",
+      "controlador": "PersonalController.findAll",
+      "parametros": [],
+      "query": [
+        "disponibilidad",
+        "sedeId",
+        "soloInactivos"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal",
+        "campo",
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /personal",
+      "controlador": "PersonalController.crearPersonal",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "dni",
+        "nombres",
+        "apellidos",
+        "cargo",
+        "areaNombre",
+        "subAreaNombre",
+        "codSap",
+        "fechaIngreso",
+        "sedeId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/:id",
+      "controlador": "PersonalController.findOne",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/:id/jornadas",
+      "controlador": "PersonalController.getJornadas",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "DELETE /personal/:id/jornadas/:proyectoId",
+      "controlador": "PersonalController.limpiarJornadas",
+      "parametros": [
+        "id",
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/:id/saldo-descanso",
+      "controlador": "PersonalController.getSaldoDescanso",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/ceneris",
+      "controlador": "PersonalController.getTrabajadoresCeneris",
+      "parametros": [],
+      "query": [
+        "todos"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/disponibilidad",
+      "controlador": "PersonalController.consultarDisponibilidadPeriodo",
+      "parametros": [],
+      "query": [
+        "desde",
+        "hasta",
+        "sedeId",
+        "soloDisponibles"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/dni/:dni",
+      "controlador": "PersonalController.findByDni",
+      "parametros": [
+        "dni"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal",
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /personal/export",
+      "controlador": "PersonalController.exportarActivos",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "POST /personal/import",
+      "controlador": "PersonalController.importarDesdeExcel",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/proyectos-asignables",
+      "controlador": "PersonalController.listarProyectosAsignables",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/resumen",
+      "controlador": "PersonalController.getResumen",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/sap",
+      "controlador": "PersonalController.listarPersonalSap",
+      "parametros": [],
+      "query": [
+        "pageSize",
+        "page",
+        "buscar"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "DELETE /personal/sap/:codSap",
+      "controlador": "PersonalController.eliminarPersonalSap",
+      "parametros": [
+        "codSap"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/sap/:codSap",
+      "controlador": "PersonalController.buscarPersonalSap",
+      "parametros": [
+        "codSap"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal",
+        "campo"
+      ]
+    },
+    {
+      "firma": "PUT /personal/sap/:codSap",
+      "controlador": "PersonalController.actualizarPersonalSap",
+      "parametros": [
+        "codSap"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombreCompletoSap",
+        "puesto",
+        "gerenciaGeneral",
+        "gerencia",
+        "superintendencia"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/sap/catalogos",
+      "controlador": "PersonalController.catalogosPersonalSap",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal",
+        "campo"
+      ]
+    },
+    {
+      "firma": "POST /personal/sap/importar-excel",
+      "controlador": "PersonalController.importarPersonalSap",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/sap/plantilla-excel",
+      "controlador": "PersonalController.plantillaPersonalSap",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/simple",
+      "controlador": "PersonalController.listarPersonalSimple",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "POST /personal/simple",
+      "controlador": "PersonalController.crearPersonalSimple",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "dni",
+        "nombres",
+        "apellidos",
+        "cargo",
+        "areaNombre",
+        "codSap",
+        "proyectoId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "DELETE /personal/simple/:id",
+      "controlador": "PersonalController.eliminarPersonalSimple",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "POST /personal/simple/:id/asignar",
+      "controlador": "PersonalController.asignarPersonalSimple",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "proyectoId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "DELETE /personal/simple/:id/asignar/:proyectoId",
+      "controlador": "PersonalController.desasignarPersonalSimple",
+      "parametros": [
+        "id",
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /personal/usuarios-panel",
+      "controlador": "PersonalController.listarUsuariosPanel",
+      "parametros": [],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "PUT /personal/usuarios-panel/:usuarioId/proyecto",
+      "controlador": "PersonalController.asignarProyectoAMonitorista",
+      "parametros": [
+        "usuarioId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "proyectoId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /plantillas-entregables/:codigo",
+      "controlador": "PlantillasEntregablesController.obtener",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [
+        "tipo",
+        "agenteId"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PUT /plantillas-entregables/:codigo",
+      "controlador": "PlantillasEntregablesController.guardar",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "ajustes",
+        "revision",
+        "tipo",
+        "agenteId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /plantillas-entregables/:codigo/historial",
+      "controlador": "PlantillasEntregablesController.historial",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [
+        "tipo",
+        "agenteId"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /plantillas-entregables/:codigo/vista-previa",
+      "controlador": "PlantillasEntregablesController.preview",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "ajustes",
+        "tipo",
+        "agenteId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /programas",
+      "controlador": "ProgramasController.listar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /programas",
+      "controlador": "ProgramasController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "codigo",
+        "presetFicha",
+        "ubicacion",
+        "modulos",
+        "agentes",
+        "icono",
+        "colorRgb"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "DELETE /programas/:codigo",
+      "controlador": "ProgramasController.eliminarDemo",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /programas/:codigo",
+      "controlador": "ProgramasController.obtenerPorCodigo",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /programas/:codigo",
+      "controlador": "ProgramasController.actualizar",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "codigo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /programas/demo",
+      "controlador": "ProgramasController.crearDemo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "codigo",
+        "plantilla",
+        "ubicacion",
+        "modulos",
+        "icono"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /proyectos",
+      "controlador": "ProyectosController.listar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /proyectos",
+      "controlador": "ProyectosController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "clienteId",
+        "clienteNombre",
+        "sedeMineraId",
+        "sedeNombre",
+        "fechaInicio",
+        "fechaFin",
+        "tipoServicio"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "subproyectos"
+      ]
+    },
+    {
+      "firma": "DELETE /proyectos/:id",
+      "controlador": "ProyectosController.eliminar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "subproyectos"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:id",
+      "controlador": "ProyectosController.obtenerPorId",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /proyectos/:id/basico",
+      "controlador": "ProyectosController.actualizarBasico",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "clienteId",
+        "clienteNombre",
+        "sedeMineraId",
+        "sedeNombre",
+        "fechaInicio",
+        "fechaFin",
+        "tipoServicio",
+        "confirmarAdvertencias"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "subproyectos"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/:id/basico/preview",
+      "controlador": "ProyectosController.previewEdicionBasica",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "clienteId",
+        "clienteNombre",
+        "sedeMineraId",
+        "sedeNombre",
+        "fechaInicio",
+        "fechaFin",
+        "tipoServicio",
+        "confirmarAdvertencias"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "subproyectos"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/:id/cerrar",
+      "controlador": "ProyectosController.cerrarProyecto",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "puntaje",
+        "comentario"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "PATCH /proyectos/:id/estado",
+      "controlador": "ProyectosController.cambiarEstado",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "estado",
+        "motivo",
+        "observacion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "PATCH /proyectos/:id/headcount",
+      "controlador": "ProyectosController.actualizarHeadcount",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "headcount"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:id/historial",
+      "controlador": "ProyectosController.getHistorial",
+      "parametros": [
+        "id"
+      ],
+      "query": [
+        "hasta",
+        "desde",
+        "tipoCambio",
+        "limit",
+        "page"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:id/personal",
+      "controlador": "ProyectosController.obtenerPersonalAsignado",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma",
+        "personal"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/:id/personal",
+      "controlador": "ProyectosController.asignarPersonal",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "personalIds",
+        "rolEnProyecto",
+        "fechaAsignacion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma",
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:id/personal/disponible",
+      "controlador": "ProyectosController.obtenerPersonalElegible",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma",
+        "personal"
+      ]
+    },
+    {
+      "firma": "PATCH /proyectos/:id/personal/encargado",
+      "controlador": "ProyectosController.designarEncargado",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "personalId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/:id/puntaje-lider",
+      "controlador": "ProyectosController.registrarPuntajeLider",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "puntaje",
+        "comentario"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "PATCH /proyectos/:id/sede",
+      "controlador": "ProyectosController.actualizarSede",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "sedeMineraId"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:proyectoId/equipos",
+      "controlador": "ProyectoEquiposController.listarAsignados",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos",
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/:proyectoId/equipos",
+      "controlador": "ProyectoEquiposController.asignar",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "equipoIds",
+        "ubicacion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos",
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "PATCH /proyectos/:proyectoId/equipos/:asignacionId/devolver",
+      "controlador": "ProyectoEquiposController.registrarDevolucion",
+      "parametros": [
+        "proyectoId",
+        "asignacionId"
+      ],
+      "query": [],
+      "cuerpo": [
+        "estadoDevolucion",
+        "observacionDevolucion",
+        "observacionDevolucionOperativo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos",
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:proyectoId/equipos/disponibles",
+      "controlador": "ProyectoEquiposController.listarDisponibles",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "equipos",
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:proyectoId/headcounts",
+      "controlador": "HeadcountsController.listar",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [
+        "area",
+        "subArea",
+        "frente",
+        "guardiaSap",
+        "turno",
+        "grupo",
+        "contrato",
+        "busqueda",
+        "activo"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "DELETE /proyectos/:proyectoId/headcounts/:headcountId",
+      "controlador": "HeadcountsController.eliminar",
+      "parametros": [
+        "proyectoId",
+        "headcountId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/:proyectoId/headcounts/import",
+      "controlador": "HeadcountsController.importar",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:proyectoId/headcounts/importaciones",
+      "controlador": "HeadcountsController.listarImportaciones",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:proyectoId/headcounts/importaciones/:importacionId/descargar",
+      "controlador": "HeadcountsController.descargarImportacion",
+      "parametros": [
+        "proyectoId",
+        "importacionId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:proyectoId/headcounts/importaciones/:importacionId/preview",
+      "controlador": "HeadcountsController.previewImportacion",
+      "parametros": [
+        "proyectoId",
+        "importacionId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/:proyectoId/headcounts/resumen",
+      "controlador": "HeadcountsController.resumen",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/:proyectoId/headcounts/sincronizar-personal",
+      "controlador": "HeadcountsController.sincronizarPersonal",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/completados",
+      "controlador": "ProyectosController.listarCompletados",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/programa/:codigo",
+      "controlador": "ProyectosController.listarPorPrograma",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "subproyectos"
+      ]
+    },
+    {
+      "firma": "POST /proyectos/programa/:codigo",
+      "controlador": "ProyectosController.crearParaPrograma",
+      "parametros": [
+        "codigo"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "sedeMineraId",
+        "sedeNombre",
+        "fechaInicio",
+        "fechaFin"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "subproyectos",
+        "campo"
+      ]
+    },
+    {
+      "firma": "GET /proyectos/resumen-cliente",
+      "controlador": "ProyectosController.resumenPorCliente",
+      "parametros": [],
+      "query": [
+        "nombre"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "DELETE /push-tokens",
+      "controlador": "PushTokensController.eliminar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /push-tokens",
+      "controlador": "PushTokensController.registrar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /reportes-campo/proyectos",
+      "controlador": "ReportesCampoController.listarProyectosEnEjecucion",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /reportes-campo/proyectos/:proyectoId/avance-monitoristas",
+      "controlador": "ReportesCampoController.obtenerAvanceMonitoristas",
+      "parametros": [
+        "proyectoId"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "informes"
+      ]
+    },
+    {
+      "firma": "GET /sedes-mineras",
+      "controlador": "SedesMinérasController.listar",
+      "parametros": [],
+      "query": [
+        "todas"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /sedes-mineras",
+      "controlador": "SedesMinérasController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "ubicacion",
+        "headcount",
+        "dias_traslado",
+        "dias_induccion"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "DELETE /sedes-mineras/:id",
+      "controlador": "SedesMinérasController.eliminar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /sedes-mineras/:id",
+      "controlador": "SedesMinérasController.obtener",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "PATCH /sedes-mineras/:id",
+      "controlador": "SedesMinérasController.actualizar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "nombre",
+        "ubicacion",
+        "headcount",
+        "dias_traslado",
+        "dias_induccion",
+        "activa"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /sedes-mineras/:id/config-mensual",
+      "controlador": "SedesMinérasController.guardarConfigSedeMes",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /sedes-mineras/:id/config-mes",
+      "controlador": "SedesMinérasController.configMes",
+      "parametros": [
+        "id"
+      ],
+      "query": [
+        "anio_mes"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /sedes-mineras/:id/historial-mensual",
+      "controlador": "SedesMinérasController.historialMensual",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /sedes-mineras/:id/importar-excel",
+      "controlador": "SedesMinérasController.importarExcelSede",
+      "parametros": [
+        "id"
+      ],
+      "query": [
+        "anio_mes"
+      ],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /sedes-mineras/:id/plantilla-excel",
+      "controlador": "SedesMinérasController.plantillaSede",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "POST /sedes-mineras/sembrar-catalogo",
+      "controlador": "SedesMinérasController.sembrarCatalogo",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /trabajadores",
+      "controlador": "PersonalController.findAll",
+      "parametros": [],
+      "query": [
+        "disponibilidad",
+        "sedeId",
+        "soloInactivos"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": [
+        "personal",
+        "campo",
+        "cronograma"
+      ]
+    },
+    {
+      "firma": "GET /uploads/*archivo",
+      "controlador": "UploadController.descargar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /uploads/portada-espacio",
+      "controlador": "UploadController.uploadPortadaEspacio",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /uploads/sustento",
+      "controlador": "UploadController.uploadSustento",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": null,
+      "permiso": "cronograma:registrar_dias",
+      "modulos": null
+    },
+    {
+      "firma": "GET /usuarios",
+      "controlador": "UsuariosController.listar",
+      "parametros": [],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /usuarios",
+      "controlador": "UsuariosController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "apellidos",
+        "nombres",
+        "email",
+        "contrasena",
+        "rol",
+        "programa",
+        "dni"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "DELETE /usuarios/:id",
+      "controlador": "UsuariosController.eliminar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /usuarios/:id",
+      "controlador": "UsuariosController.actualizar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "apellidos",
+        "nombres",
+        "email",
+        "dni",
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /usuarios/:id/contrasena",
+      "controlador": "UsuariosController.resetearContrasena",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "contrasena"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "PATCH /usuarios/:id/rol",
+      "controlador": "UsuariosController.cambiarRol",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "rol"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /usuarios/invitaciones",
+      "controlador": "UsuariosController.listarInvitaciones",
+      "parametros": [],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /usuarios/invitaciones",
+      "controlador": "UsuariosController.invitar",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "email",
+        "rol",
+        "programa"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "DELETE /usuarios/invitaciones/:id",
+      "controlador": "UsuariosController.revocarInvitacion",
+      "parametros": [
+        "id"
+      ],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /usuarios/invitaciones/:id/reenviar",
+      "controlador": "UsuariosController.reenviarInvitacion",
+      "parametros": [
+        "id"
+      ],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "GET /usuarios/monitoristas",
+      "controlador": "MonitoristasController.listar",
+      "parametros": [],
+      "query": [
+        "programa"
+      ],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador",
+        "lider_proyecto"
+      ],
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "POST /usuarios/monitoristas",
+      "controlador": "MonitoristasController.crear",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [
+        "apellidos",
+        "nombres",
+        "email",
+        "contrasena",
+        "dni",
+        "programa"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador",
+        "lider_proyecto"
+      ],
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "DELETE /usuarios/monitoristas/:id",
+      "controlador": "MonitoristasController.eliminar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador",
+        "lider_proyecto"
+      ],
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "PATCH /usuarios/monitoristas/:id",
+      "controlador": "MonitoristasController.actualizar",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "apellidos",
+        "nombres",
+        "email",
+        "dni",
+        "cargo",
+        "areaNombre",
+        "activo"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador",
+        "lider_proyecto"
+      ],
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "DELETE /usuarios/monitoristas/:id/firma",
+      "controlador": "MonitoristasController.eliminarFirma",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador",
+        "lider_proyecto"
+      ],
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "POST /usuarios/monitoristas/:id/firma",
+      "controlador": "MonitoristasController.guardarFirma",
+      "parametros": [
+        "id"
+      ],
+      "query": [],
+      "cuerpo": [
+        "imagenBase64"
+      ],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador",
+        "lider_proyecto"
+      ],
+      "permiso": null,
+      "modulos": [
+        "personal"
+      ]
+    },
+    {
+      "firma": "GET /usuarios/personal-maestro/exportar",
+      "controlador": "UsuariosController.exportarMaestros",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": false,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /usuarios/personal-maestro/importar",
+      "controlador": "UsuariosController.importarMaestros",
+      "parametros": [],
+      "query": [],
+      "cuerpo": [],
+      "archivo": true,
+      "publico": false,
+      "roles": [
+        "owner",
+        "administrador"
+      ],
+      "permiso": null,
+      "modulos": null
+    },
+    {
+      "firma": "POST /verificar-documento/:token",
+      "controlador": "VerificarDocumentoController.verificar",
+      "parametros": [
+        "token"
+      ],
+      "query": [],
+      "cuerpo": [
+        "sha256"
+      ],
+      "archivo": false,
+      "publico": true,
+      "roles": null,
+      "permiso": null,
+      "modulos": null
+    }
+  ]
+}

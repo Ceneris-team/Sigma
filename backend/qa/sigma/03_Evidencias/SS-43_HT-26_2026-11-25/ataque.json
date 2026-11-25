@@ -1,0 +1,104 @@
+[
+ {
+  "id": "AT-01",
+  "desc": "Consultar lo propio: A ve sus datos y ninguno de B",
+  "ok": true,
+  "detalle": "/clientes 200 A; /sedes-mineras 200; /personal 200 A; /equipos 200 A; /proyectos 200 A; /usuarios 200 A; /programas 200 A"
+ },
+ {
+  "id": "AT-02",
+  "desc": "Consultar por id de B: 404 sin exponer datos",
+  "ok": true,
+  "detalle": "/clientes/ 404; /sedes-mineras/ 404; /equipos/ 404; /proyectos/ 404; /personal/ 404; /monitoreo/fichas/ 404; /cadenas-custodia/ 404"
+ },
+ {
+  "id": "AT-03",
+  "desc": "Manipular X-Programa con el código o el id de B",
+  "ok": true,
+  "detalle": "15 combinaciones sin datos de B"
+ },
+ {
+  "id": "AT-04",
+  "desc": "Manipular identificadores en query y cuerpo",
+  "ok": true,
+  "detalle": "query 404 sin B; cuerpo 400 «property programaId should not exist,property tenantId should not exist»"
+ },
+ {
+  "id": "AT-05",
+  "desc": "Sesión alterada: token de A con el programa cambiado a B",
+  "ok": true,
+  "detalle": "firma inválida 401; alg none 401"
+ },
+ {
+  "id": "AT-06",
+  "desc": "Cambiar de espacio a B sin membresía",
+  "ok": true,
+  "detalle": "403 «No tienes acceso al espacio HT22B.»"
+ },
+ {
+  "id": "AT-07",
+  "desc": "Crear un usuario en B mandando programa: HT22B",
+  "ok": true,
+  "detalle": "404 «Programa con código HT22B no encontrado»; no se creó"
+ },
+ {
+  "id": "AT-08",
+  "desc": "Crear un usuario con X-Programa HT22B",
+  "ok": true,
+  "detalle": "201 «»; creado en A"
+ },
+ {
+  "id": "AT-09",
+  "desc": "Modificar, cambiar rol, cambiar clave y eliminar un usuario de B, con cuerpos válidos",
+  "ok": true,
+  "detalle": "403,403,403,403,403; usuario de B intacto; «Solo puedes gestionar usuarios de tu propio proyecto.»"
+ },
+ {
+  "id": "AT-10",
+  "desc": "Crear personal en B (X-Programa) y personal de A con una sede de B",
+  "ok": true,
+  "detalle": "en B 201 «» (1 → 1); con sede de B 404 «La sede seleccionada no existe.», no creado"
+ },
+ {
+  "id": "AT-11",
+  "desc": "Crear sede y equipo con X-Programa HT22B",
+  "ok": true,
+  "detalle": "sede 400 «La sede debe pertenecer al catálogo San Martín: ATOCONGO, PUCARA, TARMA, TEMBLADERA, CRDC,» (1 → 1); equipo 201 «» (1 → 1)"
+ },
+ {
+  "id": "AT-12",
+  "desc": "Crear un rol en el espacio de B",
+  "ok": true,
+  "detalle": "en B 404 «Espacio no encontrado.» (8 → 8); control en A 201 «»"
+ },
+ {
+  "id": "AT-13",
+  "desc": "Gases: consultas válidas con el equipo de B",
+  "ok": true,
+  "detalle": "serie 200; alarmas 200; estado-gases 200; flota 200; seguridad 200; resumen 200"
+ },
+ {
+  "id": "AT-14",
+  "desc": "Modificar y eliminar recursos de B: quedan intactos",
+  "ok": true,
+  "detalle": "clientes 404/404; sedes-mineras 404/404; equipos 404/404; proyectos 404/404; personal 404/404"
+ },
+ {
+  "id": "AT-15",
+  "desc": "Concurrencia: 80 solicitudes alternando A y B",
+  "ok": true,
+  "detalle": "cruces 0; respuestas con los datos propios 80 de 80"
+ },
+ {
+  "id": "AT-16",
+  "desc": "Regresión: A crea, consulta, modifica y elimina un cliente propio",
+  "ok": true,
+  "detalle": "crear 201, ver 200, editar 200, eliminar 200; B no lo ve 404"
+ },
+ {
+  "id": "AT-17",
+  "desc": "Regresión: B ve lo suyo y no lo de A",
+  "ok": true,
+  "detalle": "/clientes 200 B; /sedes-mineras 200; /personal 200 B; /equipos 200 B; /proyectos 200 B; /usuarios 200 B; /programas 200 B"
+ }
+]
