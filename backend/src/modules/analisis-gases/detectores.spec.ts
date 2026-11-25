@@ -35,6 +35,8 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
   const esquema = 'qa_hu22_' + randomUUID().replace(/-/g,'');
   const programa = randomUUID(); const otro = randomUUID();
   const archivo = (nombre: string) => readFileSync(join(__dirname,'../../../drizzle',nombre),'utf8');
+  // En la regresión en serie el TRUNCATE de beforeEach superó los 5 s por carga (OBS-73); aislada tarda menos de 1 s.
+  jest.setTimeout(30_000);
   beforeAll(async () => {
     admin = postgres(process.env.DATABASE_URL!, { max:1, onnotice: () => {} });
     await admin`CREATE SCHEMA ${admin(esquema)}`;

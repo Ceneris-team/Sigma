@@ -613,7 +613,8 @@ describeBase('QA · HU-23 vista de flota sobre el esquema real', () => {
             );
           }
         }),
-      240_000,
+      // Inserta 714 240 lecturas; en la regresión en serie tardó 249 s (OBS-73). No mide contra una meta.
+      600_000,
     );
   });
 });
