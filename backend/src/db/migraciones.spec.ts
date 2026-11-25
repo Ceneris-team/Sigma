@@ -4,7 +4,7 @@ import {
   CADENA_MIGRACIONES,
   MIGRACIONES_BASE,
   RENOMBRADAS,
-  ordenarMigraciones,
+  esMigracion,
   prefijoMigracion,
   verificarMigraciones,
 } from './migraciones';
@@ -17,27 +17,18 @@ describe('HT-29 numeración de migraciones', () => {
     expect(verificarMigraciones(archivos)).toEqual([]);
   });
 
-  it('la cadena empieza por el esquema base y conserva el orden de ejecución', () => {
+  it('la cadena empieza por el esquema base y sigue el orden alfabético', () => {
     expect(CADENA_MIGRACIONES.slice(0, MIGRACIONES_BASE.length)).toEqual(
       MIGRACIONES_BASE,
     );
-    expect(
-      ordenarMigraciones(
-        [...archivos]
-          .reverse()
-          .filter((archivo) => CADENA_MIGRACIONES.includes(archivo)),
-      ),
-    ).toEqual(CADENA_MIGRACIONES);
+    expect([...CADENA_MIGRACIONES].sort()).toEqual([...CADENA_MIGRACIONES]);
   });
 
   it('cada renombrada existe con su nombre nuevo y ya no con el anterior', () => {
     for (const [anterior, actual] of Object.entries(RENOMBRADAS)) {
       expect(archivos).toContain(actual);
       expect(archivos).not.toContain(anterior);
-      expect(prefijoMigracion(actual)).toMatch(/^\d{4}$/);
-      if (/^\d{4}b_/.test(anterior)) {
-        expect(RENOMBRADAS[anterior.replace('b_', '_')]).toBe(actual);
-      }
+      expect(prefijoMigracion(anterior)).toBe(actual.slice(0, 4));
     }
   });
 
@@ -45,7 +36,7 @@ describe('HT-29 numeración de migraciones', () => {
     const nueva = '0128_otra_cosa.sql';
     const errores = verificarMigraciones(
       [...archivos, nueva],
-      ordenarMigraciones([...CADENA_MIGRACIONES, nueva]),
+      [...CADENA_MIGRACIONES, nueva].sort(),
     );
     // El «siguiente libre» sube con cada migración: no se fija el número.
     expect(errores).toEqual([
@@ -65,14 +56,14 @@ describe('HT-29 numeración de migraciones', () => {
     );
   });
 
-  it('rechaza cualquier prefijo con letra', () => {
+  it('rechaza un prefijo con letra que no sea de los renombrados', () => {
     const nueva = '0128b_parche.sql';
     const errores = verificarMigraciones(
       [...archivos, nueva],
-      ordenarMigraciones([...CADENA_MIGRACIONES, nueva]),
+      [...CADENA_MIGRACIONES, nueva].sort(),
     );
     expect(errores).toEqual([
-      '0128b_parche.sql: el nombre debe ser NNNN_descripcion.sql (cuatro dígitos, minúsculas y guion bajo).',
+      '0128b_parche.sql: los prefijos con letra son solo de los archivos renombrados en HT-29; usa un número nuevo.',
     ]);
   });
 
@@ -86,7 +77,7 @@ describe('HT-29 numeración de migraciones', () => {
         ['0002_b.sql', '0001_a.sql'],
       ),
     ).toEqual([
-      'La lista no sigue el orden de ejecución desde 0002_b.sql (se esperaba 0001_a.sql).',
+      'La lista no sigue el orden alfabético desde 0002_b.sql (se esperaba 0001_a.sql).',
     ]);
   });
 
@@ -102,14 +93,17 @@ describe('HT-29 numeración de migraciones', () => {
     ).toEqual(['0002_b.down.sql no tiene su migración 0002_b.sql.']);
   });
 
-  it('impide mover una renumerada al final de la cadena', () => {
-    const renumerada = RENOMBRADAS['0005b_hu09_trigger_descanso.sql'];
-    const cadena = [
-      ...CADENA_MIGRACIONES.filter((archivo) => archivo !== renumerada),
-      renumerada,
-    ];
-    expect(verificarMigraciones(archivos, cadena)).toEqual([
-      expect.stringContaining('La lista no sigue el orden de ejecución'),
-    ]);
+  it('con los nombres de antes de HT-29 detecta los prefijos repetidos', () => {
+    const antes = archivos.map(
+      (a) =>
+        Object.entries(RENOMBRADAS).find(([, actual]) => actual === a)?.[0] ??
+        a,
+    );
+    const repetidos = verificarMigraciones(
+      antes,
+      antes.filter(esMigracion).sort(),
+    ).filter((e) => e.startsWith('Prefijo'));
+    // Los 14 pares que quedaban tras sacar a historico/ los no ejecutados.
+    expect(repetidos).toHaveLength(14);
   });
 });

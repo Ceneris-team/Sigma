@@ -311,7 +311,7 @@ describeBase(
         readFileSync(
           join(
             __dirname,
-            '../../../drizzle/0157_cancelacion_complemento_gases.sql',
+            '../../../drizzle/0151_cancelacion_complemento_gases.sql',
           ),
           'utf8',
         ),

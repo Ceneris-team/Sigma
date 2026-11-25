@@ -82,8 +82,8 @@ export const TABLAS_TENANT_POSTERIORES_A_0117 = [
   'retencion_ejecuciones',
   'retencion_archivos_pendientes',
   'gas_migracion_espacio', // 0130, HU-34: trazabilidad CV → MINSUR
-  'complementos_gases', // 0156, HU-48
-  'gas_uso_mensual', // 0158, HU-48
+  'complementos_gases', // 0150, HU-48
+  'gas_uso_mensual', // 0152, HU-48
   'ficha_conflictos_sync', // 0138, HU-33
   'plantillas_extraccion_pdf', // 0140, HU-39
   'lmp_configuraciones',
