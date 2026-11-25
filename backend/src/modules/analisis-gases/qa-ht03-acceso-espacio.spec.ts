@@ -290,7 +290,19 @@ describeBase(
       CREATE TABLE roles (id uuid PRIMARY KEY, nombre varchar(60));
       CREATE TABLE programa_rol_modulos (programa_id uuid, rol_id uuid, modulo_clave varchar(60), visible boolean NOT NULL DEFAULT true,
         PRIMARY KEY (programa_id, rol_id, modulo_clave));
-      CREATE TABLE usuarios (id uuid PRIMARY KEY, hibrido boolean NOT NULL DEFAULT false, hibrido_expira_en timestamptz);`);
+      CREATE TABLE usuarios (id uuid PRIMARY KEY, hibrido boolean NOT NULL DEFAULT false, hibrido_expira_en timestamptz);
+      -- HT-25 (e3fc68cf): los módulos activos se cruzan con el catálogo, sus dependencias y el plan de la organización.
+      CREATE TABLE modulos (clave varchar(60) PRIMARY KEY, es_core boolean NOT NULL DEFAULT false);
+      CREATE TABLE modulo_dependencias (modulo_clave varchar(60), requiere_clave varchar(60));
+      CREATE TABLE organizaciones (id uuid PRIMARY KEY, plan varchar(40) NOT NULL DEFAULT 'estandar',
+        configuracion jsonb NOT NULL DEFAULT '{}'::jsonb);
+      CREATE TABLE programas (id uuid PRIMARY KEY, tenant_id uuid NOT NULL);`);
+      // Sin «modulosPorPlan» en la configuración, el plan no restringe: queda solo lo que activa programa_modulos.
+      await cx`INSERT INTO modulos (clave, es_core) VALUES ('inicio', true), ('campo', false), ('base_datos', false), (${MODULO}, false)`;
+      for (const { id } of Object.values(espacios)) {
+        await cx`INSERT INTO organizaciones (id) VALUES (${id})`;
+        await cx`INSERT INTO programas (id, tenant_id) VALUES (${id}, ${id})`;
+      }
       await cx`INSERT INTO programa_modulos (programa_id, modulo_clave, activo)
       VALUES (${espacios.MINSUR.id}, ${MODULO}, true), (${espacios.CV.id}, ${MODULO}, false)`;
       await cx`INSERT INTO roles (id, nombre) VALUES (${rolMonitorista}, 'monitorista')`;
