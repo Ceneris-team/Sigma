@@ -242,8 +242,12 @@ export class AuthService {
       throw new ForbiddenException(mensajeOrganizacionSuspendida(suspension?.nombre));
     }
 
-    // 6. Login exitoso — contador a 0, sin bloqueo y último acceso
-    await registrarLoginExitoso(db, usuario.id);
+    // 6. Login exitoso — contador a 0, sin bloqueo y último acceso. Si otra
+    // petición bloqueó la cuenta mientras se comparaba la contraseña, no entra.
+    const bloqueoConcurrente = await registrarLoginExitoso(db, usuario.id);
+    if (bloqueoConcurrente) {
+      throw new ForbiddenException(mensajeCuentaBloqueada(bloqueoConcurrente));
+    }
 
     // 7. Rol del programa activo (Fase 1): si el usuario tiene membresía en su
     // programa manda esa, no el `rol_id` global. Para el owner, que no tiene

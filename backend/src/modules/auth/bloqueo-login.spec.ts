@@ -180,14 +180,57 @@ describeBase('Bloqueo atómico contra PostgreSQL (HU-15)', () => {
     expect(estaBloqueado(final.bloqueadoHasta)).toBe(true);
   });
 
-  it('CA3: un login correcto deja el contador en 0 y quita el bloqueo', async () => {
-    for (let i = 0; i < 5; i++) await registrarFalloLogin(db, usuarioId);
-    expect(estaBloqueado((await estado()).bloqueadoHasta)).toBe(true);
+  it('CA3: un login correcto deja el contador en 0', async () => {
+    for (let i = 0; i < 4; i++) await registrarFalloLogin(db, usuarioId);
 
-    await registrarLoginExitoso(db, usuarioId);
+    expect(await registrarLoginExitoso(db, usuarioId)).toBeNull();
     const final = await estado();
     expect(final.intentos).toBe(0);
     expect(final.bloqueadoHasta).toBeNull();
+  });
+
+  it('CA3: vencido el bloqueo, un login correcto lo quita', async () => {
+    await db
+      .update(usuarios)
+      .set({
+        intentosFallidos: 5,
+        bloqueadoHasta: sql`now() - interval '1 minute'`,
+      })
+      .where(eq(usuarios.id, usuarioId));
+
+    expect(await registrarLoginExitoso(db, usuarioId)).toBeNull();
+    const final = await estado();
+    expect(final.intentos).toBe(0);
+    expect(final.bloqueadoHasta).toBeNull();
+  });
+
+  it('SS-40: con el bloqueo vigente, un login correcto no entra ni lo quita', async () => {
+    for (let i = 0; i < 5; i++) await registrarFalloLogin(db, usuarioId);
+    const antes = await estado();
+
+    const bloqueo = await registrarLoginExitoso(db, usuarioId);
+    expect(estaBloqueado(bloqueo)).toBe(true);
+    expect(await estado()).toEqual(antes);
+  });
+
+  it('SS-40: si la cuenta se bloquea mientras espera la fila, el login correcto no entra', async () => {
+    for (let i = 0; i < 4; i++) await registrarFalloLogin(db, usuarioId);
+    const otra = await pool.connect();
+    try {
+      await otra.query('BEGIN');
+      await otra.query(
+        `UPDATE usuarios SET intentos_fallidos = 5, bloqueado_hasta = now() + interval '15 minutes' WHERE id = $1`,
+        [usuarioId],
+      );
+      // Queda esperando la fila que tiene tomada la otra conexión.
+      const login = registrarLoginExitoso(db, usuarioId);
+      await new Promise((r) => setTimeout(r, 200));
+      await otra.query('COMMIT');
+      expect(estaBloqueado(await login)).toBe(true);
+    } finally {
+      otra.release();
+    }
+    expect((await estado()).intentos).toBe(5);
   });
 
   it('vencido el bloqueo, el siguiente fallo cuenta desde 1 (no vuelve a bloquear de inmediato)', async () => {
