@@ -30,7 +30,7 @@ describeSql('HU-05 · originales y auditoría en PostgreSQL (rollback)', () => {
         const [p] = await tx.insert(schema.programas).values({ codigo: `QA-HU05-${randomUUID().slice(0, 8)}`,
           nombre: 'HU05 rollback', esDemo: true }).returning();
         const [rol] = await tx.execute(sql`INSERT INTO roles (nombre, etiqueta)
-          VALUES (${`qa-hu05-${randomUUID().slice(0, 8)}`}, 'QA HU05') RETURNING id`);
+          VALUES (${`qa_hu05_${randomUUID().slice(0, 8)}`}, 'QA HU05') RETURNING id`);
         const [usuario] = await tx.execute(sql`INSERT INTO usuarios (rol_id,nombres,apellidos,email,password_hash,programa_id)
           VALUES (${rol.id}, 'Líder', 'HU05', ${`qa-hu05-${randomUUID()}@sigma.test`}, 'inutilizable-qa', ${p.id}) RETURNING id`);
         await programaContextoStorage.run({ id: p.id, codigo: p.codigo, esDemo: true, plantillaCodigo: null }, async () => {

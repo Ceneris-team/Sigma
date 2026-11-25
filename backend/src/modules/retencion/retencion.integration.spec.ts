@@ -22,7 +22,7 @@ describeDb('HU-SA65 · PostgreSQL real con rollback', () => {
     try {
       await db.transaction(async tx => {
         const [p] = await tx.insert(schema.programas).values({ codigo: `QA65-${randomUUID().slice(0, 8)}`, nombre: 'Retención QA rollback', esDemo: true }).returning();
-        const [rol] = await filas(tx, sql`INSERT INTO roles(nombre,etiqueta) VALUES(${`qa65-${randomUUID()}`},'QA') RETURNING id`);
+        const [rol] = await filas(tx, sql`INSERT INTO roles(nombre,etiqueta) VALUES(${`qa65_${randomUUID().replace(/-/g, '_')}`},'QA') RETURNING id`);
         const [u] = await filas(tx, sql`INSERT INTO usuarios(rol_id,nombres,apellidos,email,password_hash,programa_id)
           VALUES(${rol.id},'QA','Retención',${`${randomUUID()}@qa.invalid`},'no-login',${p.id}) RETURNING id`);
         const [cliente] = await tx.insert(schema.clientes).values({ razonSocial: 'QA', programaId: p.id }).returning();
