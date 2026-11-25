@@ -30,6 +30,7 @@ import { sql } from 'drizzle-orm';
 import { programaContextoStorage } from '../../common/programa-contexto';
 import { AnalisisDatosService, CADENCIA_MIN } from './analisis-datos.service';
 import { REFERENCIA_SSO } from './umbrales/analisis-datos-umbrales';
+import { FUENTE_O2 } from './umbrales/normas-gases.catalogo';
 
 dotenv.config({ quiet: true });
 
@@ -348,7 +349,8 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
       expect(fila).toEqual({
         minimo: 19.5,
         maximo: 23.5,
-        fuente_norma: 'SSOst0026 6.1.5.A',
+        // e3fc68cf: la cita del O₂ declara que su máximo aún no tiene fuente validada (OBS-02).
+        fuente_norma: FUENTE_O2,
         minimo_equipo: O2_LOW_EQUIPO,
       });
     });

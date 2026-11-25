@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import * as dotenv from 'dotenv';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -202,10 +202,11 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
     }
   });
 
-  it('gas inexistente conserva el 404 y no escribe auditoría', async () => {
+  // SIG-406 a SIG-408 (e3fc68cf): sin unidad, un gas nuevo no se registra (antes era 404).
+  it('gas inexistente sin unidad responde 400 y no escribe auditoría', async () => {
     await expect(
       servicio().guardarUmbral('CO', input, usuarioId),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(await cx`SELECT * FROM auditoria_acciones`).toHaveLength(0);
   });
 });

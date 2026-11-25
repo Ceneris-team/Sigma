@@ -30,6 +30,7 @@ import {
   type GuardarUmbralInput,
 } from './analisis-datos.service';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
+import { FUENTE_O2 } from './umbrales/normas-gases.catalogo';
 
 dotenv.config({ quiet: true });
 
@@ -325,11 +326,12 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       expect(antes[0]).toBe(antes[1]);
     });
 
-    it('un gas que no existe en el programa responde 404 y no escribe nada', async () => {
+    // SIG-406 a SIG-408 (e3fc68cf): un gas nuevo se registra en el catálogo solo si trae su unidad.
+    it('un gas que no existe y llega sin unidad responde 400 y no escribe nada', async () => {
       await enDosProgramas(async (e) => {
         await expect(
           e.svc.guardarUmbral('NH3', H2S_NORMA),
-        ).rejects.toMatchObject({ status: 404 });
+        ).rejects.toMatchObject({ status: 400 });
         const [n] = (await e.tx.execute(
           sql`SELECT COUNT(*)::int AS n FROM gas_umbrales WHERE programa_id = ${e.programaId} AND gas = 'NH3'`,
         )) as unknown as { n: number }[];
@@ -468,7 +470,8 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
         limite_superior: 23.5,
         evacuacion: null,
         umbral_cambio: 0.5,
-        fuente_norma: 'SSOst0026 6.1.5.A',
+        // e3fc68cf: la cita del O₂ declara que su máximo aún no tiene fuente validada (OBS-02).
+        fuente_norma: FUENTE_O2,
       });
       expect(filas.h2s).toMatchObject({
         limite_inferior: null,
