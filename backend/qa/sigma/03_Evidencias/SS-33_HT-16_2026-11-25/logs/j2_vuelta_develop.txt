@@ -1,0 +1,148 @@
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '211',
+  routine: 'transformCreateStmt'
+}
+
+○ 0000_greedy_cable.sql (ya aplicada)
+
+○ 0001_backfill_estado_activo.sql (ya aplicada)
+
+○ 0003_eminent_the_hunter.sql (ya aplicada)
+
+○ 0004_hu11_alertas_emo.sql (ya aplicada)
+
+○ 0005_migrate_alertas_vencimiento.sql (ya aplicada)
+
+▶ 0005b_hu09_trigger_descanso.sql (5 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "notas" of relation "jornadas_campo" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '7682',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_ajustes_personal" already exists, skipping',
+  file: 'index.c',
+  line: '894',
+  routine: 'index_create'
+}
+  ✓ 0005b_hu09_trigger_descanso.sql
+
+○ 0006_puntos_totales_monitoreo.sql (ya aplicada)
+
+▶ 0006b_hu10_ref_externa_rrhh.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "ref_externa_rrhh" of relation "ausencias" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '7682',
+  routine: 'check_for_column_name_collision'
+}
+  ✓ 0006b_hu10_ref_externa_rrhh.sql
+
+○ 0007_historial_estado_equipos.sql (ya aplicada)
+
+○ 0008_seed_tipos_habilitacion.sql (ya aplicada)
+
+○ 0009_fix_trigger_ubicacion_equipo.sql (ya aplicada)
+
+○ 0010_jornadas_campo_notas.sql (ya aplicada)
+
+○ 0011_proyecto_sustentos.sql (ya aplicada)
+
+○ 0012_encargado_proyecto.sql (ya aplicada)
+
+○ 0013_agentes_dosimetria_sonometria_silice.sql (ya aplicada)
+
+○ 0014_proyecto_alcance_servicio.sql (ya aplicada)
+
+○ 0016_ficha_campo_digital.sql (ya aplicada)
+
+○ 0017_tipo_referencia_y_puntaje_lider.sql (ya aplicada)
+
+○ 0018_cadenas_custodia.sql (ya aplicada)
+
+○ 0019_horas_extra.sql (ya aplicada)
+
+○ 0020_push_ausencias_tempranas.sql (ya aplicada)
+
+○ 0021_personal_area_nombre.sql (ya aplicada)
+
+○ 0022_sedes_headcount_mensual.sql (ya aplicada)
+
+○ 0023_desactivar_sedes_extra.sql (ya aplicada)
+
+○ 0024_proyecto_dias_traslado_induccion.sql (ya aplicada)
+
+○ 0025_traslado_dias_individuales.sql (ya aplicada)
+
+▶ 0025b_reasignar_sedes_proyectos_activos.sql (1 bloques)
+  ✓ 0025b_reasignar_sedes_proyectos_activos.sql
+
+○ 0026_ficha_codigo_cadena.sql (ya aplicada)
+
+○ 0027_proyecto_headcount.sql (ya aplicada)
+
+○ 0028_proyecto_dias_gabinete.sql (ya aplicada)
+
+○ 0029_personal_campos_rrhh.sql (ya aplicada)
+
+▶ 0029b_dias_descanso_regimenes.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "dias_descanso" of relation "proyectos" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '7682',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "regimenes_laborales" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '211',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_regimenes_laborales_activo" already exists, skipping',
+  file: 'index.c',
+  line: '894',
+  routine: 'index_create'
+}
+Error: PostgresError: there is no unique or exclusion constraint matching the ON CONFLICT specification
+    at ErrorResponse (C:\Proyectos\Sigma\backend\node_modules\postgres\cjs\src\connection.js:815:30)
+    at handle (C:\Proyectos\Sigma\backend\node_modules\postgres\cjs\src\connection.js:489:6)
+    at Socket.data (C:\Proyectos\Sigma\backend\node_modules\postgres\cjs\src\connection.js:324:9)
+    at Socket.emit (node:events:509:28)
+    at Socket.emit (node:domain:489:12)
+    at addChunk (node:internal/streams/readable:563:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
+    at Socket.Readable.push (node:internal/streams/readable:394:5)
+    at TCP.onStreamRead (node:internal/stream_base_commons:189:23) {
+  severity_local: 'ERROR',
+  severity: 'ERROR',
+  code: '42P10',
+  file: 'plancat.c',
+  line: '960',
+  routine: 'infer_arbiter_indexes'
+}

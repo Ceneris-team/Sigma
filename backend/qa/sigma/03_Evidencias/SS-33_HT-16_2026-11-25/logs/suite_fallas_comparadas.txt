@@ -1,0 +1,47 @@
+1 src/modules/analisis-gases/qa-cp-registro.spec.ts | 1x ServiceUnavailableException: La generación PDF requiere el contexto de una organización.     at generarPdfRemo
+1 src/modules/analisis-gases/qa-cp-importacion.spec.ts | 1x Error: expect(received).toEqual(expected) // deep equality  - Expected  - 1 + Received  + 1    Object {
+1 src/modules/analisis-gases/qa-hu23-flota.spec.ts | 1x Error: thrown: "Exceeded timeout of 240000 ms for a test. Add a timeout value to this test to increase the tim
+1 src/modules/analisis-gases/qa-hu03-identificacion.spec.ts | 1x Error: thrown: "Exceeded timeout of 60000 ms for a test. Add a timeout value to this test to increase the time
+62 src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts | 58x Error: expect(received).toBe(expected) // Object.is equality  Expected: 403 Received: 500      ## 3x Error: expect(received).toBe(expected) // Object.is equality  Expected: 403 Received: 500     at Object.<anony
+2 src/modules/analisis-gases/qa-hu16-limites.spec.ts | 1x Error: expect(received).rejects.toMatchObject(expected)  - Expected  - 1 + Received  + 1    Object { ## 1x Error: expect(received).toMatchObject(expected)  - Expected  - 1 + Received  + 1    Object {
+1 src/modules/analisis-gases/qa-cp-sprint2.spec.ts | 1x Error: expect(received).toEqual(expected) // deep equality  - Expected  - 0 + Received  + 1    Array [
+1 src/modules/lmp/lmp.integration.spec.ts | 1x   ● Test suite failed to run
+
+    Cannot find module 'playwright' from 'pdf-worker/html.ts'
+
+    Require stack
+1 src/modules/notificaciones-organizacion/notificaciones.integration.spec.ts | 1x   ● Test suite failed to run
+
+    Cannot find module 'playwright' from 'pdf-worker/html.ts'
+
+    Require stack
+1 src/modules/analisis-gases/qa-hu05-auditoria.spec.ts | 1x Error: expect(received).rejects.toBeInstanceOf(expected)  Expected constructor: NotFoundException Received con
+1 src/modules/cadenas-custodia/integridad-custodia.integration.spec.ts | 1x   ● Test suite failed to run
+
+    Cannot find module 'playwright' from 'pdf-worker/html.ts'
+
+    Require stack
+6 src/modules/configuracion-espacio/politica-modulos.integration.spec.ts | 6x TypeError: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an i
+1 src/pdf-worker/renderizado.integration.spec.ts | 1x   ● Test suite failed to run
+
+    Cannot find module 'playwright' from 'pdf-worker/html.ts'
+
+    Require stack
+1 src/modules/plantillas-entregables/entregable-pdf.service.spec.ts | 1x   ● Test suite failed to run
+
+    Cannot find module 'playwright' from 'pdf-worker/html.ts'
+
+    Require stack
+1 src/pdf-worker/contrato.spec.ts | 1x   ● Test suite failed to run
+
+    Cannot find module 'playwright' from 'pdf-worker/html.ts'
+
+    Require stack
+ci 82 c 85 comunes 81
+solo c:
+   src/modules/monitoreo/exportacion-excel.integration.spec.ts > HU-35 · exportación Excel por agente (PostgreSQL, rollback) OBS-44 · la base rechaza una exportación con el agente de otro espacio y acepta la del propio o sin agente | Error: Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_g
+   src/modules/retencion/retencion.integration.spec.ts > HU-SA65 · PostgreSQL real con rollback no mezcla recursos ni bloqueos entre organizaciones | Error: Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_g
+   src/modules/analisis-gases/archivo-original.integration.spec.ts > HU-05 · originales y auditoría en PostgreSQL (rollback) otro espacio no puede descargar, borrar ni consultar el historial del original | Error: Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_g
+   src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts > HU-12 · configuración de gases en PostgreSQL (rollback) el historial y la deriva solo muestran lo del espacio de la petición | Error: Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_g
+solo ci:
+   src/modules/analisis-gases/qa-hu03-identificacion.spec.ts > QA · HU-03 identificación del detector (rollback) CP-HU03-01 · CA-01: Crowcon sin identificador la revisión lo deja pendiente por archivo y sin serie | Error: thrown: "Exceeded timeout of 60000 ms for a test. Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/d

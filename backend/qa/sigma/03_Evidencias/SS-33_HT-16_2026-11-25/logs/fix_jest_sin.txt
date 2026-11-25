@@ -1,0 +1,64 @@
+FAIL src/db/migracion-0025b.spec.ts
+  SS-33 · 0025b no se repite
+    √ actúa cuando le toca en la cadena (125 ms)
+    × no mueve proyectos si ya está aplicada la siguiente de la cadena (91 ms)
+    × no mueve proyectos si ya está aplicada una reciente (76 ms)
+    × no mueve proyectos si ya está aplicada una que este código no conoce (70 ms)
+    √ con el registro vacío actúa como en una base nueva (83 ms)
+
+  ● SS-33 · 0025b no se repite › no mueve proyectos si ya está aplicada la siguiente de la cadena
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "inicial"
+    Received: "catalogo"
+
+    [0m [90m 72 |[39m     [[32m'una que este código no conoce'[39m[33m,[39m [32m'0154_bajas_organizacion.sql'[39m][33m,[39m
+     [90m 73 |[39m   ])([32m'no mueve proyectos si ya está aplicada %s'[39m[33m,[39m [36masync[39m (_caso[33m,[39m posterior) [33m=>[39m {
+    [31m[1m>[22m[39m[90m 74 |[39m     expect([36mawait[39m sedeTras([posterior]))[33m.[39mtoBe([32m'inicial'[39m)[33m;[39m
+     [90m    |[39m                                         [31m[1m^[22m[39m
+     [90m 75 |[39m   })[33m;[39m
+     [90m 76 |[39m
+     [90m 77 |[39m   it([32m'con el registro vacío actúa como en una base nueva'[39m[33m,[39m [36masync[39m () [33m=>[39m {[0m
+
+      at db/migracion-0025b.spec.ts:74:41
+
+  ● SS-33 · 0025b no se repite › no mueve proyectos si ya está aplicada una reciente
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "inicial"
+    Received: "catalogo"
+
+    [0m [90m 72 |[39m     [[32m'una que este código no conoce'[39m[33m,[39m [32m'0154_bajas_organizacion.sql'[39m][33m,[39m
+     [90m 73 |[39m   ])([32m'no mueve proyectos si ya está aplicada %s'[39m[33m,[39m [36masync[39m (_caso[33m,[39m posterior) [33m=>[39m {
+    [31m[1m>[22m[39m[90m 74 |[39m     expect([36mawait[39m sedeTras([posterior]))[33m.[39mtoBe([32m'inicial'[39m)[33m;[39m
+     [90m    |[39m                                         [31m[1m^[22m[39m
+     [90m 75 |[39m   })[33m;[39m
+     [90m 76 |[39m
+     [90m 77 |[39m   it([32m'con el registro vacío actúa como en una base nueva'[39m[33m,[39m [36masync[39m () [33m=>[39m {[0m
+
+      at db/migracion-0025b.spec.ts:74:41
+
+  ● SS-33 · 0025b no se repite › no mueve proyectos si ya está aplicada una que este código no conoce
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "inicial"
+    Received: "catalogo"
+
+    [0m [90m 72 |[39m     [[32m'una que este código no conoce'[39m[33m,[39m [32m'0154_bajas_organizacion.sql'[39m][33m,[39m
+     [90m 73 |[39m   ])([32m'no mueve proyectos si ya está aplicada %s'[39m[33m,[39m [36masync[39m (_caso[33m,[39m posterior) [33m=>[39m {
+    [31m[1m>[22m[39m[90m 74 |[39m     expect([36mawait[39m sedeTras([posterior]))[33m.[39mtoBe([32m'inicial'[39m)[33m;[39m
+     [90m    |[39m                                         [31m[1m^[22m[39m
+     [90m 75 |[39m   })[33m;[39m
+     [90m 76 |[39m
+     [90m 77 |[39m   it([32m'con el registro vacío actúa como en una base nueva'[39m[33m,[39m [36masync[39m () [33m=>[39m {[0m
+
+      at db/migracion-0025b.spec.ts:74:41
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 2 passed, 5 total
+Snapshots:   0 total
+Time:        1.327 s, estimated 2 s
+Ran all test suites matching migracion-0025b.

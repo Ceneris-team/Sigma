@@ -1,0 +1,83 @@
+sigma_ss33_c 2598 sigma_ss33_ci 2348
+solo en sigma_ss33_c 436
+    col _manual_migrations.applied_at timestamptz null=NO def=now()
+    col _manual_migrations.filename text null=NO def=
+    col gas_migracion_espacio.accion varchar null=NO def=
+    col gas_migracion_espacio.fila_origen jsonb null=NO def=
+    col gas_migracion_espacio.id int8 null=NO def=nextval('gas_migracion_espacio_id_seq'::regclass)
+    col gas_migracion_espacio.id_destino text null=YES def=
+    col gas_migracion_espacio.id_origen text null=NO def=
+    col gas_migracion_espacio.lote uuid null=NO def=
+    col gas_migracion_espacio.migrado_en timestamptz null=NO def=now()
+    col gas_migracion_espacio.programa_destino varchar null=NO def=
+    col gas_migracion_espacio.programa_origen varchar null=NO def=
+    col gas_migracion_espacio.tabla varchar null=NO def=
+    col gas_migracion_espacio.tenant_id uuid null=NO def=
+    col gas_umbrales.tolerancia_deriva numeric null=NO def=0
+    col gas_umbrales.umbral_cambio numeric null=NO def=1
+    col idempotencia_solicitudes.clave varchar null=NO def=
+    col idempotencia_solicitudes.codigo_http int4 null=YES def=
+    col idempotencia_solicitudes.completado_en timestamptz null=YES def=
+    col idempotencia_solicitudes.creado_en timestamptz null=NO def=now()
+    col idempotencia_solicitudes.estado varchar null=NO def='en_proceso'::character varying
+    col idempotencia_solicitudes.respuesta jsonb null=YES def=
+    col idempotencia_solicitudes.ruta text null=NO def=
+    col idempotencia_solicitudes.usuario_id uuid null=YES def=
+    col organizaciones_actividad.activa bool null=NO def=
+    col organizaciones_actividad.desde timestamptz null=NO def=clock_timestamp()
+    col organizaciones_actividad.id int8 null=NO def=nextval('organizaciones_actividad_id_seq'::regclass)
+    col organizaciones_actividad.organizacion_id uuid null=NO def=
+    col organizaciones_actividad.plan varchar null=NO def=
+    col proyectos.dias_descanso int2 null=YES def=0
+    col proyectos.dias_gabinete int2 null=YES def=0
+    col retencion_recursos.ancestros _uuid null=NO def='{}'::uuid[]
+    col retencion_recursos.urls _text null=NO def='{}'::text[]
+    con _manual_migrations _manual_migrations_pkey PRIMARY KEY (filename)
+    con agente_definicion_versiones agente_definicion_versiones_agente_id_tenant_id_fkey FOREIGN KEY (agente_id, tenant_id) REFERENCES agentes_monitoreo(id, tenant_id)
+    con agente_definicion_versiones agente_definicion_versiones_creado_por_fkey FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    con agente_definicion_versiones agente_definicion_versiones_definicion_check CHECK ((jsonb_typeof(definicion) = 'object'::text))
+    con agente_definicion_versiones agente_definicion_versiones_motivo_check CHECK ((btrim(motivo) <> ''::text))
+    con agente_definicion_versiones agente_definicion_versiones_origen_check CHECK (((origen)::text = ANY ((ARRAY['linea_base'::character varying, 'publicacion'::character va
+    con agente_definicion_versiones agente_definicion_versiones_programa_id_tenant_id_fkey FOREIGN KEY (programa_id, tenant_id) REFERENCES programas(id, tenant_id) ON DELETE 
+    con agente_definicion_versiones agente_definicion_versiones_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES organizaciones(id)
+solo en sigma_ss33_ci 186
+    col gas_umbrales.tolerancia_deriva numeric null=NO def='0'::numeric
+    col gas_umbrales.umbral_cambio numeric null=NO def='1'::numeric
+    col retencion_recursos.ancestros _uuid null=NO def=
+    col retencion_recursos.urls _text null=NO def=
+    con agente_definicion_versiones agente_definicion_versiones_agente_id_tenant_id_agentes_monitor FOREIGN KEY (agente_id, tenant_id) REFERENCES agentes_monitoreo(id, tenant
+    con agente_definicion_versiones agente_definicion_versiones_creado_por_usuarios_id_fk FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    con agente_definicion_versiones agente_definicion_versiones_programa_id_tenant_id_programas_id_ FOREIGN KEY (programa_id, tenant_id) REFERENCES programas(id, tenant_id) O
+    con agente_definicion_versiones agente_definicion_versiones_tenant_id_organizaciones_id_fk FOREIGN KEY (tenant_id) REFERENCES organizaciones(id) ON DELETE RESTRICT
+    con agentes_monitoreo uq_agentes_monitoreo_id_tenant UNIQUE (id, tenant_id)
+    con ajustes_descanso uq_ajustes_descanso_id_tenant UNIQUE (id, tenant_id)
+    con alertas_vencimiento uq_alertas_vencimiento_id_tenant UNIQUE (id, tenant_id)
+    con ausencias uq_ausencias_id_tenant UNIQUE (id, tenant_id)
+    con cadena_custodia_items uq_cadena_custodia_items_id_tenant UNIQUE (id, tenant_id)
+    con cadenas_custodia cadenas_custodia_codigo_key UNIQUE (codigo)
+    con cadenas_custodia cadenas_custodia_estado_check CHECK (((estado)::text = ANY (ARRAY[('borrador'::character varying)::text, ('emitida'::character varying)::text, ('firm
+    con cadenas_custodia uq_cadenas_custodia_id_tenant UNIQUE (id, tenant_id)
+    con catalogo_opciones uq_catalogo_opciones_id_tenant UNIQUE (id, tenant_id)
+    con certificados_calibracion uq_certificados_calibracion_id_tenant UNIQUE (id, tenant_id)
+    con clientes uq_clientes_id_tenant UNIQUE (id, tenant_id)
+    con contadores_codigo_ficha uq_contadores_codigo_ficha_id_tenant UNIQUE (id, tenant_id)
+    con contadores_codigo_proyecto contadores_codigo_proyecto_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con cronograma_bloques uq_cronograma_bloques_id_tenant UNIQUE (id, tenant_id)
+    con cronograma_dias cronograma_dias_proyecto_id_fecha_tipo_dia_key UNIQUE (fecha, proyecto_id, tipo_dia)
+    con cronograma_dias uq_cronograma_dias_id_tenant UNIQUE (id, tenant_id)
+    con equipos uq_equipos_id_tenant UNIQUE (id, tenant_id)
+    con equipos_fuente_vibracion uq_equipos_fuente_vibracion_id_tenant UNIQUE (id, tenant_id)
+    con equipos_historial_estado equipos_historial_equipo_id_fkey FOREIGN KEY (equipo_id) REFERENCES equipos(id) ON DELETE CASCADE
+    con equipos_historial_estado equipos_historial_registrado_por_fkey FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    con equipos_historial_estado uq_equipos_historial_estado_id_tenant UNIQUE (id, tenant_id)
+    con evaluaciones_programadas uq_evaluaciones_programadas_id_tenant UNIQUE (id, tenant_id)
+    con exportacion_columnas_agente exportacion_columnas_agente_agente_id_agentes_monitoreo_id_fk FOREIGN KEY (agente_id) REFERENCES agentes_monitoreo(id) ON DELETE CASCADE
+    con exportacion_columnas_agente exportacion_columnas_agente_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con exportacion_columnas_agente exportacion_columnas_agente_tenant_id_organizaciones_id_fk FOREIGN KEY (tenant_id) REFERENCES organizaciones(id) ON DELETE RESTRICT
+    con exportaciones_excel exportaciones_excel_agente_id_agentes_monitoreo_id_fk FOREIGN KEY (agente_id) REFERENCES agentes_monitoreo(id) ON DELETE SET NULL
+    con exportaciones_excel exportaciones_excel_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con exportaciones_excel exportaciones_excel_tenant_id_organizaciones_id_fk FOREIGN KEY (tenant_id) REFERENCES organizaciones(id) ON DELETE RESTRICT
+    con ficha_archivos_equipo uq_ficha_archivos_equipo_id_tenant UNIQUE (id, tenant_id)
+    con ficha_conflictos_sync ficha_conflictos_sync_tenant_id_organizaciones_id_fk FOREIGN KEY (tenant_id) REFERENCES organizaciones(id) ON DELETE RESTRICT
+    con ficha_firmas uq_ficha_firmas_id_tenant UNIQUE (id, tenant_id)
+    con ficha_fotos uq_ficha_fotos_id_tenant UNIQUE (id, tenant_id)

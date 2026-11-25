@@ -1,0 +1,45 @@
+### neg_1_repetido_sin_lista
+Numeración de migraciones con 2 problema(s):
+  - Prefijo 0146 repetido: 0146_lmp_excedencias.sql, 0146_qa_dup.sql. Renombra la nueva con el siguiente número libre (0147).
+  - 0146_qa_dup.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+### neg_2_repetido_en_lista
+Numeración de migraciones con 1 problema(s):
+  - Prefijo 0146 repetido: 0146_lmp_excedencias.sql, 0146_qa_dup.sql. Renombra la nueva con el siguiente número libre (0147).
+### neg_3_repite_numero_antiguo
+Numeración de migraciones con 2 problema(s):
+  - Prefijo 0050 repetido: 0050_fix_proyectos_historial_snapshot.sql, 0050_qa_viejo.sql. Renombra la nueva con el siguiente número libre (0147).
+  - 0050_qa_viejo.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+### neg_4_letra
+Numeración de migraciones con 1 problema(s):
+  - 0146b_qa.sql: los prefijos con letra son solo de los archivos renombrados en HT-29; usa un número nuevo.
+### neg_5_tres_digitos
+Numeración de migraciones con 2 problema(s):
+  - 147_corto.sql: el nombre debe ser NNNN_descripcion.sql (cuatro dígitos, minúsculas y guion bajo).
+  - 147_corto.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+### neg_6_mayusculas
+Numeración de migraciones con 1 problema(s):
+  - 0147_Mayus.sql: el nombre debe ser NNNN_descripcion.sql (cuatro dígitos, minúsculas y guion bajo).
+### neg_7_fuera_de_lista
+Numeración de migraciones con 1 problema(s):
+  - 0147_ok.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+### neg_8_archivo_borrado
+Numeración de migraciones con 2 problema(s):
+  - 0100_modulo_subproyectos.sql está en la lista pero no existe en drizzle/.
+  - 0100_modulo_subproyectos.down.sql no tiene su migración 0100_modulo_subproyectos.sql.
+### neg_9_renombrada
+Numeración de migraciones con 3 problema(s):
+  - 0148_modulo_subproyectos.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+  - 0100_modulo_subproyectos.sql está en la lista pero no existe en drizzle/.
+  - 0100_modulo_subproyectos.down.sql no tiene su migración 0100_modulo_subproyectos.sql.
+### neg_10_dos_veces_en_lista
+Numeración de migraciones con 1 problema(s):
+  - 0146_lmp_excedencias.sql figura más de una vez en la lista de migraciones.
+### neg_11_down_sin_up
+Numeración de migraciones con 1 problema(s):
+  - 0199_x.down.sql no tiene su migración 0199_x.sql.
+### neg_12_VALIDA
+Migraciones OK: 158 archivos, prefijos únicos y en orden.
+### neg_13_extension_SQL
+Migraciones OK: 157 archivos, prefijos únicos y en orden.
+### neg_14_salto_de_numero
+Migraciones OK: 158 archivos, prefijos únicos y en orden.

@@ -1,0 +1,83 @@
+sigma_ss33_a 2598 sigma_ss33_ex 2542
+solo en sigma_ss33_a 129
+    col gas_umbrales.umbral_cambio numeric null=NO def=1
+    col proyectos.dias_descanso int2 null=YES def=0
+    col proyectos.dias_gabinete int2 null=YES def=0
+    con agente_definicion_versiones agente_definicion_versiones_origen_check CHECK (((origen)::text = ANY ((ARRAY['linea_base'::character varying, 'publicacion'::character va
+    con agentes_monitoreo agentes_monitoreo_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con alertas_vencimiento alertas_vencimiento_tipo_entidad_check CHECK (((tipo_entidad)::text = ANY ((ARRAY['equipo_calibracion'::character varying, 'personal_emo'::charact
+    con catalogo_opciones catalogo_opciones_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con clientes clientes_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con contadores_codigo_proyecto contadores_codigo_proyecto_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con cronograma_dias cronograma_dias_proyecto_id_fecha_tipo_dia_key UNIQUE (proyecto_id, fecha, tipo_dia)
+    con cronograma_dias cronograma_dias_regimen_id_fkey FOREIGN KEY (regimen_id) REFERENCES regimenes_laborales(id) ON DELETE SET NULL
+    con equipos equipos_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con equipos_historial_estado equipos_historial_estado_equipo_id_fkey FOREIGN KEY (equipo_id) REFERENCES equipos(id) ON DELETE CASCADE
+    con equipos_historial_estado equipos_historial_estado_registrado_por_fkey FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    con exportaciones_excel exportaciones_excel_estado_check CHECK (((estado)::text = ANY ((ARRAY['pendiente'::character varying, 'procesando'::character varying, 'lista'::ch
+    con fichas_monitoreo fichas_monitoreo_cadena_custodia_id_fkey FOREIGN KEY (cadena_custodia_id) REFERENCES cadenas_custodia(id) ON DELETE SET NULL
+    con gas_analisis_ia gas_analisis_ia_programa_id_equipo_gas_desde_hasta_jornada__key UNIQUE (programa_id, equipo, gas, desde, hasta, jornada_horas)
+    con historial_ficha historial_ficha_accion_check CHECK (((accion)::text = ANY ((ARRAY['aprobada'::character varying, 'observada'::character varying, 'anulada'::character 
+    con horas_extra_solicitudes horas_extra_solicitudes_horas_solicitadas_check CHECK (((horas_solicitadas > (0)::numeric) AND (horas_solicitadas <= (12)::numeric)))
+    con idempotencia_solicitudes idempotencia_solicitudes_estado_check CHECK (((estado)::text = ANY ((ARRAY['en_proceso'::character varying, 'completada'::character varying])
+    con modulo_dependencias modulo_dependencias_modulo_clave_fkey FOREIGN KEY (modulo_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con modulo_dependencias modulo_dependencias_pkey PRIMARY KEY (modulo_clave, requiere_clave)
+    con modulo_dependencias modulo_dependencias_requiere_clave_fkey FOREIGN KEY (requiere_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con modulos modulos_ruta_base_no_reservada CHECK (((ruta_base IS NULL) OR (lower(split_part((ruta_base)::text, '/'::text, 1)) <> ALL (ARRAY['admin'::text, 'configuracion'
+    con notificaciones_espacio notificaciones_espacio_creada_por_fkey FOREIGN KEY (creada_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    con notificaciones_espacio notificaciones_espacio_ficha_id_fkey FOREIGN KEY (ficha_id) REFERENCES fichas_monitoreo(id) ON DELETE SET NULL
+    con notificaciones_espacio notificaciones_espacio_leida_por_fkey FOREIGN KEY (leida_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    con notificaciones_espacio notificaciones_espacio_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con organizaciones organizaciones_estado_check CHECK (((estado)::text = ANY ((ARRAY['activo'::character varying, 'completado'::character varying, 'inactivo'::character va
+    con permisos permisos_modulo_accion_key UNIQUE (modulo, accion)
+    con plantillas_entregables plantillas_entregables_tipo_check CHECK (((tipo)::text = ANY ((ARRAY['informe'::character varying, 'cadena'::character varying])::text[])))
+    con presets_ficha presets_ficha_programa_base_id_fkey FOREIGN KEY (programa_base_id) REFERENCES programas(id) ON DELETE SET NULL
+    con programa_agentes programa_agentes_agente_id_fkey FOREIGN KEY (agente_id) REFERENCES agentes_monitoreo(id) ON DELETE CASCADE
+    con programa_agentes programa_agentes_pkey PRIMARY KEY (programa_id, agente_id)
+    con programa_agentes programa_agentes_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con programa_modulos programa_modulos_modulo_clave_fkey FOREIGN KEY (modulo_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con programa_modulos programa_modulos_pkey PRIMARY KEY (programa_id, modulo_clave)
+    con programa_modulos programa_modulos_programa_id_fkey FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con programa_rol_modulos programa_rol_modulos_modulo_clave_fkey FOREIGN KEY (modulo_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con programa_rol_modulos programa_rol_modulos_pkey PRIMARY KEY (programa_id, rol_id, modulo_clave)
+solo en sigma_ss33_ex 73
+    col alertas_emo.created_at timestamptz null=NO def=now()
+    col alertas_emo.dias_anticipacion int4 null=NO def=
+    col alertas_emo.entidad_id uuid null=NO def=
+    col alertas_emo.enviada_en timestamptz null=YES def=
+    col alertas_emo.id uuid null=NO def=gen_random_uuid()
+    col alertas_emo.leida bool null=NO def=false
+    col alertas_emo.personal_id uuid null=YES def=
+    col alertas_emo.tipo_entidad varchar null=NO def=
+    col gas_umbrales.umbral_cambio numeric null=NO def='1'::numeric
+    con agente_definicion_versiones agente_definicion_versiones_origen_check CHECK (((origen)::text = ANY (ARRAY[('linea_base'::character varying)::text, ('publicacion'::char
+    con alertas_emo alertas_emo_personal_id_fkey FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
+    con alertas_emo alertas_emo_pkey PRIMARY KEY (id)
+    con cadenas_custodia cadenas_custodia_codigo_key UNIQUE (codigo)
+    con cadenas_custodia cadenas_custodia_estado_check CHECK (((estado)::text = ANY (ARRAY[('borrador'::character varying)::text, ('emitida'::character varying)::text, ('firm
+    con contadores_codigo_proyecto contadores_codigo_proyecto_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con cronograma_dias cronograma_dias_proyecto_id_fecha_tipo_dia_key UNIQUE (fecha, proyecto_id, tipo_dia)
+    con equipos_historial_estado equipos_historial_equipo_id_fkey FOREIGN KEY (equipo_id) REFERENCES equipos(id) ON DELETE CASCADE
+    con equipos_historial_estado equipos_historial_registrado_por_fkey FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    con exportaciones_excel exportaciones_excel_estado_check CHECK (((estado)::text = ANY (ARRAY[('pendiente'::character varying)::text, ('procesando'::character varying)::te
+    con gas_analisis_ia gas_analisis_ia_programa_id_equipo_gas_desde_hasta_jornada_key UNIQUE (programa_id, equipo, gas, desde, hasta, jornada_horas)
+    con historial_ficha historial_ficha_accion_check CHECK (((accion)::text = ANY (ARRAY[('aprobada'::character varying)::text, ('observada'::character varying)::text, ('anul
+    con horas_extra_solicitudes horas_extra_check CHECK (((horas_solicitadas > (0)::numeric) AND (horas_solicitadas <= (12)::numeric)))
+    con idempotencia_solicitudes idempotencia_solicitudes_estado_check CHECK (((estado)::text = ANY (ARRAY[('en_proceso'::character varying)::text, ('completada'::character v
+    con modulo_dependencias modulo_dependencias_modulo_clave_modulos_clave_fk FOREIGN KEY (modulo_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con modulo_dependencias modulo_dependencias_modulo_clave_requiere_clave_pk PRIMARY KEY (modulo_clave, requiere_clave)
+    con modulo_dependencias modulo_dependencias_requiere_clave_modulos_clave_fk FOREIGN KEY (requiere_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con notificaciones_espacio notificaciones_espacio_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con oportunidades_comerciales idx_cotizacion_codigo UNIQUE (codigo_cotizacion)
+    con organizaciones organizaciones_estado_check CHECK (((estado)::text = ANY (ARRAY[('activo'::character varying)::text, ('completado'::character varying)::text, ('inactiv
+    con permisos permisos_modulo_accion_key UNIQUE (accion, modulo)
+    con plantillas_entregables plantillas_entregables_tipo_check CHECK (((tipo)::text = ANY (ARRAY[('informe'::character varying)::text, ('cadena'::character varying)::text])
+    con presets_ficha presets_ficha_programa_base_id_programas_id_fk FOREIGN KEY (programa_base_id) REFERENCES programas(id) ON DELETE SET NULL
+    con programa_agentes programa_agentes_agente_id_agentes_monitoreo_id_fk FOREIGN KEY (agente_id) REFERENCES agentes_monitoreo(id) ON DELETE CASCADE
+    con programa_agentes programa_agentes_programa_id_agente_id_pk PRIMARY KEY (programa_id, agente_id)
+    con programa_agentes programa_agentes_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con programa_modulos programa_modulos_modulo_clave_modulos_clave_fk FOREIGN KEY (modulo_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con programa_modulos programa_modulos_programa_id_modulo_clave_pk PRIMARY KEY (programa_id, modulo_clave)
+    con programa_modulos programa_modulos_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE
+    con programa_rol_modulos programa_rol_modulos_modulo_clave_modulos_clave_fk FOREIGN KEY (modulo_clave) REFERENCES modulos(clave) ON DELETE CASCADE
+    con programa_rol_modulos programa_rol_modulos_programa_id_programas_id_fk FOREIGN KEY (programa_id) REFERENCES programas(id) ON DELETE CASCADE

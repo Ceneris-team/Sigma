@@ -1,0 +1,32 @@
+PASS src/db/migraciones.spec.ts
+  HT-29 numeración de migraciones
+    √ el directorio real no tiene prefijos repetidos y coincide con la lista (12 ms)
+    √ la cadena empieza por el esquema base y sigue el orden alfabético (9 ms)
+    √ cada renombrada existe con su nombre nuevo y ya no con el anterior (11 ms)
+    √ falla si se agrega una migración con un número ya usado (3 ms)
+    √ falla aunque la repetida no se haya añadido a la lista (3 ms)
+    √ rechaza un prefijo con letra que no sea de los renombrados (2 ms)
+    √ rechaza nombres fuera de la convención y listas desordenadas (1 ms)
+    √ ignora semillas y reversiones, pero exige que la reversión tenga su migración (1 ms)
+    √ con los nombres de antes de HT-29 detecta los prefijos repetidos (4 ms)
+
+PASS src/modules/analisis-gases/analisis-datos-migraciones.spec.ts
+  HT-92 · migraciones 0074–0086 en el proceso oficial
+    √ las trece están en MIGRATION_FILES, una vez cada una y en orden (17 ms)
+    √ cada archivo de la lista existe en drizzle/ (4 ms)
+  HT-92 · las migraciones 0074–0086 son idempotentes
+    √ aplicarlas dos veces seguidas no falla (y se deshace) (321 ms)
+
+PASS src/db/migracion-0025b.spec.ts
+  SS-33 · 0025b no se repite
+    √ actúa cuando le toca en la cadena (336 ms)
+    √ no mueve proyectos si ya está aplicada la siguiente de la cadena (131 ms)
+    √ no mueve proyectos si ya está aplicada una reciente (114 ms)
+    √ no mueve proyectos si ya está aplicada una que este código no conoce (109 ms)
+    √ con el registro vacío actúa como en una base nueva (88 ms)
+
+Test Suites: 3 passed, 3 total
+Tests:       17 passed, 17 total
+Snapshots:   0 total
+Time:        3.179 s
+Ran all test suites matching migracion-0025b|migraciones.spec.
