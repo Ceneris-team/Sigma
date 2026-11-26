@@ -1,3 +1,5 @@
+import { hoyLima, validarDetector } from './registro-detector';
+export { hoyLima, validarDetector } from './registro-detector';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -33,27 +35,11 @@ export function eventosDetectoresExcel(filas: Row[], fecha: (v: unknown) => stri
   return [];
 }
 
-export const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Lima' });
 export function estadoDetector(vencimiento: string | null, hoy = hoyLima()): Detector['estado'] {
   if (!vencimiento) return 'sin_certificado';
   const dias = (Date.parse(vencimiento + 'T00:00:00Z') - Date.parse(hoy + 'T00:00:00Z')) / 86_400_000;
   return dias < 0 ? 'vencida' : dias <= 30 ? 'por_vencer' : 'vigente';
 }
-const fechaValida = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '') && !Number.isNaN(Date.parse(v + 'T00:00:00Z'))
-  && new Date(v + 'T00:00:00Z').toISOString().slice(0,10) === v;
-
-export function validarDetector(d: EntradaDetector): EntradaDetector {
-  for (const [campo, max] of [['serie',60],['marca',100],['modelo',150]] as const) {
-    if (typeof d[campo] !== 'string' || !d[campo].trim() || d[campo].trim().length > max) throw new BadRequestException(`Completa ${campo} (máximo ${max} caracteres).`);
-  }
-  if (!fechaValida(d.fechaCalibracion) || !fechaValida(d.fechaVencimiento) || d.fechaVencimiento < d.fechaCalibracion)
-    throw new BadRequestException('La calibración y el vencimiento deben ser fechas válidas y el vencimiento no puede ser anterior a la calibración.');
-  if (d.fechaCalibracion > hoyLima()) throw new BadRequestException('La calibración no puede estar en el futuro.');
-  if (d.ultimoBump && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(d.ultimoBump) || !fechaValida(d.ultimoBump.slice(0,10))
-    || !Number.isFinite(Date.parse(d.ultimoBump + 'Z')) || d.ultimoBump.slice(0,10) > hoyLima())) throw new BadRequestException('El último bump debe tener fecha y hora válidas, sin fecha futura.');
-  return { ...d, serie: d.serie.trim(), marca: d.marca.trim(), modelo: d.modelo.trim(), ultimoBump: d.ultimoBump?.trim() || null };
-}
-
 const columnas = sql`id, serie, marca, modelo, to_char(fecha_calibracion,'YYYY-MM-DD') AS "fechaCalibracion",
   to_char(fecha_vencimiento,'YYYY-MM-DD') AS "fechaVencimiento", to_char(ultimo_bump,'YYYY-MM-DD"T"HH24:MI:SS') AS "ultimoBump",
   to_char(ultima_calibracion_evento,'YYYY-MM-DD"T"HH24:MI:SS') AS "ultimaCalibracionEvento"`;
