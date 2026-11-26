@@ -139,6 +139,10 @@ jobs:
   # un repositorio privado requiere GitHub Code Security (de pago). En un PR
   # solo bloquean los hallazgos de severidad ERROR que el PR introduce
   # (--baseline-commit); los existentes quedan en el SARIF como deuda.
+  # SS-65: los paquetes públicos no reconocen la entrada de un controlador
+  # NestJS (@Query, @Body, @Param, @Headers); .semgrep/nestjs.yml la sigue
+  # hasta comandos, eval, HTML y SQL crudo. Sus casos de prueba
+  # (.semgrep/nestjs.ts) corren primero y no se escanean como código.
   sast:
     name: Seguridad (análisis estático)
     runs-on: ubuntu-latest
@@ -149,12 +153,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: Probar las reglas propias
+        run: semgrep --test --metrics off --config .semgrep/nestjs.yml .semgrep/nestjs.ts
       - name: Semgrep
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
+                 --config .semgrep/nestjs.yml --exclude .semgrep \
                  --metrics off --sarif-output=semgrep.sarif
           if [ -n "$BASE_SHA" ]; then
             semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
