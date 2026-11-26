@@ -1,0 +1,42 @@
+{
+  "pr": {
+    "id": 159,
+    "titulo": "SS-33 fix(migraciones): la 0025b no se repite en una base que ya avanzó",
+    "estado": "open",
+    "mergeado": false,
+    "sha": "596bdf1fa4de23375acf29322e492535024117a3",
+    "url": "https://github.com/Ceneris-team/Sigma/pull/159",
+    "revisiones": []
+  },
+  "ci_pr": {
+    "id": 45701536749,
+    "head_sha": "596bdf1fa4de23375acf29322e492535024117a3",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "failure",
+    "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/45701536749",
+    "run_attempt": 1,
+    "backend": {
+      "id": 139512608621,
+      "name": "Backend (lint, tipos, pruebas y build)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/45701536749/job/139512608621",
+      "steps": [],
+      "anotaciones": [
+        "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+      ]
+    }
+  },
+  "ci_develop": {
+    "http": 200,
+    "ejecuciones": 0,
+    "sha": "9d83395a409c5ff8dbe69dc3e92fee10c2e3d461"
+  },
+  "rama": {
+    "http": 200,
+    "protegida": false,
+    "sha": "9d83395a409c5ff8dbe69dc3e92fee10c2e3d461",
+    "reglas_http": 403,
+    "reglas": []
+  }
+}

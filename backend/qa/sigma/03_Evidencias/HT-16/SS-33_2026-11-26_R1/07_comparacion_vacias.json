@@ -1,0 +1,24 @@
+{
+  "verificaciones": {
+    "dos_bases_vacias": true,
+    "orden_manifiesto_en_ambas": true,
+    "mismo_esquema": true,
+    "reejecucion_sin_sql": true
+  },
+  "inicial": {
+    "ss33_a": "0",
+    "ss33_b": "0"
+  },
+  "cantidad": {
+    "ss33_a": 157,
+    "ss33_b": 157
+  },
+  "esquemas_sha256": [
+    "7a4820dffb909b798e7f1acc65859ae0a8eb1564e77a0a538423ef1c1d480ed8",
+    "7a4820dffb909b798e7f1acc65859ae0a8eb1564e77a0a538423ef1c1d480ed8",
+    "7a4820dffb909b798e7f1acc65859ae0a8eb1564e77a0a538423ef1c1d480ed8"
+  ],
+  "omitidas_al_repetir": 157,
+  "primera": "0000_greedy_cable.sql",
+  "ultima": "0146_lmp_excedencias.sql"
+}

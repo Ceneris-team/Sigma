@@ -1,0 +1,34 @@
+{
+  "dato": "Comparación por archivo y cantidad, sin equivalencia de casos individuales",
+  "fallos_locales": {
+    "src/modules/analisis-gases/qa-cp-registro.spec.ts": 1,
+    "src/modules/analisis-gases/qa-cp-importacion.spec.ts": 1,
+    "src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts": 62,
+    "src/modules/analisis-gases/qa-hu16-limites.spec.ts": 2,
+    "src/modules/analisis-gases/qa-cp-sprint2.spec.ts": 1,
+    "src/modules/analisis-gases/qa-hu05-auditoria.spec.ts": 1,
+    "src/modules/configuracion-espacio/politica-modulos.integration.spec.ts": 6
+  },
+  "mismo_archivo_y_cantidad": {
+    "src/modules/analisis-gases/qa-cp-registro.spec.ts": 1,
+    "src/modules/analisis-gases/qa-cp-importacion.spec.ts": 1,
+    "src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts": 62,
+    "src/modules/analisis-gases/qa-hu16-limites.spec.ts": 2,
+    "src/modules/analisis-gases/qa-cp-sprint2.spec.ts": 1,
+    "src/modules/analisis-gases/qa-hu05-auditoria.spec.ts": 1,
+    "src/modules/configuracion-espacio/politica-modulos.integration.spec.ts": 6
+  },
+  "fuente_previa": "13a50247:backend/qa/sigma/03_Evidencias/SS-33_HT-16_2026-11-25/logs/suite_fallas_comparadas.txt",
+  "resumen": {
+    "numFailedTestSuites": 7,
+    "numFailedTests": 74,
+    "numPassedTestSuites": 128,
+    "numPassedTests": 1883,
+    "numPendingTestSuites": 5,
+    "numPendingTests": 47,
+    "numRuntimeErrorTestSuites": 0,
+    "numTodoTests": 1,
+    "numTotalTestSuites": 140,
+    "numTotalTests": 2005
+  }
+}

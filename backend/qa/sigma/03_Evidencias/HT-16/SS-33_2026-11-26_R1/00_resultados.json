@@ -1,0 +1,154 @@
+{
+  "commit": "9d83395a409c5ff8dbe69dc3e92fee10c2e3d461",
+  "ronda": 1,
+  "casos": {
+    "inventario": {
+      "estado": "Aprobado",
+      "archivos": 157,
+      "pares": 14,
+      "verificaciones": {
+        "14_pares_en_origen_y_destino": true,
+        "orden_y_prefijos_unicos": true,
+        "directorio_activo_igual_a_manifiesto": true
+      }
+    },
+    "control_local": {
+      "estado": "Aprobado",
+      "verificaciones": {
+        "base_valida": true,
+        "duplicado_falla": true,
+        "jest_dirigido": true
+      },
+      "variantes": [
+        {
+          "extension": "sql",
+          "salida": 1,
+          "mensaje_de_duplicado": true,
+          "control_conforme": true
+        },
+        {
+          "extension": "SQL",
+          "salida": 0,
+          "mensaje_de_duplicado": false,
+          "control_conforme": true
+        }
+      ]
+    },
+    "vacias": {
+      "estado": "Aprobado",
+      "aplicadas_a": 157,
+      "aplicadas_b": 157,
+      "omitidas": 157,
+      "verificaciones": {
+        "dos_bases_vacias": true,
+        "orden_manifiesto_en_ambas": true,
+        "mismo_esquema": true,
+        "reejecucion_sin_sql": true
+      }
+    },
+    "legado": {
+      "estado": "Aprobado",
+      "verificaciones": {
+        "ejecucion_exitosa": true,
+        "traslada_14_registros": true,
+        "orden_y_cantidad": true,
+        "proyecto_sede_y_conteos_estables": true
+      }
+    },
+    "0025b": {
+      "estado": "Fallido",
+      "reasignacion_confirmada": 4,
+      "intentos": 4
+    },
+    "suite_local": {
+      "estado": "Fallido",
+      "codigo": 1
+    }
+  },
+  "pasos": [
+    {
+      "evidencia": "02_control_valido.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "18_control_prefijo_duplicado_minuscula.log",
+      "salida": 1,
+      "nota": "Salida recuperada al repetir el mismo verificador con el inventario copiado. Windows trató las dos rutas originales como el mismo nombre."
+    },
+    {
+      "evidencia": "03_control_extension_mayuscula.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "04_jest_migraciones.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "00_contenedor.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "05_migracion_vacia_A.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "05_migracion_vacia_B.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "06_repeticion_A.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "08_datos_ficticios.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "08_nombres_legados.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "09_migracion_legado.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "11_regresion_0025b_intento_1.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "11_regresion_0025b_intento_2.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "11_regresion_0025b_intento_3.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "11_regresion_0025b_intento_4.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "13_ci_drizzle_push.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "14_ci_preparar_base.log",
+      "salida": 0
+    },
+    {
+      "evidencia": "15_suite_ci.log",
+      "salida": 1
+    },
+    {
+      "evidencia": "16_limpieza_contenedor.log",
+      "salida": 0
+    }
+  ],
+  "runtime": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "postgresql": "18.7 (Debian 18.7-1.pgdg13+5)"
+  },
+  "inicio_lima": "2026-11-26T12:28:14.082458-05:00",
+  "fin_lima": "2026-11-26T12:33:40.240347-05:00"
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "intento": 1,
+    "registro_posterior": true,
+    "salida": 0,
+    "aplico_0025b": true,
+    "sede_original_antes": true,
+    "sede_original_despues": false,
+    "antes": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|a9de34fb-77d3-4460-b7c1-93f1874e0dc4|QA SS-33 sede original|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:28:46.074322+00\nclientes|1\nproyectos|1\nsedes|2\n",
+    "despues": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|ada09653-c095-4a93-871d-12524c0761d6|TARMA|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:28:48.751327+00\nclientes|1\nproyectos|1\nsedes|2\n"
+  },
+  {
+    "intento": 2,
+    "registro_posterior": true,
+    "salida": 0,
+    "aplico_0025b": true,
+    "sede_original_antes": true,
+    "sede_original_despues": false,
+    "antes": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|a9de34fb-77d3-4460-b7c1-93f1874e0dc4|QA SS-33 sede original|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:28:49.49646+00\nclientes|1\nproyectos|1\nsedes|2\n",
+    "despues": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|ada09653-c095-4a93-871d-12524c0761d6|TARMA|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:28:53.51971+00\nclientes|1\nproyectos|1\nsedes|2\n"
+  },
+  {
+    "intento": 3,
+    "registro_posterior": true,
+    "salida": 0,
+    "aplico_0025b": true,
+    "sede_original_antes": true,
+    "sede_original_despues": false,
+    "antes": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|a9de34fb-77d3-4460-b7c1-93f1874e0dc4|QA SS-33 sede original|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:28:54.226419+00\nclientes|1\nproyectos|1\nsedes|2\n",
+    "despues": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|ada09653-c095-4a93-871d-12524c0761d6|TARMA|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:28:57.448213+00\nclientes|1\nproyectos|1\nsedes|2\n"
+  },
+  {
+    "intento": 4,
+    "registro_posterior": true,
+    "salida": 0,
+    "aplico_0025b": true,
+    "sede_original_antes": true,
+    "sede_original_despues": false,
+    "antes": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|a9de34fb-77d3-4460-b7c1-93f1874e0dc4|QA SS-33 sede original|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:28:58.128791+00\nclientes|1\nproyectos|1\nsedes|2\n",
+    "despues": "79c64a78-8905-404a-b79f-2f103eeb7d31|QA-SS33-1|8b2f1049-b65f-4375-a1a3-6fda457cafb3|ada09653-c095-4a93-871d-12524c0761d6|TARMA|b6d9622d-5cb4-4402-bee7-cf247aed3401|b6d9622d-5cb4-4402-bee7-cf247aed3401|2026-11-26 17:29:01.084414+00\nclientes|1\nproyectos|1\nsedes|2\n"
+  }
+]
