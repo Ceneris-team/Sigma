@@ -170,7 +170,7 @@ async function exigirRenombradasRegistradas(sql: postgres.Sql) {
     'La base tiene migraciones registradas con un nombre que ya no existe:\n' +
       sin.map((x) => `  - ${x.registro} (hoy ${x.actual})`).join('\n') +
       '\nSi es la misma migración, agrega el par a RENOMBRADAS en src/db/migraciones.ts. ' +
-      'Si la base viene de una rama descartada, recréala. No se ejecutó nada.',
+      'Si la base viene de una rama descartada, recréala. La base no se modificó.',
   );
 }
 
@@ -232,8 +232,10 @@ async function main() {
 
   try {
     await ensureMigrationTable(sql);
-    await trasladarRenombradas(sql);
+    // SS-33 (OBS-92): primero se revisa y después se traslada. Si se detiene
+    // por un renombre sin registrar, la base queda sin ningún cambio.
     await exigirRenombradasRegistradas(sql);
+    await trasladarRenombradas(sql);
     if (!onlyFile) {
       await bootstrapExistingDb(sql);
     }
