@@ -1,0 +1,10 @@
+Consulta de solo lectura en produccion (Lightsail, PostgreSQL 5432, base sigma_db), 26/11/2026.
+Ejecutada por el responsable de la tarea por SSH; no se cambio nada. Solo conteos y nombres de organizaciones.
+
+migraciones 0116/0117: 0116_catalogo_detectores.sql 0116_gas_archivos_originales.sql 0117_organizaciones_tenant.sql 0117_retencion_legal.sql
+organizaciones: 3 -> Cerro Verde [estandar/activo]; MINSUR [estandar/activo]; San Martín [estandar/activo]
+tablas con tenant_id: 63 | obligatorio: 63 | con indice por tenant: 63 | con programa_id que admite vacio: 0
+relaciones que exigen la misma organizacion: 91
+filas por organizacion: Cerro Verde = proyectos 1, fichas 2, personal 5405, equipos 0; MINSUR = proyectos 0, fichas 0, personal 0, equipos 0; San Martín = proyectos 1, fichas 0, personal 250, equipos 85
+fichas de un proyecto de otra organizacion: 0
+dosimetro 21609: San Martín (equipo)
