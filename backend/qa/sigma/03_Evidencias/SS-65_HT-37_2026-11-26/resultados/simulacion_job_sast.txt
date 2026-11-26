@@ -1,0 +1,49 @@
+== PR vulnerable SIN la correccion (CI de hoy)
+paso prueba de reglas: rc=0
+4/4: ✓ All tests passed
+paso Semgrep: rc=1
+  Current version has 5 findings.
+Skipping baseline scan, because all current findings are in files that didn't exist in the baseline commit.
+   ❯❯❱ semgrep.nest-entrada-a-comando
+          ❰❰ Blocking ❱❱
+   ❯❯❱ semgrep.nest-entrada-a-eval
+          ❰❰ Blocking ❱❱
+   ❯❯❱ semgrep.nest-entrada-a-html
+          ❰❰ Blocking ❱❱
+   ❯❯❱ semgrep.nest-entrada-a-sql-crudo
+          ❰❰ Blocking ❱❱
+Ran 96 rules on 1 file: 5 findings.
+
+== PR vulnerable CON la correccion
+paso prueba de reglas: rc=0
+4/4: ✓ All tests passed
+paso Semgrep: rc=1
+  Current version has 5 findings.
+Skipping baseline scan, because all current findings are in files that didn't exist in the baseline commit.
+   ❯❯❱ semgrep.nest-entrada-a-comando
+          ❰❰ Blocking ❱❱
+   ❯❯❱ semgrep.nest-entrada-a-eval
+          ❰❰ Blocking ❱❱
+   ❯❯❱ semgrep.nest-entrada-a-html
+          ❰❰ Blocking ❱❱
+   ❯❯❱ semgrep.nest-entrada-a-sql-crudo
+          ❰❰ Blocking ❱❱
+Ran 96 rules on 1 file: 5 findings.
+
+== PR limpio CON la correccion
+paso prueba de reglas: rc=0
+4/4: ✓ All tests passed
+paso Semgrep: rc=0
+  Current version has 0 findings.
+Skipping baseline scan, because there are no current findings.
+Ran 96 rules on 1 file: 0 findings.
+
+== PR que agrega las reglas (contra develop)
+paso prueba de reglas: rc=0
+4/4: ✓ All tests passed
+paso Semgrep: rc=0
+  Current version has 0 findings.
+Skipping baseline scan, because there are no current findings.
+Ran 96 rules on 0 files: 0 findings.
+
+[exited with code 0]

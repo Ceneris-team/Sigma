@@ -1,0 +1,208 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 11d5e2f9..8238d023 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -139,6 +139,10 @@ jobs:
+   # un repositorio privado requiere GitHub Code Security (de pago). En un PR
+   # solo bloquean los hallazgos de severidad ERROR que el PR introduce
+   # (--baseline-commit); los existentes quedan en el SARIF como deuda.
++  # SS-65: los paquetes públicos no reconocen la entrada de un controlador
++  # NestJS (@Query, @Body, @Param, @Headers); .semgrep/nestjs.yml la sigue
++  # hasta comandos, eval, HTML y SQL crudo. Sus casos de prueba
++  # (.semgrep/nestjs.ts) corren primero y no se escanean como código.
+   sast:
+     name: Seguridad (análisis estático)
+     runs-on: ubuntu-latest
+@@ -149,12 +153,15 @@ jobs:
+       - uses: actions/checkout@v5
+         with:
+           fetch-depth: 0
++      - name: Probar las reglas propias
++        run: semgrep --test --metrics off --config .semgrep/nestjs.yml .semgrep/nestjs.ts
+       - name: Semgrep
+         env:
+           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+         run: |
+           git config --global --add safe.directory "$GITHUB_WORKSPACE"
+           set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
++                 --config .semgrep/nestjs.yml --exclude .semgrep \
+                  --metrics off --sarif-output=semgrep.sarif
+           if [ -n "$BASE_SHA" ]; then
+             semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
+diff --git a/.semgrep/nestjs.ts b/.semgrep/nestjs.ts
+new file mode 100644
+index 00000000..ca5eab27
+--- /dev/null
++++ b/.semgrep/nestjs.ts
+@@ -0,0 +1,58 @@
++// SS-65 (HT-37): casos de prueba de .semgrep/nestjs.yml (`semgrep --test .semgrep`).
++// «ruleid» marca la línea que la regla debe detectar; «ok», una que no.
++// No es código de la aplicación: ci.yml lo excluye del escaneo.
++import { Controller, Get, Query, Res } from '@nestjs/common';
++import { exec, execFile } from 'child_process';
++import type { Response } from 'express';
++
++declare const db: { unsafe: (q: string) => unknown; execute: (q: unknown) => unknown };
++declare const sql: { raw: (q: string) => unknown };
++
++@Controller('casos')
++export class CasosController {
++  @Get('a')
++  comando(@Query('c') c: string) {
++    // ruleid: nest-entrada-a-comando
++    exec('ls ' + c);
++    // ok: nest-entrada-a-comando
++    execFile('ls', [c]);
++  }
++
++  @Get('b')
++  evaluar(@Query('x') x: string) {
++    // ruleid: nest-entrada-a-eval
++    return eval(x);
++  }
++
++  @Get('c')
++  html(@Query('n') n: string, @Res() res: Response) {
++    // ruleid: nest-entrada-a-html
++    res.send('<h1>Hola ' + n + '</h1>');
++  }
++
++  @Get('d')
++  archivo(@Query('n') n: string, @Res() res: Response) {
++    const buffer = Buffer.from(n);
++    res.setHeader('Content-Type', 'application/pdf');
++    // ok: nest-entrada-a-html
++    res.send(buffer);
++  }
++
++  @Get('e')
++  consulta(@Query('id') id: string) {
++    // ruleid: nest-entrada-a-sql-crudo
++    return db.unsafe(`SELECT * FROM clientes WHERE id = '${id}'`);
++  }
++
++  @Get('f')
++  consultaRaw(@Query('id') id: string) {
++    // ruleid: nest-entrada-a-sql-crudo
++    return db.execute(sql.raw(`SELECT * FROM clientes WHERE id = '${id}'`));
++  }
++
++  @Get('g')
++  constante() {
++    // ok: nest-entrada-a-comando
++    exec('ls -la');
++  }
++}
+diff --git a/.semgrep/nestjs.yml b/.semgrep/nestjs.yml
+new file mode 100644
+index 00000000..713b0124
+--- /dev/null
++++ b/.semgrep/nestjs.yml
+@@ -0,0 +1,76 @@
++# SS-65 (HT-37): reglas de análisis estático para controladores NestJS.
++# Los paquetes p/javascript, p/typescript y p/nodejsscan reconocen la entrada
++# del usuario en Express (req.query, req.body), pero no en Nest, donde llega
++# por parámetros decorados (@Query, @Body, @Param, @Headers). Estas reglas
++# siguen ese dato hasta los usos peligrosos. Las corre el job «Seguridad
++# (análisis estático)» de ci.yml junto con los paquetes anteriores.
++rules:
++  - id: nest-entrada-a-comando
++    mode: taint
++    languages: [typescript]
++    severity: ERROR
++    message: "Un dato de la petición llega a la ejecución de un comando del sistema (inyección de comandos)."
++    metadata:
++      cwe: "CWE-78"
++      category: security
++    pattern-sources: &fuentes
++      - patterns:
++          - pattern-inside: "function $F(..., @$DEC(...) $X: $T, ...) { ... }"
++          - metavariable-regex:
++              metavariable: $DEC
++              regex: "^(Query|Body|Param|Headers)$"
++          - focus-metavariable: $X
++    pattern-sinks:
++      - pattern-either:
++          - pattern: "exec($CMD, ...)"
++          - pattern: "execSync($CMD, ...)"
++          - pattern: "$CP.exec($CMD, ...)"
++          - pattern: "$CP.execSync($CMD, ...)"
++          - pattern: "spawn($CMD, ..., {..., shell: true, ...})"
++  - id: nest-entrada-a-eval
++    mode: taint
++    languages: [typescript]
++    severity: ERROR
++    message: "Un dato de la petición se evalúa como código (eval o new Function)."
++    metadata:
++      cwe: "CWE-95"
++      category: security
++    pattern-sources: *fuentes
++    pattern-sinks:
++      - pattern-either:
++          - pattern: "eval(...)"
++          - pattern: "new Function(...)"
++          - pattern: "Function(...)"
++  - id: nest-entrada-a-html
++    mode: taint
++    languages: [typescript]
++    severity: ERROR
++    message: "Un dato de la petición se devuelve sin escapar en la respuesta (XSS)."
++    metadata:
++      cwe: "CWE-79"
++      category: security
++    pattern-sources: *fuentes
++    pattern-sinks:
++      # Solo cuando el dato va dentro de un texto armado a mano: enviar un
++      # archivo (PDF, Excel) o un objeto JSON con res.send no es XSS.
++      - patterns:
++          - pattern-either:
++              - pattern: "$RES.send($A + $B)"
++              - pattern: "$RES.send(`...`)"
++              - pattern: "$RES.write($A + $B)"
++              - pattern: "$RES.write(`...`)"
++              - pattern: "$RES.end($A + $B)"
++              - pattern: "$RES.end(`...`)"
++  - id: nest-entrada-a-sql-crudo
++    mode: taint
++    languages: [typescript]
++    severity: ERROR
++    message: "Un dato de la petición entra en SQL sin parámetros (sql.raw, unsafe o consulta armada con texto)."
++    metadata:
++      cwe: "CWE-89"
++      category: security
++    pattern-sources: *fuentes
++    pattern-sinks:
++      - pattern-either:
++          - pattern: "sql.raw(...)"
++          - pattern: "$DB.unsafe(...)"
+diff --git a/docs/ci.md b/docs/ci.md
+index f396d2f4..9524e541 100644
+--- a/docs/ci.md
++++ b/docs/ci.md
+@@ -34,7 +34,7 @@ El mismo workflow **CI** añade dos jobs de seguridad:
+ | Check | Herramienta | Bloquea el PR cuando |
+ |---|---|---|
+ | `Seguridad (dependencias críticas)` | Trivy sobre los tres `package-lock.json` | Una dependencia de producción tiene una vulnerabilidad **CRITICAL** |
+-| `Seguridad (análisis estático)` | Semgrep CE (reglas `p/javascript`, `p/typescript`, `p/nodejsscan`, `p/react`) | El PR **introduce** un hallazgo de severidad ERROR |
++| `Seguridad (análisis estático)` | Semgrep CE (reglas `p/javascript`, `p/typescript`, `p/nodejsscan`, `p/react` y las propias de `.semgrep/nestjs.yml`) | El PR **introduce** un hallazgo de severidad ERROR, o fallan los casos de prueba de las reglas propias |
+ 
+ Las vulnerabilidades HIGH aparecen en el log y en el reporte semanal, pero no
+ bloquean. Los hallazgos de Semgrep que ya existían no bloquean, igual que la
+@@ -43,6 +43,17 @@ deuda de lint; el SARIF completo queda como artifact `semgrep-sarif`.
+ Se usa Semgrep en lugar de CodeQL porque, en un repositorio privado, CodeQL
+ requiere GitHub Code Security (de pago).
+ 
++**Reglas propias para NestJS (SS-65).** Los paquetes públicos reconocen la
++entrada del usuario en Express (`req.query`, `req.body`), pero no en un
++controlador de Nest, donde llega por parámetros con `@Query`, `@Body`,
++`@Param` o `@Headers`. Sin estas reglas, un `exec`, un `eval`, un HTML armado
++con texto o un SQL crudo con datos de la petición pasaban sin bloquear.
++`.semgrep/nestjs.yml` sigue ese dato hasta esos usos (comandos, `eval`, HTML y
++SQL crudo con `sql.raw` o `unsafe`). Sus casos de prueba están en
++`.semgrep/nestjs.ts` (líneas marcadas `ruleid` y `ok`) y el job los corre antes
++del escaneo con `semgrep --test`; ese archivo se excluye del escaneo. Para una
++regla nueva, se agrega al `.yml` con al menos un caso `ruleid` y uno `ok`.
++
+ Para aceptar una vulnerabilidad sin arreglo disponible, se añade su CVE o GHSA
+ a `.trivyignore` con un comentario que indique el motivo, quién la aceptó y
+ cuándo se revisa.
