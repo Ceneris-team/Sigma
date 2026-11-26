@@ -1,0 +1,7 @@
+owner 200
+QAHU46A 201 
+QAHU46B 201 
+QAHU46C 201 
+QAHU46D 201 
+demo 201 
+[{"codigo":"QAHU46A","plan":"estandar","estado":"activo","es_demo":false},{"codigo":"QAHU46B","plan":"estandar","estado":"activo","es_demo":false},{"codigo":"QAHU46C","plan":"estandar","estado":"activo","es_demo":false},{"codigo":"QAHU46D","plan":"estandar","estado":"activo","es_demo":false},{"codigo":"QAHU46DEMO","plan":"estandar","estado":"en_construccion","es_demo":true}]

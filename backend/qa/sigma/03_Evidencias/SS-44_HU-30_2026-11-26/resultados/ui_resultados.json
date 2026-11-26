@@ -1,0 +1,138 @@
+{
+ "res": [
+  {
+   "id": "UI-01",
+   "ca": "CA1",
+   "prueba": "Si el administrador de una organización abre /organizaciones, no ve ninguna organización y la página responde «Acceso denegado. Se requiere uno de estos roles: owner»",
+   "obtenido": "ceso denegado. Se requiere uno de estos roles: owner Buscar por nombre o código search Pla",
+   "ok": true
+  },
+  {
+   "id": "UI-02",
+   "ca": "CA1",
+   "prueba": "El owner ve en el selector de espacios el acceso «Organizaciones»",
+   "obtenido": "visible",
+   "ok": true
+  },
+  {
+   "id": "UI-03",
+   "ca": "CA1",
+   "prueba": "La página lista todas las organizaciones con plan, estado, usuarios (con cupo), subproyectos y último acceso",
+   "obtenido": "7 filas; columnas: ORGANIZACIÓN | PLAN | ESTADO | USUARIOS | SUBPROYECTOS | ÚLTIMO ACCESO | ACCIONES",
+   "ok": true
+  },
+  {
+   "id": "UI-04",
+   "ca": "CA3",
+   "prueba": "El panel muestra tenants activos (5), MRR (S/ 900) y el churn del último mes cerrado (octubre: 20 %, 1 de 5)",
+   "obtenido": "TENANTS ACTIVOS 5 Reales, activos y sin suspender MRR S/ 900 Ingreso mensual recurrente, en PEN CHURN DE OCT 2026 20 % 1 de 5 tenants Mes en curso: 0 % (0 de 4 tenants) ÚLTIMOS 6 MESES Mes Activos al cierre Altas Bajas Churn MRR a",
+   "ok": true
+  },
+  {
+   "id": "UI-05",
+   "ca": "CA3",
+   "prueba": "La tabla de los últimos 6 meses trae mes, activos al cierre, altas, bajas, churn y MRR (nov en curso: 5 · 1 · 0 · 0 % · S/ 900; oct: 4 · 0 · 1 · 20 % · S/ 800)",
+   "obtenido": "nov 2026en curso 5 1 0 0 % S/ 900 ¦ oct 2026 4 0 1 20 % S/ 800 ¦ sep 2026 5 0 0 0 % S/ 900 ¦ ago 2026 5 1 0 0 % S/ 650 ¦ jul 2026 4 1 0 0 % S/ 350 ¦ jun 2026 3 1 0 0 % S/ 300",
+   "ok": true
+  },
+  {
+   "id": "UI-06",
+   "ca": "CA1",
+   "prueba": "Buscar «qa org» deja solo las 4 organizaciones de prueba",
+   "obtenido": "4",
+   "ok": true
+  },
+  {
+   "id": "UI-07",
+   "ca": "CA1",
+   "prueba": "La búsqueda no distingue mayúsculas ni tildes («MARTIN» encuentra San Martín)",
+   "obtenido": "1 fila(s)",
+   "ok": true
+  },
+  {
+   "id": "UI-08",
+   "ca": "CA1",
+   "prueba": "El filtro «Solo demos» deja solo el demo",
+   "obtenido": "1 fila(s)",
+   "ok": true
+  },
+  {
+   "id": "UI-09",
+   "ca": "CA1",
+   "prueba": "Sin resultados se informa y se ofrece limpiar los filtros",
+   "obtenido": "filtros ORGANIZACIÓN PLAN ESTADO USUARIOS SUBPROYECTOS ÚLTIMO ACCESO ACCIONES Ninguna organización coincide con los filtros. Limpiar filtros",
+   "ok": true
+  },
+  {
+   "id": "UI-10",
+   "ca": "CA2",
+   "prueba": "Suspender pide confirmar y avisa que los usuarios pierden el acceso al momento, también con sesión abierta, sin borrar datos",
+   "obtenido": "Suspender organización close QA Org Gamma (QAHU46C) Sus 2 usuarios perderán el acceso al momento, también con la sesión abierta. Sus datos no se borran y el acceso vuelve al reactivarla. Motivo Mínimo 5 caracteres. Suspe",
+   "ok": true
+  },
+  {
+   "id": "UI-11",
+   "ca": "CA2",
+   "prueba": "El botón «Suspender» queda desactivado sin motivo o con motivo de menos de 5 caracteres (pista «Mínimo 5 caracteres»)",
+   "obtenido": "vacío:true corto:true pista:true",
+   "ok": true
+  },
+  {
+   "id": "UI-12",
+   "ca": "CA2",
+   "prueba": "Tras confirmar, la fila queda «suspendido» y cambia el botón a «Reactivar»",
+   "obtenido": "QA Org Gamma QAHU46C Profesional Suspendida QA UI: impago de la factura de noviembre 2 / 50 0 26 nov. 2026 Cambiar plan Reactivar Historial Abrir panel",
+   "ok": true
+  },
+  {
+   "id": "UI-13",
+   "ca": "CA2",
+   "prueba": "La sesión abierta del administrador de esa organización se corta al instante (401 «está suspendida»)",
+   "obtenido": "401 {\"message\":\"La organización QA Org Gamma está suspendida. Comunícate con Ceneris para reactivarla.\",",
+   "ok": true
+  },
+  {
+   "id": "UI-14",
+   "ca": "CA2",
+   "prueba": "Reactivar recuerda cuándo y por qué se suspendió",
+   "obtenido": "Reactivar organización close QA Org Gamma (QAHU46C) Suspendida el 26/11/2026, 3:51:15 p. m. por: QA UI: impago de la factura de noviembre Motivo Mínimo 5 caracteres. Reactivar Cancelar",
+   "ok": true
+  },
+  {
+   "id": "UI-15",
+   "ca": "CA2",
+   "prueba": "Reactivada, la fila vuelve a «activo» y el administrador puede iniciar sesión otra vez",
+   "obtenido": "login 200",
+   "ok": true
+  },
+  {
+   "id": "UI-16",
+   "ca": "CA2",
+   "prueba": "Cambiar plan ofrece los demás planes del catálogo (desde estándar: básico y profesional) y muestra el plan actual",
+   "obtenido": "Basico | Profesional",
+   "ok": true
+  },
+  {
+   "id": "UI-17",
+   "ca": "CA2",
+   "prueba": "Tras cambiar el plan la fila muestra el plan nuevo y su cupo de usuarios (/ 3)",
+   "obtenido": "QA Org Delta QAHU46D Basico Activa 3 / 3 0 26 nov. 2026 Cambiar plan Suspender Historial Abrir panel",
+   "ok": true
+  },
+  {
+   "id": "UI-18",
+   "ca": "CA2",
+   "prueba": "El historial muestra la suspensión y la reactivación con motivo, quién y cuándo",
+   "obtenido": "Historial · QA Org Gamma close Reactivada 26/11/2026, 3:51:17 p. m. Motivo: QA UI: pago regularizado Owner Sigma (owner@sigma.pe) · IP ::ffff:127.0.0.1 Suspendida 26/11/2026, 3:51:15 p. m. Motivo: QA UI: impago de la factura de noviembre Owner Sigma (owner@sig",
+   "ok": true
+  },
+  {
+   "id": "UI-19",
+   "ca": "CA1",
+   "prueba": "OBSERVADO: en móvil (390 px) la tabla de los últimos 6 meses se corta a la derecha (la página desborda horizontalmente)",
+   "obtenido": "desborda",
+   "ok": true
+  }
+ ],
+ "errores": []
+}

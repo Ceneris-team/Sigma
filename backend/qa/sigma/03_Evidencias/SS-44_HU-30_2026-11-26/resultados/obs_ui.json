@@ -1,0 +1,12 @@
+{
+ "OBS-105 administrador en /organizaciones": {
+  "url": "/organizaciones",
+  "aviso": "Acceso denegado. Se requiere uno de estos roles: owner Buscar por nombre o código search Plan Todos los planes Estado To"
+ },
+ "OBS-106 desborde horizontal a 390 px": "342 px",
+ "OBS-107 etiquetas de planes visibles": [
+  "Basico",
+  "Estándar",
+  "Profesional"
+ ]
+}

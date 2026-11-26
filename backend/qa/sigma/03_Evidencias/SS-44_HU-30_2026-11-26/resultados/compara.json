@@ -1,0 +1,56 @@
+{
+ "sigma_app (RLS)": [
+  [
+   "crear usuario con el campo programa: QAHU46A",
+   404,
+   "{\"message\":\"Programa con código QAHU46A no encontrado\",\"error\":\"Not Found\",\"statusCode\":404}"
+  ],
+  [
+   "crear usuario con la cabecera X-Programa: QAHU46A",
+   201,
+   "{\"id\":\"994abeaa-4e06-4c97-8b2e-3e606c5f9b55\",\"nombres\":\"QA\",\"apellidos\":\"Comp\",\"nombre\":\"Comp, QA\",\"email\":\"qa"
+  ],
+  [
+   "crear usuario con programa: MINSUR",
+   404,
+   "{\"message\":\"Programa con código MINSUR no encontrado\",\"error\":\"Not Found\",\"statusCode\":404}"
+  ],
+  [
+   "crear espacio demo desde la plantilla MINSUR",
+   422,
+   "{\"message\":\"Fichas de campo necesita un preset de ficha (formato PDF o Excel). Elígelo antes de encender el módulo.\",\"error\":\"Unpr"
+  ],
+  [
+   "listar usuarios de QAHU46A",
+   200,
+   "2167 caracteres"
+  ]
+ ],
+ "dueño de las tablas (sin RLS)": [
+  [
+   "crear usuario con el campo programa: QAHU46A",
+   201,
+   "{\"id\":\"ca4d5414-88b7-43c8-b58a-132cbb393708\",\"nombres\":\"QA\",\"apellidos\":\"Comp\",\"nombre\":\"Comp, QA\",\"email\":\"qa"
+  ],
+  [
+   "crear usuario con la cabecera X-Programa: QAHU46A",
+   201,
+   "{\"id\":\"0246413d-8858-45d9-be69-1dd34cad10d0\",\"nombres\":\"QA\",\"apellidos\":\"Comp\",\"nombre\":\"Comp, QA\",\"email\":\"qa"
+  ],
+  [
+   "crear usuario con programa: MINSUR",
+   201,
+   "{\"id\":\"42307d91-fde0-4002-b06d-48df77e2fa53\",\"nombres\":\"QA\",\"apellidos\":\"Comp\",\"nombre\":\"Comp, QA\",\"email\":\"qa"
+  ],
+  [
+   "crear espacio demo desde la plantilla MINSUR",
+   422,
+   "{\"message\":\"Fichas de campo necesita un preset de ficha (formato PDF o Excel). Elígelo antes de encender el módulo.\",\"error\":\"Unpr"
+  ],
+  [
+   "listar usuarios de QAHU46A",
+   200,
+   "2659 caracteres"
+  ]
+ ]
+}

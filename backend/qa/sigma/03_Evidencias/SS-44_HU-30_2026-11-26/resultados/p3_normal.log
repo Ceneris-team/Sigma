@@ -1,0 +1,16 @@
+OK    EV-70 los indicadores son solo del owner: administrador 403, supervisor 403, sin sesión 401 :: 403,403,401
+OK    EV-71 por defecto se entregan 6 meses (del más antiguo al actual, mes en curso marcado) y la moneda configurada :: 2026-06,2026-07,2026-08,2026-09,2026-10,2026-11 PEN
+OK    EV-72 tenants activos: 5 hoy (reales; el demo no cuenta) :: 5
+OK    EV-73 MRR de hoy = suma del precio del plan de cada tenant activo (3 × 100 + 2 × 300 = 900 PEN) :: 900
+OK    EV-74 la tabla de 6 meses coincide con el escenario calculado a mano (activos, MRR, altas, bajas, base y tasa de churn de cada mes) :: 6 meses coinciden
+OK    EV-75 churn del mes cerrado (octubre) = 1 de 5 (20 %) y del mes en curso = 0 de 4 (0 %) :: {"cerrado":{"tasa":0.2,"bajas":1,"base":5},"actual":{"tasa":0,"bajas":0,"base":4}}
+OK    EV-76 los meses se cortan en hora de Lima: la baja a las 04:59:59 UTC del 1/11 (23:59:59 del 31/10 en Lima) cuenta en octubre, no en noviembre :: octubre 1 · noviembre 0
+OK    EV-77 quien se va y vuelve dentro del mismo mes (C, 5 al 20 de octubre) no cuenta como baja :: bajas de octubre = 1 (solo B)
+OK    EV-78 se informa desde cuándo hay historia real (fecha de aplicación de 0134) :: 2026-11-26T20:36:09.554Z
+OK    EV-79 el parámetro «meses» acepta de 1 a 24 (1 → solo el mes en curso y sin mes cerrado; 24 → 24 meses) :: 1 / 24
+OK    EV-80 meses fuera de rango o inválido (0, 25, -1, texto, 6.5) → 400 :: 0=400 25=400 -1=400 abc=400 6.5=400 =400
+OK    EV-81 suspender un tenant lo saca de los activos y del MRR al momento (5→4 activos; 900→600) y cuenta como baja del mes (1 de 4) :: {"act":4,"mrr":600,"churn":{"tasa":0.25,"bajas":1,"base":4}}
+OK    EV-82 al reactivarlo vuelve a los activos y al MRR y deja de contar como baja del mes (se fue y volvió) :: {"act":5,"mrr":900,"bajas":0}
+OK    EV-83 cambiar el plan actualiza el MRR de hoy (profesional 300 → basico 50: 900 → 650) y no altera los activos :: 650 / 5
+OK    EV-84 el historial se llena solo con un trigger: suspender, reactivar y 2 cambios de plan añadieron 4 filas; renombrar no añade :: filas 6
+OK    EV-85 el demo tiene historia propia pero no entra en los indicadores (solo reales) :: filas del demo: 1

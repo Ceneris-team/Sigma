@@ -1,0 +1,1 @@
+OK    EV-92 con los precios mal escritos el panel avisa (configuracionInvalida) y el MRR es null, sin error 500; el listado sigue funcionando :: {"inv":true,"mrr":null,"listado":200}

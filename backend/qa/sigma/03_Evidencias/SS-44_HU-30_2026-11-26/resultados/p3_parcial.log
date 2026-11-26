@@ -1,0 +1,1 @@
+OK    EV-90 con un plan sin precio (profesional) el MRR solo suma los planes con precio y se avisa cuáles faltan (planesSinPrecio) :: {"mrr":300,"sinPrecio":["profesional"]}

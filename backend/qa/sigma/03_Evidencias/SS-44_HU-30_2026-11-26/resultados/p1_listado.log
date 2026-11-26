@@ -1,0 +1,23 @@
+OK    EV-01 solo el owner ve el listado: administrador 403, supervisor 403, sin sesión 401, owner 200 :: 200,403,403,401
+OK    EV-02 el administrador de una organización tampoco accede a indicadores ni auditoría (403) :: 403,403
+OK    EV-03 el listado trae todas las organizaciones con espacio (total = filas de la base) :: total=7 items=7 base=7
+OK    EV-04 cada organización informa plan, estado, tipo, uso (usuarios, cupo, subproyectos, último acceso) y suspensión :: id,nombre,codigo,plan,estado,tipo,visibleEnSelector,creadaEn,uso,suspension
+OK    EV-05 el uso (usuarios activos y subproyectos) coincide con la base en las 7 organizaciones :: coincide
+OK    EV-06 el cupo de usuarios sale del plan (estandar 25; basico 3 y profesional 50 configurados) :: {"usuarios":2,"cupoUsuarios":25,"proyectos":0,"ultimoAcceso":"2026-11-26T20:37:57.679Z"}
+OK    EV-07 las reales van primero y luego los demos, por nombre :: MINSUR:r QAHU46A:r QAHU46B:r QAHU46D:r QAHU46C:r SM:r QAHU46DEMO:d
+OK    EV-08 las opciones de los filtros salen del conjunto completo (planes y estados) :: {"planes":["basico","estandar","profesional"],"estados":["activo","en_construccion","completado","inactivo","suspendido"],"planesDisponibles":["basico","estandar","profesional"]}
+OK    EV-09 el demo se identifica como tipo demo :: demo
+OK    EV-10 el último acceso se actualiza cuando un usuario de la organización inicia sesión :: 2026-11-26T20:37:58.067Z
+OK    EV-11 búsqueda por texto sin distinguir mayúsculas («qa org» → las 4 reales QA) :: QAHU46A,QAHU46B,QAHU46D,QAHU46C
+OK    EV-12 sin distinguir tildes ni mayúsculas («martin» y «SAN MARTÍN» encuentran San Martín) :: SM | SM
+OK    EV-13 se busca también por código del espacio («minsur» → MINSUR) :: MINSUR
+OK    EV-14 filtro por tipo: demo devuelve solo el demo y real solo las reales :: QAHU46DEMO | QAHU46A,QAHU46B,QAHU46D,QAHU46C
+OK    EV-15 filtro por plan («basico» devuelve solo las organizaciones con ese plan) :: QAHU46B
+OK    EV-16 filtro por estado: suspendido devuelve la suspendida y activo la excluye :: QAHU46B | QAHU46A,QAHU46D,QAHU46C
+OK    EV-17 los filtros se combinan con Y (texto + tipo + estado + plan; combinación sin resultados devuelve vacío) :: 4 / 0
+OK    EV-18 «total» es el número sin filtrar (no cambia con los filtros) :: 5 de 7
+OK    EV-19 un estado o plan que no existe devuelve lista vacía (no error) :: 200,200
+OK    EV-20 datos inválidos: tipo desconocido 400, texto de más de 200 caracteres 400, estado de más de 20 caracteres 400 :: {"tipo":400,"q201":400,"estadoLargo":400,"planVacio":400}
+OK    EV-21 caracteres especiales en la búsqueda (comilla, %, _, SQL, HTML, espacios, emoji) no rompen el listado y no alteran los datos :: 200,200,200,200,200,200,200,200
+OK    EV-22 «%» y «_» se tratan como texto (no como comodín)
+OK    EV-23 el listado no expone contraseñas, tokens ni correos de usuarios :: sin datos sensibles

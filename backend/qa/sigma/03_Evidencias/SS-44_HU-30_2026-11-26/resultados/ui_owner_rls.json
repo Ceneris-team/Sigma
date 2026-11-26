@@ -1,0 +1,24 @@
+{
+ "conexion": "rls",
+ "espacioActivoGuardado": null,
+ "panelDelEspacio": "QAHU46C",
+ "opcionesVisibles": [
+  "SPAN:Administrador",
+  "SPAN:Líder de Proyecto",
+  "BUTTON:supervisor_accountSupervisor",
+  "SPAN:supervisor_account",
+  "SPAN:Supervisor",
+  "SPAN:Gabinete"
+ ],
+ "peticiones": [
+  {
+   "url": "/api/usuarios",
+   "cabeceraXPrograma": "QAHU46C",
+   "cuerpo": "{\"apellidos\":\"Owner QA\",\"nombres\":\"QA\",\"email\":\"qa.owner.1795726714103@qa-ss44.example.com\",\"contrasena\":\"***\",\"rol\":\"supervisor\",\"programa\":\"QAHU46C\"}",
+   "estado": 201,
+   "respuesta": "{\"id\":\"284984bb-3dd3-498d-8632-8d0f628b1b27\",\"nombres\":\"QA\",\"apellidos\":\"Owner QA\",\"nombre\":\"Owner QA, QA\",\"email\":\"qa.owner.1795726714103@qa-ss44.example.com\","
+  }
+ ],
+ "mensajeEnPantalla": "(sin mensaje visible)",
+ "usuarioCreadoEnLaBase": true
+}

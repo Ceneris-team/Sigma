@@ -1,0 +1,20 @@
+OK    UI-01 Si el administrador de una organización abre /organizaciones, no ve ninguna organización y la página responde «Acceso denegado. Se requiere uno de estos roles: owner» :: ceso denegado. Se requiere uno de estos roles: owner Buscar por nombre o código search Pla
+OK    UI-02 El owner ve en el selector de espacios el acceso «Organizaciones» :: visible
+OK    UI-03 La página lista todas las organizaciones con plan, estado, usuarios (con cupo), subproyectos y último acceso :: 7 filas; columnas: ORGANIZACIÓN | PLAN | ESTADO | USUARIOS | SUBPROYECTOS | ÚLTIMO ACCESO | ACCIONES
+OK    UI-04 El panel muestra tenants activos (5), MRR (S/ 900) y el churn del último mes cerrado (octubre: 20 %, 1 de 5) :: TENANTS ACTIVOS 5 Reales, activos y sin suspender MRR S/ 900 Ingreso mensual recurrente, en PEN CHURN DE OCT 2026 20 % 1 de 5 tenants Mes en curso: 0 % (0 de 4 tenants) Ú
+OK    UI-05 La tabla de los últimos 6 meses trae mes, activos al cierre, altas, bajas, churn y MRR (nov en curso: 5 · 1 · 0 · 0 % · S/ 900; oct: 4 · 0 · 1 · 20 % · S/ 800) :: nov 2026en curso 5 1 0 0 % S/ 900 ¦ oct 2026 4 0 1 20 % S/ 800 ¦ sep 2026 5 0 0 0 % S/ 900 ¦ ago 2026 5 1 0 0 % S/ 650 ¦ jul 2026 4 1 0 0 % S/ 350 ¦ jun 2026 3 1 0 0 % S/
+OK    UI-06 Buscar «qa org» deja solo las 4 organizaciones de prueba :: 4
+OK    UI-07 La búsqueda no distingue mayúsculas ni tildes («MARTIN» encuentra San Martín) :: 1 fila(s)
+OK    UI-08 El filtro «Solo demos» deja solo el demo :: 1 fila(s)
+OK    UI-09 Sin resultados se informa y se ofrece limpiar los filtros :: filtros ORGANIZACIÓN PLAN ESTADO USUARIOS SUBPROYECTOS ÚLTIMO ACCESO ACCIONES Ninguna organización coincide con los filtros. Limpiar filtros
+OK    UI-10 Suspender pide confirmar y avisa que los usuarios pierden el acceso al momento, también con sesión abierta, sin borrar datos :: Suspender organización close QA Org Gamma (QAHU46C) Sus 2 usuarios perderán el acceso al momento, también con la sesión abierta. Sus datos no se borran y el acceso vuelve
+OK    UI-11 El botón «Suspender» queda desactivado sin motivo o con motivo de menos de 5 caracteres (pista «Mínimo 5 caracteres») :: vacío:true corto:true pista:true
+OK    UI-12 Tras confirmar, la fila queda «suspendido» y cambia el botón a «Reactivar» :: QA Org Gamma QAHU46C Profesional Suspendida QA UI: impago de la factura de noviembre 2 / 50 0 26 nov. 2026 Cambiar plan Reactivar Historial Abrir panel
+OK    UI-13 La sesión abierta del administrador de esa organización se corta al instante (401 «está suspendida») :: 401 {"message":"La organización QA Org Gamma está suspendida. Comunícate con Ceneris para reactivarla.",
+OK    UI-14 Reactivar recuerda cuándo y por qué se suspendió :: Reactivar organización close QA Org Gamma (QAHU46C) Suspendida el 26/11/2026, 3:51:15 p. m. por: QA UI: impago de la factura de noviembre Motivo Mínimo 5 caracteres. Reac
+OK    UI-15 Reactivada, la fila vuelve a «activo» y el administrador puede iniciar sesión otra vez :: login 200
+OK    UI-16 Cambiar plan ofrece los demás planes del catálogo (desde estándar: básico y profesional) y muestra el plan actual :: Basico | Profesional
+OK    UI-17 Tras cambiar el plan la fila muestra el plan nuevo y su cupo de usuarios (/ 3) :: QA Org Delta QAHU46D Basico Activa 3 / 3 0 26 nov. 2026 Cambiar plan Suspender Historial Abrir panel
+OK    UI-18 El historial muestra la suspensión y la reactivación con motivo, quién y cuándo :: Historial · QA Org Gamma close Reactivada 26/11/2026, 3:51:17 p. m. Motivo: QA UI: pago regularizado Owner Sigma (owner@sigma.pe) · IP ::ffff:127.0.0.1 Suspendida 26/11/2
+OK    UI-19 OBSERVADO: en móvil (390 px) la tabla de los últimos 6 meses se corta a la derecha (la página desborda horizontalmente) :: desborda
+errores de página: 0 []

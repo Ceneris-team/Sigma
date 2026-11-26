@@ -1,0 +1,16 @@
+PASS src/modules/organizaciones/organizaciones.operaciones.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../../../wt_d/backend/node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/organizaciones/organizaciones-indicadores.spec.ts
+PASS src/modules/organizaciones/organizaciones.logic.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       40 passed, 40 total
+Snapshots:   0 total
+Time:        7.764 s
+Ran all test suites matching organizaciones|organizacion-suspendida|cupo-usuarios.
