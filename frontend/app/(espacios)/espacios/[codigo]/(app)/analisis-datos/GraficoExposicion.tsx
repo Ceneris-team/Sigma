@@ -6,7 +6,7 @@ import {
   EChart,
   type EChartOption,
   type RangoZoom,
-} from "@/components/cerro-verde/EChart";
+} from "@/components/fichas-plantilla/EChart";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
 import { fmtValor, fmtMinutos, gasLabel } from "./formato";
 import { Sigla } from "./Sigla";

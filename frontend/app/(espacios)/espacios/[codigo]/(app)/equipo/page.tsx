@@ -4,12 +4,12 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconUsersGroup } from '@tabler/icons-react';
 
-import { EquipoTrabajoPanel } from '@/components/cerro-verde/EquipoTrabajoPanel';
+import { EquipoTrabajoPanel } from '@/components/fichas-plantilla/EquipoTrabajoPanel';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { ROLES_EQUIPO_TRABAJO } from '@/modules/cerro-verde/equipo-trabajo.api';
+import { ROLES_EQUIPO_TRABAJO } from '@/modules/fichas-plantilla/equipo-trabajo.api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 /**
  * "Equipo de trabajo" (Cerro Verde): composición de la cuadrilla — quién
@@ -42,7 +42,7 @@ export default function EquipoTrabajoPage() {
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl"
           style={{
             border: '1px solid rgba(255, 225, 108, 0.45)',
-            color: CV_ACCENT,
+            color: PLANTILLA_ACCENT,
             boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
             background: 'rgba(255, 225, 108, 0.06)',
           }}

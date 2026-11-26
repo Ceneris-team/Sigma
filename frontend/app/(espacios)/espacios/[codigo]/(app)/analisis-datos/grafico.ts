@@ -1,6 +1,6 @@
 import type { LineSeriesOption } from "echarts/charts";
 import type { Serie, Umbral } from "@/modules/monitoreo/analisis-datos.api";
-import type { EChartOption } from "@/components/cerro-verde/EChart";
+import type { EChartOption } from "@/components/fichas-plantilla/EChart";
 import {
   aFecha,
   escaparHtml,

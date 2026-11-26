@@ -1,6 +1,6 @@
 "use client";
 
-import { EChart } from "@/components/cerro-verde/EChart";
+import { EChart } from "@/components/fichas-plantilla/EChart";
 import type {
   HuecoCubierto,
   Serie,

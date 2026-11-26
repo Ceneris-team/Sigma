@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
-import { aplicarSnapshotVersionCv } from '@/modules/monitoreo/snapshot-version-cv';
+import { aplicarSnapshotVersionPlantilla } from '@/modules/monitoreo/snapshot-version-plantilla';
 
 /**
  * Ficha tal como la devuelve `GET /monitoreo/fichas/:id` (fila cruda de
@@ -89,7 +89,7 @@ export function useCargarBorrador(onCargar: (ficha: FichaGuardada) => void): voi
             : version === 'oficina'
               ? ficha.datosAgenteOficina
               : null;
-        onCargarRef.current(snapshot ? aplicarSnapshotVersionCv(ficha, snapshot) : ficha);
+        onCargarRef.current(snapshot ? aplicarSnapshotVersionPlantilla(ficha, snapshot) : ficha);
       })
       .catch(() => {
         // Permite reintentar en un re-render si la primera carga falló.

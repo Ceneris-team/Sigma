@@ -24,7 +24,7 @@ import {
   IconRefresh,
 } from "@tabler/icons-react";
 import { rutaEspacio } from "@/lib/rutas-espacio";
-import { CvError } from "@/components/cerro-verde/CvPanelUi";
+import { PlantillaError } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { useModuloGases } from "./ModuloGases";
 import { BarraFiltros } from "./BarraFiltros";
 import { PanelAyuda } from "./PanelAyuda";
@@ -155,7 +155,7 @@ export function MarcoGases({ children }: { children: ReactNode }) {
         </ul>
       </nav>
 
-      {m.errorResumen && <CvError>{m.errorResumen}</CvError>}
+      {m.errorResumen && <PlantillaError>{m.errorResumen}</PlantillaError>}
 
       {hayDatos && CON_FILTROS.includes(activa) && (
         <BarraFiltros

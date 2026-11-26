@@ -12,10 +12,10 @@ import { getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import { descargarReporteTecnico } from "@/modules/monitoreo/analisis-datos.api";
 import {
-  CvEsqueleto,
-  CvError,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
+  PlantillaEsqueleto,
+  PlantillaError,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { DescargarOriginal } from "../DescargarOriginal";
 import { Tarjeta, btnPrimario, btnSecundario } from "../ui";
 import { gasLabel } from "../formato";
@@ -37,13 +37,13 @@ export default function ReportesGasesPage() {
   const [generando, setGenerando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (m.cargandoResumen && !m.resumen) return <CvEsqueleto filas={2} alto="h-10" />;
+  if (m.cargandoResumen && !m.resumen) return <PlantillaEsqueleto filas={2} alto="h-10" />;
   if (!m.resumen || m.resumen.importaciones.length === 0) {
     return (
-      <CvVacio>
+      <PlantillaVacio>
         No hay lecturas importadas: los reportes se generan a partir de lo que
         se importa.
-      </CvVacio>
+      </PlantillaVacio>
     );
   }
 
@@ -79,7 +79,7 @@ export default function ReportesGasesPage() {
         .
       </p>
 
-      {error && <CvError>{error}</CvError>}
+      {error && <PlantillaError>{error}</PlantillaError>}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Tarjeta titulo="Informe PDF de la jornada">

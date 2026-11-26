@@ -1,5 +1,5 @@
 import type { Hueco, Serie } from "@/modules/monitoreo/analisis-datos.api";
-import type { EChartOption, RangoZoom } from "@/components/cerro-verde/EChart";
+import type { EChartOption, RangoZoom } from "@/components/fichas-plantilla/EChart";
 import { COLORES, type Tema } from "./grafico";
 import {
   COLOR_PELIGRO,

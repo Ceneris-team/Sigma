@@ -2,7 +2,7 @@
 
 import { IconLink } from '@tabler/icons-react';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 export default function CadenaMultiplePage() {
   return (
@@ -13,7 +13,7 @@ export default function CadenaMultiplePage() {
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
             border: '1px solid rgba(255, 225, 108, 0.45)',
-            color: CV_ACCENT,
+            color: PLANTILLA_ACCENT,
             boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
             background: 'rgba(255, 225, 108, 0.06)',
           }}
@@ -34,7 +34,7 @@ export default function CadenaMultiplePage() {
         <span
           className="flex h-12 w-12 items-center justify-center rounded-xl"
           style={{
-            color: CV_ACCENT,
+            color: PLANTILLA_ACCENT,
             background: 'rgba(255, 225, 108, 0.10)',
             border: '1px solid rgba(255, 225, 108, 0.30)',
           }}

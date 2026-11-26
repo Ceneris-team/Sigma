@@ -14,7 +14,7 @@ import {
   importarPersonalSapExcel,
 } from '@/modules/personal/personal-sap.api';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 const FORM_VACIO: CrearPersonalSimpleInput = {
   dni: '',
@@ -148,7 +148,7 @@ export default function PersonalExcelPage() {
             className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
             style={{
               border: `1px solid rgba(255, 225, 108, 0.45)`,
-              color: CV_ACCENT,
+              color: PLANTILLA_ACCENT,
               boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
               background: 'rgba(255, 225, 108, 0.06)',
             }}
@@ -168,7 +168,7 @@ export default function PersonalExcelPage() {
           type="button"
           onClick={() => setModalAbierto(true)}
           className="flex shrink-0 items-center gap-1.5 rounded-xl px-4 h-11 text-sm font-semibold text-black transition-transform hover:-translate-y-0.5"
-          style={{ background: CV_ACCENT }}
+          style={{ background: PLANTILLA_ACCENT }}
         >
           <IconUserPlus size={18} />
           Nuevo personal
@@ -563,7 +563,7 @@ function PersonalFormModal({
             onClick={() => void guardar()}
             disabled={guardando}
             className="rounded-xl px-4 h-10 text-sm font-semibold text-black transition-opacity disabled:opacity-60"
-            style={{ background: CV_ACCENT }}
+            style={{ background: PLANTILLA_ACCENT }}
           >
             {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear personal'}
           </button>

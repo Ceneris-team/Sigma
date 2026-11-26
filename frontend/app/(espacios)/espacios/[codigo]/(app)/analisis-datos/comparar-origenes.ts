@@ -2,7 +2,7 @@ import type {
   FuenteSerie,
   Serie,
 } from "@/modules/monitoreo/analisis-datos.api";
-import type { EChartOption } from "@/components/cerro-verde/EChart";
+import type { EChartOption } from "@/components/fichas-plantilla/EChart";
 import { COLORES, type Tema } from "./grafico";
 import { aFecha, escaparHtml, fmtValor } from "./formato";
 

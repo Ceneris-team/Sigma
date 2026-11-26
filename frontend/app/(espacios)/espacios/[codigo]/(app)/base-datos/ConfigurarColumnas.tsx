@@ -16,7 +16,7 @@ import {
   type ColumnasAgente,
 } from '@/modules/monitoreo/exportacion-excel.api';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 interface Props {
   agente: { id: string; nombre: string };
@@ -230,7 +230,7 @@ export function ConfigurarColumnas({ agente, catalogo, onCerrar, onGuardado }: P
               onClick={() => void guardar()}
               disabled={guardando || seleccion.length === 0}
               className="text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
-              style={{ background: CV_ACCENT }}
+              style={{ background: PLANTILLA_ACCENT }}
             >
               {guardando ? 'Guardando…' : 'Guardar columnas'}
             </button>

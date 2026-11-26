@@ -4,7 +4,7 @@
  * HU-27: almacén del modo offline — IndexedDB con cada registro cifrado.
  *
  * Reemplaza a `localStorage` para las fichas capturadas sin conexión (las dos
- * colas: San Martín en `campo-offline.ts` y Cerro Verde en `cv-offline.ts`):
+ * colas: San Martín en `campo-offline.ts` y Cerro Verde en `plantilla-offline.ts`):
  *  - `localStorage` guarda texto plano legible desde DevTools y da ~5 MB en
  *    total: 3-4 fotos de cámara bastaban para que la escritura fallara.
  *  - IndexedDB admite cientos de MB, es asíncrono (no congela la pantalla al

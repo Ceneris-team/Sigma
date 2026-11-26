@@ -7,10 +7,10 @@ import {
   type EpisodioAlarma,
 } from "@/modules/monitoreo/analisis-datos.api";
 import {
-  CvEsqueleto,
-  CvError,
-  CvVacio,
-} from "@/components/cerro-verde/CvPanelUi";
+  PlantillaEsqueleto,
+  PlantillaError,
+  PlantillaVacio,
+} from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { TablaHoras, claveAlarmaTabla, type EdicionJust } from "../TablaHoras";
 import { SeguridadJornadas } from "../SeguridadJornadas";
 import { Aviso } from "../ui";
@@ -83,20 +83,20 @@ export default function JornadasGasesPage() {
     [alarmasSeg],
   );
 
-  if (m.cargandoResumen && !m.resumen) return <CvEsqueleto filas={2} alto="h-10" />;
+  if (m.cargandoResumen && !m.resumen) return <PlantillaEsqueleto filas={2} alto="h-10" />;
   if (!m.resumen || m.resumen.series.length === 0) {
     return (
-      <CvVacio>
+      <PlantillaVacio>
         No hay lecturas importadas. Importa los archivos de los detectores para
         ver el detalle de cada jornada.
-      </CvVacio>
+      </PlantillaVacio>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      {m.errorSerie && <CvError>{m.errorSerie}</CvError>}
-      {m.cargandoSerie && !serie && <CvEsqueleto filas={3} alto="h-28" />}
+      {m.errorSerie && <PlantillaError>{m.errorSerie}</PlantillaError>}
+      {m.cargandoSerie && !serie && <PlantillaEsqueleto filas={3} alto="h-28" />}
 
       {serie && !m.errorSerie && (
         <>

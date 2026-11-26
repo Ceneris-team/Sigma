@@ -1,3 +1,5 @@
+import { generarPdfRemoto } from '../../pdf-worker/cliente';
+import { enWorkerPdf } from '../../pdf-worker/contexto';
 import { Injectable, Logger } from '@nestjs/common';
 import * as ExcelJS from 'exceljs';
 import PDFDocument = require('pdfkit');
@@ -10,8 +12,8 @@ import PDFDocument = require('pdfkit');
  * y este servicio lo *dibuja*. Así el PDF no duplica el mapeo de datos ni el
  * layout — si cambia la plantilla .xlsx, el PDF la sigue solo.
  *
- * No hay LibreOffice ni navegador headless en el proyecto, y ninguna librería JS
- * convierte xlsx→pdf con fidelidad; por eso se dibuja la grilla a mano.
+ * HT-44 conserva esta grilla como adaptador de compatibilidad ejecutado solo
+ * por el worker independiente. Las plantillas HTML usan Playwright en ese mismo servicio.
  */
 
 /** Tamaños de página en puntos (1/72"). */
@@ -88,6 +90,7 @@ export class HojaExcelPdfService {
 
   /** Dibuja la primera hoja del workbook en un PDF de una página del tamaño dado. */
   async renderizar(wb: ExcelJS.Workbook, pagina: TamanoPagina): Promise<Buffer> {
+    if (!enWorkerPdf()) return generarPdfRemoto('hoja', 'renderizar', [Buffer.from(await wb.xlsx.writeBuffer()).toString('base64'), pagina]);
     const ws = wb.worksheets[0];
     const { maxCol, maxFila } = this.dimensionesHoja(ws);
 

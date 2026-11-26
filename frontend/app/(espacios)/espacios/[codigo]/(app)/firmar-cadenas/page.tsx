@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconCircleCheck } from '@tabler/icons-react';
 import { ApiError, getErrorMessage } from '@/lib/api';
-import { fmtFechaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
-import { CvBotonesExport } from '@/components/cerro-verde/CvBotonesExport';
+import { fmtFechaPlantilla } from '@/modules/monitoreo/cadenas-plantilla.util';
+import { PlantillaBotonesExport } from '@/components/fichas-plantilla/PlantillaBotonesExport';
 import {
   listarFichasAprobadasParaFirmar,
   firmarFinal,
@@ -12,7 +12,7 @@ import {
   type FichaAprobadaParaFirmar,
 } from '@/modules/monitoreo/firma-final.api';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 
 export default function FirmarCadenasPage() {
   const [items, setItems] = useState<FichaAprobadaParaFirmar[]>([]);
@@ -69,7 +69,7 @@ export default function FirmarCadenasPage() {
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
             border: '1px solid rgba(255, 225, 108, 0.45)',
-            color: CV_ACCENT,
+            color: PLANTILLA_ACCENT,
             boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
             background: 'rgba(255, 225, 108, 0.06)',
           }}
@@ -133,7 +133,7 @@ export default function FirmarCadenasPage() {
                       </td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.agenteNombre}</td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
-                        {f.fechaCampo && `${fmtFechaCv(f.fechaCampo)} — `}
+                        {f.fechaCampo && `${fmtFechaPlantilla(f.fechaCampo)} — `}
                         {f.nombreEvaluado || 'Sin colaborador asignado'}
                       </td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.aprobadaPorNombre || '—'}</td>
@@ -158,12 +158,12 @@ export default function FirmarCadenasPage() {
                             style={
                               f.firmada
                                 ? { border: '1px solid rgba(239, 68, 68, 0.4)', color: 'rgb(248, 113, 113)' }
-                                : { color: '#000', background: CV_ACCENT }
+                                : { color: '#000', background: PLANTILLA_ACCENT }
                             }
                           >
                             {firmandoId === f.fichaId ? '…' : f.firmada ? 'Quitar firma' : 'Firmar'}
                           </button>
-                          <CvBotonesExport
+                          <PlantillaBotonesExport
                             fichaId={f.fichaId}
                             agenteNombre={f.agenteNombre}
                             formularioDisenado={f.formularioDisenado}

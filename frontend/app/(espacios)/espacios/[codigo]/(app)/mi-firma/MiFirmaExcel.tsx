@@ -6,9 +6,9 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { guardarMiFirma, eliminarMiFirma } from '@/modules/auth/firma.api';
 import { getErrorMessage } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
-import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
+import { comprimirFotoPlantilla } from '@/modules/fichas-plantilla/fotos-plantilla';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
 const FORMATOS_PERMITIDOS = ['image/png', 'image/jpeg'];
 
 function urlFirma(path: string | null | undefined): string | null {
@@ -69,7 +69,7 @@ export default function MiFirmaPage() {
     // lo rechaza con una página HTML que el cliente no puede interpretar.
     // `conservarTransparencia` es imprescindible aquí: muchas firmas son PNG con
     // fondo transparente y pasarlas a JPEG las dejaría con un recuadro negro.
-    const liviana = await comprimirFotoCv(archivo, { conservarTransparencia: true });
+    const liviana = await comprimirFotoPlantilla(archivo, { conservarTransparencia: true });
     setPrevia(await archivoADataUrl(liviana));
   };
 
@@ -118,7 +118,7 @@ export default function MiFirmaPage() {
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
             border: '1px solid rgba(255, 225, 108, 0.45)',
-            color: CV_ACCENT,
+            color: PLANTILLA_ACCENT,
             boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
             background: 'rgba(255, 225, 108, 0.06)',
           }}
@@ -215,7 +215,7 @@ export default function MiFirmaPage() {
                 disabled={guardando || !previa}
                 onClick={() => void guardar()}
                 className="text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
-                style={{ background: CV_ACCENT }}
+                style={{ background: PLANTILLA_ACCENT }}
               >
                 {guardando ? 'Guardando…' : 'Guardar firma'}
               </button>
