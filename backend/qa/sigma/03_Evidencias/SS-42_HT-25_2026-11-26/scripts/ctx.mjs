@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const CLAVE = readFileSync('../ss33/wt_d/backend/scripts/ht22/datos-tenants.ts', 'utf8').match(/const CLAVE = '([^']+)'/)[1];
+const API = 'http://localhost:3015'; let i = 50;
+const login = async (e) => (await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.18.0.' + i++ }, body: JSON.stringify({ email: e, password: CLAVE }) })).headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+const A = await login('ht22a-admin@ht22.test'), B = await login('ht22b-admin@ht22.test');
+const marca = (m) => fetch(API + '/health?' + m);
+await marca('INICIO');
+const pedir = (ck, p, ruta) => fetch(API + ruta, { headers: { cookie: ck, 'x-programa': p } }).then((r) => r.status);
+const sec = [['A', A, 'HT22A', '/clientes'], ['B', B, 'HT22B', '/clientes'], ['A', A, 'HT22A', '/proyectos'], ['B', B, 'HT22B', '/equipos']];
+const r = await Promise.all(Array.from({ length: 40 }, (_, k) => { const [q, ck, p, ruta] = sec[k % 4]; return pedir(ck, p, ruta).then((s) => `${q}${ruta}:${s}`); }));
+await fetch(API + '/health');
+writeFileSync('ctx_respuestas.txt', r.join('\n')); console.log('40 solicitudes', [...new Set(r)].join(' '));

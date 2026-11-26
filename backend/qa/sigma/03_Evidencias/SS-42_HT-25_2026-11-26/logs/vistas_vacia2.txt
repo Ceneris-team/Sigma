@@ -1,0 +1,1 @@
+Se necesitan recursos reales: una vista vacía no demuestra aislamiento

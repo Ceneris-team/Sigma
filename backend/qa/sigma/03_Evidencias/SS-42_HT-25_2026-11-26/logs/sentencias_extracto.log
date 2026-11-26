@@ -1,0 +1,238 @@
+2026-11-26 14:25:37.910 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:37.910 -05 [18156]   Parameters: $1 = '', $2 = 'none'
+2026-11-26 14:25:37.916 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:37.916 -05 [18156]   Parameters: $1 = '', $2 = 'sigma_plataforma'
+2026-11-26 14:25:37.951 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:37.951 -05 [18156]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.145 -05 [18156] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.157 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.157 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.168 -05 [18156] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.171 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.171 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.175 -05 [18156] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.186 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.186 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.205 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.205 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.221 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.221 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.228 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.228 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.292 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.292 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.301 -05 [23052] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.303 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.303 -05 [23052]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.304 -05 [23052] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.306 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.306 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.313 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.313 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.317 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.317 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.320 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.320 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.399 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.399 -05 [25344]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.399 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.399 -05 [16940]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.408 -05 [25344] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.410 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.410 -05 [25344]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.421 -05 [1908] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.421 -05 [1908]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.426 -05 [16940] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.429 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.429 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.430 -05 [25344] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.430 -05 [16940] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.432 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.432 -05 [25344]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.432 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.432 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.436 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.436 -05 [5832]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.437 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.437 -05 [25344]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.440 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.440 -05 [5832]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.446 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.446 -05 [5832]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.447 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.447 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.448 -05 [1908] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.450 -05 [1908] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.450 -05 [1908]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.451 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.451 -05 [5832]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.451 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.451 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.452 -05 [16940] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.454 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.454 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.455 -05 [16940] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.457 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.457 -05 [16940]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.459 -05 [5832] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.459 -05 [16940] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.462 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.462 -05 [5832]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.462 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.462 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.463 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.463 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.463 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.463 -05 [5832]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.465 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.465 -05 [16940]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.466 -05 [16940] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.468 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.468 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.474 -05 [19012] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.474 -05 [19012]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.474 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.474 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.476 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.476 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.479 -05 [19012] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.479 -05 [19012]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.487 -05 [19012] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.507 -05 [19012] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.507 -05 [19012]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.530 -05 [7236] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.530 -05 [7236]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.547 -05 [7236] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.553 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.553 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.563 -05 [19012] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.563 -05 [19012]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.563 -05 [25184] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.563 -05 [25184]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.571 -05 [26548] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.571 -05 [26548]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.607 -05 [26548] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.608 -05 [25184] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.610 -05 [7236] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.610 -05 [7236]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.611 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.611 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.617 -05 [23052] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.631 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.631 -05 [25344]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.641 -05 [16940] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.651 -05 [19012] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.653 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.653 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.679 -05 [18156] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.694 -05 [7236] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.753 -05 [25344] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.755 -05 [26548] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.755 -05 [26548]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.764 -05 [26548] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.801 -05 [25184] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.801 -05 [25184]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.801 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.801 -05 [23052]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.803 -05 [23052] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.810 -05 [25184] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.828 -05 [1908] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.828 -05 [1908]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.843 -05 [1908] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.845 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.845 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.848 -05 [16940] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.859 -05 [19012] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.859 -05 [19012]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.859 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.859 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.859 -05 [7236] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.859 -05 [7236]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.859 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.859 -05 [25344]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.859 -05 [26548] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.859 -05 [26548]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.859 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.859 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.861 -05 [23052] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.868 -05 [25184] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.868 -05 [25184]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.869 -05 [25184] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.893 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.893 -05 [5832]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.893 -05 [1908] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.893 -05 [1908]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.893 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.893 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.893 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.893 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.896 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.896 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.898 -05 [23052] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.901 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.901 -05 [25344]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.909 -05 [7236] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.909 -05 [7236]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.909 -05 [25344] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.910 -05 [7236] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.913 -05 [25184] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.913 -05 [25184]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.921 -05 [26548] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.921 -05 [26548]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.921 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.921 -05 [16940]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.922 -05 [25184] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.923 -05 [16940] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.930 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.930 -05 [5832]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.938 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.938 -05 [18156]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.939 -05 [18156] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.946 -05 [1908] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.946 -05 [1908]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.946 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.946 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.946 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.946 -05 [25344]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.946 -05 [7236] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.946 -05 [7236]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.955 -05 [26548] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.955 -05 [5832] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.961 -05 [19012] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:38.969 -05 [25184] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.969 -05 [25184]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.970 -05 [25184] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.973 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.973 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.973 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.973 -05 [18156]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.975 -05 [16940] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:38.976 -05 [18156] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.977 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.977 -05 [23052]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.978 -05 [25344] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.978 -05 [25344]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.978 -05 [1908] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.978 -05 [1908]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.978 -05 [26548] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.978 -05 [26548]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.980 -05 [5832] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.980 -05 [5832]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.981 -05 [5832] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.991 -05 [7236] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.991 -05 [7236]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.993 -05 [19012] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.993 -05 [19012]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.993 -05 [25184] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.993 -05 [25184]   Parameters: $1 = 'a22a0000-0000-4000-a000-00000000000a', $2 = 'none'
+2026-11-26 14:25:38.993 -05 [16940] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.993 -05 [16940]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.994 -05 [19012] select "id", "razon_social", "ruc", "contacto", "email", "telefono", "activo", "created_at", "updated_at" from "clientes" where ("clientes"."activo" = $1 and "c
+2026-11-26 14:25:38.995 -05 [16940] select count("equipos"."id") from "equipos" inner join "tipos_equipo" on "equipos"."tipo_equipo_id" = "tipos_equipo"."id" where ("equipos"."activo" = $1 and "eq
+2026-11-26 14:25:38.997 -05 [18156] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:38.997 -05 [18156]   Parameters: $1 = 'b22b0000-0000-4000-b000-00000000000b', $2 = 'none'
+2026-11-26 14:25:38.999 -05 [18156] select "equipos"."id", "equipos"."numero_serie", "equipos"."nombre_modelo", "equipos"."marca", "equipos"."estado_calibracion", "equipos"."estado_operatividad", 
+2026-11-26 14:25:39.010 -05 [25184] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:39.015 -05 [7236] select "proyectos"."id", "proyectos"."codigo", "proyectos"."nombre", "proyectos"."fecha_inicio", "proyectos"."fecha_fin", "proyectos"."estado", "proyectos"."ale
+2026-11-26 14:25:39.017 -05 [23052] SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)
+2026-11-26 14:25:39.017 -05 [23052]   Parameters: $1 = '', $2 = 'none'

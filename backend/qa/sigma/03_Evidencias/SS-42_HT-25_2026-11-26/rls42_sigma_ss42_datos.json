@@ -1,0 +1,62 @@
+[
+ {
+  "id": "R-01",
+  "desc": "Todas las tablas con tenant_id tienen RLS y las dos políticas",
+  "ok": true,
+  "detalle": "83 tablas; sin RLS o sin políticas: ninguna; con FORCE: 0"
+ },
+ {
+  "id": "R-02",
+  "desc": "Sin contexto, sigma_app no ve filas de ninguna tabla con tenant_id",
+  "ok": true,
+  "detalle": "0 de 1609 filas en 83 tablas"
+ },
+ {
+  "id": "R-03",
+  "desc": "Con el contexto de MINSUR ve exactamente sus filas, tabla por tabla",
+  "ok": true,
+  "detalle": "1410 filas propias, 0 ajenas"
+ },
+ {
+  "id": "R-04",
+  "desc": "Escribir en otro tenant con el contexto de MINSUR: insertar, mover, cambiar y borrar",
+  "ok": false,
+  "detalle": "ERROR UNDEFINED_VALUE: Undefined values are not allowed"
+ },
+ {
+  "id": "R-05",
+  "desc": "Vistas: ninguna expone filas sin contexto",
+  "ok": true,
+  "detalle": "1 vistas (retencion_recursos_vivos [security_invoker=true]); con filas sin contexto: ninguna"
+ },
+ {
+  "id": "R-06",
+  "desc": "Funciones SECURITY DEFINER que sigma_app puede ejecutar",
+  "ok": true,
+  "detalle": "0: "
+ },
+ {
+  "id": "R-07",
+  "desc": "Tablas sin tenant_id que sigma_app lee sin contexto (datos globales)",
+  "ok": true,
+  "detalle": "15 tablas globales legibles; con columnas sensibles: idempotencia_solicitudes.clave (0 filas); modulo_dependencias.modulo_clave/requiere_clave (0 filas); modulos.clave (3 filas); presets_ficha.clave (0 filas); push_tokens.token (0 filas); sesiones.token_hash/token_hash_anterior (101 filas); usuarios.token_reset_expira/password_hash/token_reset (7 filas)"
+ },
+ {
+  "id": "R-08",
+  "desc": "Escapar de RLS desde una conexión de sigma_app",
+  "ok": true,
+  "detalle": "SET ROLE qa (dueño): rechazado 42501; SET SESSION AUTHORIZATION: rechazado 42501; desactivar RLS: rechazado 42501; crear política: rechazado 42501; borrar política: rechazado 42501; crear función: rechazado 42501; TRUNCATE: rechazado 42501; dar BYPASSRLS: rechazado 42501; leer archivos del servidor: rechazado 42501"
+ },
+ {
+  "id": "R-09",
+  "desc": "Por diseño, quien ejecute SQL como sigma_app puede elegir tenant o ser plataforma",
+  "ok": false,
+  "detalle": "ERROR UNDEFINED_VALUE: Undefined values are not allowed"
+ },
+ {
+  "id": "R-10",
+  "desc": "Con la conexión del dueño de las tablas RLS no aplica (estado actual de producción)",
+  "ok": true,
+  "detalle": "el dueño, con el contexto de MINSUR, ve 1 de 1 clientes: RLS no lo filtra (no hay FORCE)"
+ }
+]
