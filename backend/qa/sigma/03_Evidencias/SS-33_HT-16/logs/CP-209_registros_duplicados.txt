@@ -1,0 +1,18 @@
+# CP-209 · registros de _manual_migrations de las migraciones renumeradas sin RENOMBRADAS
+== sigma_qa_exist_ca63aaaf
+            filename             |   aplicada   
+---------------------------------+--------------
+ 0131_versiones_agente_ficha.sql | 10:57:50.879
+ 0132_editor_agentes.sql         | 10:57:50.882
+(2 rows)
+
+== sigma_qa_exist_44c7fc5c
+            filename             |   aplicada   
+---------------------------------+--------------
+ 0122_versiones_agente_ficha.sql | 10:56:39.108
+ 0129_editor_agentes.sql         | 10:56:39.111
+ 0131_versiones_agente_ficha.sql | 10:57:55.405
+ 0132_editor_agentes.sql         | 10:57:55.410
+(4 rows)
+
+En 44c7fc5c (HU-28): 0131 y 0132 se ejecutaron de nuevo y quedan dos registros por migración (0122/0131 y 0129/0132).

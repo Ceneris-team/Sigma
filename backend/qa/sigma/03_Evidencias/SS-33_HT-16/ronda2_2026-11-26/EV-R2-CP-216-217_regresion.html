@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>SS-33 ronda 2 · aislamiento y regresión sobre la rama 2db0f8e4</title>
+<style>body{font:13px/1.35 Consolas,monospace;margin:14px;background:#fff;color:#111}
+h1{font:600 15px Segoe UI,sans-serif;color:#0b2545;margin:0 0 8px}
+.f{font:600 12px Segoe UI,sans-serif;background:#0b2545;color:#fff;padding:4px 8px;margin-top:10px}
+pre{margin:0;padding:8px;border:1px solid #c9d3e0;background:#f6f8fb;white-space:pre-wrap}
+.m{color:#b00020;font-weight:700}.v{color:#11702f}</style>
+<h1>SS-33 ronda 2 · aislamiento y regresión sobre la rama 2db0f8e4</h1><div class="f">CP-216-217_resumen.txt</div><pre># CP-216 · aislamiento (test:ht22) sobre base creada con la cadena de la rama 2db0f8e4
+<span class="v">SIG-271 (rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 390 endpoints pasaron validación y permisos. Fugas: 0.</span>
+
+# CP-217 · suite backend completa (jest --ci --runInBand) sobre base de la cadena
+Ronda 1 (develop 9d83395a): 1879 pasan, 78 fallan, 2005 en total
+Ronda 2 (rama 2db0f8e4):    1888 pasan, 78 fallan, 2014 en total
+Fallas nuevas en la ronda 2: 0 · fallas de la ronda 1 que ya no fallan: 0 · fallas comunes: 78
+Las 9 pruebas de más son las nuevas del PR (migraciones.spec y migracion-0025b.spec).</pre>

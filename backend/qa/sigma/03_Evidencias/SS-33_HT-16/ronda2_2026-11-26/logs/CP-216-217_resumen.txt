@@ -1,0 +1,8 @@
+# CP-216 · aislamiento (test:ht22) sobre base creada con la cadena de la rama 2db0f8e4
+SIG-271 (rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 390 endpoints pasaron validación y permisos. Fugas: 0.
+
+# CP-217 · suite backend completa (jest --ci --runInBand) sobre base de la cadena
+Ronda 1 (develop 9d83395a): 1879 pasan, 78 fallan, 2005 en total
+Ronda 2 (rama 2db0f8e4):    1888 pasan, 78 fallan, 2014 en total
+Fallas nuevas en la ronda 2: 0 · fallas de la ronda 1 que ya no fallan: 0 · fallas comunes: 78
+Las 9 pruebas de más son las nuevas del PR (migraciones.spec y migracion-0025b.spec).

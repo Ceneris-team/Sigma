@@ -1,0 +1,3 @@
+# Fusión local origin/jorge (bd4b189e) + origin/hu-04-hanwei (dbbd9a5f, PR #157), conflicto resuelto conservando las dos partes
+Migraciones OK: 163 archivos, prefijos únicos y en orden.
+exit=0

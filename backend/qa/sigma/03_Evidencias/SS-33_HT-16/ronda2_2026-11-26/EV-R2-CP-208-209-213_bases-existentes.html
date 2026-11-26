@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>SS-33 ronda 2 · db:migrate de la rama 2db0f8e4 sobre bases existentes</title>
+<style>body{font:13px/1.35 Consolas,monospace;margin:14px;background:#fff;color:#111}
+h1{font:600 15px Segoe UI,sans-serif;color:#0b2545;margin:0 0 8px}
+.f{font:600 12px Segoe UI,sans-serif;background:#0b2545;color:#fff;padding:4px 8px;margin-top:10px}
+pre{margin:0;padding:8px;border:1px solid #c9d3e0;background:#f6f8fb;white-space:pre-wrap}
+.m{color:#b00020;font-weight:700}.v{color:#11702f}</style>
+<h1>SS-33 ronda 2 · db:migrate de la rama 2db0f8e4 sobre bases existentes</h1><div class="f">CP-208-209-213_resumen.txt</div><pre># Ronda 2 · db:migrate de ss-33-migraciones 2db0f8e4 sobre bases existentes (PostgreSQL 18)
+
+== CP-209 · base en el estado de HU-28 (44c7fc5c)
+<span class="v">exit=0 · ejecutadas=19 · HT-29: 17 registros pasados al nombre renumerado</span>
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+<span class="v">Sedes de proyectos: sin cambios ·  filas perdidas: ninguna</span>
+
+== CP-209 · base con registros dobles (ya migrada con develop)
+<span class="v">exit=0 · ejecutadas=0 · HT-29: 3 registros pasados al nombre renumerado</span>
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+<span class="v">Sedes de proyectos: sin cambios ·  filas perdidas: ninguna</span>
+
+== CP-208 · base anterior a HT-29 (ca63aaaf) con registros de historico/
+<span class="v">exit=0 · ejecutadas=18 · HT-29: 15 registros pasados al nombre renumerado</span>
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+<span class="v">Sedes de proyectos: sin cambios ·  filas perdidas: ninguna</span>
+
+== CP-213 · base con el registro de la 0025b perdido
+<span class="v">exit=0 · ejecutadas=19 · HT-29: 14 registros pasados al nombre renumerado</span>
+&#x27;0025b omitida: la base ya tiene migraciones posteriores&#x27;,
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+<span class="v">Sedes de proyectos: sin cambios ·  filas perdidas: ninguna</span>
+
+== CP-213 · base con el registro de la 0025b de la rama descartada (0142_)
+exit=1 · ejecutadas=0 · HT-29: 14 registros pasados al nombre renumerado
+<span class="m">Error: Error: La base tiene migraciones registradas con un nombre que ya no existe:</span>
+  - 0142_reasignar_sedes_proyectos_activos.sql (hoy 0025b_reasignar_sedes_proyectos_activos.sql)
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 
+<span class="v">Sedes de proyectos: sin cambios ·  filas perdidas: ninguna</span>
+
+En r2_jorge, antes de detenerse, db:migrate ya había trasladado 14 registros al nombre nuevo; no ejecutó ninguna migración ni cambió datos.</pre>

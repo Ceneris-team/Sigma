@@ -1,0 +1,5 @@
+r2_hu28: filas perdidas: ninguna
+r2_dobles: filas perdidas: ninguna
+r2_ca63: filas perdidas: ninguna
+r2_perdida: filas perdidas: ninguna
+r2_jorge: filas perdidas: ninguna

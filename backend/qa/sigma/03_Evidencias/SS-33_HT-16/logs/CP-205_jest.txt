@@ -1,0 +1,13 @@
+Jest develop 9d83395a: 11 pasan, 0 fallan, 1 omitidas
+PASS HT-29 numeración de migraciones el directorio real no tiene prefijos repetidos y coincide con la lista
+PASS HT-29 numeración de migraciones la cadena empieza por el esquema base y sigue el orden alfabético
+PASS HT-29 numeración de migraciones cada renombrada existe con su nombre nuevo y ya no con el anterior
+PASS HT-29 numeración de migraciones falla si se agrega una migración con un número ya usado
+PASS HT-29 numeración de migraciones falla aunque la repetida no se haya añadido a la lista
+PASS HT-29 numeración de migraciones rechaza un prefijo con letra que no sea de los renombrados
+PASS HT-29 numeración de migraciones rechaza nombres fuera de la convención y listas desordenadas
+PASS HT-29 numeración de migraciones ignora semillas y reversiones, pero exige que la reversión tenga su migración
+PASS HT-29 numeración de migraciones con los nombres de antes de HT-29 detecta los prefijos repetidos
+PASS HT-92 · migraciones 0074–0086 en el proceso oficial las trece están en MIGRATION_FILES, una vez cada una y en orden
+PASS HT-92 · migraciones 0074–0086 en el proceso oficial cada archivo de la lista existe en drizzle/
+PENDING HT-92 · las migraciones 0074–0086 son idempotentes aplicarlas dos veces seguidas no falla (y se deshace)

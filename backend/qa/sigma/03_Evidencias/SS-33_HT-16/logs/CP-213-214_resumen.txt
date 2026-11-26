@@ -1,0 +1,36 @@
+# CP-213/CP-214 · 0025b repetida sobre una base existente cuyo registro de la 0025b quedó con otro nombre (como tras migrar con la rama jorge 52c7da0e)
+Datos: 4 proyectos vigentes y 1 cerrado en 'QA Sede propia SS-33'; 8 sedes del catálogo San Martín activas.
+
+== develop 9d83395a (sin arreglo): 0025b ejecutada 1 vez
+QA Proyecto SS-33 #1|activo|Tarma
+QA Proyecto SS-33 #2|en_planificacion|Tarma
+QA Proyecto SS-33 #3|reprogramado|Tarma
+QA Proyecto SS-33 #4|activo|Tarma
+QA Proyecto SS-33 #5|cerrado|QA Sede propia SS-33
+
+== rama ss-33-migraciones 596bdf1f (con arreglo): 0025b omitida: la base ya tiene migraciones posteriores
+QA Proyecto SS-33 #1|activo|QA Sede propia SS-33
+QA Proyecto SS-33 #2|en_planificacion|QA Sede propia SS-33
+QA Proyecto SS-33 #3|reprogramado|QA Sede propia SS-33
+QA Proyecto SS-33 #4|activo|QA Sede propia SS-33
+QA Proyecto SS-33 #5|cerrado|QA Sede propia SS-33
+
+== spec migracion-0025b.spec.ts con PostgreSQL
+rama ss-33 (con arreglo): 14 pasan, 0 fallan, 0 omitidas
+    OK  SS-33 · 0025b no se repite actúa cuando le toca en la cadena
+    OK  SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada la siguiente de la cadena
+    OK  SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una reciente
+    OK  SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una que este código no conoce
+    OK  SS-33 · 0025b no se repite con el registro vacío actúa como en una base nueva
+
+mismo spec contra la 0025b de develop (mutación): 2 pasan, 3 fallan, 0 omitidas
+    OK  SS-33 · 0025b no se repite actúa cuando le toca en la cadena
+    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada la siguiente de la cadena
+    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una reciente
+    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una que este código no conoce
+    OK  SS-33 · 0025b no se repite con el registro vacío actúa como en una base nueva
+
+== rama ss-33: numeración, base vacía y tipos
+Migraciones OK: 157 archivos, prefijos únicos y en orden.
+Base vacía: pasada 1 ejecutadas=157, pasada 2 ejecutadas=0; diferencias de esquema frente a develop: 0
+npm run typecheck: 0 errores

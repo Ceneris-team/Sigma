@@ -1,0 +1,31 @@
+# Ronda 2 · db:migrate de ss-33-migraciones 2db0f8e4 sobre bases existentes (PostgreSQL 18)
+
+== CP-209 · base en el estado de HU-28 (44c7fc5c)
+exit=0 · ejecutadas=19 · HT-29: 17 registros pasados al nombre renumerado
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+Sedes de proyectos: sin cambios ·  filas perdidas: ninguna
+
+== CP-209 · base con registros dobles (ya migrada con develop)
+exit=0 · ejecutadas=0 · HT-29: 3 registros pasados al nombre renumerado
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+Sedes de proyectos: sin cambios ·  filas perdidas: ninguna
+
+== CP-208 · base anterior a HT-29 (ca63aaaf) con registros de historico/
+exit=0 · ejecutadas=18 · HT-29: 15 registros pasados al nombre renumerado
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+Sedes de proyectos: sin cambios ·  filas perdidas: ninguna
+
+== CP-213 · base con el registro de la 0025b perdido
+exit=0 · ejecutadas=19 · HT-29: 14 registros pasados al nombre renumerado
+'0025b omitida: la base ya tiene migraciones posteriores',
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 0131_versiones_agente_ficha.sql 0132_editor_agentes.sql 
+Sedes de proyectos: sin cambios ·  filas perdidas: ninguna
+
+== CP-213 · base con el registro de la 0025b de la rama descartada (0142_)
+exit=1 · ejecutadas=0 · HT-29: 14 registros pasados al nombre renumerado
+Error: Error: La base tiene migraciones registradas con un nombre que ya no existe:
+  - 0142_reasignar_sedes_proyectos_activos.sql (hoy 0025b_reasignar_sedes_proyectos_activos.sql)
+Registros de las renumeradas: 0118_renombrar_analisis_de_gases.sql 
+Sedes de proyectos: sin cambios ·  filas perdidas: ninguna
+
+En r2_jorge, antes de detenerse, db:migrate ya había trasladado 14 registros al nombre nuevo; no ejecutó ninguna migración ni cambió datos.

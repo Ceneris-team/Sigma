@@ -1,0 +1,10 @@
+# Ronda 3 · OBS-92 · ss-33-migraciones 0f3faed0 (PR #159) · 26/11/2026 · PostgreSQL 18
+r3_hu28: exit=0 ejecutadas=19 sedes=sin_cambios registro=actualizado
+r3_dobles: exit=0 ejecutadas=0 sedes=sin_cambios registro=actualizado
+r3_ca63: exit=0 ejecutadas=18 sedes=sin_cambios registro=actualizado
+r3_perdida: exit=0 ejecutadas=19 sedes=sin_cambios registro=actualizado
+r3_jorge: exit=1 ejecutadas=0 sedes=sin_cambios registro=idéntico
+r3_jorge, mensaje de db:migrate:
+    - 0142_reasignar_sedes_proyectos_activos.sql (hoy 0025b_reasignar_sedes_proyectos_activos.sql)
+    Si es la misma migración, agrega el par a RENOMBRADAS en src/db/migraciones.ts. Si la base viene de una rama descartada, recréala. La base no se modificó.
+Base vacía: 157 y luego 0 · Jest 21/21 con BD · control 18/18 · typecheck y eslint sin errores · fusión con develop 2fe4e99d sin conflictos

@@ -1,0 +1,17 @@
+# Ronda 2 · base vacía con la rama 2db0f8e4
+r2_vacia1 pasada 1: ejecutadas=157
+r2_vacia1 pasada 2: ejecutadas=0
+Diferencias de esquema frente a develop 2fe4e99d: 0
+Bases existentes (hu28, dobles, ca63, perdida) frente a la vacía: 0 diferencias de esquema
+Migraciones OK: 157 archivos, prefijos únicos y en orden.
+npm run typecheck: 0 errores · eslint de los archivos cambiados: sin errores
+Jest rama 2db0f8e4 con BD: 21 pasan, 0 fallan
+mismos specs contra develop 2fe4e99d (mutación): 10 pasan, 8 fallan
+    FALLA HT-29 numeración de migraciones cada renombrada existe con su nombre nuevo y ya no con el anterior
+    FALLA HT-29 numeración de migraciones SS-33: cada migración de la cadena tiene una descripción única
+    FALLA HT-29 numeración de migraciones SS-33 (DEF-23): detecta un registro renumerado sin pasar por RENOMBRADAS
+    FALLA HT-29 numeración de migraciones SS-33 (DEF-23): con la tabla actual, ningún nombre anterior queda sin registrar
+    FALLA HT-29 numeración de migraciones SS-33 (DEF-24): rechaza una migración con la extensión en mayúsculas
+    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada la siguiente de la cadena
+    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una reciente
+    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una que este código no conoce

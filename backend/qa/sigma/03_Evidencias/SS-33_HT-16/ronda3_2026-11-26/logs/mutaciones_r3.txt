@@ -1,0 +1,93 @@
+# CA-3 · develop 0f3faed0 · 2026-11-26 22:38:04
+
+### Caso 1 · Número repetido, sin agregarla a la lista
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 2 problema(s):
+  - Prefijo 0146 repetido: 0146_lmp_excedencias.sql, 0146_qa_repetida.sql. Renombra la nueva con el siguiente número libre (0147).
+  - 0146_qa_repetida.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+
+### Caso 2 · Número repetido, agregada a la lista
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - Prefijo 0146 repetido: 0146_lmp_excedencias.sql, 0146_qa_repetida.sql. Renombra la nueva con el siguiente número libre (0147).
+
+### Caso 3 · Repite un número antiguo (0050)
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 2 problema(s):
+  - Prefijo 0050 repetido: 0050_fix_proyectos_historial_snapshot.sql, 0050_qa_repetida.sql. Renombra la nueva con el siguiente número libre (0147).
+  - La lista no sigue el orden alfabético desde 0051_proyectos_activo.sql (se esperaba 0050_qa_repetida.sql).
+
+### Caso 4 · Prefijo con letra nuevo (0146b)
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0146b_qa_letra.sql: los prefijos con letra son solo de los archivos renombrados en HT-29; usa un número nuevo.
+
+### Caso 5 · Prefijo de tres dígitos (147_)
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 147_qa_tres.sql: el nombre debe ser NNNN_descripcion.sql (cuatro dígitos, minúsculas y guion bajo).
+
+### Caso 6 · Nombre con mayúsculas
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0147_QA_Mayus.sql: el nombre debe ser NNNN_descripcion.sql (cuatro dígitos, minúsculas y guion bajo).
+
+### Caso 7 · Archivo que no está en la lista
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0147_qa_nueva.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+
+### Caso 8 · Migración borrada
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0146_lmp_excedencias.sql está en la lista pero no existe en drizzle/.
+
+### Caso 9 · Migración antigua renombrada
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 2 problema(s):
+  - 0050_qa_renombrada.sql no está en la lista de src/db/migraciones.ts: db:migrate nunca la ejecutaría.
+  - 0050_fix_proyectos_historial_snapshot.sql está en la lista pero no existe en drizzle/.
+
+### Caso 10 · Dos veces en la lista
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0146_lmp_excedencias.sql figura más de una vez en la lista de migraciones.
+
+### Caso 11 · Reversión sin su migración
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0147_qa_huerfana.down.sql no tiene su migración 0147_qa_huerfana.sql.
+
+### Caso 12 · Control: migración nueva correcta (0147)
+Esperado: Acepta · Obtenido: Acepta (código 0) · OK
+Migraciones OK: 158 archivos, prefijos únicos y en orden.
+
+### Caso 13 · Lista fuera de orden (0147 antes de 0146)
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - La lista no sigue el orden alfabético desde 0147_qa_nueva.sql (se esperaba 0146_lmp_excedencias.sql).
+
+### Caso 14 · Salto de número (0150 tras 0146)
+Esperado: Acepta · Obtenido: Acepta (código 0) · OK
+Migraciones OK: 158 archivos, prefijos únicos y en orden.
+
+### Caso 15 · Extensión .SQL en mayúsculas (OBS-150)
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0147_qa_extension.SQL: la extensión debe ser .sql en minúsculas; así db:migrate nunca la ejecutaría.
+
+### Caso 16 · Prefijo repetido con extensión .SQL (0146)
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0146_qa_repetida.SQL: la extensión debe ser .sql en minúsculas; así db:migrate nunca la ejecutaría.
+
+### Caso 17 · Extensión .Sql mixta, agregada a la lista
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 2 problema(s):
+  - 0147_qa_mixta.Sql: la extensión debe ser .sql en minúsculas; así db:migrate nunca la ejecutaría.
+  - 0147_qa_mixta.Sql está en la lista pero no existe en drizzle/.
+
+### Caso 18 · Reversión .DOWN.SQL sin su migración
+Esperado: Rechaza · Obtenido: Rechaza (código 1) · OK
+Numeración de migraciones con 1 problema(s):
+  - 0147_qa_rev.DOWN.SQL: la extensión debe ser .sql en minúsculas; así db:migrate nunca la ejecutaría.

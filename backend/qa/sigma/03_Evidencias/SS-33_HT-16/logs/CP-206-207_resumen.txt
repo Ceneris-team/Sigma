@@ -1,0 +1,10 @@
+# CP-206 · base vacía con db:migrate de develop 9d83395a (PostgreSQL 18, Docker)
+sigma_qa_vacia1 pasada 1: ejecutadas=157 ya aplicadas=0 · Migraciones completadas.
+sigma_qa_vacia1 pasada 2: ejecutadas=0 ya aplicadas=157 · Migraciones completadas.
+sigma_qa_vacia2 pasada 1: ejecutadas=157 ya aplicadas=0 · Migraciones completadas.
+sigma_qa_vacia2 pasada 2: ejecutadas=0 ya aplicadas=157 · Migraciones completadas.
+
+# CP-207 · dos bases nuevas
+Líneas de diferencia del esquema (pg_dump --schema-only): 0
+Tablas: 98 · índices: 253 · disparadores: 142 · políticas: 168 · funciones: 36 · tipos: 23 · restricciones: 529
+Filas por tabla: idénticas en las 98 tablas (959 filas)

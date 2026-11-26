@@ -1,0 +1,14 @@
+# CP-217 · suite backend completa (jest --ci --runInBand), develop 9d83395a, PostgreSQL 18
+== base push
+Test Suites: 7 failed, 5 skipped, 128 passed, 135 of 140 total
+Tests:       74 failed, 47 skipped, 1 todo, 1883 passed, 2005 total
+== base cadena
+Test Suites: 11 failed, 5 skipped, 124 passed, 135 of 140 total
+Tests:       78 failed, 47 skipped, 1 todo, 1879 passed, 2005 total
+
+push 74 cadena 78 comunes 74 solo push 0 solo cadena 4
+comunes por archivo: [('/src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts', 62), ('/src/modules/configuracion-espacio/politica-modulos.integration.spec.ts', 6), ('/src/modules/analisis-gases/qa-hu16-limites.spec.ts', 2), 
+SOLO CADENA /src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts | HU-12 · configuración de gases en PostgreSQL (rollback) el historial y la deriva solo mues | Error: Failed query: insert into "programas" (
+SOLO CADENA /src/modules/analisis-gases/archivo-original.integration.spec.ts | HU-05 · originales y auditoría en PostgreSQL (rollback) otro espacio no puede descargar, b | Error: Failed query: insert into "programas" ("tenant_id",
+SOLO CADENA /src/modules/monitoreo/exportacion-excel.integration.spec.ts | HU-35 · exportación Excel por agente (PostgreSQL, rollback) OBS-44 · la base rechaza una e | Error: Failed query: insert into "programas" ("tenant_id", "id
+SOLO CADENA /src/modules/retencion/retencion.integration.spec.ts | HU-SA65 · PostgreSQL real con rollback no mezcla recursos ni bloqueos entre organizaciones | Error: Failed query: insert into "programas" ("tenant_id", "id", "nomb

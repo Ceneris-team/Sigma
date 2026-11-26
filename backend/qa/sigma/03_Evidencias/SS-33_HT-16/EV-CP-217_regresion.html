@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>SS-33 · regresión backend: base de CI (push) frente a base de la cadena</title>
+<style>body{font:13px/1.35 Consolas,monospace;margin:14px;background:#fff;color:#111}
+h1{font:600 15px Segoe UI,sans-serif;color:#0b2545;margin:0 0 8px}
+.f{font:600 12px Segoe UI,sans-serif;background:#0b2545;color:#fff;padding:4px 8px;margin-top:10px}
+pre{margin:0;padding:8px;border:1px solid #c9d3e0;background:#f6f8fb;white-space:pre-wrap}
+.m{color:#b00020;font-weight:700}.v{color:#11702f}</style>
+<h1>SS-33 · regresión backend: base de CI (push) frente a base de la cadena</h1><div class="f">CP-217_resumen.txt</div><pre># CP-217 · suite backend completa (jest --ci --runInBand), develop 9d83395a, PostgreSQL 18
+== base push
+Test Suites: 7 failed, 5 skipped, 128 passed, 135 of 140 total
+Tests:       74 failed, 47 skipped, 1 todo, 1883 passed, 2005 total
+== base cadena
+Test Suites: 11 failed, 5 skipped, 124 passed, 135 of 140 total
+Tests:       78 failed, 47 skipped, 1 todo, 1879 passed, 2005 total
+
+push 74 cadena 78 comunes 74 solo push 0 solo cadena 4
+comunes por archivo: [(&#x27;/src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts&#x27;, 62), (&#x27;/src/modules/configuracion-espacio/politica-modulos.integration.spec.ts&#x27;, 6), (&#x27;/src/modules/analisis-gases/qa-hu16-limites.spec.ts&#x27;, 2), 
+<span class="m">SOLO CADENA /src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts | HU-12 · configuración de gases en PostgreSQL (rollback) el historial y la deriva solo mues | Error: Failed query: insert into &quot;programas&quot; (</span>
+<span class="m">SOLO CADENA /src/modules/analisis-gases/archivo-original.integration.spec.ts | HU-05 · originales y auditoría en PostgreSQL (rollback) otro espacio no puede descargar, b | Error: Failed query: insert into &quot;programas&quot; (&quot;tenant_id&quot;,</span>
+<span class="m">SOLO CADENA /src/modules/monitoreo/exportacion-excel.integration.spec.ts | HU-35 · exportación Excel por agente (PostgreSQL, rollback) OBS-44 · la base rechaza una e | Error: Failed query: insert into &quot;programas&quot; (&quot;tenant_id&quot;, &quot;id</span>
+<span class="m">SOLO CADENA /src/modules/retencion/retencion.integration.spec.ts | HU-SA65 · PostgreSQL real con rollback no mezcla recursos ni bloqueos entre organizaciones | Error: Failed query: insert into &quot;programas&quot; (&quot;tenant_id&quot;, &quot;id&quot;, &quot;nomb</span></pre>

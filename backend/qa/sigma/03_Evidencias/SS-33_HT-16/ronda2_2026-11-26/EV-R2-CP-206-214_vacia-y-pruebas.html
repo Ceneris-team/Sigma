@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>SS-33 ronda 2 · base vacía, esquema, tipos y pruebas automáticas</title>
+<style>body{font:13px/1.35 Consolas,monospace;margin:14px;background:#fff;color:#111}
+h1{font:600 15px Segoe UI,sans-serif;color:#0b2545;margin:0 0 8px}
+.f{font:600 12px Segoe UI,sans-serif;background:#0b2545;color:#fff;padding:4px 8px;margin-top:10px}
+pre{margin:0;padding:8px;border:1px solid #c9d3e0;background:#f6f8fb;white-space:pre-wrap}
+.m{color:#b00020;font-weight:700}.v{color:#11702f}</style>
+<h1>SS-33 ronda 2 · base vacía, esquema, tipos y pruebas automáticas</h1><div class="f">CP-206-214_resumen.txt</div><pre># Ronda 2 · base vacía con la rama 2db0f8e4
+r2_vacia1 pasada 1: ejecutadas=157
+r2_vacia1 pasada 2: ejecutadas=0
+Diferencias de esquema frente a develop 2fe4e99d: 0
+Bases existentes (hu28, dobles, ca63, perdida) frente a la vacía: 0 diferencias de esquema
+<span class="v">Migraciones OK: 157 archivos, prefijos únicos y en orden.</span>
+npm run typecheck: 0 errores · eslint de los archivos cambiados: sin errores
+Jest rama 2db0f8e4 con BD: 21 pasan, 0 fallan
+mismos specs contra develop 2fe4e99d (mutación): 10 pasan, 8 fallan
+<span class="m">    FALLA HT-29 numeración de migraciones cada renombrada existe con su nombre nuevo y ya no con el anterior</span>
+<span class="m">    FALLA HT-29 numeración de migraciones SS-33: cada migración de la cadena tiene una descripción única</span>
+<span class="m">    FALLA HT-29 numeración de migraciones SS-33 (DEF-23): detecta un registro renumerado sin pasar por RENOMBRADAS</span>
+<span class="m">    FALLA HT-29 numeración de migraciones SS-33 (DEF-23): con la tabla actual, ningún nombre anterior queda sin registrar</span>
+<span class="m">    FALLA HT-29 numeración de migraciones SS-33 (DEF-24): rechaza una migración con la extensión en mayúsculas</span>
+<span class="m">    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada la siguiente de la cadena</span>
+<span class="m">    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una reciente</span>
+<span class="m">    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una que este código no conoce</span></pre>

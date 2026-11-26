@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>SS-33 · aislamiento entre organizaciones (test:ht22) sobre base creada con la cadena</title>
+<style>body{font:13px/1.35 Consolas,monospace;margin:14px;background:#fff;color:#111}
+h1{font:600 15px Segoe UI,sans-serif;color:#0b2545;margin:0 0 8px}
+.f{font:600 12px Segoe UI,sans-serif;background:#0b2545;color:#fff;padding:4px 8px;margin-top:10px}
+pre{margin:0;padding:8px;border:1px solid #c9d3e0;background:#f6f8fb;white-space:pre-wrap}
+.m{color:#b00020;font-weight:700}.v{color:#11702f}</style>
+<h1>SS-33 · aislamiento entre organizaciones (test:ht22) sobre base creada con la cadena</h1><div class="f">resumen.md</div><pre># HT-22 · Intentos cruzados entre tenants
+
+- **generado**: 2026-11-26T16:25:53.103Z
+- **modo**: rls
+- **base**: sigma_qa_ht22_test
+- **endpointsInventariados**: 459
+- **endpointsProbados**: 459
+- **rutasFueraDeControladores**: []
+- **rutasSinPrueba**: []
+- **intentos**: 491
+- **intentosLectura**: 253
+- **intentosEscritura**: 238
+- **endpointsQueLlegaronAlServicio**: 390
+- **estadosConB**: {&quot;200&quot;:82,&quot;201&quot;:3,&quot;202&quot;:1,&quot;204&quot;:1,&quot;400&quot;:59,&quot;401&quot;:4,&quot;403&quot;:21,&quot;404&quot;:313,&quot;422&quot;:1,&quot;500&quot;:5,&quot;503&quot;:1}
+- **fugas**: 0
+- **endpointsDondeAVeSusDatos**: 153
+- **endpointsDondeAResponde2xx**: 236
+
+## Fugas (0)
+
+| Endpoint | Variante | B | Control | Veredicto | Motivo |
+|---|---|---|---|---|---|
+| — | | | | | |
+
+## Todos los intentos
+
+| Endpoint | Variante | B | Control | Veredicto | Motivo |
+|---|---|---|---|---|---|
+| `GET /` | B | 200 | 200 | AISLADO |  |
+| `GET /api/proyectos/:id/metas` | B | 404 | 404 | AISLADO |  |</pre><div class="f">CP-j_ht22.txt</div><pre><span class="v">SIG-271 (rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 390 endpoints pasaron validación y permisos. Fugas: 0.</span></pre>

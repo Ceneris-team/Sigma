@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>SS-33 · 0025b repetida: develop frente a la rama ss-33</title>
+<style>body{font:13px/1.35 Consolas,monospace;margin:14px;background:#fff;color:#111}
+h1{font:600 15px Segoe UI,sans-serif;color:#0b2545;margin:0 0 8px}
+.f{font:600 12px Segoe UI,sans-serif;background:#0b2545;color:#fff;padding:4px 8px;margin-top:10px}
+pre{margin:0;padding:8px;border:1px solid #c9d3e0;background:#f6f8fb;white-space:pre-wrap}
+.m{color:#b00020;font-weight:700}.v{color:#11702f}</style>
+<h1>SS-33 · 0025b repetida: develop frente a la rama ss-33</h1><div class="f">CP-213-214_resumen.txt</div><pre># CP-213/CP-214 · 0025b repetida sobre una base existente cuyo registro de la 0025b quedó con otro nombre (como tras migrar con la rama jorge 52c7da0e)
+Datos: 4 proyectos vigentes y 1 cerrado en &#x27;QA Sede propia SS-33&#x27;; 8 sedes del catálogo San Martín activas.
+
+== develop 9d83395a (sin arreglo): 0025b ejecutada 1 vez
+<span class="m">QA Proyecto SS-33 #1|activo|Tarma</span>
+<span class="m">QA Proyecto SS-33 #2|en_planificacion|Tarma</span>
+<span class="m">QA Proyecto SS-33 #3|reprogramado|Tarma</span>
+<span class="m">QA Proyecto SS-33 #4|activo|Tarma</span>
+QA Proyecto SS-33 #5|cerrado|QA Sede propia SS-33
+
+== rama ss-33-migraciones 596bdf1f (con arreglo): 0025b omitida: la base ya tiene migraciones posteriores
+QA Proyecto SS-33 #1|activo|QA Sede propia SS-33
+QA Proyecto SS-33 #2|en_planificacion|QA Sede propia SS-33
+QA Proyecto SS-33 #3|reprogramado|QA Sede propia SS-33
+QA Proyecto SS-33 #4|activo|QA Sede propia SS-33
+QA Proyecto SS-33 #5|cerrado|QA Sede propia SS-33
+
+== spec migracion-0025b.spec.ts con PostgreSQL
+rama ss-33 (con arreglo): 14 pasan, 0 fallan, 0 omitidas
+<span class="v">    OK  SS-33 · 0025b no se repite actúa cuando le toca en la cadena</span>
+<span class="v">    OK  SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada la siguiente de la cadena</span>
+<span class="v">    OK  SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una reciente</span>
+<span class="v">    OK  SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una que este código no conoce</span>
+<span class="v">    OK  SS-33 · 0025b no se repite con el registro vacío actúa como en una base nueva</span>
+
+mismo spec contra la 0025b de develop (mutación): 2 pasan, 3 fallan, 0 omitidas
+<span class="v">    OK  SS-33 · 0025b no se repite actúa cuando le toca en la cadena</span>
+<span class="m">    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada la siguiente de la cadena</span>
+<span class="m">    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una reciente</span>
+<span class="m">    FALLA SS-33 · 0025b no se repite no mueve proyectos si ya está aplicada una que este código no conoce</span>
+<span class="v">    OK  SS-33 · 0025b no se repite con el registro vacío actúa como en una base nueva</span>
+
+== rama ss-33: numeración, base vacía y tipos
+<span class="v">Migraciones OK: 157 archivos, prefijos únicos y en orden.</span>
+Base vacía: pasada 1 ejecutadas=157, pasada 2 ejecutadas=0; diferencias de esquema frente a develop: 0
+npm run typecheck: 0 errores</pre>
