@@ -6,6 +6,7 @@ import type {
 import type { ParserDetector } from './analisis-datos-parser';
 import { parserBlackline } from './analisis-datos-parser-blackline';
 import { parserCrowcon } from './analisis-datos-parser-crowcon';
+import { parserHanwei } from './analisis-datos-parser-hanwei';
 
 /**
  * Registro de parsers por fabricante (HT-88). Es el único sitio del backend
@@ -13,7 +14,7 @@ import { parserCrowcon } from './analisis-datos-parser-crowcon';
  * y el catálogo de detectores preguntan aquí en vez de comparar con
  * `'crowcon'` o `'blackline'`.
  *
- * Para añadir un fabricante (p. ej. Hanwei, HU-04):
+ * Para añadir un fabricante:
  * 1. Añadir su clave a `OrigenLecturas` y sus tipos a `TipoExport` en
  *    `analisis-datos.contrato.ts`. Desde ese momento el backend no compila
  *    hasta completar el paso 3, y el frontend tampoco hasta darle nombre en
@@ -31,7 +32,7 @@ import { parserCrowcon } from './analisis-datos-parser-crowcon';
  * el parser por defecto y acepta cualquier cosa, para que un archivo
  * irreconocible reciba su mensaje de "no tiene lecturas" y no un genérico.
  */
-export const PARSERS = [parserCrowcon, parserBlackline] as const;
+export const PARSERS = [parserCrowcon, parserHanwei, parserBlackline] as const;
 
 // Comprobaciones de compilación: cada origen y cada tipo de export (salvo
 // `desconocido`) tienen dueño en `PARSERS`. Si se añade uno al contrato sin

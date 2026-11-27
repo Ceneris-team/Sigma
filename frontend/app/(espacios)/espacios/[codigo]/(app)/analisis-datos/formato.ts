@@ -24,13 +24,21 @@ export function gasLabel(gas: string): string {
 
 export const ORIGEN: Record<
   OrigenLecturas,
-  { nombre: string; extension: string; detalle: string; cadenciaMin: number }
+  {
+    nombre: string;
+    extension: string;
+    detalle: string;
+    /** Lo que se busca en el archivo, para decirlo cuando no se reconoce. */
+    columnas: string;
+    cadenciaMin: number;
+  }
 > = {
   blackline: {
     nombre: "Blackline",
     extension: ".xlsx",
     detalle:
       "Excel reconocido por sus columnas Sensor Type / Date/Time / Device ID / Sensor Reading. El detector reporta cada 5 min.",
+    columnas: "Sensor Type, Date/Time, Device ID y Sensor Reading",
     cadenciaMin: 5,
   },
   crowcon: {
@@ -38,6 +46,15 @@ export const ORIGEN: Record<
     extension: ".csv",
     detalle:
       'CSV reconocido por su columna Time y una columna por gas (p. ej. "O2 (%vol)"). El detector reporta cada minuto; se promedia en intervalos de 5 min.',
+    columnas: 'Time y una por gas, p. ej. "O2 (%vol)"',
+    cadenciaMin: 1,
+  },
+  hanwei: {
+    nombre: "Hanwei",
+    extension: ".xls",
+    detalle:
+      "Excel 97-2003 reconocido por sus columnas Channel / Gas / Unit / Alarm / Value / Date. El detector reporta cada minuto; se promedia en intervalos de 5 min.",
+    columnas: "Channel, Gas, Unit, Alarm, Value y Date",
     cadenciaMin: 1,
   },
 };
@@ -75,6 +92,10 @@ export const TIPO_EXPORT: Record<
     aporta: "Solo el TWA Limit del equipo: no trae lectura instantánea.",
   },
   crowcon: { nombre: "CSV de Crowcon", aporta: "Lecturas por minuto." },
+  hanwei: {
+    nombre: "Registro de Hanwei",
+    aporta: "Lecturas por minuto y el estado de alarma de cada una.",
+  },
   desconocido: { nombre: "Sin reconocer", aporta: "" },
 };
 
@@ -170,6 +191,15 @@ export const EXPORTS_CONSOLA: Record<OrigenLecturas, CasillaExport[]> = {
       archivo: "<equipo>.csv",
       obligatorio: true,
       trae: "Una columna por gas con la lectura de cada minuto; el nombre del archivo da el equipo.",
+    },
+  ],
+  hanwei: [
+    {
+      tipo: "hanwei",
+      nombre: "Registro XLS",
+      archivo: "<equipo>.xls",
+      obligatorio: true,
+      trae: "Una fila por gas y por minuto con la lectura y el estado de alarma. El archivo no dice qué equipo lo grabó: se elige al importar.",
     },
   ],
 };

@@ -6,26 +6,15 @@ import { EXPORTS_CONSOLA, ORIGEN } from "./formato";
 
 /**
  * Marca del detector, lo primero que se elige antes de importar: de ella
- * depende qué archivos se piden y cuáles son obligatorios. Hanwei se muestra
- * para que quien lo use sepa que está previsto, pero aún no hay lector de sus
- * exports.
+ * depende qué archivos se piden y cuáles son obligatorios.
  */
 
-type Marca = OrigenLecturas | "hanwei";
+const MARCAS = (Object.keys(ORIGEN) as OrigenLecturas[]).map((clave) => ({
+  clave,
+  ...ORIGEN[clave],
+}));
 
-const MARCAS: Array<{
-  clave: Marca;
-  nombre: string;
-  extension: string;
-  disponible: boolean;
-}> = [
-  { clave: "blackline", ...ORIGEN.blackline, disponible: true },
-  { clave: "crowcon", ...ORIGEN.crowcon, disponible: true },
-  { clave: "hanwei", nombre: "Hanwei", extension: "", disponible: false },
-];
-
-function resumen(clave: Marca): string {
-  if (clave === "hanwei") return "Próximamente: aún no se leen sus exports.";
+function resumen(clave: OrigenLecturas): string {
   const n = EXPORTS_CONSOLA[clave];
   if (n.length === 1) return "Un archivo por equipo.";
   const obl = n.filter((c) => c.obligatorio).length;
@@ -58,10 +47,8 @@ export function SelectorMarca({
             type="button"
             role="radio"
             aria-checked={activa}
-            disabled={!m.disponible || deshabilitado}
-            onClick={() =>
-              m.clave !== "hanwei" && m.disponible && onElegir(m.clave)
-            }
+            disabled={deshabilitado}
+            onClick={() => onElegir(m.clave)}
             className={`relative flex items-start gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
               activa
                 ? "border-[var(--lg-on-surface)] bg-[var(--lg-overlay-soft)]"

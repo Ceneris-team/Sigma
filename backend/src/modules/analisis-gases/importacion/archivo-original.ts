@@ -9,12 +9,18 @@ export function nombreOriginalMultipart(nombre: string): string {
   return !utf8.includes('\ufffd') && Buffer.from(utf8, 'utf8').equals(bytes) ? utf8 : nombre;
 }
 
+function tipoMimeDe(nombreArchivo: string): string {
+  if (/\.csv$/i.test(nombreArchivo)) return 'text/csv';
+  if (/\.xls$/i.test(nombreArchivo)) return 'application/vnd.ms-excel';
+  return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+}
+
 export function prepararOriginal(buffer: Buffer, nombreArchivo: string) {
   if (!buffer.length || buffer.length > 25 * 1024 * 1024)
     throw new BadRequestException('El archivo original debe tener contenido y no superar 25 MB.');
   return {
     nombreArchivo,
-    tipoMime: /\.csv$/i.test(nombreArchivo) ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    tipoMime: tipoMimeDe(nombreArchivo),
     contenido: buffer,
     sha256: createHash('sha256').update(buffer).digest('hex'),
     tamanoBytes: buffer.length,

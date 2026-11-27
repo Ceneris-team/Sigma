@@ -10,7 +10,13 @@ import type {
   Resumen,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { CoberturaExports } from "./CoberturaExports";
-import { ORIGEN, TIPO_EXPORT, fmtDia, fmtEntero } from "./formato";
+import {
+  EXPORTS_CONSOLA,
+  ORIGEN,
+  TIPO_EXPORT,
+  fmtDia,
+  fmtEntero,
+} from "./formato";
 import { Aviso, Colapsable, btnEnlace, btnSecundario } from "./ui";
 import { DescargarOriginal } from "./DescargarOriginal";
 
@@ -74,7 +80,7 @@ export function ListaImportaciones({
                 onClick={onElegir}
                 disabled={importando}
                 className={btnSecundario}
-                title="Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
+                title="Blackline (.xlsx), Crowcon (.csv) o Hanwei (.xls). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
               >
                 <IconUpload size={16} />
                 {importando ? "Importando…" : "Subir archivos"}
@@ -97,7 +103,7 @@ export function ListaImportaciones({
                 <span className="ml-2">
                   {ORIGEN[i.origen].nombre}
                   {i.tipoExport !== "desconocido" &&
-                    i.tipoExport !== "crowcon" &&
+                    EXPORTS_CONSOLA[i.origen].length > 1 &&
                     ` · ${TIPO_EXPORT[i.tipoExport].nombre}`}
                 </span>
               </span>

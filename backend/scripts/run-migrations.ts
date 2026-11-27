@@ -107,6 +107,7 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
     '0144_hu03_fuente_o2.sql',
     '0145_visibilidad_catalogos_maestros.sql',
     '0146_lmp_excedencias.sql',
+    '0147_gas_lecturas_indice_tenant.sql',
   ];
   pendingNew.push(
     '0014_proyecto_alcance_servicio.sql',

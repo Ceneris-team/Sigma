@@ -3,8 +3,7 @@
  *
  * Criterio de aceptación: "agregar un nuevo fabricante solo requiere un nuevo
  * parser que cumpla una interfaz común". La segunda parte de este archivo lo
- * comprueba con un fabricante inventado (con la forma que tendrá Hanwei en
- * HU-04): se arma un registro con su parser y todo lo que el módulo decide por
+ * comprueba con un fabricante inventado: se arma un registro con su parser y todo lo que el módulo decide por
  * origen —qué parser lee el archivo, qué se le pide en la cobertura, qué
  * obligatorios faltan y con qué mensaje— sale bien sin tocar nada más.
  */
@@ -38,9 +37,10 @@ import {
 const vacio = Buffer.alloc(0);
 
 describe('CP-104 · HT-88 · registro de parsers de la aplicación', () => {
-  it('el CSV va a Crowcon y todo lo demás a Blackline, que es el parser por defecto', () => {
+  it('el CSV va a Crowcon, el .xls a Hanwei y todo lo demás a Blackline, que es el parser por defecto', () => {
     expect(parserPara('turno.csv', vacio).origen).toBe('crowcon');
     expect(parserPara('TURNO.CSV', vacio).origen).toBe('crowcon');
+    expect(parserPara('s4.xls', vacio).origen).toBe('hanwei');
     expect(parserPara('STEL.xlsx', vacio).origen).toBe('blackline');
     expect(parserPara('sin-extension', vacio).origen).toBe('blackline');
     expect(PARSER_POR_DEFECTO).toBe(parserBlackline);
@@ -55,6 +55,8 @@ describe('CP-104 · HT-88 · registro de parsers de la aplicación', () => {
       'pivot-promedio': ['limites'],
       'pivot-twa': ['limites'],
       crowcon: ['lecturas'],
+      // HU-04, posterior a HT-88.
+      hanwei: ['lecturas', 'eventos'],
       desconocido: [],
     });
   });
@@ -77,6 +79,7 @@ describe('CP-104 · HT-88 · registro de parsers de la aplicación', () => {
   it('un origen guardado que no se conoce se lee como el del parser por defecto', () => {
     expect(origenGuardado('crowcon')).toBe('crowcon');
     expect(origenGuardado('blackline')).toBe('blackline');
+    expect(origenGuardado('hanwei')).toBe('hanwei');
     expect(origenGuardado('otro')).toBe('blackline');
     expect(origenGuardado(null)).toBe('blackline');
   });

@@ -138,7 +138,7 @@ export function FormularioImportacion({
         avisos.push(
           otra && otra !== consola
             ? `${f.name} es un export de ${ORIGEN[otra].nombre}, no de ${ORIGEN[consola].nombre}: no se agregó.`
-            : `${f.name} no se reconoce como ningún export de ${ORIGEN[consola].nombre}: no tiene las columnas que se esperan. Revisa que sea el archivo tal como se descargó de la consola.`,
+            : `${f.name} no se reconoce como ningún export de ${ORIGEN[consola].nombre}: no tiene las columnas que se esperan (${ORIGEN[consola].columnas}). Revisa que sea el archivo tal como se descargó de la consola.`,
         );
         continue;
       }
@@ -175,9 +175,12 @@ export function FormularioImportacion({
     inicialesUsados.current = true;
     const consola: OrigenLecturas =
       origenInicial ??
-      (iniciales.every((f) => f.name.toLowerCase().endsWith(".csv"))
-        ? "crowcon"
-        : "blackline");
+      (Object.keys(ORIGEN) as OrigenLecturas[]).find((o) =>
+        iniciales.every((f) =>
+          f.name.toLowerCase().endsWith(ORIGEN[o].extension),
+        ),
+      ) ??
+      "blackline";
     setOrigen(consola);
     void agregar(iniciales, consola);
     // Solo al abrir: el ref evita repartirlos dos veces.
@@ -237,7 +240,8 @@ export function FormularioImportacion({
     !detectores ||
     detectores.pendientes.every((p) => {
       const e = elecciones[p.clave];
-      return p.origen === "crowcon"
+      // Sin serie en el archivo (Crowcon, Hanwei) la persona elige el detector.
+      return p.numeroSerie === null
         ? !!(e?.equipoId || (e?.registrar && e.numeroSerie?.trim()))
         : !!e?.registrar;
     });
