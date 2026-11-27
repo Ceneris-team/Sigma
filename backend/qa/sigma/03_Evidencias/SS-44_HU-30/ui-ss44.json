@@ -1,0 +1,141 @@
+{
+  "front": "http://localhost:3445",
+  "resultados": [
+    {
+      "id": "UI-01",
+      "caso": "CP-237",
+      "que": "El owner abre /organizaciones: listado e indicadores",
+      "filas": 7,
+      "captura": "EV-CP-237-A_listado.png"
+    },
+    {
+      "id": "UI-02",
+      "caso": "CP-237",
+      "que": "Rótulos del filtro de plan y de estado",
+      "opcionesPlan": [
+        "Todos los planes",
+        "Basico",
+        "Estándar",
+        "Profesional"
+      ],
+      "opcionesEstado": [
+        "Todos los estados",
+        "Activa",
+        "En construcción",
+        "Completada",
+        "Inactiva",
+        "Suspendida"
+      ],
+      "basicoConTilde": false
+    },
+    {
+      "id": "UI-03",
+      "caso": "CP-237",
+      "que": "Búsqueda «condor» sin tilde encuentra «QA SS44 Cóndor»",
+      "filas": 1,
+      "ok": true,
+      "captura": "EV-CP-237-B_busqueda.png"
+    },
+    {
+      "id": "UI-04",
+      "caso": "CP-237",
+      "que": "Texto + «Solo demos» deja solo el demo",
+      "filas": 1,
+      "ok": true,
+      "captura": "EV-CP-237-C_filtro_demo.png"
+    },
+    {
+      "id": "UI-05",
+      "caso": "CP-237",
+      "que": "Combinación sin resultados muestra el aviso y «limpiar filtros»",
+      "ok": true,
+      "captura": "EV-CP-237-D_sin_resultados.png"
+    },
+    {
+      "id": "UI-06",
+      "caso": "CP-246",
+      "que": "Tarjetas de tenants activos, MRR y churn con los valores del escenario",
+      "texto": "Indicadores del negocio TENANTS ACTIVOS 4 Reales, activos y sin suspender MRR S/ 1,200 Ingreso mensual recurrente, en PEN CHURN DE OCT 2026 25 % 1 de 4 tenants Mes en curso: 0 % (0 de 3 tenants) ÚLTIMOS 6 MESES Mes Activos al cierre Altas Bajas Churn MRR al cierre nov 2026en curso 4 1 0 0 % S/ 1,200 oct 2026 3 0 1 25 % S/ 900 sep 2026 4 0 0 0 % S/ 1,000 ago 2026 4 0 1 20 % S/ 1,000 jul 2026 5 1 0 0 % S/ 1,100 jun 2026 4 0 0 0 % S/ 800 El historial se registra desde el 25 nov. 2026. Antes de esa fecha cada organización se cuenta en el estado y plan que tenía ese día, así que las bajas anteriore",
+      "ok": true,
+      "captura": "EV-CP-246-A_indicadores.png"
+    },
+    {
+      "id": "UI-07",
+      "caso": "CP-243",
+      "que": "Cambiar plan: motivo corto no deja enviar; con motivo el plan cambia",
+      "deshabilitadoCorto": true,
+      "opcionesDialogo": [
+        "Basico",
+        "Profesional"
+      ],
+      "fila": "QA SS44 Alfa QASS44A Profesional Activa 4 / 50 0 27 nov. 2026 Cambiar plan Suspender Historial Abrir panel",
+      "ok": true,
+      "captura": "EV-CP-243-B_plan_cambiado.png"
+    },
+    {
+      "id": "UI-08",
+      "caso": "CP-246",
+      "que": "Plan sin precio: el MRR avisa que no suma «Profesional»",
+      "ok": true,
+      "texto": "Indicadores del negocio TENANTS ACTIVOS 5 Reales, activos y sin suspender MRR S/ 1,200 No suma Profesional: plan sin precio. CHURN DE OCT 2026 25 % 1 de 4 tenants Mes en curso: 0 % (0 de 3 tenants) ÚLTIMOS 6 MESES Mes Activos al cierre Altas Bajas Churn MRR al cierre nov 2026en curso 5 2 0 0 % S/ 1,200 oct 2026 3 0 1 25 % S/ 900 sep 2026 4 0 0 0 % S/ 1,000 ago 2026 4 0 1 20 % S/ 1,000 jul 2026 5 1",
+      "captura": "EV-CP-246-B_plan_sin_precio.png"
+    },
+    {
+      "id": "UI-09",
+      "caso": "CP-243",
+      "que": "Suspender: la fila pasa a «Suspendida» con su motivo y ofrece «Reactivar»",
+      "fila": "QA SS44 Alfa QASS44A Profesional Suspendida QA SS44 UI: impago 4 / 50 0 27 nov. 2026 Cambiar plan Reactivar Historial Abrir panel",
+      "ok": true,
+      "captura": "EV-CP-243-D_suspendida.png"
+    },
+    {
+      "id": "UI-10",
+      "caso": "CP-243",
+      "que": "Historial: suspensión y cambio de plan, con motivo y autor",
+      "texto": "Historial · QA SS44 Alfa close Suspendida 27/11/2026, 10:49:01 a. m. Motivo: QA SS44 UI: impago QA SS44 UI (<owner>) · IP ::ffff:127.0.0.1 Plan: Estándar → Profesional 27/11/2026, 10:48:59 a. m. Motivo: QA SS44 UI: sube a profesional QA SS44 UI (<owner>) · IP ::ffff:127.0.0.1",
+      "ok": true,
+      "captura": "EV-CP-243-E_historial.png"
+    },
+    {
+      "id": "UI-10b",
+      "caso": "CP-248",
+      "que": "Accesibilidad: la tecla Escape cierra el historial",
+      "escapeCierra": false
+    },
+    {
+      "id": "UI-11",
+      "caso": "CP-243",
+      "que": "Reactivar: vuelve a «Activa» y ofrece «Suspender»",
+      "fila": "QA SS44 Alfa QASS44A Profesional Activa 4 / 50 0 27 nov. 2026 Cambiar plan Suspender Historial Abrir panel",
+      "ok": true,
+      "captura": "EV-CP-243-F_reactivada.png"
+    },
+    {
+      "id": "UI-12",
+      "caso": "CP-246",
+      "que": "Sin precios: MRR «—» y aviso (respuesta real de la API sin precios)",
+      "texto": "Indicadores del negocio TENANTS ACTIVOS 5 Reales, activos y sin suspender MRR — Sin precios: configura PRECIOS_PLANES_MENSUALES en el servidor. CHURN DE OCT 2026 25 % 1 de 4 tenants Mes en curso: 0 % (0 de 3 tenants) ÚLTIMOS 6 MESES Mes Activos al cierre Altas Bajas Churn MRR al cierre nov 2026en curso 5 2 0 0 % — oct 2026 3 0 1 25 % — sep 2026 4 0 0 0 % — ago 2026 4 0 1 20 % — jul 2026 5 1 0 0 % ",
+      "ok": true,
+      "captura": "EV-CP-246-C_sin_precios.png"
+    },
+    {
+      "id": "UI-13",
+      "caso": "CP-248",
+      "que": "A 390 px: desborde horizontal y acciones fuera de la pantalla (OBS-106)",
+      "anchoVentana": 725,
+      "anchoDocumento": 725,
+      "accionesDerecha": 1046,
+      "desborde": 0,
+      "captura": "EV-CP-248-A_390px.png"
+    },
+    {
+      "id": "UI-14",
+      "caso": "CP-248",
+      "que": "Un administrador abre /organizaciones (OBS-105)",
+      "url": "/organizaciones",
+      "texto": "arrow_back Proyectos Organizaciones Panel de Ceneris: todos los clientes de la plataforma con su plan, estado y uso. Acceso denegado. Se requiere uno de estos roles: owner Buscar por nombre o código search Plan Todos los planes Estado Todos los estados Tipo Reales y demos Solo reales Solo demos Acce",
+      "sinDatos": true,
+      "captura": "EV-CP-248-B_administrador.png"
+    }
+  ]
+}

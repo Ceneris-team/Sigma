@@ -1,0 +1,12 @@
+const req=(m)=>require(require.resolve(m,{paths:['C:/Proyectos/SIGMA/backend']}));
+const {chromium}=req('playwright');const {Pool}=req('pg');const c=require('crypto');
+(async()=>{const p=new Pool({connectionString:process.env.QA_SS44_DB});
+const {rows:[a]}=await p.query("select id from programas where codigo='QASS44A'");
+const token=c.randomBytes(32).toString('base64url');const email='qa-ss44-inv-ui-'+c.randomBytes(3).toString('hex')+'@sigma.test';
+await p.query("insert into invitaciones_organizacion (tenant_id,email,rol_id,token_hash) select $1,$2,id,$3 from roles where nombre='supervisor'",[a.id,email,c.createHash('sha256').update(token).digest('hex')]);
+const b=await chromium.launch({channel:'msedge'});const pg=await b.newPage({viewport:{width:1280,height:800}});
+const resp=pg.waitForResponse(r=>r.url().includes('/invitaciones/consultar'));
+await pg.goto('http://localhost:3445/login/aceptar-invitacion#token='+token);const r=await resp;await pg.waitForTimeout(1500);
+console.log('consultar',r.status(),'| texto:',(await pg.locator('body').innerText()).replace(/\s+/g,' ').slice(0,300));
+await pg.screenshot({path:(process.argv[2]||'.')+'/EV-DEF-29_invitacion_activa.png',clip:{x:400,y:250,width:480,height:300}});
+await b.close();await p.end();})();

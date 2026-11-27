@@ -1,0 +1,16 @@
+const req=(m)=>require(require.resolve(m,{paths:['C:/Proyectos/SIGMA/backend']}));
+const {chromium}=req('playwright');const {Pool}=req('pg');const {hash}=req('bcrypt');const c=require('crypto');
+(async()=>{const p=new Pool({connectionString:process.env.QA_SS44_DB});
+await p.query("update organizaciones set plan='basico' where id=(select id from programas where codigo='QASS44C')");
+const email='qa-ss44-ui-owner-'+c.randomBytes(3).toString('hex')+'@sigma.test';
+await p.query("insert into usuarios (rol_id,nombres,apellidos,email,password_hash) select id,'QA','SS44 UI',$1,$2 from roles where nombre='owner'",[email,await hash('Qa-Ss44-Ui!2026',10)]);
+const b=await chromium.launch({channel:'msedge'});const pg=await b.newPage({viewport:{width:1440,height:900}});
+await pg.goto('http://localhost:3445/login',{waitUntil:'networkidle'});await pg.fill('input[type="email"]',email);await pg.fill('input[placeholder="••••••••"]','Qa-Ss44-Ui!2026');
+await Promise.all([pg.waitForResponse(r=>r.url().includes('/auth/login')),pg.click('button[type="submit"]')]);await pg.waitForTimeout(1500);
+await pg.goto('http://localhost:3445/organizaciones',{waitUntil:'networkidle'});
+await Promise.all([pg.waitForResponse(r=>/\/api\/organizaciones\?/.test(r.url())),pg.fill('input[placeholder="Buscar por nombre o código"]','qass44c')]);await pg.waitForTimeout(600);
+const celda=pg.locator('table',{hasText:'Último acceso'}).locator('tbody tr td').nth(1);
+await celda.evaluate(e=>{e.style.outline='3px solid #d00';e.style.outlineOffset='4px'});
+console.log('celda plan:',await celda.innerText());
+await pg.screenshot({path:(process.argv[2]||'.')+'/EV-CP-237-E_DEF-28_basico_sin_tilde.png',clip:{x:0,y:680,width:1440,height:220}});
+await b.close();await p.end();})();

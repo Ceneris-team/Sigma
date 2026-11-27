@@ -1,0 +1,670 @@
+{
+  "organizaciones": {
+    "A": "05e5eb2f-d4c6-4776-a907-a037ac441c70",
+    "B": "cf6822dc-bd67-42a7-83d1-552c7a90a6eb",
+    "C": "fef4e0cf-b99a-4052-9d03-16b2a1929bfc",
+    "D": "3bb25d6a-da32-430f-be44-27ee13002802",
+    "CV": "7a7d37cf-6b43-4c12-818f-b97d76f2adcc",
+    "SM": "30672f16-6908-481f-b8ab-2450ac4fb33f",
+    "MINSUR": "dd15a0c8-36b6-4f5c-b24d-a9ed5578248e"
+  },
+  "CP-233": {
+    "GET /organizaciones": [
+      403,
+      403,
+      401
+    ],
+    "GET /organizaciones/indicadores": [
+      403,
+      403,
+      401
+    ],
+    "GET /organizaciones/:id/auditoria": [
+      403,
+      403,
+      401
+    ],
+    "PATCH /organizaciones/:id/plan": [
+      403,
+      403,
+      401
+    ],
+    "POST /organizaciones/:id/suspender": [
+      403,
+      403,
+      401
+    ],
+    "POST /organizaciones/:id/reactivar": [
+      403,
+      403,
+      401
+    ]
+  },
+  "CP-234-cabecera": {
+    "B(id) GET /organizaciones": 403,
+    "B(id) GET /organizaciones/indicadores": 403,
+    "B(id) GET /organizaciones/:id/auditoria": 403,
+    "B(id) PATCH /organizaciones/:id/plan": 403,
+    "B(id) POST /organizaciones/:id/suspender": 403,
+    "B(id) POST /organizaciones/:id/reactivar": 403,
+    "QASS44B GET /organizaciones": 403,
+    "QASS44B GET /organizaciones/indicadores": 403,
+    "QASS44B GET /organizaciones/:id/auditoria": 403,
+    "QASS44B PATCH /organizaciones/:id/plan": 403,
+    "QASS44B POST /organizaciones/:id/suspender": 403,
+    "QASS44B POST /organizaciones/:id/reactivar": 403,
+    "CV GET /organizaciones": 403,
+    "CV GET /organizaciones/indicadores": 403,
+    "CV GET /organizaciones/:id/auditoria": 403,
+    "CV PATCH /organizaciones/:id/plan": 403,
+    "CV POST /organizaciones/:id/suspender": 403,
+    "CV POST /organizaciones/:id/reactivar": 403
+  },
+  "CP-234-escalada": {
+    "crear": 400,
+    "promover": 400
+  },
+  "CP-235": {
+    "total": 7,
+    "base": 7,
+    "uso": {
+      "QASS44A": 3,
+      "QASS44B": 3,
+      "QASS44C": 0
+    },
+    "opciones": {
+      "planes": [
+        "basico",
+        "estandar",
+        "profesional"
+      ],
+      "estados": [
+        "activo",
+        "en_construccion",
+        "completado",
+        "inactivo",
+        "suspendido"
+      ],
+      "planesDisponibles": [
+        "basico",
+        "estandar",
+        "profesional"
+      ]
+    },
+    "orden": [
+      "CV:r",
+      "MINSUR:r",
+      "QASS44A:r",
+      "QASS44B:r",
+      "QASS44C:r",
+      "SM:r",
+      "QASS44D:d"
+    ]
+  },
+  "CP-235-coherencia": {
+    "listado": 6,
+    "indicadores": 6
+  },
+  "CP-236-texto": {
+    "qa": [
+      "QASS44A",
+      "QASS44B",
+      "QASS44C",
+      "QASS44D"
+    ],
+    "condor": [
+      "QASS44C"
+    ],
+    "CONDOR": [
+      "QASS44C"
+    ],
+    "codigo": [
+      "QASS44B"
+    ],
+    "martin": [
+      "SM"
+    ]
+  },
+  "CP-236-limites": {
+    "tipoDesconocido": 400,
+    "q200": 200,
+    "q201": 400,
+    "estado20": 200,
+    "estado21": 400,
+    "planVacio": 400,
+    "plan41": 400
+  },
+  "CP-236-especiales": {
+    "'": "200 total=7 n=0",
+    "' OR 1=1 --": "200 total=7 n=0",
+    "<script>alert(1)</script>": "200 total=7 n=0",
+    "%": "200 total=7 n=0",
+    "_": "200 total=7 n=0",
+    "   ": "200 total=7 n=7",
+    "😀": "200 total=7 n=0",
+    "\\": "200 total=7 n=0"
+  },
+  "CP-238-ok": {
+    "respuesta": {
+      "id": "fef4e0cf-b99a-4052-9d03-16b2a1929bfc",
+      "nombre": "QA SS44 Cóndor",
+      "plan": "basico",
+      "estado": "activo",
+      "suspension": null
+    },
+    "cupo": 3,
+    "auditoria": {
+      "accion": "organizacion.cambiar_plan",
+      "datos_antes": {
+        "plan": "estandar"
+      },
+      "datos_despues": {
+        "plan": "basico",
+        "motivo": "QA SS44: cambio de plan"
+      },
+      "usuario_id": "owner",
+      "ip_origen": "10.147.191.250"
+    }
+  },
+  "CP-238-rechazos": {
+    "mismo": 409,
+    "platino": 422,
+    "platinoMensaje": "El plan \"platino\" no existe. Planes disponibles: basico, estandar, profesional.",
+    "invalidos": [
+      400,
+      400,
+      400,
+      400,
+      400,
+      400,
+      400,
+      400,
+      400
+    ],
+    "noExiste": 404,
+    "noUuid": 400
+  },
+  "CP-239": {
+    "antes": {
+      "adminB": 200,
+      "supB": 200,
+      "adminA": 200,
+      "miembroA": 200,
+      "miembroB": 200
+    },
+    "suspension": {
+      "id": "cf6822dc-bd67-42a7-83d1-552c7a90a6eb",
+      "nombre": "QA SS44 Beta",
+      "plan": "estandar",
+      "estado": "suspendido",
+      "suspension": {
+        "desde": "2026-11-27T15:48:32.188Z",
+        "motivo": "QA SS44: impago de noviembre"
+      }
+    },
+    "despues": {
+      "adminB": 401,
+      "supB": 401,
+      "miembroB": 401,
+      "adminA": 200,
+      "miembroA": 200,
+      "usuariosB": 401,
+      "usuariosA": 200
+    },
+    "mensaje": "La organización QA SS44 Beta está suspendida. Comunícate con Ceneris para reactivarla.",
+    "login": {
+      "ok": 403,
+      "okMensaje": "La organización QA SS44 Beta está suspendida. Comunícate con Ceneris para reactivarla.",
+      "mal": 401,
+      "malMensaje": "Credenciales incorrectas",
+      "refresh": 401
+    },
+    "cambio": 403,
+    "indicadores": {
+      "tenantsActivos": 5,
+      "mrr": 1200,
+      "churnMesActual": {
+        "tasa": null,
+        "bajas": 0,
+        "base": 0
+      },
+      "churnUltimoMesCerrado": {
+        "tasa": null,
+        "bajas": 0,
+        "base": 0
+      }
+    }
+  },
+  "CP-240": {
+    "consultar": {
+      "status": 400,
+      "body": {
+        "message": "El enlace de invitación ya no es válido.",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "aceptar": {
+      "status": 204,
+      "body": ""
+    },
+    "usuarioCreado": 1,
+    "loginInvitada": {
+      "status": 403,
+      "body": {
+        "message": "La organización QA SS44 Beta está suspendida. Comunícate con Ceneris para reactivarla.",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    }
+  },
+  "CP-241": {
+    "respuesta": {
+      "id": "cf6822dc-bd67-42a7-83d1-552c7a90a6eb",
+      "nombre": "QA SS44 Beta",
+      "plan": "estandar",
+      "estado": "activo",
+      "suspension": null
+    },
+    "historial": [
+      {
+        "id": "4ca12d43-dd51-41eb-9f6d-692a745895ca",
+        "accion": "organizacion.reactivar",
+        "antes": {
+          "suspendida": true,
+          "suspendidaEn": "2026-11-27T15:48:32.188Z",
+          "motivoSuspension": "QA SS44: impago de noviembre"
+        },
+        "despues": {
+          "motivo": "QA SS44: pago recibido",
+          "suspendida": false
+        },
+        "usuario": {
+          "id": "2ac8027c-ac65-4291-ab73-4bfa76bcba89",
+          "nombre": "QA SS44 owner",
+          "email": "owner (enmascarado)"
+        },
+        "ip": "10.101.221.238",
+        "fecha": "2026-11-27T15:48:33.441Z"
+      },
+      {
+        "id": "58e6c3fe-a62d-43f2-87f9-ed9be44c3eb9",
+        "accion": "organizacion.suspender",
+        "antes": {
+          "suspendida": false
+        },
+        "despues": {
+          "motivo": "QA SS44: impago de noviembre",
+          "suspendida": true
+        },
+        "usuario": {
+          "id": "2ac8027c-ac65-4291-ab73-4bfa76bcba89",
+          "nombre": "QA SS44 owner",
+          "email": "owner (enmascarado)"
+        },
+        "ip": "10.128.221.168",
+        "fecha": "2026-11-27T15:48:32.188Z"
+      }
+    ]
+  },
+  "CP-242-inmutable": {
+    "sigma_app UPDATE": "La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.",
+    "sigma_app DELETE": "La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.",
+    "admin UPDATE": "La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE.",
+    "admin DELETE": "La tabla auditoria_acciones es inmutable. No se permiten UPDATE ni DELETE."
+  },
+  "CP-242-concurrencia": {
+    "suspender": [
+      200,
+      409,
+      409,
+      409,
+      409
+    ],
+    "reactivar": [
+      200,
+      409,
+      409,
+      409,
+      409
+    ],
+    "plan": [
+      200,
+      409,
+      409,
+      409,
+      409
+    ],
+    "auditoria": {
+      "antes": 2,
+      "trasSuspender": 3,
+      "fin": 5
+    }
+  },
+  "CP-244": {
+    "esperado": [
+      [
+        "2026-06",
+        4,
+        800,
+        0,
+        0,
+        4
+      ],
+      [
+        "2026-07",
+        5,
+        1100,
+        1,
+        0,
+        4
+      ],
+      [
+        "2026-08",
+        4,
+        1000,
+        0,
+        1,
+        5
+      ],
+      [
+        "2026-09",
+        4,
+        1000,
+        0,
+        0,
+        4
+      ],
+      [
+        "2026-10",
+        3,
+        900,
+        0,
+        1,
+        4
+      ],
+      [
+        "2026-11",
+        4,
+        1200,
+        1,
+        0,
+        3
+      ]
+    ],
+    "obtenido": [
+      [
+        "2026-06",
+        4,
+        800,
+        0,
+        0,
+        4
+      ],
+      [
+        "2026-07",
+        5,
+        1100,
+        1,
+        0,
+        4
+      ],
+      [
+        "2026-08",
+        4,
+        1000,
+        0,
+        1,
+        5
+      ],
+      [
+        "2026-09",
+        4,
+        1000,
+        0,
+        0,
+        4
+      ],
+      [
+        "2026-10",
+        3,
+        900,
+        0,
+        1,
+        4
+      ],
+      [
+        "2026-11",
+        4,
+        1200,
+        1,
+        0,
+        3
+      ]
+    ],
+    "tasas": [
+      0,
+      0,
+      0.2,
+      0,
+      0.25,
+      0
+    ],
+    "actual": {
+      "tenantsActivos": 4,
+      "mrr": 1200,
+      "churnMesActual": {
+        "tasa": 0,
+        "bajas": 0,
+        "base": 3
+      },
+      "churnUltimoMesCerrado": {
+        "tasa": 0.25,
+        "bajas": 1,
+        "base": 4
+      }
+    },
+    "historiaDesde": "2026-11-25T18:12:13.800Z"
+  },
+  "CP-244-meses": {
+    "uno": 1,
+    "unoCerrado": {
+      "tasa": null,
+      "bajas": 0,
+      "base": 0
+    },
+    "v24": 24,
+    "primero24": "2024-12",
+    "invalidos": {
+      "0": 400,
+      "25": 400,
+      "-1": 400,
+      "abc": 400,
+      "6.5": 400,
+      "vacio": 400
+    }
+  },
+  "CP-245-parcial": {
+    "status": 200,
+    "actual": {
+      "tenantsActivos": 4,
+      "mrr": 900,
+      "churnMesActual": {
+        "tasa": 0,
+        "bajas": 0,
+        "base": 3
+      },
+      "churnUltimoMesCerrado": {
+        "tasa": 0.25,
+        "bajas": 1,
+        "base": 4
+      }
+    },
+    "planesSinPrecio": [
+      "profesional"
+    ]
+  },
+  "CP-245-sin": {
+    "status": 200,
+    "body": {
+      "moneda": "PEN",
+      "preciosConfigurados": false,
+      "configuracionInvalida": false,
+      "planesSinPrecio": [],
+      "actual": {
+        "tenantsActivos": 4,
+        "mrr": null,
+        "churnMesActual": {
+          "tasa": 0,
+          "bajas": 0,
+          "base": 3
+        },
+        "churnUltimoMesCerrado": {
+          "tasa": 0.25,
+          "bajas": 1,
+          "base": 4
+        }
+      },
+      "serie": [
+        {
+          "mes": "2026-06",
+          "enCurso": false,
+          "tenantsActivos": 4,
+          "mrr": null,
+          "altas": 0,
+          "churn": {
+            "tasa": 0,
+            "bajas": 0,
+            "base": 4
+          }
+        },
+        {
+          "mes": "2026-07",
+          "enCurso": false,
+          "tenantsActivos": 5,
+          "mrr": null,
+          "altas": 1,
+          "churn": {
+            "tasa": 0,
+            "bajas": 0,
+            "base": 4
+          }
+        },
+        {
+          "mes": "2026-08",
+          "enCurso": false,
+          "tenantsActivos": 4,
+          "mrr": null,
+          "altas": 0,
+          "churn": {
+            "tasa": 0.2,
+            "bajas": 1,
+            "base": 5
+          }
+        },
+        {
+          "mes": "2026-09",
+          "enCurso": false,
+          "tenantsActivos": 4,
+          "mrr": null,
+          "altas": 0,
+          "churn": {
+            "tasa": 0,
+            "bajas": 0,
+            "base": 4
+          }
+        },
+        {
+          "mes": "2026-10",
+          "enCurso": false,
+          "tenantsActivos": 3,
+          "mrr": null,
+          "altas": 0,
+          "churn": {
+            "tasa": 0.25,
+            "bajas": 1,
+            "base": 4
+          }
+        },
+        {
+          "mes": "2026-11",
+          "enCurso": true,
+          "tenantsActivos": 4,
+          "mrr": null,
+          "altas": 1,
+          "churn": {
+            "tasa": 0,
+            "bajas": 0,
+            "base": 3
+          }
+        }
+      ],
+      "historiaDesde": "2026-11-25T18:12:13.800Z",
+      "generadoEn": "2026-11-27T15:48:34.456Z"
+    }
+  },
+  "CP-245-invalida": {
+    "status": 200,
+    "actual": {
+      "tenantsActivos": 4,
+      "mrr": null,
+      "churnMesActual": {
+        "tasa": 0,
+        "bajas": 0,
+        "base": 3
+      },
+      "churnUltimoMesCerrado": {
+        "tasa": 0.25,
+        "bajas": 1,
+        "base": 4
+      }
+    },
+    "configuracionInvalida": true
+  },
+  "CP-245-vacio": {
+    "status": 200,
+    "actual": {
+      "tenantsActivos": 0,
+      "mrr": 0,
+      "churnMesActual": {
+        "tasa": null,
+        "bajas": 0,
+        "base": 0
+      },
+      "churnUltimoMesCerrado": {
+        "tasa": null,
+        "bajas": 0,
+        "base": 0
+      }
+    }
+  },
+  "CP-247": {
+    "inicial": {
+      "cols": 3,
+      "chk": 1,
+      "tabla": true,
+      "trg": 1
+    },
+    "down": {
+      "cols": 0,
+      "chk": 0,
+      "tabla": false,
+      "trg": 0
+    },
+    "up": {
+      "cols": 3,
+      "chk": 1,
+      "tabla": true,
+      "trg": 1
+    },
+    "backfill": {
+      "orgs": 7,
+      "organizacionesConFila": 7,
+      "filas": 7
+    },
+    "panel": {
+      "listado": 200,
+      "indicadores": 200
+    }
+  }
+}

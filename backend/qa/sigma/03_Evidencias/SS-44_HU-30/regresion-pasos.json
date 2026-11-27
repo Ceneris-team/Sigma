@@ -1,0 +1,7 @@
+[{"paso":"npm run db:verificar-migraciones","ok":true,"resultado":"Aprobado (código 0)"},
+{"paso":"npm run typecheck","ok":true,"resultado":"Aprobado (código 0)"},
+{"paso":"drizzle-kit push --force + ci-preparar-base","ok":true,"resultado":"Aprobado (código 0)"},
+{"paso":"jest --ci --runInBand (con base)","ok":false,"resultado":"1 880 aprobadas, 77 fallidas en 9 suites ajenas a organizaciones (OBS-155 / SS-275)"},
+{"paso":"db:migrate en base vacía desde 0000","ok":true,"resultado":"Aprobado: «Migraciones completadas»"},
+{"paso":"npm run build","ok":true,"resultado":"Aprobado (código 0)"},
+{"paso":"Lint de archivos del PR","ok":false,"resultado":"No aplica: no hay PR; el CI de develop no corre en push"}]
