@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>body{font:14px Segoe UI,Arial;margin:24px;color:#1b2333}h1{font-size:18px;color:#13254a}
+table{border-collapse:collapse;width:100%;margin:10px 0}th{background:#13254a;color:#fff;text-align:left;padding:6px 8px}
+td{border-bottom:1px solid #dde3ee;padding:6px 8px;vertical-align:top}tr:nth-child(even) td{background:#f4f6fb}
+.no{color:#b3261e;font-weight:600}.si{color:#1e7b34;font-weight:600}code,pre{font:12px Consolas;white-space:pre-wrap;margin:0}
+.nota{color:#55607a;font-size:12px}</style><h1>CP-258 y CP-259 · El verificador detecta lo que debe y pasa con la cadena real</h1><p class="nota">develop 2fe4e99d · db:verificar:organizaciones</p>
+<table><tr><th>Escenario</th><th>Salida del verificador</th><th>Salida</th><th>Resultado</th></tr>
+<tr><td>Mutación A: tabla nueva con programa_id fuera del inventario</td><td><code>qa_ss41_mutante: tabla fuera del inventario tenant</code></td><td>exit 1</td><td class="si">Detectada</td></tr><tr><td>Mutación B: tenant_id vuelve a admitir NULL en personal</td><td><code>personal: falta tenant_id NOT NULL</code></td><td>exit 1</td><td class="si">Detectada</td></tr><tr><td>Mutación C: se quitan los índices que empiezan por tenant_id en ausencias</td><td><code>ausencias: falta índice con tenant_id como primera columna</code></td><td>exit 1</td><td class="si">Detectada</td></tr>
+<tr><td>Base B tras deshacer las mutaciones</td><td><code>HT-20 OK: 83 tablas y 99 relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.</code></td><td>exit 0</td><td class="si">Pasa</td></tr>
+<tr><td>Base A (CI), paso del workflow</td><td><code>HT-20 OK: 83 tablas y 99 relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.</code></td><td>exit 0</td><td class="si">Pasa</td></tr>
+<tr><td>CP-259 · Base B, cadena db:migrate desde vacío</td><td><code>HT-20 OK: 83 tablas y 99 relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.</code></td><td>exit 0</td><td class="si">Pasa</td></tr>
+</table><p class="nota">Cada mutación se revirtió y el verificador volvió a dar OK. Salida completa: 13_mutacion_verificador.txt.</p>

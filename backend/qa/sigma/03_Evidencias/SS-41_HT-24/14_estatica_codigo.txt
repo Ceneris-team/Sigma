@@ -1,0 +1,18 @@
+## commit 2fe4e99d
+## grep programa_id IS NULL / isNull(programaId) en src (sin specs)
+src/modules/analisis-gases/importacion/analisis-datos-importacion.ts:437:    const alArrancar = programaId === null && equiposLote === null;
+src/modules/programas/programas.service.ts:249:    // con `programa_id IS NULL`.
+## filtroPrograma
+42:export function filtroPrograma(
+43-  columna: PgColumn,
+44-  ctx: ProgramaContexto | null | undefined = programaActual(),
+45-): SQL {
+46-  return ctx ? eq(columna, ctx.id) : sql`FALSE`;
+47-}
+48-
+49-/**
+50- * "Pertenece al programa de la petición", sobre una columna de id de programa.
+51- * Es lo que antes se escribía como `programas.codigo = <cliente>` en las
+52- * pantallas de un solo programa (bandejas, base de datos, padrón): ahora cada
+53- * espacio ve lo suyo. Sin contexto no devuelve nada (falla cerrado).
+54- */

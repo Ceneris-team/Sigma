@@ -1,0 +1,21 @@
+
+> backend@0.0.1 test:ht20
+> ts-node scripts/qa-ht20-organizaciones.ts
+
+OK 1: un cliente compartido entre SM/CV aborta sin cambios parciales
+OK 2: backfill de catálogos, personal, fichas, SAP y fuentes SM/CV
+OK 3: los regímenes compartidos se copian y cada cronograma conserva su definición
+OK 4: migración repetible sin duplicación
+OK 5: organizaciones de clientes, Minsur y demo con plan, estado y configuración
+OK 6: altas reales con Drizzle, raíces y descendientes, sin estado de sesión
+OK 7: escrituras sin dueño o con organización inexistente rechazadas
+OK 8: relaciones cruzadas y traslado de organización rechazados en INSERT/UPDATE
+OK 9: la integridad no depende solo de los triggers de aplicación
+OK 10: DNI independiente por organización y único dentro de cada cliente
+OK 11: metadatos válidos, renombrado compatible y configuración preservada
+OK 12: el servicio SAP lista, lee, edita y elimina solo su organización con códigos repetidos
+OK 13: el equipo lógico No aplica es propio de cada organización
+OK 14: retirar un demo elimina su catálogo y desactiva su raíz de organización
+OK 15: el verificador detecta tablas nuevas con programa_id fuera del inventario
+OK 16: SIG-245: las claves compuestas rechazan cruces y el borrado conserva el original en su tenant
+HT-20: 16 grupos de integración aprobados; 61 tablas verificadas.

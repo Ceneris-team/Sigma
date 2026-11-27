@@ -1,0 +1,27 @@
+## Mutación A: tabla nueva con programa_id fuera del inventario
+CREATE TABLE
+> backend@0.0.1 db:verificar:organizaciones
+> ts-node scripts/verificar-organizaciones.ts
+
+qa_ss41_mutante: tabla fuera del inventario tenant
+exit=1
+DROP TABLE
+## Mutación B: tenant_id vuelve a admitir NULL en personal
+ALTER TABLE
+> backend@0.0.1 db:verificar:organizaciones
+> ts-node scripts/verificar-organizaciones.ts
+
+personal: falta tenant_id NOT NULL
+exit=1
+ALTER TABLE
+## Mutación C: se quita el índice por tenant de personal
+idx_personal_tenant | CREATE INDEX idx_personal_tenant ON public.personal USING btree (tenant_id)
+personal_tenant_dni_key | CREATE UNIQUE INDEX personal_tenant_dni_key ON public.personal USING btree (tenant_id, dni)
+## Mutación C: se quitan los índices que empiezan por tenant_id en ausencias
+CREATE INDEX idx_ausencias_tenant ON public.ausencias USING btree (tenant_id)
+DROP INDEX
+
+ausencias: falta índice con tenant_id como primera columna
+exit=1
+CREATE INDEX
+HT-20 OK: 83 tablas y 99 relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.

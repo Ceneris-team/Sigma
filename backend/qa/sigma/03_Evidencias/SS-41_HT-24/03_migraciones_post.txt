@@ -1,0 +1,2711 @@
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0116b_gas_archivos_originales.sql
+
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+
+▶ 0116b_gas_archivos_originales.sql (3 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "gas_archivos_originales" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_gas_originales_programa" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_auditoria_gas_eliminaciones" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+  ✓ 0116b_gas_archivos_originales.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0117b_retencion_legal.sql
+
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0117b_retencion_legal.sql (14 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "retencion_politicas" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "retencion_bloqueos" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_bloqueos_activos" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "retencion_recursos" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_recursos_vivos" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_recursos_ancestros" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "retencion_ejecuciones" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_ejecuciones_programa" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "retencion_archivos_pendientes" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_archivos_cola" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+  ✓ 0117b_retencion_legal.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0120_exportacion_excel_por_agente.sql
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0120_exportacion_excel_por_agente.sql (5 bloques)
+  ✓ 0120_exportacion_excel_por_agente.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0121b_plantillas_entregables.sql
+
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0121b_plantillas_entregables.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "plantilla_snapshot" of relation "informe_versiones" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "plantilla_snapshot" of relation "cadenas_custodia" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "trg_revision_plantilla" for relation "plantillas_entregables" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "trg_snapshot_plantilla" for relation "informe_versiones" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "trg_snapshot_plantilla" for relation "cadenas_custodia" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0121b_plantillas_entregables.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0124_invitaciones_organizacion.sql
+
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0124_invitaciones_organizacion.sql (1 bloques)
+  ✓ 0124_invitaciones_organizacion.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0125_revocar_invitaciones.sql
+
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0125_revocar_invitaciones.sql (1 bloques)
+  ✓ 0125_revocar_invitaciones.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0126_tenant_archivos_retencion.sql
+
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0126_tenant_archivos_retencion.sql (13 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "tenant_id" of relation "gas_archivos_originales" already exists, skipping',
+  where: 'SQL statement "ALTER TABLE gas_archivos_originales ADD COLUMN IF NOT EXISTS tenant_id uuid"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_gas_archivos_originales_tenant" already exists, skipping',
+  where: 'SQL statement "CREATE INDEX IF NOT EXISTS idx_gas_archivos_originales_tenant ON gas_archivos_originales (tenant_id)"\n' +
+    'PL/pgSQL function inline_code_block line 19 at EXECUTE',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "tenant_id" of relation "retencion_politicas" already exists, skipping',
+  where: 'SQL statement "ALTER TABLE retencion_politicas ADD COLUMN IF NOT EXISTS tenant_id uuid"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_politicas_tenant" already exists, skipping',
+  where: 'SQL statement "CREATE INDEX IF NOT EXISTS idx_retencion_politicas_tenant ON retencion_politicas (tenant_id)"\n' +
+    'PL/pgSQL function inline_code_block line 19 at EXECUTE',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "tenant_id" of relation "retencion_bloqueos" already exists, skipping',
+  where: 'SQL statement "ALTER TABLE retencion_bloqueos ADD COLUMN IF NOT EXISTS tenant_id uuid"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_bloqueos_tenant" already exists, skipping',
+  where: 'SQL statement "CREATE INDEX IF NOT EXISTS idx_retencion_bloqueos_tenant ON retencion_bloqueos (tenant_id)"\n' +
+    'PL/pgSQL function inline_code_block line 19 at EXECUTE',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "tenant_id" of relation "retencion_recursos" already exists, skipping',
+  where: 'SQL statement "ALTER TABLE retencion_recursos ADD COLUMN IF NOT EXISTS tenant_id uuid"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_recursos_tenant" already exists, skipping',
+  where: 'SQL statement "CREATE INDEX IF NOT EXISTS idx_retencion_recursos_tenant ON retencion_recursos (tenant_id)"\n' +
+    'PL/pgSQL function inline_code_block line 19 at EXECUTE',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "tenant_id" of relation "retencion_ejecuciones" already exists, skipping',
+  where: 'SQL statement "ALTER TABLE retencion_ejecuciones ADD COLUMN IF NOT EXISTS tenant_id uuid"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_ejecuciones_tenant" already exists, skipping',
+  where: 'SQL statement "CREATE INDEX IF NOT EXISTS idx_retencion_ejecuciones_tenant ON retencion_ejecuciones (tenant_id)"\n' +
+    'PL/pgSQL function inline_code_block line 19 at EXECUTE',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "tenant_id" of relation "retencion_archivos_pendientes" already exists, skipping',
+  where: 'SQL statement "ALTER TABLE retencion_archivos_pendientes ADD COLUMN IF NOT EXISTS tenant_id uuid"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "idx_retencion_archivos_pendientes_tenant" already exists, skipping',
+  where: 'SQL statement "CREATE INDEX IF NOT EXISTS idx_retencion_archivos_pendientes_tenant ON retencion_archivos_pendientes (tenant_id)"\n' +
+    'PL/pgSQL function inline_code_block line 19 at EXECUTE',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+  ✓ 0126_tenant_archivos_retencion.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0127_rls_tenant.sql
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0127_rls_tenant.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "agentes_monitoreo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON agentes_monitoreo"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "ajustes_descanso" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON ajustes_descanso"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "alertas_vencimiento" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON alertas_vencimiento"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "ausencias" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON ausencias"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "cadena_custodia_items" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON cadena_custodia_items"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "cadenas_custodia" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON cadenas_custodia"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "catalogo_opciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON catalogo_opciones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "certificados_calibracion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON certificados_calibracion"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "clientes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON clientes"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "contadores_codigo_ficha" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON contadores_codigo_ficha"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "contadores_codigo_proyecto" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON contadores_codigo_proyecto"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "cronograma_bloques" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON cronograma_bloques"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "cronograma_dias" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON cronograma_dias"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "equipos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON equipos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "equipos_fuente_vibracion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON equipos_fuente_vibracion"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "equipos_historial_estado" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON equipos_historial_estado"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "evaluaciones_programadas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON evaluaciones_programadas"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "exportacion_columnas_agente" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON exportacion_columnas_agente"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "exportaciones_excel" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON exportaciones_excel"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "ficha_archivos_equipo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON ficha_archivos_equipo"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "ficha_firmas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON ficha_firmas"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "ficha_fotos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON ficha_fotos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "fichas_monitoreo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON fichas_monitoreo"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_alarma_justificaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_alarma_justificaciones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_analisis_ia" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_analisis_ia"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_archivos_originales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_archivos_originales"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_detectores" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_detectores"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_importaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_importaciones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_justificaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_justificaciones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_lectura_fuentes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_lectura_fuentes"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_lecturas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_lecturas"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_registro_seguridad" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_registro_seguridad"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_umbrales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON gas_umbrales"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "historial_ficha" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON historial_ficha"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "horas_extra_solicitudes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON horas_extra_solicitudes"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "informe_versiones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON informe_versiones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "informes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON informes"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "invitaciones_organizacion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON invitaciones_organizacion"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "jornadas_campo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON jornadas_campo"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "notificaciones_espacio" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON notificaciones_espacio"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "oportunidades_comerciales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON oportunidades_comerciales"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "personal" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON personal"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "personal_habilitaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON personal_habilitaciones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "personal_historial_disponibilidad" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON personal_historial_disponibilidad"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "personal_sap" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON personal_sap"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "plantillas_entregables" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON plantillas_entregables"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "programa_agentes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON programa_agentes"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "programa_modulos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON programa_modulos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "programa_rol_modulos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON programa_rol_modulos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "programas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON programas"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_alcance_agentes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_alcance_agentes"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_alcance_servicio" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_alcance_servicio"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_equipos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_equipos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_headcount_importaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_headcount_importaciones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_headcounts" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_headcounts"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_metas_monitoreo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_metas_monitoreo"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_personal" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_personal"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyecto_sustentos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyecto_sustentos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyectos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyectos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "proyectos_historial" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON proyectos_historial"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "regimenes_laborales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON regimenes_laborales"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "retencion_archivos_pendientes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON retencion_archivos_pendientes"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "retencion_bloqueos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON retencion_bloqueos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "retencion_ejecuciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON retencion_ejecuciones"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "retencion_politicas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON retencion_politicas"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "retencion_recursos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON retencion_recursos"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "sedes_config_mensual" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON sedes_config_mensual"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "sedes_mineras" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON sedes_mineras"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "tipos_equipo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON tipos_equipo"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "tipos_habilitacion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON tipos_habilitacion"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "usuario_programa_rol" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON usuario_programa_rol"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'HT-21: RLS activo en 71 tablas con tenant_id',
+  where: 'PL/pgSQL function inline_code_block line 26 at RAISE',
+  file: 'pl_exec.c',
+  line: '3925',
+  routine: 'exec_stmt_raise'
+}
+  ✓ 0127_rls_tenant.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0128_rol_aplicacion_rls.sql
+
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0128_rol_aplicacion_rls.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "agentes_monitoreo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON agentes_monitoreo"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "ajustes_descanso" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON ajustes_descanso"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "alertas_vencimiento" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON alertas_vencimiento"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "ausencias" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON ausencias"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "cadena_custodia_items" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON cadena_custodia_items"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "cadenas_custodia" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON cadenas_custodia"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "catalogo_opciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON catalogo_opciones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "certificados_calibracion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON certificados_calibracion"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "clientes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON clientes"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "contadores_codigo_ficha" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON contadores_codigo_ficha"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "contadores_codigo_proyecto" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON contadores_codigo_proyecto"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "cronograma_bloques" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON cronograma_bloques"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "cronograma_dias" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON cronograma_dias"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "equipos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON equipos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "equipos_fuente_vibracion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON equipos_fuente_vibracion"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "equipos_historial_estado" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON equipos_historial_estado"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "evaluaciones_programadas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON evaluaciones_programadas"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "exportacion_columnas_agente" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON exportacion_columnas_agente"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "exportaciones_excel" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON exportaciones_excel"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "ficha_archivos_equipo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON ficha_archivos_equipo"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "ficha_firmas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON ficha_firmas"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "ficha_fotos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON ficha_fotos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "fichas_monitoreo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON fichas_monitoreo"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_alarma_justificaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_alarma_justificaciones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_analisis_ia" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_analisis_ia"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_archivos_originales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_archivos_originales"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_detectores" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_detectores"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_importaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_importaciones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_justificaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_justificaciones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_lectura_fuentes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_lectura_fuentes"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_lecturas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_lecturas"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_registro_seguridad" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_registro_seguridad"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_umbrales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_umbrales"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "historial_ficha" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON historial_ficha"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "horas_extra_solicitudes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON horas_extra_solicitudes"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "informe_versiones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON informe_versiones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "informes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON informes"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "invitaciones_organizacion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON invitaciones_organizacion"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "jornadas_campo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON jornadas_campo"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "notificaciones_espacio" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON notificaciones_espacio"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "oportunidades_comerciales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON oportunidades_comerciales"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "personal" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON personal"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "personal_habilitaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON personal_habilitaciones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "personal_historial_disponibilidad" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON personal_historial_disponibilidad"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "personal_sap" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON personal_sap"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "plantillas_entregables" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON plantillas_entregables"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "programa_agentes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON programa_agentes"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "programa_modulos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON programa_modulos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "programa_rol_modulos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON programa_rol_modulos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "programas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON programas"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_alcance_agentes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_alcance_agentes"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_alcance_servicio" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_alcance_servicio"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_equipos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_equipos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_headcount_importaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_headcount_importaciones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_headcounts" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_headcounts"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_metas_monitoreo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_metas_monitoreo"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_personal" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_personal"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyecto_sustentos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyecto_sustentos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyectos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyectos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "proyectos_historial" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON proyectos_historial"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "regimenes_laborales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON regimenes_laborales"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "retencion_archivos_pendientes" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON retencion_archivos_pendientes"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "retencion_bloqueos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON retencion_bloqueos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "retencion_ejecuciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON retencion_ejecuciones"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "retencion_politicas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON retencion_politicas"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "retencion_recursos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON retencion_recursos"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "sedes_config_mensual" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON sedes_config_mensual"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "sedes_mineras" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON sedes_mineras"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "tipos_equipo" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON tipos_equipo"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "tipos_habilitacion" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON tipos_habilitacion"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "usuario_programa_rol" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON usuario_programa_rol"\n' +
+    'PL/pgSQL function inline_code_block line 11 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'HT-21: rol sigma_app listo; plataforma_total en 71 tablas',
+  where: 'PL/pgSQL function inline_code_block line 28 at RAISE',
+  file: 'pl_exec.c',
+  line: '3925',
+  routine: 'exec_stmt_raise'
+}
+  ✓ 0128_rol_aplicacion_rls.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0130_migrar_gases_cv_a_minsur.sql
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0130_migrar_gases_cv_a_minsur.sql (10 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "gas_migracion_espacio" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "gas_migracion_espacio" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON gas_migracion_espacio"\n' +
+    'PL/pgSQL function inline_code_block line 4 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'HU-34: CV no tiene datos de gases; nada que migrar.',
+  where: 'PL/pgSQL function inline_code_block line 27 at RAISE',
+  file: 'pl_exec.c',
+  line: '3925',
+  routine: 'exec_stmt_raise'
+}
+  ✓ 0130_migrar_gases_cv_a_minsur.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0131_versiones_agente_ficha.sql
+
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0131_versiones_agente_ficha.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "agente_version_id" of relation "fichas_monitoreo" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "agente_definicion" of relation "fichas_monitoreo" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "hu26_version_inmutable" for relation "agente_definicion_versiones" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "hu26_capturar_version" for relation "fichas_monitoreo" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "hu26_exigir_publicacion" for relation "agentes_monitoreo" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "hu26_alta_version" for relation "agentes_monitoreo" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0131_versiones_agente_ficha.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0132_editor_agentes.sql
+
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0132_editor_agentes.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "formulario_esquema" of relation "agentes_monitoreo" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "clonado_de" of relation "agentes_monitoreo" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "hu28_motor_formulario" for relation "agentes_monitoreo" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0132_editor_agentes.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0135_retencion_vista_rls.sql
+
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0135_retencion_vista_rls.sql (1 bloques)
+  ✓ 0135_retencion_vista_rls.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0136_completar_politicas_rls.sql
+
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0136_completar_politicas_rls.sql (1 bloques)
+  ✓ 0136_completar_politicas_rls.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0137_originales_fk_tenant.sql
+
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0137_originales_fk_tenant.sql (1 bloques)
+  ✓ 0137_originales_fk_tenant.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0138_conflictos_sync_fichas.sql
+
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0138_conflictos_sync_fichas.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "version_edicion" of relation "fichas_monitoreo" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "trg_ficha_version_edicion" for relation "public.fichas_monitoreo" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.ficha_conflictos_sync" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.ficha_conflictos_sync"\n' +
+    'PL/pgSQL function inline_code_block line 5 at SQL statement',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.ficha_conflictos_sync" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.ficha_conflictos_sync"\n' +
+    'PL/pgSQL function inline_code_block line 8 at SQL statement',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0138_conflictos_sync_fichas.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0139_integridad_cadenas_custodia.sql
+
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0139_integridad_cadenas_custodia.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "pdf_firmado" of relation "cadenas_custodia" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42701',
+  message: 'column "hash_token_verificacion" of relation "cadenas_custodia" already exists, skipping',
+  file: 'tablecmds.c',
+  line: '8280',
+  routine: 'check_for_column_name_collision'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "uq_cadenas_custodia_token_verificacion" already exists, skipping',
+  file: 'index.c',
+  line: '898',
+  routine: 'index_create'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "trg_proteger_cadena_firmada" for relation "public.cadenas_custodia" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0139_integridad_cadenas_custodia.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0140_plantillas_extraccion_pdf.sql
+
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0140_plantillas_extraccion_pdf.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.plantillas_extraccion_pdf" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.plantillas_extraccion_pdf"\n' +
+    'PL/pgSQL function inline_code_block line 5 at SQL statement',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.plantillas_extraccion_pdf" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.plantillas_extraccion_pdf"\n' +
+    'PL/pgSQL function inline_code_block line 8 at SQL statement',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0140_plantillas_extraccion_pdf.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0141_exportaciones_excel_fk_agente_tenant.sql
+
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0141_exportaciones_excel_fk_agente_tenant.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'constraint "fk_exportaciones_excel_agente_id_tenant" of relation "exportaciones_excel" does not exist, skipping',
+  file: 'tablecmds.c',
+  line: '14712',
+  routine: 'ATExecDropConstraint'
+}
+  ✓ 0141_exportaciones_excel_fk_agente_tenant.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0142_notificaciones_organizacion.sql
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0142_notificaciones_organizacion.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.notificacion_reglas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.notificacion_reglas"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.notificacion_reglas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.notificacion_reglas"\n' +
+    'PL/pgSQL function inline_code_block line 12 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.notificacion_preferencias" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.notificacion_preferencias"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.notificacion_preferencias" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.notificacion_preferencias"\n' +
+    'PL/pgSQL function inline_code_block line 12 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.notificacion_eventos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.notificacion_eventos"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.notificacion_eventos" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.notificacion_eventos"\n' +
+    'PL/pgSQL function inline_code_block line 12 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.notificacion_envios" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.notificacion_envios"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.notificacion_envios" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.notificacion_envios"\n' +
+    'PL/pgSQL function inline_code_block line 12 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0142_notificaciones_organizacion.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0143_roles_tenant.sql
+
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0143_roles_tenant.sql (5 bloques)
+  ✓ 0143_roles_tenant.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0144_hu03_fuente_o2.sql
+
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0144_hu03_fuente_o2.sql (1 bloques)
+  ✓ 0144_hu03_fuente_o2.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0145_visibilidad_catalogos_maestros.sql
+
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0145_visibilidad_catalogos_maestros.sql (1 bloques)
+  ✓ 0145_visibilidad_catalogos_maestros.sql
+
+Migraciones completadas.
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts 0146_lmp_excedencias.sql
+
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+▶ 0146_lmp_excedencias.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "lmp_normas_globales" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "lmp_catalogo_lectura" for relation "lmp_normas_globales" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.lmp_configuraciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.lmp_configuraciones"\n' +
+    'PL/pgSQL function inline_code_block line 7 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.lmp_configuraciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.lmp_configuraciones"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "public.lmp_evaluaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS tenant_aislamiento ON public.lmp_evaluaciones"\n' +
+    'PL/pgSQL function inline_code_block line 7 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "public.lmp_evaluaciones" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON public.lmp_evaluaciones"\n' +
+    'PL/pgSQL function inline_code_block line 9 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "lmp_normas_globales" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON lmp_normas_globales"\n' +
+    'PL/pgSQL function inline_code_block line 13 at SQL statement',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'trigger "lmp_norma_inmutable" for relation "public.lmp_normas_globales" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0146_lmp_excedencias.sql
+
+Migraciones completadas.

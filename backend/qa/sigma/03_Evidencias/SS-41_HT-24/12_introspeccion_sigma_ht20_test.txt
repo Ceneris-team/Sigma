@@ -1,0 +1,305 @@
+Pager usage is off.
+== CP-249 · organizaciones: columnas de plan, estado y configuración
+  column_name  |        data_type         | is_nullable |        column_default         
+---------------+--------------------------+-------------+-------------------------------
+ id            | uuid                     | NO          | gen_random_uuid()
+ nombre        | character varying        | NO          | 
+ plan          | character varying        | NO          | 'estandar'::character varying
+ estado        | character varying        | NO          | 'activo'::character varying
+ configuracion | jsonb                    | NO          | '{}'::jsonb
+ created_at    | timestamp with time zone | NO          | now()
+ updated_at    | timestamp with time zone | NO          | now()
+(7 rows)
+
+                conname                |                                                                                     definicion                                                                                      
+---------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ organizaciones_configuracion_check    | CHECK ((jsonb_typeof(configuracion) = 'object'::text))
+ organizaciones_configuracion_not_null | NOT NULL configuracion
+ organizaciones_created_at_not_null    | NOT NULL created_at
+ organizaciones_estado_check           | CHECK (((estado)::text = ANY ((ARRAY['activo'::character varying, 'completado'::character varying, 'inactivo'::character varying, 'en_construccion'::character varying])::text[])))
+ organizaciones_estado_not_null        | NOT NULL estado
+ organizaciones_id_not_null            | NOT NULL id
+ organizaciones_nombre_not_null        | NOT NULL nombre
+ organizaciones_pkey                   | PRIMARY KEY (id)
+ organizaciones_plan_check             | CHECK ((btrim((plan)::text) <> ''::text))
+ organizaciones_plan_not_null          | NOT NULL plan
+ organizaciones_updated_at_not_null    | NOT NULL updated_at
+(11 rows)
+
+         nombre         |   plan   |  estado  | configuracion 
+------------------------+----------+----------+---------------
+ Cerro Verde            | estandar | activo   | object
+ Demo                   | estandar | activo   | object
+ Demo retirado          | estandar | inactivo | object
+ Minsur                 | estandar | activo   | object
+ Nuevo cliente          | estandar | activo   | object
+ San Martín actualizado | empresa  | activo   | object
+(6 rows)
+
+== CP-252 · tablas con tenant_id y cuántas lo admiten vacío
+ tablas_con_tenant | tenant_admite_nulo 
+-------------------+--------------------
+                83 |                  0
+(1 row)
+
+== CP-252 · tablas con programa_id o proyecto_id SIN tenant_id (deben ser 0)
+ table_name 
+------------
+ sesiones
+ usuarios
+(2 rows)
+
+== CP-253 · tablas con tenant_id sin índice cuya primera columna sea tenant_id (deben ser 0)
+ tabla 
+-------
+(0 rows)
+
+== CP-255 · columnas programa_id que admiten NULL (deben ser 0)
+ table_name | is_nullable 
+------------+-------------
+ sesiones   | YES
+ usuarios   | YES
+(2 rows)
+
+== CP-254 · tenant_id sin clave foránea que lo ate a una organización (deben ser 0)
+ tabla 
+-------
+(0 rows)
+
+== CP-254 · INSERT con tenant_id NULL y con tenant inexistente en cada tabla (se revierte)
+DROP TABLE
+NOTICE:  schema "pg_temp" does not exist, skipping
+CREATE TABLE
+DO
+ caso | tablas | rechazo_por_tenant_id | aceptadas 
+------+--------+-----------------------+-----------
+ nulo |     83 |                    15 |         0
+(1 row)
+
+               tabla               | sqlstate |                                           mensaje                                            
+-----------------------------------+----------+----------------------------------------------------------------------------------------------
+ agentes_monitoreo                 | 23502    | HT-20: organización obligatoria en agentes_monitoreo
+ ajustes_descanso                  | 23502    | HT-20: organización obligatoria en ajustes_descanso
+ alertas_vencimiento               | 23502    | HT-20: organización obligatoria en alertas_vencimiento
+ ausencias                         | 23502    | HT-20: organización obligatoria en ausencias
+ cadena_custodia_items             | 23502    | HT-20: organización obligatoria en cadena_custodia_items
+ cadenas_custodia                  | 23502    | HT-20: organización obligatoria en cadenas_custodia
+ catalogo_opciones                 | 23502    | HT-20: organización obligatoria en catalogo_opciones
+ certificados_calibracion          | 23502    | HT-20: organización obligatoria en certificados_calibracion
+ clientes                          | 23502    | HT-20: organización obligatoria en clientes
+ contadores_codigo_ficha           | 23502    | HT-20: organización obligatoria en contadores_codigo_ficha
+ contadores_codigo_proyecto        | 23502    | HT-20: organización obligatoria en contadores_codigo_proyecto
+ cronograma_bloques                | 23502    | HT-20: organización obligatoria en cronograma_bloques
+ cronograma_dias                   | 23502    | HT-20: organización obligatoria en cronograma_dias
+ equipos                           | 23502    | HT-20: organización obligatoria en equipos
+ equipos_fuente_vibracion          | 23502    | HT-20: organización obligatoria en equipos_fuente_vibracion
+ equipos_historial_estado          | 23502    | HT-20: organización obligatoria en equipos_historial_estado
+ evaluaciones_programadas          | 23502    | HT-20: organización obligatoria en evaluaciones_programadas
+ ficha_archivos_equipo             | 23502    | HT-20: organización obligatoria en ficha_archivos_equipo
+ ficha_firmas                      | 23502    | HT-20: organización obligatoria en ficha_firmas
+ ficha_fotos                       | 23502    | HT-20: organización obligatoria en ficha_fotos
+ fichas_monitoreo                  | 23502    | HT-20: organización obligatoria en fichas_monitoreo
+ gas_alarma_justificaciones        | 23502    | HT-20: organización obligatoria en gas_alarma_justificaciones
+ gas_analisis_ia                   | 23502    | HT-20: organización obligatoria en gas_analisis_ia
+ gas_archivos_originales           | 23502    | HT-20: organización obligatoria en gas_archivos_originales
+ gas_detectores                    | 23502    | HT-20: organización obligatoria en gas_detectores
+ gas_importaciones                 | 23502    | HT-20: organización obligatoria en gas_importaciones
+ gas_justificaciones               | 23502    | HT-20: organización obligatoria en gas_justificaciones
+ gas_lectura_fuentes               | 23502    | HT-20: organización obligatoria en gas_lectura_fuentes
+ gas_lecturas                      | 23502    | HT-20: organización obligatoria en gas_lecturas
+ gas_migracion_espacio             | 23502    | null value in column "lote" of relation "gas_migracion_espacio" violates not-null constraint
+ gas_registro_seguridad            | 23502    | HT-20: organización obligatoria en gas_registro_seguridad
+ gas_umbrales                      | 23502    | HT-20: organización obligatoria en gas_umbrales
+ historial_ficha                   | 23502    | HT-20: organización obligatoria en historial_ficha
+ horas_extra_solicitudes           | 23502    | HT-20: organización obligatoria en horas_extra_solicitudes
+ informes                          | 23502    | HT-20: organización obligatoria en informes
+ informe_versiones                 | 23502    | HT-20: organización obligatoria en informe_versiones
+ jornadas_campo                    | 23502    | HT-20: organización obligatoria en jornadas_campo
+ notificaciones_espacio            | 23502    | HT-20: organización obligatoria en notificaciones_espacio
+ oportunidades_comerciales         | 23502    | HT-20: organización obligatoria en oportunidades_comerciales
+ personal                          | 23502    | HT-20: organización obligatoria en personal
+ personal_habilitaciones           | 23502    | HT-20: organización obligatoria en personal_habilitaciones
+ personal_historial_disponibilidad | 23502    | HT-20: organización obligatoria en personal_historial_disponibilidad
+ personal_sap                      | 23502    | HT-20: organización obligatoria en personal_sap
+ programa_agentes                  | 23502    | HT-20: organización obligatoria en programa_agentes
+ programa_modulos                  | 23502    | HT-20: organización obligatoria en programa_modulos
+ programa_rol_modulos              | 23502    | HT-20: organización obligatoria en programa_rol_modulos
+ programas                         | 23502    | null value in column "nombre" of relation "organizaciones" violates not-null constraint
+ proyecto_alcance_agentes          | 23502    | HT-20: organización obligatoria en proyecto_alcance_agentes
+ proyecto_alcance_servicio         | 23502    | HT-20: organización obligatoria en proyecto_alcance_servicio
+ proyecto_equipos                  | 23502    | HT-20: organización obligatoria en proyecto_equipos
+ proyecto_headcount_importaciones  | 23502    | HT-20: organización obligatoria en proyecto_headcount_importaciones
+ proyecto_headcounts               | 23502    | HT-20: organización obligatoria en proyecto_headcounts
+ proyecto_metas_monitoreo          | 23502    | HT-20: organización obligatoria en proyecto_metas_monitoreo
+ proyecto_personal                 | 23502    | HT-20: organización obligatoria en proyecto_personal
+ proyectos                         | 23502    | HT-20: organización obligatoria en proyectos
+ proyectos_historial               | 23502    | HT-20: organización obligatoria en proyectos_historial
+ proyecto_sustentos                | 23502    | HT-20: organización obligatoria en proyecto_sustentos
+ regimenes_laborales               | 23502    | HT-20: organización obligatoria en regimenes_laborales
+ retencion_archivos_pendientes     | 23502    | HT-20: organización obligatoria en retencion_archivos_pendientes
+ retencion_bloqueos                | 23502    | HT-20: organización obligatoria en retencion_bloqueos
+ retencion_ejecuciones             | 23502    | HT-20: organización obligatoria en retencion_ejecuciones
+ retencion_politicas               | 23502    | HT-20: organización obligatoria en retencion_politicas
+ retencion_recursos                | 23502    | HT-20: organización obligatoria en retencion_recursos
+ sedes_config_mensual              | 23502    | HT-20: organización obligatoria en sedes_config_mensual
+ sedes_mineras                     | 23502    | HT-20: organización obligatoria en sedes_mineras
+ tipos_equipo                      | 23502    | HT-20: organización obligatoria en tipos_equipo
+ tipos_habilitacion                | 23502    | HT-20: organización obligatoria en tipos_habilitacion
+ usuario_programa_rol              | 23502    | HT-20: organización obligatoria en usuario_programa_rol
+(68 rows)
+
+== CP-257 · pertenencia: filas hijas con tenant distinto al de su padre, por cada FK simple
+NOTICE:  table "qa_ss41_cruces" does not exist, skipping
+DROP TABLE
+CREATE TABLE
+DO
+ relaciones_entre_tablas_tenant | exigen_misma_organizacion_por_fk | filas_cruzadas 
+--------------------------------+----------------------------------+----------------
+                            205 |                              114 |              0
+(1 row)
+
+ fk | hijo | padre | cruces 
+----+------+-------+--------
+(0 rows)
+
+-- relaciones entre tablas tenant cuya FK no incluye tenant_id (las protege el trigger de HT-20 o no)
+                             fk                             |               hijo                |              padre               
+------------------------------------------------------------+-----------------------------------+----------------------------------
+ ajustes_descanso_personal_id_fkey                          | ajustes_descanso                  | personal
+ ausencias_personal_id_fkey                                 | ausencias                         | personal
+ cadena_custodia_items_cadena_custodia_id_fkey              | cadena_custodia_items             | cadenas_custodia
+ cadena_custodia_items_ficha_id_fkey                        | cadena_custodia_items             | fichas_monitoreo
+ cadenas_custodia_agente_id_fkey                            | cadenas_custodia                  | agentes_monitoreo
+ cadenas_custodia_proyecto_id_fkey                          | cadenas_custodia                  | proyectos
+ cadenas_custodia_sede_id_fkey                              | cadenas_custodia                  | sedes_mineras
+ certificados_calibracion_equipo_id_fkey                    | certificados_calibracion          | equipos
+ contadores_codigo_ficha_agente_id_fkey                     | contadores_codigo_ficha           | agentes_monitoreo
+ contadores_codigo_ficha_proyecto_id_fkey                   | contadores_codigo_ficha           | proyectos
+ contadores_codigo_proyecto_programa_id_programas_id_fk     | contadores_codigo_proyecto        | programas
+ cronograma_bloques_proyecto_id_fkey                        | cronograma_bloques                | proyectos
+ cronograma_dias_proyecto_id_fkey                           | cronograma_dias                   | proyectos
+ equipos_historial_equipo_id_fkey                           | equipos_historial_estado          | equipos
+ equipos_proyecto_asignado_id_fkey                          | equipos                           | proyectos
+ equipos_tipo_equipo_id_fkey                                | equipos                           | tipos_equipo
+ evaluaciones_programadas_agente_id_fkey                    | evaluaciones_programadas          | agentes_monitoreo
+ evaluaciones_programadas_proyecto_id_fkey                  | evaluaciones_programadas          | proyectos
+ exportacion_columnas_agente_agente_id_fkey                 | exportacion_columnas_agente       | agentes_monitoreo
+ exportacion_columnas_agente_programa_id_fkey               | exportacion_columnas_agente       | programas
+ exportaciones_excel_agente_id_fkey                         | exportaciones_excel               | agentes_monitoreo
+ exportaciones_excel_programa_id_fkey                       | exportaciones_excel               | programas
+ ficha_archivos_equipo_equipo_id_fkey                       | ficha_archivos_equipo             | equipos
+ ficha_archivos_equipo_ficha_id_fkey                        | ficha_archivos_equipo             | fichas_monitoreo
+ ficha_firmas_ficha_id_fkey                                 | ficha_firmas                      | fichas_monitoreo
+ ficha_fotos_ficha_id_fkey                                  | ficha_fotos                       | fichas_monitoreo
+ ficha_fotos_proyecto_id_fkey                               | ficha_fotos                       | proyectos
+ fichas_monitoreo_agente_id_fkey                            | fichas_monitoreo                  | agentes_monitoreo
+ fichas_monitoreo_equipo_id_fkey                            | fichas_monitoreo                  | equipos
+ fichas_monitoreo_personal_id_fkey                          | fichas_monitoreo                  | personal
+ fichas_monitoreo_proyecto_id_fkey                          | fichas_monitoreo                  | proyectos
+ gas_alarma_justificaciones_programa_id_fkey                | gas_alarma_justificaciones        | programas
+ gas_analisis_ia_programa_id_fkey                           | gas_analisis_ia                   | programas
+ gas_archivos_originales_importacion_id_fkey                | gas_archivos_originales           | gas_importaciones
+ gas_archivos_originales_programa_id_fkey                   | gas_archivos_originales           | programas
+ gas_detectores_programa_id_programas_id_fk                 | gas_detectores                    | programas
+ gas_importaciones_programa_id_fkey                         | gas_importaciones                 | programas
+ gas_justificaciones_programa_id_fkey                       | gas_justificaciones               | programas
+ gas_lectura_fuentes_importacion_id_fkey                    | gas_lectura_fuentes               | gas_importaciones
+ gas_lectura_fuentes_lectura_id_fkey                        | gas_lectura_fuentes               | gas_lecturas
+ gas_lecturas_importacion_id_fkey                           | gas_lecturas                      | gas_importaciones
+ gas_lecturas_programa_id_fkey                              | gas_lecturas                      | programas
+ gas_registro_seguridad_programa_id_fkey                    | gas_registro_seguridad            | programas
+ gas_umbrales_programa_id_fkey                              | gas_umbrales                      | programas
+ historial_ficha_ficha_id_fkey                              | historial_ficha                   | fichas_monitoreo
+ horas_extra_solicitudes_personal_id_fkey                   | horas_extra_solicitudes           | personal
+ horas_extra_solicitudes_proyecto_id_fkey                   | horas_extra_solicitudes           | proyectos
+ informes_proyecto_id_fkey                                  | informes                          | proyectos
+ informe_versiones_informe_id_fkey                          | informe_versiones                 | informes
+ jornadas_campo_personal_id_fkey                            | jornadas_campo                    | personal
+ jornadas_campo_proyecto_id_fkey                            | jornadas_campo                    | proyectos
+ lmp_evaluaciones_configuracion_id_fkey                     | lmp_evaluaciones                  | lmp_configuraciones
+ notificaciones_espacio_programa_id_programas_id_fk         | notificaciones_espacio            | programas
+ oportunidades_comerciales_cliente_id_fkey                  | oportunidades_comerciales         | clientes
+ oportunidades_comerciales_proyecto_id_fkey                 | oportunidades_comerciales         | proyectos
+ oportunidades_comerciales_sede_minera_id_fkey              | oportunidades_comerciales         | sedes_mineras
+ personal_habilitaciones_personal_id_fkey                   | personal_habilitaciones           | personal
+ personal_habilitaciones_tipo_habilitacion_id_fkey          | personal_habilitaciones           | tipos_habilitacion
+ personal_historial_disponibilidad_personal_id_fkey         | personal_historial_disponibilidad | personal
+ personal_programa_origen_id_fkey                           | personal                          | programas
+ personal_sede_id_fkey                                      | personal                          | sedes_mineras
+ programa_agentes_agente_id_agentes_monitoreo_id_fk         | programa_agentes                  | agentes_monitoreo
+ programa_agentes_programa_id_programas_id_fk               | programa_agentes                  | programas
+ programa_modulos_programa_id_programas_id_fk               | programa_modulos                  | programas
+ programa_rol_modulos_programa_id_programas_id_fk           | programa_rol_modulos              | programas
+ proyecto_alcance_agentes_agente_id_agentes_monitoreo_id_fk | proyecto_alcance_agentes          | agentes_monitoreo
+ proyecto_alcance_agentes_proyecto_id_proyectos_id_fk       | proyecto_alcance_agentes          | proyectos
+ proyecto_alcance_servicio_proyecto_id_proyectos_id_fk      | proyecto_alcance_servicio         | proyectos
+ proyecto_equipos_equipo_id_fkey                            | proyecto_equipos                  | equipos
+ proyecto_equipos_proyecto_id_fkey                          | proyecto_equipos                  | proyectos
+ proyecto_hc_importaciones_proyecto_id_fkey                 | proyecto_headcount_importaciones  | proyectos
+ proyecto_headcounts_importacion_id_fkey                    | proyecto_headcounts               | proyecto_headcount_importaciones
+ proyecto_headcounts_proyecto_id_fkey                       | proyecto_headcounts               | proyectos
+ proyecto_metas_monitoreo_agente_id_fkey                    | proyecto_metas_monitoreo          | agentes_monitoreo
+ proyecto_metas_monitoreo_proyecto_id_fkey                  | proyecto_metas_monitoreo          | proyectos
+ proyecto_personal_personal_id_fkey                         | proyecto_personal                 | personal
+ proyecto_personal_proyecto_id_fkey                         | proyecto_personal                 | proyectos
+ proyectos_cliente_id_fkey                                  | proyectos                         | clientes
+ proyectos_encargado_personal_id_fkey                       | proyectos                         | personal
+ proyectos_historial_proyecto_id_fkey                       | proyectos_historial               | proyectos
+ proyectos_programa_id_fkey                                 | proyectos                         | programas
+ proyectos_sede_minera_id_fkey                              | proyectos                         | sedes_mineras
+ proyecto_sustentos_proyecto_id_fkey                        | proyecto_sustentos                | proyectos
+ retencion_archivos_pendientes_programa_id_fkey             | retencion_archivos_pendientes     | programas
+ retencion_archivos_pendientes_recurso_registro_id_fkey     | retencion_archivos_pendientes     | retencion_recursos
+ retencion_bloqueos_programa_id_fkey                        | retencion_bloqueos                | programas
+ retencion_ejecuciones_programa_id_fkey                     | retencion_ejecuciones             | programas
+ retencion_politicas_programa_id_fkey                       | retencion_politicas               | programas
+ retencion_recursos_programa_id_fkey                        | retencion_recursos                | programas
+ sedes_config_mensual_sede_minera_id_fkey                   | sedes_config_mensual              | sedes_mineras
+ tipos_habilitacion_sede_minera_id_fkey                     | tipos_habilitacion                | sedes_mineras
+(91 rows)
+
+== CP-250/257 · filas por organización
+         nombre         | proyectos | personal | equipos 
+------------------------+-----------+----------+---------
+ Cerro Verde            |         1 |        2 |       1
+ Demo                   |         0 |        0 |       0
+ Demo retirado          |         0 |        0 |       0
+ Minsur                 |         0 |        0 |       0
+ Nuevo cliente          |         0 |        0 |       0
+ San Martín actualizado |         1 |        1 |       1
+(6 rows)
+
+== CP-256 · UPDATE cruzado: cada FK simple sin tenant_id apuntada a un padre de otra organización (se revierte)
+NOTICE:  table "qa_ss41_update" does not exist, skipping
+DROP TABLE
+CREATE TABLE
+DO
+ resultado | count 
+-----------+-------
+ RECHAZADO |    19
+ SIN       |    72
+(2 rows)
+
+                     fk                      |    resultado    |                              mensaje                               
+---------------------------------------------+-----------------+--------------------------------------------------------------------
+ cronograma_dias_proyecto_id_fkey            | RECHAZADO 23514 | HT-20: cronograma_dias.proyecto_id cruza organizaciones
+ equipos_proyecto_asignado_id_fkey           | RECHAZADO 23514 | HT-20: equipos.proyecto_asignado_id cruza organizaciones
+ equipos_tipo_equipo_id_fkey                 | RECHAZADO 23514 | HT-20: equipos.tipo_equipo_id cruza organizaciones
+ fichas_monitoreo_agente_id_fkey             | RECHAZADO 23514 | HT-20: fichas_monitoreo.agente_id cruza organizaciones
+ fichas_monitoreo_equipo_id_fkey             | RECHAZADO 23514 | HT-20: fichas_monitoreo.equipo_id cruza organizaciones
+ fichas_monitoreo_personal_id_fkey           | RECHAZADO 23514 | HT-20: fichas_monitoreo.personal_id cruza organizaciones
+ fichas_monitoreo_proyecto_id_fkey           | RECHAZADO 23514 | HT-20: fichas_monitoreo.proyecto_id cruza organizaciones
+ gas_archivos_originales_importacion_id_fkey | RECHAZADO 23514 | HT-20: gas_archivos_originales.importacion_id cruza organizaciones
+ gas_archivos_originales_programa_id_fkey    | RECHAZADO 23514 | HT-20: gas_archivos_originales.programa_id cruza organizaciones
+ gas_importaciones_programa_id_fkey          | RECHAZADO 23514 | HT-20: gas_importaciones.programa_id cruza organizaciones
+ personal_programa_origen_id_fkey            | RECHAZADO 23514 | HT-20: personal.programa_origen_id cruza organizaciones
+ personal_sede_id_fkey                       | RECHAZADO 23514 | HT-20: personal.sede_id cruza organizaciones
+ proyecto_personal_personal_id_fkey          | RECHAZADO 23514 | HT-20: proyecto_personal.personal_id cruza organizaciones
+ proyecto_personal_proyecto_id_fkey          | RECHAZADO 23514 | HT-20: proyecto_personal.proyecto_id cruza organizaciones
+ proyectos_cliente_id_fkey                   | RECHAZADO 23514 | HT-20: proyectos.cliente_id cruza organizaciones
+ proyectos_encargado_personal_id_fkey        | RECHAZADO 23514 | HT-20: proyectos.encargado_personal_id cruza organizaciones
+ proyectos_programa_id_fkey                  | RECHAZADO 23514 | HT-20: proyectos.programa_id cruza organizaciones
+ proyectos_sede_minera_id_fkey               | RECHAZADO 23514 | HT-20: proyectos.sede_minera_id cruza organizaciones
+ retencion_recursos_programa_id_fkey         | RECHAZADO 23514 | HT-20: retencion_recursos.programa_id cruza organizaciones
+(19 rows)
+

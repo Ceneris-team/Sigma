@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><style>body{font:14px Segoe UI,Arial;margin:24px;color:#1b2333}h1{font-size:18px;color:#13254a}
+table{border-collapse:collapse;width:100%;margin:10px 0}th{background:#13254a;color:#fff;text-align:left;padding:6px 8px}
+td{border-bottom:1px solid #dde3ee;padding:6px 8px;vertical-align:top}tr:nth-child(even) td{background:#f4f6fb}
+.no{color:#b3261e;font-weight:600}.si{color:#1e7b34;font-weight:600}code,pre{font:12px Consolas;white-space:pre-wrap;margin:0}
+.nota{color:#55607a;font-size:12px}</style><h1>CP-249 a CP-257 · Verificación SQL independiente de QA (sin el verificador del dev)</h1><p class="nota">develop 2fe4e99d · PostgreSQL 18 desechable · base A: drizzle-kit push + test:ht20 + migraciones del workflow (con datos SM/CV) · base B: cadena db:migrate desde vacío</p>
+<table><tr><th>Comprobación</th><th>Base A (CI)</th><th>Base B (cadena)</th><th>Resultado</th></tr>
+<tr><td>CP-249 · organizaciones con plan, estado y configuración (jsonb objeto)</td><td>6 organizaciones, todas con los 3 campos NOT NULL</td><td>2 organizaciones, todas con los 3 campos NOT NULL</td><td class="si">Cumple</td></tr>
+<tr><td>CP-252 · tablas con tenant_id / que lo admiten NULL</td><td>83 / 0</td><td>83 / 0</td><td class="si">Cumple</td></tr>
+<tr><td>CP-252 · tablas con programa_id o proyecto_id sin tenant_id</td><td>sesiones, usuarios (globales por diseño)</td><td>sesiones, usuarios (globales por diseño)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-253 · tablas con tenant_id sin índice que empiece por tenant_id</td><td>0</td><td>0</td><td class="si">Cumple</td></tr>
+<tr><td>CP-254 · tenant_id sin FK a una organización</td><td>0</td><td>0</td><td class="si">Cumple</td></tr>
+<tr><td>CP-254 · INSERT con tenant_id NULL: tablas / aceptadas</td><td>83 / 0 (todas 23502)</td><td>83 / 0 (todas 23502)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-255 · columnas programa_id que admiten NULL</td><td>2 (usuarios, sesiones: globales)</td><td>2 (usuarios, sesiones: globales)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-256 · UPDATE cruzado por FK simple: rechazados / aceptados</td><td>19 / 0</td><td>7 / 0</td><td class="si">Cumple</td></tr>
+<tr><td>CP-257 · relaciones entre tablas tenant / con FK compuesta / filas cruzadas</td><td>205 / 114 / 0</td><td>215 / 114 / 0</td><td class="si">Cumple</td></tr>
+</table>
+<p class="nota">Script: scripts_ss41/qa_ss41_introspeccion.sql. Salidas completas: 12_introspeccion_sigma_ht20_test.txt y 12_introspeccion_sigma_migra_test.txt. Los INSERT y UPDATE negativos se revierten. En la base B solo hay catálogos (0 proyectos, personal y equipos), por eso hay menos traslados que probar que en la A.</p>

@@ -1,0 +1,17 @@
+
+> backend@0.0.1 test:ht20
+> ts-node scripts/qa-ht20-organizaciones.ts
+
+AssertionError [ERR_ASSERTION]: La base debe estar vacía: catalogo_opciones
+
+247 !== 0
+
+    at main (<develop>\backend\scripts\qa-ht20-organizaciones.ts:72:14)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 247,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

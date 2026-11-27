@@ -1,0 +1,7 @@
+
+El ensayo detectó una persona sin origen cuyo único proyecto era de CV;
+el backfill por referencia inequívoca resuelve ese caso. Sigue existiendo un
+conflicto de negocio: el dosímetro **21609**, registrado en SM, se usa en
+**dos fichas de CV**. La migración aborta y revierte ante ese cruce. Es necesario
+decidir si cada organización tendrá su registro del instrumento o si deben
+corregirse esas fichas; no se ha cambiado su pertenencia por suposición.
