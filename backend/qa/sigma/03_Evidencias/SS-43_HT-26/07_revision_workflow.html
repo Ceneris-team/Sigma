@@ -1,0 +1,70 @@
+<!doctype html><meta charset="utf-8"><title>Revisión del workflow HT-22</title>
+<style>body{font:14px Segoe UI,Arial;margin:24px;color:#1f2933}h1{font-size:20px;color:#1F3A5F}h2{font-size:16px;color:#1F3A5F}
+table{border-collapse:collapse;margin:8px 0 18px}td,th{border:1px solid #d5dbe1;padding:4px 10px;text-align:left}
+th{background:#1F3A5F;color:#fff}.ok{color:#1E7B4A;font-weight:700}.ko{color:#8A2D2D;font-weight:700}.pe{color:#9A5B00;font-weight:700}code{font-size:12px}</style>
+<h1>QA SIG-273 · CA-3 · Revisión del workflow de aislamiento</h1>
+<p>Generado: 2026-11-30T15:03:35.507Z · Archivo: <code>.github/workflows/aislamiento-tenants.yml</code> · Commit: qa_jorge d5fead2f (blob del commit, LF)</p>
+<table id="resumen"><tr><th>#</th><th>Comprobación</th><th>Resultado</th><th>Evidencia en el archivo</th></tr>
+<tr><td>1</td><td>Se dispara en pull_request</td><td class="ok">Cumple</td><td><code>pull_request:</code></td></tr><tr><td>2</td><td>pull_request sin filtros branches/paths</td><td class="ok">Cumple</td><td><code>(sin filtros)</code></td></tr><tr><td>3</td><td>Paso que ejecuta la suite</td><td class="ok">Cumple</td><td><code>run: npm run test:ht22</code></td></tr><tr><td>4</td><td>Script test:ht22 apunta a la suite</td><td class="ok">Cumple</td><td><code>ts-node scripts/qa-ht22-aislamiento.ts</code></td></tr><tr><td>5</td><td>Sin continue-on-error (el fallo no se ignora)</td><td class="ok">Cumple</td><td><code>no aparece</code></td></tr><tr><td>6</td><td>El comando no traga el código de salida (|| true, ; exit 0)</td><td class="ok">Cumple</td><td><code>run: npm run test:ht22</code></td></tr><tr><td>7</td><td>App conecta como rol restringido (db:rol-app + SIGMA_APP_DB_PASSWORD)</td><td class="ok">Cumple</td><td><code>db:rol-app con clave aleatoria enmascarada</code></td></tr><tr><td>8</td><td>Base desechable con «test» en el nombre</td><td class="ok">Cumple</td><td><code>POSTGRES_DB: sigma_ht22_test</code></td></tr><tr><td>9</td><td>Reportes adjuntos también si falla (if: always())</td><td class="ok">Cumple</td><td><code>upload-artifact backend/reportes/ht22/</code></td></tr>
+<tr><td>10</td><td>Check obligatorio (required status check) en develop/main</td><td class="pe">Pendiente</td><td>Repositorio privado y sin gh en esta máquina: requiere a quien administra el repo.</td></tr><tr><td>11</td><td>Corrida real en un PR de GitHub Actions</td><td class="pe">Pendiente</td><td>No se puede consultar el historial de Actions desde aquí.</td></tr>
+</table>
+<p>Comprobaciones estáticas: <span class="ok">9 de 9 cumplen</span> · 2 pendientes fuera del alcance local.</p>
+<h2>Archivo revisado</h2><pre>name: HT-22 Aislamiento entre organizaciones
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aislamiento-tenants:
+    name: HT-22 (aislamiento entre organizaciones)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sigma_ht22_test
+        ports: ["5432:5432"]
+        options: &gt;-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_ht22_test
+      NODE_ENV: test
+      TZ: America/Lima
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Preparar esquema y rol restringido
+        run: |
+          npm run db:migrate
+          export SIGMA_APP_DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$SIGMA_APP_DB_PASSWORD"
+          npm run db:rol-app
+          echo "SIGMA_APP_DB_PASSWORD=$SIGMA_APP_DB_PASSWORD" &gt;&gt; "$GITHUB_ENV"
+      - name: Verificar aislamiento de todas las rutas registradas
+        run: npm run test:ht22
+      - name: Guardar inventario y resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ht22-aislamiento-tenants
+          path: backend/reportes/ht22/
+          if-no-files-found: warn
+</pre>

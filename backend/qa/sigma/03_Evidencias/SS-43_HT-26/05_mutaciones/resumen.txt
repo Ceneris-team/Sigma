@@ -1,0 +1,15 @@
+# Mutaciones SS-268 · copia de qa_jorge d5fead2f · 2026-11-30T15:03:12+00:00
+M0_control exit=0 duracion_s=48 SIG-271 (rls): 18/459 endpoints, 22 intentos (4 lecturas, 18 escrituras); 10 endpoints pasaron validación y permisos. Fugas: 0.
+M1_lectura exit=0 duracion_s=50 SIG-271 (rls): 4/459 endpoints, 4 intentos (4 lecturas, 0 escrituras); 4 endpoints pasaron validación y permisos. Fugas: 0.
+M2_creacion exit=0 duracion_s=33 SIG-271 (rls): 6/459 endpoints, 7 intentos (0 lecturas, 7 escrituras); 3 endpoints pasaron validación y permisos. Fugas: 0.
+M3_modificacion exit=0 duracion_s=36 SIG-271 (rls): 1/459 endpoints, 2 intentos (0 lecturas, 2 escrituras); 0 endpoints pasaron validación y permisos. Fugas: 0.
+M4_eliminacion exit=1 duracion_s=26 SIG-271 (rls): 1/459 endpoints, 1 intentos (0 lecturas, 1 escrituras); 1 endpoints pasaron validación y permisos. Fugas: 1.
+fin 2026-11-30T15:06:31+00:00
+# Lote 2 · copia de qa_jorge d5fead2f · 2026-11-30T15:07:03+00:00
+M1b_lectura_listado exit=0 duracion_s=23 SIG-271 (rls): 1/459 endpoints, 1 intentos (1 lecturas, 0 escrituras); 1 endpoints pasaron validación y permisos. Fugas: 0.
+M3b_modificacion_hibrido exit=1 duracion_s=52 SIG-271 (rls): 1/459 endpoints, 1 intentos (0 lecturas, 1 escrituras); 1 endpoints pasaron validación y permisos. Fugas: 1.
+fin lote 2 2026-11-30T15:08:19+00:00
+# Lote 3 · CP-273 endpoint nuevo · 2026-11-30T15:16:09+00:00
+CP273_endpoint_nuevo exit=1 duracion_s=23 SIG-271 (rls): 1/460 endpoints, 1 intentos (1 lecturas, 0 escrituras); 1 endpoints pasaron validación y permisos. Fugas: 1.
+SIG-270: 460 endpoints registrados (0 fuera de controladores); 79/83 tablas con tenant sembradas para A y B.
+fin lote 3 2026-11-30T15:16:33+00:00

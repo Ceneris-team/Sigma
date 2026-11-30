@@ -1,0 +1,13 @@
+diff --git a/backend/src/modules/usuarios/usuarios.service.ts b/backend/src/modules/usuarios/usuarios.service.ts
+index 320bcb59..d05a2b06 100644
+--- a/backend/src/modules/usuarios/usuarios.service.ts
++++ b/backend/src/modules/usuarios/usuarios.service.ts
+@@ -298,7 +298,7 @@ export class UsuariosService {
+ 
+   async eliminar(id: string, actor: Actor | null, auditorId = actor?.sub ?? null): Promise<void> {
+     await this.db.transaction(async (tx) => {
+-      const previo = await this._exigirGestionable(id, actor, tx);
++      const previo = await this._exigirGestionable(id, { ...actor, rolNombre: ROL_OWNER } as any, tx); // QA SS-268 M4 eliminacion
+       if (previo.programaId && ROLES_MAESTROS.includes(previo.rolNombre)) {
+         if (!previo.activo) return;
+         await tx.update(usuarios).set({ activo: false, sesionesRevocadasEn: sql`now()`, updatedAt: new Date().toISOString() })

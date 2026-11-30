@@ -1,0 +1,10 @@
+{"generado":"2026-11-30T15:01:15.615Z","modo":"rls","base":"sigma_ss43_test","endpointsInventariados":459,"endpointsProbados":459,"rutasFueraDeControladores":[],"rutasSinPrueba":[],"intentos":491,"intentosLectura":253,"intentosEscritura":238,"endpointsQueLlegaronAlServicio":390,"estadosConB":{"200":82,"201":3,"202":1,"204":1,"400":59,"401":4,"403":21,"404":313,"422":1,"500":5,"503":1},"fugas":0,"endpointsDondeAVeSusDatos":153,"endpointsDondeAResponde2xx":236}
+endpoints sin llegar: 69
+43 propio=400 B=400  | GET /cronograma/preview-bloques ; GET /monitoreo/analisis-datos/alarmas ; GET /monitoreo/analisis-datos/estado-gases
+17 propio=403 B=403  | GET /configuracion-espacio ; GET /monitoreo/base-datos ; GET /monitoreo/base-datos/export
+4 propio=401 B=401  | POST /ausencias/sync ; POST /auth/login ; POST /notificaciones-organizacion/integracion/emo
+2 propio=200 B=403 estados distintos sin datos de B (B 403, control 4 | POST /auth/cambiar-programa ; PATCH /usuarios/:id/contrasena
+1 propio=200 B=400  | PUT /monitoreo/analisis-datos/umbrales/:gas
+1 propio=400 B=403 estados distintos sin datos de B (B 403, control 4 | PATCH /usuarios/:id/rol
+1 propio=204 B=403 estados distintos sin datos de B (B 403, control 4 | DELETE /usuarios/:id
+GET que llegan pero A no ve datos propios: 115

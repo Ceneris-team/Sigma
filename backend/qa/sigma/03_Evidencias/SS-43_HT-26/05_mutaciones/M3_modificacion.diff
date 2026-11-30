@@ -1,0 +1,13 @@
+diff --git a/backend/src/modules/usuarios/usuarios.service.ts b/backend/src/modules/usuarios/usuarios.service.ts
+index 320bcb59..99e8e856 100644
+--- a/backend/src/modules/usuarios/usuarios.service.ts
++++ b/backend/src/modules/usuarios/usuarios.service.ts
+@@ -233,7 +233,7 @@ export class UsuariosService {
+     maestro?: { programaId: string; rol: string },
+   ): Promise<UsuarioResponse> {
+     await this.db.transaction(async (tx) => {
+-      const previo = await this._exigirGestionable(id, actor, tx);
++      const previo = await this._exigirGestionable(id, { ...actor, rolNombre: ROL_OWNER } as any, tx); // QA SS-268 M3 modificacion
+       if (maestro && (previo.programaId !== maestro.programaId || previo.rolNombre !== maestro.rol)) {
+         throw new ConflictException('La organización o el rol de la cuenta cambió durante la importación.');
+       }

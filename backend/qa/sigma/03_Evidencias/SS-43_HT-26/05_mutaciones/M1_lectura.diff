@@ -1,0 +1,13 @@
+diff --git a/backend/src/modules/usuarios/usuarios.service.ts b/backend/src/modules/usuarios/usuarios.service.ts
+index 320bcb59..89d6a075 100644
+--- a/backend/src/modules/usuarios/usuarios.service.ts
++++ b/backend/src/modules/usuarios/usuarios.service.ts
+@@ -115,7 +115,7 @@ export class UsuariosService {
+     }
+     if (actor !== LLAMADA_INTERNA && !esOwner(actor)) {
+       programaId ??= actor.programaId ?? undefined;
+-      if (!programaId || !puedeAdministrarPrograma(actor, programaId)) {
++      if (!programaId) { // QA SS-268 M1 lectura
+         throw new ForbiddenException('Solo puedes ver los usuarios de tu propio proyecto.');
+       }
+     }

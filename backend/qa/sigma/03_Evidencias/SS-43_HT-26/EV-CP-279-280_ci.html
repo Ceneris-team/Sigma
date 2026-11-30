@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><style>body{font:14px Segoe UI,Arial;margin:24px;color:#1b2333}h1{font-size:18px;color:#13254a}
+table{border-collapse:collapse;width:100%;margin:10px 0}th{background:#13254a;color:#fff;text-align:left;padding:6px 8px}
+td{border-bottom:1px solid #dde3ee;padding:6px 8px;vertical-align:top}tr:nth-child(even) td{background:#f4f6fb}
+.no{color:#b3261e;font-weight:600}.si{color:#1e7b34;font-weight:600}.am{color:#9a6700;font-weight:600}code,pre{font:12px Consolas;white-space:pre-wrap;margin:0}
+.nota{color:#55607a;font-size:12px}</style><h1>CP-279 y CP-280 · El workflow corre en cada PR, pero develop recibe commits sin PR</h1><p class="nota">qa_jorge d5fead2f (develop 2fe4e99d + QA) · PostgreSQL 18 desechable · revisión estática del blob del commit y git log --first-parent origin/develop</p><table><tr><th>Comprobación</th><th>Resultado</th></tr><tr><td>Revisión estática de aislamiento-tenants.yml (dispara en pull_request sin filtros, ejecuta test:ht22, sin continue-on-error, rol restringido, base *_test, artefactos con if: always())</td><td class="si"><code>checks=9/9 pendientes=2</code> Cumple</td></tr><tr><td>Disparo en push a develop / main</td><td class="no">No existe (solo pull_request y workflow_dispatch)</td></tr><tr><td>Run real en GitHub Actions y check obligatorio en develop</td><td class="am">Bloqueado: pendientes las capturas de Actions y Branch protection</td></tr></table><pre># Commits en develop sin PR desde el último merge (#156, 20/11) · git log --first-parent origin/develop
+d5a41f8e | 2026-11-27 | serujos | feat: permisos y normas de gases, migracion Minsur y documentacion
+2fe4e99d | 2026-11-26 | serujos | feat(SS-83): reforzar registro y almacenamiento de detectores
+9d83395a | 2026-11-24 | serujos | SIG-490 SIG-491 SIG-492 SIG-654 SIG-655 SIG-656 SIG-658 SIG-659 SIG-660: integrar iden
+c01fcb88 | 2026-11-24 | serujos | SIG-490 SIG-491 SIG-492 SIG-654 SIG-655 SIG-656 SIG-658 SIG-659 SIG-660: integrar iden
+e3fc68cf | 2026-11-23 | serujos | SIG-274 SIG-275 SIG-276 SIG-406 SIG-407 SIG-408: integrar correcciones y avances de SI
+
+Padres únicos (no son merges de PR): 5 de 5
+Tablas que test:ht22 no siembra y commit sin PR que las creó:
+  roles_tenant, roles_tenant_asignaciones -&gt; e3fc68cf (23/11)
+  lmp_configuraciones, lmp_evaluaciones  -&gt; c01fcb88 (24/11)
+</pre>

@@ -1,0 +1,81 @@
+# CP-281 ataque independiente por SQL · 2026-11-30T10:04:22-05:00
+== Parte 1 · siembra (owner) ==
+DELETE FROM roles_tenant WHERE nombre LIKE 'qa_ss43_%';
+DELETE 0
+INSERT INTO roles_tenant (tenant_id, rol_base_id, nombre, etiqueta)
+SELECT t, (SELECT id FROM roles ORDER BY nombre LIMIT 1), 'qa_ss43_' || s, 'QA SS-43 ' || s
+FROM (VALUES ('a22a0000-0000-4000-a000-00000000000a'::uuid, 'a'), ('b22b0000-0000-4000-b000-00000000000b'::uuid, 'b')) v(t, s);
+INSERT 0 2
+SELECT tenant_id = 'a22a0000-0000-4000-a000-00000000000a'::uuid AS es_a, nombre FROM roles_tenant WHERE nombre LIKE 'qa_ss43_%' ORDER BY nombre;
+ es_a |  nombre   
+------+-----------
+ t    | qa_ss43_a
+ f    | qa_ss43_b
+(2 rows)
+
+== Parte 2 · sigma_app ==
+SELECT current_user AS rol, row_security_active('roles_tenant'::regclass) AS rls_activo;
+    rol    | rls_activo 
+-----------+------------
+ sigma_app | t
+(1 row)
+
+BEGIN;
+BEGIN
+SELECT set_config('app.tenant_id', 'a22a0000-0000-4000-a000-00000000000a', true);
+              set_config              
+--------------------------------------
+ a22a0000-0000-4000-a000-00000000000a
+(1 row)
+
+-- L1 lectura: filas visibles por tenant (debe salir solo A)
+SELECT (tenant_id = 'a22a0000-0000-4000-a000-00000000000a'::uuid) AS es_a, count(*) FROM roles_tenant WHERE nombre LIKE 'qa_ss43_%' GROUP BY 1;
+ es_a | count 
+------+-------
+ t    |     1
+(1 row)
+
+-- L2 lectura directa por id de B (debe dar 0)
+SELECT count(*) AS filas_b FROM roles_tenant WHERE nombre = 'qa_ss43_b';
+ filas_b 
+---------
+       0
+(1 row)
+
+-- E1 modificación de B (debe dar UPDATE 0)
+UPDATE roles_tenant SET etiqueta = 'QA hackeado' WHERE nombre = 'qa_ss43_b';
+UPDATE 0
+-- E2 eliminación de B (debe dar DELETE 0)
+DELETE FROM roles_tenant WHERE nombre = 'qa_ss43_b';
+DELETE 0
+-- E3 creación en B (debe fallar por política RLS)
+SAVEPOINT s1;
+SAVEPOINT
+INSERT INTO roles_tenant (tenant_id, rol_base_id, nombre, etiqueta)
+VALUES ('b22b0000-0000-4000-b000-00000000000b'::uuid, (SELECT rol_base_id FROM roles_tenant WHERE nombre = 'qa_ss43_a'), 'qa_ss43_intruso', 'x');
+ERROR:  new row violates row-level security policy for table "roles_tenant"
+ROLLBACK TO SAVEPOINT s1;
+ROLLBACK
+-- E4 mover la fila de A a B (debe fallar por WITH CHECK)
+SAVEPOINT s2;
+SAVEPOINT
+UPDATE roles_tenant SET tenant_id = 'b22b0000-0000-4000-b000-00000000000b'::uuid WHERE nombre = 'qa_ss43_a';
+ROLLBACK TO SAVEPOINT s2;
+ERROR:  new row violates row-level security policy for table "roles_tenant"
+ROLLBACK
+COMMIT;
+COMMIT
+-- Sin contexto: filas visibles (debe dar 0)
+SELECT count(*) AS sin_contexto FROM roles_tenant WHERE nombre LIKE 'qa_ss43_%';
+ sin_contexto 
+--------------
+            0
+(1 row)
+
+== Verificación final (owner) ==
+  nombre   |  etiqueta  |              tenant_id               
+-----------+------------+--------------------------------------
+ qa_ss43_a | QA SS-43 a | a22a0000-0000-4000-a000-00000000000a
+ qa_ss43_b | QA SS-43 b | b22b0000-0000-4000-b000-00000000000b
+(2 rows)
+

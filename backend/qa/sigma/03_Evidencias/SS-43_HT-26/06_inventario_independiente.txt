@@ -1,0 +1,1 @@
+fuente=459 inventario=459 soloFuente=0 soloInv=0 ok=true

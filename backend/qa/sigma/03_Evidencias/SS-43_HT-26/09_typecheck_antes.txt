@@ -1,0 +1,8 @@
+# typecheck · qa_jorge d5fead2f · 2026-11-30T10:04:58-05:00
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+qa/sigma/scripts_ss42/qa-ss42-concurrencia.ts(54,75): error TS2307: Cannot find module './ht22/arrancar-app' or its corresponding type declarations.
+qa/sigma/scripts_ss42/qa-ss42-concurrencia.ts(55,71): error TS2307: Cannot find module './ht22/inventario-endpoints' or its corresponding type declarations.
+exit=2

@@ -1,0 +1,13 @@
+diff --git a/backend/src/modules/usuarios/equipo-trabajo.service.ts b/backend/src/modules/usuarios/equipo-trabajo.service.ts
+index b7299036..d8264cef 100644
+--- a/backend/src/modules/usuarios/equipo-trabajo.service.ts
++++ b/backend/src/modules/usuarios/equipo-trabajo.service.ts
+@@ -87,7 +87,7 @@ export class EquipoTrabajoService {
+       .innerJoin(roles, eq(usuarios.rolId, roles.id))
+       // Sin código, el programa de la petición: antes era `undefined` y devolvía
+       // los usuarios de TODOS los programas a cualquiera que llamara sin `?programa=`.
+-      .where(programaId ? eq(usuarios.programaId, programaId) : filtroPrograma(usuarios.programaId))
++      .where(undefined) // QA SS-268 M1b lectura
+       .orderBy(usuarios.apellidos, usuarios.nombres);
+ 
+     const asignadores = await this.nombresDeAsignadores(filas);

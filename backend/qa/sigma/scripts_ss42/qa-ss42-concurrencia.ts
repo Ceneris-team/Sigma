@@ -1,5 +1,6 @@
+// @ts-nocheck -- QA SS-268: se ejecuta copiado en backend/scripts/ (./ht22/…); aquí solo se archiva y no debe romper `npm run typecheck`.
 /**
- * SS-42 · HT-25 · CP-264: peticiones concurrentes e intercaladas de dos tenants (A y B)
+ * SS-42 · HT-25 · CP-264:peticiones concurrentes e intercaladas de dos tenants (A y B)
  * y del owner contra la API real conectada como sigma_app. Oráculo independiente:
  * ninguna respuesta de A contiene un id de fila de B ni el id del tenant B, y al revés.
  *

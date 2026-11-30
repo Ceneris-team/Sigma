@@ -1,0 +1,21 @@
+diff --git a/backend/src/modules/usuarios/equipo-trabajo.controller.ts b/backend/src/modules/usuarios/equipo-trabajo.controller.ts
+index b0eb7688..9e59468a 100644
+--- a/backend/src/modules/usuarios/equipo-trabajo.controller.ts
++++ b/backend/src/modules/usuarios/equipo-trabajo.controller.ts
+@@ -27,6 +27,16 @@ import { EquipoTrabajoService } from './equipo-trabajo.service';
+ export class EquipoTrabajoController {
+   constructor(private readonly equipoTrabajoService: EquipoTrabajoService) {}
+ 
++  /** QA SS-268 CP-273: endpoint nuevo con fuga de lectura (sin filtro de programa). */
++  @Get('qa-ss43-nuevo/:id')
++  qaSs43Nuevo(@Param('id', ParseUUIDPipe) id: string) {
++    // eslint-disable-next-line @typescript-eslint/no-require-imports
++    const { usuarios } = require('../../db/schema/auth');
++    // eslint-disable-next-line @typescript-eslint/no-require-imports
++    const { eq } = require('drizzle-orm');
++    return (this.equipoTrabajoService as any).db.select({ id: usuarios.id, email: usuarios.email, programaId: usuarios.programaId }).from(usuarios).where(eq(usuarios.id, id));
++  }
++
+   /** GET /equipo-trabajo?programa=<código> — sin `programa` lista todo el padrón. */
+   @Get()
+   listar(@Query('programa') programa?: string) {

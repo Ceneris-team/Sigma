@@ -1,0 +1,13 @@
+diff --git a/backend/src/modules/usuarios/usuarios.service.ts b/backend/src/modules/usuarios/usuarios.service.ts
+index 320bcb59..01525ee1 100644
+--- a/backend/src/modules/usuarios/usuarios.service.ts
++++ b/backend/src/modules/usuarios/usuarios.service.ts
+@@ -143,7 +143,7 @@ export class UsuariosService {
+       !dto.programa && actor !== LLAMADA_INTERNA && !esOwner(actor) && actor.programaId
+         ? { id: actor.programaId }
+         : await this._resolverPrograma(programaPedido!);
+-    if (actor !== LLAMADA_INTERNA && !puedeAdministrarPrograma(actor, programa.id)) {
++    if (false) { // QA SS-268 M2 creacion
+       throw new ForbiddenException('Solo puedes crear usuarios en tu propio proyecto.');
+     }
+ 

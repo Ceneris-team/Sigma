@@ -1,0 +1,9 @@
+FUGA_LECTURA | GET /personal/export | la respuesta trae datos de B: …-turno</t></si><si><t>HT22A-personal-grupo_2</t></si><si><t
+FUGA_LECTURA | GET /personal/proyectos-asignables | la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"HT2
+FUGA_LECTURA | GET /programas | la respuesta trae datos de B: …:"HT22A-apellidos","email":"ht22a-admin@ht22.test"}},{"id":
+FUGA_ESCRITURA | POST /ajustes-descanso | cambió B en: personal, ajustes_descanso
+FUGA_LECTURA | POST /proyectos/:id/basico/preview | la respuesta trae datos de B: …,"anterior":"a22a0000-0000-4000-a000-00000000000a","nuevo":
+FUGA_LECTURA | POST /proyectos/:id/personal | la respuesta trae datos de B: …{"message":"HT22B-personal-nombres HT22B-personal-apellidos
+FUGA_LECTURA | POST /proyectos/:proyectoId/equipos | la respuesta trae datos de B: …gnación. Revisa los siguientes errores:","errores":["Equipo
+FUGA_ESCRITURA | PATCH /equipos/alertas/calibracion/:id/leer | cambió B en: alertas_vencimiento
+FUGA_ESCRITURA | PATCH /informes/aprobar | cambió B en: informes, informe_versiones

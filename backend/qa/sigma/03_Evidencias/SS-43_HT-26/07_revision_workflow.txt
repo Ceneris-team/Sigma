@@ -1,0 +1,2 @@
+checks=9/9 pendientes=2
+Nota: con la copia de trabajo CRLF (core.autocrlf=true) el chequeo 1 da falso 'no aparece'; se revisa el blob del commit.

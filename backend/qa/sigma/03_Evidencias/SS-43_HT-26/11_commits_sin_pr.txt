@@ -1,0 +1,11 @@
+# Commits en develop sin PR desde el último merge (#156, 20/11) · git log --first-parent origin/develop
+d5a41f8e | 2026-11-27 | serujos | feat: permisos y normas de gases, migracion Minsur y documentacion
+2fe4e99d | 2026-11-26 | serujos | feat(SS-83): reforzar registro y almacenamiento de detectores
+9d83395a | 2026-11-24 | serujos | SIG-490 SIG-491 SIG-492 SIG-654 SIG-655 SIG-656 SIG-658 SIG-659 SIG-660: integrar iden
+c01fcb88 | 2026-11-24 | serujos | SIG-490 SIG-491 SIG-492 SIG-654 SIG-655 SIG-656 SIG-658 SIG-659 SIG-660: integrar iden
+e3fc68cf | 2026-11-23 | serujos | SIG-274 SIG-275 SIG-276 SIG-406 SIG-407 SIG-408: integrar correcciones y avances de SI
+
+Padres únicos (no son merges de PR): 5 de 5
+Tablas que test:ht22 no siembra y commit sin PR que las creó:
+  roles_tenant, roles_tenant_asignaciones -> e3fc68cf (23/11)
+  lmp_configuraciones, lmp_evaluaciones  -> c01fcb88 (24/11)

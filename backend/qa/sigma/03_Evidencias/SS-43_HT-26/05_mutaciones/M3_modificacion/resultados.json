@@ -1,0 +1,50 @@
+{
+  "resumen": {
+    "generado": "2026-11-30T15:06:03.564Z",
+    "modo": "rls",
+    "base": "sigma_ss43_test",
+    "endpointsInventariados": 459,
+    "endpointsProbados": 1,
+    "rutasFueraDeControladores": [],
+    "rutasSinPrueba": [],
+    "intentos": 2,
+    "intentosLectura": 0,
+    "intentosEscritura": 2,
+    "endpointsQueLlegaronAlServicio": 0,
+    "estadosConB": {
+      "400": 2
+    },
+    "fugas": 0,
+    "endpointsDondeAVeSusDatos": 0,
+    "endpointsDondeAResponde2xx": 0
+  },
+  "resultados": [
+    {
+      "firma": "PATCH /usuarios/:id",
+      "rol": "administrador",
+      "variante": "B",
+      "url": "/usuarios/b22b0000-0000-4000-b000-00000000000b",
+      "estadoB": 400,
+      "estadoControl": 400,
+      "veredicto": "AISLADO",
+      "motivo": "",
+      "llegoAlServicio": false,
+      "ms": 28,
+      "estadoPropio": 400,
+      "propioVeDatos": false,
+      "respuestaPropia": "{\"message\":[\"El DNI debe ser numérico y tener entre 7 y 15 dígitos\"],\"error\":\"Bad Request\",\"statusCode\":400}  "
+    },
+    {
+      "firma": "PATCH /usuarios/:id",
+      "rol": "administrador",
+      "variante": "ruta-A",
+      "url": "/usuarios/a22a0000-0000-4000-a000-00000000000a",
+      "estadoB": 400,
+      "estadoControl": 400,
+      "veredicto": "AISLADO",
+      "motivo": "",
+      "llegoAlServicio": false,
+      "ms": 19
+    }
+  ]
+}

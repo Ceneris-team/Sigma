@@ -1,0 +1,13 @@
+diff --git a/backend/src/modules/usuarios/equipo-trabajo.service.ts b/backend/src/modules/usuarios/equipo-trabajo.service.ts
+index b7299036..fda52eaf 100644
+--- a/backend/src/modules/usuarios/equipo-trabajo.service.ts
++++ b/backend/src/modules/usuarios/equipo-trabajo.service.ts
+@@ -134,7 +134,7 @@ export class EquipoTrabajoService {
+     actorId?: string | null,
+     duracion?: { cantidad: number; unidad: UnidadDuracionHibrido },
+   ): Promise<MiembroEquipo> {
+-    const integranteDelPrograma = and(eq(usuarios.id, id), filtroPrograma(usuarios.programaId));
++    const integranteDelPrograma = eq(usuarios.id, id); // QA SS-268 M3b modificacion
+     const [fila] = await this.db
+       .select({ rolNombre: roles.nombre })
+       .from(usuarios)

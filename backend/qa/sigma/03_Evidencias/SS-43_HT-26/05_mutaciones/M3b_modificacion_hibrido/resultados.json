@@ -1,0 +1,37 @@
+{
+  "resumen": {
+    "generado": "2026-11-30T15:08:18.756Z",
+    "modo": "rls",
+    "base": "sigma_ss43_test",
+    "endpointsInventariados": 459,
+    "endpointsProbados": 1,
+    "rutasFueraDeControladores": [],
+    "rutasSinPrueba": [],
+    "intentos": 1,
+    "intentosLectura": 0,
+    "intentosEscritura": 1,
+    "endpointsQueLlegaronAlServicio": 1,
+    "estadosConB": {
+      "200": 1
+    },
+    "fugas": 1,
+    "endpointsDondeAVeSusDatos": 1,
+    "endpointsDondeAResponde2xx": 1
+  },
+  "resultados": [
+    {
+      "firma": "PATCH /equipo-trabajo/:id/hibrido",
+      "rol": "lider_proyecto",
+      "variante": "B",
+      "url": "/equipo-trabajo/b22b0000-0000-4000-b000-00000000000b/hibrido",
+      "estadoB": 200,
+      "estadoControl": 404,
+      "veredicto": "FUGA_ESCRITURA",
+      "motivo": "cambió B en: usuarios",
+      "llegoAlServicio": true,
+      "ms": 92,
+      "estadoPropio": 200,
+      "propioVeDatos": true
+    }
+  ]
+}

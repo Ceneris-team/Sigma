@@ -1,0 +1,6 @@
+# Negativas · qa_jorge d5fead2f · 2026-11-30T15:08:59+00:00
+N1_base_sin_test exit=2 duracion_s=7 | Error: La base «postgres» no parece de prueba y esta suite escribe en ella. Usa una base con «test» en el nombre o HT22_PERMITIR_BASE=1. 
+N2_rls_inactivo exit=2 duracion_s=8 | Error: RLS no se aplica al rol «postgres». Revisa la conexión de la aplicación. 
+N3_autoprueba exit=0 duracion_s=269 | SIG-271 (rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 305 endpoints pasaron validación y permisos. Fugas: 264. AUTOPRUEBA OK: el oráculo detecta el acceso del owner a B. 
+N4_sin_rls exit=1 duracion_s=137 |   cause: Error: UNDEFINED_VALUE: Undefined values are not allowed SIG-271 (sin-rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 357 endpoints pasaron validación y permisos. Fugas: 9. 
+fin 2026-11-30T15:16:00+00:00
