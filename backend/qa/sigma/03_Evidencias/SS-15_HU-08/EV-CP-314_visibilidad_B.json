@@ -1,0 +1,27 @@
+[
+  {
+    "rol": "administrador",
+    "visible": true,
+    "tenant_ok": true
+  },
+  {
+    "rol": "aprobador_firmante",
+    "visible": true,
+    "tenant_ok": true
+  },
+  {
+    "rol": "gabinete",
+    "visible": false,
+    "tenant_ok": true
+  },
+  {
+    "rol": "lider_proyecto",
+    "visible": true,
+    "tenant_ok": true
+  },
+  {
+    "rol": "supervisor",
+    "visible": true,
+    "tenant_ok": true
+  }
+]

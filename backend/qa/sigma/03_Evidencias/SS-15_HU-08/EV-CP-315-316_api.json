@@ -1,0 +1,174 @@
+{
+  "resultados": [
+    {
+      "cp": "CP-315",
+      "que": "el administrador de MINSUR ve los detectores propios y los que venían de CV",
+      "esperado": "200 · QA-SS15-001, 002, 003 y 004",
+      "observado": "200 · QA-SS15-001, QA-SS15-002, QA-SS15-003, QA-SS15-004",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-315",
+      "que": "la serie de O2 que solo tenía CV se consulta en MINSUR",
+      "esperado": "200 · 13 lecturas el 11/11 (08:00–09:00 cada 5 min)",
+      "observado": "200 · 13 lecturas",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-315",
+      "que": "el historial de umbrales de H2S se abre en MINSUR",
+      "esperado": "200",
+      "observado": "200",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-315",
+      "que": "un supervisor de MINSUR (rol con acceso) entra al módulo",
+      "esperado": "200",
+      "observado": "200",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-315",
+      "que": "gabinete de MINSUR, vetado por configuración, no entra",
+      "esperado": "403",
+      "observado": "403",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-315",
+      "que": "CV y SM no acceden a gases ni ven datos de MINSUR, aunque envíen x-programa: MINSUR",
+      "esperado": "CV 403 · CV→MINSUR sin datos · SM 403 · SM→MINSUR sin datos",
+      "observado": "CV 403 · CV→MINSUR 403 · SM 403 · SM→MINSUR 403 · fuga false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-316",
+      "que": "MINSUR descarga los 4 originales que venían de CV, íntegros (SHA-256 del cuerpo = cabecera = base)",
+      "esperado": "4 × 200 · SHA-256 iguales",
+      "observado": "200 · 200 · 200 · 200",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-316",
+      "que": "CV no puede descargar un original que ahora es de MINSUR",
+      "esperado": "403 o 404",
+      "observado": "403",
+      "resultado": "Aprobado"
+    }
+  ],
+  "traza": [
+    {
+      "quien": "admin MINSUR",
+      "metodo": "GET",
+      "ruta": "/detectores",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "[{\"id\":\"0cda73cf-4191-492f-b025-c1a889dc6f24\",\"serie\":\"QA-SS15-001\",\"marca\":null,\"modelo\":null,\"fechaCalibracion\":null,\"fechaVencimiento\":null,\"ultimoBump\":null,\"ultimaCalibracionEvento\":null,\"estado\""
+    },
+    {
+      "quien": "admin MINSUR",
+      "metodo": "GET",
+      "ruta": "/serie?equipo=QA-SS15-002&gas=O2&desde=2026-11-11&hasta=2026-11-11",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "{\"equipo\":\"QA-SS15-002\",\"origen\":\"crowcon\",\"jornadas\":[{\"fecha\":\"2026-11-11\",\"inicio\":\"2026-11-11T08:00:00\",\"fin\":\"2026-11-11T09:00:00\",\"lecturas\":13,\"jornadaMin\":60,\"jornadaHoras\":1,\"horasReparto\":8,"
+    },
+    {
+      "quien": "admin MINSUR",
+      "metodo": "GET",
+      "ruta": "/umbrales/H2S/historial",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "[{\"fecha\":\"2026-11-30T20:57:06.809Z\",\"usuario\":\"Admin Minsur QA SS15\",\"usuarioId\":\"01c28551-e5f1-44a9-8bfd-a222ff0553d8\",\"cambios\":[{\"campo\":\"limiteSuperior\",\"antes\":null,\"despues\":10},{\"campo\":\"evacu"
+    },
+    {
+      "quien": "supervisor MINSUR",
+      "metodo": "GET",
+      "ruta": "/detectores",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "[{\"id\":\"0cda73cf-4191-492f-b025-c1a889dc6f24\",\"serie\":\"QA-SS15-001\",\"marca\":null,\"modelo\":null,\"fechaCalibracion\":null,\"fechaVencimiento\":null,\"ultimoBump\":null,\"ultimaCalibracionEvento\":null,\"estado\""
+    },
+    {
+      "quien": "gabinete MINSUR (vetado)",
+      "metodo": "GET",
+      "ruta": "/detectores",
+      "programa": "MINSUR",
+      "status": 403,
+      "cuerpo": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"Tu rol no tiene acceso al módulo analisis_datos en MINSUR.\",\"moduloNoPermitido\":[\"analisis_datos\"]}"
+    },
+    {
+      "quien": "admin CV",
+      "metodo": "GET",
+      "ruta": "/detectores",
+      "programa": "CV",
+      "status": 403,
+      "cuerpo": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo en CV.\",\"moduloInactivo\":[\"analisis_datos\"]}"
+    },
+    {
+      "quien": "admin CV con x-programa MINSUR",
+      "metodo": "GET",
+      "ruta": "/detectores",
+      "programa": "MINSUR",
+      "status": 403,
+      "cuerpo": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo en CV.\",\"moduloInactivo\":[\"analisis_datos\"]}"
+    },
+    {
+      "quien": "admin SM",
+      "metodo": "GET",
+      "ruta": "/detectores",
+      "programa": "SM",
+      "status": 403,
+      "cuerpo": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo en SM.\",\"moduloInactivo\":[\"analisis_datos\"]}"
+    },
+    {
+      "quien": "admin SM con x-programa MINSUR",
+      "metodo": "GET",
+      "ruta": "/detectores",
+      "programa": "MINSUR",
+      "status": 403,
+      "cuerpo": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo en SM.\",\"moduloInactivo\":[\"analisis_datos\"]}"
+    },
+    {
+      "quien": "admin MINSUR",
+      "metodo": "GET",
+      "ruta": "/importaciones/e1f48f3f-ef91-483b-a0c7-b2a5eeecd7d2/original",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "<666 bytes>"
+    },
+    {
+      "quien": "admin MINSUR",
+      "metodo": "GET",
+      "ruta": "/importaciones/9c0c82a3-e2a5-4627-8d5c-e8d51d5de2c0/original",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "<353 bytes>"
+    },
+    {
+      "quien": "admin MINSUR",
+      "metodo": "GET",
+      "ruta": "/importaciones/a0d82051-2613-46b6-8b7e-a9697da30dc6/original",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "<354 bytes>"
+    },
+    {
+      "quien": "admin MINSUR",
+      "metodo": "GET",
+      "ruta": "/importaciones/94844cbc-b774-4346-bbbf-526a3229289e/original",
+      "programa": "MINSUR",
+      "status": 200,
+      "cuerpo": "<367 bytes>"
+    },
+    {
+      "quien": "admin CV",
+      "metodo": "GET",
+      "ruta": "/importaciones/e1f48f3f-ef91-483b-a0c7-b2a5eeecd7d2/original",
+      "programa": "CV",
+      "status": 403,
+      "cuerpo": "{\"statusCode\":403,\"error\":\"Forbidden\",\"message\":\"El módulo analisis_datos no está activo en CV.\",\"moduloInactivo\":[\"analisis_datos\"]}"
+    }
+  ]
+}

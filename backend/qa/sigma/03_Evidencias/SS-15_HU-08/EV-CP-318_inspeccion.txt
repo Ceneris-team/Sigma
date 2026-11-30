@@ -1,0 +1,26 @@
+# CP-318 · Inspección de soloDemo y trazabilidad documental · develop d5a41f8e · 2026-11-30 16:17
+
+## git grep -i soloDemo en frontend/ y backend/src/ (código que se ejecuta)
+(sin coincidencias)
+
+## Menciones restantes (comentarios y documentación, sin efecto)
+d5a41f8e:backend/docs/ss-15-minsur-gases.md:7:La navegación y el acceso usan el flag `analisis_datos` del espacio; no existe `soloDemo` en el código del frontend. La migración `0130_migrar_gases_cv_a_minsur.sql` trasl
+d5a41f8e:backend/docs/ss-15-minsur-gases.md:33:Sintaxis del comando comprobada con `node --check`. Cadena verificada: 157 migraciones, sin duplicación de prefijos ni desorden. Inspección del frontend: no hay referencia
+d5a41f8e:backend/drizzle/0094_programa_modulos.sql:9:    `analisis_datos` solo en los demos de CV: hoy lo esconde `soloDemo`.
+d5a41f8e:backend/scripts/crear-usuario-demo.ts:5: * `soloDemo` del menú de Cerro Verde ya no existe (HU-34): lo que ve cada
+d5a41f8e:backend/scripts/reporte-tenancy-fase1.mjs:256:    const resumen = { soloSM: 0, soloCV: 0, ambiguo: 0, sinUso: 0, soloDemo: 0 };
+d5a41f8e:backend/scripts/reporte-tenancy-fase1.mjs:269:      else if (!reales.length) clase = (resumen.soloDemo++, 'solo demos/NULL');
+d5a41f8e:backend/scripts/reporte-tenancy-fase1.mjs:280:      `\n   → solo SM: ${resumen.soloSM} · solo CV: ${resumen.soloCV} · AMBIGUO: ${resumen.ambiguo} · sin uso: ${resumen.sinUso} · solo demos: ${resumen.soloDe
+
+## Etiqueta del AppShell visible en todos los espacios (OBS)
+d5a41f8e:frontend/components/shell/AppShell.tsx:21:import { NOMBRE_PROYECTO_PUBLICO } from '@/modules/espacios/constants';
+d5a41f8e:frontend/components/shell/AppShell.tsx:107:          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{NOMBRE_PROYECTO_PUBLICO}</p>
+d5a41f8e:frontend/components/shell/AppShell.tsx:304:    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? NOMBRE_PROYECTO_PUBLICO;
+d5a41f8e:frontend/modules/espacios/constants.ts:61:export const NOMBRE_PROYECTO_PUBLICO = 'Proyecto demo';
+introducida en 00224225 · 2026-11-04 · feat(inicio): adapta los paneles a los módulos del espacio, añade el resumen de gases y oculta el nombre del cliente
+
+## Trazabilidad documental en develop
+d5a41f8e:backend/qa/minsur/README.md:106:| SIG-300 | T03 · Trazabilidad y soloDemo | RTM: RQ-40 nuevo y la columna Origen de las filas SSOst0026 pasa a «Norma del espacio Minsur (…)»; la Portada ya no atribuye los criterios a Cerro Verde. Casos CP-068 a C
+d5a41f8e:backend/qa/minsur/README.md:109:con IA, por eso HU-34 toma RQ-40 y CP-068.
+README minsur: 0 menciones de SS-15/HU-08 (todo con la clave SIG-58 · HU-34)
+backend/docs/ss-15-minsur-gases.md

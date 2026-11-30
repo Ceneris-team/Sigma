@@ -1,0 +1,107 @@
+{
+  "antes": {
+    "gas_importaciones": {
+      "CV": 4
+    },
+    "gas_lecturas": {
+      "CV": 64
+    },
+    "gas_lectura_fuentes": {
+      "CV": 64
+    },
+    "gas_umbrales": {
+      "CV": 3
+    },
+    "gas_detectores": {
+      "CV": 3
+    },
+    "gas_registro_seguridad": {},
+    "gas_justificaciones": {
+      "CV": 1
+    },
+    "gas_alarma_justificaciones": {},
+    "gas_analisis_ia": {},
+    "gas_archivos_originales": {
+      "CV": 4
+    }
+  },
+  "despues": {
+    "gas_importaciones": {
+      "MINSUR": 4
+    },
+    "gas_lecturas": {
+      "MINSUR": 64
+    },
+    "gas_lectura_fuentes": {
+      "MINSUR": 64
+    },
+    "gas_umbrales": {
+      "MINSUR": 3
+    },
+    "gas_detectores": {
+      "MINSUR": 3
+    },
+    "gas_registro_seguridad": {},
+    "gas_justificaciones": {
+      "MINSUR": 1
+    },
+    "gas_alarma_justificaciones": {},
+    "gas_analisis_ia": {},
+    "gas_archivos_originales": {
+      "MINSUR": 4
+    }
+  },
+  "trazabilidad": [
+    {
+      "tabla": "gas_archivos_originales",
+      "accion": "copiada",
+      "n": 4
+    },
+    {
+      "tabla": "gas_detectores",
+      "accion": "copiada",
+      "n": 3
+    },
+    {
+      "tabla": "gas_importaciones",
+      "accion": "copiada",
+      "n": 4
+    },
+    {
+      "tabla": "gas_justificaciones",
+      "accion": "copiada",
+      "n": 1
+    },
+    {
+      "tabla": "gas_lectura_fuentes",
+      "accion": "copiada",
+      "n": 64
+    },
+    {
+      "tabla": "gas_lecturas",
+      "accion": "copiada",
+      "n": 64
+    },
+    {
+      "tabla": "gas_umbrales",
+      "accion": "copiada",
+      "n": 3
+    }
+  ],
+  "rls": {
+    "MINSUR": 143,
+    "CV": 0,
+    "SM": 0,
+    "sinTenant": 0
+  },
+  "organizacion": {
+    "id": "53df843f-b1e7-4a8d-a146-734833ad16ea",
+    "tenant_id": "53df843f-b1e7-4a8d-a146-734833ad16ea",
+    "es_demo": false,
+    "activo": true,
+    "nombre": "Minsur",
+    "org": "Minsur",
+    "estado": "activo",
+    "plan": "estandar"
+  }
+}

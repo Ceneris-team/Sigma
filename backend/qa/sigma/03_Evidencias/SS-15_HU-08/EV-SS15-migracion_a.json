@@ -1,0 +1,215 @@
+{
+  "fase": "a",
+  "resultados": [
+    {
+      "cp": "CP-307",
+      "que": "--check informa el estado sin cambiar nada (MINSUR sigue sin existir)",
+      "esperado": "exit 0 · modo consulta · conteos y huellas iguales · MINSUR ausente",
+      "observado": "exit 0 · modo consulta · iguales true · MINSUR 0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-307",
+      "que": "rechaza argumentos inválidos y dos modos a la vez",
+      "esperado": "exit ≠ 0 con «Uso:» en ambos",
+      "observado": "exit 1 / 1",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-307",
+      "que": "con la cuenta de la aplicación (sin BYPASSRLS) --apply se niega y no cambia nada",
+      "esperado": "exit ≠ 0 · mensaje BYPASSRLS · MINSUR ausente",
+      "observado": "exit 1 ·     throw new Error('Usa una cuenta de migraciones con BYPASSRLS; una cuenta de aplicación · MINSUR 0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-308",
+      "que": "--apply crea MINSUR con organización propia, sin demo, activo y con gases habilitado",
+      "esperado": "exit 0 · es_demo=false · activo · tenant propio · org activa · analisis_datos activo",
+      "observado": "exit 0 · es_demo=false · activo=true · tenant propio=true · org activo/estandar · gases=true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-308",
+      "que": "no cambia los módulos de los demás espacios (CV y SM)",
+      "esperado": "programa_modulos de CV/SM idénticos",
+      "observado": "idénticos",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-309",
+      "que": "A: CV queda sin filas de gases y MINSUR recibe exactamente el contenido de CV",
+      "esperado": "CV 0 en las 10 tablas · huellas MINSUR = huellas CV antes",
+      "observado": "CV total 0 · MINSUR total 143 (CV antes 143) · contenido igual true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-310",
+      "que": "A: una fila de trazabilidad por fila de origen, todas «copiada»",
+      "esperado": "143 filas · copiada",
+      "observado": "143 filas · acciones copiada",
+      "resultado": "Aprobado",
+      "detalle": [
+        {
+          "tabla": "gas_archivos_originales",
+          "accion": "copiada",
+          "n": 4
+        },
+        {
+          "tabla": "gas_detectores",
+          "accion": "copiada",
+          "n": 3
+        },
+        {
+          "tabla": "gas_importaciones",
+          "accion": "copiada",
+          "n": 4
+        },
+        {
+          "tabla": "gas_justificaciones",
+          "accion": "copiada",
+          "n": 1
+        },
+        {
+          "tabla": "gas_lectura_fuentes",
+          "accion": "copiada",
+          "n": 64
+        },
+        {
+          "tabla": "gas_lecturas",
+          "accion": "copiada",
+          "n": 64
+        },
+        {
+          "tabla": "gas_umbrales",
+          "accion": "copiada",
+          "n": 3
+        }
+      ]
+    },
+    {
+      "cp": "CP-310",
+      "que": "A: cada fila de trazabilidad tiene origen, destino, lote, fecha y fila original",
+      "esperado": "143 completas",
+      "observado": "143 de 143",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-310",
+      "que": "A: RLS de gas_migracion_espacio con sigma_app: Minsur ve lo suyo, CV, SM y sin tenant ven 0",
+      "esperado": "MINSUR 143 · CV 0 · SM 0 · sin tenant 0",
+      "observado": "MINSUR 143 · CV 0 · SM 0 · sin tenant 0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-311",
+      "que": "A: segundo --apply no duplica datos ni trazabilidad",
+      "esperado": "exit 0 · conteos iguales · trazabilidad 143",
+      "observado": "exit 0 · iguales true · trazabilidad 143",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-314",
+      "que": "A: visibilidad de gases solo para los roles que pueden entrar al módulo (campo:fichas_revisar), con el tenant de MINSUR",
+      "esperado": "administrador,aprobador_firmante,gabinete,lider_proyecto,supervisor",
+      "observado": "administrador,aprobador_firmante,gabinete,lider_proyecto,supervisor",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-312",
+      "que": "MINSUR existe como demo: el comando se niega",
+      "esperado": "exit ≠ 0 · demo o inactivo · nada cambia (CV intacto, sin gases en MINSUR, sin trazabilidad)",
+      "observado": "exit 1 ·  throw new Error('MINSUR existe como demo o inactivo; revisar su estado antes de migrar.'); Error: MINSUR exis · intacto true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-312",
+      "que": "MINSUR existe inactivo: el comando se niega",
+      "esperado": "exit ≠ 0 · demo o inactivo · nada cambia (CV intacto, sin gases en MINSUR, sin trazabilidad)",
+      "observado": "exit 1 ·  throw new Error('MINSUR existe como demo o inactivo; revisar su estado antes de migrar.'); Error: MINSUR exis · intacto true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-312",
+      "que": "CV con retención legal activa: el traslado falla completo y se revierte",
+      "esperado": "exit ≠ 0 · RETENCION_LEGAL · nada cambia (CV intacto, sin gases en MINSUR, sin trazabilidad)",
+      "observado": "exit 1 · PostgresError: RETENCION_LEGAL: El recurso o sus documentos están protegidos por una retención legal. at Error · intacto true",
+      "resultado": "Aprobado"
+    }
+  ],
+  "salidas": {
+    "CP-307_check": {
+      "args": [
+        "--check"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"modo\": \"consulta\",\n  \"espacios\": [\n    {\n      \"id\": \"13f68be3-e4df-4199-966c-fbaeb02bf32f\",\n      \"codigo\": \"CV\",\n      \"es_demo\": false,\n      \"activo\": true,\n      \"gases_habilitado\": false\n    }\n  ],\n  \"filas\": {\n    \"gas_importaciones\": [\n      {\n        \"codigo\": \"CV\",\n        \"cantidad\": 4\n      }\n    ],\n    \"gas_lecturas\": [\n      {\n        \"codigo\": \"CV\",\n        \"cantidad\": 64\n      }\n    ],\n    \"gas_umbrales\": [\n      {\n        \"codigo\": \"CV\",\n        \"cantidad\": 3\n      }\n    ],\n    \"gas_detectores\": [\n      {\n        \"codigo\": \"CV\",\n        \"cantidad\": 3\n      }\n    ],\n    \"gas_registro_seguridad\": [],\n    \"gas_justificaciones\": [\n      {\n        \"codigo\": \"CV\",\n        \"cantidad\": 1\n      }\n    ],\n    \"gas_alarma_justificaciones\": [],\n    \"gas_analisis_ia\": [],\n    \"gas_archivos_originales\": [\n      {\n        \"codigo\": \"CV\",\n        \"cantidad\": 4\n      }\n    ]\n  }\n}\n",
+      "stderr": ""
+    },
+    "CP-307_arg_invalido": {
+      "args": [
+        "--borrar"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "  throw new Error('Uso: node scripts/habilitar-minsur-gases.mjs [--check|--apply]');\r\nError: Uso: node scripts/habilitar-minsur-gases.mjs [--check|--apply]\r"
+    },
+    "CP-307_dos_modos": {
+      "args": [
+        "--check",
+        "--apply"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "  throw new Error('Uso: node scripts/habilitar-minsur-gases.mjs [--check|--apply]');\r\nError: Uso: node scripts/habilitar-minsur-gases.mjs [--check|--apply]\r"
+    },
+    "CP-307_sin_bypassrls": {
+      "args": [
+        "--apply"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "    throw new Error('Usa una cuenta de migraciones con BYPASSRLS; una cuenta de aplicación no puede verificar ambos espacios.');\r\nError: Usa una cuenta de migraciones con BYPASSRLS; una cuenta de aplicación no puede verificar ambos espacios.\r"
+    },
+    "CP-308_apply": {
+      "args": [
+        "--apply"
+      ],
+      "status": 0,
+      "stdout": "{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"gas_migracion_espacio\" already exists, skipping',\n  file: 'parse_utilcmd.c',\n  line: '211',\n  routine: 'transformCreateStmt'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"idx_gas_migracion_espacio_tenant\" already exists, skipping',\n  file: 'index.c',\n  line: '901',\n  routine: 'index_create'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"idx_gas_migracion_espacio_lote\" already exists, skipping',\n  file: 'index.c',\n  line: '901',\n  routine: 'index_create'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'schema \"pg_temp\" does not exist, skipping',\n  where: 'SQL statement \"DROP TABLE IF EXISTS pg_temp.mig_imp\"\\n' +\n    'PL/pgSQL function inline_code_block line 32 at SQL statement',\n  file: 'tablecmds.c',\n  line: '1502',\n  routine: 'DropErrorMsgNonExistent'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'table \"mig_lec\" does not exist, skipping',\n  where: 'SQL statement \"DROP TABLE IF EXISTS pg_temp.mig_lec\"\\n' +\n    'PL/pgSQL function inline_code_block line 49 at SQL statement',\n  file: 'tablecmds.c',\n  line: '1519',\n  routine: 'DropErrorMsgNonExistent'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'table \"mig_arc\" does not exist, skipping',\n  where: 'SQL statement \"DROP TABLE IF EXISTS pg_temp.mig_arc\"\\n' +\n    'PL/pgSQL function inline_code_block line 95 at SQL statement',\n  file: 'tablecmds.c',\n  line: '1519',\n  routine: 'DropErrorMsgNonExistent'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'HU-34: lote 613993f4-5eec-4bcb-9a67-5d23bf3acfa7 · 143 filas de CV trasladadas a MINSUR (ver gas_migracion_espacio).',\n  where: 'PL/pgSQL function inline_code_block line 225 at RAISE',\n  file: 'pl_exec.c',\n  line: '3939',\n  routine: 'exec_stmt_raise'\n}\n{\n  \"modo\": \"aplicado\",\n  \"antes\": {\n    \"espacios\": [\n      {\n        \"id\": \"13f68be3-e4df-4199-966c-fbaeb02bf32f\",\n        \"codigo\": \"CV\",\n        \"es_demo\": false,\n        \"activo\": true,\n        \"gases_habilitado\": false\n      }\n    ],\n    \"filas\": {\n      \"gas_importaciones\": [\n        {\n          \"codigo\": \"CV\",\n          \"cantidad\": 4\n        }\n      ],\n      \"gas_lecturas\": [\n        {\n          \"codigo\": \"CV\",\n          \"cantidad\": 64\n        }\n      ],\n      \"gas_umbrales\": [\n        {\n          \"codigo\": \"CV\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_detectores\": [\n        {\n          \"codigo\": \"CV\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_registro_seguridad\": [],\n      \"gas_justificaciones\": [\n        {\n          \"codigo\": \"CV\",\n          \"cantidad\": 1\n        }\n      ],\n      \"gas_alarma_justificaciones\": [],\n      \"gas_analisis_ia\": [],\n      \"gas_archivos_originales\": [\n        {\n          \"codigo\": \"CV\",\n          \"cantidad\": 4\n        }\n      ]\n    }\n  },\n  \"despues\": {\n    \"espacios\": [\n      {\n        \"id\": \"13f68be3-e4df-4199-966c-fbaeb02bf32f\",\n        \"codigo\": \"CV\",\n        \"es_demo\": false,\n        \"activo\": true,\n        \"gases_habilitado\": false\n      },\n      {\n        \"id\": \"53df843f-b1e7-4a8d-a146-734833ad16ea\",\n        \"codigo\": \"MINSUR\",\n        \"es_demo\": false,\n        \"activo\": true,\n        \"gases_habilitado\": true\n      }\n    ],\n    \"filas\": {\n      \"gas_importaciones\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 4\n        }\n      ],\n      \"gas_lecturas\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 64\n        }\n      ],\n      \"gas_umbrales\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_detectores\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_registro_seguridad\": [],\n      \"gas_justificaciones\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 1\n        }\n      ],\n      \"gas_alarma_justificaciones\": [],\n      \"gas_analisis_ia\": [],\n      \"gas_archivos_originales\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 4\n        }\n      ]\n    }\n  },\n  \"trazabilidad\": [\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_archivos_originales\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 4\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_detectores\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 3\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_importaciones\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 4\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_justificaciones\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 1\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_lectura_fuentes\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 64\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_lecturas\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 64\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_umbrales\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 3\n    }\n  ]\n}\n",
+      "stderr": ""
+    },
+    "CP-311_apply_2": {
+      "args": [
+        "--apply"
+      ],
+      "status": 0,
+      "stdout": "{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"gas_migracion_espacio\" already exists, skipping',\n  file: 'parse_utilcmd.c',\n  line: '211',\n  routine: 'transformCreateStmt'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"idx_gas_migracion_espacio_tenant\" already exists, skipping',\n  file: 'index.c',\n  line: '901',\n  routine: 'index_create'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"idx_gas_migracion_espacio_lote\" already exists, skipping',\n  file: 'index.c',\n  line: '901',\n  routine: 'index_create'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'HU-34: CV no tiene datos de gases; nada que migrar.',\n  where: 'PL/pgSQL function inline_code_block line 27 at RAISE',\n  file: 'pl_exec.c',\n  line: '3939',\n  routine: 'exec_stmt_raise'\n}\n{\n  \"modo\": \"aplicado\",\n  \"antes\": {\n    \"espacios\": [\n      {\n        \"id\": \"13f68be3-e4df-4199-966c-fbaeb02bf32f\",\n        \"codigo\": \"CV\",\n        \"es_demo\": false,\n        \"activo\": true,\n        \"gases_habilitado\": false\n      },\n      {\n        \"id\": \"53df843f-b1e7-4a8d-a146-734833ad16ea\",\n        \"codigo\": \"MINSUR\",\n        \"es_demo\": false,\n        \"activo\": true,\n        \"gases_habilitado\": true\n      }\n    ],\n    \"filas\": {\n      \"gas_importaciones\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 4\n        }\n      ],\n      \"gas_lecturas\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 64\n        }\n      ],\n      \"gas_umbrales\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_detectores\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_registro_seguridad\": [],\n      \"gas_justificaciones\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 1\n        }\n      ],\n      \"gas_alarma_justificaciones\": [],\n      \"gas_analisis_ia\": [],\n      \"gas_archivos_originales\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 4\n        }\n      ]\n    }\n  },\n  \"despues\": {\n    \"espacios\": [\n      {\n        \"id\": \"13f68be3-e4df-4199-966c-fbaeb02bf32f\",\n        \"codigo\": \"CV\",\n        \"es_demo\": false,\n        \"activo\": true,\n        \"gases_habilitado\": false\n      },\n      {\n        \"id\": \"53df843f-b1e7-4a8d-a146-734833ad16ea\",\n        \"codigo\": \"MINSUR\",\n        \"es_demo\": false,\n        \"activo\": true,\n        \"gases_habilitado\": true\n      }\n    ],\n    \"filas\": {\n      \"gas_importaciones\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 4\n        }\n      ],\n      \"gas_lecturas\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 64\n        }\n      ],\n      \"gas_umbrales\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_detectores\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 3\n        }\n      ],\n      \"gas_registro_seguridad\": [],\n      \"gas_justificaciones\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 1\n        }\n      ],\n      \"gas_alarma_justificaciones\": [],\n      \"gas_analisis_ia\": [],\n      \"gas_archivos_originales\": [\n        {\n          \"codigo\": \"MINSUR\",\n          \"cantidad\": 4\n        }\n      ]\n    }\n  },\n  \"trazabilidad\": [\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_archivos_originales\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 4\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_detectores\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 3\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_importaciones\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 4\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_justificaciones\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 1\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_lectura_fuentes\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 64\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_lecturas\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 64\n    },\n    {\n      \"lote\": \"613993f4-5eec-4bcb-9a67-5d23bf3acfa7\",\n      \"tabla\": \"gas_umbrales\",\n      \"accion\": \"copiada\",\n      \"cantidad\": 3\n    }\n  ]\n}\n",
+      "stderr": ""
+    },
+    "CP-312_sigma_ss15_a_demo": {
+      "args": [
+        "--apply"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "        throw new Error('MINSUR existe como demo o inactivo; revisar su estado antes de migrar.');\r\nError: MINSUR existe como demo o inactivo; revisar su estado antes de migrar.\r"
+    },
+    "CP-312_sigma_ss15_a_inactivo": {
+      "args": [
+        "--apply"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "        throw new Error('MINSUR existe como demo o inactivo; revisar su estado antes de migrar.');\r\nError: MINSUR existe como demo o inactivo; revisar su estado antes de migrar.\r"
+    },
+    "CP-312_sigma_ss15_a_retencion": {
+      "args": [
+        "--apply"
+      ],
+      "status": 1,
+      "stdout": "{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"gas_migracion_espacio\" already exists, skipping',\n  file: 'parse_utilcmd.c',\n  line: '211',\n  routine: 'transformCreateStmt'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"idx_gas_migracion_espacio_tenant\" already exists, skipping',\n  file: 'index.c',\n  line: '901',\n  routine: 'index_create'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '42P07',\n  message: 'relation \"idx_gas_migracion_espacio_lote\" already exists, skipping',\n  file: 'index.c',\n  line: '901',\n  routine: 'index_create'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'schema \"pg_temp\" does not exist, skipping',\n  where: 'SQL statement \"DROP TABLE IF EXISTS pg_temp.mig_imp\"\\n' +\n    'PL/pgSQL function inline_code_block line 32 at SQL statement',\n  file: 'tablecmds.c',\n  line: '1502',\n  routine: 'DropErrorMsgNonExistent'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'table \"mig_lec\" does not exist, skipping',\n  where: 'SQL statement \"DROP TABLE IF EXISTS pg_temp.mig_lec\"\\n' +\n    'PL/pgSQL function inline_code_block line 49 at SQL statement',\n  file: 'tablecmds.c',\n  line: '1519',\n  routine: 'DropErrorMsgNonExistent'\n}\n{\n  severity_local: 'NOTICE',\n  severity: 'NOTICE',\n  code: '00000',\n  message: 'table \"mig_arc\" does not exist, skipping',\n  where: 'SQL statement \"DROP TABLE IF EXISTS pg_temp.mig_arc\"\\n' +\n    'PL/pgSQL function inline_code_block line 95 at SQL statement',\n  file: 'tablecmds.c',\n  line: '1519',\n  routine: 'DropErrorMsgNonExistent'\n}\n",
+      "stderr": "PostgresError: RETENCION_LEGAL: El recurso o sus documentos están protegidos por una retención legal.\r\n    at ErrorResponse (file:///C:/Proyectos/SIGMA/backend/node_modules/postgres/src/connection.js:815:30)\r"
+    }
+  }
+}

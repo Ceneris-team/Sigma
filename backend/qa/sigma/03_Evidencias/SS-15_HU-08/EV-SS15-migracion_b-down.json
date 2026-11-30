@@ -1,0 +1,27 @@
+{
+  "fase": "b-down",
+  "resultados": [
+    {
+      "cp": "CP-313",
+      "que": "reversión manual 0130 sobre B: se ejecuta sin error de FK",
+      "esperado": "sin error",
+      "observado": "sin error",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-313",
+      "que": "reversión: CV vuelve exactamente a su estado previo",
+      "esperado": "huellas CV = antes",
+      "observado": "iguales",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-313",
+      "que": "reversión: MINSUR vuelve a sus datos propios (límite 10/15 y lecturas propias intactas)",
+      "esperado": "huellas MINSUR = antes",
+      "observado": "iguales",
+      "resultado": "Aprobado"
+    }
+  ],
+  "salidas": {}
+}

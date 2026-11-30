@@ -1,0 +1,72 @@
+[
+  {
+    "quien": "admin-minsur",
+    "espacio": "MINSUR",
+    "esperado": "ve el módulo",
+    "urlInicio": "/espacios/MINSUR/inicio",
+    "enlacesMenu": 2,
+    "etiquetaShellProyectoDemo": true,
+    "marcaDemo": 0,
+    "httpModulo": 200,
+    "urlModulo": "/espacios/MINSUR/analisis-datos",
+    "detectoresVisibles": [
+      "QA-SS15-001",
+      "QA-SS15-002",
+      "QA-SS15-003",
+      "QA-SS15-004"
+    ],
+    "avisoBloqueo": false,
+    "marcaDemoModulo": false,
+    "ok": true
+  },
+  {
+    "quien": "supervisor-minsur",
+    "espacio": "MINSUR",
+    "esperado": "ve el módulo",
+    "urlInicio": "/espacios/MINSUR/inicio",
+    "enlacesMenu": 2,
+    "etiquetaShellProyectoDemo": true,
+    "marcaDemo": 0,
+    "httpModulo": 200,
+    "urlModulo": "/espacios/MINSUR/analisis-datos",
+    "detectoresVisibles": [
+      "QA-SS15-001",
+      "QA-SS15-002",
+      "QA-SS15-003",
+      "QA-SS15-004"
+    ],
+    "avisoBloqueo": false,
+    "marcaDemoModulo": false,
+    "ok": true
+  },
+  {
+    "quien": "gabinete-minsur",
+    "espacio": "MINSUR",
+    "esperado": "no ve el módulo",
+    "urlInicio": "/espacios/MINSUR/inicio",
+    "enlacesMenu": 0,
+    "etiquetaShellProyectoDemo": true,
+    "marcaDemo": 0,
+    "httpModulo": 404,
+    "urlModulo": "/espacios/MINSUR/analisis-datos",
+    "detectoresVisibles": [],
+    "avisoBloqueo": true,
+    "marcaDemoModulo": false,
+    "ok": true
+  },
+  {
+    "quien": "admin-cv",
+    "espacio": "CV",
+    "esperado": "no ve el módulo",
+    "urlInicio": "/espacios/CV/inicio",
+    "enlacesMenu": 0,
+    "etiquetaShellProyectoDemo": true,
+    "marcaDemo": 0,
+    "httpModulo": 404,
+    "urlModulo": "/espacios/CV/analisis-datos",
+    "detectoresVisibles": [],
+    "avisoBloqueo": true,
+    "marcaDemoModulo": false,
+    "ok": true
+  }
+]

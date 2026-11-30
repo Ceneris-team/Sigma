@@ -94,10 +94,18 @@ RQ-15 y RQ-16 vuelven a **Aprobado**. Del libro faltan aún CP-053 a CP-064
 > 3. Quitar el caso en esta tabla y, si es CP-065 o CP-066, su `describe` en
 >    `qa-cp-registro.spec.ts`.
 
-## SIG-58 · HU-34 · Operar el módulo de gases en el espacio de Minsur (17/11/2026)
+## SIG-58 · HU-34 = SS-15 · HU-08 · Operar el módulo de gases en el espacio de Minsur (17/11/2026)
 
 Historia del tablero SIG sobre el módulo de gases; sus casos quedan aquí, con la
 clave SIG anotada, igual que HU-19.
+
+**Equivalencia de tablero.** En el tablero SS la misma historia es **SS-15 · HU-08**
+(subtarea QA SS-252). La ronda 1 de SS-15 (30/11/2026, `develop` d5a41f8e) probó el
+comando `habilitar-minsur-gases.mjs`, la reversión 0130, la API y la pantalla en la
+carpeta de la plataforma, porque el código es compartido: `SIG:CP-307` a `SIG:CP-318`
+y `SIG:RG-115` (RQ-107 a RQ-109 de `sigma/`), 11/12 aprobados, **NO APTO** por
+`SIG:DEF-38` («Proyecto demo» en el menú del espacio Minsur). Aquí RQ-40 los cita sin
+copiarlos; CP-068 a CP-070 siguen pendientes de ejecutar en este libro.
 
 | Clave | Subtarea | Qué se cambió | Caso | Estado |
 |---|---|---|---|---|
