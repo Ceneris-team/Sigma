@@ -1,0 +1,22 @@
+{
+  "intentos": [
+    {
+      "que": "umbral",
+      "status": 200
+    },
+    {
+      "que": "hora",
+      "status": 200
+    },
+    {
+      "que": "alarma",
+      "status": 400,
+      "mensaje": "La alarma indicada no existe. Recarga las alarmas de la jornada."
+    }
+  ],
+  "aSinCambios": true,
+  "umbralEnB": {
+    "twa": 9.9,
+    "sup": 0.5
+  }
+}

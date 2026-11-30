@@ -1,0 +1,200 @@
+FAIL src/modules/analisis-gases/qa-cp-registro.spec.ts (11.92 s)
+  ● Console
+
+    console.log
+          CP-027 · pantalla: [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1151:15)
+
+    console.log
+          CP-027 · PDF     : [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1152:15)
+
+  ● QA · lo que la persona registra sobre la jornada › CP-024 - borrador parcial y cierre obligatorio (HU-SA86) › el PDF diferencia un borrador de una jornada cerrada
+
+    ServiceUnavailableException: La generación PDF requiere el contexto de una organización.
+
+    [0m [90m 151 |[39m )[33m:[39m [33mPromise[39m[33m<[39m[33mBuffer[39m[33m>[39m {
+     [90m 152 |[39m   [36mif[39m ([33m![39mtenantId)
+    [31m[1m>[22m[39m[90m 153 |[39m     [36mthrow[39m [36mnew[39m [33mServiceUnavailableException[39m(
+     [90m     |[39m           [31m[1m^[22m[39m
+     [90m 154 |[39m       [32m'La generación PDF requiere el contexto de una organización.'[39m[33m,[39m
+     [90m 155 |[39m     )[33m;[39m
+     [90m 156 |[39m   [36mconst[39m url [33m=[39m process[33m.[39menv[33m.[39m[33mREDIS_URL[39m[33m;[39m[0m
+
+      at generarPdfRemoto (pdf-worker/cliente.ts:153:11)
+      at AnalisisDatosReporteService.dibujar (modules/analisis-gases/reporte/analisis-datos-reporte.service.ts:343:28)
+      at AnalisisDatosReporteService.generarPdf (modules/analisis-gases/reporte/analisis-datos-reporte.service.ts:148:20)
+      at modules/analisis-gases/qa-cp-registro.spec.ts:853:26
+      at modules/analisis-gases/qa-cp-registro.spec.ts:266:9
+      at scope (../../../wt-develop/backend/node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../../../wt-develop/backend/node_modules/postgres/cjs/src/index.js:243:14)
+      at enJornadaCon (modules/analisis-gases/qa-cp-registro.spec.ts:222:5)
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:847:7)
+
+FAIL src/modules/analisis-gases/qa-cp-importacion.spec.ts (35.348 s)
+  ● QA · entrada de datos de Análisis de Datos › CP-003 · la jornada completa de cinco archivos › el espacio con norma SSOst0026 la siembra con su fuente al importar un gas por primera vez
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "fuente_norma": "SSOst0026 6.1.5.A",
+    +   "fuente_norma": "SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)",
+        "maximo": 23.5,
+        "minimo": 19.5,
+        "minimo_equipo": 25,
+      }
+
+    [0m [90m 346 |[39m         [33mREFERENCIA_SSO[39m[33m,[39m
+     [90m 347 |[39m       )[33m;[39m
+    [31m[1m>[22m[39m[90m 348 |[39m       expect(fila)[33m.[39mtoEqual({
+     [90m     |[39m                    [31m[1m^[22m[39m
+     [90m 349 |[39m         minimo[33m:[39m [35m19.5[39m[33m,[39m
+     [90m 350 |[39m         maximo[33m:[39m [35m23.5[39m[33m,[39m
+     [90m 351 |[39m         fuente_norma[33m:[39m [32m'SSOst0026 6.1.5.A'[39m[33m,[39m[0m
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-importacion.spec.ts:348:20)
+
+PASS src/modules/analisis-gases/qa-cp-jornada.spec.ts (8.396 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../../../wt-develop/backend/node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-015 · mínimo 19.5 %vol a las 06:39:14 | promedio de ese bloque: 20.13 %vol
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:425:15)
+
+    console.log
+          CP-015 · 1 episodio(s): 06:39:14→06:39:28 (14 s, pico 19.5)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:437:15)
+
+    console.log
+          CP-016 · separación 6 min con vuelta a rango (corte sin lectura: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:509:15)
+
+    console.log
+          CP-017 · separación 12 min (corte: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:563:13)
+
+    console.log
+          CP-032 · episodio 06:39:14 → 06:39:28 = 14 s, dentro de un bloque de 300 s
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:600:13)
+
+    console.log
+          CP-019 · CO 25 → 30 ppm | fuente: (ninguna)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:688:13)
+
+    console.log
+          CP-037 · malla enviada al gráfico: 06:00 06:05 06:10 06:15 06:20 06:25 06:30 06:35 06:40 06:45 06:50 06:55
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:994:15)
+
+    console.log
+          CP-038 · H2S 0/2 h fuera | O2 1/2 h fuera
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:1081:13)
+
+PASS src/modules/analisis-gases/qa-hu23-flota.spec.ts (182.31 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../../../wt-develop/backend/node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu22-detectores.spec.ts (8.094 s)
+FAIL src/modules/analisis-gases/qa-cp-sprint2.spec.ts (5.854 s)
+  ● QA · historias del MIN Sprint 2 › CP-050 · los procesos automáticos no tocan otros programas (HT-11) › ya no hay crons de EMOs, ausencias ni correo de calibración
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+    +   "modules/notificaciones-organizacion/notificaciones.service.ts",
+        "modules/retencion/retencion.service.ts",
+        "modules/usuarios/equipo-trabajo-expiracion.cron.ts",
+      ]
+
+    [0m [90m 417 |[39m       [90m// La retención HU-SA65 se ejecuta por programa y solo con reglas activas;[39m
+     [90m 418 |[39m       [90m// el otro cron vence el modo híbrido de cada cuenta.[39m
+    [31m[1m>[22m[39m[90m 419 |[39m       expect(programados)[33m.[39mtoEqual([
+     [90m     |[39m                           [31m[1m^[22m[39m
+     [90m 420 |[39m         [32m'modules/retencion/retencion.service.ts'[39m[33m,[39m
+     [90m 421 |[39m         [32m'modules/usuarios/equipo-trabajo-expiracion.cron.ts'[39m[33m,[39m
+     [90m 422 |[39m       ])[33m;[39m[0m
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-sprint2.spec.ts:419:27)
+
+PASS src/modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts (14.514 s)
+FAIL src/modules/analisis-gases/qa-hu05-auditoria.spec.ts
+  ● Console
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'constraint "gas_umbrales_tolerancia_deriva_check" of relation "gas_umbrales" does not exist, skipping',
+        file: 'tablecmds.c',
+        line: '14712',
+        routine: 'ATExecDropConstraint'
+      }
+
+      at NoticeResponse (../../../wt-develop/backend/node_modules/postgres/cjs/src/connection.js:918:17)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 4 other objects',
+        detail: 'drop cascades to table qa_sig29_ce4c8228690d4693a8dfda7fcb55e8ad.programas\n' +
+          'drop cascades to table qa_sig29_ce4c8228690d4693a8dfda7fcb55e8ad.usuarios\n' +
+          'drop cascades to table qa_sig29_ce4c8228690d4693a8dfda7fcb55e8ad.gas_umbrales\n' +
+          'drop cascades to table qa_sig29_ce4c8228690d4693a8dfda7fcb55e8ad.auditoria_acciones',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../../../wt-develop/backend/node_modules/postgres/cjs/src/connection.js:918:17)
+
+  ● CP-048 · SIG-29 auditoría de cada edición del umbral › gas inexistente conserva el 404 y no escribe auditoría
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: NotFoundException
+    Received constructor: BadRequestException
+
+    [0m [90m 206 |[39m     [36mawait[39m expect(
+     [90m 207 |[39m       servicio()[33m.[39mguardarUmbral([32m'CO'[39m[33m,[39m input[33m,[39m usuarioId)[33m,[39m
+    [31m[1m>[22m[39m[90m 208 |[39m     )[33m.[39mrejects[33m.[39mtoBeInstanceOf([33mNotFoundException[39m)[33m;[39m
+     [90m     |[39m               [31m[1m^[22m[39m
+     [90m 209 |[39m     expect([36mawait[39m cx[32m`SELECT * FROM auditoria_acciones`[39m)[33m.[39mtoHaveLength([35m0[39m)[33m;[39m
+     [90m 210 |[39m   })[33m;[39m
+     [90m 211 |[39m })[33m;[39m[0m
+
+      at Object.toBeInstanceOf (../../../wt-develop/backend/node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (modules/analisis-gases/qa-hu05-auditoria.spec.ts:208:15)
+
+Test Suites: 4 failed, 4 passed, 8 total
+Tests:       4 failed, 246 passed, 250 total
+Snapshots:   0 total
+Time:        268.722 s
+Ran all test suites matching (qa-hu05-auditoria|analisis-datos-simulacion.integration|qa-cp-sprint2|qa-cp-importacion|qa-cp-jornada|qa-hu23-flota|qa-cp-registro|qa-hu22-detectores)\.spec\.ts$.
+Test results written to: ..\..\ev-ss12\RG-114_8suites_padre.json

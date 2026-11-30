@@ -1,0 +1,29 @@
+{
+  "intentos": [
+    {
+      "que": "umbral + usuarioId/fecha",
+      "status": 400,
+      "mensaje": [
+        "property usuarioId should not exist",
+        "property fecha should not exist"
+      ]
+    },
+    {
+      "que": "hora + creadoPor",
+      "status": 400,
+      "mensaje": [
+        "property creadoPor should not exist"
+      ]
+    },
+    {
+      "que": "alarma + creadoPor",
+      "status": 400,
+      "mensaje": [
+        "property creadoPor should not exist"
+      ]
+    }
+  ],
+  "eventosAntes": 6,
+  "eventosDespues": 6,
+  "sinCambios": true
+}

@@ -1,0 +1,25 @@
+# CP-295 · 0109 repetida · develop d5a41f8e · 2026-11-30T11:47:18-05:00
+## Antes
+        permiso         | filas_permiso | asignaciones 
+------------------------+---------------+--------------
+ campo:gases_configurar |             1 |            2
+ campo:umbrales_editar  |             1 |            2
+(2 rows)
+
+## Ejecución 1 de 0109
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+exit=0
+## Ejecución 2 de 0109
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+exit=0
+## Después
+        permiso         | filas_permiso | asignaciones 
+------------------------+---------------+--------------
+ campo:gases_configurar |             1 |            2
+ campo:umbrales_editar  |             1 |            2
+(2 rows)
+

@@ -1,0 +1,1231 @@
+  console.log
+    ◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../../../wt-develop/backend/node_modules/dotenv/lib/main.js:131:11)
+
+  console.log
+    {
+      severity_local: 'NOTICE',
+      severity: 'NOTICE',
+      code: '00000',
+      message: 'drop cascades to 4 other objects',
+      detail: 'drop cascades to table qa_sig205_2ef065f191ba459395c025a61f098cf4.programa_modulos\n' +
+        'drop cascades to table qa_sig205_2ef065f191ba459395c025a61f098cf4.roles\n' +
+        'drop cascades to table qa_sig205_2ef065f191ba459395c025a61f098cf4.programa_rol_modulos\n' +
+        'drop cascades to table qa_sig205_2ef065f191ba459395c025a61f098cf4.usuarios',
+      file: 'dependency.c',
+      line: '1165',
+      routine: 'reportDependentObjects'
+    }
+
+      at NoticeResponse (../../../wt-develop/backend/node_modules/postgres/cjs/src/connection.js:918:17)
+
+FAIL src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts (8.092 s)
+  QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo
+    √ encuentra las rutas del controlador (5 ms)
+    √ detectores exige analisis_datos y no es pública (3 ms)
+    √ registrarDetector exige analisis_datos y no es pública (1 ms)
+    √ editarDetector exige analisis_datos y no es pública (1 ms)
+    √ flota exige analisis_datos y no es pública (1 ms)
+    √ resumen exige analisis_datos y no es pública
+    √ serie exige analisis_datos y no es pública (1 ms)
+    √ reporte exige analisis_datos y no es pública (1 ms)
+    √ jornadas exige analisis_datos y no es pública (1 ms)
+    √ seguridad exige analisis_datos y no es pública (1 ms)
+    √ alarmasRango exige analisis_datos y no es pública (1 ms)
+    √ guardarRegistroSeguridad exige analisis_datos y no es pública (1 ms)
+    √ estadoAsistente exige analisis_datos y no es pública (1 ms)
+    √ asistenteIa exige analisis_datos y no es pública
+    √ conversar exige analisis_datos y no es pública
+    √ importar exige analisis_datos y no es pública (1 ms)
+    √ revisarDetectores exige analisis_datos y no es pública (1 ms)
+    √ importarLote exige analisis_datos y no es pública (1 ms)
+    √ estadoGases exige analisis_datos y no es pública (1 ms)
+    √ cobertura exige analisis_datos y no es pública
+    √ limpiarImportaciones exige analisis_datos y no es pública
+    √ historialImportaciones exige analisis_datos y no es pública
+    √ descargarOriginal exige analisis_datos y no es pública (1 ms)
+    √ eliminarImportacion exige analisis_datos y no es pública
+    √ guardarUmbral exige analisis_datos y no es pública
+    √ historialUmbral exige analisis_datos y no es pública (1 ms)
+    √ historialConfiguracion exige analisis_datos y no es pública (1 ms)
+    √ derivaCero exige analisis_datos y no es pública
+    √ guardarJustificacion exige analisis_datos y no es pública (1 ms)
+    √ guardarJustificacionAlarma exige analisis_datos y no es pública (1 ms)
+    √ el guard y el contexto de programa son globales en app.module (2 ms)
+  QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo
+    √ analisis-datos.service.ts no contiene el código 'CV' ni codigoProgramaEfectivo (1 ms)
+    √ analisis-datos-reporte.service.ts no contiene el código 'CV' ni codigoProgramaEfectivo (1 ms)
+    √ analisis-datos-asistente.service.ts no contiene el código 'CV' ni codigoProgramaEfectivo (2 ms)
+    √ analisis-datos.controller.ts no contiene el código 'CV' ni codigoProgramaEfectivo (2 ms)
+    √ programaId() devuelve el programa de la petición (1 ms)
+    √ sin espacio en la petición responde 404 en vez de caer a CV (1 ms)
+  QA · SIG-205 acceso por API a espacios habilitados y no habilitados
+    × el owner tampoco entra a un espacio sin el módulo (17 ms)
+    × un rol con el módulo oculto en MINSUR recibe 403, no solo pierde el menú (16 ms)
+    × encender y apagar el flag del tenant en programa_modulos cambia el acceso (29 ms)
+    √ sin espacio en la petición responde 403 antes del servicio (10 ms)
+    espacio CV, sin el módulo
+      × GET /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio (125 ms)
+      × POST /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio (22 ms)
+      × PUT /monitoreo/analisis-datos/detectores/:param responde 403 y no llega al servicio (20 ms)
+      × GET /monitoreo/analisis-datos/flota responde 403 y no llega al servicio (20 ms)
+      × GET /monitoreo/analisis-datos/resumen responde 403 y no llega al servicio (22 ms)
+      × GET /monitoreo/analisis-datos/serie responde 403 y no llega al servicio (21 ms)
+      × GET /monitoreo/analisis-datos/reporte responde 403 y no llega al servicio (17 ms)
+      × GET /monitoreo/analisis-datos/jornadas responde 403 y no llega al servicio (18 ms)
+      × GET /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio (30 ms)
+      × GET /monitoreo/analisis-datos/alarmas responde 403 y no llega al servicio (19 ms)
+      × PUT /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio (20 ms)
+      × GET /monitoreo/analisis-datos/asistente/estado responde 403 y no llega al servicio (16 ms)
+      × POST /monitoreo/analisis-datos/asistente responde 403 y no llega al servicio (16 ms)
+      × POST /monitoreo/analisis-datos/asistente/chat responde 403 y no llega al servicio (14 ms)
+      × POST /monitoreo/analisis-datos/importar responde 403 y no llega al servicio (17 ms)
+      × POST /monitoreo/analisis-datos/revisar-detectores responde 403 y no llega al servicio (18 ms)
+      × POST /monitoreo/analisis-datos/importar-lote responde 403 y no llega al servicio (18 ms)
+      × GET /monitoreo/analisis-datos/estado-gases responde 403 y no llega al servicio (20 ms)
+      × GET /monitoreo/analisis-datos/cobertura responde 403 y no llega al servicio (20 ms)
+      × DELETE /monitoreo/analisis-datos/importaciones responde 403 y no llega al servicio (19 ms)
+      × GET /monitoreo/analisis-datos/importaciones/historial responde 403 y no llega al servicio (16 ms)
+      × GET /monitoreo/analisis-datos/importaciones/:param/original responde 403 y no llega al servicio (17 ms)
+      × DELETE /monitoreo/analisis-datos/importaciones/:param responde 403 y no llega al servicio (16 ms)
+      × PUT /monitoreo/analisis-datos/umbrales/:param responde 403 y no llega al servicio (14 ms)
+      × GET /monitoreo/analisis-datos/umbrales/:param/historial responde 403 y no llega al servicio (16 ms)
+      × GET /monitoreo/analisis-datos/configuracion/historial responde 403 y no llega al servicio (17 ms)
+      × GET /monitoreo/analisis-datos/configuracion/deriva responde 403 y no llega al servicio (17 ms)
+      × PUT /monitoreo/analisis-datos/justificaciones responde 403 y no llega al servicio (21 ms)
+      × PUT /monitoreo/analisis-datos/alarmas/justificaciones responde 403 y no llega al servicio (20 ms)
+    espacio SM, sin el módulo
+      × GET /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio (19 ms)
+      × POST /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio (17 ms)
+      × PUT /monitoreo/analisis-datos/detectores/:param responde 403 y no llega al servicio (17 ms)
+      × GET /monitoreo/analisis-datos/flota responde 403 y no llega al servicio (16 ms)
+      × GET /monitoreo/analisis-datos/resumen responde 403 y no llega al servicio (15 ms)
+      × GET /monitoreo/analisis-datos/serie responde 403 y no llega al servicio (18 ms)
+      × GET /monitoreo/analisis-datos/reporte responde 403 y no llega al servicio (29 ms)
+      × GET /monitoreo/analisis-datos/jornadas responde 403 y no llega al servicio (18 ms)
+      × GET /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio (22 ms)
+      × GET /monitoreo/analisis-datos/alarmas responde 403 y no llega al servicio (16 ms)
+      × PUT /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio (12 ms)
+      × GET /monitoreo/analisis-datos/asistente/estado responde 403 y no llega al servicio (14 ms)
+      × POST /monitoreo/analisis-datos/asistente responde 403 y no llega al servicio (13 ms)
+      × POST /monitoreo/analisis-datos/asistente/chat responde 403 y no llega al servicio (13 ms)
+      × POST /monitoreo/analisis-datos/importar responde 403 y no llega al servicio (53 ms)
+      × POST /monitoreo/analisis-datos/revisar-detectores responde 403 y no llega al servicio (17 ms)
+      × POST /monitoreo/analisis-datos/importar-lote responde 403 y no llega al servicio (24 ms)
+      × GET /monitoreo/analisis-datos/estado-gases responde 403 y no llega al servicio (21 ms)
+      × GET /monitoreo/analisis-datos/cobertura responde 403 y no llega al servicio (15 ms)
+      × DELETE /monitoreo/analisis-datos/importaciones responde 403 y no llega al servicio (15 ms)
+      × GET /monitoreo/analisis-datos/importaciones/historial responde 403 y no llega al servicio (15 ms)
+      × GET /monitoreo/analisis-datos/importaciones/:param/original responde 403 y no llega al servicio (18 ms)
+      × DELETE /monitoreo/analisis-datos/importaciones/:param responde 403 y no llega al servicio (18 ms)
+      × PUT /monitoreo/analisis-datos/umbrales/:param responde 403 y no llega al servicio (14 ms)
+      × GET /monitoreo/analisis-datos/umbrales/:param/historial responde 403 y no llega al servicio (19 ms)
+      × GET /monitoreo/analisis-datos/configuracion/historial responde 403 y no llega al servicio (17 ms)
+      × GET /monitoreo/analisis-datos/configuracion/deriva responde 403 y no llega al servicio (15 ms)
+      × PUT /monitoreo/analisis-datos/justificaciones responde 403 y no llega al servicio (18 ms)
+      × PUT /monitoreo/analisis-datos/alarmas/justificaciones responde 403 y no llega al servicio (19 ms)
+    espacio MINSUR, con el módulo
+      √ GET /monitoreo/analisis-datos/detectores no responde 403 (16 ms)
+      √ POST /monitoreo/analisis-datos/detectores no responde 403 (20 ms)
+      √ PUT /monitoreo/analisis-datos/detectores/:param no responde 403 (17 ms)
+      √ GET /monitoreo/analisis-datos/flota no responde 403 (15 ms)
+      √ GET /monitoreo/analisis-datos/resumen no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/serie no responde 403 (16 ms)
+      √ GET /monitoreo/analisis-datos/reporte no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/jornadas no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/seguridad no responde 403 (13 ms)
+      √ GET /monitoreo/analisis-datos/alarmas no responde 403 (15 ms)
+      √ PUT /monitoreo/analisis-datos/seguridad no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/asistente/estado no responde 403 (18 ms)
+      √ POST /monitoreo/analisis-datos/asistente no responde 403 (13 ms)
+      √ POST /monitoreo/analisis-datos/asistente/chat no responde 403 (14 ms)
+      √ POST /monitoreo/analisis-datos/importar no responde 403 (15 ms)
+      √ POST /monitoreo/analisis-datos/revisar-detectores no responde 403 (24 ms)
+      √ POST /monitoreo/analisis-datos/importar-lote no responde 403 (13 ms)
+      √ GET /monitoreo/analisis-datos/estado-gases no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/cobertura no responde 403 (14 ms)
+      √ DELETE /monitoreo/analisis-datos/importaciones no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/importaciones/historial no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/importaciones/:param/original no responde 403 (13 ms)
+      √ DELETE /monitoreo/analisis-datos/importaciones/:param no responde 403 (16 ms)
+      √ PUT /monitoreo/analisis-datos/umbrales/:param no responde 403 (14 ms)
+      √ GET /monitoreo/analisis-datos/umbrales/:param/historial no responde 403 (13 ms)
+      √ GET /monitoreo/analisis-datos/configuracion/historial no responde 403 (15 ms)
+      √ GET /monitoreo/analisis-datos/configuracion/deriva no responde 403 (13 ms)
+      √ PUT /monitoreo/analisis-datos/justificaciones no responde 403 (13 ms)
+      √ PUT /monitoreo/analisis-datos/alarmas/justificaciones no responde 403 (13 ms)
+      × GET resumen llega al servicio y responde 200 (16 ms)
+  QA · SIG-205 la página del frontend también restringe (proxy.ts)
+    √ la ruta /analisis-datos es del módulo analisis_datos (7 ms)
+    √ /espacios/CV/analisis-datos se reescribe a la página 404 (31 ms)
+    √ /espacios/SM/analisis-datos se reescribe a la página 404 (3 ms)
+    √ /espacios/MINSUR/analisis-datos sirve la página (2 ms)
+    √ no abre gases si falla la comprobación de módulos: red (3 ms)
+    √ no abre gases si falla la comprobación de módulos: 500 (2 ms)
+    √ no abre gases si falla la comprobación de módulos: respuesta inválida (3 ms)
+    √ el 503 es una página HTML con Reintentar y Volver al inicio (3 ms)
+    √ la página de error escapa el HTML de sus textos (1 ms)
+    √ el 503 no inyecta como HTML el código del espacio de la URL (3 ms)
+    √ sin sesión redirige a /login antes de mirar el módulo (4 ms)
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › POST /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › PUT /monitoreo/analisis-datos/detectores/:param responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/flota responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/resumen responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/serie responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/reporte responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/jornadas responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/alarmas responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › PUT /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/asistente/estado responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › POST /monitoreo/analisis-datos/asistente responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › POST /monitoreo/analisis-datos/asistente/chat responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › POST /monitoreo/analisis-datos/importar responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › POST /monitoreo/analisis-datos/revisar-detectores responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › POST /monitoreo/analisis-datos/importar-lote responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/estado-gases responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/cobertura responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › DELETE /monitoreo/analisis-datos/importaciones responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/importaciones/historial responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/importaciones/:param/original responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › DELETE /monitoreo/analisis-datos/importaciones/:param responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › PUT /monitoreo/analisis-datos/umbrales/:param responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/umbrales/:param/historial responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/configuracion/historial responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › GET /monitoreo/analisis-datos/configuracion/deriva responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › PUT /monitoreo/analisis-datos/justificaciones responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio CV, sin el módulo › PUT /monitoreo/analisis-datos/alarmas/justificaciones responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › POST /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › PUT /monitoreo/analisis-datos/detectores/:param responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/flota responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/resumen responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/serie responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/reporte responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/jornadas responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/alarmas responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › PUT /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/asistente/estado responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › POST /monitoreo/analisis-datos/asistente responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › POST /monitoreo/analisis-datos/asistente/chat responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › POST /monitoreo/analisis-datos/importar responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › POST /monitoreo/analisis-datos/revisar-detectores responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › POST /monitoreo/analisis-datos/importar-lote responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/estado-gases responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/cobertura responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › DELETE /monitoreo/analisis-datos/importaciones responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/importaciones/historial responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/importaciones/:param/original responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › DELETE /monitoreo/analisis-datos/importaciones/:param responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › PUT /monitoreo/analisis-datos/umbrales/:param responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/umbrales/:param/historial responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/configuracion/historial responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › GET /monitoreo/analisis-datos/configuracion/deriva responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › PUT /monitoreo/analisis-datos/justificaciones responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio SM, sin el módulo › PUT /monitoreo/analisis-datos/alarmas/justificaciones responde 403 y no llega al servicio
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 352 |[39m       )([32m'%s responde 403 y no llega al servicio'[39m[33m,[39m [36masync[39m (_n[33m,[39m r) [33m=>[39m {
+     [90m 353 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir(r[33m.[39mmetodo[33m,[39m r[33m.[39mruta[33m,[39m espacio)[33m;[39m
+    [31m[1m>[22m[39m[90m 354 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 355 |[39m         expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 356 |[39m           [33mMODULO[39m[33m,[39m
+     [90m 357 |[39m         ])[33m;[39m[0m
+
+      at modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:354:28
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › espacio MINSUR, con el módulo › GET resumen llega al servicio y responde 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 500
+
+    [0m [90m 376 |[39m       it([32m'GET resumen llega al servicio y responde 200'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 377 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m pedir([32m'get'[39m[33m,[39m [32m`${BASE}/resumen`[39m[33m,[39m [32m'MINSUR'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 378 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m200[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 379 |[39m         expect(llamadas)[33m.[39mtoEqual([[32m'resumen'[39m])[33m;[39m
+     [90m 380 |[39m       })[33m;[39m
+     [90m 381 |[39m     })[33m;[39m[0m
+
+      at Object.<anonymous> (modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:378:28)
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › el owner tampoco entra a un espacio sin el módulo
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 383 |[39m     it([32m'el owner tampoco entra a un espacio sin el módulo'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 384 |[39m       [36mconst[39m res [33m=[39m [36mawait[39m pedir([32m'post'[39m[33m,[39m [32m`${BASE}/importar`[39m[33m,[39m [32m'CV'[39m[33m,[39m [32m'owner'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 385 |[39m       expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                          [31m[1m^[22m[39m
+     [90m 386 |[39m       expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloInactivo)[33m.[39mtoEqual([
+     [90m 387 |[39m         [33mMODULO[39m[33m,[39m
+     [90m 388 |[39m       ])[33m;[39m[0m
+
+      at Object.<anonymous> (modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:385:26)
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › un rol con el módulo oculto en MINSUR recibe 403, no solo pierde el menú
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 396 |[39m         [32m'monitorista'[39m[33m,[39m
+     [90m 397 |[39m       )[33m;[39m
+    [31m[1m>[22m[39m[90m 398 |[39m       expect(res[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                          [31m[1m^[22m[39m
+     [90m 399 |[39m       expect((res[33m.[39mbody [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m)[33m.[39mmoduloNoPermitido)[33m.[39mtoEqual([
+     [90m 400 |[39m         [33mMODULO[39m[33m,[39m
+     [90m 401 |[39m       ])[33m;[39m[0m
+
+      at Object.<anonymous> (modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:398:26)
+
+  ● QA · SIG-205 acceso por API a espacios habilitados y no habilitados › encender y apagar el flag del tenant en programa_modulos cambia el acceso
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 500
+
+    [0m [90m 406 |[39m       [36mconst[39m cv [33m=[39m espacios[33m.[39m[33mCV[39m[33m.[39mid[33m;[39m
+     [90m 407 |[39m       [36mtry[39m {
+    [31m[1m>[22m[39m[90m 408 |[39m         expect(([36mawait[39m pedir([32m'get'[39m[33m,[39m [32m`${BASE}/resumen`[39m[33m,[39m [32m'CV'[39m))[33m.[39mstatus)[33m.[39mtoBe([35m403[39m)[33m;[39m
+     [90m     |[39m                                                                      [31m[1m^[22m[39m
+     [90m 409 |[39m
+     [90m 410 |[39m         [36mawait[39m cx[32m`UPDATE programa_modulos SET activo = true WHERE programa_id = ${cv} AND modulo_clave = ${MODULO}`[39m[33m;[39m
+     [90m 411 |[39m         modulosActivos[33m.[39minvalidar(cv)[33m;[39m[0m
+
+      at Object.<anonymous> (modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts:408:70)
+
+Test Suites: 1 failed, 1 total
+Tests:       62 failed, 78 passed, 140 total
+Snapshots:   0 total
+Time:        8.532 s
+Ran all test suites matching qa-ht03.*\.spec\.ts$.
+Test results written to: ..\..\ev-ss12\RG-114_qa-ht03_padre.json

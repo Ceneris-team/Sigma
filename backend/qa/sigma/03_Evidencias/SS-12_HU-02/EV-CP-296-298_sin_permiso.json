@@ -1,0 +1,75 @@
+{
+  "intentos": [
+    {
+      "cp": "CP-296",
+      "usuario": "lector",
+      "que": "umbral",
+      "status": 403,
+      "mensaje": "No tienes permiso para realizar esta acción (campo:gases_configurar)"
+    },
+    {
+      "cp": "CP-297",
+      "usuario": "lector",
+      "que": "justificación horaria (editar)",
+      "status": 403,
+      "mensaje": "No tienes permiso para realizar esta acción (campo:gases_configurar)"
+    },
+    {
+      "cp": "CP-297",
+      "usuario": "lector",
+      "que": "justificación horaria (borrar)",
+      "status": 403,
+      "mensaje": "No tienes permiso para realizar esta acción (campo:gases_configurar)"
+    },
+    {
+      "cp": "CP-298",
+      "usuario": "lector",
+      "que": "justificación de alarma (editar)",
+      "status": 403,
+      "mensaje": "No tienes permiso para realizar esta acción (campo:gases_configurar)"
+    },
+    {
+      "cp": "CP-298",
+      "usuario": "lector",
+      "que": "justificación de alarma (borrar)",
+      "status": 403,
+      "mensaje": "No tienes permiso para realizar esta acción (campo:gases_configurar)"
+    },
+    {
+      "cp": "CP-296",
+      "usuario": "sin sesión",
+      "que": "umbral",
+      "status": 401,
+      "mensaje": "Token inválido o expirado"
+    },
+    {
+      "cp": "CP-297",
+      "usuario": "sin sesión",
+      "que": "justificación horaria (editar)",
+      "status": 401,
+      "mensaje": "Token inválido o expirado"
+    },
+    {
+      "cp": "CP-297",
+      "usuario": "sin sesión",
+      "que": "justificación horaria (borrar)",
+      "status": 401,
+      "mensaje": "Token inválido o expirado"
+    },
+    {
+      "cp": "CP-298",
+      "usuario": "sin sesión",
+      "que": "justificación de alarma (editar)",
+      "status": 401,
+      "mensaje": "Token inválido o expirado"
+    },
+    {
+      "cp": "CP-298",
+      "usuario": "sin sesión",
+      "que": "justificación de alarma (borrar)",
+      "status": 401,
+      "mensaje": "Token inválido o expirado"
+    }
+  ],
+  "sinCambios": true
+}

@@ -1,0 +1,16 @@
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0146_lmp_excedencias.sql
+
+Migraciones completadas.
+RBAC base: 0 roles, 0 permisos y 0 asignaciones nuevas.
+> ts-node scripts/seed-roles-base.ts
+
+◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+  ✅ Roles nuevos:        0
+  ✅ Permisos nuevos:     0
+  ✅ Asignaciones nuevas: 0
+
+🌱 RBAC base al día.

@@ -1,0 +1,44 @@
+{
+  "status": 200,
+  "endpoint": "GET /configuracion-espacio/QA-SS12-UI-89A8E6/roles-tenant",
+  "resumen": [
+    {
+      "rol": "Administrador",
+      "gases": [
+        "campo:gases_configurar",
+        "campo:umbrales_editar"
+      ]
+    },
+    {
+      "rol": "Analista de Gabinete",
+      "gases": []
+    },
+    {
+      "rol": "Aprobador / Firmante",
+      "gases": []
+    },
+    {
+      "rol": "Líder de Proyecto",
+      "gases": [
+        "campo:gases_configurar",
+        "campo:umbrales_editar"
+      ]
+    },
+    {
+      "rol": "Monitorista de Campo",
+      "gases": []
+    },
+    {
+      "rol": "Solo Lectura",
+      "gases": []
+    },
+    {
+      "rol": "Soporte Técnico",
+      "gases": []
+    },
+    {
+      "rol": "Supervisor",
+      "gases": []
+    }
+  ]
+}

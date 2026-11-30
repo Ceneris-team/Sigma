@@ -1,0 +1,18 @@
+[
+  {
+    "permiso": "campo:gases_configurar",
+    "descripcion": "Configurar umbrales y justificaciones de gases",
+    "roles": [
+      "administrador",
+      "lider_proyecto"
+    ]
+  },
+  {
+    "permiso": "campo:umbrales_editar",
+    "descripcion": "Configurar los límites vigentes de cada gas en Análisis de gases",
+    "roles": [
+      "administrador",
+      "lider_proyecto"
+    ]
+  }
+]
