@@ -1,0 +1,107 @@
+{
+  "_comentario": "DATOS FICTICIOS de ejemplo. Esquema completo en references/report-generation.md. Lo leen generar_informe.mjs y actualizar_documentos.py. Ubicación real: <alcance>/_trabajo/{CLAVE}_{HU}_datos.json",
+  "meta": {
+    "proyecto": "SIGMA",
+    "alcance": "sigma",
+    "tablero": "SIG",
+    "clave": "SIG-9001",
+    "hu": "HU-21",
+    "titulo": "Umbrales de alarma configurables por programa",
+    "subtarea_qa": { "clave": "SIG-9004", "titulo": "SIG-9001 - QA | Validar umbrales de alarma por programa (API + UI)" },
+    "sprint": "7",
+    "ronda": 1,
+    "version": "1.0",
+    "fecha": "2026-11-25",
+    "entorno": "local (Docker: PostgreSQL 16 + API NestJS + Next.js), identidad simulada",
+    "rama_integracion": "develop",
+    "metodo_rama": "git config gitflow.branch.develop",
+    "rama_implementacion": "ht-90-umbrales-alarma",
+    "ramas_revisadas": "develop y ht-90-umbrales-alarma; HU integrada en develop (PR #212)",
+    "commit": "a1b2c3d",
+    "estado_integracion": "Integrado",
+    "pull_request": "#212",
+    "nivel": "Estándar",
+    "sp_qa": 5,
+    "modulo": "alarmas",
+    "responsable_qa": "Elliot_QA",
+    "sello": "Creado por Elliot_QA | Aseguramiento de Calidad",
+    "revisa": "Product Owner"
+  },
+  "veredicto": {
+    "declarado": "NO APTO",
+    "cierre": "No pasa",
+    "resumen": "Los **3 CA** se cumplen en API y UI y el aislamiento entre programas responde 403. El límite superior tiene un defecto abierto que impide el cierre. La consulta sobre decimales sigue como observación informativa."
+  },
+  "dependencias_abiertas": [],
+  "requisitos": [
+    { "id": "RQ-40", "ca": "CA-01", "texto": "El administrador del programa define umbral mínimo y máximo por detector", "origen": "HU-21 · CA-01", "prioridad": "Alta", "obligatorio": true, "clasificacion": "Requisito obligatorio", "casos": ["CP-201", "CP-202"], "observacion": "OBS-12" },
+    { "id": "RQ-41", "ca": "CA-02", "texto": "El sistema rechaza mínimo ≥ máximo y valores fuera de rango físico", "origen": "HU-21 · CA-02", "prioridad": "Alta", "obligatorio": true, "casos": ["CP-203"], "observacion": "" },
+    { "id": "RQ-42", "ca": "CA-03", "texto": "La pantalla de alarmas muestra el umbral vigente y la fecha de cambio", "origen": "HU-21 · CA-03", "prioridad": "Media", "obligatorio": true, "casos": ["CP-205"], "observacion": "" },
+    { "id": "RQ-43", "ca": "Transversal", "texto": "Un programa no puede leer ni modificar umbrales de otro (aislamiento)", "origen": "Marco §3 · criterio transversal", "prioridad": "Crítica", "obligatorio": true, "casos": ["CP-206", "CP-207"], "observacion": "" },
+    { "id": "RQ-44", "ca": "CA-02", "texto": "Rango físico del detector (0–100) en el umbral máximo", "origen": "Documento técnico de detectores", "prioridad": "Media", "obligatorio": false, "clasificacion": "Recomendación adicional", "casos": ["CP-204"], "observacion": "" }
+  ],
+  "casos": [
+    { "id": "CP-201", "historia": "HU-21", "clave": "SIG-9001", "requisito": "RQ-40", "ca": "CA-01", "tipo": "Funcional API", "prioridad": "Alta", "rol": "admin_programa", "precondicion": "Programa de prueba creado y detector D-1", "pasos": "PUT /api/alarmas/umbrales/D-1 con {min:10,max:50}", "datos": "{min:10,max:50}", "esperado": "200 y umbral persistido", "obtenido": "200; GET devuelve 10/50", "estado": "Aprobado", "defecto": "", "evidencia": "EV-CP-201", "herramienta": "Jest", "test_automatizado": "qa-alarmas-umbrales.spec.ts › CP-201", "entorno": "local", "commit": "a1b2c3d", "fecha": "2026-11-25", "ejecutado_por": "Elliot_QA", "proyecto": "Todos", "regresion": true },
+    { "id": "CP-202", "historia": "HU-21", "clave": "SIG-9001", "requisito": "RQ-40", "ca": "CA-01", "tipo": "E2E UI", "prioridad": "Alta", "rol": "admin_programa", "precondicion": "Sesión de admin_programa", "pasos": "Alarmas → Umbrales → editar D-1 → Guardar", "datos": "min 10, max 50", "esperado": "Mensaje de éxito y valores visibles", "obtenido": "Mensaje y valores correctos", "estado": "Aprobado", "defecto": "", "evidencia": "EV-CP-202", "herramienta": "Playwright", "test_automatizado": "e2e/alarmas-umbrales.spec.ts › CP-202", "entorno": "local", "commit": "a1b2c3d", "fecha": "2026-11-25", "ejecutado_por": "Elliot_QA", "proyecto": "Todos", "regresion": true },
+    { "id": "CP-203", "historia": "HU-21", "clave": "SIG-9001", "requisito": "RQ-41", "ca": "CA-02", "tipo": "Negativa API", "prioridad": "Alta", "rol": "admin_programa", "precondicion": "Detector D-1", "pasos": "PUT con {min:50,max:10}", "datos": "{min:50,max:10}", "esperado": "400 con mensaje de validación", "obtenido": "400 «min debe ser menor que max»", "estado": "Aprobado", "defecto": "", "evidencia": "EV-CP-201", "herramienta": "Jest", "test_automatizado": "qa-alarmas-umbrales.spec.ts › CP-203", "entorno": "local", "commit": "a1b2c3d", "fecha": "2026-11-25", "ejecutado_por": "Elliot_QA", "proyecto": "Todos", "regresion": true },
+    { "id": "CP-204", "historia": "HU-21", "clave": "SIG-9001", "requisito": "RQ-44", "ca": "CA-02", "tipo": "Límites API", "prioridad": "Media", "rol": "admin_programa", "precondicion": "Detector D-1 (rango físico 0–100)", "pasos": "PUT con max=100.0001", "datos": "{min:0,max:100.0001}", "esperado": "400 por fuera de rango", "obtenido": "200: se guarda 100.0001", "estado": "Fallido", "defecto": "DEF-30", "evidencia": "EV-CP-204", "herramienta": "Jest", "test_automatizado": "qa-alarmas-umbrales.spec.ts › CP-204 (it.failing)", "entorno": "local", "commit": "a1b2c3d", "fecha": "2026-11-25", "ejecutado_por": "Elliot_QA", "frecuencia": "4/4", "proyecto": "Todos", "regresion": false, "justificacion": "La validación compara con > en lugar de ≥ sobre el límite redondeado." },
+    { "id": "CP-205", "historia": "HU-21", "clave": "SIG-9001", "requisito": "RQ-42", "ca": "CA-03", "tipo": "E2E UI", "prioridad": "Media", "rol": "supervisor", "precondicion": "Umbral cambiado hoy", "pasos": "Abrir Alarmas → columna Umbral vigente", "datos": "—", "esperado": "Umbral 10–50 y fecha de hoy", "obtenido": "Umbral y fecha correctos", "estado": "Aprobado", "defecto": "", "evidencia": "EV-CP-202", "herramienta": "Playwright", "test_automatizado": "e2e/alarmas-umbrales.spec.ts › CP-205", "entorno": "local", "commit": "a1b2c3d", "fecha": "2026-11-25", "ejecutado_por": "Elliot_QA", "proyecto": "Todos", "regresion": true, "inestable": true, "frecuencia": "1/4 fallos por espera de red; corregido con waitForResponse" },
+    { "id": "CP-206", "historia": "HU-21", "clave": "SIG-9001", "requisito": "RQ-43", "ca": "Transversal", "tipo": "Seguridad · aislamiento", "prioridad": "Crítica", "rol": "admin de otro programa", "precondicion": "Programas de usar y tirar A y B", "pasos": "Token de B: GET /api/alarmas/umbrales?programa=A", "datos": "token B", "esperado": "403 y sin datos de A", "obtenido": "403, cuerpo sin datos", "estado": "Aprobado", "defecto": "", "evidencia": "EV-CP-201", "herramienta": "Jest", "test_automatizado": "qa-alarmas-umbrales.spec.ts › CP-206", "entorno": "local", "commit": "a1b2c3d", "fecha": "2026-11-25", "ejecutado_por": "Elliot_QA", "proyecto": "Todos", "regresion": true },
+    { "id": "CP-207", "historia": "HU-21", "clave": "SIG-9001", "requisito": "RQ-43", "ca": "Transversal", "tipo": "Seguridad · aislamiento", "prioridad": "Crítica", "rol": "admin de otro programa", "precondicion": "Programas A y B", "pasos": "Token de B: PUT umbral de detector de A", "datos": "token B", "esperado": "403 y umbral de A sin cambios", "obtenido": "403; SELECT confirma sin cambios", "estado": "Aprobado", "defecto": "", "evidencia": "EV-CP-201", "herramienta": "Jest", "test_automatizado": "qa-alarmas-umbrales.spec.ts › CP-207", "entorno": "local", "commit": "a1b2c3d", "fecha": "2026-11-25", "ejecutado_por": "Elliot_QA", "proyecto": "Todos", "regresion": true }
+  ],
+  "subtareas": [
+    { "clave": "SIG-9002", "tarea": "API de umbrales por detector", "resultado": "No pasa", "estado": "En curso", "esperado": "Guardar ajustes válidos y rechazar valores fuera del rango físico.", "observado": "El sistema guardó un valor por encima del máximo.", "justificacion": "El defecto del límite superior sigue abierto.", "fundamento": "Los ajustes válidos y los controles de permisos pasaron." },
+    { "clave": "SIG-9003", "tarea": "Pantalla de umbrales", "resultado": "Pasa", "estado": "Listo", "fundamento": "CP-202 y CP-205 aprobados en Playwright." },
+    { "clave": "SIG-9004", "tarea": "QA de umbrales", "resultado": "No pasa", "estado": "En testeo", "fundamento": "Ronda 1 ejecutada; queda retest de DEF-30." }
+  ],
+  "fallos_previos": [
+    { "origen": "Entorno", "etiqueta": "Docker", "defecto": "", "sintoma": "Jest no conectaba a PostgreSQL.", "causa": "Puerto 5432 ocupado por una instancia local.", "solucion": "Se levantó la base de pruebas en 5433 con DATABASE_URL de prueba." },
+    { "origen": "Producto", "etiqueta": "DEF-30", "defecto": "DEF-30", "sintoma": "Se acepta max = 100.0001.", "causa": "La validación redondea antes de comparar el rango físico.", "solucion": "Pendiente de desarrollo; CP-204 queda como it.failing." }
+  ],
+  "matriz": {
+    "titulo": "Matriz rol × acción verificada",
+    "tipo": "roles",
+    "intro": "Cada celda es el **comportamiento esperado** según el CA y la matriz de permisos acordada con el PO. **Aprobado** significa que el sistema hizo exactamente eso. Un «Denegado» es un resultado correcto, no un error.",
+    "columnas": ["Admin programa", "Supervisor", "Admin otro programa"],
+    "filas": [
+      { "accion": "Editar umbral de su programa", "valores": ["Permitido", "Denegado 403", "Denegado 403"], "porque": "CA-01: solo el admin del programa configura", "casos": "CP-201, CP-207", "resultado": "Aprobado" },
+      { "accion": "Ver umbral vigente", "valores": ["Permitido", "Permitido", "Oculto y 403"], "porque": "CA-03 y aislamiento entre programas", "casos": "CP-205, CP-206", "resultado": "Aprobado" }
+    ],
+    "nota": "«Admin otro programa» = usuario de un programa de usar y tirar distinto al evaluado."
+  },
+  "herramientas": [
+    { "nombre": "Jest + PostgreSQL", "reportes_html": ["EV-HU21-JEST-HTML"], "tipo": "Funcional de API, negativas, límites y aislamiento", "porque": "Ya existe la suite qa-*.spec.ts con base real; valida reglas y 403 sin UI.", "aprobadas": 6, "fallidas": 0, "failing_en_verde": 1 },
+    { "nombre": "Playwright (Chromium)", "reportes_html": ["EV-HU21-PLAYWRIGHT-HTML"], "tipo": "E2E de UI", "porque": "Verifica el flujo visible del CA-01 y CA-03.", "aprobadas": 2, "fallidas": 0 }
+  ],
+  "datos_extra": "Pruebas nuevas: 7 (qa-alarmas-umbrales.spec.ts y e2e/alarmas-umbrales.spec.ts). Descartadas: **k6** (sin meta de carga acordada) y **OWASP ZAP** (sin alcance autorizado).",
+  "carga": null,
+  "evidencias": [
+    { "id": "EV-CP-201", "caso": "CP-201", "historia": "HU-21", "tipo": "Captura del reporte Jest", "herramienta": "Jest + PostgreSQL", "que_muestra": "Reporte de qa-alarmas-umbrales.spec.ts con 7 pruebas (6 aprobadas, 1 it.failing)", "archivo": "03_Evidencias/HU-21/EV-CP-201_captura-reporte-jest.png", "html": "03_Evidencias/HU-21/jest/reporte.html", "captura": true, "estado": "Vigente", "resultado_caso": "Aprobado", "por_que_fallo": "" },
+    { "id": "EV-HU21-JEST-HTML", "reporter": "jest-html-reporter", "comando": "npm run test:reporte -- qa-alarmas-umbrales.spec.ts", "casos": ["CP-201", "CP-203", "CP-204", "CP-206", "CP-207"], "historia": "HU-21", "tipo": "HTML original", "herramienta": "Jest + PostgreSQL", "que_muestra": "Resultados individuales de las aserciones, incluida la prueba marcada it.failing", "archivo": "03_Evidencias/HU-21/jest/reporte.html", "captura": false, "estado": "Vigente", "resultado_caso": "Mixto" },
+    { "id": "EV-CP-202", "caso": "CP-202", "historia": "HU-21", "tipo": "Captura del reporte Playwright", "herramienta": "Playwright (Chromium)", "que_muestra": "Dos pruebas de navegador aprobadas", "archivo": "03_Evidencias/HU-21/EV-CP-202_captura-reporte-playwright.png", "html": "03_Evidencias/HU-21/playwright/index.html", "captura": true, "estado": "Vigente", "resultado_caso": "Aprobado", "por_que_fallo": "" },
+    { "id": "EV-HU21-PLAYWRIGHT-HTML", "reporter": "Playwright HTML", "comando": "npx playwright test e2e/alarmas-umbrales.spec.ts --reporter=html", "casos": ["CP-202", "CP-205"], "historia": "HU-21", "tipo": "HTML original", "herramienta": "Playwright (Chromium)", "que_muestra": "Resultados de los dos casos de interfaz", "archivo": "03_Evidencias/HU-21/playwright/index.html", "captura": false, "estado": "Vigente", "resultado_caso": "Aprobado" },
+    { "id": "EV-CP-204", "caso": "CP-204", "historia": "HU-21", "tipo": "Log de respuesta API", "herramienta": "Jest + PostgreSQL", "que_muestra": "Respuesta 200 al guardar max=100.0001 (payload anonimizado)", "archivo": "03_Evidencias/HU-21/EV-CP-204_respuesta-limite.json", "html": "", "captura": false, "estado": "Vigente", "resultado_caso": "Fallido", "por_que_fallo": "Acepta un valor fuera del rango físico (DEF-30)" }
+  ],
+  "defectos": [
+    { "id": "DEF-30", "jira": "{CLAVE-BUG pendiente}", "titulo": "[BUG][SIG-9001] Alarmas - Se acepta umbral máximo fuera del rango físico", "modulo": "alarmas", "severidad": "Media", "prioridad": "Media", "estado": "Abierto", "bloquea_cierre": true, "producto": true, "caso": "CP-204", "historia": "HU-21", "requisito": "RQ-44", "fecha_deteccion": "2026-11-25", "fecha_cierre": "", "reprueba": "", "reportado_por": "Elliot_QA", "commit": "a1b2c3d", "causa": "Hipótesis: redondeo previo a la comparación (no confirmada en código).", "solucion_sugerida": "Comparar el valor recibido sin redondear contra el rango físico y añadir prueba de límite." }
+  ],
+  "observaciones": [
+    { "id": "OBS-12", "texto": "El CA-01 no define si el umbral admite decimales; hoy acepta 2 decimales.", "tipo": "Decisión del PO", "decide": "PO", "estado": "Abierta" }
+  ],
+  "pendientes_entrega": [],
+  "conclusion": "Se cumplen **CA-01, CA-02 y CA-03**; el rango físico (RQ-44, recomendación no obligatoria) falla por DEF-30; los errores esperados (400 y 403) responden bien y el aislamiento entre programas es correcto. Estado propuesto: SIG-9003 Listo, SIG-9002 En curso hasta corregir DEF-30. **Alcance real:** no se probó carga ni compatibilidad con Firefox.",
+  "pendientes": [
+    { "texto": "Confirmar OBS-12 (decimales) con el Product Owner.", "responsable": "PO" },
+    { "texto": "Corregir DEF-30 en la validación de rango.", "responsable": "Dev" },
+    { "texto": "Retest de CP-204 y regresión RG de umbrales tras la corrección.", "responsable": "QA" }
+  ],
+  "historia_rtm": { "estado_tablero": "En testeo", "subtareas": "SIG-9002, SIG-9003, SIG-9004", "codigo_en_dev": "Sí" },
+  "plan": {
+    "herramienta": "Jest + Playwright",
+    "entorno": "local",
+    "pruebas": "7 (6 API, 2 E2E; 1 it.failing)",
+    "resultado": "NO APTO",
+    "parrafo_resultados": "HU-21 (SIG-9001), ronda 1: 6 de 7 casos aprobados; DEF-30 (Media) abierto en el límite superior del rango; OBS-12 para el PO.",
+    "alcance": "HU-21 (SIG-9001) · Umbrales de alarma configurables por programa"
+  }
+}

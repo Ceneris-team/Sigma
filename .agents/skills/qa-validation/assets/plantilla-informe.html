@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- Diseño reproducible del archivo Plantilla_Informe_QA.pdf guardado en esta carpeta. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{TITULO_DOC}}</title>
+<style>
+  :root {
+    --ink: #17283c;
+    --muted: #526477;
+    --blue: #244d67;
+    --line: #dce5ec;
+    --wash: #f3f7fa;
+    --teal: #167365;
+    --green: #16604e;
+    --red: #9a2938;
+    --red-wash: #fff4f5;
+    --amber: #7e4d0a;
+  }
+  @page { size: A4 portrait; }
+  * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  html, body { margin: 0; }
+  body {
+    padding: 0 16mm;
+    color: var(--ink);
+    font: 9.15pt/1.45 "Aptos", "Segoe UI", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  p { margin: 0 0 2mm; }
+  b, strong { font-weight: 700; }
+  .titulo { margin: 2.5mm 0 5.2mm; }
+  .titulo h1 {
+    margin: 0 0 1.6mm;
+    color: var(--ink);
+    font-size: 23pt;
+    font-weight: 730;
+    letter-spacing: -0.48pt;
+    line-height: 1.12;
+  }
+  .titulo p { margin: 0; font-size: 9.1pt; color: var(--muted); }
+  .veredicto {
+    border: 1px solid #edcfd4;
+    border-left: 3px solid var(--red);
+    border-radius: 5pt;
+    margin: 0 0 4.5mm;
+    padding: 10pt 12pt 8pt;
+  }
+  .veredicto .sello {
+    display: inline-block;
+    margin: 0 0 5pt;
+    padding: 2.5pt 8pt;
+    border-radius: 20pt;
+    color: var(--red);
+    background: var(--red-wash);
+    font-size: 9pt;
+    font-weight: 750;
+    letter-spacing: 0.55pt;
+  }
+  .veredicto .resumen { min-width: 0; }
+  .veredicto .resumen > p { margin: 0 0 6pt; font-size: 10.1pt; }
+  .veredicto .t { margin: 0; font-size: 8.8pt; }
+  .veredicto .t th { background: var(--wash); color: var(--blue); }
+  .veredicto .t td { vertical-align: top; }
+  .veredicto .t td:first-child { color: var(--ink); }
+  .veredicto .t td:last-child { text-align: left; }
+  .veredicto .t tr:last-child td { border-bottom: 0; padding-bottom: 2pt; }
+  .v-verde { border-color: #c9e4d9; border-left-color: var(--green); }
+  .v-verde .sello { color: var(--green); background: #e8f5ef; }
+  .v-ambar { border-color: #edd9b3; border-left-color: var(--amber); }
+  .v-ambar .sello { color: var(--amber); background: #fff4df; }
+  .v-ambar .t th { color: var(--amber); background: #fff4df; }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5pt;
+    margin: 0 0 2mm;
+    break-inside: avoid;
+  }
+  .kpi {
+    background: var(--wash);
+    border: 1px solid var(--line);
+    border-radius: 4pt;
+    padding: 6pt 7pt 7pt;
+  }
+  .kpi .n { font-size: 18pt; font-weight: 730; line-height: 1.15; color: var(--blue); }
+  .kpi .l { margin-top: 3pt; font-size: 7.7pt; line-height: 1.3; color: var(--muted); }
+  .kpi .n.rojo { color: var(--red); }
+  .kpi .n.verde { color: var(--green); }
+  .kpi .n.ambar { color: var(--amber); }
+  .linea-metricas { margin: 0 0 3mm; color: var(--muted); font-size: 7.9pt; }
+
+  h2, h3 { color: var(--blue); break-after: avoid; line-height: 1.25; }
+  h2 { font-size: 14pt; letter-spacing: -0.23pt; margin: 4.5mm 0 2mm; }
+  h3 { font-size: 10.4pt; margin: 3.5mm 0 1.6mm; }
+  .nota, .intro { font-size: 8.3pt; color: var(--muted); margin: 1.5mm 0 2mm; }
+  table.t {
+    width: 100%;
+    margin: 0 0 2.7mm;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 8.65pt;
+    line-height: 1.36;
+  }
+  table.t thead { display: table-header-group; }
+  table.t th {
+    background: var(--wash);
+    color: var(--blue);
+    text-align: left;
+    font-size: 8.05pt;
+    border-top: 1px solid #cbd9e4;
+    border-bottom: 1px solid #cbd9e4;
+    padding: 4.2pt 5.5pt;
+  }
+  table.t td {
+    border-bottom: 1px solid var(--line);
+    padding: 4.4pt 5.5pt;
+    vertical-align: top;
+  }
+  table.t tr { break-inside: avoid; }
+  td.id { color: var(--blue); font-weight: 720; white-space: nowrap; }
+  .nw { white-space: normal; }
+  td.c, th.c, td.s { text-align: center; }
+  table.t td.s { font-weight: 710; white-space: normal; }
+  .s-verde { color: var(--green); }
+  .s-ambar { color: var(--amber); }
+  .s-rojo { color: var(--red); }
+  .s-gris { color: var(--muted); }
+  .s-azul { color: var(--blue); }
+  body > h2:nth-of-type(3) + p + .t th:first-child { width: 13% !important; }
+  body > h2:nth-of-type(3) + p + .t th:nth-child(2) { width: 11%; }
+  body > h2:nth-of-type(3) + p + .t th:nth-child(3) { width: 14%; }
+  body > h2:nth-of-type(3) + p + .t th:nth-child(4) { width: 20%; }
+  body > h3:nth-of-type(3) + p + .t th:nth-child(2) { width: 23% !important; }
+  body > h3:nth-of-type(3) + p + .t th:nth-child(3) { width: 33% !important; }
+  :is(body > h2:nth-of-type(4), body > h3:nth-of-type(2), body > h3:nth-of-type(4)) + .t,
+  body > h3:nth-of-type(3) + p + .t { margin-bottom: 1.6mm; }
+  :is(body > h2:nth-of-type(4), body > h3:nth-of-type(2), body > h3:nth-of-type(4)) + .t td,
+  body > h3:nth-of-type(3) + p + .t td { padding-block: 3.45pt; }
+
+  .aviso {
+    break-inside: avoid;
+    border-top: 1px solid var(--line);
+    padding: 2mm 0 0;
+    margin: 3mm 0 2mm;
+    color: var(--muted);
+    font-size: 8.4pt;
+  }
+  .aviso h2 { margin: 0 0 1.3mm; font-size: 10.2pt; color: var(--blue); }
+  .aviso p { margin: 0 0 1mm; }
+  .ev { margin: 0 0 2.4mm; break-inside: avoid; }
+  .ev .cab { color: var(--ink); margin: 0 0 1mm; font-size: 8.7pt; }
+  .ev .ok { color: var(--green); font-weight: 700; }
+  .ev .ko { color: var(--red); font-weight: 700; }
+  .ev figure {
+    border: 1px solid var(--line);
+    border-radius: 4pt;
+    margin: 0;
+
+    text-align: center;
+
+    background: var(--wash);
+  }
+  .ev img { display: block; width: auto; height: auto; max-width: 100%; max-height: 65mm; margin: 0 auto; }
+  .ev figcaption { display: block; color: var(--muted); font-size: 7.25pt; margin: 0.75mm 0 0; }
+  .ev .vacio { padding: 8mm; color: var(--muted); }
+  body > .ev + h3 + p + .t { font-size: 8.15pt; } body > .ev + h3 + p + .t td { padding-block: 3.3pt; }
+  .salto { break-before: page; }
+  .evidencia-herramienta > h3 { margin: 4mm 0 3mm; font-size: 15pt; }
+  .evidencia-herramienta .ev { margin-bottom: 4mm; }
+  .ev.ev-consola img { max-height: 76mm; }
+  .ev.ev-reporte + .t { margin-top: 5mm; }
+  .evidencia-herramienta + h3 + p + .t { font-size: 8.15pt; }
+  .evidencia-herramienta + h3 + p + .t td { padding-block: 3.3pt; }
+  .ev.ev-reporte img { max-height: 145mm; }
+  .ev figcaption { overflow-wrap: anywhere; }
+  .veredicto .t { table-layout: fixed; }
+  .veredicto .t th, .veredicto .t td { overflow-wrap: anywhere; }
+  .titulo h1 { overflow-wrap: anywhere; }
+  .kpi .l { overflow-wrap: anywhere; }
+  .linea-metricas { break-after: avoid; }
+  .t td.id { white-space: normal; }
+</style>
+</head>
+<body>
+{{CONTENIDO}}
+</body>
+</html>
+<!--CABECERA-->
+<div style="width:100%;padding:0 16mm;box-sizing:border-box;font-family:Aptos,'Segoe UI',Arial,sans-serif;color:#244d67;font-size:8pt;">
+  <div style="width:100%;padding:0 0 2.2mm;border-bottom:1px solid #cbd9e4;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-weight:700;">{{BANDA_IZQ}}</span>
+    <span style="color:#526477;">{{BANDA_DER}}</span>
+  </div>
+</div>
+<!--/CABECERA-->
+<!--PIE-->
+<div style="width:100%;padding:0 16mm;box-sizing:border-box;font-family:Aptos,'Segoe UI',Arial,sans-serif;color:#526477;font-size:7.3pt;">
+  <div style="width:100%;padding-top:2mm;border-top:1px solid #dce5ec;display:flex;justify-content:space-between;align-items:center;">
+    <span>{{PIE_IZQ}}</span><span style="font-weight:700;">Pág. <span class="pageNumber"></span> de <span class="totalPages"></span></span>
+  </div>
+</div>
+<!--/PIE-->
