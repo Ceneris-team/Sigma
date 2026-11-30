@@ -1,0 +1,32 @@
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 2104 files tracked by git with 4 Code rules:
+  Scanning 1149 files with 4 ts rules.
+Warning: 3 timeout error(s) in backend/src/modules/cadenas-custodia/cadenas-custodia-pdf.service.ts when running the
+following rules: [semgrep.nest-entrada-a-comando, semgrep.nest-entrada-a-eval, semgrep.nest-entrada-a-html]
+Semgrep stopped running rules on backend/src/modules/cadenas-custodia/cadenas-custodia-pdf.service.ts after 3 timeout
+error(s). See `--timeout-threshold` for more info.
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 4
+ • Targets scanned: 1149
+ • Parsed lines: ~99.9%
+ • Scan skipped: 
+   ◦ Matching --exclude patterns: 2
+   ◦ Files larger than  files 1.0 MB: 20
+   ◦ Files matching .semgrepignore patterns: 3
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 4 rules on 1149 files: 0 findings.
+
+A new version of Semgrep is available. See https://semgrep.dev/docs/upgrading
+If Semgrep missed a finding, please send us feedback to let us know!
+See https://semgrep.dev/docs/reporting-false-negatives/

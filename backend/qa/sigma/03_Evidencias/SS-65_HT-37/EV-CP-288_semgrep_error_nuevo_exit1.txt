@@ -1,0 +1,37 @@
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 1 file tracked by git with 92 Code rules:
+  Scanning 1 file with 92 ts rules.
+  Current version has 1 finding.
+
+Skipping baseline scan, because all current findings are in files that didn't exist in the baseline commit.
+                  
+                  
+┌────────────────┐
+│ 1 Code Finding │
+└────────────────┘
+                                     
+    backend/src/qa-poc/express-poc.ts
+   ❯❯❱ ajinabraham.njsscan.xss.xss_node.express_xss
+          ❰❰ Blocking ❱❱
+          Untrusted User Input in Response will result in Reflected Cross Site Scripting Vulnerability.
+          Details: https://sg.run/WxE4                                                                 
+                                                                                                       
+            6┆ res.send('<p>' + req.query.nombre + '</p>');
+
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 1 (1 blocking)
+ • Rules run: 92
+ • Targets scanned: 1
+ • Parsed lines: ~100.0%
+ • Scan was limited to files changed since baseline commit.
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 92 rules on 1 file: 1 finding.

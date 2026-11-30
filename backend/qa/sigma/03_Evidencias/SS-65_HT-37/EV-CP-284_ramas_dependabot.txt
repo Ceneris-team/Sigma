@@ -1,0 +1,15 @@
+# EV-CP-284 · ramas de Dependabot (git branch -r, 2026-11-30)
+origin/dependabot/github_actions/develop/acciones-662d84d952 3b29e6f5 2026-11-30 dependabot[bot] build(deps): bump the acciones group across 1 directory with 5 updates
+origin/dependabot/npm_and_yarn/backend/develop/backend-menores-2d4c7f5a99 34a763d9 2026-11-30 dependabot[bot] build(deps): bump the backend-menores group across 1 directory with 21 updates
+origin/dependabot/npm_and_yarn/backend/develop/backend-menores-87a26f175b 96b6fe63 2026-11-24 dependabot[bot] build(deps): bump the backend-menores group across 1 directory with 19 updates
+origin/dependabot/npm_and_yarn/backend/develop/eslint-10.14.0 2103448b 2026-11-24 dependabot[bot] build(deps-dev): bump eslint from 9.39.4 to 10.15.0 in /backend
+origin/dependabot/npm_and_yarn/backend/develop/nestjs/schedule-12.0.2 52290d19 2026-11-24 dependabot[bot] build(deps): bump @nestjs/schedule from 6.1.3 to 12.0.4 in /backend
+origin/dependabot/npm_and_yarn/backend/develop/nestjs/schematics-12.0.12 f4234be3 2026-11-06 dependabot[bot] chore(deps-dev): bump @nestjs/schematics in /backend
+origin/dependabot/npm_and_yarn/backend/develop/nestjs/testing-12.3.2 5fc72c34 2026-11-06 dependabot[bot] chore(deps-dev): bump @nestjs/testing from 11.1.19 to 12.3.2 in /backend
+origin/dependabot/npm_and_yarn/develop/raiz-menores-a4997f5d20 10f06c8a 2026-11-30 dependabot[bot] build(deps): bump the raiz-menores group across 1 directory with 4 updates
+origin/dependabot/npm_and_yarn/frontend/develop/echarts-6.1.0 a820158f 2026-11-11 dependabot[bot] chore(deps): bump echarts from 5.6.0 to 6.1.0 in /frontend
+origin/dependabot/npm_and_yarn/frontend/develop/eslint-10.14.0 98ecb1b9 2026-11-24 dependabot[bot] build(deps-dev): bump eslint from 9.39.4 to 10.15.0 in /frontend
+origin/dependabot/npm_and_yarn/frontend/develop/frontend-menores-577df7c61c b12e45b3 2026-11-30 dependabot[bot] build(deps): bump the frontend-menores group across 1 directory with 13 updates
+origin/dependabot/npm_and_yarn/frontend/develop/frontend-menores-a8b0531899 7c7252cf 2026-11-23 dependabot[bot] build(deps): bump the frontend-menores group across 1 directory with 12 updates
+origin/dependabot/npm_and_yarn/frontend/develop/types/node-26.6.6 69004440 2026-11-06 dependabot[bot] chore(deps-dev): bump @types/node from 20.19.39 to 26.6.6 in /frontend
+origin/dependabot/npm_and_yarn/frontend/develop/typescript-7.0.2 b859c789 2026-11-11 dependabot[bot] chore(deps-dev): bump typescript from 5.9.3 to 7.0.2 in /frontend

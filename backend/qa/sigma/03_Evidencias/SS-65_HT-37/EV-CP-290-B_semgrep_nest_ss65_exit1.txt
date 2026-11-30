@@ -1,0 +1,48 @@
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 1 file tracked by git with 96 Code rules:
+  Scanning 1 file with 96 ts rules.
+  Current version has 3 findings.
+
+Skipping baseline scan, because all current findings are in files that didn't exist in the baseline commit.
+                   
+                   
+┌─────────────────┐
+│ 3 Code Findings │
+└─────────────────┘
+                                             
+    backend/src/qa-poc/nest-poc.controller.ts
+   ❯❯❱ semgrep.nest-entrada-a-comando
+          ❰❰ Blocking ❱❱
+          Un dato de la petición llega a la ejecución de un comando del sistema (inyección de comandos).
+                                                                                                        
+            8┆ exec('ls ' + dir);
+   
+   ❯❯❱ semgrep.nest-entrada-a-eval
+          ❰❰ Blocking ❱❱
+          Un dato de la petición se evalúa como código (eval o new Function).
+                                                                             
+           13┆ return eval(expr);
+   
+   ❯❯❱ semgrep.nest-entrada-a-sql-crudo
+          ❰❰ Blocking ❱❱
+          Un dato de la petición entra en SQL sin parámetros (sql.raw, unsafe o consulta armada con texto).
+                                                                                                           
+           17┆ return sql.raw('select * from ' + t);
+
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 3 (3 blocking)
+ • Rules run: 96
+ • Targets scanned: 1
+ • Parsed lines: ~100.0%
+ • Scan was limited to files changed since baseline commit.
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 96 rules on 1 file: 3 findings.

@@ -1,0 +1,432 @@
+# EV-CP-283/284/293 · configuración en origin/develop d5a41f8e
+
+===== .github/workflows/ci.yml
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancela una ejecución obsoleta del mismo PR para conservar minutos de CI.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, tipos, pruebas y build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sigma_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_ci
+      JWT_SECRET: ci-solo-pruebas
+      NODE_ENV: test
+      TZ: America/Lima
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # El lint se compara contra la base del PR: la deuda histórica no
+          # impide adoptar CI, pero ningún cambio nuevo puede añadir errores.
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Lint de archivos modificados
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        # Solo bloquean los errores NUEVOS de los archivos que cambia el PR
+        # (DEF-HT18-01: el filtro anterior buscaba backend/** dentro de backend/
+        # y no revisaba nada). Ver scripts/lint-errores-nuevos.mjs.
+        run: node ../scripts/lint-errores-nuevos.mjs '\.ts$'
+      # HT-29: cada migración de backend/drizzle tiene un prefijo único y la
+      # lista de src/db/migraciones.ts sigue su orden. Falla si se agrega un
+      # número repetido.
+      - name: Numeración de migraciones
+        run: npm run db:verificar-migraciones
+      - run: npm run typecheck
+      - name: Preparar PostgreSQL para las pruebas
+        run: |
+          npx drizzle-kit push --force
+          npx ts-node scripts/ci-preparar-base.ts
+      - run: npm run test:ci
+      # HT-29: la cadena completa de db:migrate crea una base vacía desde 0000.
+      # Va en una base aparte para no tocar la que usan las pruebas.
+      - name: Migrar una base vacía desde cero
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_migraciones
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE sigma_migraciones'
+          npm run db:migrate
+      - run: npm run build
+
+  frontend:
+    name: Frontend (lint, tipos, pruebas y build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint de archivos modificados
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        # Igual que en backend: solo los errores nuevos (DEF-HT18-01).
+        run: node ../scripts/lint-errores-nuevos.mjs '\.(js|jsx|ts|tsx|mjs)$'
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
+  # HT-31: dependencias con vulnerabilidades críticas (SCA). Trivy revisa los
+  # tres package-lock.json y falla si alguna dependencia de producción tiene
+  # una vulnerabilidad CRITICAL. Las HIGH se listan en el log pero no bloquean.
+  # Se instala el binario oficial con versión fija y checksum verificado, igual
+  # que gitleaks (HT-16). Excepciones aceptadas: .trivyignore, con motivo.
+  dependencias:
+    name: Seguridad (dependencias críticas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TRIVY_VERSION: 0.76.2
+    steps:
+      - uses: actions/checkout@v5
+      - name: Instalar Trivy
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          archivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfL -o "$archivo" "$base/$archivo"
+          curl -sSfL -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " $archivo\$" checksums.txt | sha256sum -c -
+          tar -xzf "$archivo" trivy
+          sudo mv trivy /usr/local/bin/trivy
+          rm -f "$archivo" checksums.txt
+      - name: Listar vulnerabilidades HIGH y CRITICAL (informativo)
+        run: trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 0 .
+      - name: Fallar ante vulnerabilidades CRITICAL
+        run: trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --ignorefile .trivyignore .
+
+  # HT-31: análisis estático (SAST) con Semgrep CE. CodeQL no se usa porque en
+  # un repositorio privado requiere GitHub Code Security (de pago). En un PR
+  # solo bloquean los hallazgos de severidad ERROR que el PR introduce
+  # (--baseline-commit); los existentes quedan en el SARIF como deuda.
+  sast:
+    name: Seguridad (análisis estático)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: semgrep/semgrep:1.184.0
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Semgrep
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
+                 --metrics off --sarif-output=semgrep.sarif
+          if [ -n "$BASE_SHA" ]; then
+            semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
+          else
+            semgrep scan "$@"
+          fi
+      - name: Guardar resultados (SARIF)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          retention-days: 30
+
+===== .github/dependabot.yml
+# Dependabot (HT-31).
+#
+# Revisa cada lunes las dependencias de npm (raíz, backend y frontend) y las
+# acciones de GitHub, y abre PR contra develop. Las actualizaciones menores y
+# de parche se agrupan en un solo PR por proyecto para no llenar la cola; las
+# mayores llegan por separado porque pueden romper. Los PR pasan por el CI
+# (HT-18) y por el escaneo de seguridad antes de fusionarse.
+#
+# Las alertas de seguridad de Dependabot son independientes de este archivo y
+# siguen activas en Security → Dependabot.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 5
+    groups:
+      backend-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 5
+    groups:
+      frontend-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 2
+    groups:
+      raiz-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Lima
+    open-pull-requests-limit: 3
+    groups:
+      acciones:
+        patterns: ["*"]
+
+===== .github/workflows/reporte-dependencias.yml
+# Reporte semanal de dependencias (HT-31).
+#
+# Cada lunes a las 08:30 (Lima) lista las dependencias desactualizadas de la
+# raíz, el backend y el frontend, y las vulnerabilidades HIGH/CRITICAL de los
+# lockfiles. El reporte queda en tres lugares:
+#   - el resumen de la ejecución (pestaña Actions);
+#   - el artifact "reporte-dependencias" (90 días);
+#   - el issue "Reporte semanal de dependencias", que se actualiza cada semana
+#     con un comentario nuevo, para tener el historial en un solo enlace.
+name: Reporte semanal de dependencias
+
+on:
+  schedule:
+    - cron: '30 13 * * 1' # lunes 13:30 UTC = 08:30 America/Lima
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TRIVY_VERSION: 0.76.2
+      ISSUE_TITULO: Reporte semanal de dependencias
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Dependencias desactualizadas
+        run: |
+          mkdir -p entrada
+          # npm outdated sale con código 1 cuando hay desactualizadas: no es error.
+          # --package-lock-only evita instalar node_modules.
+          for p in raiz:. backend:backend frontend:frontend; do
+            nombre="${p%%:*}"; carpeta="${p#*:}"
+            (cd "$carpeta" && npm outdated --json --package-lock-only > "$GITHUB_WORKSPACE/entrada/outdated-$nombre.json" || true)
+          done
+
+      - name: Instalar Trivy
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          archivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfL -o "$archivo" "$base/$archivo"
+          curl -sSfL -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " $archivo\$" checksums.txt | sha256sum -c -
+          tar -xzf "$archivo" trivy
+          sudo mv trivy /usr/local/bin/trivy
+          rm -f "$archivo" checksums.txt
+
+      - name: Vulnerabilidades
+        run: trivy fs --scanners vuln --severity HIGH,CRITICAL --format json --output entrada/trivy.json --skip-dirs entrada .
+
+      - name: Generar reporte
+        run: |
+          node scripts/reporte-dependencias.mjs entrada > reporte-dependencias.md
+          cat reporte-dependencias.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: reporte-dependencias
+          path: |
+            reporte-dependencias.md
+            entrada/
+          retention-days: 90
+
+      - name: Publicar en el issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Si el repositorio tiene los Issues desactivados, el reporte ya quedó
+          # en el resumen y en el artifact: se avisa y no se marca como fallo.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_issues')" != "true" ]; then
+            echo "::warning::Issues desactivados en el repositorio; el reporte queda en el resumen de la ejecución y en el artifact."
+            exit 0
+          fi
+          # Sin --search: el índice de búsqueda tarda en ver un issue recién creado.
+          numero=$(gh issue list --state open --limit 200 --json number,title \
+            --jq ".[] | select(.title == \"$ISSUE_TITULO\") | .number" | head -n1)
+          if [ -z "$numero" ]; then
+            url=$(gh issue create --title "$ISSUE_TITULO" \
+              --body "Historial del reporte semanal de dependencias (HT-31). Cada lunes se agrega un comentario con el reporte de la semana.")
+            numero="${url##*/}"
+          fi
+          ejecucion="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          { cat reporte-dependencias.md; echo; echo "---"; echo "Ejecución: $ejecucion"; } > comentario.md
+          gh issue comment "$numero" --body-file comentario.md
+
+===== .trivyignore
+# Vulnerabilidades aceptadas en el escaneo de dependencias (HT-31).
+#
+# Una línea por CVE o GHSA, con un comentario encima: motivo, quién lo aceptó,
+# fecha y cuándo se revisa. Solo para casos sin arreglo disponible o que no
+# afectan a SIGMA; si hay versión corregida, se actualiza la dependencia.
+
+===== docs/ci.md
+# Integración continua
+
+El workflow **CI** se ejecuta en toda pull request y exige, en paralelo, lint,
+typecheck, pruebas y build de `backend` y `frontend`. El backend levanta
+PostgreSQL efímero y prepara su esquema antes de sus pruebas.
+
+La base actual contiene hallazgos de lint heredados. Para permitir una adopción
+gradual sin ocultar el problema ni bloquear todo el repositorio, el paso **Lint
+de archivos modificados** (`scripts/lint-errores-nuevos.mjs`) revisa con ESLint
+los archivos JavaScript/TypeScript que cambia cada PR y **solo falla si un
+archivo tiene más errores de alguna regla que en la rama base**. Los errores
+que ya existían no bloquean, pero ningún cambio puede sumar errores nuevos. El
+resumen muestra, por archivo, los errores de la base y los del PR, y cada error
+nuevo sale como anotación en la línea del PR.
+
+La comparación es por regla y no por texto ni línea: `prettier/prettier` copia
+el código en el mensaje y otras reglas nombran la variable, así que tocar una
+línea cercana cambiaría el texto de un error que ya existía. Las dos versiones
+se leen de git, para que los finales de línea coincidan.
+
+> DEF-HT18-01 (corregido): la versión anterior filtraba `backend/**` estando ya
+> dentro de `backend/` y no revisaba ningún archivo (en el PR #131, 0 de 9 en
+> backend y 0 de 4 en frontend). Con esta versión, ese mismo PR habría marcado
+> 7 errores nuevos en backend.
+
+La corrección de la línea base se debe atender en una historia técnica
+independiente; al quedar en cero, el paso puede simplificarse a `npm run lint`
+en ambos proyectos.
+
+## Seguridad (HT-31)
+
+El mismo workflow **CI** añade dos jobs de seguridad:
+
+| Check | Herramienta | Bloquea el PR cuando |
+|---|---|---|
+| `Seguridad (dependencias críticas)` | Trivy sobre los tres `package-lock.json` | Una dependencia de producción tiene una vulnerabilidad **CRITICAL** |
+| `Seguridad (análisis estático)` | Semgrep CE (reglas `p/javascript`, `p/typescript`, `p/nodejsscan`, `p/react`) | El PR **introduce** un hallazgo de severidad ERROR |
+
+Las vulnerabilidades HIGH aparecen en el log y en el reporte semanal, pero no
+bloquean. Los hallazgos de Semgrep que ya existían no bloquean, igual que la
+deuda de lint; el SARIF completo queda como artifact `semgrep-sarif`.
+
+Se usa Semgrep en lugar de CodeQL porque, en un repositorio privado, CodeQL
+requiere GitHub Code Security (de pago).
+
+Para aceptar una vulnerabilidad sin arreglo disponible, se añade su CVE o GHSA
+a `.trivyignore` con un comentario que indique el motivo, quién la aceptó y
+cuándo se revisa.
+
+**Dependabot** (`.github/dependabot.yml`) revisa cada lunes npm (raíz, backend
+y frontend) y las acciones de GitHub, y abre PR contra `develop`. Agrupa
+*minor* y *patch* en un PR por proyecto.
+
+**Reporte semanal:** el workflow **Reporte semanal de dependencias** corre los
+lunes a las 08:30 (Lima). Lista las dependencias desactualizadas y las
+vulnerabilidades HIGH/CRITICAL, y publica el reporte en el resumen de la
+ejecución, en el artifact `reporte-dependencias` y como comentario en el issue
+*Reporte semanal de dependencias*. Se puede lanzar a mano desde Actions.
+
+**Evidencia de seguridad:** los resultados de estos controles se reúnen en
+[`docs/seguridad/evidencia-seguridad-pipeline.md`](seguridad/evidencia-seguridad-pipeline.md)
+(entregable local LOC-13, referencia externa 113 por confirmar), que indica
+dónde queda cada resultado y cómo armar la evidencia de un periodo. El reporte
+semanal termina con un enlace a ese documento.
+
+## Protección de `main`
+
+En GitHub: **Settings → Branches → Add branch ruleset**, selecciona `main` y
+activa:
+
+- Require a pull request before merging, con **1** aprobación.
+- Require status checks to pass before merging, seleccionando
+  `Backend (lint, tipos, pruebas y build)`,
+  `Frontend (lint, tipos, pruebas y build)`,
+  `Seguridad (dependencias críticas)` y `Seguridad (análisis estático)` del
+  workflow **CI**.
+- Require branches to be up to date before merging.
+
+La configuración requiere permisos de administración del repositorio y no se
+puede versionar únicamente desde el checkout. En el plan Free de GitHub, el
+ruleset de un repositorio privado se puede configurar, pero no se aplica.
+
+## Duración
+
+Cada job tiene un límite de 9 minutos y se ejecutan en paralelo; por ello, el
+tiempo máximo del pipeline es menor a 10 minutos. Las dependencias de npm se
+cachean y las ejecuciones obsoletas de un mismo PR se cancelan.
+
+===== docs/seguridad/evidencia-seguridad-pipeline.md (existe?)
+SI
+===== Enlace en reporte-dependencias.yml

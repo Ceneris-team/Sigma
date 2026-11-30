@@ -1,0 +1,722 @@
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 2112 files tracked by git with 188 Code rules:
+                                                                                                                        
+  Language   Rules   Files          Origin      Rules                                                                   
+ ──────────────────────────        ───────────────────                                                                  
+  ts           188    1149          Community     188                                                                   
+  js           182     125                                                                                              
+                                                                                                                        
+Warning: 3 timeout error(s) in backend/drizzle/schema.ts when running the following rules:
+[ajinabraham.njsscan.database.nosql_injection.node_nosqli_js_injection, ajinabraham.njsscan.eval.eval_node.eval_nodejs,
+ajinabraham.njsscan.eval.eval_require.eval_require]
+Semgrep stopped running rules on backend/drizzle/schema.ts after 3 timeout error(s). See `--timeout-threshold` for more
+info.
+Warning: 1 timeout error(s) in backend/scripts/k6/saas-mixto.k6.js when running the following rules:
+[ajinabraham.njsscan.dos.regex_dos.regex_dos]
+Warning: 1 timeout error(s) in backend/scripts/qa-estres.mjs when running the following rules:
+[ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 1 timeout error(s) in backend/scripts/qa-trazabilidad.mjs when running the following rules:
+[ajinabraham.njsscan.dos.regex_dos.regex_dos]
+Warning: 3 timeout error(s) in backend/src/db/schema/monitoreo.ts when running the following rules:
+[ajinabraham.njsscan.database.nosql_injection.node_nosqli_js_injection, ajinabraham.njsscan.eval.eval_node.eval_nodejs,
+ajinabraham.njsscan.eval.eval_require.eval_require]
+Semgrep stopped running rules on backend/src/db/schema/monitoreo.ts after 3 timeout error(s). See `--timeout-threshold`
+for more info.
+Warning: 1 timeout error(s) in backend/src/db/schema/proyectos.ts when running the following rules:
+[ajinabraham.njsscan.database.nosql_injection.node_nosqli_js_injection]
+Warning: 1 timeout error(s) in backend/src/modules/analisis-gases/qa-cp-ia.spec.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_dos.regex_dos]
+Warning: 1 timeout error(s) in backend/src/modules/auth/auth.service.ts when running the following rules:
+[ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 2 timeout error(s) in backend/src/modules/cadenas-custodia/cadenas-custodia-pdf.service.ts when running the
+following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos, javascript.express.security.express-insecure-template-
+usage.express-insecure-template-usage]
+Warning: 3 timeout error(s) in backend/src/modules/cadenas-custodia/cadenas-custodia.service.ts when running the
+following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on backend/src/modules/cadenas-custodia/cadenas-custodia.service.ts after 3 timeout
+error(s). See `--timeout-threshold` for more info.
+Warning: 1 timeout error(s) in backend/src/modules/cadenas-custodia/integridad-custodia.integration.spec.ts when running
+the following rules: [ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 2 timeout error(s) in backend/src/modules/configuracion-espacio/configuracion-espacio.service.ts when running
+the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos, ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 3 timeout error(s) in backend/src/modules/cronograma/cronograma.service.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_dos.regex_dos, ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Semgrep stopped running rules on backend/src/modules/cronograma/cronograma.service.ts after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in backend/src/modules/equipos/equipos.service.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_dos.regex_dos, ajinabraham.njsscan.redirect.open_redirect.express_open_redirect2,
+ajinabraham.njsscan.xss.xss_node.express_xss]
+Semgrep stopped running rules on backend/src/modules/equipos/equipos.service.ts after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in backend/src/modules/informes/informes.service.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.traversal.path_traversal.generic_path_traversal, ajinabraham.njsscan.xss.xss_node.express_xss]
+Semgrep stopped running rules on backend/src/modules/informes/informes.service.ts after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in backend/src/modules/lmp/lmp.integration.spec.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_dos.regex_dos, ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf,
+ajinabraham.njsscan.xss.xss_node.express_xss]
+Semgrep stopped running rules on backend/src/modules/lmp/lmp.integration.spec.ts after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 1 timeout error(s) in backend/src/modules/monitoreo/monitoreo-dosimetria.service.ts when running the following
+rules: [ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 1 timeout error(s) in backend/src/modules/monitoreo/monitoreo-ficha-dinamica-export.service.ts when running the
+following rules: [ajinabraham.njsscan.xss.xss_node.express_xss]
+Warning: 3 timeout error(s) in backend/src/modules/monitoreo/monitoreo.service.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_dos.regex_dos, ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on backend/src/modules/monitoreo/monitoreo.service.ts after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in backend/src/modules/notificaciones-organizacion/notificaciones.integration.spec.ts when
+running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos, ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf,
+ajinabraham.njsscan.xss.xss_node.express_xss]
+Semgrep stopped running rules on backend/src/modules/notificaciones-organizacion/notificaciones.integration.spec.ts
+after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in backend/src/modules/personal/personal.service.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf,
+ajinabraham.njsscan.xss.xss_node.express_xss]
+Semgrep stopped running rules on backend/src/modules/personal/personal.service.ts after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 1 timeout error(s) in backend/src/modules/proyectos/proyectos.service.ts when running the following rules:
+[ajinabraham.njsscan.dos.regex_injection.regex_injection_dos]
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/acido-inorganico-volatil/page.tsx
+when running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/acido-inorganico-volatil/page.tsx
+after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/arsenico/page.tsx when running the
+following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/arsenico/page.tsx after 3 timeout
+error(s). See `--timeout-threshold` for more info.
+Warning: 2 timeout error(s) in
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/components/AgentesQuimicosCampoForm.tsx when running the following
+rules: [ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Warning: 2 timeout error(s) in
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/components/EstresTermicoCalorCampoForm.tsx when running the
+following rules: [ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Warning: 2 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/components/FichaDinamicaForm.tsx
+when running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/components/GasesCampoForm.tsx when
+running the following rules: [ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.eval.eval_node.eval_nodejs,
+ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/components/GasesCampoForm.tsx
+after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioDescriptor.tsx
+when running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioDescriptor.tsx after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioExcel.tsx when
+running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/dosimetria/FormularioExcel.tsx
+after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-so2-h2s/page.tsx when running
+the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-so2-h2s/page.tsx after 3
+timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc-blackline/page.tsx when
+running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc-blackline/page.tsx
+after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc/page.tsx when running the
+following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc/page.tsx after 3
+timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioExcel.tsx
+when running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-
+metalicos/FormularioExcel.tsx after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 2 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/iluminacion/FormularioExcel.tsx
+when running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/metales-pesados/page.tsx when
+running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/metales-pesados/page.tsx after 3
+timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/neblina-acida/page.tsx when running
+the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/neblina-acida/page.tsx after 3
+timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/page.tsx when running the following
+rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos, ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/page.tsx after 3 timeout
+error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/plomo/page.tsx when running the
+following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/plomo/page.tsx after 3 timeout
+error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/polvo/page.tsx when running the
+following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/polvo/page.tsx after 3 timeout
+error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioDescriptor.tsx
+when running the following rules: [ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.eval.eval_node.eval_nodejs, ajinabraham.njsscan.xml.xpathi_node.node_xpath_injection]
+Semgrep stopped running rules on
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioDescriptor.tsx after 3 timeout error(s). See
+`--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioExcel.tsx when
+running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/sonometria/FormularioExcel.tsx
+after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/vibracion-cuerpo-completo/page.tsx
+when running the following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos,
+ajinabraham.njsscan.dos.regex_injection.regex_injection_dos, ajinabraham.njsscan.eval.eval_node.eval_nodejs]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/vibracion-cuerpo-
+completo/page.tsx after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/vibracion-mano-brazo/page.tsx when
+running the following rules: [ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.eval.eval_node.eval_nodejs,
+ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/vibracion-mano-brazo/page.tsx
+after 3 timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/campo/vibracion/page.tsx when running the
+following rules: [ajinabraham.njsscan.dos.regex_injection.regex_injection_dos,
+ajinabraham.njsscan.eval.eval_node.eval_nodejs, ajinabraham.njsscan.redirect.open_redirect.express_open_redirect2]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/campo/vibracion/page.tsx after 3
+timeout error(s). See `--timeout-threshold` for more info.
+Warning: 3 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/cronograma/[id]/page.tsx when running the
+following rules: [ajinabraham.njsscan.eval.eval_node.eval_nodejs,
+ajinabraham.njsscan.redirect.open_redirect.express_open_redirect2, ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Semgrep stopped running rules on frontend/app/(espacios)/espacios/[codigo]/(app)/cronograma/[id]/page.tsx after 3
+timeout error(s). See `--timeout-threshold` for more info.
+Warning: 1 timeout error(s) in frontend/app/(espacios)/espacios/[codigo]/(app)/personal/PersonalContent.tsx when running
+the following rules: [ajinabraham.njsscan.ssrf.ssrf_node.node_ssrf]
+Warning: 1 timeout error(s) in frontend/components/espacios/panel/editor-agentes/EditorAgentesPanel.tsx when running the
+following rules: [ajinabraham.njsscan.dos.regex_dos.regex_dos]
+                    
+                    
+┌──────────────────┐
+│ 57 Code Findings │
+└──────────────────┘
+                                     
+    backend/docker/bootstrap-local.ts
+   ❯❯❱ ajinabraham.njsscan.generic.hardcoded_secrets.node_secret
+          ❰❰ Blocking ❱❱
+          A hardcoded secret is identified. Store it properly in an environment variable.
+          Details: https://sg.run/Rxpe                                                   
+                                                                                         
+           73┆ const password = readFileSync(
+           74┆   '/run/sigma-secrets/demo-password',
+           75┆   'utf8',
+           76┆ ).trim();
+                                                                        
+    backend/qa/sigma/03_Evidencias/HU-34/recolectar_evidencias_HU-34.mjs
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+           83┆ if (re.test(l)) hallados.push(`${relative(RAIZ, p).replaceAll('\\', '/')}:${i + 1}`);
+                                                     
+    backend/qa/sigma/playwright_sig229/buzon-smtp.mjs
+    ❯❱ ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator
+          ❰❰ Blocking ❱❱
+          crypto.pseudoRandomBytes()/Math.random() is a cryptographically weak random number generator.
+          Details: https://sg.run/ABG8                                                                 
+                                                                                                       
+           47┆ const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
+                                            
+    backend/scripts/generar-sql-para-main.ts
+    ❯❱ ajinabraham.njsscan.generic.hardcoded_secrets.node_username
+          ❰❰ Blocking ❱❱
+          A hardcoded username in plain text is identified. Store it properly in an environment variable.
+          Details: https://sg.run/5z6X                                                                   
+                                                                                                         
+           33┆ const ADMIN_USER_ID = '7a33df59-f017-4412-afd0-94a9c3db2401';
+                                             
+    backend/scripts/ht22/intentos-cruzados.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          237┆ const campo = this.campoArchivo.get(e.ruta) ?? 'archivo';
+          238┆ const archivo = /pdf/i.test(campo)
+          239┆   ? { b: this.o.archivos.pdf, n: 'ht22.pdf' }
+          240┆   : /foto/i.test(campo)
+          241┆     ? { b: this.o.archivos.png, n: 'ht22.png' }
+          242┆     : { b: this.o.archivos.xlsx, n: 'ht22.xlsx' };
+                                   
+    backend/scripts/ht22/valores.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          105┆ if (/lectura/i.test(nombre)) return String(t?.numero ?? NUMERO_CONTROL);
+                                                
+    backend/scripts/k6/operaciones-pesadas.k6.js
+    ❯❱ ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator
+          ❰❰ Blocking ❱❱
+          crypto.pseudoRandomBytes()/Math.random() is a cryptographically weak random number generator.
+          Details: https://sg.run/ABG8                                                                 
+                                                                                                       
+          224┆ const nombre = `QA-ESTRES-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.csv`;
+                                       
+    backend/scripts/k6/saas-mixto.k6.js
+    ❯❱ ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator
+          ❰❰ Blocking ❱❱
+          crypto.pseudoRandomBytes()/Math.random() is a cryptographically weak random number generator.
+          Details: https://sg.run/ABG8                                                                 
+                                                                                                       
+          281┆ const nombre = `QA-ESTRES-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.csv`;
+            ⋮┆----------------------------------------
+          298┆ const pensar = () => sleep(PENSAR * (0.5 + Math.random()));
+            ⋮┆----------------------------------------
+          318┆ if (exec.vu.iterationInScenario === 0) sleep(Math.random() * PENSAR);
+            ⋮┆----------------------------------------
+          328┆ get(`/monitoreo/fichas/${p.fichas[Math.floor(Math.random() * p.fichas.length)]}`,
+               '/monitoreo/fichas/:id');                                                        
+            ⋮┆----------------------------------------
+          337┆ if (p.fichaPdf && Math.random() < PROB.pdf) {
+            ⋮┆----------------------------------------
+          341┆ if (p.excel && Math.random() < PROB.excel) {
+            ⋮┆----------------------------------------
+          350┆ if (p.reporte && Math.random() < PROB.reporte) {
+            ⋮┆----------------------------------------
+          354┆ if (p.importar && Math.random() < PROB.importar) {
+                                 
+    backend/scripts/qa-estres.mjs
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          464┆ const t = String(metaTexto ?? '').trim();
+          465┆ if (!t) return { estado: 'Pendiente', nota: 'sin meta escrita en el libro' };
+          466┆ if (/^\[.*\]$/.test(t))
+          467┆   return {
+          468┆     estado: 'Informativo',
+          469┆     nota: `meta propuesta sin acordar (${t}); medido y no juzgado`,
+          470┆   };
+          471┆ const seg1 = /<\s*([\d.]+)\s*s/i.exec(t);
+            ⋮┆----------------------------------------
+          464┆ const t = String(metaTexto ?? '').trim();
+          465┆ if (!t) return { estado: 'Pendiente', nota: 'sin meta escrita en el libro' };
+          466┆ if (/^\[.*\]$/.test(t))
+          467┆   return {
+          468┆     estado: 'Informativo',
+          469┆     nota: `meta propuesta sin acordar (${t}); medido y no juzgado`,
+          470┆   };
+          471┆ const seg1 = /<\s*([\d.]+)\s*s/i.exec(t);
+          472┆ const cero = /^\s*0\s+/.test(t);
+                                  
+    backend/scripts/qa-ht21-rls.ts
+    ❯❱ ajinabraham.njsscan.generic.hardcoded_secrets.node_username
+          ❰❰ Blocking ❱❱
+          A hardcoded username in plain text is identified. Store it properly in an environment variable.
+          Details: https://sg.run/5z6X                                                                   
+                                                                                                         
+           59┆ u.username = 'sigma_app';
+                                          
+    backend/scripts/qa-ht22-aislamiento.ts
+    ❯❱ ajinabraham.njsscan.generic.hardcoded_secrets.node_username
+          ❰❰ Blocking ❱❱
+          A hardcoded username in plain text is identified. Store it properly in an environment variable.
+          Details: https://sg.run/5z6X                                                                   
+                                                                                                         
+           75┆ u.username = 'sigma_app';
+   
+   ❯❯❱ ajinabraham.njsscan.generic.hardcoded_secrets.node_secret
+          ❰❰ Blocking ❱❱
+          A hardcoded secret is identified. Store it properly in an environment variable.
+          Details: https://sg.run/Rxpe                                                   
+                                                                                         
+          105┆ process.env.JWT_SECRET = 'ht22-solo-pruebas-de-aislamiento-entre-tenants';
+                                             
+    backend/scripts/reporte-tenancy-fase1.mjs
+    ❯❱ problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
+          ❰❰ Blocking ❱❱
+          Checks for setting the environment variable NODE_TLS_REJECT_UNAUTHORIZED to 0, which disables TLS   
+          verification. This should only be used for debugging purposes. Setting the option rejectUnauthorized
+          to false bypasses verification against the list of trusted CAs, which also leads to insecure        
+          transport. These options lead to vulnerability to MTM attacks, and should not be used.              
+          Details: https://sg.run/9oxr                                                                        
+                                                                                                              
+           70┆ ssl: /localhost|127\.0\.0\.1/.test(urlBase) ? false : { rejectUnauthorized: false },
+                                                
+    backend/scripts/seed-minsur-access-local.mjs
+   ❯❯❱ ajinabraham.njsscan.generic.hardcoded_secrets.node_password
+          ❰❰ Blocking ❱❱
+          A hardcoded password in plain text is identified. Store it properly in an environment variable.
+          Details: https://sg.run/JolW                                                                   
+                                                                                                         
+           18┆ const password = 'MinsurLocal!2026';
+                                         
+    backend/src/common/codigo-proyecto.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+           69┆ return regexCodigoProyecto(formato, codigoPrograma).test(codigo);
+                                     
+    backend/src/db/import-personal.ts
+    ❯❱ problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
+          ❰❰ Blocking ❱❱
+          Checks for setting the environment variable NODE_TLS_REJECT_UNAUTHORIZED to 0, which disables TLS   
+          verification. This should only be used for debugging purposes. Setting the option rejectUnauthorized
+          to false bypasses verification against the list of trusted CAs, which also leads to insecure        
+          transport. These options lead to vulnerability to MTM attacks, and should not be used.              
+          Details: https://sg.run/9oxr                                                                        
+                                                                                                              
+           38┆ ssl: { rejectUnauthorized: false },
+                                                                   
+    backend/src/modules/analisis-gases/analisis-datos.controller.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          314┆ if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
+                                                                                         
+    backend/src/modules/analisis-gases/importacion/parsers/analisis-datos-parseo-comun.ts
+    ❯❱ ajinabraham.njsscan.crypto.crypto_node.node_sha1
+          ❰❰ Blocking ❱❱
+          SHA1 is a a weak hash which is known to have collision. Use a strong hashing function.
+          Details: https://sg.run/JooW                                                          
+                                                                                                
+           20┆ return createHash('sha1')
+                                                            
+    backend/src/modules/analisis-gases/qa-cp-sprint2.spec.ts
+    ❯❱ ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator
+          ❰❰ Blocking ❱❱
+          crypto.pseudoRandomBytes()/Math.random() is a cryptographically weak random number generator.
+          Details: https://sg.run/ABG8                                                                 
+                                                                                                       
+          283┆ `9${Array.from({ length: 14 }, () => Math.floor(Math.random() * 10)).join('')}`;
+                                                       
+    backend/src/modules/auth/recuperacion-contrasena.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+           79┆ if (!/\p{L}/u.test(password) || !/\p{N}/u.test(password)) {
+            ⋮┆----------------------------------------
+           79┆ if (!/\p{L}/u.test(password) || !/\p{N}/u.test(password)) {
+                                                                       
+    backend/src/modules/cadenas-custodia/cadenas-custodia.controller.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+           96┆ if (!PATRON_TOKEN_VERIFICACION.test(token)) {
+                                                      
+    backend/src/modules/catalogos/catalogos.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          105┆ if (!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,99}$/.test(campo) ||
+                                                          
+    backend/src/modules/ceneris/ceneris-db.service.spec.ts
+    ❯❱ problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
+          ❰❰ Blocking ❱❱
+          Checks for setting the environment variable NODE_TLS_REJECT_UNAUTHORIZED to 0, which disables TLS   
+          verification. This should only be used for debugging purposes. Setting the option rejectUnauthorized
+          to false bypasses verification against the list of trusted CAs, which also leads to insecure        
+          transport. These options lead to vulnerability to MTM attacks, and should not be used.              
+          Details: https://sg.run/9oxr                                                                        
+                                                                                                              
+            7┆ ).toEqual({
+            8┆   rejectUnauthorized: false,
+            9┆ });
+            ⋮┆----------------------------------------
+           23┆ ).toEqual({
+           24┆   rejectUnauthorized: false,
+           25┆ });
+                                                     
+    backend/src/modules/ceneris/ceneris-db.service.ts
+    ❯❱ problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
+          ❰❰ Blocking ❱❱
+          Checks for setting the environment variable NODE_TLS_REJECT_UNAUTHORIZED to 0, which disables TLS   
+          verification. This should only be used for debugging purposes. Setting the option rejectUnauthorized
+          to false bypasses verification against the list of trusted CAs, which also leads to insecure        
+          transport. These options lead to vulnerability to MTM attacks, and should not be used.              
+          Details: https://sg.run/9oxr                                                                        
+                                                                                                              
+           15┆ : { rejectUnauthorized: false };
+                                         
+    backend/src/modules/lmp/lmp.reglas.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+           33┆ if (!CAMPOS_LMP.test(limite.campo))
+                                                                            
+    backend/src/modules/monitoreo/acido-inorganico-volatil-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          246┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                            
+    backend/src/modules/monitoreo/arsenico-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          245┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                                 
+    backend/src/modules/monitoreo/exportacion-excel.controller.ts
+    ❯❱ javascript.express.security.audit.express-res-sendfile.express-res-sendfile
+          ❰❰ Blocking ❱❱
+          The application processes user-input, this is passed to res.sendFile which can allow an attacker to
+          arbitrarily read files on the system through path traversal. It is recommended to perform input    
+          validation in addition to canonicalizing the path. This allows you to validate the path against the
+          intended directory it should be accessing.                                                         
+          Details: https://sg.run/7DJk                                                                       
+                                                                                                             
+          151┆ res.sendFile(ruta);
+                                                             
+    backend/src/modules/monitoreo/gases-voc-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          216┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                                   
+    backend/src/modules/monitoreo/humos-metalicos-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          249┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                                   
+    backend/src/modules/monitoreo/metales-pesados-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          270┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                                 
+    backend/src/modules/monitoreo/neblina-acida-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          251┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                         
+    backend/src/modules/monitoreo/plomo-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          253┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                         
+    backend/src/modules/monitoreo/polvo-export.service.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          394┆ if (!/^\d{2}:\d{2}/.test(horaInicio) || !/^\d{2}:\d{2}/.test(horaFin)) return null;
+                                                      
+    backend/src/modules/retencion/retencion-archivo.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+            6┆ if (!url.startsWith('/uploads/') || /[\\\0?#%]/.test(url)) throw new Error('Ruta de archivo
+               no permitida.');                                                                           
+                                                                                        
+    frontend/app/(espacios)/espacios/[codigo]/(app)/analisis-datos/explicar-intervalo.ts
+   ❯❯❱ ajinabraham.njsscan.generic.logic_bypass.node_logic_bypass
+          ❰❰ Blocking ❱❱
+          User controlled data is used for application business logic decision making. This expose protected
+          data or functionality.                                                                            
+          Details: https://sg.run/AB38                                                                      
+                                                                                                            
+           80┆ const unaSola = d.medido.desde === d.medido.hasta;
+                                                                          
+    frontend/app/(espacios)/espacios/[codigo]/(app)/campo/campo-offline.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          721┆ if (/\.(jpe?g|png|pdf)$/i.test(nombre)) return nombre;
+                                           
+    frontend/app/login/restablecer/page.tsx
+    ❯❱ ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack
+          ❰❰ Blocking ❱❱
+          String comparisons using '===', '!==', '!=' and '==' is vulnerable to timing attacks. A timing      
+          attack allows the attacker to learn potentially sensitive information by, for example, measuring how
+          long it takes for the application to respond to a request.  More info:                              
+          https://nodejs.org/en/learn/getting-started/security-best-practices#information-exposure-through-   
+          timing-attacks-cwe-208                                                                              
+          Details: https://sg.run/BDR2                                                                        
+                                                                                                              
+           43┆ if (password !== confirmacion) return setError('Las contraseñas no coinciden.');
+                                                        
+    frontend/components/proyectos/CrearProyectoModal.tsx
+    ❯❱ ajinabraham.njsscan.generic.error_disclosure.generic_error_disclosure
+          ❰❰ Blocking ❱❱
+          Error messages with stack traces may expose sensitive information about the application.
+          Details: https://sg.run/4oYz                                                            
+                                                                                                  
+           48┆ try {
+           49┆   const [rc, rs] = await Promise.all([
+           50┆     fetch(`${API}/clientes`).then((r) => fetchJsonArray<Cliente>(r)),
+           51┆     fetch(`${API}/sedes-mineras`).then((r) => fetchJsonArray<Sede>(r)),
+           52┆   ]);
+           53┆   if (cancelado) return;
+           54┆   setClientes(rc);
+           55┆   setSedes(rs);
+           56┆ } catch (e) { console.error(e); }
+                        
+    frontend/lib/uuid.ts
+    ❯❱ ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator
+          ❰❰ Blocking ❱❱
+          crypto.pseudoRandomBytes()/Math.random() is a cryptographically weak random number generator.
+          Details: https://sg.run/ABG8                                                                 
+                                                                                                       
+           15┆ return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+                                                    
+    frontend/modules/auth/hooks/useRefrescoSesion.ts
+    ❯❱ ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator
+          ❰❰ Blocking ❱❱
+          crypto.pseudoRandomBytes()/Math.random() is a cryptographically weak random number generator.
+          Details: https://sg.run/ABG8                                                                 
+                                                                                                       
+           45┆ const espera = expira - Date.now() - margenRefrescoMs() + Math.random() *
+               Math.min(DISPERSION_MS, margenRefrescoMs() / 3);                         
+                                          
+    frontend/modules/auth/offline-login.ts
+    ❯❱ ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack
+          ❰❰ Blocking ❱❱
+          String comparisons using '===', '!==', '!=' and '==' is vulnerable to timing attacks. A timing      
+          attack allows the attacker to learn potentially sensitive information by, for example, measuring how
+          long it takes for the application to respond to a request.  More info:                              
+          https://nodejs.org/en/learn/getting-started/security-best-practices#information-exposure-through-   
+          timing-attacks-cwe-208                                                                              
+          Details: https://sg.run/BDR2                                                                        
+                                                                                                              
+          124┆ if (hash !== entry.hash) return null;
+                                                  
+    frontend/modules/auth/services/auth.service.ts
+    ❯❱ ajinabraham.njsscan.generic.hardcoded_secrets.node_username
+          ❰❰ Blocking ❱❱
+          A hardcoded username in plain text is identified. Store it properly in an environment variable.
+          Details: https://sg.run/5z6X                                                                   
+                                                                                                         
+           13┆ const USER_KEY     = 'sigma_user';
+                                                          
+    frontend/modules/fichas-plantilla/plantilla-offline.ts
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+          421┆ if (/\.(jpe?g|png|pdf)$/i.test(nombre)) return nombre;
+                     
+    frontend/proxy.ts
+   ❯❯❱ ajinabraham.njsscan.redirect.open_redirect.express_open_redirect
+          ❰❰ Blocking ❱❱
+          Untrusted user input in redirect() can result in Open Redirect vulnerability. An http parameter may
+          contain a URL value and could cause the web application to redirect the request to the specified   
+          URL. By modifying the URL value to a malicious site, an attacker may successfully launch a phishing
+          scam and steal user credentials. Because the server name in the modified link is identical to the  
+          original site, phishing attempts have a more trustworthy appearance. Whether this issue poses a    
+          vulnerability will be subject to the intended behavior of the application. For example, a search   
+          engine might intentionally provide redirects to arbitrary URLs.                                    
+          Details: https://sg.run/QxzQ                                                                       
+                                                                                                             
+          119┆ const res = NextResponse.redirect(new URL(destino, request.url), 307);
+                                    
+    scripts/auditar-arquitectura.mjs
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+           17┆ /\b(?:CREATE\s+POLICY|(?:ENABLE|FORCE)\s+ROW\s+LEVEL\s+SECURITY)\b/i.test(linea) ? [{ ruta,
+               linea: i + 1 }] : []));                                                                    
+                                
+    scripts/qa/ht26-fixtures.mjs
+    ❯❱ ajinabraham.njsscan.dos.regex_dos.regex_dos
+          ❰❰ Blocking ❱❱
+          Ensure that the regex used to compare with user supplied input is safe from regular expression
+          denial of service.                                                                            
+          Details: https://sg.run/23qD                                                                  
+                                                                                                        
+           96┆ const cookie = /sigma_token=([^;]+)/.exec(req.headers.cookie ?? "")?.[1];
+
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 57 (57 blocking)
+ • Rules run: 188
+ • Targets scanned: 1274
+ • Parsed lines: ~99.9%
+ • Scan skipped: 
+   ◦ Files larger than  files 1.0 MB: 20
+   ◦ Files matching .semgrepignore patterns: 3
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 188 rules on 1274 files: 57 findings.
+
+A new version of Semgrep is available. See https://semgrep.dev/docs/upgrading
+
+📢 Too many findings? Try Semgrep Pro for more powerful queries and less noise.
+   See https://sg.run/false-positives.

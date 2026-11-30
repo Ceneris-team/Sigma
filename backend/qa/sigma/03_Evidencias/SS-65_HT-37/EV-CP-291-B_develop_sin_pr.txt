@@ -1,0 +1,10 @@
+# EV-CP-291-B · git log --first-parent origin/develop (30/11/2026)
+# Un solo padre = push directo, sin PR ni checks; dos padres = merge de PR
+d5a41f8e | padres: 2fe4e99d | serujos | 2026-11-27 | feat: permisos y normas de gases, migracion Minsur y documentacion
+2fe4e99d | padres: 9d83395a | serujos | 2026-11-26 | feat(SS-83): reforzar registro y almacenamiento de detectores
+9d83395a | padres: c01fcb88 | serujos | 2026-11-24 | SIG-490 SIG-491 SIG-492 SIG-654 SIG-655 SIG-656 SIG-658 SIG-659 SIG-660: integrar identidad, notificaciones y excedencias
+c01fcb88 | padres: e3fc68cf | serujos | 2026-11-24 | SIG-490 SIG-491 SIG-492 SIG-654 SIG-655 SIG-656 SIG-658 SIG-659 SIG-660: integrar identidad, notificaciones y excedencias
+e3fc68cf | padres: 931202b7 | serujos | 2026-11-23 | SIG-274 SIG-275 SIG-276 SIG-406 SIG-407 SIG-408: integrar correcciones y avances de SIGMA
+931202b7 | padres: eaee6cac ee10c6cd | DEV-Ceneris | 2026-11-20 | Merge pull request #156 from Ceneris-team/hu-35-obs-43-45
+eaee6cac | padres: d714cb1c bd9b77af | DEV-Ceneris | 2026-11-20 | Merge pull request #155 from Ceneris-team/hu-06-integracion-develop
+d714cb1c | padres: ac8725fe 6df5ef10 | DEV-Ceneris | 2026-11-20 | Merge pull request #154 from Ceneris-team/hu-27-obs-57-envio-automatico
