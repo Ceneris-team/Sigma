@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '../../../db/schema';
@@ -54,6 +58,7 @@ function cambioUmbralDesde(f: {
   despues: unknown;
   nombres: string | null;
   apellidos: string | null;
+  usuarioId?: string | null;
 }): CambioUmbral {
   const antes = (f.antes ?? {}) as Partial<ValoresUmbral> & {
     fuenteNorma?: string | null;
@@ -64,6 +69,7 @@ function cambioUmbralDesde(f: {
   return {
     fecha: new Date(f.fecha).toISOString(),
     usuario: f.nombres ? `${f.nombres} ${f.apellidos ?? ''}`.trim() : null,
+    usuarioId: f.usuarioId ?? null,
     cambios: CAMPOS_UMBRAL_EDITABLES.filter(
       (c) => (antes[c] ?? null) !== (despues[c] ?? null),
     ).map((c) => ({
@@ -243,6 +249,14 @@ export class AnalisisDatosUmbrales {
   ): Promise<Umbral> {
     const incoherencia = incoherenciaDeLimites(input);
     if (incoherencia) throw new BadRequestException(incoherencia);
+    // SS-12: una edición manual nunca debe dejar un cambio sin autor.
+    // Se valida antes de resolver el programa o abrir la transacción.
+    if (typeof usuarioId !== 'string' || !usuarioId.trim()) {
+      throw new UnauthorizedException(
+        'Identifica al usuario antes de modificar los umbrales.',
+      );
+    }
+    const actorUsuarioId = usuarioId.trim();
     const programaId = await this.programaId();
     const gasLimpio = gas.trim().toUpperCase();
     if (!/^[A-Z0-9][A-Z0-9_+().%-]{0,19}$/.test(gasLimpio)) {
@@ -392,7 +406,7 @@ export class AnalisisDatosUmbrales {
       const despues = valoresUmbral(actualizado);
       if (creado || valoresCambiaron || fuenteNueva !== existente.fuenteNorma) {
         await tx.insert(auditoriaAcciones).values({
-          usuarioId,
+          usuarioId: actorUsuarioId,
           accion: ACCION_UMBRAL,
           tablaAfectada: 'gas_umbrales',
           registroId: existente.id,
@@ -438,6 +452,7 @@ export class AnalisisDatosUmbrales {
     const filas = await this.db
       .select({
         fecha: auditoriaAcciones.createdAt,
+        usuarioId: auditoriaAcciones.usuarioId,
         antes: auditoriaAcciones.datosAntes,
         despues: auditoriaAcciones.datosDespues,
         nombres: sql<string | null>`usuarios.nombres`,
@@ -466,6 +481,7 @@ export class AnalisisDatosUmbrales {
       .select({
         gas: gasUmbrales.gas,
         fecha: auditoriaAcciones.createdAt,
+        usuarioId: auditoriaAcciones.usuarioId,
         antes: auditoriaAcciones.datosAntes,
         despues: auditoriaAcciones.datosDespues,
         nombres: sql<string | null>`usuarios.nombres`,

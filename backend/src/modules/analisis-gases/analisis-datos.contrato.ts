@@ -141,6 +141,8 @@ export interface GuardarUmbralInput {
 export interface CambioUmbral {
   fecha: string;
   usuario: string | null;
+  /** SS-12: identidad del autor; opcional para conservar compatibilidad con respuestas anteriores. */
+  usuarioId?: string | null;
   cambios: Array<{
     campo: CampoUmbralEditable;
     antes: number | null;
