@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><style>body{font:14px Segoe UI,Arial;margin:24px;color:#1b2333}h1{font-size:18px;color:#13254a}
+table{border-collapse:collapse;width:100%;margin:10px 0}th{background:#13254a;color:#fff;text-align:left;padding:6px 8px}
+td{border-bottom:1px solid #dde3ee;padding:6px 8px;vertical-align:top}tr:nth-child(even) td{background:#f4f6fb}
+.no{color:#b3261e;font-weight:600}.si{color:#1e7b34;font-weight:600}.am{color:#9a6700;font-weight:600}code,pre{font:12px Consolas;white-space:pre-wrap;margin:0}
+.nota{color:#55607a;font-size:12px}</style><h1>CP-265 a CP-267 · Sin contexto no hay filas; la app no puede salirse de su tenant</h1><p class="nota">develop 2fe4e99d · datos de partida: 1016 filas en 80 tablas, 245 de A y 144 de B · todo dentro de una transacción con ROLLBACK</p>
+<table><tr><th>Caso</th><th>Obtenido</th><th>Resultado</th></tr>
+<tr><td>CP-266 · sigma_app sin contexto: SELECT en 83 tablas + vista</td><td>suma=0</td><td class="si">Cumple</td></tr>
+<tr><td>CP-266 · sin contexto: UPDATE / DELETE en 83 tablas</td><td>suma=0 · sin permiso=1 / suma=0 · sin permiso=1</td><td class="si">Cumple</td></tr>
+<tr><td>CP-266 · sin contexto: INSERT en 83 tablas</td><td>0 aceptados (códigos 23514, 42501, P0001)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-266 · con tenant A: filas visibles frente al conteo real de A</td><td>83 iguales al real y sin ajenas</td><td class="si">Cumple</td></tr>
+<tr><td>CP-266 · con tenant A: UPDATE / DELETE de filas de B</td><td>suma=0 · sin permiso=1 / suma=0 · sin permiso=1</td><td class="si">Cumple</td></tr>
+<tr><td>CP-266 · con tenant A: INSERT con tenant de B / mover una fila propia a B</td><td>0 aceptados (23514, 42501, P0001) / 0 aceptados (23514, 42501, P0001)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-267 · app.tenant_id inexistente / con espacios / no UUID / dos tenants</td><td>0 filas / 22P02 / 22P02 / 22P02</td><td class="si">Cumple</td></tr>
+<tr><td>CP-267 · sigma_app intenta desactivar RLS / borrar la política / reemplazar el predicado</td><td>42501 / 42501 / 42501</td><td class="si">Cumple</td></tr>
+<tr><td>CP-267 · login real de sigma_app: SET ROLE al dueño / SET SESSION AUTHORIZATION</td><td>denegado / denegado</td><td class="si">Cumple</td></tr>
+<tr><td>CP-267 · SET ROLE sigma_plataforma (riesgo asumido en el ADR: solo lo hace comoPlataforma)</td><td>ve 2 proyectos; tras RESET ROLE, 0</td><td class="am">Riesgo conocido</td></tr>
+<tr><td>CP-265 · control negativo: dueño no superusuario (como producción hoy) sin contexto</td><td>ve 1016 de 1016 filas</td><td class="am">Confirma OBS-177</td></tr>
+<tr><td>CP-265 · el mismo dueño con FORCE ROW LEVEL SECURITY</td><td>ve 0 filas</td><td class="si">Remedio válido</td></tr>
+</table>
+<p class="nota">Scripts: scripts_ss42/qa_ss42_negativas.sql (SET ROLE emulado) y qa_ss42_login_real.sql (sesión real de sigma_app). «sin permiso=1»: lmp_evaluaciones no concede UPDATE/DELETE a la app (solo inserción). Los INSERT los rechaza RLS (42501), un CHECK (23514) o el trigger de pertenencia de HT-20 (P0001): ninguno entra. Salidas: 19_negativas.txt, 20_login_real_sigma_app.txt.</p>

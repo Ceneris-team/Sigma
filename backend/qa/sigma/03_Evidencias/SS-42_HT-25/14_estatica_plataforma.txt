@@ -1,0 +1,31 @@
+== CP-268 · usos de comoPlataforma( en backend/src (sin specs)
+src/common/owner-plataforma.interceptor.ts:27:      comoPlataforma('owner: administración de espacios', () =>
+src/db/contexto-rls.ts:58: * permite buscarlos todos: `grep -rn "comoPlataforma(" src`.
+src/db/contexto-rls.ts:75: * cola) o se esté dentro de comoPlataforma(): para procesar el trabajo de cada
+src/modules/analisis-gases/importacion/importacion.service.ts:101:        await comoPlataforma('arranque: marcar cola del bump', () =>
+src/modules/ausencias/ausencias-sync.service.ts:67:    const { personalId, tenantId } = await comoPlataforma(
+src/modules/auth/auth.service.ts:172:    return comoPlataforma('login: programa y rol del usuario', () =>
+src/modules/auth/auth.service.ts:335:    return comoPlataforma('cambiar de espacio: validar membresía', () =>
+src/modules/auth/auth.service.ts:473:    return comoPlataforma('refresh: permisos del espacio de la sesión', () =>
+src/modules/cadenas-custodia/cadenas-custodia.service.ts:481:    const [firma] = await comoPlataforma('consulta pública de integridad por código aleatorio', () =>
+src/modules/monitoreo/exportacion-excel.service.ts:101:      await comoPlataforma('arranque: cerrar exportaciones interrumpidas', () =>
+src/modules/notificaciones-organizacion/notificaciones.service.ts:366:    await comoPlataforma('notificaciones: confirmar rebote SMTP', () =>
+src/modules/notificaciones-organizacion/notificaciones.service.ts:593:    return comoPlataforma(
+src/modules/organizaciones/organizaciones.service.ts:93:    const filas = await comoPlataforma(
+src/modules/organizaciones/organizaciones.service.ts:246:    const { eventos, historiaDesde } = await comoPlataforma(
+src/modules/organizaciones/organizaciones.service.ts:289:    return comoPlataforma('owner: panel Ceneris, auditoría', async () => {
+src/modules/organizaciones/organizaciones.service.ts:345:    return comoPlataforma(motivoPlataforma, () =>
+src/modules/programas/programa-contexto.service.ts:59:    const filas = await comoPlataforma('resolver el espacio de la petición', () =>
+src/modules/retencion/retencion.service.ts:194:      const programas = await comoPlataforma('retención: programas con trabajo pendiente', () =>
+src/modules/roles-tenant/rol-tenant-sesion.ts:45:  return comoPlataforma(
+src/modules/usuarios/invitaciones.service.ts:338:    const [porToken] = await comoPlataforma('aceptar invitación: ubicar el token', () =>
+
+== SET ROLE / set_config('role' fuera de contexto-rls
+src/db/contexto-rls.ts:20:export const ROL_PLATAFORMA = 'sigma_plataforma';
+src/db/contexto-rls.ts:24: * vuelve al usuario de la conexión (equivale a RESET ROLE).
+src/db/contexto-rls.ts:27:  "SELECT set_config('app.tenant_id', $1, false), set_config('role', $2, false)";
+src/db/contexto-rls.ts:52: * Ejecuta `fn` con acceso a TODAS las organizaciones (rol sigma_plataforma).
+src/db/migraciones.ts:165:  '0128_rol_aplicacion_rls.sql', // HT-21 SIG-259: rol sigma_app sin BYPASSRLS y rol sigma_plataforma
+
+== Guarda de arranque: comprobaciones de rolsuper/rolbypassrls/relowner fuera de specs
+(ninguna)

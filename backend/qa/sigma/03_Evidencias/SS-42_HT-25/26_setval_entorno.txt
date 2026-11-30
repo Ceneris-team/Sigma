@@ -1,0 +1,2 @@
+public.gas_lecturas_id_seq
+2202

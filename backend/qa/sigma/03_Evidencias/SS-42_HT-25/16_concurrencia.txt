@@ -1,0 +1,24 @@
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+{
+  "endpoints_get": 111,
+  "rondas": 3,
+  "peticiones": 999,
+  "por_usuario": {
+    "A": 333,
+    "B": 333,
+    "OWNER": 333
+  },
+  "respuestas_2xx": 504,
+  "respuestas_5xx": 6,
+  "rutas_5xx": [
+    "/monitoreo/analisis-datos/reporte"
+  ],
+  "respuestas_A_con_datos_propios": 90,
+  "respuestas_B_con_datos_propios": 90,
+  "ids_oraculo": {
+    "A": 41,
+    "B": 36
+  },
+  "fugas": []
+}

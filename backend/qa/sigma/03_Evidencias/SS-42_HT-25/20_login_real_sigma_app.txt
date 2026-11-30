@@ -1,0 +1,45 @@
+El paginador no se usar�.
+== CP-267 (login real de sigma_app) · identidad
+ session_user | current_user | rls_activa 
+--------------+--------------+------------
+ sigma_app    | sigma_app    | t
+(1 fila)
+
+-- sin contexto: filas visibles en proyectos y en la vista de retención
+ proyectos | vista 
+-----------+-------
+         0 |     0
+(1 fila)
+
+-- SET ROLE al dueño (postgres): debe fallar 42501
+psql:C:/Users/Elliot/AppData/Local/Temp/claude/9b1220e1f35837c6/00caba79-776e-4677-a74b-c8d585954f7a/scratchpad/ss42_login_real.sql:8: ERROR:  permission denied to set role "postgres"
+-- ALTER TABLE ... DISABLE ROW LEVEL SECURITY: debe fallar 42501
+psql:C:/Users/Elliot/AppData/Local/Temp/claude/9b1220e1f35837c6/00caba79-776e-4677-a74b-c8d585954f7a/scratchpad/ss42_login_real.sql:10: ERROR:  must be owner of table proyectos
+-- SET SESSION AUTHORIZATION postgres: debe fallar 42501
+psql:C:/Users/Elliot/AppData/Local/Temp/claude/9b1220e1f35837c6/00caba79-776e-4677-a74b-c8d585954f7a/scratchpad/ss42_login_real.sql:12: ERROR:  permission denied to set session authorization "postgres"
+-- app.tenant_id no UUID: debe fallar 22P02
+ set_config 
+------------
+ no-es-uuid
+(1 fila)
+
+psql:C:/Users/Elliot/AppData/Local/Temp/claude/9b1220e1f35837c6/00caba79-776e-4677-a74b-c8d585954f7a/scratchpad/ss42_login_real.sql:14: ERROR:  invalid input syntax for type uuid: "no-es-uuid"
+-- SET ROLE sigma_plataforma: riesgo asumido en el ADR (ve todo)
+ set_config 
+------------
+ 
+(1 fila)
+
+SET
+   current_user   | proyectos_visibles 
+------------------+--------------------
+ sigma_plataforma |                  2
+(1 fila)
+
+RESET
+-- tras RESET ROLE vuelve a 0
+ current_user | proyectos_visibles 
+--------------+--------------------
+ sigma_app    |                  0
+(1 fila)
+

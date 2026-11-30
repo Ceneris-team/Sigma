@@ -1,0 +1,23 @@
+{
+  "sentencias_sigma_app": 10468,
+  "set_config": 10125,
+  "sin_fijar_antes": 1,
+  "sin_fijar_ejemplos": [
+    "[91] SELECT current_user AS nombre, row_security_active('public.proyectos'::regclass) AS rls"
+  ],
+  "por_contexto": {
+    "plataforma": 2039,
+    "tenant A": 8426,
+    "sin tenant": 2
+  },
+  "tabla_tenant_sin_tenant": 0,
+  "tabla_tenant_sin_tenant_ejemplos": {},
+  "set_config_valores": {
+    "plataforma": 1904,
+    "tenant A": 8219,
+    "sin tenant": 2
+  },
+  "conexiones": 8,
+  "conexiones_con_a_y_b": 0,
+  "cambios_a_b_en_misma_conexion": 0
+}

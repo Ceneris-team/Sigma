@@ -1,0 +1,288 @@
+
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 459 endpoints registrados (0 fuera de controladores); 79/83 tablas con tenant sembradas para A y B.
+  sin datos: roles_tenant — HT22A: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+  sin datos: lmp_configuraciones — HT22A: lmp_configuraciones.norma_id → lmp_normas_globales sin fila previa
+  sin datos: roles_tenant_asignaciones — HT22A: roles_tenant_asignaciones.rol_tenant_id → roles_tenant sin fila previa
+  sin datos: lmp_evaluaciones — HT22A: lmp_evaluaciones.configuracion_id → lmp_configuraciones sin fila previa
+{"evento":"cadena_pdf_generada","ms":7.368900000001304,"exito":false}
+[31m[Nest] 20168  - [39m27/11/2026, 12:14:58 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+{"evento":"cadena_pdf_generada","ms":1.4823000000033062,"exito":false}
+[31m[Nest] 20168  - [39m27/11/2026, 12:14:58 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+{"evento":"cadena_pdf_generada","ms":1.5688000000009197,"exito":false}
+[31m[Nest] 20168  - [39m27/11/2026, 12:14:59 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:28 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI/SAP y Apellidos y Nombres (p. ej. hoja «Activos»).
+    at parsearExcelHeadcounts (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\headcounts\headcounts-excel.parser.ts:215:11)
+    at async HeadcountsService.importarExcel (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\headcounts\headcounts.service.ts:81:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:29 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:29 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:29 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:30 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron datos. Usa hojas nombradas YYYY-MM o columnas: Mes, Headcount, Días de inducción, Días de traslado.
+    at parsearExcelSedeIndividual (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\sedes-mineras\sedes-excel.parser.ts:235:11)
+    at async SedesMinérasService.importarExcelSede (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\sedes-mineras\sedes-mineras.service.ts:328:19)
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:45 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 20168  - [39m27/11/2026, 12:15:48 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\monitoreo\monitoreo.service.ts:4568:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+  · A se quedó sin filas en cronograma_dias: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+  · A se quedó sin filas en jornadas_campo: se resiembra
+[31m[Nest] 20168  - [39m27/11/2026, 12:16:15 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-11-27T17:16:15.587Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-11-27T17:16:15.587Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+[31m[Nest] 20168  - [39m27/11/2026, 12:16:19 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-11-27T17:16:19.537Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-11-27T17:16:19.537Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 20168  - [39m27/11/2026, 12:16:19 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-11-27T17:16:19.726Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-11-27T17:16:19.726Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+
+SIG-271 (rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 390 endpoints pasaron validación y permisos. Fugas: 0.
+Evidencias en C:\Users\Elliot\AppData\Local\Temp\claude\9b1220e1f35837c6\00caba79-776e-4677-a74b-c8d585954f7a\scratchpad\wt-develop\backend\reportes\ht22
+exit=0

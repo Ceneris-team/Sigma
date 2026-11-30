@@ -1,0 +1,13 @@
+
+> backend@0.0.1 db:verificar:organizaciones
+> ts-node scripts/verificar-organizaciones.ts
+
+┌─────────┬────────────────────────────────────────┬──────────────────────────┬────────────┬──────────┐
+│ (index) │ id                                     │ nombre                   │ plan       │ estado   │
+├─────────┼────────────────────────────────────────┼──────────────────────────┼────────────┼──────────┤
+│ 0       │ 'bce8b3bf-08b9-4652-8392-bde0727596ef' │ 'Cerro Verde'            │ 'estandar' │ 'activo' │
+│ 1       │ 'a22a0000-0000-4000-a000-00000000000a' │ 'HT22A-programas-nombre' │ 'estandar' │ 'activo' │
+│ 2       │ 'b22b0000-0000-4000-b000-00000000000b' │ 'HT22B-programas-nombre' │ 'estandar' │ 'activo' │
+│ 3       │ 'e35dc917-c011-4ebc-b91a-b73ed4f1f3da' │ 'San Martín'             │ 'estandar' │ 'activo' │
+└─────────┴────────────────────────────────────────┴──────────────────────────┴────────────┴──────────┘
+HT-20 OK: 83 tablas y 99 relaciones verificadas. HT-21 OK: RLS en todas las tablas con tenant_id.

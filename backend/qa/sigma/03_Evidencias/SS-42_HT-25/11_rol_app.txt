@@ -1,0 +1,10 @@
+
+> backend@0.0.1 db:rol-app
+> ts-node scripts/habilitar-rol-app.ts
+
+┌─────────┬─────────────┬──────────┬──────────────┬─────────────────┬────────────────────────┐
+│ (index) │ usuario     │ rolsuper │ rolbypassrls │ objetos_propios │ proyectos_sin_contexto │
+├─────────┼─────────────┼──────────┼──────────────┼─────────────────┼────────────────────────┤
+│ 0       │ 'sigma_app' │ false    │ false        │ 0               │ 0                      │
+└─────────┴─────────────┴──────────┴──────────────┴─────────────────┴────────────────────────┘
+HT-21 OK: sigma_app puede conectar, sin BYPASSRLS y sin filas sin contexto.

@@ -1,0 +1,10 @@
+PASS src/db/migraciones.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-migraciones.spec.ts
+PASS src/db/contexto-rls.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       19 passed, 19 total
+Snapshots:   0 total
+Time:        2.582 s
+Ran all test suites matching contexto-rls|migraciones.spec.
+Test results written to: ..\..\ev\18_jest_contexto_rls.json

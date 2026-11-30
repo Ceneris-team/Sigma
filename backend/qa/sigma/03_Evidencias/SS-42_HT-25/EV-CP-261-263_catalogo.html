@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><style>body{font:14px Segoe UI,Arial;margin:24px;color:#1b2333}h1{font-size:18px;color:#13254a}
+table{border-collapse:collapse;width:100%;margin:10px 0}th{background:#13254a;color:#fff;text-align:left;padding:6px 8px}
+td{border-bottom:1px solid #dde3ee;padding:6px 8px;vertical-align:top}tr:nth-child(even) td{background:#f4f6fb}
+.no{color:#b3261e;font-weight:600}.si{color:#1e7b34;font-weight:600}.am{color:#9a6700;font-weight:600}code,pre{font:12px Consolas;white-space:pre-wrap;margin:0}
+.nota{color:#55607a;font-size:12px}</style><h1>CP-261 a CP-263 · Catálogo de PostgreSQL: RLS, políticas, vistas, funciones y roles</h1><p class="nota">develop 2fe4e99d · PostgreSQL 18 desechable · base creada con npm run db:migrate (cadena completa 0000 a 0146) · SQL propio de QA, sin el verificador del dev</p>
+<table><tr><th>Comprobación</th><th>Obtenido</th><th>Resultado</th></tr>
+<tr><td>CP-261 · tablas con tenant_id (todos los esquemas de usuario)</td><td>83 (todas en public)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-261 · con RLS activa</td><td>83 de 83</td><td class="si">Cumple</td></tr>
+<tr><td>CP-261 · tenant_aislamiento FOR ALL, TO PUBLIC, USING y WITH CHECK = sigma_tenant_permitido(tenant_id)</td><td>83 de 83</td><td class="si">Cumple</td></tr>
+<tr><td>CP-261 · plataforma_total solo para sigma_plataforma (USING y WITH CHECK true)</td><td>83 de 83</td><td class="si">Cumple</td></tr>
+<tr><td>CP-261 · tablas con políticas adicionales / con FORCE</td><td>0 / 0 (sin FORCE por diseño: el dueño no es la app)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-261 · predicado sigma_tenant_permitido</td><td><code>fila_tenant = nullif(current_setting('app.tenant_id', true), '')::uuid</code> · sin SECURITY DEFINER</td><td class="si">Cumple</td></tr>
+<tr><td>CP-262 · vistas que leen tablas con RLS</td><td>retencion_recursos_vivos: {security_invoker=true}</td><td class="si">Cumple</td></tr>
+<tr><td>CP-262 · vistas materializadas en esquemas de usuario</td><td>0</td><td class="si">Cumple</td></tr>
+<tr><td>CP-262 · funciones SECURITY DEFINER ejecutables por sigma_app</td><td>0 de 2 (son triggers de roles_tenant; EXECUTE solo del dueño)</td><td class="si">Cumple</td></tr>
+<tr><td>CP-263 · sigma_app: superusuario / BYPASSRLS / INHERIT / login</td><td>f / f / f / t</td><td class="si">Cumple</td></tr>
+<tr><td>CP-263 · sigma_plataforma: superusuario / BYPASSRLS / login</td><td>f / f / f</td><td class="si">Cumple</td></tr>
+<tr><td>CP-263 · membresía de sigma_app</td><td>sigma_plataforma: admin f, inherit f, set t</td><td class="si">Cumple</td></tr>
+<tr><td>CP-263 · objetos cuyo dueño es sigma_app o sigma_plataforma</td><td>0 (las 83 tablas son del dueño de migraciones)</td><td class="si">Cumple</td></tr>
+</table>
+<p class="nota">Script: scripts_ss42/qa_ss42_catalogo.sql. Salida completa: 13_catalogo_rls.txt. Única política distinta: lmp_catalogo_lectura (solo lectura) en lmp_normas_globales, catálogo global sin tenant_id.</p>

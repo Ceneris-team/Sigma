@@ -1,0 +1,94 @@
+El paginador no se usar�.
+== CP-261 · tablas con tenant_id en cualquier esquema de usuario
+ esquema | tablas 
+---------+--------
+ public  |     83
+(1 fila)
+
+== CP-261 · resumen: RLS activa, FORCE y políticas por tabla con tenant_id
+psql:C:/Proyectos/SIGMA/backend/qa/sigma/scripts_ss42/qa_ss42_catalogo.sql:15: NOTICE:  schema "pg_temp" does not exist, skipping
+DROP TABLE
+SELECT 83
+ tablas_con_tenant | con_rls | con_tenant_aislamiento_correcta | con_plataforma_total_correcta | con_force | con_politicas_extra 
+-------------------+---------+---------------------------------+-------------------------------+-----------+---------------------
+                83 |      83 |                              83 |                            83 |         0 |                   0
+(1 fila)
+
+-- tablas que fallan alguna condición (deben ser 0)
+ esquema | tabla | rls | forzada | dueno | politicas | tenant_ok | plataforma_ok 
+---------+-------+-----+---------+-------+-----------+-----------+---------------
+(0 filas)
+
+== CP-261 · políticas que no son las dos esperadas, en cualquier tabla (deben ser 0)
+       relname       |       polname        | polcmd | polpermissive | using_expr 
+---------------------+----------------------+--------+---------------+------------
+ lmp_normas_globales | lmp_catalogo_lectura | r      | t             | true
+(1 fila)
+
+== CP-261 · definición del predicado sigma_tenant_permitido
+        proname         | security_definer | provolatile |                                 definicion                                 
+------------------------+------------------+-------------+----------------------------------------------------------------------------
+ sigma_tenant_permitido | f                | s           | CREATE OR REPLACE FUNCTION public.sigma_tenant_permitido(fila_tenant uuid)+
+                        |                  |             |  RETURNS boolean                                                          +
+                        |                  |             |  LANGUAGE sql                                                             +
+                        |                  |             |  STABLE PARALLEL SAFE                                                     +
+                        |                  |             | AS $function$\r                                                           +
+                        |                  |             |   SELECT fila_tenant = sigma_tenant_actual()\r                            +
+                        |                  |             | $function$                                                                +
+                        |                  |             | 
+(1 fila)
+
+== CP-261 · tablas con RLS activa pero sin tenant_id (informativo)
+       relname       
+---------------------
+ lmp_normas_globales
+(1 fila)
+
+== CP-262 · vistas que dependen (directa o indirectamente) de tablas con RLS y su security_invoker
+ esquema |          vista           | tipo  |        opciones         | invoker |                                                                                                                            tablas_con_rls                                                                                                                             
+---------+--------------------------+-------+-------------------------+---------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ public  | retencion_recursos_vivos | vista | {security_invoker=true} | t       | cadena_custodia_items, cadenas_custodia, certificados_calibracion, equipos, ficha_archivos_equipo, ficha_firmas, ficha_fotos, fichas_monitoreo, gas_archivos_originales, informe_versiones, informes, proyecto_headcount_importaciones, proyecto_sustentos, proyectos
+(1 fila)
+
+== CP-262 · vistas materializadas en esquemas de usuario (RLS no aplica a ellas; deben ser 0 con datos de tenant)
+ schemaname | matviewname | matviewowner 
+------------+-------------+--------------
+(0 filas)
+
+== CP-262 · funciones SECURITY DEFINER y si sigma_app o PUBLIC pueden ejecutarlas
+ esquema |              funcion              |  dueno   | devuelve | sigma_app_ejecuta |          acl          
+---------+-----------------------------------+----------+----------+-------------------+-----------------------
+ public  | sigma_auditar_precarga_rol_tenant | postgres | trigger  | f                 | {postgres=X/postgres}
+ public  | sigma_sembrar_roles_tenant        | postgres | trigger  | f                 | {postgres=X/postgres}
+(2 filas)
+
+== CP-263 · atributos de los roles de la aplicación
+     rolname      | rolsuper | rolbypassrls | rolinherit | rolcanlogin | rolcreaterole | rolcreatedb | rolreplication 
+------------------+----------+--------------+------------+-------------+---------------+-------------+----------------
+ sigma_app        | f        | f            | f          | t           | f             | f           | f
+ sigma_plataforma | f        | f            | t          | f           | f             | f           | f
+(2 filas)
+
+== CP-263 · membresías de sigma_app
+    miembro_de    | admin_option | inherit_option | set_option 
+------------------+--------------+----------------+------------
+ sigma_plataforma | f            | f              | t
+(1 fila)
+
+== CP-263 · objetos de los que sigma_app o sigma_plataforma son dueños (deben ser 0)
+ dueno | objetos 
+-------+---------
+(0 filas)
+
+== CP-263 · roles con BYPASSRLS o superusuario en la base (informativo)
+ rolname  | rolsuper | rolbypassrls 
+----------+----------+--------------
+ postgres | t        | t
+(1 fila)
+
+== CP-263 · dueño de las tablas con tenant_id
+  dueno   | tablas 
+----------+--------
+ postgres |     83
+(1 fila)
+

@@ -1,0 +1,49 @@
+SS-42 · HT-25 · CP-269 · ADR-006 frente al código de develop 2fe4e99d
+Archivo: docs/adr/SIGMA_ADR006RLSTenant_v1.0.md · último commit que lo toca: 146a8677 2026-11-20 SIG-260 fix(rls): corregir fuga de vistas de HT-21
+
+1) Lo que dice el ADR (líneas):
+3:Versión: 1.1. Fecha: 2026-11-20. Historia: HT-21 (código anterior HT-SA12) / SIG-261.
+5:Estado de implementación: **implementada en código** (rama `jorge`), aplicada y
+6:probada en la base local; **no desplegada** en producción.
+17:HT-20 dio a cada fila de negocio un `tenant_id` obligatorio (71 tablas en una base
+179:73 tablas y una vista. `qa-ht21-vistas.ts` verifica 647 recursos: sin contexto 0,
+195:  - En local: 0 de 29 400 filas en las 69 tablas, por conexión directa, `PoolRls`
+203:  `test:ht21` antes del verificador. Simulado en local: 61 tablas, verde.
+232:   npm run db:migrate -- 0127_rls_tenant.sql
+233:   npm run db:migrate -- 0128_rol_aplicacion_rls.sql
+234:   npm run db:migrate -- 0135_retencion_vista_rls.sql
+235:   npm run db:migrate -- 0136_completar_politicas_rls.sql
+245:4. Validación de criterios por QA (SIG-845).
+
+2) Realidad en develop:
+   - Tablas con tenant_id y RLS (CP-261): 83. Ticket actual: SS-42 / HT-25; subtarea QA SS-267.
+   - Runner (backend/scripts/run-migrations.ts): con un archivo como argumento solo ejecuta ese archivo:
+189:  const onlyFile = process.argv[2]?.trim();
+190:  const files = onlyFile
+191:    ? CADENA_MIGRACIONES.filter((f) => f === onlyFile || f.endsWith(onlyFile))
+194:  if (onlyFile && files.length === 0) {
+
+3) Cadena de migraciones desde 0127 (src/db/migraciones.ts) y si los pasos del ADR la ejecutan:
+   0127_rls_tenant.sql                              tablas nuevas=0  la ejecuta
+   0128_rol_aplicacion_rls.sql                      tablas nuevas=0  la ejecuta
+   0129_programa_norma_gases.sql                    tablas nuevas=0  NO LA EJECUTA
+   0130_migrar_gases_cv_a_minsur.sql                tablas nuevas=1  NO LA EJECUTA
+   0131_versiones_agente_ficha.sql                  tablas nuevas=1  NO LA EJECUTA
+   0132_editor_agentes.sql                          tablas nuevas=0  NO LA EJECUTA
+   0133_organizaciones_suspension.sql               tablas nuevas=0  NO LA EJECUTA
+   0134_organizaciones_actividad.sql                tablas nuevas=1  NO LA EJECUTA
+   0135_retencion_vista_rls.sql                     tablas nuevas=0  la ejecuta
+   0136_completar_politicas_rls.sql                 tablas nuevas=0  la ejecuta
+   0137_originales_fk_tenant.sql                    tablas nuevas=0  NO LA EJECUTA
+   0138_conflictos_sync_fichas.sql                  tablas nuevas=1  NO LA EJECUTA
+   0139_integridad_cadenas_custodia.sql             tablas nuevas=0  NO LA EJECUTA
+   0140_plantillas_extraccion_pdf.sql               tablas nuevas=1  NO LA EJECUTA
+   0141_exportaciones_excel_fk_agente_tenant.sql    tablas nuevas=0  NO LA EJECUTA
+   0142_notificaciones_organizacion.sql             tablas nuevas=4  NO LA EJECUTA
+   0143_roles_tenant.sql                            tablas nuevas=2  NO LA EJECUTA
+   0144_hu03_fuente_o2.sql                          tablas nuevas=0  NO LA EJECUTA
+   0145_visibilidad_catalogos_maestros.sql          tablas nuevas=0  NO LA EJECUTA
+   0146_lmp_excedencias.sql                         tablas nuevas=3  NO LA EJECUTA
+
+4) Usos de comoPlataforma en src (CP-268): 18 llamadas; la tabla del ADR documenta 7 categorías.
+   No documentadas en el ADR: consulta pública de integridad (cadenas-custodia), notificaciones (rebote SMTP y recorrido de organizaciones), panel Ceneris del owner (organizaciones, 4 usos) y rol vigente de la sesión (roles-tenant, HU-20).

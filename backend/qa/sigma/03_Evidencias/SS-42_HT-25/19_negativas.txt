@@ -1,0 +1,92 @@
+El paginador no se usar�.
+BEGIN
+CREATE TABLE
+CREATE TABLE
+GRANT
+              set_config              |              set_config              
+--------------------------------------+--------------------------------------
+ a22a0000-0000-4000-a000-00000000000a | b22b0000-0000-4000-b000-00000000000b
+(1 fila)
+
+DO
+== Datos de partida (dueño, sin RLS)
+ tablas | filas | tablas_con_datos | filas_a | filas_b | tablas_con_a_y_b 
+--------+-------+------------------+---------+---------+------------------
+     83 |  1016 |               80 |     245 |     144 |               80
+(1 fila)
+
+SET
+ set_config 
+------------
+ 
+(1 fila)
+
+DO
+              set_config              
+--------------------------------------
+ a22a0000-0000-4000-a000-00000000000a
+(1 fila)
+
+DO
+DO
+SET
+INSERT 0 1
+RESET
+CREATE ROLE
+DO
+GRANT
+GRANT
+SET
+ set_config 
+------------
+ 
+(1 fila)
+
+DO
+RESET
+DO
+SET
+DO
+RESET
+== Resumen por caso
+                     caso                      | tablas |            resultado            
+-----------------------------------------------+--------+---------------------------------
+ CP-265 dueño con FORCE sin contexto           |     83 | suma=0
+ CP-265 dueño sin contexto                     |     83 | suma=1016
+ CP-266 A delete de B                          |     83 | suma=0 · sin permiso=1
+ CP-266 A insert en B                          |     83 | 23514, 42501, P0001
+ CP-266 A mueve fila a B                       |     80 | 23514, 42501, P0001
+ CP-266 A update de B                          |     83 | suma=0 · sin permiso=1
+ CP-266 A ve                                   |     83 | 83 iguales al real y sin ajenas
+ CP-266 delete sin contexto                    |     83 | suma=0 · sin permiso=1
+ CP-266 insert sin contexto                    |     83 | 23514, 42501, P0001
+ CP-266 select sin contexto                    |     84 | suma=0
+ CP-266 update sin contexto                    |     83 | suma=0 · sin permiso=1
+ CP-267 borrar política                        |      1 | 42501
+ CP-267 desactivar RLS                         |      1 | 42501
+ CP-267 dos tenants                            |      1 | 22P02
+ CP-267 espacios                               |      1 | 22P02
+ CP-267 no UUID                                |      1 | 22P02
+ CP-267 reemplazar predicado                   |      1 | 42501
+ CP-267 SET ROLE sigma_plataforma (riesgo ADR) |      1 | 2
+ CP-267 tenant inexistente                     |      1 | 0
+(19 filas)
+
+== CP-266 A ve: tablas donde no coincide (deben ser 0)
+ caso | tabla | valor 
+------+-------+-------
+(0 filas)
+
+== CP-265: total que ve el dueño sin contexto frente al total real
+ dueno_ve | filas_reales | dueno_con_force_ve 
+----------+--------------+--------------------
+     1016 |         1016 |                  0
+(1 fila)
+
+ROLLBACK
+== Transacción revertida: la base queda como estaba
+ roles_qa_restantes 
+--------------------
+                  0
+(1 fila)
+

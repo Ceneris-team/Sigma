@@ -1,0 +1,23 @@
+PASS src/modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts (13.29 s)
+  SIG-812 · cálculo del escenario sin alterar los datos (PostgreSQL, rollback)
+    √ sin escenario la serie es la vigente y no lleva marca de simulación (1666 ms)
+    √ con un límite simulado recalcula estados e indicadores sin escribir nada (1833 ms)
+    √ con otra jornada reparte la dosis sobre ella y ajusta el límite (1667 ms)
+    √ al salir del modo (pedir sin escenario) vuelve a lo vigente (1838 ms)
+    √ SIG-813 · el formulario arma el escenario y la comparación muestra el cambio (1669 ms)
+    √ SIG-813 · el Excel de un escenario simulado lo dice en cada hoja y en el nombre (1452 ms)
+    √ un escenario incoherente se rechaza antes de calcular (1496 ms)
+  SIG-812 · leerEscenario (parámetro de la query)
+    √ vacío o ausente = sin simulación
+    √ un objeto JSON pasa tal cual
+    √ rechaza "{twa:1}" (11 ms)
+    √ rechaza "[1]" (1 ms)
+    √ rechaza "3" (1 ms)
+    √ rechaza "null" (1 ms)
+    √ rechaza "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        13.731 s
+Ran all test suites matching analisis-datos-simulacion.integration.

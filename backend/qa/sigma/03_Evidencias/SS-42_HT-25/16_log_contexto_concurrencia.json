@@ -1,0 +1,29 @@
+{
+  "sentencias_sigma_app": 5208,
+  "set_config": 4597,
+  "sin_fijar_antes": 0,
+  "sin_fijar_ejemplos": [],
+  "por_contexto": {
+    "plataforma": 1006,
+    "sin tenant": 388,
+    "tenant A": 1907,
+    "tenant B": 1907
+  },
+  "tabla_tenant_sin_tenant": 21,
+  "tabla_tenant_sin_tenant_ejemplos": {
+    "personal": 3,
+    "programas": 6,
+    "clientes": 6,
+    "proyectos": 3,
+    "sedes_mineras": 3
+  },
+  "set_config_valores": {
+    "plataforma": 658,
+    "sin tenant": 301,
+    "tenant A": 1816,
+    "tenant B": 1822
+  },
+  "conexiones": 30,
+  "conexiones_con_a_y_b": 30,
+  "cambios_a_b_en_misma_conexion": 1565
+}

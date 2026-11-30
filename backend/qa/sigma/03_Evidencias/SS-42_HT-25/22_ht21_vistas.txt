@@ -1,0 +1,8 @@
+OK: sigma_app sin contexto: 0 de 26 recursos
+OK: tenant con datos: 13 propios, 0 ajenos
+OK: tenant con datos: 13 propios, 0 ajenos
+OK: tenant sin recursos: 0 filas
+OK: sigma_plataforma: 26 recursos
+OK: detección de vistas indirectas sin tenant_id y de su corrección
+OK: control negativo reproduce la fuga original (26 filas) y el verificador la detecta
+HT-21 vistas OK; todos los cambios de prueba revertidos
