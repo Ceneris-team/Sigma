@@ -1,0 +1,108 @@
+REPORTE DE EJECUCION DE PRUEBAS AUTOMATICAS
+Plataforma San Martin - Modulo Analisis de datos
+Ejecutado por Jorge Luis Sacayco Rojas (QA)  01/12/2026 13:00
+Filtro: qa-ss22-detectores
+------------------------------------------------------------------------------
+75 pruebas | 75 aprobadas | 0 fallidas | 0 defectos abiertos | 0 omitidas
+1 archivos de prueba en 1.2 s
+------------------------------------------------------------------------------
+
+CASOS DEL DOCUMENTO DE PRUEBAS
+
+  CP-321  APROBADO  16 pruebas  QA · SS-22 HU-21 registro de detectores (sin base) > CP-321 · CA-01: campos obligatorios definidos
+  CP-322  APROBADO   7 pruebas  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-322 · CA-01: identificación única por serie dentro del programa
+  CP-323  APROBADO   2 pruebas  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-323 · CA-02: el registro válido queda almacenado
+  CP-324  APROBADO  45 pruebas  QA · SS-22 HU-21 registro de detectores (sin base) > CP-324 · CA-04: datos inválidos que SS-83 debía cerrar
+  CP-326  APROBADO   1 pruebas  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-326 · CA-01: altas simultáneas de la misma serie
+  CP-330  APROBADO   4 pruebas  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-330 · CA-02: la edición aplica las mismas reglas
+
+------------------------------------------------------------------------------
+qa-ss22-detectores.spec.ts   (src/modules/analisis-gases/qa-ss22-detectores.spec.ts, 1153 ms)
+
+  QA · SS-22 HU-21 registro de detectores (sin base) > CP-321 · CA-01: campos obligatorios definidos
+    [OK]      sin serie: 400 con un mensaje en español que nombra el campo  (18 ms)
+    [OK]      sin marca: 400 con un mensaje en español que nombra el campo  (2 ms)
+    [OK]      sin modelo: 400 con un mensaje en español que nombra el campo  (5 ms)
+    [OK]      sin fechaCalibracion: 400 con un mensaje en español que nombra el campo  (2 ms)
+    [OK]      sin fechaVencimiento: 400 con un mensaje en español que nombra el campo  (1 ms)
+    [OK]      serie vacío o solo espacios: 400  (3 ms)
+    [OK]      marca vacío o solo espacios: 400  (2 ms)
+    [OK]      modelo vacío o solo espacios: 400  (2 ms)
+    [OK]      fechaCalibracion vacío o solo espacios: 400  (3 ms)
+    [OK]      fechaVencimiento vacío o solo espacios: 400  (3 ms)
+    [OK]      el último bump es opcional: omitido queda en null  (2 ms)
+    [OK]      el último bump es opcional: null queda en null  (1 ms)
+    [OK]      el último bump es opcional: vacío queda en null  (1 ms)
+    [OK]      el último bump es opcional: solo espacios queda en null  (1 ms)
+    [OK]      recorta los extremos de los textos y de las fechas  (1 ms)
+    [OK]      programaId en el cuerpo se rechaza: el programa sale del contexto  (1 ms)
+  QA · SS-22 HU-21 registro de detectores (sin base) > CP-324 · CA-04: datos inválidos que SS-83 debía cerrar
+    [OK]      año 0000 en la calibración: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      año 0000 en el vencimiento: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      año 0000 en el bump: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump a las 24:00: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump a las 24:00:00: 400 en el DTO y en validarDetector  (2 ms)
+    [OK]      bump con minuto 60: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump con segundo 60: 400 en el DTO y en validarDetector  (2 ms)
+    [OK]      bump solo fecha: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump con zona horaria: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump con milisegundos: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump numérico: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump objeto: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump booleano: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      bump futuro: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      serie numérica: 400 en el DTO y en validarDetector  (0 ms)
+    [OK]      marca objeto: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      modelo arreglo: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      fecha numérica: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      29 de febrero no bisiesto: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      mes 13: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      día 32: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      fecha con hora: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      formato dd/mm/aaaa: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      vencimiento antes de la calibración: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      calibración futura: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      serie de 61: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      marca de 101: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      modelo de 151: 400 en el DTO y en validarDetector  (1 ms)
+    [OK]      cuerpo null: validarDetector responde 400, no un 500  (2 ms)
+    [OK]      cuerpo arreglo: validarDetector responde 400, no un 500  (0 ms)
+    [OK]      cuerpo texto: validarDetector responde 400, no un 500  (0 ms)
+    [OK]      cuerpo número: validarDetector responde 400, no un 500  (0 ms)
+    [OK]      acepta el borde válido: año 0001  (1 ms)
+    [OK]      acepta el borde válido: 29 de febrero bisiesto  (1 ms)
+    [OK]      acepta el borde válido: bump 23:59:59 de ayer  (1 ms)
+    [OK]      acepta el borde válido: bump 00:00 de hoy  (0 ms)
+    [OK]      acepta el borde válido: calibración y vencimiento de hoy  (0 ms)
+    [OK]      acepta el borde válido: límites 60 / 100 / 150  (1 ms)
+    [OK]      acepta el borde válido: serie de 60 con tildes y eñes  (1 ms)
+  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-322 · CA-01: identificación única por serie dentro del programa
+    [OK]      serie repetida idéntica: 409 y sigue habiendo 1 fila  (87 ms)
+    [OK]      serie repetida en minúsculas: 409 y sigue habiendo 1 fila  (12 ms)
+    [OK]      serie repetida con espacios exteriores: 409 y sigue habiendo 1 fila  (13 ms)
+    [OK]      serie repetida con tabulador: 409 y sigue habiendo 1 fila  (11 ms)
+    [OK]      el 409 explica que la serie ya existe en el programa  (15 ms)
+    [OK]      la misma serie en otro programa sí se registra  (11 ms)
+    [OK]      series distintas solo por un espacio interior son detectores distintos  (9 ms)
+  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-323 · CA-02: el registro válido queda almacenado
+    [OK]      guarda en gas_detectores los valores recortados y con sus tipos  (12 ms)
+    [OK]      año 0001 llega a PostgreSQL sin error (el 0000 ya no)  (10 ms)
+  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-324 · CA-04: lo inválido no llega a la tabla
+    [OK]      año 0000: 400 y 0 filas  (6 ms)
+    [OK]      bump 24:00: 400 y 0 filas  (6 ms)
+    [OK]      serie numérica: 400 y 0 filas  (5 ms)
+    [OK]      bump objeto: 400 y 0 filas  (7 ms)
+    [OK]      marca solo espacios: 400 y 0 filas  (6 ms)
+    [OK]      vencimiento 2027-02-29: 400 y 0 filas  (5 ms)
+  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-330 · CA-02: la edición aplica las mismas reglas
+    [OK]      no deja cambiar la serie, pero sí completar recortando  (9 ms)
+    [OK]      PUT con año 0000: 400 y el detector no cambia  (9 ms)
+    [OK]      PUT con bump 24:00: 400 y el detector no cambia  (8 ms)
+    [OK]      PUT con modelo vacío: 400 y el detector no cambia  (7 ms)
+  QA · SS-22 HU-21 registro de detectores (PostgreSQL real) > CP-326 · CA-01: altas simultáneas de la misma serie
+    [OK]      10 rondas de 2 altas a la vez: siempre un 201 y un 409, nunca otro error  (128 ms)
+
+------------------------------------------------------------------------------
+Un [DEFECTO ABIERTO] es una prueba marcada it.failing: hoy pasa porque el
+defecto sigue ahi, y se pondra en rojo el dia que se corrija.
+Generado con backend/scripts/reporte-qa.mjs desde la salida JSON de Jest.

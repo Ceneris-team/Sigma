@@ -1,0 +1,453 @@
+{
+  "sufijo": "F5E838",
+  "fecha": "2026-12-01T18:06:18.867Z",
+  "api": "http://localhost:3001",
+  "front": "http://localhost:3002",
+  "resultados": [
+    {
+      "cp": "CP-321",
+      "que": "sin serie",
+      "esperado": "400 en español",
+      "obtenido": "400 «La serie admite hasta 60 caracteres. | La serie es obligatoria. | La serie debe ser texto.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "serie solo espacios",
+      "esperado": "400",
+      "obtenido": "400 «La serie es obligatoria.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "sin marca",
+      "esperado": "400 en español",
+      "obtenido": "400 «La marca admite hasta 100 caracteres. | La marca es obligatoria. | La marca debe ser texto.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "marca solo espacios",
+      "esperado": "400",
+      "obtenido": "400 «La marca es obligatoria.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "sin modelo",
+      "esperado": "400 en español",
+      "obtenido": "400 «El modelo admite hasta 150 caracteres. | El modelo es obligatorio. | El modelo debe ser texto.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "modelo solo espacios",
+      "esperado": "400",
+      "obtenido": "400 «El modelo es obligatorio.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "sin fechaCalibracion",
+      "esperado": "400 en español",
+      "obtenido": "400 «Ingresa la fecha de calibración en formato AAAA-MM-DD. | La fecha de calibración debe ser texto.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "fechaCalibracion solo espacios",
+      "esperado": "400",
+      "obtenido": "400 «Ingresa la fecha de calibración en formato AAAA-MM-DD.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "sin fechaVencimiento",
+      "esperado": "400 en español",
+      "obtenido": "400 «Ingresa la fecha de vencimiento en formato AAAA-MM-DD. | La fecha de vencimiento debe ser texto.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "fechaVencimiento solo espacios",
+      "esperado": "400",
+      "obtenido": "400 «Ingresa la fecha de vencimiento en formato AAAA-MM-DD.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "bump opcional omitido",
+      "esperado": "201 y ultimoBump null",
+      "obtenido": "201 ultimoBump=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "bump opcional null",
+      "esperado": "201 y ultimoBump null",
+      "obtenido": "201 ultimoBump=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "bump opcional vacío",
+      "esperado": "201 y ultimoBump null",
+      "obtenido": "201 ultimoBump=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "bump opcional espacios",
+      "esperado": "201 y ultimoBump null",
+      "obtenido": "201 ultimoBump=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-321",
+      "que": "sin datos registrados por los 400",
+      "esperado": "0 filas -OB",
+      "obtenido": "0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-323",
+      "que": "alta válida",
+      "esperado": "201 recortado y vigente",
+      "obtenido": "201 serie=«SS22-F5E838-OK» marca=«Crowcon» estado=vigente bump=2026-11-30T08:30:00",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-323",
+      "que": "el GET lo devuelve igual",
+      "esperado": "mismo detector",
+      "obtenido": "presente",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-323",
+      "que": "fila en gas_detectores",
+      "esperado": "programa A, recortada",
+      "obtenido": "{\"serie\":\"SS22-F5E838-OK\",\"marca\":\"Crowcon\",\"modelo\":\"Gasman\",\"fc\":\"2026-11-01\",\"b\":\"2026-11-30 08:30:00\",\"programa_id\":\"A\"}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-322",
+      "que": "duplicado «SS22-F5E838-OK»",
+      "esperado": "409",
+      "obtenido": "409 «Ya existe un detector con esa serie en este programa.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-322",
+      "que": "duplicado «ss22-f5e838-ok»",
+      "esperado": "409",
+      "obtenido": "409 «Ya existe un detector con esa serie en este programa.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-322",
+      "que": "duplicado «   SS22-F5E838-OK   »",
+      "esperado": "409",
+      "obtenido": "409 «Ya existe un detector con esa serie en este programa.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-322",
+      "que": "misma serie en el programa B",
+      "esperado": "201",
+      "obtenido": "201",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-322",
+      "que": "una sola fila en A",
+      "esperado": "1",
+      "obtenido": "1",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "año 0000",
+      "esperado": "400",
+      "obtenido": "400 «Ingresa la fecha de calibración en formato AAAA-MM-DD.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "bump 24:00",
+      "esperado": "400",
+      "obtenido": "400 «Ingresa el último bump en formato AAAA-MM-DDTHH:mm o AAAA-MM-DDTHH:mm:ss.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "bump 23:60",
+      "esperado": "400",
+      "obtenido": "400 «Ingresa el último bump en formato AAAA-MM-DDTHH:mm o AAAA-MM-DDTHH:mm:ss.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "bump número",
+      "esperado": "400",
+      "obtenido": "400 «Ingresa el último bump en formato AAAA-MM-DDTHH:mm o AAAA-MM-DDTHH:mm:ss. | El último bump debe ser una fecha y hora.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "bump objeto",
+      "esperado": "400",
+      "obtenido": "400 «Ingresa el último bump en formato AAAA-MM-DDTHH:mm o AAAA-MM-DDTHH:mm:ss. | El último bump debe ser una fecha y hora.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "serie número",
+      "esperado": "400",
+      "obtenido": "400 «La serie admite hasta 60 caracteres. | La serie debe ser texto.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "2027-02-29",
+      "esperado": "400",
+      "obtenido": "400 «La calibración y el vencimiento deben ser fechas válidas y el vencimiento no puede ser anterior a la calibración.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "vence antes de calibrar",
+      "esperado": "400",
+      "obtenido": "400 «La calibración y el vencimiento deben ser fechas válidas y el vencimiento no puede ser anterior a la calibración.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "calibración futura",
+      "esperado": "400",
+      "obtenido": "400 «La calibración no puede estar en el futuro.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "serie de 61",
+      "esperado": "400",
+      "obtenido": "400 «La serie admite hasta 60 caracteres.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "cuerpo arreglo",
+      "esperado": "400 (nunca 500)",
+      "obtenido": "400 «La serie admite hasta 60 caracteres. | La serie es obligatoria. | La serie debe ser texto. | La marca admite hasta 100 caracteres. | La marca es obligatoria. | La marca debe ser texto. | El modelo admite hasta 150 caracteres. | El modelo es obligatorio. | El modelo debe ser texto. | Ingresa la fecha de calibración en formato AAAA-MM-DD. | La fecha de calibración debe ser texto. | Ingresa la fecha de vencimiento en formato AAAA-MM-DD. | La fecha de vencimiento debe ser texto.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "cuerpo null",
+      "esperado": "400 (nunca 500)",
+      "obtenido": "400 «Unexpected token 'n', \"null\" is not valid JSON»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "cuerpo texto",
+      "esperado": "400 (nunca 500)",
+      "obtenido": "400 «Unexpected token '\"', \"\"DET\"\" is not valid JSON»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "cuerpo número",
+      "esperado": "400 (nunca 500)",
+      "obtenido": "400 «Unexpected token '7', \"7\" is not valid JSON»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "JSON roto",
+      "esperado": "400 (nunca 500)",
+      "obtenido": "400 «Unexpected end of JSON input»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-324",
+      "que": "ningún inválido quedó guardado",
+      "esperado": "5 detectores en A (4 bump + OK, ningún inválido)",
+      "obtenido": "5",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-325",
+      "que": "programaId en el cuerpo",
+      "esperado": "400",
+      "obtenido": "400 «property programaId should not exist»",
+      "resultado": "Aprobado",
+      "extra": {
+        "mensajeEnEspanol": false
+      }
+    },
+    {
+      "cp": "CP-325",
+      "que": "líder sin equipos:crear",
+      "esperado": "403",
+      "obtenido": "403",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-325",
+      "que": "líder consulta (equipos:ver)",
+      "esperado": "200",
+      "obtenido": "200",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-325",
+      "que": "sin sesión",
+      "esperado": "401",
+      "obtenido": "401",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-326",
+      "que": "ronda 1: 2 altas simultáneas",
+      "esperado": "201+409",
+      "obtenido": "201+409",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-326",
+      "que": "ronda 2: 2 altas simultáneas",
+      "esperado": "201+409",
+      "obtenido": "201+409",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-326",
+      "que": "ronda 3: 2 altas simultáneas",
+      "esperado": "201+409",
+      "obtenido": "201+409",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-326",
+      "que": "ronda 4: 2 altas simultáneas",
+      "esperado": "201+409",
+      "obtenido": "201+409",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-326",
+      "que": "ronda 5: 2 altas simultáneas",
+      "esperado": "201+409",
+      "obtenido": "201+409",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-327",
+      "que": "B no ve los detectores de A",
+      "esperado": "0 ids de A en B; B solo ve el suyo",
+      "obtenido": "0 de A (B tiene 1: el suyo)",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-327",
+      "que": "B edita un id de A",
+      "esperado": "404",
+      "obtenido": "404",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-330",
+      "que": "PUT cambia la serie",
+      "esperado": "400",
+      "obtenido": "400 «La serie identifica las mediciones y no puede cambiarse. Registra otro detector.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-330",
+      "que": "PUT con bump 24:00",
+      "esperado": "400",
+      "obtenido": "400",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-330",
+      "que": "PUT completa y recorta",
+      "esperado": "200, modelo recortado, misma identidad de serie",
+      "obtenido": "200 modelo=«Gasman Pro» serie=«ss22-f5e838-ok»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-330",
+      "que": "OBS: el PUT reescribe las mayúsculas de la serie guardada",
+      "esperado": "SS22-F5E838-OK (texto original)",
+      "obtenido": "ss22-f5e838-ok",
+      "resultado": "Observación"
+    },
+    {
+      "cp": "CP-328",
+      "que": "alta desde el formulario aparece en la consulta",
+      "esperado": "«Detector guardado.» y 1 fila",
+      "obtenido": "fila: SS22-F5E838-UI Honeywell BW Clip 2026-11-21 2026-12-21 Sin registro Por vencer Editar",
+      "resultado": "Aprobado",
+      "extra": {
+        "textoFila": "SS22-F5E838-UI Honeywell BW Clip 2026-11-21 2026-12-21 Sin registro Por vencer Editar"
+      }
+    },
+    {
+      "cp": "CP-328",
+      "que": "búsqueda por marca",
+      "esperado": "1 fila",
+      "obtenido": "1",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-329",
+      "que": "duplicado en pantalla",
+      "esperado": "mensaje de serie existente y sin fila nueva",
+      "obtenido": "Ya existe un detector con esa serie en este programa.",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-329",
+      "que": "marca vacía",
+      "esperado": "el navegador lo impide y no se envía",
+      "obtenido": "peticiones=0 «Rellene este campo.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-329",
+      "que": "marca solo espacios",
+      "esperado": "mensaje de marca obligatoria y sin fila",
+      "obtenido": "peticiones=1 «Buscar serie, marca o modelo»",
+      "resultado": "Aprobado",
+      "extra": {
+        "errEsp": [
+          ""
+        ]
+      }
+    },
+    {
+      "cp": "CP-330",
+      "que": "en la edición la serie es de solo lectura",
+      "esperado": "readOnly",
+      "obtenido": "true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-325",
+      "que": "el líder consulta pero no ve «Registrar detector»",
+      "esperado": "0 botones y filas visibles",
+      "obtenido": "botones=0 filas=11",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"programas\":0,\"usuarios\":0,\"detectores\":0}",
+      "resultado": "Aprobado"
+    }
+  ]
+}
