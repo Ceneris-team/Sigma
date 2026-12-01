@@ -1,0 +1,21 @@
+name: Protección de uploads HT-12
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archivos-operativos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test scripts/seguridad/ht12.test.mjs
+      - name: Árbol sin uploads privados
+        run: node scripts/seguridad/ht12.mjs --arbol
