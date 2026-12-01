@@ -36,16 +36,32 @@ import {
 } from './valores';
 import { Vigilancia } from './vigilancia';
 import { textoDeRespuesta } from './texto-respuesta';
+import { fixtureDe } from './fixtures';
+
+/**
+ * Recorre un valor enviado y entrega cada texto. Un texto que es un JSON (un
+ * campo multipart con una lista de detectores, por ejemplo) se abre: el API
+ * devuelve sus piezas, no el JSON entero, y ese eco no es una fuga.
+ */
+function textosDe(v: unknown, salida: string[]): void {
+  if (typeof v === 'string') {
+    salida.push(v);
+    if (/^\s*[[{]/.test(v)) {
+      try {
+        textosDe(JSON.parse(v), salida);
+      } catch {
+        // no era JSON
+      }
+    }
+  } else if (Array.isArray(v)) v.forEach((x) => textosDe(x, salida));
+  else if (v && typeof v === 'object')
+    Object.values(v).forEach((x) => textosDe(x, salida));
+}
 
 /** Textos que viajaron en la petición (ruta, query y cuerpo). */
 function textosEnviados(url: string, cuerpo: unknown): string[] {
   const salida = decodeURIComponent(url).split(/[/?&=,]/);
-  const recorrer = (v: unknown) => {
-    if (typeof v === 'string') salida.push(v);
-    else if (Array.isArray(v)) v.forEach(recorrer);
-    else if (v && typeof v === 'object') Object.values(v).forEach(recorrer);
-  };
-  recorrer(cuerpo);
+  textosDe(cuerpo, salida);
   return [...new Set(salida.filter((s) => s.length > 3))];
 }
 
@@ -80,6 +96,8 @@ export interface Resultado {
    * el aislamiento está probado y no es que el endpoint no devuelva nada.
    */
   estadoPropio?: number;
+  /** SS-43 (DEF-33): la petición con los recursos de A pasó validación y permisos. */
+  propioLlegoAlServicio?: boolean;
   propioVeDatos?: boolean;
   /** Inicio de la respuesta a A cuando no fue 2xx: explica por qué no hay cobertura. */
   respuestaPropia?: string;
@@ -124,9 +142,24 @@ export class MotorCruzado {
    * atacan igual con administrador: deben dar 403.
    */
   static rolPara(e: Endpoint): string {
+    const rolFixture = fixtureDe(e.metodo, e.ruta)?.rol;
+    if (rolFixture) return rolFixture;
     if (!e.roles?.length || e.roles.includes('administrador'))
       return 'administrador';
     return e.roles.find((r) => ROLES_ATACANTE.includes(r)) ?? 'administrador';
+  }
+  /**
+   * Textos de B que A mismo mandó en un ataque de escritura (el número de serie
+   * de un detector, por ejemplo). Quedan guardados en A y un listado posterior
+   * los devuelve: es eco de A, no una fuga. Solo textos largos y exactos: nunca
+   * la marca ni el código de B, que enmascararían todo dato de B.
+   */
+  private historicos = new Set<string>();
+  private sinHistoricos(texto: string): string {
+    let t = texto;
+    for (const h of [...this.historicos].sort((a, b) => b.length - a.length))
+      t = t.split(h).join('<V>');
+    return t;
   }
   private referenciasBase: Record<string, number> = {};
   private campoArchivo = new Map<string, string>();
@@ -149,12 +182,9 @@ export class MotorCruzado {
     const enviados = new Set<string>();
     for (const parte of decodeURIComponent(url).split(/[/?&=,]/))
       if (parte.length > 3) enviados.add(parte);
-    const recorrer = (v: unknown) => {
-      if (typeof v === 'string' && v.length > 3) enviados.add(v);
-      else if (Array.isArray(v)) v.forEach(recorrer);
-      else if (v && typeof v === 'object') Object.values(v).forEach(recorrer);
-    };
-    recorrer(cuerpo);
+    const delCuerpo: string[] = [];
+    textosDe(cuerpo, delCuerpo);
+    for (const t of delCuerpo) if (t.length > 3) enviados.add(t);
     // Solo lo que es propio del juego: el eco de lo que se envió no es fuga.
     const propios = [...enviados].filter((s) =>
       j === 'B'
@@ -168,7 +198,7 @@ export class MotorCruzado {
     );
     for (const s of propios.sort((a, b) => b.length - a.length))
       t = t.split(s).join('<V>');
-    return t
+    return this.sinHistoricos(t)
       .replace(
         /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?/g,
         '<TS>',
@@ -191,12 +221,11 @@ export class MotorCruzado {
     let url = e.ruta.replace(/:(\w+)/g, (_, p: string) =>
       encodeURIComponent(this.o.valores.param(p, e.ruta, rutaJ)),
     );
-    const query = this.o.valores.objeto(
-      e.query,
-      e.ruta,
-      refJ,
-      e.metodo === 'GET',
-    );
+    const fx = fixtureDe(e.metodo, e.ruta);
+    const query = {
+      ...this.o.valores.objeto(e.query, e.ruta, refJ, e.metodo === 'GET'),
+      ...(fx?.query?.(refJ) ?? {}),
+    };
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(query))
       for (const x of ([] as unknown[]).concat(v)) qs.append(k, aTexto(x));
@@ -204,7 +233,10 @@ export class MotorCruzado {
     const cuerpo =
       e.metodo === 'GET'
         ? undefined
-        : this.o.valores.objeto(e.cuerpo, e.ruta, refJ, false);
+        : {
+            ...this.o.valores.objeto(e.cuerpo, e.ruta, refJ, false),
+            ...(fx?.cuerpo?.(refJ) ?? {}),
+          };
     return { url, cuerpo };
   }
 
@@ -235,11 +267,22 @@ export class MotorCruzado {
       });
     if (e.archivo) {
       const campo = this.campoArchivo.get(e.ruta) ?? 'archivo';
-      const archivo = /pdf/i.test(campo)
-        ? { b: this.o.archivos.pdf, n: 'ht22.pdf' }
-        : /foto/i.test(campo)
-          ? { b: this.o.archivos.png, n: 'ht22.png' }
-          : { b: this.o.archivos.xlsx, n: 'ht22.xlsx' };
+      // SS-43 (DEF-33): archivo válido del endpoint (columnas del Excel, PDF real,
+      // imagen), si hay fixture; si no, el genérico según el nombre del campo.
+      const juego: Juego =
+        programa === TENANT_A.codigo
+          ? 'A'
+          : programa === TENANT_B.codigo
+            ? 'B'
+            : 'control';
+      const propio = await fixtureDe(e.metodo, e.ruta)?.archivo?.(juego);
+      const archivo = propio
+        ? { b: propio.buffer, n: propio.nombre }
+        : /pdf/i.test(campo)
+          ? { b: this.o.archivos.pdf, n: 'ht22.pdf' }
+          : /foto/i.test(campo)
+            ? { b: this.o.archivos.png, n: 'ht22.png' }
+            : { b: this.o.archivos.xlsx, n: 'ht22.xlsx' };
       r = r.attach(campo, archivo.b, archivo.n);
       for (const [k, v] of Object.entries(cuerpo ?? {}))
         r = r.field(k, aTexto(v));
@@ -261,7 +304,11 @@ export class MotorCruzado {
       texto = `ERROR ${(err as Error).message}`;
     }
     // Multer: el campo del archivo no era ese; se prueba el siguiente.
-    if (e.archivo && estado === 400 && /Unexpected field/i.test(texto)) {
+    if (
+      e.archivo &&
+      estado === 400 &&
+      /Unexpected( file)? field/i.test(texto)
+    ) {
       const actual = this.campoArchivo.get(e.ruta) ?? 'archivo';
       const siguiente = CAMPOS_ARCHIVO[CAMPOS_ARCHIVO.indexOf(actual) + 1];
       if (siguiente) {
@@ -271,7 +318,13 @@ export class MotorCruzado {
     }
     // La sesión del atacante se cerró (logout, cambio de contraseña…): se
     // vuelve a entrar y se repite una vez.
-    if (estado === 401 && !reintento && !e.publico) {
+    // POST /auth/refresh es público pero usa la cookie de la sesión: si un intento
+    // anterior (logout, cambio de contraseña) la cerró, también se entra de nuevo.
+    if (
+      estado === 401 &&
+      !reintento &&
+      (!e.publico || e.ruta === '/auth/refresh')
+    ) {
       await this.entrar();
       return this.enviar(e, url, cuerpo, programa, true);
     }
@@ -319,6 +372,21 @@ export class MotorCruzado {
     if (escritura) await this.resembrarSiHaceFalta();
     const antes = escritura ? await this.o.vigilancia.huellaB() : null;
     const rb = await this.enviar(e, ataque.url, ataque.cuerpo, TENANT_B.codigo);
+    if (escritura)
+      for (const t of textosEnviados(ataque.url, ataque.cuerpo))
+        if (t.includes(TENANT_B.marca) && t.length > TENANT_B.marca.length + 2)
+          this.historicos.add(t);
+    // HT22_DEPURAR=<regex de «MÉTODO ruta»>: muestra la petición de ataque y lo que respondió.
+    if (
+      process.env.HT22_DEPURAR &&
+      new RegExp(process.env.HT22_DEPURAR, 'i').test(`${e.metodo} ${e.ruta}`)
+    )
+      this.o.log?.(
+        `DEPURAR ${e.metodo} ${ataque.url}
+  cuerpo: ${JSON.stringify(ataque.cuerpo)}
+  B ${rb.estado}: ${rb.texto.slice(0, 1200)}
+  control ${rc.estado}: ${rc.texto.slice(0, 400)}`,
+      );
 
     let veredicto: Veredicto = 'AISLADO';
     let motivo = '';
@@ -395,6 +463,27 @@ export class MotorCruzado {
         rp.texto.includes(TENANT_A.marca);
       if (rp.estado < 200 || rp.estado >= 300)
         respuestaPropia = rp.texto.slice(0, 200);
+      // SS-43 (DEF-33): la fuga también puede estar en lo que A recibe de SU
+      // propio programa (un listado sin filtro trae filas de B). Ni la
+      // petición de A ni el control mandan texto de B: si aparece, es fuga.
+      if (veredicto === 'AISLADO') {
+        const marcaB = new RegExp(
+          `${TENANT_B.marca}|${TENANT_B.id.slice(0, 23)}`,
+          'i',
+        );
+        const tp = this.sinHistoricos(rp.texto);
+        const tcon = this.sinHistoricos(rc.texto);
+        const donde = marcaB.test(tp)
+          ? { t: tp, que: 'a A en su propio programa' }
+          : marcaB.test(tcon)
+            ? { t: tcon, que: 'al control' }
+            : null;
+        if (donde) {
+          const i = donde.t.search(marcaB);
+          veredicto = 'FUGA_LECTURA';
+          motivo = `la respuesta ${donde.que} trae datos de B: …${donde.t.slice(Math.max(0, i - 60), i + 60).replace(/\s+/g, ' ')}…`;
+        }
+      }
     }
     return {
       firma: `${e.metodo} ${e.ruta}`,
@@ -408,6 +497,10 @@ export class MotorCruzado {
       llegoAlServicio: ![400, 401, 403, 422, 0].includes(rb.estado),
       ms: rb.ms + rc.ms,
       estadoPropio,
+      propioLlegoAlServicio:
+        estadoPropio === undefined
+          ? undefined
+          : ![400, 401, 403, 422, 0].includes(estadoPropio),
       propioVeDatos,
       respuestaPropia,
     };

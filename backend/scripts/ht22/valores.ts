@@ -110,6 +110,10 @@ export class Valores {
 
   private texto_(nombre: string, ruta: string, j: Juego): unknown {
     const t = this.tenant(j);
+    // SS-43 (DEF-33): un DNI (dni, dniEvaluado, dniMonitorista…) debe ser
+    // numérico; es el mismo valor que se sembró en personal.dni.
+    if (/dni/i.test(nombre))
+      return j === 'A' ? '72000001' : j === 'B' ? '72000002' : '72999999';
     const lista = this.texto.get(snake(nombre)) ?? this.texto.get(nombre) ?? [];
     if (!lista.length) return t?.marca ?? MARCA_CONTROL;
     const tabla = this.tablaDeRuta(ruta, nombre);
@@ -158,14 +162,20 @@ export class Valores {
   ): unknown {
     const lista = (x: unknown) => (c.esArreglo && !Array.isArray(x) ? [x] : x);
     const t = this.tenant(refs);
-    if (c.nombre === 'destinatarios' && ruta.startsWith('/notificaciones-organizacion/'))
+    if (
+      c.nombre === 'destinatarios' &&
+      ruta.startsWith('/notificaciones-organizacion/')
+    )
       return [t?.usuario.id ?? ID_CONTROL];
     if (esId(c.nombre) || c.reglas.includes('isUuid'))
       return lista(this.param(c.nombre.replace(/s$/, ''), ruta, refs));
     if (esPrograma(c.nombre)) return lista(t?.codigo ?? MARCA_CONTROL);
     if (this.esLlaveTexto(c.nombre))
       return lista(this.texto_(c.nombre, ruta, refs));
-    if (soloReferencias || c.opcional) return undefined;
+    // GET: solo se mandan las referencias y lo que el DTO declara obligatorio
+    // (SS-43 · DEF-33: sin ello un 400 por «falta el equipo» no prueba nada).
+    if (c.opcional) return undefined;
+    if (soloReferencias && !c.reglas.length) return undefined;
     if (c.anidado && profundidad < 3) {
       const sub = this.objeto(
         camposDto(c.anidado),
@@ -180,10 +190,57 @@ export class Valores {
   }
 }
 
-/** Un valor que pase los validadores de class-validator del campo. */
+/** Textos que suelen pasar los @Matches del proyecto (horas, fechas, DNI, color…). */
+const MUESTRAS_TEXTO = [
+  '08:00',
+  '2026-11-12',
+  '2026-11',
+  '2026-11-12T08:00:00',
+  '2026-11-12T08:00',
+  '12345678',
+  '#112233',
+  'ht22a_rol',
+  'ht22a-clave',
+  'a'.repeat(64),
+  'HT22A',
+];
+
 function valorValido(c: CampoDto): unknown {
+  const v = valorBasico(c);
+  const r = c.restricciones;
+  if (!r) return v;
+  if (typeof v === 'string' && r.patrones?.length) {
+    const pasa = (s: string) => r.patrones!.every((p) => p.test(s));
+    if (!pasa(v)) {
+      const m = MUESTRAS_TEXTO.find(pasa);
+      if (m !== undefined) return m;
+    }
+  }
+  if (
+    typeof v === 'string' &&
+    r.largoMax !== undefined &&
+    v.length > r.largoMax
+  )
+    return v.slice(v.length - r.largoMax);
+  if (
+    typeof v === 'string' &&
+    r.largoMin !== undefined &&
+    v.length < r.largoMin
+  )
+    return v.padEnd(r.largoMin, 'x');
+  if (typeof v === 'number') {
+    if (r.minimo !== undefined && v < r.minimo) return r.minimo;
+    if (r.maximo !== undefined && v > r.maximo) return r.maximo;
+  }
+  return v;
+}
+
+/** Un valor que pase los validadores de class-validator del campo. */
+function valorBasico(c: CampoDto): unknown {
   const r = new Set(c.reglas);
   if (c.valores?.length) return c.valores[0];
+  if (r.has('isHexColor')) return '#112233';
+  if (r.has('isUrl')) return 'https://ht22.test';
   if (r.has('isBoolean')) return false;
   if (
     r.has('isInt') ||

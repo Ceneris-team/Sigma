@@ -74,6 +74,8 @@ export const ROLES_ATACANTE = [
   'monitorista',
   'soporte_tecnico',
   'solo_lectura',
+  // SS-43 (DEF-33): firma cadenas y entra a «fichas aprobadas para firmar».
+  'aprobador_firmante',
 ];
 
 /** Usuario de A con el rol indicado (administrador = el atacante principal). */
@@ -225,7 +227,11 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
   organizaciones: () => ({}),
   alertas_vencimiento: () => ({ tipo_entidad: 'equipo_calibracion' }),
   cadenas_custodia: () => ({ estado: 'borrador' }),
-  ficha_conflictos_sync: () => ({ decision: null, version_base: 1, version_detectada: 2 }),
+  ficha_conflictos_sync: () => ({
+    decision: null,
+    version_base: 1,
+    version_detectada: 2,
+  }),
   ficha_firmas: () => ({ estado_firma: 'capturada' }),
   fichas_monitoreo: () => ({ hora_inicio: '08:00', hora_fin: '16:00' }),
   gas_archivos_originales: (t) => {
@@ -248,7 +254,10 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
     datos: JSON.stringify({ referencia: t.marca, fecha: FECHA }),
     procesado_en: `${FECHA}T13:00:00Z`,
   }),
-  notificacion_preferencias: () => ({ evento: 'calibracion', canales: JSON.stringify(['correo']) }),
+  notificacion_preferencias: () => ({
+    evento: 'calibracion',
+    canales: JSON.stringify(['correo']),
+  }),
   notificacion_reglas: (t) => ({
     evento: 'calibracion',
     regla: JSON.stringify({
@@ -268,10 +277,35 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
     tipo: 'informe',
     version: 1,
   }),
-  regimenes_laborales: (t) => ({ codigo: t.id === TENANT_A.id ? '91x1' : '92x1' }),
+  regimenes_laborales: (t) => ({
+    codigo: t.id === TENANT_A.id ? '91x1' : '92x1',
+  }),
   retencion_bloqueos: () => ({
-    tipo: 'fichas', fuente: null, recurso_id: null,
-    liberado_en: null, liberado_por: null, motivo_liberacion: null,
+    tipo: 'fichas',
+    fuente: null,
+    recurso_id: null,
+    liberado_en: null,
+    liberado_por: null,
+    motivo_liberacion: null,
+  }),
+  // SS-43 (DEF-32): roles_tenant_nombre_check exige ^[a-z][a-z0-9_]{1,49}$.
+  roles_tenant: (t) => ({ nombre: `${t.marca.toLowerCase()}_rol` }),
+  // El rol propio se asigna a la «persona» del tenant (id = tenant.id), NO al
+  // atacante: con un rol propio el administrador pierde los permisos no
+  // delegables y todo endpoint respondería 403.
+  roles_tenant_asignaciones: (t) => ({ usuario_id: t.id }),
+  lmp_evaluaciones: () => ({ estado: 'conforme' }),
+  // SS-43 (DEF-33): los DTO de usuarios, personal y fichas exigen un DNI numérico
+  // (7 a 15 dígitos, 8 como máximo en fichas); «HT22A» daba 400 a la petición de A.
+  personal: (t) => ({ dni: t.id === TENANT_A.id ? '72000001' : '72000002' }),
+  // Una lectura de CO muy alta: genera una alarma real, que es lo que piden
+  // PUT /monitoreo/analisis-datos/alarmas/justificaciones y los endpoints de gases.
+  gas_lecturas: () => ({ gas: 'CO', unidad: 'ppm', valor: 5000 }),
+  gas_umbrales: () => ({
+    gas: 'CO',
+    unidad: 'ppm',
+    evacuacion: 1,
+    limite_superior: 1,
   }),
   retencion_ejecuciones: () => ({ origen: 'manual' }),
   retencion_politicas: () => ({ tipo: 'fichas' }),
@@ -322,7 +356,17 @@ interface Contexto {
   rolAdministrador: string;
   presetId: string | null;
   moduloClave: string;
+  /** Norma global (sin tenant) a la que apuntan lmp_configuraciones de A y de B. */
+  normaId: string | null;
 }
+
+/**
+ * Tablas con tenant que la suite NO siembra a propósito, con el motivo. Está
+ * vacía: SS-43 (DEF-32) exige 83/83. Si una tabla nueva no se puede sembrar,
+ * se corrige datos-tenants.ts; solo se agrega aquí con una razón que lo
+ * justifique, y el resumen la lista.
+ */
+export const SIEMBRA_JUSTIFICADA: Record<string, string> = {};
 
 function fila(
   cat: Catalogo,
@@ -336,7 +380,11 @@ function fila(
   for (const c of cat.columnas[tabla]) {
     if (c.generada) continue;
     // El trigger de HU-26 fija la revisión publicada y su definición.
-    if (tabla === 'fichas_monitoreo' && ['agente_version_id', 'agente_definicion'].includes(c.nombre)) continue;
+    if (
+      tabla === 'fichas_monitoreo' &&
+      ['agente_version_id', 'agente_definicion'].includes(c.nombre)
+    )
+      continue;
     const rel = cat.relaciones.find(
       (r) => r.tabla === tabla && r.columna === c.nombre,
     );
@@ -361,6 +409,8 @@ function fila(
       else if (rel.padre === 'modulos') valores[c.nombre] = ctx.moduloClave;
       else if (rel.padre === 'organizaciones') valores[c.nombre] = t.id;
       else if (rel.padre === 'gas_lecturas') valores[c.nombre] = t.numero;
+      else if (rel.padre === 'lmp_normas_globales')
+        valores[c.nombre] = ctx.normaId;
       else if (insertadas.has(rel.padre)) valores[c.nombre] = t.id;
       else if (!c.nulo)
         throw new Error(`${tabla}.${c.nombre} → ${rel.padre} sin fila previa`);
@@ -490,10 +540,18 @@ export async function sembrarDosTenants(
     );
   const [preset] = await sql`SELECT id FROM presets_ficha ORDER BY 1 LIMIT 1`;
   const [modulo] = await sql`SELECT clave FROM modulos ORDER BY 1 LIMIT 1`;
+  // Las normas LMP son globales (sin tenant): lmp_configuraciones de cada
+  // organización apunta a una. Se crea una de prueba si no hay ninguna.
+  const [norma] = await sql`
+    INSERT INTO lmp_normas_globales (codigo, version, agente_clave, parametro, campo, unidad, comparador, valor, fuente)
+    VALUES ('HT22', '1', 'ht22', 'ht22', 'ht22', 'mg/m3', 'maximo', 1, 'HT22 norma de prueba')
+    ON CONFLICT (codigo, version, agente_clave, campo) DO UPDATE SET activo = true
+    RETURNING id`.catch(() => [] as { id: string }[]);
   const ctx: Contexto = {
     rolAdministrador: rol.id,
     presetId: preset?.id ?? null,
     moduloClave: modulo?.clave ?? 'proyectos',
+    normaId: norma?.id ?? null,
   };
 
   // El administrador de la base desechable recibe todo el catálogo de
@@ -517,7 +575,7 @@ export async function sembrarDosTenants(
           email = excluded.email, activo = true, bloqueado_hasta = NULL, intentos_fallidos = 0, programa_id = NULL`;
 
   const omitidas: Record<string, string> = {};
-  const hechas = new Set<string>();
+  const hechasPor = new Map<string, Set<string>>();
   const passwordHash = await hash(CLAVE, 10);
 
   for (const tenant of [TENANT_A, TENANT_B]) {
@@ -543,10 +601,18 @@ export async function sembrarDosTenants(
       try {
         await sql.begin(async (tx) => {
           if (tabla === 'agente_definicion_versiones') {
-            const [vigente] = await tx`SELECT id FROM agente_definicion_versiones WHERE tenant_id = ${tenant.id} AND agente_id = ${tenant.id}`;
-            if (!vigente) throw new Error('El agente de prueba no tiene versión publicada.');
+            const [vigente] =
+              await tx`SELECT id FROM agente_definicion_versiones WHERE tenant_id = ${tenant.id} AND agente_id = ${tenant.id}`;
+            if (!vigente)
+              throw new Error(
+                'El agente de prueba no tiene versión publicada.',
+              );
           } else {
-            await insertar(tx, tabla, fila(cat, ctx, tenant, tabla, insertadas));
+            await insertar(
+              tx,
+              tabla,
+              fila(cat, ctx, tenant, tabla, insertadas),
+            );
           }
         });
         insertadas.add(tabla);
@@ -560,7 +626,7 @@ export async function sembrarDosTenants(
       if (tabla === 'programas')
         await sql`UPDATE usuarios SET programa_id = ${tenant.id} WHERE id IN (${tenant.usuario.id}, ${tenant.id})`;
     }
-    for (const t of insertadas) hechas.add(t);
+    hechasPor.set(tenant.id, insertadas);
 
     // Segunda pasada: FK opcionales hacia tablas que se llenaron después.
     for (const r of cat.relaciones) {
@@ -626,9 +692,12 @@ export async function sembrarDosTenants(
       ON CONFLICT DO NOTHING`;
   }
 
-  return {
-    tablas: cat.tablas.filter((t) => hechas.has(t)),
-    omitidas,
-    catalogo: cat,
-  };
+  // SS-43 (DEF-32): una tabla está sembrada solo si tiene filas de A Y de B.
+  const deA = hechasPor.get(TENANT_A.id) ?? new Set<string>();
+  const deB = hechasPor.get(TENANT_B.id) ?? new Set<string>();
+  const tablas = cat.tablas.filter((t) => deA.has(t) && deB.has(t));
+  for (const t of cat.tablas)
+    if (!omitidas[t] && !(deA.has(t) && deB.has(t)))
+      omitidas[t] = 'sin filas de A o de B';
+  return { tablas, omitidas, catalogo: cat };
 }

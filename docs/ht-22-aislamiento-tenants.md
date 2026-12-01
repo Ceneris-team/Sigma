@@ -15,7 +15,29 @@ npm run test:ht22 -- --autoprueba        # ataca el owner: DEBE encontrar fugas
 ```
 
 Código de salida: **0** sin fugas, **1** con alguna fuga, **2** si la suite
-no pudo correr. En `--autoprueba` es al revés: 0 si detectó fugas.
+no pudo correr o no probó de verdad (ver abajo). En `--autoprueba` es al
+revés: 0 si detectó fugas.
+
+**Cuándo sale 2 (SS-43 · DEF-32 y DEF-33).** Una suite en verde debe significar
+que se probó todo:
+
+- **Siembra incompleta:** alguna tabla con `tenant_id` no tiene filas de A *y* de
+  B (hoy 83 de 83). Se corrige en `scripts/ht22/datos-tenants.ts`; solo se
+  admite en `SIEMBRA_JUSTIFICADA`, con motivo.
+- **Cobertura incompleta:** un endpoint cuya petición de ataque *y* cuya
+  petición propia de A se cortan en validación o permisos (400/401/403/422) no se
+  atacó. Se arregla con un fixture en `scripts/ht22/fixtures.ts` (cuerpo, query,
+  rol o archivo válido) o, si no se puede atacar con un administrador de A
+  (solo owner, público, webhook), se declara en `EXCEPCIONES` con su motivo.
+
+**Qué mira el oráculo de lectura.** Además de la respuesta al intento dirigido
+a B, revisa lo que recibe A *en su propio programa* y el control: un listado sin
+filtro devuelve filas de B ahí y no en el intento. Lo que A mismo escribió con
+texto de B (un número de serie, por ejemplo) se descuenta como eco.
+
+**Mutaciones y RLS.** Con RLS, quitar la comprobación de «crear usuarios en tu
+propio proyecto» no es explotable: el programa de B no se resuelve (404). Esa
+defensa de código se prueba con `--sin-rls`, que es como conecta producción hoy.
 
 ## Base de datos
 
