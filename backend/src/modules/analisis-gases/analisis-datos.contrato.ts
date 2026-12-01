@@ -392,6 +392,8 @@ export interface DetectorCatalogo {
 }
 
 export interface DetectorPendiente {
+  /** Más de un detector activo compatible: requiere corregir el catálogo. */
+  motivo?: 'ambiguo';
   clave: string;
   origen: OrigenLecturas;
   numeroSerie: string | null;

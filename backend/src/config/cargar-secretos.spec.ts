@@ -52,7 +52,7 @@ describe('cargarSecretos', () => {
     };
 
     await expect(cargarSecretos(entorno, leer)).rejects.toThrow(
-      'No se pudo leer el secreto "sigma/prod/backend" de AWS Secrets Manager: AccessDeniedException',
+      'No se pudo leer el secreto "sigma/prod/backend" de AWS Secrets Manager.',
     );
     expect(entorno.JWT_SECRET).toBe('viejo');
   });
@@ -89,5 +89,32 @@ describe('cargarSecretos', () => {
     const cargadas = await cargarSecretos({ AWS_SECRET_ID: 's' }, leer);
     expect(cargadas).toEqual(['SMTP_PASS']);
     expect(cargadas.join()).not.toContain('clave-real');
+  });
+
+  it('HT-10: un valor inválido al final no reemplaza ninguna credencial', async () => {
+    const entorno: NodeJS.ProcessEnv = {
+      AWS_SECRET_ID: 's',
+      JWT_SECRET: 'anterior',
+    };
+    const leer = jest
+      .fn()
+      .mockResolvedValue(
+        JSON.stringify({ JWT_SECRET: 'nuevo', SMTP_PASS: { invalido: true } }),
+      );
+    await expect(cargarSecretos(entorno, leer)).rejects.toThrow(
+      'no es un texto',
+    );
+    expect(entorno).toEqual({ AWS_SECRET_ID: 's', JWT_SECRET: 'anterior' });
+  });
+
+  it('HT-10: no refleja mensajes del proveedor que podrían incluir valores', async () => {
+    const leer = jest
+      .fn()
+      .mockRejectedValue(new Error('valor_privado_sintetico'));
+    const error = await cargarSecretos({ AWS_SECRET_ID: 's' }, leer).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).not.toContain('valor_privado_sintetico');
   });
 });

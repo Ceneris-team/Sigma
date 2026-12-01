@@ -3,9 +3,12 @@ import { readFile } from 'fs/promises';
 import { extname } from 'path';
 import { sql } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { uploadPath } from '../../common/upload-path';
+import { uploadPath, validarUploadUrl } from '../../common/upload-path';
 import { JwtPayload } from '../auth/jwt-payload.interface';
-import { permisoVigentePorHibrido, ROLES_HIBRIDABLES } from '../../common/roles-hibridos';
+import {
+  permisoVigentePorHibrido,
+  ROLES_HIBRIDABLES,
+} from '../../common/roles-hibridos';
 
 @Injectable()
 export class UploadDownloadService {
@@ -22,24 +25,42 @@ export class UploadDownloadService {
 
   /** La URL debe pertenecer a una entidad del programa activo, incluso para owner. */
   async autorizar(url: string, actor: JwtPayload): Promise<void> {
+    validarUploadUrl(url);
     if (!actor.programaId) throw new NotFoundException();
     const categoria = url.split('/')[2];
-    const permiso = categoria === 'sustentos' ? 'cronograma:registrar_dias'
-      : categoria === 'certificados' ? 'equipos:ver'
-      : categoria === 'headcounts' ? 'proyectos:ver'
-      // HT-14 F-10: respaldos de ausencias (certificados médicos) y
-      // habilitaciones (Anexo 4 · Certificado de Aptitud) son datos de salud:
-      // solo quien puede editar al personal, no quien solo lo consulta.
-      : categoria === 'ausencias' || categoria === 'habilitaciones' ? 'personal:editar'
-      : categoria === 'portadas' ? null : 'campo:fichas_ver';
+    const permiso =
+      categoria === 'sustentos'
+        ? 'cronograma:registrar_dias'
+        : categoria === 'certificados'
+          ? 'equipos:ver'
+          : categoria === 'headcounts'
+            ? 'proyectos:ver'
+            : // HT-14 F-10: respaldos de ausencias (certificados médicos) y
+              // habilitaciones (Anexo 4 · Certificado de Aptitud) son datos de salud:
+              // solo quien puede editar al personal, no quien solo lo consulta.
+              categoria === 'ausencias' || categoria === 'habilitaciones'
+              ? 'personal:editar'
+              : categoria === 'portadas'
+                ? null
+                : 'campo:fichas_ver';
     if (permiso && actor.rolNombre !== 'owner') {
-      const opciones = permiso === 'campo:fichas_ver' ? [permiso, 'campo:fichas_revisar'] : [permiso];
+      const opciones =
+        permiso === 'campo:fichas_ver'
+          ? [permiso, 'campo:fichas_revisar']
+          : [permiso];
       let permitido = false;
       for (const opcion of opciones) {
         const [modulo, accion] = opcion.split(':');
-        permitido = ROLES_HIBRIDABLES.includes(actor.rolNombre)
-          ? await permisoVigentePorHibrido(actor.sub, actor.rolNombre, actor.permisos ?? [], modulo, accion)
-          : (actor.permisos ?? []).includes(opcion);
+        permitido =
+          !actor.permisosTenant && ROLES_HIBRIDABLES.includes(actor.rolNombre)
+            ? await permisoVigentePorHibrido(
+                actor.sub,
+                actor.rolNombre,
+                actor.permisos ?? [],
+                modulo,
+                accion,
+              )
+            : (actor.permisos ?? []).includes(opcion);
         if (permitido) break;
       }
       if (!permitido) throw new NotFoundException();

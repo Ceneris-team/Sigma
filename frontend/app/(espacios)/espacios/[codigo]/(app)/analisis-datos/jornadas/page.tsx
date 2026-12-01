@@ -13,6 +13,7 @@ import {
 } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { TablaHoras, claveAlarmaTabla, type EdicionJust } from "../TablaHoras";
 import { SeguridadJornadas } from "../SeguridadJornadas";
+import { JornadasAgrupadas } from "../JornadasAgrupadas";
 import { Aviso } from "../ui";
 import { useModuloGases } from "../ModuloGases";
 
@@ -95,6 +96,12 @@ export default function JornadasGasesPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <JornadasAgrupadas
+        desde={desde || m.serieActual?.desde.slice(0, 10) || ''}
+        hasta={hasta || m.serieActual?.hasta.slice(0, 10) || ''}
+        equipo={m.equipo}
+        gas={gas}
+      />
       {m.errorSerie && <PlantillaError>{m.errorSerie}</PlantillaError>}
       {m.cargandoSerie && !serie && <PlantillaEsqueleto filas={3} alto="h-28" />}
 

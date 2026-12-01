@@ -13,14 +13,14 @@
  *    pantallas de campo que el usuario abre (mensaje `cachear`), porque la
  *    navegación interna de Next no descarga HTML.
  *
- * Qué NO guarda: /api/* (los datos los maneja la app con su propio almacén
+ * Qué NO guarda: /uploads/* (archivos privados), /api/* (los datos los maneja la app con su propio almacén
  * cifrado), peticiones RSC de Next (si fallan, Next recarga la página entera y
  * esa sí sale del caché) ni nada de otro origen.
  *
  * Al cerrar sesión la app manda `limpiar` y se borran las páginas guardadas.
  * Para invalidar todo tras un cambio de este archivo, subir VERSION.
  */
-const VERSION = 'sigma-sw-v1';
+const VERSION = 'sigma-sw-v2-uploads';
 const CACHE_PAGINAS = `${VERSION}-paginas`;
 const CACHE_ESTATICOS = `${VERSION}-estaticos`;
 const MAX_PAGINAS = 80;
@@ -46,6 +46,15 @@ function esEstatico(url) {
     url.pathname.startsWith('/_next/static/') ||
     /\.(?:js|css|woff2?|ttf|png|jpe?g|svg|webp|ico)$/i.test(url.pathname)
   );
+}
+
+// HT-11: las firmas y sustentos siempre pasan por la autorización del servidor,
+// incluso al abrir su URL directamente o recibir un mensaje de precarga.
+function esRutaPrivada(url) {
+  let ruta;
+  try { ruta = decodeURIComponent(url.pathname); } catch { return true; }
+  return ruta === '/uploads' || ruta.startsWith('/uploads/') ||
+    ruta === '/api' || ruta.startsWith('/api/');
 }
 
 function esRsc(request, url) {
@@ -109,7 +118,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
+  if (esRutaPrivada(url) || url.pathname === '/sw.js') return;
   if (url.pathname.startsWith('/_next/webpack-hmr') || request.headers.has('range')) return;
   if (esRsc(request, url)) return;
 
@@ -128,7 +137,7 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       (async () => {
         const url = new URL(datos.url, self.location.origin);
-        if (url.origin !== self.location.origin) return;
+        if (url.origin !== self.location.origin || esRutaPrivada(url)) return;
         try {
           const res = await fetch(url.href, { credentials: 'include', headers: { Accept: 'text/html' } });
           if (guardable(res)) await guardarPagina(new Request(url.href), res);

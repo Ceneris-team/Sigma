@@ -24,7 +24,13 @@ export function AvisosAgrupados({
   if (activos.length === 0) return null;
   const { visibles, agrupados } = agruparAvisos(activos);
   return (
-    <div className="flex flex-col gap-2" data-testid="avisos-calidad">
+    <section aria-label="Avisos sobre los datos" className="flex flex-col gap-2" data-testid="avisos-calidad">
+      <h3 className="text-sm font-semibold text-[var(--lg-on-surface)]">
+        Avisos sobre los datos ({activos.length})
+      </h3>
+      <p className="text-xs text-[var(--lg-on-surface-variant)]">
+        Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero.
+      </p>
       {visibles.map((a) => (
         <Aviso key={a.clave} tono={a.tono}>
           {a.contenido}
@@ -43,6 +49,6 @@ export function AvisosAgrupados({
           </Colapsable>
         </div>
       )}
-    </div>
+    </section>
   );
 }

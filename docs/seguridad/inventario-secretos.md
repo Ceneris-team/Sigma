@@ -2,6 +2,8 @@
 
 Inventario de todas las credenciales que usa SIGMA, dónde viven, si se expusieron y cómo se rotan. **Este archivo no contiene ni debe contener valores.**
 
+**Ticket vigente SS-26 / HT-10 (01/12/2026):** [procedimiento y verificador de rotación](../../backend/docs/ss-26-rotacion-secretos.md). Las fechas y comprobaciones históricas que siguen no se han vuelto a validar contra staging/producción en esta entrega; el nuevo verificador distingue cambios en el gestor de revocación y continuidad reales.
+
 - **Fecha del inventario:** 2026-10-22 · **Rama:** `matias` (desde `develop` `b57e5a3`)
 - **Fuentes:**
   1. Uso real en el código: `process.env.*` y `ConfigService.get(...)` en `backend/src`, `backend/scripts` y `frontend`.

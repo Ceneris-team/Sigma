@@ -362,7 +362,7 @@ export function PanelLimites({
             <Chip tono="verde">Dibujados en los gráficos</Chip>
             <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
               {umbral.fuenteNorma
-                ? `Fuente: ${umbral.fuenteNorma}`
+                ? `Norma o fuente aplicada: ${umbral.fuenteNorma}`
                 : editados
                   ? "Límites ajustados en este programa; fuente pendiente de registrar"
                   : "Sin fuente registrada: verifica los límites usados para evaluar alarmas"}

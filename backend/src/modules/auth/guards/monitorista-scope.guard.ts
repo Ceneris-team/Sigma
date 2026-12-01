@@ -31,9 +31,18 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   methods: string[] | '*';
   pattern: RegExp;
 }> = [
+  // HT-11: solo lectura. UploadDownloadService comprueba permiso vigente y
+  // pertenencia de la entidad al programa activo; no habilita subidas.
+  { methods: ['GET', 'HEAD'], pattern: /^\/uploads\// },
   { methods: '*', pattern: /^\/auth(\/|$)/ },
-  { methods: ['GET'], pattern: /^\/notificaciones-organizacion\/mis-preferencias$/ },
-  { methods: ['PUT'], pattern: /^\/notificaciones-organizacion\/mis-preferencias\/[^/]+$/ },
+  {
+    methods: ['GET'],
+    pattern: /^\/notificaciones-organizacion\/mis-preferencias$/,
+  },
+  {
+    methods: ['PUT'],
+    pattern: /^\/notificaciones-organizacion\/mis-preferencias\/[^/]+$/,
+  },
   { methods: ['POST', 'DELETE'], pattern: /^\/push-tokens$/ },
   { methods: '*', pattern: /^\/monitoreo(\/|$)/ },
   { methods: ['GET'], pattern: /^\/reportes-campo(\/|$)/ },
@@ -60,7 +69,10 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   { methods: '*', pattern: /^\/catalogos(\/|$)/ },
   // Lo que pinta el shell de su espacio: marca (nombre, icono, color) y menú.
   // El servicio comprueba que el espacio sea el suyo.
-  { methods: ['GET'], pattern: /^\/configuracion-espacio\/[^/]+\/(marca|navegacion)$/ },
+  {
+    methods: ['GET'],
+    pattern: /^\/configuracion-espacio\/[^/]+\/(marca|navegacion)$/,
+  },
 ];
 
 /**
@@ -89,9 +101,12 @@ const RUTAS_EXCLUIDAS_MONITORISTA: Array<{
 ];
 
 function extraerToken(req: Request): string | null {
-  const fromCookie = (req as Request & { cookies?: Record<string, string> })
-    .cookies?.[TOKEN_COOKIE];
-  if (fromCookie) return fromCookie;
+  const cookies: unknown = req.cookies;
+  const fromCookie =
+    cookies && typeof cookies === 'object'
+      ? (cookies as Record<string, unknown>)[TOKEN_COOKIE]
+      : null;
+  if (typeof fromCookie === 'string' && fromCookie) return fromCookie;
   return ExtractJwt.fromAuthHeaderAsBearerToken()(req);
 }
 
