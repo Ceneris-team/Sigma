@@ -1,0 +1,4 @@
+OK    F28-1 filtro de plan: «Básico» con tilde y ningún «Basico» :: Todos los planes | Básico | Estándar | Profesional | Todos los estados | Activa | En construcción | Completada | Inactiva | Suspendida | Reales y demos | Solo reales | Solo demos
+OK    F28-2 tabla: la organización en plan basico muestra «Básico» :: QA Org Delta QAHU46D Básico Activa 3 / 3 0 26 nov. 2026 Cambiar plan Suspender Historial Abrir panel
+OK    F28-3 diálogo «Cambiar plan»: «Básico» con tilde :: Cambiar plan close QA Org Delta (QAHU46D) · plan actual: Básico Nuevo plan Estándar Profesional Motivo Mínimo 5 caracteres. Cambiar Cancelar
+OK    F28-4 ningún «Basico» sin tilde en toda la pantalla

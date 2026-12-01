@@ -1,0 +1,8 @@
+OK    F27-1 con B activa la invitación vigente se consulta (200) :: 200
+OK    F27-2 el owner suspende B (200) :: 200
+OK    F27-3 con B suspendida, consultar la invitación responde 400 «invitación no válida» :: 400 "El enlace de invitación ya no es válido."
+OK    F27-4 CP-240: con B suspendida, aceptar responde 400 y no crea la cuenta ni gasta la invitación :: 400 "El enlace de invitación ya no es válido."; cuentas 3→3; consumida null
+OK    F27-5 con B suspendida, el owner tampoco puede emitir una invitación nueva (400 «suspendida») :: 400 "La organización no admite invitaciones mientras esté suspendida."
+OK    F27-6 el owner reactiva B (200) :: 200
+OK    F27-7 reactivada B, la misma invitación (que no se gastó) se acepta (204) y crea la cuenta :: 204 ""; cuentas 3→4
+OK    F27-8 la cuenta nueva entra con normalidad (200) :: 200
