@@ -63,10 +63,22 @@ ejecución, en el artifact `reporte-dependencias` y como comentario en el issue
 dónde queda cada resultado y cómo armar la evidencia de un periodo. El reporte
 semanal termina con un enlace a ese documento.
 
-## Protección de `main`
+## Protección de `develop` y `main`
 
-En GitHub: **Settings → Branches → Add branch ruleset**, selecciona `main` y
-activa:
+SS-65 (DEF-35): `develop` y `main` deben exigir PR y los dos controles de
+seguridad; sin eso Trivy y Semgrep avisan pero no bloquean nada, y entraron 5
+commits a `develop` sin PR ni checks (23 al 27/11/2026).
+
+**Forma rápida:** Settings → Rules → Rulesets → New ruleset → *Import a
+ruleset* con [`ci/ruleset-develop-main.json`](ci/ruleset-develop-main.json). Exige
+PR con 1 aprobación, los checks `Seguridad (dependencias críticas)` y
+`Seguridad (análisis estático)`, y bloquea el push directo, el borrado y la
+reescritura de historia. No exige los checks de backend y frontend mientras
+`develop` tenga las pruebas ajenas en rojo (SS-275): se agregan a
+`required_status_checks` cuando salgan en verde.
+
+**Manual:** Settings → Branches → Add branch ruleset, selecciona `develop` y
+`main` y activa:
 
 - Require a pull request before merging, con **1** aprobación.
 - Require status checks to pass before merging, seleccionando

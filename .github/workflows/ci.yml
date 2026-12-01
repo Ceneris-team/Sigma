@@ -2,6 +2,11 @@ name: CI
 
 on:
   pull_request:
+  # SS-65 (OBS-183): lo que entra a develop o main sin PR también se escanea. La
+  # protección de rama (docs/ci.md) debería impedirlo; esto deja el resultado
+  # visible si alguien llega a empujar directo.
+  push:
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions:
@@ -151,11 +156,14 @@ jobs:
           fetch-depth: 0
       - name: Semgrep
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # PR: su base. Push: el commit anterior de la rama (un push nuevo trae
+          # solo ceros y se escanea sin bloquear, como workflow_dispatch).
+          BASE_SHA: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
                  --metrics off --sarif-output=semgrep.sarif
+          case "$BASE_SHA" in *[!0]*) ;; *) BASE_SHA="" ;; esac
           if [ -n "$BASE_SHA" ]; then
             semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
           else
