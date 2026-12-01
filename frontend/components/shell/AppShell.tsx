@@ -18,7 +18,6 @@ import { IndicadorOffline } from '@/components/offline/IndicadorOffline';
 import { rutaConfiguracionProyecto } from '@/modules/auth/acceso-espacios';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { colorDeRol } from '@/modules/roles/roles-colores';
-import { NOMBRE_PROYECTO_PUBLICO } from '@/modules/espacios/constants';
 import { useEspacioActivo, type EspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useTheme } from '@/modules/theme/ThemeContext';
@@ -104,7 +103,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
           <>{espacio.identidadVisual?.logo ? <img src={espacio.identidadVisual.logo} alt={espacio.nombre} className="h-9 w-9 object-contain" /> : <span className="material-symbols-outlined">{espacio.icono}</span>}</>
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{NOMBRE_PROYECTO_PUBLICO}</p>
+          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{`Proyecto ${espacio.nombre}`}</p>
           <p className="text-[10px] tracking-wider text-[var(--lg-on-surface-variant)] uppercase truncate">
             Gestión operativa
           </p>
@@ -301,7 +300,7 @@ export function AppShell({
 
   const clave = moduloDeRuta(pathname);
   const titulo =
-    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? NOMBRE_PROYECTO_PUBLICO;
+    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? `Proyecto ${espacio.nombre}`;
   // Los pendientes salen de Informes y solo esta familia tiene el panel al que lleva la campana.
   const conPendientes = espacio.motor === 'pdf_descriptor' && rutaVisibleParaTenant(espacio, '/informes') && rutaVisibleParaTenant(espacio, '/inicio');
 

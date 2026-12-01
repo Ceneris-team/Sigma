@@ -43,7 +43,14 @@ const visibility=command.match(/INSERT INTO programa_rol_modulos[\s\S]*?DO NOTHI
 sql+=visibility+';\n'+visibility+';\n';
 sql+=assertSql('(SELECT count(*) FROM programa_rol_modulos WHERE visible)=1','Visibilidad no idempotente');
 sql+="SELECT 'SS15_SQL_PASA' AS resultado;\n";
-const bin='C:/Program Files/PostgreSQL/18/bin/';const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'ss15_pg_'));
-const init=cp.spawnSync(bin+'initdb.exe',['-D',dir,'-U','ss15','--auth=trust','--no-locale','-E','UTF8'],{encoding:'utf8',windowsHide:true,timeout:30000});if(init.status!==0)throw Error(init.stderr);
-const result=cp.spawnSync(bin+'postgres.exe',['--single','-j','-D',dir,'postgres'],{input:sql.split(/\r?\n/).filter(l=>l.trim()).join('\n')+'\n\n',encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:4e6});
+// SS-291 / OBS-192: ruta configurable, con la instalación original por defecto.
+const extension=process.platform==='win32'?'.exe':'';
+const bin=path.resolve(process.env.PG_BIN||(process.platform==='win32'?'C:/Program Files/PostgreSQL/18/bin/':'/usr/lib/postgresql/18/bin/'));
+if(!['initdb','postgres'].every(n=>fs.existsSync(path.join(bin,n+extension)))){
+  console.error('No se encuentran initdb y postgres. Configura PG_BIN con la carpeta bin de PostgreSQL 18, por ejemplo: $env:PG_BIN="D:\\PostgreSQL\\18\\bin"');
+  process.exit(1);
+}
+const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'ss15_pg_'));
+const init=cp.spawnSync(path.join(bin,'initdb'+extension),['-D',dir,'-U','ss15','--auth=trust','--no-locale','-E','UTF8'],{encoding:'utf8',windowsHide:true,timeout:30000});if(init.status!==0)throw Error(init.error?.message||init.stderr);
+const result=cp.spawnSync(path.join(bin,'postgres'+extension),['--single','-j','-D',dir,'postgres'],{input:sql.split(/\r?\n/).filter(l=>l.trim()).join('\n')+'\n\n',encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:4e6});
 if(result.status!==0||/ERROR:|FATAL:/.test(result.stderr)||!result.stdout.includes('SS15_SQL_PASA')){console.error(result.stderr.split('\n').filter(l=>/ERROR:|DETAIL:|FATAL:/.test(l)).join('\n'));process.exitCode=1;}else console.log('PASA: traslado de diez tablas; origen vacío; umbral Minsur conservado; lecturas fusionadas; fuentes completas; trazabilidad de tres acciones; segunda pasada idempotente; reversión con FK; visibilidad por rol idempotente.');

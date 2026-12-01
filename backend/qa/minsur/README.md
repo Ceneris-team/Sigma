@@ -94,7 +94,13 @@ RQ-15 y RQ-16 vuelven a **Aprobado**. Del libro faltan aún CP-053 a CP-064
 > 3. Quitar el caso en esta tabla y, si es CP-065 o CP-066, su `describe` en
 >    `qa-cp-registro.spec.ts`.
 
-## SIG-58 · HU-34 = SS-15 · HU-08 · Operar el módulo de gases en el espacio de Minsur (17/11/2026)
+## SS-15 · HU-08 · Operar el módulo de gases en el espacio de Minsur
+
+Ticket vigente: **SS-15**. QA vigente: **SS-252**, retest **CP-318 / DEF-38**.
+Los identificadores SIG-58 / HU-34, SIG-298..300 y CP-068..070 que se conservan
+debajo corresponden a la entrega histórica del 17/11/2026; no son el ticket ni
+el veredicto actuales. La correspondencia vigente está en
+[la trazabilidad SS-15](../../docs/ss-15-trazabilidad.md).
 
 Historia del tablero SIG sobre el módulo de gases; sus casos quedan aquí, con la
 clave SIG anotada, igual que HU-19.

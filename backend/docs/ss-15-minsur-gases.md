@@ -30,6 +30,27 @@ Antes de aplicar, confirmar que los datos gas_* de CV corresponden a la copia de
 
 ## Evidencia y estado
 
+### SS-291 / OBS-192 — binarios PostgreSQL 18
+
+Desde `backend`, el verificador permite indicar una instalación alternativa:
+
+```powershell
+$env:PG_BIN = 'D:\PostgreSQL\18\bin'
+node scripts/verificar-minsur-migracion-offline.cjs
+```
+
+La variable debe contener la carpeta que incluye `initdb.exe` y `postgres.exe`
+en Windows. Sin `PG_BIN`, el valor por defecto es
+`C:\Program Files\PostgreSQL\18\bin` (Linux: `/usr/lib/postgresql/18/bin`).
+Si no existen los dos binarios, termina con código 1 y un mensaje que explica
+cómo configurar `PG_BIN`, sin stack trace. Para volver al valor por defecto:
+
+```powershell
+Remove-Item Env:PG_BIN -ErrorAction SilentlyContinue
+```
+
+El verificador trabaja sobre una base temporal, sin usar `DATABASE_URL`.
+
 Sintaxis del comando comprobada con `node --check`. Cadena verificada: 157 migraciones, sin duplicación de prefijos ni desorden. Inspección del frontend: no hay referencias a `soloDemo`.
 
 ### Verificación SQL ampliada del 27/11/2026

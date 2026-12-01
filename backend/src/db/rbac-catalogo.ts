@@ -177,8 +177,6 @@ export const PERMISOS_DE_MIGRACIONES: { modulo: string; accion: string; roles: s
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['gabinete', 'lider_proyecto', 'administrador'] },
   // 0066_rol_supervisor_y_usuarios_hibrido.sql
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['supervisor'] },
-  // 0106_permiso_umbrales_editar.sql
-  { modulo: 'campo',          accion: 'umbrales_editar', roles: ['administrador', 'lider_proyecto'] },
   // 0109_permiso_gases_configurar.sql (SIG-29)
   { modulo: 'campo',          accion: 'gases_configurar', roles: ['administrador', 'lider_proyecto'] },
 ];
