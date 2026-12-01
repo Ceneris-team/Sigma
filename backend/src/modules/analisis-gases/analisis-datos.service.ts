@@ -12,6 +12,7 @@ import {
   type ParamsFlota,
 } from './flota-gases';
 import { sqlAlarmas } from './jornadas/analisis-datos-alarmas';
+import type { ConsultaAgrupacionJornadas } from './jornadas/agrupacion-jornadas';
 import type {
   JornadasVeredicto,
   ParamsJornadas,
@@ -400,6 +401,10 @@ export class AnalisisDatosService {
   /** HU-08: las jornadas del espacio con su estado de conformidad. */
   jornadas(params: ParamsJornadas): Promise<JornadasVeredicto> {
     return this.jornadasGases.jornadas(this.programa, params);
+  }
+
+  jornadasAgrupadas(params: ConsultaAgrupacionJornadas) {
+    return this.jornadasGases.agrupadas(this.programa, params);
   }
 
   seguridad(params: ParamsSeguridad): Promise<JornadaSeguridad[]> {

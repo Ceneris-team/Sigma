@@ -159,10 +159,37 @@ export class AnalisisDatosController {
     res.send(buffer);
   }
 
-  /**
-   * HU-08: una fila por jornada (equipo + día) del espacio con su estado de
-   * conformidad. Sin fechas, el último mes con lecturas.
-   */
+  /** HT-06: resumen de lecturas reales por día o turno del espacio actual. */
+  @Get('jornadas/agrupadas')
+  jornadasAgrupadas(
+    @Query('desde') desde: string,
+    @Query('hasta') hasta: string,
+    @Query('agrupacion') agrupacion?: 'dia' | 'turno',
+    @Query('inicioTurno') inicioTurno?: string,
+    @Query('horasTurno') horasTurno?: string,
+    @Query('equipo') equipo?: string,
+    @Query('gas') gas?: string,
+  ) {
+    if (
+      horasTurno !== undefined &&
+      (typeof horasTurno !== 'string' || !/^(8|12)$/.test(horasTurno))
+    ) {
+      throw new BadRequestException(
+        'La duración del turno debe ser 8 o 12 horas.',
+      );
+    }
+    return this.analisisDatosService.jornadasAgrupadas({
+      desde,
+      hasta,
+      agrupacion,
+      inicioTurno,
+      horasTurno: horasTurno === undefined ? undefined : Number(horasTurno),
+      equipo,
+      gas,
+    });
+  }
+
+  /** HU-08: conformidad por equipo y día; sin fechas, último mes con lecturas. */
   @Get('jornadas')
   jornadas(
     @Query('desde') desde: string | undefined,

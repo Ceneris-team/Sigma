@@ -236,6 +236,7 @@ export function FormularioImportacion({
   const identidadCompleta =
     !detectores ||
     detectores.pendientes.every((p) => {
+      if (p.motivo === "ambiguo") return false;
       const e = elecciones[p.clave];
       return p.origen === "crowcon"
         ? !!(e?.equipoId || (e?.registrar && e.numeroSerie?.trim()))

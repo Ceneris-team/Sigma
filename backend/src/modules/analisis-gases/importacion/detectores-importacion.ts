@@ -93,29 +93,25 @@ export class DetectoresImportacion {
       .from(gasDetectores)
       .where(filtroPrograma(gasDetectores.programaId));
 
-    const porSerie = new Map<string, DetectorCatalogo>();
-    // Conserva la serie y el estado del inventario si ya se usaban al importar.
-    for (const equipo of inventario) {
-      const clave = normalizar(equipo.numeroSerie);
-      if (!porSerie.has(clave)) porSerie.set(clave, equipo);
-    }
+    // Una misma serie puede tener variantes de mayúsculas/espacios en el
+    // inventario legado. Conservarlas para detectar ambigüedad, no elegir la primera.
+    const catalogo: DetectorCatalogo[] = [...inventario];
     for (const detector of detectores) {
       const clave = normalizar(detector.numeroSerie);
-      const equipo = porSerie.get(clave);
-      porSerie.set(
-        clave,
-        equipo
-          ? {
-              ...equipo,
-              marca: equipo.marca || detector.marca,
-              nombreModelo: equipo.nombreModelo || detector.nombreModelo,
-            }
-          : { ...detector, activo: true },
+      const indices = catalogo.flatMap((e, i) =>
+        normalizar(e.numeroSerie) === clave ? [i] : [],
       );
+      if (!indices.length) catalogo.push({ ...detector, activo: true });
+      else
+        for (const i of indices) {
+          catalogo[i] = {
+            ...catalogo[i],
+            marca: catalogo[i].marca || detector.marca,
+            nombreModelo: catalogo[i].nombreModelo || detector.nombreModelo,
+          };
+        }
     }
-    return [...porSerie.values()].sort((a, b) =>
-      a.numeroSerie.localeCompare(b.numeroSerie),
-    );
+    return catalogo.sort((a, b) => a.numeroSerie.localeCompare(b.numeroSerie));
   }
 
   private solicitudes(archivos: ArchivoDetector[]) {
@@ -125,7 +121,10 @@ export class DetectoresImportacion {
     >();
     archivos.forEach((a, indice) => {
       if (!a.leido) return;
-      const registros = [...a.leido.filas, ...(a.leido.eventosDetectores ?? [])];
+      const registros = [
+        ...a.leido.filas,
+        ...(a.leido.eventosDetectores ?? []),
+      ];
       if (!registros.length) return;
       const { origen } = a.leido;
       // Si el export no trae la serie (el CSV de Crowcon), cada archivo es un
@@ -161,18 +160,27 @@ export class DetectoresImportacion {
         .filter(
           (s) =>
             s.numeroSerie === null ||
-            !catalogo.some(
+            catalogo.filter(
               (e) =>
                 normalizar(e.numeroSerie) === normalizar(s.numeroSerie!) &&
                 e.activo &&
                 marcaCompatible(e.marca, s.origen),
-            ),
+            ).length !== 1,
         )
         .map(({ clave, origen, numeroSerie, archivos }) => ({
           clave,
           origen,
           numeroSerie,
           archivos,
+          ...(numeroSerie !== null &&
+          catalogo.filter(
+            (e) =>
+              normalizar(e.numeroSerie) === normalizar(numeroSerie) &&
+              e.activo &&
+              marcaCompatible(e.marca, origen),
+          ).length > 1
+            ? { motivo: 'ambiguo' as const }
+            : {}),
         })),
     };
   }
@@ -224,10 +232,15 @@ export class DetectoresImportacion {
         numeroSerie =
           numeroSerie ??
           (eleccion?.numeroSerie ? serieDetector(eleccion.numeroSerie) : null);
-        if (numeroSerie)
-          existente = catalogo.find(
+        if (numeroSerie) {
+          const iguales = catalogo.filter(
             (e) => normalizar(e.numeroSerie) === normalizar(numeroSerie!),
           );
+          existente =
+            iguales.find(
+              (e) => e.activo && marcaCompatible(e.marca, s.origen),
+            ) ?? iguales[0];
+        }
       }
       if (!numeroSerie)
         throw new ConflictException({
@@ -235,6 +248,19 @@ export class DetectoresImportacion {
           message: `Selecciona un detector o registra su serie para ${s.archivos.join(', ')}.`,
         });
       numeroSerie = serieDetector(numeroSerie);
+      if (
+        catalogo.filter(
+          (e) =>
+            normalizar(e.numeroSerie) === normalizar(numeroSerie!) &&
+            e.activo &&
+            marcaCompatible(e.marca, s.origen),
+        ).length > 1
+      ) {
+        throw new ConflictException({
+          code: 'DETECTOR_AMBIGUO',
+          message: `Hay varios detectores activos con la serie ${numeroSerie}. Corrige las series duplicadas en el catálogo y vuelve a revisar los archivos.`,
+        });
+      }
       if (
         existente &&
         (!existente.activo || !marcaCompatible(existente.marca, s.origen))

@@ -6,6 +6,8 @@ import type {
 
 export const STEL_COBERTURA_MIN = 10;
 export const TWA_COBERTURA_MIN = 360;
+/** Umbral de advertencia que ya utiliza el panel: no es un límite normativo. */
+export const COBERTURA_AVISO_PORCENTAJE = 50;
 export const stelConfiable = (min: number | null) =>
   (min ?? 0) >= STEL_COBERTURA_MIN;
 export const twaConfiable = (min: number | null) =>
@@ -42,9 +44,20 @@ export function evaluarCalidad(
     motivos.push(
       `Indicadores no disponibles: hay ${Math.round(coberturaMedidaMin * 10) / 10} min medidos en un periodo de ${Math.round(periodoMin * 10) / 10} min; se requieren al menos ${politica.intervaloMin} min medidos.`,
     );
+  // Superar el mínimo absoluto no implica haber medido todo el periodo.
+  if (
+    indicadoresDisponibles &&
+    coberturaMedidaMin / periodoMin < COBERTURA_AVISO_PORCENTAJE / 100
+  ) {
+    motivos.push(
+      `Cobertura insuficiente: se midieron ${Math.round(coberturaMedidaMin * 10) / 10} de ${Math.round(periodoMin * 10) / 10} min del periodo, menos del ${COBERTURA_AVISO_PORCENTAJE} %. Faltan lecturas; los resultados no representan todo el periodo.`,
+    );
+  }
+  const cadenciaValida =
+    cadenciaMin !== null && Number.isFinite(cadenciaMin) && cadenciaMin > 0;
   const cadenciaAdecuada =
-    cadenciaMin !== null && cadenciaMin <= politica.cadenciaMaxMin;
-  if (cadenciaMin === null)
+    cadenciaValida && cadenciaMin <= politica.cadenciaMaxMin;
+  if (!cadenciaValida)
     motivos.push('No hay suficientes lecturas para determinar la cadencia.');
   else if (!cadenciaAdecuada)
     motivos.push(
