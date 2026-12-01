@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:ht12": "node --test scripts/seguridad/ht12.test.mjs",
+    "ht12:inventario": "node scripts/seguridad/ht12.mjs --inventario --salida .artifacts/ht12/inventario-local.json"
   },
   "repository": {
     "type": "git",
