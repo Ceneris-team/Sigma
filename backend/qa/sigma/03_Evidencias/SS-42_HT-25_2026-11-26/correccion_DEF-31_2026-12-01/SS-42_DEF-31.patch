@@ -1,0 +1,109 @@
+diff --git a/docs/adr/SIGMA_ADR006RLSTenant_v1.0.md b/docs/adr/SIGMA_ADR006RLSTenant_v1.0.md
+index ac5a0a4e..7cffa5bc 100644
+--- a/docs/adr/SIGMA_ADR006RLSTenant_v1.0.md
++++ b/docs/adr/SIGMA_ADR006RLSTenant_v1.0.md
+@@ -1,9 +1,13 @@
+ # ADR-006 · Aislamiento por tenant en PostgreSQL con RLS y rol de aplicación
+ 
+-Versión: 1.1. Fecha: 2026-11-20. Historia: HT-21 (código anterior HT-SA12) / SIG-261.
++Versión: 1.2. Fecha: 2026-12-01. Historia: HT-21 (código anterior HT-SA12) / SIG-261
++en el proyecto SIG; en Sigma-saass es la HT-25 (SS-42), con QA en SS-267.
+ Catálogo (declarado): #69. Pendiente de cotejo con el CSV original (ver OBS-HT14-01).
+-Estado de implementación: **implementada en código** (rama `jorge`), aplicada y
+-probada en la base local; **no desplegada** en producción.
++Estado de implementación: **implementada en código e integrada en `develop`**
++(`f3f85583` y la corrección `146a8677`; la rama `jorge` ya no está pendiente),
++aplicada y probada en la base local; **no desplegada** en producción. A
++26/11/2026 `sigma_db` de producción está en la migración 0120, sin RLS, y la
++aplicación conecta como `sigma_user`, dueño de las tablas (OBS-160 del QA de SS-42).
+ Estado de decisión: **implementada, pendiente de aceptación** del Arquitecto de Software.
+ Revisión: Arquitecto de Software y responsable de base de datos.
+ Implementación inicial: `f3f85583` (SIG-258 a SIG-261). Corrección de
+@@ -14,8 +18,9 @@ Plantilla: [plantilla local provisional](../01_Plantillas_y_Estandares/SIGMA_Pla
+ 
+ ## Contexto
+ 
+-HT-20 dio a cada fila de negocio un `tenant_id` obligatorio (71 tablas en una base
+-completa: 61 de la migración 0117 y 10 posteriores), con claves compuestas que
++HT-20 dio a cada fila de negocio un `tenant_id` obligatorio (83 tablas en una base
++completa creada con la cadena hasta la 0146: 61 de la migración 0117 y 22
++posteriores; al redactar este ADR eran 71), con claves compuestas que
+ impiden referencias entre organizaciones. Aun así, **qué filas se leen** dependía
+ solo de la aplicación: `filtroPrograma` y condiciones escritas a mano en cada
+ consulta. Un filtro olvidado bastaba para mostrar datos de otro cliente.
+@@ -120,17 +125,24 @@ RLS es una segunda barrera, no la reemplaza.
+   postgres-js reserva la conexión para cada consulta y fija el contexto en las
+   transacciones. Ambos ejecutan, al tomar la conexión,
+   `set_config('app.tenant_id', …)` y `set_config('role', …)` en una sola sentencia.
+-- Usos de plataforma (se listan con `grep -rn "comoPlataforma(" backend/src`):
++- Usos de plataforma. Hay 18 llamadas a `comoPlataforma(` en `backend/src` (sin
++  contar pruebas); se listan con `grep -rn "comoPlataforma(" backend/src`. Revisar
++  esta tabla al añadir una:
+ 
+   | Dónde | Por qué cruza organizaciones | Después |
+   |---|---|---|
+   | `ProgramaContextoService.recargar` | Resuelve el espacio antes de conocer el tenant. | — |
+-  | `AuthService.login / cambiarPrograma / refresh` | Decide a qué programa pertenece la sesión. | Siempre filtrado por usuario. |
++  | `AuthService.login / cambiarPrograma / refresh` (3 usos) | Decide a qué programa pertenece la sesión. | Siempre filtrado por usuario. |
++  | `resolverPerfilTenant` (`roles-tenant`, HU-20) | Lee el rol vigente de la sesión firmada en cada petición, antes de fijar el tenant. | No se usa si el rol es owner o la sesión no tiene programa. |
+   | `OwnerPlataformaInterceptor` (programas, configuracion-espacio) | El owner administra todos los espacios. | Solo si el rol es owner; los demás siguen con su tenant. |
++  | `OrganizacionesService` (panel de Ceneris del owner, HU-30: listado, indicadores, auditoría y operaciones de plan, suspensión y reactivación; 4 usos) | Lista y administra todas las organizaciones. | Solo el owner: el controlador exige `@Roles(ROL_OWNER)`; los demás reciben 403. |
++  | `CadenasCustodiaService.verificarIntegridad` | La consulta pública de integridad no tiene sesión ni tenant; un código aleatorio ubica la firma. | Solo permite comprobar un hash; no devuelve datos de la cadena. |
++  | `NotificacionesService.registrarRebote` | Confirma el rebote de un correo ya enviado, sin petición de ningún tenant. | Actualiza solo el envío indicado. |
++  | `NotificacionesService.organizacionesActivas` | Recorre las organizaciones activas en las tareas programadas. | Cada organización se procesa con `comoTenant`. |
+   | Webhook `POST /ausencias/sync` | Ubica al trabajador por DNI o id. | El alta corre con `comoTenant` del trabajador. |
+   | `InvitacionesService.aceptar` | Ubica el token de la invitación. | El alta corre con `comoTenant` de la invitación. |
+   | Cron de retención | Lista los programas con trabajo. | Cada ejecución corre con `comoTenant` de su programa. |
+-  | Arranque: exportaciones interrumpidas y cola del bump | No hay petición. | — |
++  | Arranque: exportaciones interrumpidas y cola del bump (2 usos) | No hay petición. | — |
+ 
+ **Operación**
+ 
+@@ -185,6 +197,8 @@ revierten. Evidencias y límites de regresión:
+ 
+ ### Evidencia histórica · 16/11/2026
+ 
++Las cifras de tablas de esta sección y de la anterior (69 y 73) son las de su
++fecha; develop con la cadena hasta la 0146 tiene 83 tablas con `tenant_id`.
+ Todo lo siguiente se ejecutó el 16/11/2026 en la base local `sigma_db`
+ (PostgreSQL 18.4) y en una base desechable que reproduce el workflow de CI.
+ **No se ejecutó contra producción.**
+@@ -227,22 +241,30 @@ versión.
+ Para aceptar la decisión:
+ 
+ 1. Revisión del Arquitecto de Software de este ADR y del diseño de plataforma.
+-2. Despliegue en producción, con el backend detenido o en ventana:
++2. Despliegue en producción, con el backend detenido o en ventana y con un
++   respaldo previo de la base:
+    ```bash
+-   npm run db:migrate -- 0127_rls_tenant.sql
+-   npm run db:migrate -- 0128_rol_aplicacion_rls.sql
+-   npm run db:migrate -- 0135_retencion_vista_rls.sql
+-   npm run db:migrate -- 0136_completar_politicas_rls.sql
++   npm run db:migrate
+    SIGMA_APP_DB_PASSWORD=<secreto> npm run db:rol-app
+    ```
++   `npm run db:migrate` **sin argumento** aplica, en orden, todo lo pendiente de
++   `CADENA_MIGRACIONES` (`backend/src/db/migraciones.ts`, hoy hasta la 0146),
++   con el rol de `DATABASE_URL_ADMIN`. Incluye 0127, 0128, 0135 y 0136 de este
++   ADR y también las intermedias (0129 a 0134 y 0137 a 0146: 16 migraciones y 14
++   tablas nuevas; si la base está en 0120, también 0121 a 0126).
++   **No** se despliega con `npm run db:migrate -- <archivo>`: con un argumento el
++   runner ejecuta solo ese archivo y la base queda incompleta.
+    Luego `DATABASE_URL` → `sigma_app`, `DATABASE_URL_ADMIN` → dueño, reiniciar
+    y correr `npm run test:ht21`, `npx ts-node scripts/qa-ht21-vistas.ts`
+-   y `npm run db:verificar:organizaciones`.
++   y `npm run db:verificar:organizaciones` (en develop: 83 de 83 tablas con
++   `tenant_id` y sus dos políticas).
+    Para revertir: el backend vuelve al rol anterior y se aplican
+-   `0128_…down.sql` y `0127_…down.sql`.
++   `0128_…down.sql` y `0127_…down.sql` (la segunda quita `tenant_aislamiento` de
++   todas las tablas, también las posteriores); si las migraciones intermedias ya
++   cambiaron datos, restaurar el respaldo previo.
+ 3. Medir el coste por consulta con la prueba de estrés vigente (k6) contra una
+    instancia conectada como `sigma_app`.
+-4. Validación de criterios por QA (SIG-845).
++4. Validación de criterios por QA (SIG-845 en el proyecto SIG; SS-267 en Sigma-saass).
+ 
+ Revisar este ADR al añadir otro cliente de BD o un pool, al crear trabajo fuera
+ de una petición, al cambiar el rol de conexión o al introducir una tabla global
