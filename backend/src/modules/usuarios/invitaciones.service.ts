@@ -79,6 +79,7 @@ export class InvitacionesService {
         id: organizaciones.id,
         nombre: organizaciones.nombre,
         estado: organizaciones.estado,
+        suspendidaEn: organizaciones.suspendidaEn,
         programaActivo: programas.activo,
       })
       .from(programas)
@@ -94,10 +95,17 @@ export class InvitacionesService {
   private exigirOrganizacionActiva(organizacion: {
     programaActivo: boolean;
     estado: string;
+    suspendidaEn: string | null;
   }) {
     if (!organizacion.programaActivo || organizacion.estado === 'inactivo') {
       throw new BadRequestException(
         'La organización no admite invitaciones mientras esté inactiva.',
+      );
+    }
+    // SS-44 (DEF-27): la suspensión vive en suspendida_en (0133), no en estado.
+    if (organizacion.suspendidaEn) {
+      throw new BadRequestException(
+        'La organización no admite invitaciones mientras esté suspendida.',
       );
     }
   }
@@ -300,6 +308,21 @@ export class InvitacionesService {
   }
 
   async consultar(token: string) {
+    // SS-44: igual que aceptar(). Quien consulta no tiene sesión ni tenant y,
+    // con RLS, la consulta sin contexto no veía ninguna invitación (siempre 400).
+    const [porToken] = await comoPlataforma(
+      'consultar invitación: ubicar el token',
+      () =>
+        this.db
+          .select({ tenantId: invitaciones.tenantId })
+          .from(invitaciones)
+          .where(tokenVigente(token)),
+    );
+    if (!porToken) throw new BadRequestException(MENSAJE_INVITACION_INVALIDA);
+    return comoTenant(porToken.tenantId, () => this.consultarEnTenant(token));
+  }
+
+  private async consultarEnTenant(token: string) {
     const [invitacion] = await this.db
       .select({
         organizacion: organizaciones.nombre,
@@ -317,6 +340,8 @@ export class InvitacionesService {
         and(
           tokenVigente(token),
           ne(organizaciones.estado, 'inactivo'),
+          // SS-44 (DEF-27): una organización suspendida no admite altas.
+          isNull(organizaciones.suspendidaEn),
           eq(programas.activo, true),
           eq(roles.activo, true),
         ),
@@ -367,6 +392,8 @@ export class InvitacionesService {
           and(
             eq(programas.id, invitacion.tenantId),
             ne(organizaciones.estado, 'inactivo'),
+            // SS-44 (DEF-27): una organización suspendida no admite altas.
+            isNull(organizaciones.suspendidaEn),
             eq(programas.activo, true),
             eq(roles.activo, true),
           ),
