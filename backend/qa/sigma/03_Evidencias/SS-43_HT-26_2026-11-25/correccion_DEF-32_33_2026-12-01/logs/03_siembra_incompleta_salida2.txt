@@ -1,0 +1,5 @@
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 459 endpoints registrados (0 fuera de controladores); 83/84 tablas con tenant sembradas para A y B.
+  sin datos: zz_ht22_sin_siembra — HT22A: new row for relation "zz_ht22_sin_siembra" violates check constraint "zz_ht22_sin_siembra_nombre_check"
+SIEMBRA INCOMPLETA: 1 tablas con tenant sin filas de A y de B (zz_ht22_sin_siembra). Corrige scripts/ht22/datos-tenants.ts (valores que cumplan los CHECK, tablas globales de las FK) o justifícalo en SIEMBRA_JUSTIFICADA.

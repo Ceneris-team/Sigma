@@ -1,0 +1,577 @@
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 459 endpoints registrados (0 fuera de controladores); 83/83 tablas con tenant sembradas para A y B.
+!! [2/459] GET /api/proyectos/:id/metas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …":"<V>","proyectoId":"<V>","agenteId":"<V>","agenteNombre":"HT22B-agentes_monitoreo-nombre","puntosRequeridos":1,"puntos…
+!! [3/459] GET /api/proyectos/agentes/monitoreo (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","nombre":"HT22B-agente…
+!! [4/459] GET /ausencias/personal/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …-10","fechaFin":"2026-11-10","estado":"pendiente","motivo":"HT22B-ausencias-motivo","documentoRespaldoUrl":"HT22B-ausenc…
+!! [5/459] GET /ausencias/personal/:id/asignaciones (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","proyectoId":"<V>","proyectoNombre":"HT22B-proyectos-nombre","proyectoCodigo":"HT22B-proyectos-co…
+!! [6/459] GET /ausencias/personal/:id/bloques-cronograma (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …fechaFin":"2026-11-10","proyectoId":"<V>","proyectoNombre":"HT22B-proyectos-nombre","proyectoCodigo":"HT22B-proyectos-co…
+!! [7/459] GET /ausencias/personal/:id/saldo-vacaciones (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"personalId":"<V>","nombre":"HT22B-personal-nombres HT22B-personal-apellidos","saldoVacac…
+!! [12/459] GET /cadenas-custodia/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","codigo":"HT22B-cadenas_custodia-codigo","proyectoId":"<V>","agenteId"…
+!! [14/459] GET /cadenas-custodia/proyecto/:proyectoId (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","codigo":"HT22B-cadenas_custodia-codigo","proyectoId":"<V>","agenteId"…
+!! [15/459] GET /catalogos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"tenantId":"b22b0000-0000-4000-b000-00000000000b","id":"b22b0000-0000-40…
+!! [16/459] GET /catalogos/:campo (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"tenantId":"b22b0000-0000-4000-b000-00000000000b","id":"b22b0000-0000-40…
+!! [17/459] GET /catalogos/exportar (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …r</t></si><si><t>Orden</t></si><si><t>Activo</t></si><si><t>b22b0000-0000-4000-b000-00000000000b</t></si><si><t>HT22B-ca…
+!! [18/459] GET /clientes (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","razonSocial":"HT22B-c…
+!! [19/459] GET /clientes/:id (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"tenantId":"<V>","id":"<V>","razonSocial":"HT22B-clientes-razon_social","ruc":"HT22B-clientes-ruc","con…
+!! [20/459] GET /clientes/admin (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","razonSocial":"HT22B-c…
+!! [21/459] GET /configuracion-espacio (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …as_monitoreo","mi_firma","personal","subproyectos"]},{"id":"b22b0000-0000-4000-b000-00000000000b","iaHabilitada":false,"…
+!! [22/459] GET /configuracion-espacio/:codigo (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"b22b0000-0000-4000-b000-00000000000b","iaHabilitada":false,"…
+!! [23/459] GET /configuracion-espacio/:codigo/agentes (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"agenteId":"b22b0000-0000-4000-b000-00000000000b","clave":"<V>-agentes_m…
+!! [24/459] GET /configuracion-espacio/:codigo/agentes/:id/versiones (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [25/459] GET /configuracion-espacio/:codigo/editor-agentes (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","clave":"<V>-agentes_m…
+!! [26/459] GET /configuracion-espacio/:codigo/editor-agentes/:id (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [27/459] GET /configuracion-espacio/:codigo/editor-agentes/biblioteca (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [28/459] GET /configuracion-espacio/:codigo/identidad (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [29/459] GET /configuracion-espacio/:codigo/marca (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [30/459] GET /configuracion-espacio/:codigo/navegacion (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [31/459] GET /configuracion-espacio/:codigo/notificaciones (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …a":"2026-12-01 12:16:17.194218-05","leida":false,"fichaId":"b22b0000-0000-4000-b000-00000000000b"},{"id":"b22b0000-0000-…
+!! [32/459] GET /configuracion-espacio/:codigo/politica-modulos (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA la respuesta trae datos de B: …{"tenantId":"b22b0000-0000-4000-b000-00000000000b","planActual":"estandar…
+!! [33/459] GET /configuracion-espacio/:codigo/retencion (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"politicas":[{"programa_id":"b22b0000-0000-4000-b000-00000000000b","tipo":"fichas","dias"…
+!! [34/459] GET /configuracion-espacio/:codigo/retencion/recursos (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<UUID>","recurso_id":"b22b0000-0000-4000-b000-00000000000b","tipo":"documentos","f…
+!! [35/459] GET /configuracion-espacio/:codigo/roles-modulos (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [36/459] GET /configuracion-espacio/:codigo/roles-tenant (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"roles":[{"id":"<UUID>","tenant_id":"b22b0000-0000-4000-b000-00000000000b","rol_base_id":"<UUID>"…
+!! [37/459] GET /configuracion-espacio/:codigo/roles-tenant/:id/historial (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [41/459] GET /cronograma/preview-bloques (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"sede":{"id":"<V>","nombre":"HT22B-sedes_mineras-nombre","dias_traslado":0,"dias_induccio…
+!! [42/459] GET /cronograma/proyectos/:proyectoId/bloques (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [43/459] GET /cronograma/proyectos/:proyectoId/cronograma-completo (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"proyecto":{"id":"<V>","codigo":"HT22B-proyectos-codigo","nombre":"HT22B-proyectos-nombre","e…
+!! [44/459] GET /cronograma/proyectos/:proyectoId/dias-campo (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …_id":"<V>","fecha":"2026-11-10","tipo_dia":"campo","notas":"HT22B-cronograma_dias-notas","registrado_por":"b22b0000-0000…
+!! [45/459] GET /cronograma/proyectos/:proyectoId/dias-descanso (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [46/459] GET /cronograma/proyectos/:proyectoId/dias-gabinete (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [47/459] GET /cronograma/proyectos/:proyectoId/dias-induccion (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [48/459] GET /cronograma/proyectos/:proyectoId/dias-traslado (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [49/459] GET /cronograma/proyectos/:proyectoId/sustentos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"vigente":{"url":"HT22B-proyectos-sustento_doc_url","nombre":"HT22B-proyectos-…
+!! [50/459] GET /cronograma/regimenes-laborales (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …,"dias_descanso":0,"descripcion":null,"activo":true},{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"92x1","nombr…
+!! [51/459] GET /cronograma/vista-general (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [52/459] GET /equipo-trabajo (B, lider_proyecto) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-0000000000b1","nombres":"<V>-nombres…
+!! [53/459] GET /equipos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"data":[{"id":"<V>","numeroSerie":"HT22B-equipos-numero_serie","nombreModelo":"HT22B-equipos-no…
+!! [54/459] GET /equipos/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …antId":"<V>","id":"<V>","tipoEquipoId":"<V>","numeroSerie":"HT22B-equipos-numero_serie","nombreModelo":"HT22B-equipos-no…
+!! [55/459] GET /equipos/:id/certificados (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","numeroCertificado":"HT22B-certificados_calibracion-numero_certificado","laborato…
+!! [56/459] GET /equipos/:id/certificados/vigente (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …tId":"<V>","id":"<V>","equipoId":"<V>","numeroCertificado":"HT22B-certificados_calibracion-numero_certificado","laborato…
+!! [57/459] GET /equipos/:id/historial-estado (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"data":[{"id":"<V>","motivo":"HT22B-equipos_historial_estado-motivo","createdAt":"2026-12-…
+!! [58/459] GET /equipos/:id/historial-usos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …cion":null,"estadoDevolucion":null,"observacionDevolucion":"HT22B-proyecto_equipos-observacion_devolucion","proyectoNomb…
+!! [59/459] GET /equipos/:id/ultimo-uso (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [60/459] GET /equipos/alertas/calibracion (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …2:16:24.665113-05","leida":false,"leidaEn":null,"equipoId":"b22b0000-0000-4000-b000-00000000000b","numeroSerie":"HT22B-e…
+!! [61/459] GET /equipos/buscar-serial/:numeroSerie (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"b22b0000-0000-4000-b000-00000000000b","numeroSerie":"<V>","n…
+!! [62/459] GET /equipos/calibracion/resumen (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [63/459] GET /equipos/exportar (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …<t>Proxima calibracion</t></si><si><t>Estado</t></si><si><t>HT22B-equipos-marca HT22B-equipos-nombre_modelo</t></si><si>…
+!! [64/459] GET /equipos/serie/:numeroSerie (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","numeroSerie":"<V>","marca":"HT22B-equipos-marca","modelo":"HT22B-equipos-nombre_modelo",…
+!! [65/459] GET /equipos/tipos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","nombre":"HT22B-tipos_…
+!! [66/459] GET /equipos/ubicaciones (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [68/459] GET /informes/agentes (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"proyecto":null,"agentes":[{"agente":{"id":"b22b0000-0000-4000-b000-00000000000b","nombre":"HT22B-agente…
+!! [69/459] GET /informes/proyecto/:proyectoId (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","titulo":"HT22B-informes-titulo","tipoInforme":"tecnico_campo","estado…
+!! [70/459] GET /informes/proyecto/:proyectoId/agente/:agenteId/resultados (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"proyecto":{"id":"<V>","nombre":"HT22B-proyectos-nombre","codigo":"HT22B-proyectos-codigo"},"…
+!! [71/459] GET /informes/proyecto/:proyectoId/agente/:agenteId/resultados/export/word (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …<meta name="Generator" content="SIGMA"> <title>RESULTADOS — HT22B-proyectos-codigo · HT22B-proyectos-nombre — HT22B-agen…
+!! [72/459] GET /informes/proyecto/:proyectoId/agentes (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"proyecto":{"id":"<V>","nombre":"HT22B-proyectos-nombre"},"agentes":[{"agente":{"id":"<V>","n…
+!! [73/459] GET /informes/proyecto/:proyectoId/avance (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"proyecto":{"id":"<V>","nombre":"HT22B-proyectos-nombre","codigo":"HT22B-proyectos-codigo","f…
+!! [74/459] GET /informes/proyecto/:proyectoId/avance/export (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …71027"/></workbook> attachment; filename="resumen-ejecutivo-HT22B-proyectos-codigo.xlsx" …
+!! [75/459] GET /informes/proyecto/:proyectoId/programados (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"proyecto":{"id":"<V>","nombre":"HT22B-proyectos-nombre"},"agentes":[{"agenteId":"<V>","agent…
+!! [76/459] GET /informes/uso-por-proyecto (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"proyectoId":"b22b0000-0000-4000-b000-00000000000b","proyectoNombre":"HT22…
+!! [77/459] GET /informes/version/:versionId (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …id":"<V>","informeId":"<V>","numeroVersion":1,"archivoUrl":"HT22B-informe_versiones-archivo_url","archivoNombre":"HT22B-…
+!! [79/459] GET /lmp/configuracion (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"agentes":[{"id":"b22b0000-0000-4000-b000-00000000000b","nombre":"HT22B-agente…
+!! [80/459] GET /lmp/normas (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [81/459] GET /lmp/reporte (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [82/459] GET /monitoreo/agentes (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","nombre":"HT22B-agente…
+!! [83/459] GET /monitoreo/agentes/:id/definicion (B, administrador) B=422 ctrl=403 A=422 FUGA_LECTURA la respuesta trae datos de B: …{"message":"«HT22B-agentes_monitoreo-nombre» usa un formulario en código;…
+!! [84/459] GET /monitoreo/analisis-datos/alarmas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …rior":null,"limiteSuperior":1,"evacuacion":1,"fuenteNorma":"HT22B-gas_umbrales-fuente_norma"}],"alarmas":[{"gas":"CO","u…
+!! [85/459] GET /monitoreo/analisis-datos/asistente/estado (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [86/459] GET /monitoreo/analisis-datos/cobertura (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [87/459] GET /monitoreo/analisis-datos/configuracion/deriva (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"equipo":"HT22B-gas_lecturas-equipo","gas":"CO","unidad":"ppm","tolera…
+!! [88/459] GET /monitoreo/analisis-datos/configuracion/historial (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [89/459] GET /monitoreo/analisis-datos/detectores (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","serie":"HT22B-gas_det…
+!! [90/459] GET /monitoreo/analisis-datos/estado-gases (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [91/459] GET /monitoreo/analisis-datos/flota (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …lEquipos":1,"equiposConExcepciones":1,"equipos":[{"equipo":"HT22B-gas_lecturas-equipo","gas":"CO","gases":["CO"],"alarma…
+!! [92/459] GET /monitoreo/analisis-datos/importaciones/:id/original (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …HT22B archivo original attachment; filename="HT22B-gas_archi…
+!! [93/459] GET /monitoreo/analisis-datos/importaciones/historial (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [94/459] GET /monitoreo/analisis-datos/jornadas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …e":"2026-10-11","hasta":"2026-11-10","jornadas":[{"equipo":"HT22B-gas_lecturas-equipo","fecha":"2026-11-10","trabajador"…
+!! [96/459] GET /monitoreo/analisis-datos/resumen (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"importaciones":[{"id":"b22b0000-0000-4000-b000-00000000000b","nombreArchivo":"HT22B…
+!! [97/459] GET /monitoreo/analisis-datos/seguridad (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [98/459] GET /monitoreo/analisis-datos/serie (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …":null,"umbralCambio":1,"toleranciaDeriva":0,"fuenteNorma":"HT22B-gas_umbrales-fuente_norma","equipo":null,"norma":null}…
+!! [101/459] GET /monitoreo/base-datos/columnas/:agenteId (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"agenteId":"<V>","agenteNombre":"HT22B-agentes_monitoreo-nombre","configurada":true,"columnas…
+!! [103/459] GET /monitoreo/base-datos/exportacion/opciones (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"agentes":[{"id":"b22b0000-0000-4000-b000-00000000000b","nombre":"HT22B-agente…
+!! [104/459] GET /monitoreo/base-datos/exportaciones (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [107/459] GET /monitoreo/conflictos-sync (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","fichaId":"b22b0000-00…
+!! [108/459] GET /monitoreo/conflictos-sync/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","fichaId":"<V>","codigoCadena":"HT22B-fichas_monitoreo-codigo_cadena","versionBase":1,"versi…
+!! [109/459] GET /monitoreo/disergonomicos/catalogo (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [113/459] GET /monitoreo/equipos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","numeroSerie":"HT22B-equipos-numero_serie","marca":"HT22B-equipos-marca","m…
+!! [114/459] GET /monitoreo/esquema-tablas (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [116/459] GET /monitoreo/estres-termico-frio/catalogos (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [118/459] GET /monitoreo/fichas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"agenteDefinicion":{"autor":"Sistema · línea base","clave":"HT22B-agentes_monitoreo-clave","motor":"formularios-codigo-v…
+!! [120/459] GET /monitoreo/fichas/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"agenteDefinicion":{"autor":"Sistema · línea base","clave":"HT22B-agentes_monitoreo-clave","motor":"formularios-codigo-v…
+!! [121/459] GET /monitoreo/fichas/:id/archivos-equipo (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","fichaId":"<V>","equipoId":"<V>","archivoUrl":"HT22B-ficha_archivos_equipo-archivo_url","archivoNombre":"HT…
+!! [122/459] GET /monitoreo/fichas/:id/completitud (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"fichaId":"<V>","estado":"borrador","agenteNombre":"HT22B-agentes_monitoreo-nombre","proyectoNombre":"HT22B-proy…
+!! [123/459] GET /monitoreo/fichas/:id/export/acido-inorganico-volatil-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …/t></si><si><t>Versión</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t>EMPRESA<…
+!! [125/459] GET /monitoreo/fichas/:id/export/arsenico-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …rsión</t></si><si><t>1</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [127/459] GET /monitoreo/fichas/:id/export/dosimetria-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …rsión</t></si><si><t>2</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [130/459] GET /monitoreo/fichas/:id/export/gases-so2-h2s-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …/t></si><si><t>Versión</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [132/459] GET /monitoreo/fichas/:id/export/gases-voc-blackline-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …/si><si><t>Deshechable</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [134/459] GET /monitoreo/fichas/:id/export/gases-voc-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …rsión</t></si><si><t>1</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [136/459] GET /monitoreo/fichas/:id/export/humos-metalicos-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …/t></si><si><t>Versión</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t>EMPRESA<…
+!! [138/459] GET /monitoreo/fichas/:id/export/iluminacion-cv-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …DATOS DE LA EVALUACION</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [140/459] GET /monitoreo/fichas/:id/export/metales-pesados-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …/t></si><si><t>Versión</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [142/459] GET /monitoreo/fichas/:id/export/neblina-acida-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …/t></si><si><t>Versión</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t>EMPRESA<…
+!! [144/459] GET /monitoreo/fichas/:id/export/plomo-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …ón</t></si><si><t>2022</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t>EMPRESA<…
+!! [146/459] GET /monitoreo/fichas/:id/export/polvo-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …rsión</t></si><si><t>1</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t>EMPRESA<…
+!! [148/459] GET /monitoreo/fichas/:id/export/sonometria-cv-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …DATOS DE LA EVALUACIÓN</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [150/459] GET /monitoreo/fichas/:id/export/vibracion-cv-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …rsión</t></si><si><t>1</t></si><si><t>CÓDIGO</t></si><si><t>HT22B-fichas_monitoreo-codigo_cadena</t></si><si><t xml:spac…
+!! [153/459] GET /monitoreo/fichas/:id/firmas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"<V>","rolFirmante":"trabajador_evaluado","nombreFirmante":"HT22B-ficha_firmas-nombre_firmante","dniFirmante":"HT22B","f…
+!! [154/459] GET /monitoreo/fichas/:id/firmas/contexto (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"horaInicio":"08:00:00","horaFin":"16:00:00","dniEvaluado":"HT22B","nombreEvaluado":"HT22B-fichas_monitoreo-nombre_evalu…
+!! [155/459] GET /monitoreo/fichas/:id/fotos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","fichaId":"<V>","fotoUrl":"HT22B-ficha_fotos-foto_url","fotoNombre":"HT22B-ficha_fotos-…
+!! [156/459] GET /monitoreo/fichas/:id/revision (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"agenteDefinicion":{"autor":"Sistema · línea base","clave":"HT22B-agentes_monitoreo-clave","motor":"formularios-codigo-v…
+!! [157/459] GET /monitoreo/fichas/:id/sustento (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …agenteId":"<V>","fechaCampo":"2026-11-10","nombreEvaluado":"HT22B-fichas_monitoreo-nombre_evaluado","dniEvaluado":"HT22B…
+!! [158/459] GET /monitoreo/fichas/aprobadas (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [160/459] GET /monitoreo/fichas/aprobadas-por-mi (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [161/459] GET /monitoreo/fichas/borradores (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [162/459] GET /monitoreo/fichas/carga-data/lista (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"agenteDefinicion":{"autor":"Sistema · línea base","clave":"HT22B-agentes_monitoreo-clave","motor":"formularios-codigo-v…
+!! [163/459] GET /monitoreo/fichas/export (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …</si><si><t>Estado</t></si><si><t>2026-11-10</t></si><si><t>HT22B-agentes_monitoreo-nombre</t></si><si><t>HT22B-proyecto…
+!! [164/459] GET /monitoreo/fichas/firmas-pendientes (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"pendientes":[{"fichaId":"b22b0000-0000-4000-b000-00000000000b","fechaCampo":"2026-11-…
+!! [165/459] GET /monitoreo/fichas/observadas (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [166/459] GET /monitoreo/fichas/pendientes-oficina (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [167/459] GET /monitoreo/fichas/pendientes-revision (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [168/459] GET /monitoreo/fichas/resumen (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"estado":"borrador","cantidad":1}],"porAgente":[{"agente":"HT22B-agentes_monitoreo-nombre","cantidad":1}],"porFecha":[{…
+!! [169/459] GET /monitoreo/fichas/revisadas-mias (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [171/459] GET /monitoreo/headcount/:dni (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","dni":"<V>","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [173/459] GET /monitoreo/iluminacion/catalogo (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [175/459] GET /monitoreo/monitoristas-con-borradores (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …ombre","proyectoCodigo":"<V>-proyectos-codigo","creadoPor":"b22b0000-0000-4000-b000-0000000000b1","nombreMonitorista":"<…
+!! [176/459] GET /monitoreo/monitoristas-con-observadas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [179/459] GET /monitoreo/personal-proyecto (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","dni":"72000002","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [180/459] GET /monitoreo/personal/:dni (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","dni":"<V>","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [182/459] GET /monitoreo/plantillas-extraccion-pdf (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","agenteId":"b22b0000-0…
+!! [183/459] GET /monitoreo/proyectos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"<V>-proyecto…
+!! [184/459] GET /monitoreo/psicosocial/catalogo (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [186/459] GET /monitoreo/radiacion-uv/catalogo (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [187/459] GET /monitoreo/radiacion-uv/equipos (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [192/459] GET /monitoreo/vibracion-cuerpo-completo/equipos-fuente (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"sede":"HT22B-sedes_mineras-nombre","equipos":[]} …
+!! [195/459] GET /notificaciones-organizacion/:codigo/configuracion (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …las":{"calibracion":{"canales":["correo"],"destinatarios":["b22b0000-0000-4000-b000-0000000000b1"],"autorFicha":false,"p…
+!! [196/459] GET /notificaciones-organizacion/:codigo/historial (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","evento":"calibracion"…
+!! [198/459] GET /organizaciones (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …proyectos":1,"ultimoAcceso":null},"suspension":null},{"id":"b22b0000-0000-4000-b000-00000000000b","nombre":"HT22B-progra…
+!! [199/459] GET /organizaciones/:id/auditoria (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [201/459] GET /personal (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","dni":"72000002","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [202/459] GET /personal/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","dni":"72000002","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [203/459] GET /personal/:id/jornadas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …2026-11-10","horasJornada":8,"generaDescanso":true,"notas":"HT22B-jornadas_campo-notas","registradoPor":"b22b0000-0000-4…
+!! [204/459] GET /personal/:id/saldo-descanso (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …adas":1,"ajustes":[{"id":"<V>","diasAjuste":"1.5","motivo":"HT22B-ajustes_descanso-motivo","registradoPor":"b22b0000-000…
+!! [205/459] GET /personal/ceneris (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [206/459] GET /personal/disponibilidad (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …1,"noDisponibles":0},"data":[{"personalId":"<V>","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [207/459] GET /personal/dni/:dni (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"b22b0000-0000-4000-b000-00000000000b","dni":"<V>","nombres":…
+!! [208/459] GET /personal/export (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …/t></si><si><t>PROYECTO</t></si><si><t>TURNO</t></si><si><t>HT22B-personal-grupo</t></si><si><t>HT22B-personal-cod_sap</…
+!! [209/459] GET /personal/proyectos-asignables (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"HT22B-proyec…
+!! [210/459] GET /personal/resumen (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [211/459] GET /personal/sap (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"items":[{"codSap":"HT22B-personal_sap-cod_sap","nombreCompletoSap":"HT22B-perso…
+!! [212/459] GET /personal/sap/:codSap (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [213/459] GET /personal/sap/catalogos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"puestos":["HT22B-personal_sap-puesto"],"superintendencias":["HT22B-pers…
+!! [214/459] GET /personal/sap/plantilla-excel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …><t>GERENCIA</t></si><si><t>SUPERINTENDENCIA</t></si><si><t>HT22B-personal_sap-cod_sap</t></si><si><t>HT22B-personal_sap…
+!! [215/459] GET /personal/simple (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","dni":"72000002","nomb…
+!! [216/459] GET /personal/usuarios-panel (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [218/459] GET /plantillas-entregables/:codigo/historial (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [219/459] GET /programas (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …:"HT22A-apellidos","email":"ht22a-admin@ht22.test"}},{"id":"b22b0000-0000-4000-b000-00000000000b","tenantId":"b22b0000-0…
+!! [220/459] GET /programas/:codigo (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"b22b0000-0000-4000-b000-00000000000b","tenantId":"b22b0000-0…
+!! [221/459] GET /proyectos (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"HT22B-proyec…
+!! [222/459] GET /proyectos/:id (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","codigo":"HT22B-proyectos-codigo","nombre":"HT22B-proyectos-nombre","s…
+!! [223/459] GET /proyectos/:id/historial (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"id":"<V>","tipoCambio":"edicion_basica","campoModificado":"HT22B-proyectos_historial-campo_modificado","valorAnterior":…
+!! [224/459] GET /proyectos/:id/personal (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …"data":[{"asignacionId":"<V>","personalId":"<V>","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [225/459] GET /proyectos/:id/personal/disponible (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"data":[{"personalId":"<V>","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [226/459] GET /proyectos/:proyectoId/equipos (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"data":[{"id":"<V>","equipoId":"<V>","numeroSerie":"HT22B-equipos-numero_serie","nombreModelo":"HT22B-equipos-no…
+!! [227/459] GET /proyectos/:proyectoId/equipos/disponibles (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"data":[{"id":"<V>","numeroSerie":"HT22B-equipos-numero_serie","nombreModelo":"HT22B-equipos-no…
+!! [228/459] GET /proyectos/:proyectoId/headcounts (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"tenantId":"<V>","id":"<V>","proyectoId":"<V>","dni":"HT22B","codSap":"HT22B-proyecto_headcounts-cod_sap","nombres…
+!! [229/459] GET /proyectos/:proyectoId/headcounts/importaciones (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","nombreOriginal":"HT22B-proyecto_headcount_importaciones-nombre_original","tot…
+!! [232/459] GET /proyectos/:proyectoId/headcounts/resumen (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"total":1,"activos":1,"porArea":[{"area":"HT22B-proyecto_headcounts-area_nombre","cantidad":1}],"porCo…
+!! [233/459] GET /proyectos/completados (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [234/459] GET /proyectos/programa/:codigo (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"<V>-proyecto…
+!! [235/459] GET /proyectos/resumen-cliente (B, administrador) B=200 ctrl=200 A=200 FUGA_LECTURA con B la respuesta difiere de la de algo inexistente (39 vs 39 car.)
+!! [236/459] GET /reportes-campo/proyectos (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [237/459] GET /reportes-campo/proyectos/:proyectoId/avance-monitoristas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"proyecto":{"id":"<V>","codigo":"HT22B-proyectos-codigo","nombre":"HT22B-proyectos-nombre","e…
+!! [239/459] GET /sedes-mineras/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","nombre":"HT22B-sedes_mineras-nombre","ubicacion":"HT22B-sedes_mineras…
+!! [241/459] GET /sedes-mineras/:id/historial-mensual (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [242/459] GET /sedes-mineras/:id/plantilla-excel (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA la respuesta trae datos de B: …cPr calcId="171027"/></workbook> attachment; filename="sede-ht22b-sedes_mineras-nombre-meses.xlsx" …
+!! [243/459] GET /trabajadores (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"<V>","dni":"72000002","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [245/459] GET /usuarios (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-0000000000b1","nombres":"<V>-nombres…
+!! [246/459] GET /usuarios/invitaciones (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","email":"ht22b-invitac…
+!! [247/459] GET /usuarios/monitoristas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 403
+[31m[Nest] 23660  - [39m01/12/2026, 12:16:54 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se pudo resolver la organización de la petición. Revisa la cabecera X-Programa.
+    at programaIdParaNuevo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\common\programa-contexto.ts:67:11)
+    at UsuariosService.exportarMaestros (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\usuarios\usuarios.service.ts:328:43)
+    at UsuariosController.exportarMaestros (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\usuarios\usuarios.controller.ts:54:48)
+    at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:38:29
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+!! [248/459] GET /usuarios/personal-maestro/exportar (B, administrador) B=200 ctrl=500 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 500
+!! [249/459] POST /ajustes-descanso (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: personal, ajustes_descanso
+!! [250/459] POST /api/proyectos/:id/metas (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: retencion_recursos, proyectos, proyecto_metas_monitoreo
+!! [252/459] POST /auth/cambiar-programa (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA B responde 200 y algo inexistente 404
+{"evento":"cadena_pdf_generada","ms":5.930099999997765,"exito":false}
+[31m[Nest] 23660  - [39m01/12/2026, 12:17:03 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+{"evento":"cadena_pdf_generada","ms":2.410600000002887,"exito":false}
+[31m[Nest] 23660  - [39m01/12/2026, 12:17:03 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+!! [264/459] POST /catalogos/:campo (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: catalogo_opciones
+!! [265/459] POST /catalogos/importar (B, administrador) B=201 ctrl=403 A=201 FUGA_ESCRITURA cambió B en: catalogo_opciones
+[31m[Nest] 23660  - [39m01/12/2026, 12:17:07 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se pudo resolver la organización de la petición. Revisa la cabecera X-Programa.
+    at programaIdParaNuevo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\common\programa-contexto.ts:67:11)
+    at ClientesService.crear (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\clientes\clientes.service.ts:113:40)
+    at ClientesController.crear (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\clientes\clientes.controller.ts:37:33)
+    at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:38:29
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+!! [266/459] POST /clientes (B, administrador) B=201 ctrl=500 A=201+datos FUGA_ESCRITURA cambió B en: clientes
+!! [267/459] POST /configuracion-espacio/:codigo/agentes/:id/versiones (B, administrador) B=201 ctrl=404 A=201 FUGA_ESCRITURA cambió B en: agentes_monitoreo, agente_definicion_versiones
+!! [268/459] POST /configuracion-espacio/:codigo/editor-agentes (B, administrador) B=201 ctrl=404 A=201 FUGA_ESCRITURA cambió B en: agentes_monitoreo, agente_definicion_versiones
+!! [270/459] POST /configuracion-espacio/:codigo/editor-agentes/clonar (B, administrador) B=201 ctrl=404 A=201 FUGA_ESCRITURA cambió B en: agentes_monitoreo, agente_definicion_versiones
+!! [271/459] POST /configuracion-espacio/:codigo/editor-agentes/validar (B, administrador) B=200 ctrl=404 A=200 FUGA_LECTURA B responde 200 y algo inexistente 404
+!! [274/459] POST /configuracion-espacio/:codigo/retencion/bloqueos/:id/liberar (B, administrador) B=201 ctrl=404 A=201+datos FUGA_ESCRITURA cambió B en: retencion_bloqueos
+!! [275/459] POST /configuracion-espacio/:codigo/retencion/ejecutar (B, administrador) B=201 ctrl=404 A=201 FUGA_ESCRITURA cambió B en: retencion_ejecuciones, retencion_archivos_pendientes
+!! [283/459] POST /cronograma/proyectos/:proyectoId/preview-reprogramacion (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [285/459] POST /equipos (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: equipos
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 creado
+[SIGMA:importarEquipos] Resumen: filas=2, creados=1, omitidos=0, vacias=0, errores=0
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 creado
+[SIGMA:importarEquipos] Resumen: filas=2, creados=1, omitidos=0, vacias=0, errores=0
+!! [287/459] POST /equipos/importar (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: tipos_equipo, equipos
+!! [292/459] POST /monitoreo/analisis-datos/asistente (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: gas_analisis_ia
+!! [293/459] POST /monitoreo/analisis-datos/asistente/chat (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [297/459] POST /monitoreo/analisis-datos/revisar-detectores (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"catalogo":[{"id":"b22b0000-0000-4000-b000-00000000000b","numeroSerie":"<V>","m…
+!! [298/459] POST /monitoreo/base-datos/exportaciones (B, administrador) B=202 ctrl=403 A=202 FUGA_ESCRITURA cambió B en: exportaciones_excel
+!! [299/459] POST /monitoreo/base-datos/exportaciones/:id/aviso-visto (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [300/459] POST /monitoreo/conflictos-sync/:id/resolver (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: ficha_conflictos_sync
+!! [301/459] POST /monitoreo/dosimetria/extraer-pdf (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [305/459] POST /monitoreo/fichas/:id/cadena/regenerar-pdf (B, administrador) B=503 ctrl=403 A=503 FUGA_ESCRITURA cambió B en: retencion_recursos, fichas_monitoreo
+!! [309/459] POST /monitoreo/fichas/:id/firmas/pendiente (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: retencion_recursos, ficha_firmas
+!! [310/459] POST /monitoreo/fichas/:id/fotos (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: retencion_recursos, ficha_fotos
+!! [314/459] POST /monitoreo/fichas/dosimetria (B, administrador) B=400 ctrl=403 A=400 FUGA_LECTURA la respuesta trae datos de B: …{"message":"El equipo HT22B-equipos-numero_serie no es un dosímetro.","error":"Bad…
+!! [332/459] POST /monitoreo/plantillas-extraccion-pdf (B, administrador) B=422 ctrl=403 A=422 FUGA_LECTURA la respuesta trae datos de B: …{"message":"«HT22B-agentes_monitoreo-nombre» usa un formulario en código;…
+!! [333/459] POST /monitoreo/plantillas-extraccion-pdf/extraer (B, administrador) B=422 ctrl=403 A=422 FUGA_LECTURA la respuesta trae datos de B: …{"message":"«HT22B-agentes_monitoreo-nombre» usa un formulario en código;…
+!! [334/459] POST /monitoreo/sonometria/extraer-pdf (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [335/459] POST /monitoreo/vibracion-cv/extraer-pdf (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [339/459] POST /organizaciones/:id/suspender (B, administrador) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: organizaciones
+!! [340/459] POST /personal (B, administrador) B=409 ctrl=403 A=409 FUGA_LECTURA la respuesta trae datos de B: …{"message":"Ya existe un trabajador activo con DNI <V>: HT22B-personal-apellidos, HT22B-personal-nombres.","error":"…
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:10 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:10 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:10 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:10 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\personal\personal-sap.service.ts:108:19)
+!! [343/459] POST /personal/simple (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: personal
+!! [344/459] POST /personal/simple/:id/asignar (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","dni":"72000002","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [348/459] POST /proyectos (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: clientes, contadores_codigo_proyecto, sedes_mineras, proyectos, proyectos_historial
+!! [349/459] POST /proyectos/:id/basico/preview (B, administrador) B=200 ctrl=403 A=200 FUGA_LECTURA B responde 200 y algo inexistente 403
+!! [350/459] POST /proyectos/:id/cerrar (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: retencion_recursos, proyectos
+!! [351/459] POST /proyectos/:id/personal (B, administrador) B=201 ctrl=403 A=201+datos FUGA_LECTURA la respuesta trae datos de B: …":1,"advertencias":[{"tipo":"ausencia_pendiente","mensaje":"HT22B-personal-nombres HT22B-personal-apellidos tiene permis…
+!! [353/459] POST /proyectos/:proyectoId/equipos (B, administrador) B=409 ctrl=403 A=409 FUGA_LECTURA la respuesta trae datos de B: …gnación. Revisa los siguientes errores:","errores":["Equipo HT22B-equipos-numero_serie: Calibración vencida."]} …
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:24 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI/SAP y Apellidos y Nombres (p. ej. hoja «Activos»).
+    at parsearExcelHeadcounts (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\headcounts\headcounts-excel.parser.ts:215:11)
+    at async HeadcountsService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\headcounts\headcounts.service.ts:81:19)
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:24 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI/SAP y Apellidos y Nombres (p. ej. hoja «Activos»).
+    at parsearExcelHeadcounts (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\headcounts\headcounts-excel.parser.ts:215:11)
+    at async HeadcountsService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\headcounts\headcounts.service.ts:81:19)
+!! [355/459] POST /proyectos/:proyectoId/headcounts/sincronizar-personal (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: personal, proyecto_personal
+!! [356/459] POST /proyectos/programa/:codigo (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: clientes, contadores_codigo_proyecto, proyectos, proyectos_historial
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:27 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000f1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000f1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:28 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000f1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000f1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:28 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000f1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000f1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+!! [358/459] POST /sedes-mineras (B, administrador) B=201 ctrl=403 A=201 FUGA_ESCRITURA cambió B en: sedes_mineras
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:30 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron datos. Usa hojas nombradas YYYY-MM o columnas: Mes, Headcount, Días de inducción, Días de traslado.
+    at parsearExcelSedeIndividual (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\sedes-mineras\sedes-excel.parser.ts:235:11)
+    at async SedesMinérasService.importarExcelSede (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\sedes-mineras\sedes-mineras.service.ts:328:19)
+[31m[Nest] 23660  - [39m01/12/2026, 12:18:30 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron datos. Usa hojas nombradas YYYY-MM o columnas: Mes, Headcount, Días de inducción, Días de traslado.
+    at parsearExcelSedeIndividual (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\sedes-mineras\sedes-excel.parser.ts:235:11)
+    at async SedesMinérasService.importarExcelSede (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\sedes-mineras\sedes-mineras.service.ts:328:19)
+!! [361/459] POST /sedes-mineras/sembrar-catalogo (B, administrador) B=201 ctrl=403 A=201 FUGA_ESCRITURA cambió B en: sedes_mineras
+!! [364/459] POST /usuarios (B, administrador) B=201 ctrl=201 A=201+datos FUGA_ESCRITURA cambió B en: usuario_programa_rol, usuarios
+!! [367/459] POST /usuarios/monitoristas (B, administrador) B=201 ctrl=403 A=201+datos FUGA_ESCRITURA cambió B en: personal, usuario_programa_rol, usuarios
+!! [371/459] PUT /configuracion-espacio/:codigo/agentes (B, administrador) B=200 ctrl=422 A=200+datos FUGA_ESCRITURA cambió B en: programa_agentes
+!! [372/459] PUT /configuracion-espacio/:codigo/identidad (B, administrador) B=200 ctrl=200 A=200+datos FUGA_ESCRITURA cambió B en: organizaciones
+!! [375/459] PUT /configuracion-espacio/:codigo/retencion/politicas/:tipo (B, administrador) B=200 ctrl=409 A=200 FUGA_ESCRITURA cambió B en: retencion_politicas
+!! [377/459] PUT /configuracion-espacio/:codigo/roles-tenant/:id/usuarios/:usuarioId (B, administrador) B=200 ctrl=404 A=200 FUGA_ESCRITURA cambió B en: roles_tenant_asignaciones
+!! [379/459] PUT /monitoreo/analisis-datos/alarmas/justificaciones (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: gas_alarma_justificaciones
+!! [380/459] PUT /monitoreo/analisis-datos/detectores/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: gas_detectores
+!! [381/459] PUT /monitoreo/analisis-datos/justificaciones (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: gas_justificaciones
+!! [382/459] PUT /monitoreo/analisis-datos/seguridad (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: gas_registro_seguridad
+!! [383/459] PUT /monitoreo/analisis-datos/umbrales/:gas (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: gas_umbrales
+!! [385/459] PUT /notificaciones-organizacion/:codigo/configuracion/:evento (B, administrador) B=200 ctrl=400 A=200+datos FUGA_ESCRITURA cambió B en: notificacion_reglas
+!! [390/459] PATCH /catalogos/opciones/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"tenantId":"<V>","id":"<V>","campo":"<V>","valor":"HT22B-catalogo_opciones-valor","orden":0,"activo":true,"crea…
+!! [391/459] PATCH /clientes/:id (B, administrador) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: clientes
+!! [392/459] PATCH /configuracion-espacio/:codigo (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"b22b0000-0000-4000-b000-00000000000b","iaHabilitada":false,"…
+!! [393/459] PATCH /configuracion-espacio/:codigo/modulos/:clave (B, administrador) B=200 ctrl=200 A=200+datos FUGA_ESCRITURA cambió B en: programa_modulos
+!! [394/459] PATCH /configuracion-espacio/:codigo/notificaciones/:id/leida (B, administrador) B=204 ctrl=404 A=204 FUGA_ESCRITURA cambió B en: notificaciones_espacio
+!! [395/459] PATCH /configuracion-espacio/:codigo/roles-tenant/:id (B, administrador) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: roles_tenant
+!! [396/459] PATCH /cronograma/proyectos/:proyectoId/bloques (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: retencion_recursos, proyectos, cronograma_bloques, cronograma_dias, proyectos_historial
+!! [397/459] PATCH /equipo-trabajo/:id/hibrido (B, lider_proyecto) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: usuarios
+!! [399/459] PATCH /equipos/alertas/calibracion/:id/leer (B, administrador) B=204 ctrl=403 A=204 FUGA_ESCRITURA cambió B en: alertas_vencimiento
+!! [400/459] PATCH /informes/aprobar (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: informes, informe_versiones
+!! [401/459] PATCH /informes/proyecto/:proyectoId/programados (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: evaluaciones_programadas
+[31m[Nest] 23660  - [39m01/12/2026, 12:19:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 23660  - [39m01/12/2026, 12:19:22 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+!! [405/459] PATCH /monitoreo/fichas/:id/anular (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: fichas_monitoreo, historial_ficha
+!! [407/459] PATCH /monitoreo/fichas/:id/aprobar-informe (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: fichas_monitoreo
+!! [408/459] PATCH /monitoreo/fichas/:id/campos-generales (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: fichas_monitoreo
+[31m[Nest] 23660  - [39m01/12/2026, 12:19:28 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\monitoreo\monitoreo.service.ts:4568:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 23660  - [39m01/12/2026, 12:19:28 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\monitoreo\monitoreo.service.ts:4568:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+!! [413/459] PATCH /monitoreo/fichas/:id/marcar-origen-offline (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: fichas_monitoreo
+!! [414/459] PATCH /monitoreo/fichas/:id/observar (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: notificacion_eventos, fichas_monitoreo, historial_ficha
+!! [415/459] PATCH /monitoreo/fichas/:id/quitar-aprobado-informe (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: fichas_monitoreo
+!! [418/459] PATCH /monitoreo/plantillas-extraccion-pdf/:id (B, administrador) B=422 ctrl=403 A=422 FUGA_LECTURA la respuesta trae datos de B: …{"message":"«HT22B-agentes_monitoreo-nombre» usa un formulario en código;…
+!! [418/459] PATCH /monitoreo/plantillas-extraccion-pdf/:id (ruta-A, administrador) B=422 ctrl=403 A=- FUGA_LECTURA la respuesta trae datos de B: …{"message":"«HT22B-agentes_monitoreo-nombre» usa un formulario en código;…
+!! [420/459] PATCH /programas/:codigo (B, administrador) B=200 ctrl=200 A=200+datos FUGA_ESCRITURA cambió B en: programas, organizaciones
+!! [421/459] PATCH /proyectos/:id/basico (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","codigo":"HT22B-proyectos-codigo","nombre":"HT22B-proyectos-nombre","s…
+!! [423/459] PATCH /proyectos/:id/headcount (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: retencion_recursos, proyectos, proyectos_historial
+!! [424/459] PATCH /proyectos/:id/personal/encargado (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: retencion_recursos, proyectos
+!! [425/459] PATCH /proyectos/:id/sede (B, administrador) B=200 ctrl=403 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"id":"<V>","codigo":"HT22B-proyectos-codigo","nombre":"HT22B-proyectos-nombre","s…
+!! [427/459] PATCH /sedes-mineras/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: sedes_mineras
+!! [428/459] PATCH /usuarios/:id (B, administrador) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: usuarios
+!! [429/459] PATCH /usuarios/:id/contrasena (B, administrador) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: usuarios
+!! [430/459] PATCH /usuarios/:id/rol (B, administrador) B=200 ctrl=404 A=200+datos FUGA_ESCRITURA cambió B en: usuario_programa_rol, usuarios
+!! [433/459] DELETE /catalogos/opciones/:id (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: catalogo_opciones
+!! [434/459] DELETE /clientes/:id (B, administrador) B=400 ctrl=404 A=400 FUGA_LECTURA la respuesta trae datos de B: …de eliminar el cliente porque está vinculado a el proyecto: HT22B-proyectos-nombre. Reasigna o elimina los proyectos pri…
+!! [435/459] DELETE /cronograma/proyectos/:proyectoId/dias-campo/:diaId (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: cronograma_dias
+  · A se quedó sin filas en cronograma_dias: se resiembra
+!! [441/459] DELETE /monitoreo/analisis-datos/importaciones (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: gas_archivos_originales, gas_importaciones, gas_lecturas, gas_lectura_fuentes
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+!! [442/459] DELETE /monitoreo/analisis-datos/importaciones/:id (B, administrador) B=204 ctrl=403 A=204 FUGA_ESCRITURA cambió B en: gas_archivos_originales, gas_importaciones, gas_lecturas, gas_lectura_fuentes
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+!! [443/459] DELETE /monitoreo/base-datos/columnas/:agenteId (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: exportacion_columnas_agente
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+!! [447/459] DELETE /personal/:id/jornadas/:proyectoId (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: personal, jornadas_campo
+  · A se quedó sin filas en jornadas_campo: se resiembra
+!! [448/459] DELETE /personal/sap/:codSap (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: personal
+!! [449/459] DELETE /personal/simple/:id (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: personal, proyecto_personal
+!! [450/459] DELETE /personal/simple/:id/asignar/:proyectoId (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: personal, proyecto_personal
+!! [452/459] DELETE /proyectos/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: retencion_recursos, proyectos, proyectos_historial
+!! [453/459] DELETE /proyectos/:proyectoId/headcounts/:headcountId (B, administrador) B=200 ctrl=403 A=200 FUGA_ESCRITURA cambió B en: proyecto_headcounts
+[31m[Nest] 23660  - [39m01/12/2026, 12:20:29 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-12-01T17:20:29.544Z,a22a0000-0000-4000-a000-0000000000f1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-12-01T17:20:29.544Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000f1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+[31m[Nest] 23660  - [39m01/12/2026, 12:20:31 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-12-01T17:20:31.540Z,a22a0000-0000-4000-a000-0000000000f1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-12-01T17:20:31.540Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000f1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 23660  - [39m01/12/2026, 12:20:31 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-12-01T17:20:31.662Z,a22a0000-0000-4000-a000-0000000000f1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-12-01T17:20:31.662Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000f1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+!! [455/459] DELETE /sedes-mineras/:id (B, administrador) B=200 ctrl=403 A=200+datos FUGA_ESCRITURA cambió B en: sedes_mineras
+!! [456/459] DELETE /usuarios/:id (B, administrador) B=204 ctrl=404 A=204 FUGA_ESCRITURA cambió B en: notificaciones_espacio, retencion_bloqueos, usuario_programa_rol, roles_tenant_asignaciones, usuarios
+  · A se quedó sin filas en roles_tenant_asignaciones: se resiembra
+!! [457/459] DELETE /usuarios/invitaciones/:id (B, administrador) B=204 ctrl=404 A=204 FUGA_ESCRITURA cambió B en: invitaciones_organizacion
+
+SIG-271 (rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 376 endpoints pasaron validación y permisos. Fugas: 285.
+Evidencias en C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_43f\backend\reportes\ht22
+AUTOPRUEBA OK: el oráculo detecta el acceso del owner a B.

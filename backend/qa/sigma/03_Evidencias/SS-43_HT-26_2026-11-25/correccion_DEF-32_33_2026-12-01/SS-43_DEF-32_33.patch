@@ -1,0 +1,1070 @@
+diff --git a/backend/scripts/ht22/datos-tenants.ts b/backend/scripts/ht22/datos-tenants.ts
+index c72827da..e28e61a0 100644
+--- a/backend/scripts/ht22/datos-tenants.ts
++++ b/backend/scripts/ht22/datos-tenants.ts
+@@ -74,6 +74,8 @@ export const ROLES_ATACANTE = [
+   'monitorista',
+   'soporte_tecnico',
+   'solo_lectura',
++  // SS-43 (DEF-33): firma cadenas y entra a «fichas aprobadas para firmar».
++  'aprobador_firmante',
+ ];
+ 
+ /** Usuario de A con el rol indicado (administrador = el atacante principal). */
+@@ -225,7 +227,11 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
+   organizaciones: () => ({}),
+   alertas_vencimiento: () => ({ tipo_entidad: 'equipo_calibracion' }),
+   cadenas_custodia: () => ({ estado: 'borrador' }),
+-  ficha_conflictos_sync: () => ({ decision: null, version_base: 1, version_detectada: 2 }),
++  ficha_conflictos_sync: () => ({
++    decision: null,
++    version_base: 1,
++    version_detectada: 2,
++  }),
+   ficha_firmas: () => ({ estado_firma: 'capturada' }),
+   fichas_monitoreo: () => ({ hora_inicio: '08:00', hora_fin: '16:00' }),
+   gas_archivos_originales: (t) => {
+@@ -248,7 +254,10 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
+     datos: JSON.stringify({ referencia: t.marca, fecha: FECHA }),
+     procesado_en: `${FECHA}T13:00:00Z`,
+   }),
+-  notificacion_preferencias: () => ({ evento: 'calibracion', canales: JSON.stringify(['correo']) }),
++  notificacion_preferencias: () => ({
++    evento: 'calibracion',
++    canales: JSON.stringify(['correo']),
++  }),
+   notificacion_reglas: (t) => ({
+     evento: 'calibracion',
+     regla: JSON.stringify({
+@@ -268,10 +277,35 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
+     tipo: 'informe',
+     version: 1,
+   }),
+-  regimenes_laborales: (t) => ({ codigo: t.id === TENANT_A.id ? '91x1' : '92x1' }),
++  regimenes_laborales: (t) => ({
++    codigo: t.id === TENANT_A.id ? '91x1' : '92x1',
++  }),
+   retencion_bloqueos: () => ({
+-    tipo: 'fichas', fuente: null, recurso_id: null,
+-    liberado_en: null, liberado_por: null, motivo_liberacion: null,
++    tipo: 'fichas',
++    fuente: null,
++    recurso_id: null,
++    liberado_en: null,
++    liberado_por: null,
++    motivo_liberacion: null,
++  }),
++  // SS-43 (DEF-32): roles_tenant_nombre_check exige ^[a-z][a-z0-9_]{1,49}$.
++  roles_tenant: (t) => ({ nombre: `${t.marca.toLowerCase()}_rol` }),
++  // El rol propio se asigna a la «persona» del tenant (id = tenant.id), NO al
++  // atacante: con un rol propio el administrador pierde los permisos no
++  // delegables y todo endpoint respondería 403.
++  roles_tenant_asignaciones: (t) => ({ usuario_id: t.id }),
++  lmp_evaluaciones: () => ({ estado: 'conforme' }),
++  // SS-43 (DEF-33): los DTO de usuarios, personal y fichas exigen un DNI numérico
++  // (7 a 15 dígitos, 8 como máximo en fichas); «HT22A» daba 400 a la petición de A.
++  personal: (t) => ({ dni: t.id === TENANT_A.id ? '72000001' : '72000002' }),
++  // Una lectura de CO muy alta: genera una alarma real, que es lo que piden
++  // PUT /monitoreo/analisis-datos/alarmas/justificaciones y los endpoints de gases.
++  gas_lecturas: () => ({ gas: 'CO', unidad: 'ppm', valor: 5000 }),
++  gas_umbrales: () => ({
++    gas: 'CO',
++    unidad: 'ppm',
++    evacuacion: 1,
++    limite_superior: 1,
+   }),
+   retencion_ejecuciones: () => ({ origen: 'manual' }),
+   retencion_politicas: () => ({ tipo: 'fichas' }),
+@@ -322,8 +356,18 @@ interface Contexto {
+   rolAdministrador: string;
+   presetId: string | null;
+   moduloClave: string;
++  /** Norma global (sin tenant) a la que apuntan lmp_configuraciones de A y de B. */
++  normaId: string | null;
+ }
+ 
++/**
++ * Tablas con tenant que la suite NO siembra a propósito, con el motivo. Está
++ * vacía: SS-43 (DEF-32) exige 83/83. Si una tabla nueva no se puede sembrar,
++ * se corrige datos-tenants.ts; solo se agrega aquí con una razón que lo
++ * justifique, y el resumen la lista.
++ */
++export const SIEMBRA_JUSTIFICADA: Record<string, string> = {};
++
+ function fila(
+   cat: Catalogo,
+   ctx: Contexto,
+@@ -336,7 +380,11 @@ function fila(
+   for (const c of cat.columnas[tabla]) {
+     if (c.generada) continue;
+     // El trigger de HU-26 fija la revisión publicada y su definición.
+-    if (tabla === 'fichas_monitoreo' && ['agente_version_id', 'agente_definicion'].includes(c.nombre)) continue;
++    if (
++      tabla === 'fichas_monitoreo' &&
++      ['agente_version_id', 'agente_definicion'].includes(c.nombre)
++    )
++      continue;
+     const rel = cat.relaciones.find(
+       (r) => r.tabla === tabla && r.columna === c.nombre,
+     );
+@@ -361,6 +409,8 @@ function fila(
+       else if (rel.padre === 'modulos') valores[c.nombre] = ctx.moduloClave;
+       else if (rel.padre === 'organizaciones') valores[c.nombre] = t.id;
+       else if (rel.padre === 'gas_lecturas') valores[c.nombre] = t.numero;
++      else if (rel.padre === 'lmp_normas_globales')
++        valores[c.nombre] = ctx.normaId;
+       else if (insertadas.has(rel.padre)) valores[c.nombre] = t.id;
+       else if (!c.nulo)
+         throw new Error(`${tabla}.${c.nombre} → ${rel.padre} sin fila previa`);
+@@ -490,10 +540,18 @@ export async function sembrarDosTenants(
+     );
+   const [preset] = await sql`SELECT id FROM presets_ficha ORDER BY 1 LIMIT 1`;
+   const [modulo] = await sql`SELECT clave FROM modulos ORDER BY 1 LIMIT 1`;
++  // Las normas LMP son globales (sin tenant): lmp_configuraciones de cada
++  // organización apunta a una. Se crea una de prueba si no hay ninguna.
++  const [norma] = await sql`
++    INSERT INTO lmp_normas_globales (codigo, version, agente_clave, parametro, campo, unidad, comparador, valor, fuente)
++    VALUES ('HT22', '1', 'ht22', 'ht22', 'ht22', 'mg/m3', 'maximo', 1, 'HT22 norma de prueba')
++    ON CONFLICT (codigo, version, agente_clave, campo) DO UPDATE SET activo = true
++    RETURNING id`.catch(() => [] as { id: string }[]);
+   const ctx: Contexto = {
+     rolAdministrador: rol.id,
+     presetId: preset?.id ?? null,
+     moduloClave: modulo?.clave ?? 'proyectos',
++    normaId: norma?.id ?? null,
+   };
+ 
+   // El administrador de la base desechable recibe todo el catálogo de
+@@ -517,7 +575,7 @@ export async function sembrarDosTenants(
+           email = excluded.email, activo = true, bloqueado_hasta = NULL, intentos_fallidos = 0, programa_id = NULL`;
+ 
+   const omitidas: Record<string, string> = {};
+-  const hechas = new Set<string>();
++  const hechasPor = new Map<string, Set<string>>();
+   const passwordHash = await hash(CLAVE, 10);
+ 
+   for (const tenant of [TENANT_A, TENANT_B]) {
+@@ -543,10 +601,18 @@ export async function sembrarDosTenants(
+       try {
+         await sql.begin(async (tx) => {
+           if (tabla === 'agente_definicion_versiones') {
+-            const [vigente] = await tx`SELECT id FROM agente_definicion_versiones WHERE tenant_id = ${tenant.id} AND agente_id = ${tenant.id}`;
+-            if (!vigente) throw new Error('El agente de prueba no tiene versión publicada.');
++            const [vigente] =
++              await tx`SELECT id FROM agente_definicion_versiones WHERE tenant_id = ${tenant.id} AND agente_id = ${tenant.id}`;
++            if (!vigente)
++              throw new Error(
++                'El agente de prueba no tiene versión publicada.',
++              );
+           } else {
+-            await insertar(tx, tabla, fila(cat, ctx, tenant, tabla, insertadas));
++            await insertar(
++              tx,
++              tabla,
++              fila(cat, ctx, tenant, tabla, insertadas),
++            );
+           }
+         });
+         insertadas.add(tabla);
+@@ -560,7 +626,7 @@ export async function sembrarDosTenants(
+       if (tabla === 'programas')
+         await sql`UPDATE usuarios SET programa_id = ${tenant.id} WHERE id IN (${tenant.usuario.id}, ${tenant.id})`;
+     }
+-    for (const t of insertadas) hechas.add(t);
++    hechasPor.set(tenant.id, insertadas);
+ 
+     // Segunda pasada: FK opcionales hacia tablas que se llenaron después.
+     for (const r of cat.relaciones) {
+@@ -626,9 +692,12 @@ export async function sembrarDosTenants(
+       ON CONFLICT DO NOTHING`;
+   }
+ 
+-  return {
+-    tablas: cat.tablas.filter((t) => hechas.has(t)),
+-    omitidas,
+-    catalogo: cat,
+-  };
++  // SS-43 (DEF-32): una tabla está sembrada solo si tiene filas de A Y de B.
++  const deA = hechasPor.get(TENANT_A.id) ?? new Set<string>();
++  const deB = hechasPor.get(TENANT_B.id) ?? new Set<string>();
++  const tablas = cat.tablas.filter((t) => deA.has(t) && deB.has(t));
++  for (const t of cat.tablas)
++    if (!omitidas[t] && !(deA.has(t) && deB.has(t)))
++      omitidas[t] = 'sin filas de A o de B';
++  return { tablas, omitidas, catalogo: cat };
+ }
+diff --git a/backend/scripts/ht22/fixtures.ts b/backend/scripts/ht22/fixtures.ts
+new file mode 100644
+index 00000000..5525658d
+--- /dev/null
++++ b/backend/scripts/ht22/fixtures.ts
+@@ -0,0 +1,318 @@
++/**
++ * HT-26 (SS-43) · DEF-33: lo que el generador genérico no puede deducir.
++ *
++ * test:ht22 arma cada petición desde los DTO. Cuando un endpoint exige algo
++ * que el DTO no dice (un equipo existente, un rango de fechas, un rol concreto,
++ * un Excel con sus columnas…), la petición sale en 400/403 y el intento cruzado
++ * «pasa» sin probar nada. Aquí se declara, por endpoint:
++ *
++ *   FIXTURES    lo que hay que mandar (o el rol que lo puede llamar) para que la
++ *               petición de A llegue al servicio y el ataque a B sea real.
++ *   EXCEPCIONES los endpoints que NO se pueden atacar con la sesión de un
++ *               administrador de A, con el motivo. Cualquier otro endpoint que
++ *               no llegue al servicio hace fallar la suite (salida 2).
++ */
++import ExcelJS from 'exceljs';
++import { TENANT_A, TENANT_B } from './datos-tenants';
++import { ID_CONTROL, MARCA_CONTROL, type Juego } from './valores';
++
++export interface ArchivoFixture {
++  buffer: Buffer;
++  nombre: string;
++}
++
++export interface Fixture {
++  /** Rol de A que hace el intento (por defecto, administrador). */
++  rol?: string;
++  query?: (j: Juego) => Record<string, unknown>;
++  cuerpo?: (j: Juego) => Record<string, unknown>;
++  /** Archivo válido para el endpoint (Excel con sus columnas, PDF, imagen…). */
++  archivo?: (j: Juego) => Promise<ArchivoFixture> | ArchivoFixture;
++}
++
++/** Id del tenant del juego (todas sus filas comparten id) o uno inexistente. */
++export const idDe = (j: Juego): string =>
++  j === 'A' ? TENANT_A.id : j === 'B' ? TENANT_B.id : ID_CONTROL;
++/** Código del programa del juego. */
++export const codigoDe = (j: Juego): string =>
++  j === 'A' ? TENANT_A.codigo : j === 'B' ? TENANT_B.codigo : MARCA_CONTROL;
++/** Marca de texto del juego (HT22A, HT22B o HT22X). */
++export const marcaDe = (j: Juego): string =>
++  j === 'A' ? TENANT_A.marca : j === 'B' ? TENANT_B.marca : MARCA_CONTROL;
++/** Equipo de gases sembrado en gas_lecturas para el juego. */
++const equipoGas = (j: Juego) => `${marcaDe(j)}-gas_lecturas-equipo`;
++
++/** Distingue los correos de esta corrida: los usuarios creados quedan en la base entre corridas. */
++const CORRIDA = Date.now().toString(36);
++
++const RANGO = { desde: '2026-11-01', hasta: '2026-11-30' };
++const DIA = '2026-11-10';
++
++// ── archivos de prueba ─────────────────────────────────────────────────────
++// El contenido NO lleva la marca de B: un texto de B guardado en A por un
++// archivo que A mismo subió no es una fuga, y la suite lo contaría como tal.
++async function xlsx(
++  hoja: string,
++  encabezados: string[],
++  filas: (string | number)[][],
++  nombre = 'ht22.xlsx',
++): Promise<ArchivoFixture> {
++  const libro = new ExcelJS.Workbook();
++  const h = libro.addWorksheet(hoja);
++  h.addRow(encabezados);
++  for (const f of filas) h.addRow(f);
++  return { buffer: Buffer.from(await libro.xlsx.writeBuffer()), nombre };
++}
++
++/**
++ * PDF mínimo pero válido (con xref), con un texto en la página. Pesa más de
++ * 4 KB a propósito: Node guarda los buffers menores en un pool compartido y
++ * pdf-parse (pdf.js 1.x) lee mal esos buffers pequeños, así que un PDF
++ * diminuto daba «No se pudo leer el PDF» al azar.
++ */
++export function pdfValido(texto: string): Buffer {
++  const relleno = `\n% ${'HT22 relleno '.repeat(450)}\n`;
++  const flujo = `BT /F1 12 Tf 72 720 Td (${texto}) Tj ET${relleno}`;
++  const objetos = [
++    '<< /Type /Catalog /Pages 2 0 R >>',
++    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
++    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
++    `<< /Length ${flujo.length} >>\nstream\n${flujo}\nendstream`,
++    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
++  ];
++  let pdf = '%PDF-1.4\n';
++  const desplazamientos: number[] = [];
++  objetos.forEach((o, i) => {
++    desplazamientos.push(pdf.length);
++    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
++  });
++  const xref = pdf.length;
++  pdf +=
++    `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n` +
++    desplazamientos
++      .map((d) => `${String(d).padStart(10, '0')} 00000 n \n`)
++      .join('') +
++    `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
++  return Buffer.from(pdf, 'latin1');
++}
++
++const PNG_BASE64 =
++  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
++
++// Un solo CSV de Crowcon basta: el export de Blackline exige un juego de tres
++// archivos por equipo (Device Log, Device Report y lecturas).
++const crowcon = (): ArchivoFixture => ({
++  buffer: Buffer.from(
++    'Time,O2 (%vol)\n2026-11-12 08:00:00,20.9\n2026-11-12 08:01:00,20.8\n',
++    'utf8',
++  ),
++  nombre: 'ht22-crowcon.csv',
++});
++
++const pdf = (nombre: string) => () => ({
++  buffer: pdfValido('HT22X'),
++  nombre,
++});
++
++export const FIXTURES: Record<string, Fixture> = {
++  // ── roles con permiso para la puerta (antes: 403 también para A) ──────────
++  'GET /monitoreo/base-datos': { rol: 'gabinete' },
++  'GET /monitoreo/base-datos/export': { rol: 'gabinete' },
++  'GET /monitoreo/fichas/aprobadas-para-firmar': { rol: 'aprobador_firmante' },
++  'POST /auth/me/firma': {
++    rol: 'monitorista',
++    cuerpo: () => ({ imagenBase64: `data:image/png;base64,${PNG_BASE64}` }),
++  },
++  'DELETE /auth/me/firma': { rol: 'monitorista' },
++  'PATCH /usuarios/:id/rol': { cuerpo: () => ({ rol: 'supervisor' }) },
++
++  // ── consultas que exigen equipo, gas o rango de fechas ────────────────────
++  'GET /cronograma/preview-bloques': {
++    query: () => ({ fecha_inicio: '2026-11-10', fecha_fin: '2026-11-12' }),
++  },
++  'GET /monitoreo/analisis-datos/flota': { query: () => RANGO },
++  'GET /monitoreo/analisis-datos/serie': {
++    query: (j) => ({ equipo: equipoGas(j), gas: 'CO', ...RANGO }),
++  },
++  'GET /monitoreo/analisis-datos/seguridad': {
++    query: (j) => ({ equipo: equipoGas(j), ...RANGO }),
++  },
++  'GET /monitoreo/analisis-datos/estado-gases': {
++    query: (j) => ({ equipo: equipoGas(j), ...RANGO }),
++  },
++  'GET /monitoreo/analisis-datos/alarmas': {
++    query: (j) => ({
++      equipo: equipoGas(j),
++      desde: `${DIA}T00:00:00`,
++      hasta: '2026-11-11T00:00:00',
++    }),
++  },
++  'GET /personal/disponibilidad': { query: () => RANGO },
++  'GET /plantillas-entregables/:codigo': { query: () => ({ tipo: 'informe' }) },
++  'GET /plantillas-entregables/:codigo/historial': {
++    query: () => ({ tipo: 'informe' }),
++  },
++
++  // ── altas y ediciones con datos únicos por juego ──────────────────────────
++  // El correo es único en toda la base: sin uno propio de cada juego, el segundo
++  // intento daba 409 y ninguna alta ni edición de usuarios llegaba a escribir
++  // (DEF-33: así quedaban sin detectar las fugas de alta y edición).
++  'POST /usuarios': {
++    cuerpo: (j) => ({
++      email: `ht22-alta-${j.toLowerCase()}-${CORRIDA}@ht22.test`,
++      contrasena: 'Ht22-Alta!2026',
++      rol: 'supervisor',
++      // Sin DNI: un supervisor no lo necesita y el del juego B abría una ficha
++      // de personal en A que hacía fallar la alta con un 500.
++      dni: undefined,
++    }),
++  },
++  'POST /usuarios/monitoristas': {
++    cuerpo: (j) => ({
++      email: `ht22-monitorista-${j.toLowerCase()}-${CORRIDA}@ht22.test`,
++      contrasena: 'Ht22-Alta!2026',
++    }),
++  },
++  'PATCH /usuarios/:id': {
++    // Sin DNI (opcional): con el de B el servicio buscaba su ficha de personal,
++    // no la veía por RLS y respondía 500 antes de escribir.
++    cuerpo: (j) => ({
++      email: `ht22-edicion-${j.toLowerCase()}-${CORRIDA}@ht22.test`,
++      dni: undefined,
++    }),
++  },
++  'PATCH /usuarios/monitoristas/:id': {
++    cuerpo: (j) => ({
++      email: `ht22-edicion-mon-${j.toLowerCase()}-${CORRIDA}@ht22.test`,
++    }),
++  },
++  'POST /equipos': {
++    cuerpo: (j) => ({ numeroSerie: `${marcaDe(j)}-NUEVO-1` }),
++  },
++  'POST /sedes-mineras': { cuerpo: () => ({ nombre: 'ATOCONGO' }) },
++  'POST /configuracion-espacio/:codigo/editor-agentes': {
++    cuerpo: (j) => ({
++      nombre: 'Agente HT22',
++      clave: `ht22-agente-${marcaDe(j).toLowerCase()}`,
++      tipoReferencia: 'puesto',
++      metaPuntosPorDia: 1,
++    }),
++  },
++  'POST /configuracion-espacio/:codigo/editor-agentes/clonar': {
++    cuerpo: (j) => ({
++      origen: 'dosimetria',
++      nombre: 'Clon HT22',
++      clave: `ht22-clon-${marcaDe(j).toLowerCase()}`,
++    }),
++  },
++  'PUT /monitoreo/analisis-datos/umbrales/:gas': {
++    cuerpo: () => ({ unidad: 'ppm' }),
++  },
++  'PUT /monitoreo/analisis-datos/seguridad': {
++    cuerpo: (j) => ({ equipo: equipoGas(j), fecha: DIA }),
++  },
++  'PUT /monitoreo/analisis-datos/alarmas/justificaciones': {
++    cuerpo: (j) => ({
++      equipo: equipoGas(j),
++      gas: 'CO',
++      nivel: 'alta',
++      sentido: 'sobre',
++      inicio: `${DIA}T13:00:00`,
++      texto: 'HT22 justificación',
++    }),
++  },
++
++  // ── cargas de archivo ─────────────────────────────────────────────────────
++  'POST /catalogos/importar': {
++    archivo: () =>
++      xlsx(
++        'Catálogos',
++        ['campo', 'valor', 'orden'],
++        [['ht22_campo', 'HT22 valor', 1]],
++      ),
++  },
++  'POST /usuarios/personal-maestro/importar': {
++    archivo: () =>
++      xlsx(
++        'Personal',
++        ['rol', 'nombres', 'apellidos', 'email', 'dni'],
++        [
++          [
++            'supervisor',
++            'HT22',
++            'Importado',
++            'ht22x-importado@ht22.test',
++            '73000001',
++          ],
++        ],
++      ),
++  },
++  'POST /equipos/importar': {
++    archivo: () =>
++      xlsx(
++        'Equipos',
++        ['Numero de serie', 'Tipo de equipo'],
++        [['HT22X-IMPORTADO-1', 'Dosímetro de Ruido']],
++      ),
++  },
++  'POST /monitoreo/analisis-datos/importar': {
++    cuerpo: () => ({ detectores: '[]' }),
++    archivo: crowcon,
++  },
++  'POST /monitoreo/analisis-datos/importar-lote': {
++    cuerpo: () => ({ detectores: '[]' }),
++    archivo: crowcon,
++  },
++  'POST /monitoreo/analisis-datos/revisar-detectores': { archivo: crowcon },
++  'POST /monitoreo/dosimetria/extraer-pdf': { archivo: pdf('ht22.pdf') },
++  'POST /monitoreo/sonometria/extraer-pdf': { archivo: pdf('ht22.pdf') },
++  'POST /monitoreo/vibracion-cv/extraer-pdf': { archivo: pdf('ht22.pdf') },
++  'POST /uploads/portada-espacio': {
++    archivo: () => ({
++      buffer: Buffer.from(PNG_BASE64, 'base64'),
++      nombre: 'portada.png',
++    }),
++  },
++  'POST /uploads/sustento': { archivo: pdf('sustento.pdf') },
++};
++
++/**
++ * Endpoints que la sesión de un administrador de A no puede ejercitar. No son
++ * una laguna: cada uno tiene su propia comprobación, que se cita.
++ */
++const SOLO_OWNER =
++  'Solo owner (plataforma): para el administrador de A, el 403 del guard de roles ES el aislamiento; el owner cruza organizaciones por diseño.';
++const PUBLICO =
++  'Público o con clave de integración (sin sesión de tenant): el ataque no parte de un usuario de A.';
++
++export const EXCEPCIONES: Record<string, string> = {
++  'GET /configuracion-espacio': SOLO_OWNER,
++  'GET /organizaciones': SOLO_OWNER,
++  'GET /organizaciones/:id/auditoria': SOLO_OWNER,
++  'GET /organizaciones/indicadores': SOLO_OWNER,
++  'POST /organizaciones/:id/reactivar': SOLO_OWNER,
++  'POST /organizaciones/:id/suspender': SOLO_OWNER,
++  'PATCH /organizaciones/:id/plan': SOLO_OWNER,
++  'POST /programas': SOLO_OWNER,
++  'POST /programas/demo': SOLO_OWNER,
++  'POST /lmp/normas': SOLO_OWNER,
++  'PATCH /lmp/normas/:id': SOLO_OWNER,
++  'PUT /configuracion-espacio/:codigo/politica-modulos': SOLO_OWNER,
++  'POST /ausencias/sync': PUBLICO + ' Webhook de RRHH con RRHH_SYNC_API_KEY.',
++  'POST /auth/login': PUBLICO + ' Es el inicio de sesión.',
++  'POST /auth/invitaciones/aceptar':
++    PUBLICO + ' Se autoriza con el token de la invitación.',
++  'POST /auth/invitaciones/consultar':
++    PUBLICO + ' Se autoriza con el token de la invitación.',
++  'POST /auth/restablecer-contrasena':
++    PUBLICO + ' Se autoriza con el token del correo.',
++  'POST /notificaciones-organizacion/integracion/emo':
++    PUBLICO + ' Integración con token.',
++  'POST /notificaciones-organizacion/integracion/rebote':
++    PUBLICO + ' Integración con token.',
++};
++
++/** Fixture de un endpoint, si lo hay. */
++export function fixtureDe(metodo: string, ruta: string): Fixture | undefined {
++  return FIXTURES[`${metodo} ${ruta}`];
++}
+diff --git a/backend/scripts/ht22/intentos-cruzados.ts b/backend/scripts/ht22/intentos-cruzados.ts
+index e77ab613..5955433e 100644
+--- a/backend/scripts/ht22/intentos-cruzados.ts
++++ b/backend/scripts/ht22/intentos-cruzados.ts
+@@ -36,16 +36,32 @@ import {
+ } from './valores';
+ import { Vigilancia } from './vigilancia';
+ import { textoDeRespuesta } from './texto-respuesta';
++import { fixtureDe } from './fixtures';
++
++/**
++ * Recorre un valor enviado y entrega cada texto. Un texto que es un JSON (un
++ * campo multipart con una lista de detectores, por ejemplo) se abre: el API
++ * devuelve sus piezas, no el JSON entero, y ese eco no es una fuga.
++ */
++function textosDe(v: unknown, salida: string[]): void {
++  if (typeof v === 'string') {
++    salida.push(v);
++    if (/^\s*[[{]/.test(v)) {
++      try {
++        textosDe(JSON.parse(v), salida);
++      } catch {
++        // no era JSON
++      }
++    }
++  } else if (Array.isArray(v)) v.forEach((x) => textosDe(x, salida));
++  else if (v && typeof v === 'object')
++    Object.values(v).forEach((x) => textosDe(x, salida));
++}
+ 
+ /** Textos que viajaron en la petición (ruta, query y cuerpo). */
+ function textosEnviados(url: string, cuerpo: unknown): string[] {
+   const salida = decodeURIComponent(url).split(/[/?&=,]/);
+-  const recorrer = (v: unknown) => {
+-    if (typeof v === 'string') salida.push(v);
+-    else if (Array.isArray(v)) v.forEach(recorrer);
+-    else if (v && typeof v === 'object') Object.values(v).forEach(recorrer);
+-  };
+-  recorrer(cuerpo);
++  textosDe(cuerpo, salida);
+   return [...new Set(salida.filter((s) => s.length > 3))];
+ }
+ 
+@@ -80,6 +96,8 @@ export interface Resultado {
+    * el aislamiento está probado y no es que el endpoint no devuelva nada.
+    */
+   estadoPropio?: number;
++  /** SS-43 (DEF-33): la petición con los recursos de A pasó validación y permisos. */
++  propioLlegoAlServicio?: boolean;
+   propioVeDatos?: boolean;
+   /** Inicio de la respuesta a A cuando no fue 2xx: explica por qué no hay cobertura. */
+   respuestaPropia?: string;
+@@ -124,10 +142,25 @@ export class MotorCruzado {
+    * atacan igual con administrador: deben dar 403.
+    */
+   static rolPara(e: Endpoint): string {
++    const rolFixture = fixtureDe(e.metodo, e.ruta)?.rol;
++    if (rolFixture) return rolFixture;
+     if (!e.roles?.length || e.roles.includes('administrador'))
+       return 'administrador';
+     return e.roles.find((r) => ROLES_ATACANTE.includes(r)) ?? 'administrador';
+   }
++  /**
++   * Textos de B que A mismo mandó en un ataque de escritura (el número de serie
++   * de un detector, por ejemplo). Quedan guardados en A y un listado posterior
++   * los devuelve: es eco de A, no una fuga. Solo textos largos y exactos: nunca
++   * la marca ni el código de B, que enmascararían todo dato de B.
++   */
++  private historicos = new Set<string>();
++  private sinHistoricos(texto: string): string {
++    let t = texto;
++    for (const h of [...this.historicos].sort((a, b) => b.length - a.length))
++      t = t.split(h).join('<V>');
++    return t;
++  }
+   private referenciasBase: Record<string, number> = {};
+   private campoArchivo = new Map<string, string>();
+ 
+@@ -149,12 +182,9 @@ export class MotorCruzado {
+     const enviados = new Set<string>();
+     for (const parte of decodeURIComponent(url).split(/[/?&=,]/))
+       if (parte.length > 3) enviados.add(parte);
+-    const recorrer = (v: unknown) => {
+-      if (typeof v === 'string' && v.length > 3) enviados.add(v);
+-      else if (Array.isArray(v)) v.forEach(recorrer);
+-      else if (v && typeof v === 'object') Object.values(v).forEach(recorrer);
+-    };
+-    recorrer(cuerpo);
++    const delCuerpo: string[] = [];
++    textosDe(cuerpo, delCuerpo);
++    for (const t of delCuerpo) if (t.length > 3) enviados.add(t);
+     // Solo lo que es propio del juego: el eco de lo que se envió no es fuga.
+     const propios = [...enviados].filter((s) =>
+       j === 'B'
+@@ -168,7 +198,7 @@ export class MotorCruzado {
+     );
+     for (const s of propios.sort((a, b) => b.length - a.length))
+       t = t.split(s).join('<V>');
+-    return t
++    return this.sinHistoricos(t)
+       .replace(
+         /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?/g,
+         '<TS>',
+@@ -191,12 +221,11 @@ export class MotorCruzado {
+     let url = e.ruta.replace(/:(\w+)/g, (_, p: string) =>
+       encodeURIComponent(this.o.valores.param(p, e.ruta, rutaJ)),
+     );
+-    const query = this.o.valores.objeto(
+-      e.query,
+-      e.ruta,
+-      refJ,
+-      e.metodo === 'GET',
+-    );
++    const fx = fixtureDe(e.metodo, e.ruta);
++    const query = {
++      ...this.o.valores.objeto(e.query, e.ruta, refJ, e.metodo === 'GET'),
++      ...(fx?.query?.(refJ) ?? {}),
++    };
+     const qs = new URLSearchParams();
+     for (const [k, v] of Object.entries(query))
+       for (const x of ([] as unknown[]).concat(v)) qs.append(k, aTexto(x));
+@@ -204,7 +233,10 @@ export class MotorCruzado {
+     const cuerpo =
+       e.metodo === 'GET'
+         ? undefined
+-        : this.o.valores.objeto(e.cuerpo, e.ruta, refJ, false);
++        : {
++            ...this.o.valores.objeto(e.cuerpo, e.ruta, refJ, false),
++            ...(fx?.cuerpo?.(refJ) ?? {}),
++          };
+     return { url, cuerpo };
+   }
+ 
+@@ -235,11 +267,22 @@ export class MotorCruzado {
+       });
+     if (e.archivo) {
+       const campo = this.campoArchivo.get(e.ruta) ?? 'archivo';
+-      const archivo = /pdf/i.test(campo)
+-        ? { b: this.o.archivos.pdf, n: 'ht22.pdf' }
+-        : /foto/i.test(campo)
+-          ? { b: this.o.archivos.png, n: 'ht22.png' }
+-          : { b: this.o.archivos.xlsx, n: 'ht22.xlsx' };
++      // SS-43 (DEF-33): archivo válido del endpoint (columnas del Excel, PDF real,
++      // imagen), si hay fixture; si no, el genérico según el nombre del campo.
++      const juego: Juego =
++        programa === TENANT_A.codigo
++          ? 'A'
++          : programa === TENANT_B.codigo
++            ? 'B'
++            : 'control';
++      const propio = await fixtureDe(e.metodo, e.ruta)?.archivo?.(juego);
++      const archivo = propio
++        ? { b: propio.buffer, n: propio.nombre }
++        : /pdf/i.test(campo)
++          ? { b: this.o.archivos.pdf, n: 'ht22.pdf' }
++          : /foto/i.test(campo)
++            ? { b: this.o.archivos.png, n: 'ht22.png' }
++            : { b: this.o.archivos.xlsx, n: 'ht22.xlsx' };
+       r = r.attach(campo, archivo.b, archivo.n);
+       for (const [k, v] of Object.entries(cuerpo ?? {}))
+         r = r.field(k, aTexto(v));
+@@ -261,7 +304,11 @@ export class MotorCruzado {
+       texto = `ERROR ${(err as Error).message}`;
+     }
+     // Multer: el campo del archivo no era ese; se prueba el siguiente.
+-    if (e.archivo && estado === 400 && /Unexpected field/i.test(texto)) {
++    if (
++      e.archivo &&
++      estado === 400 &&
++      /Unexpected( file)? field/i.test(texto)
++    ) {
+       const actual = this.campoArchivo.get(e.ruta) ?? 'archivo';
+       const siguiente = CAMPOS_ARCHIVO[CAMPOS_ARCHIVO.indexOf(actual) + 1];
+       if (siguiente) {
+@@ -271,7 +318,13 @@ export class MotorCruzado {
+     }
+     // La sesión del atacante se cerró (logout, cambio de contraseña…): se
+     // vuelve a entrar y se repite una vez.
+-    if (estado === 401 && !reintento && !e.publico) {
++    // POST /auth/refresh es público pero usa la cookie de la sesión: si un intento
++    // anterior (logout, cambio de contraseña) la cerró, también se entra de nuevo.
++    if (
++      estado === 401 &&
++      !reintento &&
++      (!e.publico || e.ruta === '/auth/refresh')
++    ) {
+       await this.entrar();
+       return this.enviar(e, url, cuerpo, programa, true);
+     }
+@@ -319,6 +372,21 @@ export class MotorCruzado {
+     if (escritura) await this.resembrarSiHaceFalta();
+     const antes = escritura ? await this.o.vigilancia.huellaB() : null;
+     const rb = await this.enviar(e, ataque.url, ataque.cuerpo, TENANT_B.codigo);
++    if (escritura)
++      for (const t of textosEnviados(ataque.url, ataque.cuerpo))
++        if (t.includes(TENANT_B.marca) && t.length > TENANT_B.marca.length + 2)
++          this.historicos.add(t);
++    // HT22_DEPURAR=<regex de «MÉTODO ruta»>: muestra la petición de ataque y lo que respondió.
++    if (
++      process.env.HT22_DEPURAR &&
++      new RegExp(process.env.HT22_DEPURAR, 'i').test(`${e.metodo} ${e.ruta}`)
++    )
++      this.o.log?.(
++        `DEPURAR ${e.metodo} ${ataque.url}
++  cuerpo: ${JSON.stringify(ataque.cuerpo)}
++  B ${rb.estado}: ${rb.texto.slice(0, 1200)}
++  control ${rc.estado}: ${rc.texto.slice(0, 400)}`,
++      );
+ 
+     let veredicto: Veredicto = 'AISLADO';
+     let motivo = '';
+@@ -395,6 +463,27 @@ export class MotorCruzado {
+         rp.texto.includes(TENANT_A.marca);
+       if (rp.estado < 200 || rp.estado >= 300)
+         respuestaPropia = rp.texto.slice(0, 200);
++      // SS-43 (DEF-33): la fuga también puede estar en lo que A recibe de SU
++      // propio programa (un listado sin filtro trae filas de B). Ni la
++      // petición de A ni el control mandan texto de B: si aparece, es fuga.
++      if (veredicto === 'AISLADO') {
++        const marcaB = new RegExp(
++          `${TENANT_B.marca}|${TENANT_B.id.slice(0, 23)}`,
++          'i',
++        );
++        const tp = this.sinHistoricos(rp.texto);
++        const tcon = this.sinHistoricos(rc.texto);
++        const donde = marcaB.test(tp)
++          ? { t: tp, que: 'a A en su propio programa' }
++          : marcaB.test(tcon)
++            ? { t: tcon, que: 'al control' }
++            : null;
++        if (donde) {
++          const i = donde.t.search(marcaB);
++          veredicto = 'FUGA_LECTURA';
++          motivo = `la respuesta ${donde.que} trae datos de B: …${donde.t.slice(Math.max(0, i - 60), i + 60).replace(/\s+/g, ' ')}…`;
++        }
++      }
+     }
+     return {
+       firma: `${e.metodo} ${e.ruta}`,
+@@ -408,6 +497,10 @@ export class MotorCruzado {
+       llegoAlServicio: ![400, 401, 403, 422, 0].includes(rb.estado),
+       ms: rb.ms + rc.ms,
+       estadoPropio,
++      propioLlegoAlServicio:
++        estadoPropio === undefined
++          ? undefined
++          : ![400, 401, 403, 422, 0].includes(estadoPropio),
+       propioVeDatos,
+       respuestaPropia,
+     };
+diff --git a/backend/scripts/ht22/inventario-endpoints.ts b/backend/scripts/ht22/inventario-endpoints.ts
+index cab5fd49..f0aa0127 100644
+--- a/backend/scripts/ht22/inventario-endpoints.ts
++++ b/backend/scripts/ht22/inventario-endpoints.ts
+@@ -38,6 +38,16 @@ export interface CampoDto {
+   esArreglo: boolean;
+   /** Clase del DTO anidado (@ValidateNested + @Type). */
+   anidado?: Type<unknown>;
++  /** SS-43 (DEF-33): lo que exigen @Matches, @MaxLength, @MinLength, @Min y @Max. */
++  restricciones?: Restricciones;
++}
++
++export interface Restricciones {
++  patrones?: RegExp[];
++  largoMin?: number;
++  largoMax?: number;
++  minimo?: number;
++  maximo?: number;
+ }
+ 
+ export interface Endpoint {
+@@ -95,8 +105,22 @@ export function camposDto(clase: unknown): CampoDto[] {
+       esArreglo: false,
+     };
+     const regla = m.name ?? m.type;
+-    if (regla === 'isOptional' || m.type === 'conditionalValidation')
+-      c.opcional = true;
++    if (regla === 'isOptional') c.opcional = true;
++    if (m.type === 'conditionalValidation') {
++      // @IsOptional() y @ValidateIf() comparten tipo. IsOptional da false con el
++      // campo vacío; un @ValidateIf que da true con el campo vacío (como
++      // «DNI si la vinculación es de trabajador») lo vuelve obligatorio.
++      let obligatorio = false;
++      try {
++        const f: unknown = m.constraints?.[0];
++        obligatorio =
++          typeof f === 'function' &&
++          (f as (o: object, v: unknown) => unknown)({}, undefined) === true;
++      } catch {
++        obligatorio = false;
++      }
++      if (!obligatorio) c.opcional = true;
++    }
+     if (regla === 'isArray' || m.each) c.esArreglo = true;
+     if (regla === 'isEnum' && m.constraints?.[0]) {
+       const e = m.constraints[0] as Record<string, unknown>;
+@@ -107,6 +131,21 @@ export function camposDto(clase: unknown): CampoDto[] {
+     }
+     if (regla === 'isIn' && Array.isArray(m.constraints?.[0]))
+       c.valores = m.constraints[0] as unknown[];
++    const k0: unknown = m.constraints?.[0];
++    const r = (c.restricciones ??= {});
++    if (regla === 'matches' && k0 instanceof RegExp)
++      (r.patrones ??= []).push(k0);
++    if (regla === 'matches' && typeof k0 === 'string')
++      (r.patrones ??= []).push(new RegExp(k0));
++    if (regla === 'maxLength' && typeof k0 === 'number') r.largoMax = k0;
++    if (regla === 'minLength' && typeof k0 === 'number') r.largoMin = k0;
++    if (regla === 'isLength' && typeof k0 === 'number') {
++      r.largoMin = k0;
++      const k1: unknown = m.constraints?.[1];
++      if (typeof k1 === 'number') r.largoMax = k1;
++    }
++    if (regla === 'min' && typeof k0 === 'number') r.minimo = k0;
++    if (regla === 'max' && typeof k0 === 'number') r.maximo = k0;
+     if (m.type === 'nestedValidation') {
+       const tipo = Reflect.getMetadata(
+         'design:type',
+diff --git a/backend/scripts/ht22/valores.ts b/backend/scripts/ht22/valores.ts
+index 9eff7cfb..c0ba56ec 100644
+--- a/backend/scripts/ht22/valores.ts
++++ b/backend/scripts/ht22/valores.ts
+@@ -110,6 +110,10 @@ export class Valores {
+ 
+   private texto_(nombre: string, ruta: string, j: Juego): unknown {
+     const t = this.tenant(j);
++    // SS-43 (DEF-33): un DNI (dni, dniEvaluado, dniMonitorista…) debe ser
++    // numérico; es el mismo valor que se sembró en personal.dni.
++    if (/dni/i.test(nombre))
++      return j === 'A' ? '72000001' : j === 'B' ? '72000002' : '72999999';
+     const lista = this.texto.get(snake(nombre)) ?? this.texto.get(nombre) ?? [];
+     if (!lista.length) return t?.marca ?? MARCA_CONTROL;
+     const tabla = this.tablaDeRuta(ruta, nombre);
+@@ -158,14 +162,20 @@ export class Valores {
+   ): unknown {
+     const lista = (x: unknown) => (c.esArreglo && !Array.isArray(x) ? [x] : x);
+     const t = this.tenant(refs);
+-    if (c.nombre === 'destinatarios' && ruta.startsWith('/notificaciones-organizacion/'))
++    if (
++      c.nombre === 'destinatarios' &&
++      ruta.startsWith('/notificaciones-organizacion/')
++    )
+       return [t?.usuario.id ?? ID_CONTROL];
+     if (esId(c.nombre) || c.reglas.includes('isUuid'))
+       return lista(this.param(c.nombre.replace(/s$/, ''), ruta, refs));
+     if (esPrograma(c.nombre)) return lista(t?.codigo ?? MARCA_CONTROL);
+     if (this.esLlaveTexto(c.nombre))
+       return lista(this.texto_(c.nombre, ruta, refs));
+-    if (soloReferencias || c.opcional) return undefined;
++    // GET: solo se mandan las referencias y lo que el DTO declara obligatorio
++    // (SS-43 · DEF-33: sin ello un 400 por «falta el equipo» no prueba nada).
++    if (c.opcional) return undefined;
++    if (soloReferencias && !c.reglas.length) return undefined;
+     if (c.anidado && profundidad < 3) {
+       const sub = this.objeto(
+         camposDto(c.anidado),
+@@ -180,10 +190,57 @@ export class Valores {
+   }
+ }
+ 
+-/** Un valor que pase los validadores de class-validator del campo. */
++/** Textos que suelen pasar los @Matches del proyecto (horas, fechas, DNI, color…). */
++const MUESTRAS_TEXTO = [
++  '08:00',
++  '2026-11-12',
++  '2026-11',
++  '2026-11-12T08:00:00',
++  '2026-11-12T08:00',
++  '12345678',
++  '#112233',
++  'ht22a_rol',
++  'ht22a-clave',
++  'a'.repeat(64),
++  'HT22A',
++];
++
+ function valorValido(c: CampoDto): unknown {
++  const v = valorBasico(c);
++  const r = c.restricciones;
++  if (!r) return v;
++  if (typeof v === 'string' && r.patrones?.length) {
++    const pasa = (s: string) => r.patrones!.every((p) => p.test(s));
++    if (!pasa(v)) {
++      const m = MUESTRAS_TEXTO.find(pasa);
++      if (m !== undefined) return m;
++    }
++  }
++  if (
++    typeof v === 'string' &&
++    r.largoMax !== undefined &&
++    v.length > r.largoMax
++  )
++    return v.slice(v.length - r.largoMax);
++  if (
++    typeof v === 'string' &&
++    r.largoMin !== undefined &&
++    v.length < r.largoMin
++  )
++    return v.padEnd(r.largoMin, 'x');
++  if (typeof v === 'number') {
++    if (r.minimo !== undefined && v < r.minimo) return r.minimo;
++    if (r.maximo !== undefined && v > r.maximo) return r.maximo;
++  }
++  return v;
++}
++
++/** Un valor que pase los validadores de class-validator del campo. */
++function valorBasico(c: CampoDto): unknown {
+   const r = new Set(c.reglas);
+   if (c.valores?.length) return c.valores[0];
++  if (r.has('isHexColor')) return '#112233';
++  if (r.has('isUrl')) return 'https://ht22.test';
+   if (r.has('isBoolean')) return false;
+   if (
+     r.has('isInt') ||
+diff --git a/backend/scripts/qa-ht22-aislamiento.ts b/backend/scripts/qa-ht22-aislamiento.ts
+index 51ff1b35..edcff137 100644
+--- a/backend/scripts/qa-ht22-aislamiento.ts
++++ b/backend/scripts/qa-ht22-aislamiento.ts
+@@ -111,7 +111,10 @@ async function verificarRlsActivo(urlApp: string): Promise<void> {
+     const [rol] = await sql<{ nombre: string; rls: boolean }[]>`
+       SELECT current_user AS nombre, row_security_active('public.proyectos'::regclass) AS rls
+     `;
+-    if (!rol.rls) throw new Error(`RLS no se aplica al rol «${rol.nombre}». Revisa la conexión de la aplicación.`);
++    if (!rol.rls)
++      throw new Error(
++        `RLS no se aplica al rol «${rol.nombre}». Revisa la conexión de la aplicación.`,
++      );
+   } finally {
+     await sql.end();
+   }
+@@ -164,6 +167,8 @@ async function main() {
+     require('./ht22/datos-tenants') as typeof import('./ht22/datos-tenants');
+   const { Valores } =
+     require('./ht22/valores') as typeof import('./ht22/valores');
++  const { EXCEPCIONES } =
++    require('./ht22/fixtures') as typeof import('./ht22/fixtures');
+   const { Vigilancia } =
+     require('./ht22/vigilancia') as typeof import('./ht22/vigilancia');
+   const { MotorCruzado } =
+@@ -239,7 +244,20 @@ async function main() {
+       console.log(`  sin datos: ${t} — ${m}`);
+     if (fuera.length)
+       console.log(`  rutas fuera de controladores: ${fuera.join(', ')}`);
+-    if (opcion('solo-inventario')) return !endpoints.length || fuera.length ? 2 : 0;
++    // SS-43 (DEF-32): si alguna tabla con tenant no tiene datos de A y de B, sus
++    // endpoints saldrían «AISLADO» sin nada que comparar. Es un fallo, no un aviso.
++    const huecosSiembra = siembra.catalogo.tablas.filter(
++      (t) => !siembra.tablas.includes(t) && !datos.SIEMBRA_JUSTIFICADA[t],
++    );
++    if (huecosSiembra.length) {
++      console.error(
++        `SIEMBRA INCOMPLETA: ${huecosSiembra.length} tablas con tenant sin filas de A y de B (${huecosSiembra.join(', ')}). ` +
++          'Corrige scripts/ht22/datos-tenants.ts (valores que cumplan los CHECK, tablas globales de las FK) o justifícalo en SIEMBRA_JUSTIFICADA.',
++      );
++      return 2;
++    }
++    if (opcion('solo-inventario'))
++      return !endpoints.length || fuera.length ? 2 : 0;
+ 
+     // ── SIG-271 · intentos cruzados ─────────────────────────────────────
+     const valores = await Valores.cargar(sql, siembra.catalogo);
+@@ -308,6 +326,25 @@ async function main() {
+     const llegaron = new Set(
+       resultados.filter((r) => r.llegoAlServicio).map((r) => r.firma),
+     );
++    // SS-43 (DEF-33): un endpoint cuya petición propia Y la de ataque se cortan en
++    // validación o permisos (400/401/403/422) no se probó. Solo se admite si está
++    // en EXCEPCIONES con su motivo; de lo contrario falla la suite.
++    const sinCobertura = [
++      ...new Set(
++        resultados
++          .filter(
++            (r) =>
++              r.variante === 'B' &&
++              !r.llegoAlServicio &&
++              r.propioLlegoAlServicio === false,
++          )
++          .map((r) => r.firma),
++      ),
++    ].sort();
++    const sinCoberturaJustificada = sinCobertura.filter((f) => EXCEPCIONES[f]);
++    const sinCoberturaInjustificada = sinCobertura.filter(
++      (f) => !EXCEPCIONES[f],
++    );
+     const porEstado: Record<string, number> = {};
+     for (const r of resultados)
+       porEstado[r.estadoB] = (porEstado[r.estadoB] ?? 0) + 1;
+@@ -325,6 +362,8 @@ async function main() {
+       intentosEscritura: resultados.filter((r) => !r.firma.startsWith('GET'))
+         .length,
+       endpointsQueLlegaronAlServicio: llegaron.size,
++      endpointsSinCoberturaJustificados: sinCoberturaJustificada.length,
++      endpointsSinCoberturaInjustificados: sinCoberturaInjustificada,
+       estadosConB: porEstado,
+       fugas: fugas.length,
+       // Control positivo: endpoints donde A recibió 2xx con sus propios datos.
+@@ -351,7 +390,17 @@ async function main() {
+     );
+     console.log(`Evidencias en ${salida}`);
+     if (!aProbar.length || fuera.length || rutasSinPrueba.length) {
+-      console.error('Cobertura incompleta: faltan resultados para rutas registradas.');
++      console.error(
++        'Cobertura incompleta: faltan resultados para rutas registradas.',
++      );
++      return 2;
++    }
++    if (!autoprueba && !fugas.length && sinCoberturaInjustificada.length) {
++      console.error(
++        `COBERTURA INCOMPLETA: ${sinCoberturaInjustificada.length} endpoints no llegan al servicio ni con los recursos de A (400/401/403/422) y no están en EXCEPCIONES:\n` +
++          sinCoberturaInjustificada.map((f) => `  - ${f}`).join('\n') +
++          '\nAgrega su fixture en scripts/ht22/fixtures.ts o justifícalo en EXCEPCIONES.',
++      );
+       return 2;
+     }
+     if (autoprueba) {
+diff --git a/docs/ht-22-aislamiento-tenants.md b/docs/ht-22-aislamiento-tenants.md
+index c6e61d6a..e4aa8b82 100644
+--- a/docs/ht-22-aislamiento-tenants.md
++++ b/docs/ht-22-aislamiento-tenants.md
+@@ -15,7 +15,29 @@ npm run test:ht22 -- --autoprueba        # ataca el owner: DEBE encontrar fugas
+ ```
+ 
+ Código de salida: **0** sin fugas, **1** con alguna fuga, **2** si la suite
+-no pudo correr. En `--autoprueba` es al revés: 0 si detectó fugas.
++no pudo correr o no probó de verdad (ver abajo). En `--autoprueba` es al
++revés: 0 si detectó fugas.
++
++**Cuándo sale 2 (SS-43 · DEF-32 y DEF-33).** Una suite en verde debe significar
++que se probó todo:
++
++- **Siembra incompleta:** alguna tabla con `tenant_id` no tiene filas de A *y* de
++  B (hoy 83 de 83). Se corrige en `scripts/ht22/datos-tenants.ts`; solo se
++  admite en `SIEMBRA_JUSTIFICADA`, con motivo.
++- **Cobertura incompleta:** un endpoint cuya petición de ataque *y* cuya
++  petición propia de A se cortan en validación o permisos (400/401/403/422) no se
++  atacó. Se arregla con un fixture en `scripts/ht22/fixtures.ts` (cuerpo, query,
++  rol o archivo válido) o, si no se puede atacar con un administrador de A
++  (solo owner, público, webhook), se declara en `EXCEPCIONES` con su motivo.
++
++**Qué mira el oráculo de lectura.** Además de la respuesta al intento dirigido
++a B, revisa lo que recibe A *en su propio programa* y el control: un listado sin
++filtro devuelve filas de B ahí y no en el intento. Lo que A mismo escribió con
++texto de B (un número de serie, por ejemplo) se descuenta como eco.
++
++**Mutaciones y RLS.** Con RLS, quitar la comprobación de «crear usuarios en tu
++propio proyecto» no es explotable: el programa de B no se resuelve (404). Esa
++defensa de código se prueba con `--sin-rls`, que es como conecta producción hoy.
+ 
+ ## Base de datos
+ 
