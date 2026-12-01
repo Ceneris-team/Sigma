@@ -1,0 +1,122 @@
+PASS src/modules/analisis-gases/qa-hu23-flota.spec.ts (176.041 s)
+  ● Console
+
+    console.log
+      ◇ injected env (6) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+FAIL src/modules/configuracion-espacio/politica-modulos.integration.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (6) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 6 other objects',
+        detail: 'drop cascades to table qa_ht25_9209e8ca886c40bcaa742e8f6d9df638.organizaciones\n' +
+          'drop cascades to table qa_ht25_9209e8ca886c40bcaa742e8f6d9df638.modulos\n' +
+          'drop cascades to table qa_ht25_9209e8ca886c40bcaa742e8f6d9df638.modulo_dependencias\n' +
+          'drop cascades to table qa_ht25_9209e8ca886c40bcaa742e8f6d9df638.programa_modulos\n' +
+          'drop cascades to table qa_ht25_9209e8ca886c40bcaa742e8f6d9df638.auditoria_acciones\n' +
+          'drop cascades to table qa_ht25_9209e8ca886c40bcaa742e8f6d9df638.programas',
+        file: 'dependency.c',
+        line: '1171',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+  ● HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) › guarda el contrato, conserva otros ajustes y audita quién lo cambió
+
+    TypeError: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an instance of Object
+
+      at reset.str (../node_modules/postgres/cjs/src/bytes.js:22:27)
+      at ../node_modules/postgres/cjs/src/connection.js:964:16
+          at Array.forEach (<anonymous>)
+      at Bind (../node_modules/postgres/cjs/src/connection.js:954:16)
+      at prepared (../node_modules/postgres/cjs/src/connection.js:209:7)
+      at ParameterDescription (../node_modules/postgres/cjs/src/connection.js:633:58)
+      at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+      at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+  ● HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) › desactivar y reactivar se aplica en el guard y el menú sin reiniciar servicios
+
+    TypeError: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an instance of Object
+
+      at reset.str (../node_modules/postgres/cjs/src/bytes.js:22:27)
+      at ../node_modules/postgres/cjs/src/connection.js:964:16
+          at Array.forEach (<anonymous>)
+      at Bind (../node_modules/postgres/cjs/src/connection.js:954:16)
+      at prepared (../node_modules/postgres/cjs/src/connection.js:209:7)
+      at ParameterDescription (../node_modules/postgres/cjs/src/connection.js:633:58)
+      at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+      at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+  ● HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) › el contrato de A no limita el tenant B
+
+    TypeError: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an instance of Object
+
+      at reset.str (../node_modules/postgres/cjs/src/bytes.js:22:27)
+      at ../node_modules/postgres/cjs/src/connection.js:964:16
+          at Array.forEach (<anonymous>)
+      at Bind (../node_modules/postgres/cjs/src/connection.js:954:16)
+      at prepared (../node_modules/postgres/cjs/src/connection.js:209:7)
+      at ParameterDescription (../node_modules/postgres/cjs/src/connection.js:633:58)
+      at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+      at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+  ● HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) › un administrador no amplía su contrato
+
+    TypeError: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an instance of Object
+
+      at reset.str (../node_modules/postgres/cjs/src/bytes.js:22:27)
+      at ../node_modules/postgres/cjs/src/connection.js:964:16
+          at Array.forEach (<anonymous>)
+      at Bind (../node_modules/postgres/cjs/src/connection.js:954:16)
+      at prepared (../node_modules/postgres/cjs/src/connection.js:209:7)
+      at ParameterDescription (../node_modules/postgres/cjs/src/connection.js:633:58)
+      at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+      at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+  ● HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) › rechaza dependencias inválidas y no deja una configuración parcial
+
+    TypeError: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an instance of Object
+
+      at reset.str (../node_modules/postgres/cjs/src/bytes.js:22:27)
+      at ../node_modules/postgres/cjs/src/connection.js:964:16
+          at Array.forEach (<anonymous>)
+      at Bind (../node_modules/postgres/cjs/src/connection.js:954:16)
+      at prepared (../node_modules/postgres/cjs/src/connection.js:209:7)
+      at ParameterDescription (../node_modules/postgres/cjs/src/connection.js:633:58)
+      at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+      at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+  ● HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) › un proceso distinto consulta el mismo estado y un plan no configurado cierra extras
+
+    TypeError: The "string" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an instance of Object
+
+      at reset.str (../node_modules/postgres/cjs/src/bytes.js:22:27)
+      at ../node_modules/postgres/cjs/src/connection.js:964:16
+          at Array.forEach (<anonymous>)
+      at Bind (../node_modules/postgres/cjs/src/connection.js:954:16)
+      at prepared (../node_modules/postgres/cjs/src/connection.js:209:7)
+      at ParameterDescription (../node_modules/postgres/cjs/src/connection.js:633:58)
+      at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+      at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+PASS src/modules/analisis-gases/qa-hu22-detectores.spec.ts
+PASS src/modules/configuracion-espacio/politica-modulos.spec.ts
+
+Test Suites: 1 failed, 3 passed, 4 total
+Tests:       6 failed, 125 passed, 131 total
+Snapshots:   0 total
+Time:        180.696 s, estimated 255 s
+Ran all test suites matching qa-hu22-detectores|qa-hu23-flota|politica-modulos.
+Test results written to: qa\sigma\03_Evidencias\SS-14_HU-07\ronda1\EV-RG-117_reintento2_r1.json

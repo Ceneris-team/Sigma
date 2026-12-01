@@ -1,0 +1,38 @@
+params: 137055e5-d355-49ed-9687-f490980f2b99,QA-SS14-A1.csv,crowcon,crowcon,20,0,2026-11-24T08:50:00,2026-11-24T08:69:00,69b7be2d-4c2a-460b-9a3f-9db92b79aa75
+    at PostgresJsPreparedQuery.queryWithCache (C:\Proyectos\SIGMA\backend\node_modules\drizzle-orm\pg-core\session.cjs:66:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async C:\Proyectos\SIGMA\backend\node_modules\drizzle-orm\postgres-js\session.cjs:62:20
+    at async C:\Proyectos\SIGMA\backend\dist\src\modules\analisis-gases\importacion\analisis-datos-importacion.js:124:27
+    at async scope (C:\Proyectos\SIGMA\backend\node_modules\postgres\cjs\src\index.js:260:18)
+    at async sql.begin (C:\Proyectos\SIGMA\backend\node_modules\postgres\cjs\src\index.js:243:14)
+    at async AnalisisDatosImportacion.guardarArchivo (C:\Proyectos\SIGMA\backend\dist\src\modules\analisis-gases\importacion\analisis-datos-importacion.js:122:29) {
+  query: 'insert into "gas_importaciones" ("tenant_id", "id", "programa_id", "nombre_archivo", "origen", "tipo_export", "filas_total", "filas_importadas", "filas_duplicadas", "filas_omitidas", "desde", "hasta", "creado_por", "jornada_horas", "created_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, default, $6, $7, $8, $9, default, default) returning "tenant_id", "id", "programa_id", "nombre_archivo", "origen", "tipo_export", "filas_total", "filas_importadas", "filas_duplicadas", "filas_omitidas", "desde", "hasta", "creado_por", "jornada_horas", "created_at"',
+  params: [
+    '137055e5-d355-49ed-9687-f490980f2b99',
+    'QA-SS14-A1.csv',
+    'crowcon',
+    'crowcon',
+    20,
+    0,
+    '2026-11-24T08:50:00',
+    '2026-11-24T08:69:00',
+    '69b7be2d-4c2a-460b-9a3f-9db92b79aa75'
+  ],
+  cause: PostgresError: date/time field value out of range: "2026-11-24T08:69:00"
+      at ErrorResponse (C:\Proyectos\SIGMA\backend\node_modules\postgres\cjs\src\connection.js:815:30)
+      at handle (C:\Proyectos\SIGMA\backend\node_modules\postgres\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Proyectos\SIGMA\backend\node_modules\postgres\cjs\src\connection.js:324:9)
+      at Socket.emit (node:events:514:28)
+      at addChunk (node:internal/streams/readable:569:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:520:3)
+      at Readable.push (node:internal/streams/readable:400:5)
+      at TCP.onStreamRead (node:internal/stream_base_commons:194:23) {
+    severity_local: 'ERROR',
+    severity: 'ERROR',
+    code: '22008',
+    where: "unnamed portal parameter $8 = '...'",
+    file: 'datetime.c',
+    line: '4224',
+    routine: 'DateTimeParseError'
+  }
+}

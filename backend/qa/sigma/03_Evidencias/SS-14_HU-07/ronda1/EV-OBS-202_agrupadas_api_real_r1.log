@@ -1,0 +1,7 @@
+QA SS-251 · SS-14 ronda 1 · 01/12/2026 · develop af03f387 · API Nest (dist) en base limpia sigma_qa_ss14
+Espacio desechable QA-AGR-dcbbc1 SIN el módulo analisis_datos, usuario administrador qa-ss14-agr-*@sigma.test (borrado al final)
+GET /monitoreo/analisis-datos/jornadas            → 403 {"message":"El módulo analisis_datos no está activo en QA-AGR-dcbbc1.","moduloInactivo":["analisis_datos"]}
+GET /monitoreo/analisis-datos/jornadas/agrupadas  → 403 {"message":"El módulo analisis_datos no está activo en QA-AGR-dcbbc1.","moduloInactivo":["analisis_datos"]}
+GET .../jornadas/agrupadas?desde=2026-11-01&hasta=2026-11-30 → 403 (mismo cuerpo)
+limpieza: 0 programas
+Conclusión: el guard de módulo protege el endpoint nuevo de HT-06. Los 500 de qa-ht03-acceso-espacio.spec.ts (CV y SM) y el conteo 29→30 de CP-036 son mantenimiento de pruebas (OBS-202), no un defecto del producto.

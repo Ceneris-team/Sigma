@@ -1,0 +1,22 @@
+Organizaciones QA-SS14-A-AA7AE9 y QA-SS14-B-AA7AE9. Espera de 61 s por la caché de programas.
+✓ CP-331 · GET normas-gases lista SSOst0026 con sus gases → 200, 1 norma(s): CL2,CO,CO2,CS2,H2S,NH3,NOX,O2,SO2
+✓ CP-332 · A elige la norma; B sigue sin norma → PATCH 200; A=SSOst0026 6.1.5.A; B=null
+✓ CP-332 · admin de A intenta cambiar la norma de B → 404 «Programa con código QA-SS14-B-AA7AE9 no encontrado.»; B=null; BD=null
+✓ CP-332 · admin de A intenta leer la configuración de B → 404
+✓ CP-333 · clave de norma inexistente → 400 «La norma de gases debe ser una de: SSOst0026 6.1.5.A.»; A=SSOst0026 6.1.5.A
+✓ CP-333 · supervisor (no administra el espacio) cambia la norma → 403
+✓ CP-333 · normaGases = null deja el espacio sin norma → 200; A=null
+✓ CP-335 · importar el mismo CSV dos veces y otro tramo → imports 201/201/201; filas 2→2 (O2,PID); duplicados=0; resumen=O2,PID; O2=19.5000/23.5000
+✓ CP-335 · la base rechaza un segundo umbral del mismo gas en el espacio → 23505
+✓ CP-336 · valor editado del cliente y límite del equipo tras reimportar → PUT 200; import 201; vigente=22, fuente=«Norma propia QA», equipo={"limiteInferior":null,"limiteSuperior":30,"stel":null,"twa":null,"sobreLimite":null,"fuente":"QA equipo","vistoEn":null}
+✓ CP-336 · B (sin norma) importa el mismo CSV → import 201; O2 B=null/null, fuente=null; resumen B=2 gases, valores de A visibles=false
+✓ CP-336 · B elige la norma después de importar (informativo) → O2 B tras elegir norma y reimportar=null/null
+✓ CP-337 · en la base solo existe el catálogo gas_umbrales → gas_umbrales
+✓ CP-338 · gas no cubierto por la norma (PID) → inf=null sup=null evac=null stel=null twa=null fuente=null norma=null
+✓ CP-338 · un límite 0 se guarda como 0, no como «sin umbral» → PUT 200; CS2 inferior=0
+✓ CP-341 · sin sesión / supervisor / valores incoherentes → 401 / 403 / 400 «El límite inferior (25) debe ser menor que el límite superior (20).»; O2=22
+✓ CP-341 · el cambio queda auditado con autor → 200; 1 cambio(s); autor=presente
+✓ CP-334 · elegir, quitar y volver a elegir la norma en Detalles → opciones=["Sin norma: los gases nacen sin límites","SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A"]; sin norma→«»; con norma→«SSOst0026 6.1.5.A»; BD=SSOst0026 6.1.5.A
+✓ CP-339 · aviso en la pestaña de límites vigentes (PID); no en O2 → gases=["CS2","O₂","COV (PID)"]; PID=true (role=status); O2=false
+✓ CP-340 · aviso en la pestaña del equipo (PID); no en O2 → PID=true; O2=false
+Limpieza: { programas: 0, usuarios: 0, umbrales: 0 }

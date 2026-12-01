@@ -1,0 +1,202 @@
+{
+  "sufijo": "AA7AE9",
+  "fecha": "2026-12-01T21:10:06.144Z",
+  "api": "http://127.0.0.1:3001",
+  "front": "http://localhost:3002",
+  "resultados": [
+    {
+      "cp": "CP-331",
+      "que": "GET normas-gases lista SSOst0026 con sus gases",
+      "esperado": "200, SSOst0026 con O2/H2S/CO…",
+      "obtenido": "200, 1 norma(s): CL2,CO,CO2,CS2,H2S,NH3,NOX,O2,SO2",
+      "resultado": "Aprobado",
+      "extra": {
+        "catalogo": [
+          {
+            "clave": "SSOst0026 6.1.5.A",
+            "etiqueta": "SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A",
+            "gases": [
+              "CL2",
+              "CO",
+              "CO2",
+              "CS2",
+              "H2S",
+              "NH3",
+              "NOX",
+              "O2",
+              "SO2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cp": "CP-332",
+      "que": "A elige la norma; B sigue sin norma",
+      "esperado": "A=SSOst0026, B=null",
+      "obtenido": "PATCH 200; A=SSOst0026 6.1.5.A; B=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-332",
+      "que": "admin de A intenta cambiar la norma de B",
+      "esperado": "403/404 y B sin cambio",
+      "obtenido": "404 «Programa con código QA-SS14-B-AA7AE9 no encontrado.»; B=null; BD=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-332",
+      "que": "admin de A intenta leer la configuración de B",
+      "esperado": "403/404",
+      "obtenido": "404",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-333",
+      "que": "clave de norma inexistente",
+      "esperado": "400 en español, A sin cambio",
+      "obtenido": "400 «La norma de gases debe ser una de: SSOst0026 6.1.5.A.»; A=SSOst0026 6.1.5.A",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-333",
+      "que": "supervisor (no administra el espacio) cambia la norma",
+      "esperado": "403",
+      "obtenido": "403",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-333",
+      "que": "normaGases = null deja el espacio sin norma",
+      "esperado": "200, null",
+      "obtenido": "200; A=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-335",
+      "que": "importar el mismo CSV dos veces y otro tramo",
+      "esperado": "1 fila por gas; O2 = 19.5/23.5 de la norma",
+      "obtenido": "imports 201/201/201; filas 2→2 (O2,PID); duplicados=0; resumen=O2,PID; O2=19.5000/23.5000",
+      "resultado": "Aprobado",
+      "extra": {
+        "filas": [
+          {
+            "gas": "O2",
+            "limite_inferior": "19.5000",
+            "limite_superior": "23.5000",
+            "evacuacion": null,
+            "stel": null,
+            "twa": null,
+            "fuente_norma": "SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)",
+            "limite_superior_equipo": null
+          },
+          {
+            "gas": "PID",
+            "limite_inferior": null,
+            "limite_superior": null,
+            "evacuacion": null,
+            "stel": null,
+            "twa": null,
+            "fuente_norma": null,
+            "limite_superior_equipo": null
+          }
+        ]
+      }
+    },
+    {
+      "cp": "CP-335",
+      "que": "la base rechaza un segundo umbral del mismo gas en el espacio",
+      "esperado": "unique_violation 23505",
+      "obtenido": "23505",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-336",
+      "que": "valor editado del cliente y límite del equipo tras reimportar",
+      "esperado": "vigente 22 (cliente), equipo 30 aparte",
+      "obtenido": "PUT 200; import 201; vigente=22, fuente=«Norma propia QA», equipo={\"limiteInferior\":null,\"limiteSuperior\":30,\"stel\":null,\"twa\":null,\"sobreLimite\":null,\"fuente\":\"QA equipo\",\"vistoEn\":null}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-336",
+      "que": "B (sin norma) importa el mismo CSV",
+      "esperado": "O2 sin límites; B no ve los gases de A",
+      "obtenido": "import 201; O2 B=null/null, fuente=null; resumen B=2 gases, valores de A visibles=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-336",
+      "que": "B elige la norma después de importar (informativo)",
+      "esperado": "según la entrega: no se aplica a gases ya creados",
+      "obtenido": "O2 B tras elegir norma y reimportar=null/null",
+      "resultado": "Aprobado",
+      "extra": {
+        "informativo": true,
+        "aplicaRetroactivo": false
+      }
+    },
+    {
+      "cp": "CP-337",
+      "que": "en la base solo existe el catálogo gas_umbrales",
+      "esperado": "sin umbrales_referencia",
+      "obtenido": "gas_umbrales",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-338",
+      "que": "gas no cubierto por la norma (PID)",
+      "esperado": "límites null, fuente null, norma null",
+      "obtenido": "inf=null sup=null evac=null stel=null twa=null fuente=null norma=null",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-338",
+      "que": "un límite 0 se guarda como 0, no como «sin umbral»",
+      "esperado": "limiteInferior = 0",
+      "obtenido": "PUT 200; CS2 inferior=0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-341",
+      "que": "sin sesión / supervisor / valores incoherentes",
+      "esperado": "401 / 403 / 400; O2 sin cambio (22)",
+      "obtenido": "401 / 403 / 400 «El límite inferior (25) debe ser menor que el límite superior (20).»; O2=22",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-341",
+      "que": "el cambio queda auditado con autor",
+      "esperado": "historial con usuario",
+      "obtenido": "200; 1 cambio(s); autor=presente",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-334",
+      "que": "elegir, quitar y volver a elegir la norma en Detalles",
+      "esperado": "persiste tras recargar",
+      "obtenido": "opciones=[\"Sin norma: los gases nacen sin límites\",\"SSOst0026 «Gases Peligrosos» v.02 §6.1.5.A\"]; sin norma→«»; con norma→«SSOst0026 6.1.5.A»; BD=SSOst0026 6.1.5.A",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-339",
+      "que": "aviso en la pestaña de límites vigentes (PID); no en O2",
+      "esperado": "PID con aviso role=status; O2 sin aviso",
+      "obtenido": "gases=[\"CS2\",\"O₂\",\"COV (PID)\"]; PID=true (role=status); O2=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-340",
+      "que": "aviso en la pestaña del equipo (PID); no en O2",
+      "esperado": "PID con aviso; O2 sin aviso",
+      "obtenido": "PID=true; O2=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"programas\":0,\"usuarios\":0,\"umbrales\":0}",
+      "resultado": "Aprobado"
+    }
+  ]
+}
