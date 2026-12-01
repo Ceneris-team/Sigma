@@ -1,0 +1,23 @@
+// SS-278 · regresión: Escape en otro modal que usa GlassModal («Nuevo usuario» del panel de un espacio)
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { registrador } from './lib.mjs';
+const { chk, guardar } = registrador('ss278_esc_otros');
+const { chromium } = createRequire('C:/Proyectos/CERVEMANT/apps/client/')('playwright');
+const CLAVE = readFileSync('clave.txt', 'utf8').trim();
+const b = await chromium.launch({ channel: 'msedge', headless: true });
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await p.goto('http://localhost:3003/login');
+await p.fill('input[type="email"]', 'owner@sigma.pe'); await p.fill('input[type="password"]', CLAVE); await p.keyboard.press('Enter');
+await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 60000 });
+await p.goto('http://localhost:3003/espacios/QAHU46C/admin/usuarios', { waitUntil: 'networkidle', timeout: 90000 });
+const boton = p.getByRole('button', { name: /nuevo usuario/i }).first();
+await boton.click(); await p.waitForTimeout(600);
+chk('R-1', 'el modal «Nuevo usuario» abre', (await p.locator('[role="dialog"]').count()) === 1, '');
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+chk('R-2', 'Escape lo cierra', (await p.locator('[role="dialog"]').count()) === 0, '');
+chk('R-3', 'el foco vuelve a «Nuevo usuario»', /nuevo usuario/i.test(await p.evaluate(() => document.activeElement?.textContent ?? '')), '');
+await boton.click(); await p.waitForTimeout(500);
+await p.mouse.click(5, 5); await p.waitForTimeout(500);
+chk('R-4', 'el clic fuera y el botón X siguen cerrando como antes', (await p.locator('[role="dialog"]').count()) === 0, '');
+await b.close(); guardar();

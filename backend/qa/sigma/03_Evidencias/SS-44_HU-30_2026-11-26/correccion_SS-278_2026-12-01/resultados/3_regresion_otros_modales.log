@@ -1,0 +1,4 @@
+OK    R-1 el modal «Nuevo usuario» abre
+OK    R-2 Escape lo cierra
+OK    R-3 el foco vuelve a «Nuevo usuario»
+OK    R-4 el clic fuera y el botón X siguen cerrando como antes
