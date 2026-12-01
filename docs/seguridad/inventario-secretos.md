@@ -124,3 +124,19 @@ Nota de consolidación (2026-11-11): al agrupar los avances en tres commits, la 
 **Riesgos que quedan fuera de SIGMA** (detectados al revisar la fila 6; no bloquean HT-16):
 - `Proy_Monitoreo` y `CERVEMANT` siguen haciendo `git pull` con la llave SSH personal de `DEV-Ceneris` (la llave por defecto de `~/.ssh`). Para quitar esa llave de la cuenta, antes hay que darles deploy keys propias.
 - `/home/ubuntu/proyecto-eter` tiene un token dentro de la URL del remoto (`https://<token>@github.com/…`). Es probable que sea el clásico `lightsail-eter`, vencido el 2026-07-31.
+
+
+## Revisión puntual de hallazgos de CI — SS-292 / OBS-190 (01/12/2026)
+
+Se revisaron los objetos Git después de actualizar las referencias remotas.
+
+| Hallazgo exacto | Clasificación y motivo | Tratamiento |
+|---|---|---|
+| c2e7a77dbdc427127dab281cbd5f895af002609f · EV-RG-113-A_semgrep_completo_develop.txt:352 | El reporte reproduce una asignación JWT del harness HT-22, con marcador explícito «solo pruebas». No es una clave operativa entregada al servidor. | Fingerprint exacto en .gitleaksignore |
+| d5fead2f11fa4c7674d4c4f56ebda4f028e358cc · qa-ss42-concurrencia.ts:35 | Valor de respaldo identificado como «solo pruebas» para el harness de concurrencia SS-42; prepara NODE_ENV=test y usa la base desechable de HT-22. | Fingerprint exacto en .gitleaksignore |
+
+No se copian los valores en este inventario. No se excluyen archivos, carpetas,
+reglas ni commits completos. El workflow sigue escaneando todo el historial,
+con redacción y código de salida 1 ante otros hallazgos. Estas excepciones no
+certifican rotaciones de producción ni se deben usar para credenciales reales.
+La ejecución de gitleaks en GitHub tras publicar confirmará si existen más hallazgos.

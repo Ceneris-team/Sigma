@@ -13,9 +13,9 @@ introducen condiciones por cliente. Si el espacio se llama Minsur, se muestra
 
 ## Observaciones
 
-- OBS-192: el verificador admite `PG_BIN`; sin esa variable busca `pg_config`,
-  PATH y, en Windows, versiones instaladas bajo Program Files/PostgreSQL. Ya no
-  requiere una instalación en la versión/ruta 18. No descarga binarios.
+- SS-291 / OBS-192: el verificador admite `PG_BIN`; sin esa variable conserva
+  la ruta original de PostgreSQL 18 como valor por defecto. Si faltan binarios,
+  termina con código 1 y orientación para configurar `PG_BIN`, sin stack trace.
 - OBS-193: README de Minsur enlaza la nueva matriz
   [SS-15 / HU-08](ss-15-trazabilidad.md), con SS-252 y CP-318. Se conservan las
   referencias históricas SIG-58 / HU-34 y sus evidencias; no se reescribe el
@@ -32,7 +32,7 @@ node scripts/verificar-minsur-migracion-offline.cjs
 
 ## Verificación y retest
 
-El verificador SQL pasó usando detección automática: traslado, conflictos,
+El verificador SQL pasó usando la ruta por defecto: traslado, conflictos,
 fuentes, trazabilidad, segunda ejecución, reversión con FK y visibilidad por rol.
 No modifica la base de negocio. No quedan referencias a la constante retirada
 ni al literal «Proyecto demo» en frontend.

@@ -103,15 +103,19 @@ describeSql(
                 eleccion,
               );
               // Los vigentes del estándar para SO₂ (SSOst0026).
-              await s.guardarUmbral('SO2', {
-                limiteInferior: null,
-                limiteSuperior: 2,
-                evacuacion: 5,
-                holgura: null,
-                stel: 5,
-                twa: 2,
-                umbralCambio: 0.5,
-              }, String(usuario.id));
+              await s.guardarUmbral(
+                'SO2',
+                {
+                  limiteInferior: null,
+                  limiteSuperior: 2,
+                  evacuacion: 5,
+                  holgura: null,
+                  stel: 5,
+                  twa: 2,
+                  umbralCambio: 0.5,
+                },
+                String(usuario.id),
+              );
               const { series } = await s.resumen();
               const so2 = series.find((x) => x.gas === 'SO2');
               if (!so2) throw new Error('La importación no dejó la serie SO2.');

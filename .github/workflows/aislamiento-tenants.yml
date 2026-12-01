@@ -1,7 +1,10 @@
 name: HT-22 Aislamiento entre organizaciones
 
 on:
+  push:
+    branches: [main, develop, jorge]
   pull_request:
+    branches: [main, develop, jorge]
   workflow_dispatch:
 
 permissions:

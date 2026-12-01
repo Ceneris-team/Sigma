@@ -43,21 +43,13 @@ const visibility=command.match(/INSERT INTO programa_rol_modulos[\s\S]*?DO NOTHI
 sql+=visibility+';\n'+visibility+';\n';
 sql+=assertSql('(SELECT count(*) FROM programa_rol_modulos WHERE visible)=1','Visibilidad no idempotente');
 sql+="SELECT 'SS15_SQL_PASA' AS resultado;\n";
-// OBS-192: PG_BIN explícito, pg_config, PATH o instalaciones locales Windows.
+// SS-291 / OBS-192: ruta configurable, con la instalación original por defecto.
 const extension=process.platform==='win32'?'.exe':'';
-let candidatos=[];
-if(process.env.PG_BIN){candidatos=[path.resolve(process.env.PG_BIN)];}
-else {
-  const config=cp.spawnSync('pg_config'+extension,['--bindir'],{encoding:'utf8',windowsHide:true,timeout:5000});
-  if(config.status===0&&config.stdout.trim())candidatos.push(config.stdout.trim());
-  candidatos.push(...(process.env.PATH||'').split(path.delimiter).filter(Boolean));
-  if(process.platform==='win32'&&process.env.ProgramFiles){
-    const base=path.join(process.env.ProgramFiles,'PostgreSQL');
-    if(fs.existsSync(base))candidatos.push(...fs.readdirSync(base).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true})).map(v=>path.join(base,v,'bin')));
-  }
+const bin=path.resolve(process.env.PG_BIN||(process.platform==='win32'?'C:/Program Files/PostgreSQL/18/bin/':'/usr/lib/postgresql/18/bin/'));
+if(!['initdb','postgres'].every(n=>fs.existsSync(path.join(bin,n+extension)))){
+  console.error('No se encuentran initdb y postgres. Configura PG_BIN con la carpeta bin de PostgreSQL 18, por ejemplo: $env:PG_BIN="D:\\PostgreSQL\\18\\bin"');
+  process.exit(1);
 }
-const bin=candidatos.find(p=>['initdb','postgres'].every(n=>fs.existsSync(path.join(p,n+extension))));
-if(!bin)throw Error('No se encuentran initdb y postgres. Configura PG_BIN con la carpeta bin de PostgreSQL.');
 const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'ss15_pg_'));
 const init=cp.spawnSync(path.join(bin,'initdb'+extension),['-D',dir,'-U','ss15','--auth=trust','--no-locale','-E','UTF8'],{encoding:'utf8',windowsHide:true,timeout:30000});if(init.status!==0)throw Error(init.error?.message||init.stderr);
 const result=cp.spawnSync(path.join(bin,'postgres'+extension),['--single','-j','-D',dir,'postgres'],{input:sql.split(/\r?\n/).filter(l=>l.trim()).join('\n')+'\n\n',encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:4e6});
