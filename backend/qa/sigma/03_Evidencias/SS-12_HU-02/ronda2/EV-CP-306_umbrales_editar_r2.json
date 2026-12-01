@@ -1,0 +1,20 @@
+{
+  "catalogo": [
+    {
+      "permiso": "campo:gases_configurar",
+      "descripcion": "Configurar umbrales y justificaciones de gases",
+      "roles": [
+        "administrador",
+        "lider_proyecto"
+      ]
+    }
+  ],
+  "legadoPutUmbral": {
+    "status": 403,
+    "json": {
+      "message": "El rol de tu organización no permite esta operación.",
+      "error": "Forbidden",
+      "statusCode": 403
+    }
+  }
+}

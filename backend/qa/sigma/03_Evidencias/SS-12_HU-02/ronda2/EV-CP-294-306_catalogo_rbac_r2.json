@@ -1,0 +1,10 @@
+[
+  {
+    "permiso": "campo:gases_configurar",
+    "descripcion": "Configurar umbrales y justificaciones de gases",
+    "roles": [
+      "administrador",
+      "lider_proyecto"
+    ]
+  }
+]

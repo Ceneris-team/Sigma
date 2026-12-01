@@ -1,0 +1,10 @@
+migraciones
+1
+(1 row)
+permiso|roles
+campo:fichas_revisar|administrador,aprobador_firmante,gabinete,lider_proyecto,supervisor
+campo:gases_configurar|administrador,lider_proyecto
+(2 rows)
+roles_tenant_con_umbrales_editar
+0
+(1 row)

@@ -1,0 +1,33 @@
+{
+  "desde": "2026-10-28T00:00:00",
+  "hasta": "2026-10-29T00:00:00",
+  "limites": [
+    {
+      "gas": "SO2",
+      "unidad": "ppm",
+      "limiteInferior": null,
+      "limiteSuperior": 0.5,
+      "evacuacion": null,
+      "fuenteNorma": null
+    }
+  ],
+  "alarmas": [
+    {
+      "gas": "SO2",
+      "unidad": "ppm",
+      "nivel": "baja",
+      "sentido": "sobre",
+      "umbral": 0.5,
+      "inicio": "2026-10-28T06:05:00",
+      "fin": "2026-10-28T06:10:00",
+      "cierre": "medido",
+      "duracionSeg": 300,
+      "lecturas": 5,
+      "pico": 2.5,
+      "picoEn": "2026-10-28T06:05:00",
+      "eventos": [],
+      "justificacion": null
+    }
+  ],
+  "truncado": false
+}

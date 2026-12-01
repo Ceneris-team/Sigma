@@ -1,0 +1,32 @@
+[
+  {
+    "quien": "lector",
+    "configurarLimites": 0,
+    "justificar": 0,
+    "editarJustificacion": 0,
+    "pestanaConfiguracion": 1,
+    "justificarHoras": 0,
+    "sinJustificacionTexto": 0,
+    "justificarAlarmas": 0,
+    "textareas": 2,
+    "urlJornada": "http://localhost:3913/espacios/QA-SS12-UI-AF0A0E/analisis-datos/jornadas?equipo=CW-QA-SS12-UI&gas=SO2",
+    "avisoSinPermiso": 1,
+    "editarLimites": 0,
+    "configuracionUrl": "http://localhost:3913/espacios/QA-SS12-UI-AF0A0E/analisis-datos/configuracion"
+  },
+  {
+    "quien": "admin",
+    "configurarLimites": 1,
+    "justificar": 0,
+    "editarJustificacion": 0,
+    "pestanaConfiguracion": 1,
+    "justificarHoras": 0,
+    "sinJustificacionTexto": 0,
+    "justificarAlarmas": 1,
+    "textareas": 2,
+    "urlJornada": "http://localhost:3913/espacios/QA-SS12-UI-AF0A0E/analisis-datos/jornadas?equipo=CW-QA-SS12-UI&gas=SO2",
+    "avisoSinPermiso": 0,
+    "editarLimites": 1,
+    "configuracionUrl": "http://localhost:3913/espacios/QA-SS12-UI-AF0A0E/analisis-datos/configuracion"
+  }
+]

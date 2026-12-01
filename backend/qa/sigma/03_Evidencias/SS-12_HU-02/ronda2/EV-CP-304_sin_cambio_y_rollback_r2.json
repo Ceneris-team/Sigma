@@ -1,0 +1,13 @@
+{
+  "sinCambio": {
+    "status": 200,
+    "eventosAntes": 6,
+    "eventosDespues": 6
+  },
+  "auditoriaCaida": {
+    "status": 500,
+    "twaAntes": 0.9,
+    "twaDespues": 0.9,
+    "eventos": 6
+  }
+}

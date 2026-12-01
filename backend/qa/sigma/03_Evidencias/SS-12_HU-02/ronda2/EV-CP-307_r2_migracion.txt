@@ -1,0 +1,33 @@
+## ANTES (d5a41f8e + datos)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos
+permiso|umbrales_editar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar,campo:umbrales_editar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:umbrales_editar
+rol_tenant|qa_t_ambos|campo:umbrales_editar,campo:gases_configurar,campo:fichas_revisar|version=3
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:umbrales_editar,campo:fichas_revisar|version=3
+## DESPUÉS de db:migrate #1 (029680f8)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:gases_configurar
+rol_tenant|qa_t_ambos|campo:fichas_revisar,campo:gases_configurar|version=4
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:fichas_revisar,campo:gases_configurar|version=4
+## DESPUÉS de db:migrate #2 (029680f8)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:gases_configurar
+rol_tenant|qa_t_ambos|campo:fichas_revisar,campo:gases_configurar|version=4
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:fichas_revisar,campo:gases_configurar|version=4
+## DESPUÉS de ejecutar 0147 directo con psql (3.ª vez)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:gases_configurar
+rol_tenant|qa_t_ambos|campo:fichas_revisar,campo:gases_configurar|version=4
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:fichas_revisar,campo:gases_configurar|version=4

@@ -1,0 +1,32 @@
+[
+  {
+    "quien": "admin",
+    "umbral": 200,
+    "hora": 200,
+    "alarma": 200,
+    "twaGuardado": 0.7,
+    "textoHora": "Hora por admin",
+    "textoAlarma": "Alarma por admin",
+    "creadoPorEsElUsuario": true
+  },
+  {
+    "quien": "lider",
+    "umbral": 200,
+    "hora": 200,
+    "alarma": 200,
+    "twaGuardado": 0.8,
+    "textoHora": "Hora por lider",
+    "textoAlarma": "Alarma por lider",
+    "creadoPorEsElUsuario": true
+  },
+  {
+    "quien": "personalizado",
+    "umbral": 200,
+    "hora": 200,
+    "alarma": 200,
+    "twaGuardado": 0.9,
+    "textoHora": "Hora por personalizado",
+    "textoAlarma": "Alarma por personalizado",
+    "creadoPorEsElUsuario": true
+  }
+]

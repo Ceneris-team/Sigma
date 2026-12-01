@@ -1,0 +1,20 @@
+# SS-12 (SS HU-02) · API real · http://localhost:3912 · base sigma_ss12_r2_limpia · 2026-12-01T17:35:21.936Z
+Organizaciones: A=QA-SS12-A-110B3A B=QA-SS12-B-110B3A. Espera de 61 s: ProgramaContextoService cachea los programas 60 s.
+PASA  CP-294 · campo:gases_configurar existe una vez, para administrador y líder; gabinete no lo tiene · esperado: 1 fila · [administrador, lider_proyecto] · observado: 1 fila · [administrador,lider_proyecto]
+Preparación · admin PUT /umbrales/SO2 → 200
+Preparación · admin POST /importar → 201 {"importacion":{"id":"b4e3c65e-5833-4dda-b581-8250df48e9a7","nombreArchivo":"qa-ss12.csv","origen":"crowcon","tipoExport":"crowcon","filasTotal":20,"filasImport
+Preparación · alarma {"equipo":"CW-QA-SS12","gas":"SO2","nivel":"baja","sentido":"sobre","inicio":"2026-10-28T06:05:00"}
+PASA  CP-296 · sin permiso: umbral · esperado: lector 403 · sin sesión 401 · datos y auditoría sin cambios · observado: lector 403 · sin sesión 401 · sin cambios=true
+PASA  CP-297 · sin permiso: justificación horaria (editar) y justificación horaria (borrar) · esperado: lector 403 · sin sesión 401 · datos y auditoría sin cambios · observado: lector 403,403 · sin sesión 401,401 · sin cambios=true
+PASA  CP-298 · sin permiso: justificación de alarma (editar) y justificación de alarma (borrar) · esperado: lector 403 · sin sesión 401 · datos y auditoría sin cambios · observado: lector 403,403 · sin sesión 401,401 · sin cambios=true
+PASA  CP-299 · con permiso (administrador, líder y rol propio solo con gases_configurar) edita los tres · esperado: 200 en umbral, hora y alarma; valor y autor guardados · observado: admin 200/200/200 · lider 200/200/200 · personalizado 200/200/200
+PASA  CP-306 · no queda en el RBAC un permiso equivalente sin efecto · esperado: solo campo:gases_configurar para configurar gases · observado: campo:umbrales_editar existe («undefined») asignado a [undefined]; quien solo lo tiene recibe 403
+PASA  CP-300 · quitar el permiso surte efecto sin cerrar la sesión · esperado: 200 → 403 (rol propio) · 403 → 200 (rol base) · observado: 200 → 403 → 403 → 200
+PASA  CP-301 · el administrador de B no modifica umbrales ni justificaciones de A · esperado: A sin cambios (lo que escriba queda en B o se rechaza) · observado: umbral 200 · hora 200 · alarma 400 · A sin cambios=true
+PASA  CP-303 · cada cambio de umbral queda en auditoría con usuario y fecha; el historial los devuelve · esperado: 6 eventos con usuario y fecha del servidor; historial con usuarioId, usuario y fecha · observado: 6 eventos [admin null→0.5, admin 0.5→0.7, lider 0.7→0.8, personalizado 0.8→0.9, revocado 0.9→1.5, lider 1.5→0.9] · fechas en la ventana=true · historial 200 con 6 (completos=true)
+PASA  CP-304 · guardar sin cambios no audita; si la auditoría falla, el umbral no cambia · esperado: sin cambio: 6→6 · caída: 5xx y twa 0.9 · observado: sin cambio: 200 6→6 · caída: 500 y twa 0.9
+PASA  CP-305 · el cuerpo no puede fijar el autor ni la fecha · esperado: 400 (campos no permitidos); ningún evento ni dato nuevo · observado: umbral + usuarioId/fecha 400 · hora + creadoPor 400 · alarma + creadoPor 400 · eventos 6→6 · sin cambios=true
+Lectura · eventos de auditoría de justificaciones: []
+Lectura · lector GET /umbrales/SO2/historial → 200
+
+11 aprobados · 0 fallidos

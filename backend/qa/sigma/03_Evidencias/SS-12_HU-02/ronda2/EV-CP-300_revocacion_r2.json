@@ -1,0 +1,18 @@
+[
+  {
+    "paso": "rol propio con permiso",
+    "status": 200
+  },
+  {
+    "paso": "misma cookie tras quitar el permiso del rol propio",
+    "status": 403
+  },
+  {
+    "paso": "líder, misma cookie tras quitar el permiso al rol base",
+    "status": 403
+  },
+  {
+    "paso": "líder tras restaurar el permiso",
+    "status": 200
+  }
+]

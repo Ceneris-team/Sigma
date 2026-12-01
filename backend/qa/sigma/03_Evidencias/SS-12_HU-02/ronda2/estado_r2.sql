@@ -1,0 +1,3 @@
+SELECT 'permiso' t, p.accion, coalesce(string_agg(r.nombre,',' ORDER BY r.nombre),'(sin rol)') FROM permisos p LEFT JOIN roles_permisos rp ON rp.permiso_id=p.id LEFT JOIN roles r ON r.id=rp.rol_id WHERE p.modulo='campo' AND p.accion IN ('umbrales_editar','gases_configurar') GROUP BY p.accion ORDER BY 2;
+SELECT 'rol_global' t, r.nombre, string_agg(p.modulo||':'||p.accion, ',' ORDER BY p.accion) FROM roles r JOIN roles_permisos rp ON rp.rol_id=r.id JOIN permisos p ON p.id=rp.permiso_id WHERE r.nombre LIKE 'qa_%' GROUP BY r.nombre ORDER BY 2;
+SELECT 'rol_tenant' t, nombre, array_to_string(permisos,','), 'version='||version FROM roles_tenant WHERE nombre LIKE 'qa_t_%' ORDER BY 2;

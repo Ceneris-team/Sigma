@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>SS-12 · DEF-36 · retiro de campo:umbrales_editar (CP-306, CP-307)</title><style>body{font:13px/1.45 Segoe UI,Arial,sans-serif;margin:18px;color:#1f2937;width:1180px}
+h1{font-size:17px;margin:0 0 4px}h2{font-size:14px;margin:14px 0 6px}p.m{color:#6b7280;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;margin-bottom:12px}th,td{border:1px solid #e5e7eb;padding:5px 7px;text-align:left;vertical-align:top}
+th{background:#f3f4f6}.ok{color:#15803d;font-weight:600}.ko{color:#b91c1c;font-weight:600}.am{color:#b45309;font-weight:600}
+pre{background:#f9fafb;border:1px solid #e5e7eb;padding:8px;font-size:12px;white-space:pre-wrap;margin:0 0 12px}</style><h1>SS-12 · DEF-36 · retiro de campo:umbrales_editar (CP-306, CP-307)</h1><p class="m">develop 029680f8 · backend y frontend locales · PostgreSQL 18 (Docker) · 01/12/2026 · ronda 2</p><h2>CP-306 · instalación limpia (158 migraciones + db:seed:roles)</h2><pre>migraciones
+1
+(1 row)
+permiso|roles
+campo:fichas_revisar|administrador,aprobador_firmante,gabinete,lider_proyecto,supervisor
+campo:gases_configurar|administrador,lider_proyecto
+(2 rows)
+roles_tenant_con_umbrales_editar
+0
+(1 row)
+</pre>
+     <h2>CP-306-C · panel «Crear rol propio» (plantilla Líder de Proyecto)</h2>
+     <table><tr><th>Ronda</th><th>Permisos de gases/umbrales ofrecidos</th><th>Resultado</th></tr>
+     <tr><td>1 · d5a41f8e</td><td>campo:gases_configurar, campo:umbrales_editar</td><td class="ko">Fallido · DEF-36</td></tr>
+     <tr><td>2 · 029680f8</td><td>campo:gases_configurar</td><td class="ok">Aprobado</td></tr></table>
+     <h2>CP-307 · actualización: base en d5a41f8e con roles propios → db:migrate ×2 → 0147 directo con psql</h2><pre>## ANTES (d5a41f8e + datos)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos
+permiso|umbrales_editar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar,campo:umbrales_editar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:umbrales_editar
+rol_tenant|qa_t_ambos|campo:umbrales_editar,campo:gases_configurar,campo:fichas_revisar|version=3
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:umbrales_editar,campo:fichas_revisar|version=3
+## DESPUÉS de db:migrate #1 (029680f8)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:gases_configurar
+rol_tenant|qa_t_ambos|campo:fichas_revisar,campo:gases_configurar|version=4
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:fichas_revisar,campo:gases_configurar|version=4
+## DESPUÉS de db:migrate #2 (029680f8)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:gases_configurar
+rol_tenant|qa_t_ambos|campo:fichas_revisar,campo:gases_configurar|version=4
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:fichas_revisar,campo:gases_configurar|version=4
+## DESPUÉS de ejecutar 0147 directo con psql (3.ª vez)
+permiso|gases_configurar|administrador,lider_proyecto,qa_ambos,qa_solo_umbrales
+rol_global|qa_ambos|campo:gases_configurar
+rol_global|qa_lector|campo:fichas_revisar
+rol_global|qa_solo_umbrales|campo:gases_configurar
+rol_tenant|qa_t_ambos|campo:fichas_revisar,campo:gases_configurar|version=4
+rol_tenant|qa_t_lector|campo:fichas_revisar|version=3
+rol_tenant|qa_t_solo_umbrales|campo:fichas_revisar,campo:gases_configurar|version=4
+</pre>

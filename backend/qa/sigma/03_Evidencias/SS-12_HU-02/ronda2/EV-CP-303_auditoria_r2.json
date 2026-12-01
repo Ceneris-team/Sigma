@@ -1,0 +1,248 @@
+{
+  "auditoria": [
+    {
+      "usuario": "admin",
+      "fecha": "2026-12-01T17:36:24.215Z",
+      "twaAntes": null,
+      "twaDespues": 0.5,
+      "ip": "::1"
+    },
+    {
+      "usuario": "admin",
+      "fecha": "2026-12-01T17:36:24.843Z",
+      "twaAntes": 0.5,
+      "twaDespues": 0.7,
+      "ip": "::1"
+    },
+    {
+      "usuario": "lider",
+      "fecha": "2026-12-01T17:36:24.987Z",
+      "twaAntes": 0.7,
+      "twaDespues": 0.8,
+      "ip": "::1"
+    },
+    {
+      "usuario": "personalizado",
+      "fecha": "2026-12-01T17:36:25.106Z",
+      "twaAntes": 0.8,
+      "twaDespues": 0.9,
+      "ip": "::1"
+    },
+    {
+      "usuario": "revocado",
+      "fecha": "2026-12-01T17:36:25.251Z",
+      "twaAntes": 0.9,
+      "twaDespues": 1.5,
+      "ip": "::1"
+    },
+    {
+      "usuario": "lider",
+      "fecha": "2026-12-01T17:36:25.345Z",
+      "twaAntes": 1.5,
+      "twaDespues": 0.9,
+      "ip": "::1"
+    }
+  ],
+  "historialGas": {
+    "status": 200,
+    "json": [
+      {
+        "fecha": "2026-12-01T17:36:25.345Z",
+        "usuario": "QA lider SS12",
+        "usuarioId": "f1ecbe7a-6bb4-4e5e-a634-2ae990780af1",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 1.5,
+            "despues": 0.9
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "fecha": "2026-12-01T17:36:25.251Z",
+        "usuario": "QA revocado SS12",
+        "usuarioId": "b3d51b4d-5fd9-4162-a2a3-2d2d560774e1",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.9,
+            "despues": 1.5
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "fecha": "2026-12-01T17:36:25.106Z",
+        "usuario": "QA personalizado SS12",
+        "usuarioId": "98299732-6cb5-47f5-b342-3e2eca5fb77a",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.8,
+            "despues": 0.9
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "fecha": "2026-12-01T17:36:24.987Z",
+        "usuario": "QA lider SS12",
+        "usuarioId": "f1ecbe7a-6bb4-4e5e-a634-2ae990780af1",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.7,
+            "despues": 0.8
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "fecha": "2026-12-01T17:36:24.843Z",
+        "usuario": "QA admin SS12",
+        "usuarioId": "e6e9df09-7bd4-4595-8b2a-ac6dec3d706f",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.5,
+            "despues": 0.7
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "fecha": "2026-12-01T17:36:24.215Z",
+        "usuario": "QA admin SS12",
+        "usuarioId": "e6e9df09-7bd4-4595-8b2a-ac6dec3d706f",
+        "cambios": [
+          {
+            "campo": "limiteSuperior",
+            "antes": null,
+            "despues": 0.5
+          },
+          {
+            "campo": "twa",
+            "antes": null,
+            "despues": 0.5
+          },
+          {
+            "campo": "umbralCambio",
+            "antes": null,
+            "despues": 0
+          },
+          {
+            "campo": "toleranciaDeriva",
+            "antes": null,
+            "despues": 0
+          }
+        ],
+        "cambioFuente": null
+      }
+    ]
+  },
+  "historialConfiguracion": {
+    "status": 200,
+    "json": [
+      {
+        "gas": "SO2",
+        "fecha": "2026-12-01T17:36:25.345Z",
+        "usuario": "QA lider SS12",
+        "usuarioId": "f1ecbe7a-6bb4-4e5e-a634-2ae990780af1",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 1.5,
+            "despues": 0.9
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "gas": "SO2",
+        "fecha": "2026-12-01T17:36:25.251Z",
+        "usuario": "QA revocado SS12",
+        "usuarioId": "b3d51b4d-5fd9-4162-a2a3-2d2d560774e1",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.9,
+            "despues": 1.5
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "gas": "SO2",
+        "fecha": "2026-12-01T17:36:25.106Z",
+        "usuario": "QA personalizado SS12",
+        "usuarioId": "98299732-6cb5-47f5-b342-3e2eca5fb77a",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.8,
+            "despues": 0.9
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "gas": "SO2",
+        "fecha": "2026-12-01T17:36:24.987Z",
+        "usuario": "QA lider SS12",
+        "usuarioId": "f1ecbe7a-6bb4-4e5e-a634-2ae990780af1",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.7,
+            "despues": 0.8
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "gas": "SO2",
+        "fecha": "2026-12-01T17:36:24.843Z",
+        "usuario": "QA admin SS12",
+        "usuarioId": "e6e9df09-7bd4-4595-8b2a-ac6dec3d706f",
+        "cambios": [
+          {
+            "campo": "twa",
+            "antes": 0.5,
+            "despues": 0.7
+          }
+        ],
+        "cambioFuente": null
+      },
+      {
+        "gas": "SO2",
+        "fecha": "2026-12-01T17:36:24.215Z",
+        "usuario": "QA admin SS12",
+        "usuarioId": "e6e9df09-7bd4-4595-8b2a-ac6dec3d706f",
+        "cambios": [
+          {
+            "campo": "limiteSuperior",
+            "antes": null,
+            "despues": 0.5
+          },
+          {
+            "campo": "twa",
+            "antes": null,
+            "despues": 0.5
+          },
+          {
+            "campo": "umbralCambio",
+            "antes": null,
+            "despues": 0
+          },
+          {
+            "campo": "toleranciaDeriva",
+            "antes": null,
+            "despues": 0
+          }
+        ],
+        "cambioFuente": null
+      }
+    ]
+  }
+}

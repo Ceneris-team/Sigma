@@ -1,0 +1,334 @@
+
+> backend@0.0.1 db:migrate
+> ts-node scripts/run-migrations.ts
+
+◇ injected env (8) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "_manual_migrations" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '208',
+  routine: 'transformCreateStmt'
+}
+
+○ 0000_greedy_cable.sql (ya aplicada)
+
+○ 0001_backfill_estado_activo.sql (ya aplicada)
+
+○ 0003_eminent_the_hunter.sql (ya aplicada)
+
+○ 0004_hu11_alertas_emo.sql (ya aplicada)
+
+○ 0005_migrate_alertas_vencimiento.sql (ya aplicada)
+
+○ 0005b_hu09_trigger_descanso.sql (ya aplicada)
+
+○ 0006_puntos_totales_monitoreo.sql (ya aplicada)
+
+○ 0006b_hu10_ref_externa_rrhh.sql (ya aplicada)
+
+○ 0007_historial_estado_equipos.sql (ya aplicada)
+
+○ 0008_seed_tipos_habilitacion.sql (ya aplicada)
+
+○ 0009_fix_trigger_ubicacion_equipo.sql (ya aplicada)
+
+○ 0010_jornadas_campo_notas.sql (ya aplicada)
+
+○ 0011_proyecto_sustentos.sql (ya aplicada)
+
+○ 0012_encargado_proyecto.sql (ya aplicada)
+
+○ 0013_agentes_dosimetria_sonometria_silice.sql (ya aplicada)
+
+○ 0014_proyecto_alcance_servicio.sql (ya aplicada)
+
+○ 0016_ficha_campo_digital.sql (ya aplicada)
+
+○ 0017_tipo_referencia_y_puntaje_lider.sql (ya aplicada)
+
+○ 0018_cadenas_custodia.sql (ya aplicada)
+
+○ 0019_horas_extra.sql (ya aplicada)
+
+○ 0020_push_ausencias_tempranas.sql (ya aplicada)
+
+○ 0021_personal_area_nombre.sql (ya aplicada)
+
+○ 0022_sedes_headcount_mensual.sql (ya aplicada)
+
+○ 0023_desactivar_sedes_extra.sql (ya aplicada)
+
+○ 0024_proyecto_dias_traslado_induccion.sql (ya aplicada)
+
+○ 0025_traslado_dias_individuales.sql (ya aplicada)
+
+○ 0025b_reasignar_sedes_proyectos_activos.sql (ya aplicada)
+
+○ 0026_ficha_codigo_cadena.sql (ya aplicada)
+
+○ 0027_proyecto_headcount.sql (ya aplicada)
+
+○ 0028_proyecto_dias_gabinete.sql (ya aplicada)
+
+○ 0029_personal_campos_rrhh.sql (ya aplicada)
+
+○ 0029b_dias_descanso_regimenes.sql (ya aplicada)
+
+○ 0030_backfill_personal_area_nombre.sql (ya aplicada)
+
+○ 0031_oportunidades_comerciales.sql (ya aplicada)
+
+○ 0032_cotizacion_conversion.sql (ya aplicada)
+
+○ 0033_hu49_reprogramaciones.sql (ya aplicada)
+
+○ 0033b_proyecto_headcounts.sql (ya aplicada)
+
+○ 0034_proyecto_headcounts_import_info.sql (ya aplicada)
+
+○ 0035_add_cliente_role.sql (ya aplicada)
+
+○ 0036_contadores_codigo_ficha.sql (ya aplicada)
+
+○ 0037_cadenas_custodia_codigo_varchar30.sql (ya aplicada)
+
+○ 0038_ficha_archivos_equipo_incluir_grafica.sql (ya aplicada)
+
+○ 0039_estado_ficha_aprobada.sql (ya aplicada)
+
+○ 0040_evaluaciones_programadas.sql (ya aplicada)
+
+○ 0041_historial_ficha.sql (ya aplicada)
+
+○ 0042_ficha_aprobacion_informe.sql (ya aplicada)
+
+○ 0045_programas.sql (ya aplicada)
+
+○ 0046_programa_cerro_verde.sql (ya aplicada)
+
+○ 0047_ficha_monitoreo_equipo_opcional.sql (ya aplicada)
+
+○ 0048_usuarios_programa.sql (ya aplicada)
+
+○ 0049_personal_programa_origen.sql (ya aplicada)
+
+○ 0049b_revision_ficha_permisos.sql (ya aplicada)
+
+○ 0050_fix_proyectos_historial_snapshot.sql (ya aplicada)
+
+○ 0051_proyectos_activo.sql (ya aplicada)
+
+○ 0052_equipos_fuente_vibracion.sql (ya aplicada)
+
+○ 0052b_catalogo_opciones.sql (ya aplicada)
+
+○ 0053_codigo_cadena_cerro_verde.sql (ya aplicada)
+
+○ 0054_cadenas_custodia_codigo_largo.sql (ya aplicada)
+
+○ 0055_historial_ficha_editada.sql (ya aplicada)
+
+○ 0056_catalogo_controles_implementados.sql (ya aplicada)
+
+○ 0057_personal_sap.sql (ya aplicada)
+
+○ 0058_agentes_cerro_verde_faltantes.sql (ya aplicada)
+
+○ 0059_usuarios_firma.sql (ya aplicada)
+
+○ 0060_rol_administrador_contrato.sql (ya aplicada)
+
+○ 0061_base_datos_overrides.sql (ya aplicada)
+
+○ 0062_catalogo_clima_condiciones_ambientales.sql (ya aplicada)
+
+○ 0063_agente_gases_voc_blackline.sql (ya aplicada)
+
+○ 0063b_fichas_completado_campo_oficina.sql (ya aplicada)
+
+○ 0064_estado_pendiente_oficina.sql (ya aplicada)
+
+○ 0065_rbac_constraints_faltantes.sql (ya aplicada)
+
+○ 0066_rol_supervisor_y_usuarios_hibrido.sql (ya aplicada)
+
+○ 0066b_agente_gases_so2_h2s.sql (ya aplicada)
+
+○ 0067_usuarios_hibrido_asignacion.sql (ya aplicada)
+
+○ 0067b_agente_acido_inorganico_volatil.sql (ya aplicada)
+
+○ 0068_usuarios_hibrido_vigencia.sql (ya aplicada)
+
+○ 0068b_catalogo_supervisor_ceneris.sql (ya aplicada)
+
+○ 0069_merge_catalogo_supervisor_ceneris.sql (ya aplicada)
+
+○ 0070_catalogos_por_cadena.sql (ya aplicada)
+
+○ 0071_catalogo_agentes_san_martin.sql (ya aplicada)
+
+○ 0072_catalogo_jornada_sin_duplicados.sql (ya aplicada)
+
+○ 0073_programas_demo_tenancy.sql (ya aplicada)
+
+○ 0074_gas_lecturas.sql (ya aplicada)
+
+○ 0075_gas_lecturas_origen.sql (ya aplicada)
+
+○ 0076_gas_justificaciones.sql (ya aplicada)
+
+○ 0077_gas_lecturas_evento.sql (ya aplicada)
+
+○ 0078_gas_umbrales_equipo.sql (ya aplicada)
+
+○ 0079_gas_umbrales_setpoints.sql (ya aplicada)
+
+○ 0080_gas_lectura_fuentes.sql (ya aplicada)
+
+○ 0081_gas_registro_seguridad.sql (ya aplicada)
+
+○ 0082_gas_analisis_ia.sql (ya aplicada)
+
+○ 0083_gas_importaciones_tipo.sql (ya aplicada)
+
+○ 0084_gas_registro_seguridad_monitorista.sql (ya aplicada)
+
+○ 0085_gas_alarma_justificaciones.sql (ya aplicada)
+
+○ 0086_gas_lecturas_eventos.sql (ya aplicada)
+
+○ 0087_tenancy_backfill_catalogos.sql (ya aplicada)
+
+○ 0088_agentes_clave.sql (ya aplicada)
+
+○ 0089_agentes_copia_cerro_verde.sql (ya aplicada)
+
+○ 0090_usuario_programa_rol.sql (ya aplicada)
+
+○ 0091_usuarios_permisos_version.sql (ya aplicada)
+
+○ 0092_modulos_catalogo.sql (ya aplicada)
+
+○ 0093_programas_configuracion.sql (ya aplicada)
+
+○ 0094_programa_modulos.sql (ya aplicada)
+
+○ 0095_programa_agentes.sql (ya aplicada)
+
+○ 0096_notificaciones_espacio.sql (ya aplicada)
+
+○ 0097_modulos_segmentos_reservados.sql (ya aplicada)
+
+○ 0098_presets_ficha.sql (ya aplicada)
+
+○ 0099_formato_codigo_proyecto.sql (ya aplicada)
+
+○ 0100_modulo_subproyectos.sql (ya aplicada)
+
+○ 0101_rol_aprobador_firmante.sql (ya aplicada)
+
+○ 0102_programas_personal_sin_programa.sql (ya aplicada)
+
+○ 0103_quitar_modulos_emergencias_horas_extra_ausencias.sql (ya aplicada)
+
+○ 0104_quitar_modulo_comercial.sql (ya aplicada)
+
+○ 0105_unificar_admin_monitoristas_en_personal.sql (ya aplicada)
+
+○ 0106_permiso_umbrales_editar.sql (ya aplicada)
+
+○ 0107_presets_ficha_san_martin_cerro_verde.sql (ya aplicada)
+
+○ 0108_quitar_emos.sql (ya aplicada)
+
+○ 0109_permiso_gases_configurar.sql (ya aplicada)
+
+○ 0110_auditoria_acciones_inmutable.sql (ya aplicada)
+
+○ 0111_navegacion_roles_actuales.sql (ya aplicada)
+
+○ 0112_analisis_datos_solo_minsur.sql (ya aplicada)
+
+○ 0113_minsur_referencia_gases_primera_importacion.sql (ya aplicada)
+
+○ 0114_programas_ia_habilitada.sql (ya aplicada)
+
+○ 0115_gas_jornada_cierre.sql (ya aplicada)
+
+○ 0116_catalogo_detectores.sql (ya aplicada)
+
+○ 0116b_gas_archivos_originales.sql (ya aplicada)
+
+○ 0117_organizaciones_tenant.sql (ya aplicada)
+
+○ 0117b_retencion_legal.sql (ya aplicada)
+
+○ 0118_renombrar_analisis_de_gases.sql (ya aplicada)
+
+○ 0119_idempotencia_solicitudes.sql (ya aplicada)
+
+○ 0120_exportacion_excel_por_agente.sql (ya aplicada)
+
+○ 0121_gas_tolerancia_deriva.sql (ya aplicada)
+
+○ 0121b_plantillas_entregables.sql (ya aplicada)
+
+○ 0122_quitar_trigger_bloqueo_login.sql (ya aplicada)
+
+○ 0123_sesiones_refresh_rotativo.sql (ya aplicada)
+
+○ 0124_invitaciones_organizacion.sql (ya aplicada)
+
+○ 0125_revocar_invitaciones.sql (ya aplicada)
+
+○ 0126_tenant_archivos_retencion.sql (ya aplicada)
+
+○ 0127_rls_tenant.sql (ya aplicada)
+
+○ 0128_rol_aplicacion_rls.sql (ya aplicada)
+
+○ 0129_programa_norma_gases.sql (ya aplicada)
+
+○ 0130_migrar_gases_cv_a_minsur.sql (ya aplicada)
+
+○ 0131_versiones_agente_ficha.sql (ya aplicada)
+
+○ 0132_editor_agentes.sql (ya aplicada)
+
+○ 0133_organizaciones_suspension.sql (ya aplicada)
+
+○ 0134_organizaciones_actividad.sql (ya aplicada)
+
+○ 0135_retencion_vista_rls.sql (ya aplicada)
+
+○ 0136_completar_politicas_rls.sql (ya aplicada)
+
+○ 0137_originales_fk_tenant.sql (ya aplicada)
+
+○ 0138_conflictos_sync_fichas.sql (ya aplicada)
+
+○ 0139_integridad_cadenas_custodia.sql (ya aplicada)
+
+○ 0140_plantillas_extraccion_pdf.sql (ya aplicada)
+
+○ 0141_exportaciones_excel_fk_agente_tenant.sql (ya aplicada)
+
+○ 0142_notificaciones_organizacion.sql (ya aplicada)
+
+○ 0143_roles_tenant.sql (ya aplicada)
+
+○ 0144_hu03_fuente_o2.sql (ya aplicada)
+
+○ 0145_visibilidad_catalogos_maestros.sql (ya aplicada)
+
+○ 0146_lmp_excedencias.sql (ya aplicada)
+
+▶ 0147_ss12_retirar_permiso_umbrales_editar.sql (1 bloques)
+  ✓ 0147_ss12_retirar_permiso_umbrales_editar.sql
+
+Migraciones completadas.
+RBAC base: 0 roles, 0 permisos y 0 asignaciones nuevas.
