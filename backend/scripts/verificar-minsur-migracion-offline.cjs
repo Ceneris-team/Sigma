@@ -43,7 +43,22 @@ const visibility=command.match(/INSERT INTO programa_rol_modulos[\s\S]*?DO NOTHI
 sql+=visibility+';\n'+visibility+';\n';
 sql+=assertSql('(SELECT count(*) FROM programa_rol_modulos WHERE visible)=1','Visibilidad no idempotente');
 sql+="SELECT 'SS15_SQL_PASA' AS resultado;\n";
-const bin='C:/Program Files/PostgreSQL/18/bin/';const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'ss15_pg_'));
-const init=cp.spawnSync(bin+'initdb.exe',['-D',dir,'-U','ss15','--auth=trust','--no-locale','-E','UTF8'],{encoding:'utf8',windowsHide:true,timeout:30000});if(init.status!==0)throw Error(init.stderr);
-const result=cp.spawnSync(bin+'postgres.exe',['--single','-j','-D',dir,'postgres'],{input:sql.split(/\r?\n/).filter(l=>l.trim()).join('\n')+'\n\n',encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:4e6});
+// OBS-192: PG_BIN explícito, pg_config, PATH o instalaciones locales Windows.
+const extension=process.platform==='win32'?'.exe':'';
+let candidatos=[];
+if(process.env.PG_BIN){candidatos=[path.resolve(process.env.PG_BIN)];}
+else {
+  const config=cp.spawnSync('pg_config'+extension,['--bindir'],{encoding:'utf8',windowsHide:true,timeout:5000});
+  if(config.status===0&&config.stdout.trim())candidatos.push(config.stdout.trim());
+  candidatos.push(...(process.env.PATH||'').split(path.delimiter).filter(Boolean));
+  if(process.platform==='win32'&&process.env.ProgramFiles){
+    const base=path.join(process.env.ProgramFiles,'PostgreSQL');
+    if(fs.existsSync(base))candidatos.push(...fs.readdirSync(base).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true})).map(v=>path.join(base,v,'bin')));
+  }
+}
+const bin=candidatos.find(p=>['initdb','postgres'].every(n=>fs.existsSync(path.join(p,n+extension))));
+if(!bin)throw Error('No se encuentran initdb y postgres. Configura PG_BIN con la carpeta bin de PostgreSQL.');
+const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'ss15_pg_'));
+const init=cp.spawnSync(path.join(bin,'initdb'+extension),['-D',dir,'-U','ss15','--auth=trust','--no-locale','-E','UTF8'],{encoding:'utf8',windowsHide:true,timeout:30000});if(init.status!==0)throw Error(init.error?.message||init.stderr);
+const result=cp.spawnSync(path.join(bin,'postgres'+extension),['--single','-j','-D',dir,'postgres'],{input:sql.split(/\r?\n/).filter(l=>l.trim()).join('\n')+'\n\n',encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:4e6});
 if(result.status!==0||/ERROR:|FATAL:/.test(result.stderr)||!result.stdout.includes('SS15_SQL_PASA')){console.error(result.stderr.split('\n').filter(l=>/ERROR:|DETAIL:|FATAL:/.test(l)).join('\n'));process.exitCode=1;}else console.log('PASA: traslado de diez tablas; origen vacío; umbral Minsur conservado; lecturas fusionadas; fuentes completas; trazabilidad de tres acciones; segunda pasada idempotente; reversión con FK; visibilidad por rol idempotente.');

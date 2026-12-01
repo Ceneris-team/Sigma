@@ -10,7 +10,7 @@ name: Análisis de datos
 
 on:
   push:
-    branches: [main, jorge]
+    branches: [main, develop, jorge]
     paths:
       - 'backend/**'
       # CP-028 arma el Excel con el código del frontend (exportar-horas.ts).

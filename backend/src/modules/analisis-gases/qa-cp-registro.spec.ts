@@ -97,6 +97,8 @@ interface Umbrales {
 }
 
 /** La cita que lleva un umbral sembrado del estándar, igual que en el arranque. */
+let usuarioId: string;
+
 const NORMA_CV = 'SSOst0026 6.1.5.A';
 
 const O2_NORMA: Umbrales = {
@@ -225,6 +227,16 @@ async function enJornadaCon<T>(
         RETURNING id
       `)) as unknown as { id: string }[];
       const programaId = programa.id;
+      // SS-12 / DEF-37: autor real, creado y revertido con la fixture.
+      const [rolActor] = await tx.execute(
+        sql`INSERT INTO roles(nombre, etiqueta) VALUES (${`ss12-${randomUUID()}`}, 'Actor SS-12') RETURNING id`,
+      );
+      const [actor] = await tx.execute(
+        sql`INSERT INTO usuarios(rol_id, programa_id, nombres, apellidos, email, password_hash) VALUES (${rolActor.id}, ${programaId}, 'Actor', 'SS12', ${`ss12-${randomUUID()}@sigma.test`}, 'inutilizable-prueba') RETURNING id`,
+      );
+      usuarioId = actor.id as string;
+
+
 
       const [importacion] = (await tx.execute(sql`
         INSERT INTO gas_importaciones (programa_id, nombre_archivo)
@@ -726,7 +738,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
           await svc.guardarUmbral('O2', {
             ...UMBRAL_O2,
             limiteInferior: 19.6,
-          });
+          }, usuarioId);
 
           return {
             antes,
