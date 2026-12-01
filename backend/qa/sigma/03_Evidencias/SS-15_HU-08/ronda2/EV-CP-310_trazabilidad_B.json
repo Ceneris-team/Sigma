@@ -1,0 +1,52 @@
+[
+  {
+    "tabla": "gas_archivos_originales",
+    "accion": "copiada",
+    "n": 4
+  },
+  {
+    "tabla": "gas_detectores",
+    "accion": "conservada",
+    "n": 1
+  },
+  {
+    "tabla": "gas_detectores",
+    "accion": "copiada",
+    "n": 2
+  },
+  {
+    "tabla": "gas_importaciones",
+    "accion": "copiada",
+    "n": 4
+  },
+  {
+    "tabla": "gas_justificaciones",
+    "accion": "copiada",
+    "n": 1
+  },
+  {
+    "tabla": "gas_lectura_fuentes",
+    "accion": "copiada",
+    "n": 64
+  },
+  {
+    "tabla": "gas_lecturas",
+    "accion": "copiada",
+    "n": 39
+  },
+  {
+    "tabla": "gas_lecturas",
+    "accion": "fusionada",
+    "n": 25
+  },
+  {
+    "tabla": "gas_umbrales",
+    "accion": "conservada",
+    "n": 1
+  },
+  {
+    "tabla": "gas_umbrales",
+    "accion": "copiada",
+    "n": 2
+  }
+]

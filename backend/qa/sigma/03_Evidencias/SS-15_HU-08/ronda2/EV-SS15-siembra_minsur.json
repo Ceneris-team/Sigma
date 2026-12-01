@@ -1,0 +1,87 @@
+{
+  "base": "sigma_ss15",
+  "fase": "minsur",
+  "resultados": [
+    {
+      "cp": "SEED-MN",
+      "que": "importar en MINSUR el mismo archivo común que tiene CV",
+      "esperado": "201",
+      "observado": "201",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "SEED-MN",
+      "que": "importar un archivo propio de MINSUR",
+      "esperado": "201",
+      "observado": "201",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "SEED-MN",
+      "que": "MINSUR fija su límite de H2S 10 / 15 (distinto del 7 / 12 de CV)",
+      "esperado": "200",
+      "observado": "200",
+      "resultado": "Aprobado"
+    }
+  ],
+  "estado": {
+    "conteos": {
+      "gas_importaciones": {
+        "CV": 4,
+        "MINSUR": 2
+      },
+      "gas_lecturas": {
+        "CV": 64,
+        "MINSUR": 38
+      },
+      "gas_lectura_fuentes": {
+        "CV": 64,
+        "MINSUR": 38
+      },
+      "gas_umbrales": {
+        "CV": 3,
+        "MINSUR": 1
+      },
+      "gas_detectores": {
+        "CV": 3,
+        "MINSUR": 2
+      },
+      "gas_registro_seguridad": {},
+      "gas_justificaciones": {
+        "CV": 1
+      },
+      "gas_alarma_justificaciones": {},
+      "gas_analisis_ia": {},
+      "gas_archivos_originales": {
+        "CV": 4,
+        "MINSUR": 2
+      }
+    },
+    "huellas": {
+      "CV": {
+        "gas_importaciones": "ff77794296468f87·4",
+        "gas_lecturas": "5079a06bdf03b14f·64",
+        "gas_lectura_fuentes": "",
+        "gas_umbrales": "4301f31b4e3fac7f·3",
+        "gas_detectores": "41dd8e6cf358946b·3",
+        "gas_registro_seguridad": "e3b0c44298fc1c14·0",
+        "gas_justificaciones": "354a2560205c64f3·1",
+        "gas_alarma_justificaciones": "e3b0c44298fc1c14·0",
+        "gas_analisis_ia": "e3b0c44298fc1c14·0",
+        "gas_archivos_originales": "d1828bcebdcac41a·4"
+      },
+      "MINSUR": {
+        "gas_importaciones": "faa63943b3924616·2",
+        "gas_lecturas": "07d0d692531e91a4·38",
+        "gas_lectura_fuentes": "",
+        "gas_umbrales": "f0965795b54e6048·1",
+        "gas_detectores": "bb45e3e97a810329·2",
+        "gas_registro_seguridad": "e3b0c44298fc1c14·0",
+        "gas_justificaciones": "e3b0c44298fc1c14·0",
+        "gas_alarma_justificaciones": "e3b0c44298fc1c14·0",
+        "gas_analisis_ia": "e3b0c44298fc1c14·0",
+        "gas_archivos_originales": "1cabaad659d6e698·2"
+      }
+    }
+  }
+}

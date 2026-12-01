@@ -1,0 +1,112 @@
+{
+  "antes": {
+    "gas_importaciones": {
+      "CV": 4,
+      "MINSUR": 2
+    },
+    "gas_lecturas": {
+      "CV": 64,
+      "MINSUR": 38
+    },
+    "gas_lectura_fuentes": {
+      "CV": 64,
+      "MINSUR": 38
+    },
+    "gas_umbrales": {
+      "CV": 3,
+      "MINSUR": 1
+    },
+    "gas_detectores": {
+      "CV": 3,
+      "MINSUR": 2
+    },
+    "gas_registro_seguridad": {},
+    "gas_justificaciones": {
+      "CV": 1
+    },
+    "gas_alarma_justificaciones": {},
+    "gas_analisis_ia": {},
+    "gas_archivos_originales": {
+      "CV": 4,
+      "MINSUR": 2
+    }
+  },
+  "despues": {
+    "gas_importaciones": {
+      "MINSUR": 6
+    },
+    "gas_lecturas": {
+      "MINSUR": 77
+    },
+    "gas_lectura_fuentes": {
+      "MINSUR": 102
+    },
+    "gas_umbrales": {
+      "MINSUR": 3
+    },
+    "gas_detectores": {
+      "MINSUR": 4
+    },
+    "gas_registro_seguridad": {},
+    "gas_justificaciones": {
+      "MINSUR": 1
+    },
+    "gas_alarma_justificaciones": {},
+    "gas_analisis_ia": {},
+    "gas_archivos_originales": {
+      "MINSUR": 6
+    }
+  },
+  "trazabilidad": [
+    {
+      "tabla": "gas_archivos_originales",
+      "accion": "copiada",
+      "n": 4
+    },
+    {
+      "tabla": "gas_detectores",
+      "accion": "conservada",
+      "n": 1
+    },
+    {
+      "tabla": "gas_detectores",
+      "accion": "copiada",
+      "n": 2
+    },
+    {
+      "tabla": "gas_importaciones",
+      "accion": "copiada",
+      "n": 4
+    },
+    {
+      "tabla": "gas_justificaciones",
+      "accion": "copiada",
+      "n": 1
+    },
+    {
+      "tabla": "gas_lectura_fuentes",
+      "accion": "copiada",
+      "n": 64
+    },
+    {
+      "tabla": "gas_lecturas",
+      "accion": "copiada",
+      "n": 39
+    },
+    {
+      "tabla": "gas_lecturas",
+      "accion": "fusionada",
+      "n": 25
+    },
+    {
+      "tabla": "gas_umbrales",
+      "accion": "conservada",
+      "n": 1
+    },
+    {
+      "tabla": "gas_umbrales",
+      "accion": "copiada",
+      "n": 2
+    }
+  ]
+}

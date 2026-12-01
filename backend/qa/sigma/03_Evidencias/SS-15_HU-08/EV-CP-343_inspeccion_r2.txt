@@ -1,0 +1,35 @@
+# CP-343 · Inspección DEF-38 · develop eb49e132 · 2026-12-01 17:18
+
+## git grep NOMBRE_PROYECTO_PUBLICO (frontend/ y backend/src/)
+(sin coincidencias)
+
+## git grep -i 'Proyecto demo' en frontend/
+(sin coincidencias)
+
+## Otras menciones en el repo (fuera de la interfaz)
+eb49e132:backend/docs/ss-15-correccion-ronda1.md:9:`NOMBRE_PROYECTO_PUBLICO = 'Proyecto demo'`, una sustitución temporal del brochure.
+eb49e132:backend/docs/ss-15-correccion-ronda1.md:38:ni al literal «Proyecto demo» en frontend.
+eb49e132:backend/drizzle/seed_hu45_candidatos_reemplazo.sql:32:-- ── 2. Proyecto demo (por si no corrió seed_hu45) ───────────────────────────
+eb49e132:backend/drizzle/seed_hu45_escenarios_ausencias.sql:23:-- Asignar al proyecto demo para que generen impacto al registrar ausencia
+eb49e132:backend/scripts/diag-hu45.ts:23:  console.log('Proyecto demo:', demo);
+eb49e132:tmp/inicio-mockup/index.html:60:        <p style="margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25">Proyecto demo</p>
+eb49e132:tmp/powerbi-mockup/index.html:121:    <div><p class="n">Proyecto demo</p><p class="s">Gestión operativa</p></div>
+eb49e132:tmp/powerbi-mockup/salud-cuerpo.html:33:    <div><p class="n">Proyecto demo</p><p class="s">Gestión operativa</p></div>
+eb49e132:tmp/powerbi-mockup/salud.html:148:    <div><p class="n">Proyecto demo</p><p class="s">Gestión operativa</p></div>
+
+## AppShell.tsx en eb49e132
+eb49e132:frontend/components/shell/AppShell.tsx:106:          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">{`Proyecto ${espacio.nombre}`}</p>
+eb49e132:frontend/components/shell/AppShell.tsx:303:    tituloDeRuta(pathname, espacio.motor) ?? espacio.modulos.find((m) => m.clave === clave)?.etiqueta ?? `Proyecto ${espacio.nombre}`;
+
+## Corrección introducida en
+cdc752ee · serujos · 2026-12-01 10:41:32 -0500 · fix(SS-12,SS-15): corregir hallazgos de QA
+
+## Trazabilidad OBS-193
+eb49e132:backend/docs/ss-15-trazabilidad.md:1:# SS-15 / HU-08 — trazabilidad vigente
+eb49e132:backend/docs/ss-15-trazabilidad.md:5:| Espacio Minsur con gases habilitado | `habilitar-minsur-gases.mjs`, configuración de módulos | SS-252 |
+eb49e132:backend/docs/ss-15-trazabilidad.md:6:| Traslado desde la copia de CV | Migración 0130 y reversión; `gas_migracion_espacio` registra lote, origen, destino y acción | SS-252 |
+eb49e132:backend/docs/ss-15-trazabilidad.md:7:| Identidad real sin marca demo | AppShell usa `Proyecto ${espacio.nombre}`; se elimina la constante del brochure | SS-252 · CP-318 · DEF-38 |
+eb49e132:backend/docs/ss-15-trazabilidad.md:11:sobre la corrección actual. SS-252 sigue siendo el registro de QA vigente.
+eb49e132:backend/qa/minsur/README.md:97:## SS-15 · HU-08 · Operar el módulo de gases en el espacio de Minsur
+eb49e132:backend/qa/minsur/README.md:99:Ticket vigente: **SS-15**. QA vigente: **SS-252**, retest **CP-318 / DEF-38**.
+eb49e132:backend/qa/minsur/README.md:103:[la trazabilidad SS-15](../../docs/ss-15-trazabilidad.md).
