@@ -1,0 +1,42 @@
+CP-260 · retest de DEF-30 sobre la rama con la corrección (docs/ht-20-organizaciones-tenant.md) · 01/12/2026
+
+== 1. El documento ya no dice que la migración aborta ahora ni que falta decidir ==
+docs/ht-20-organizaciones-tenant.md:79:aborta toda la conversión. El mensaje identifica tabla/columna; corregir con
+docs/ht-20-organizaciones-tenant.md:149:**dos fichas de CV**. En ese ensayo la migración abortaba y revertía ante ese
+(La línea 79 es la regla general de diseño: una pertenencia sin resolver aborta la conversión; la 149 está en pasado y se refiere al ensayo. Ninguna dice que falte decidir.)
+
+== 2. Texto nuevo ==
+
+El ensayo detectó una persona sin origen cuyo único proyecto era de CV;
+el backfill por referencia inequívoca resuelve ese caso. También detectó un
+conflicto de negocio: el dosímetro **21609**, registrado en SM, se usaba en
+**dos fichas de CV**. En ese ensayo la migración abortaba y revertía ante ese
+cruce, y no se cambió la pertenencia de esas fichas por suposición.
+
+## Estado actual en producción (consulta de solo lectura del 26/11/2026)
+
+El conflicto ya no detiene la migración. Una consulta de solo lectura a
+`sigma_db` en producción (QA de SS-41, SS-266) muestra:
+
+- La migración `0117_organizaciones_tenant.sql` **está aplicada**. Hay 3
+  organizaciones: Cerro Verde, MINSUR y San Martín.
+- 63 de 63 tablas con `tenant_id` obligatorio e indexado, ninguna con
+  `programa_id` que admita vacío y 91 relaciones que exigen la misma organización.
+- **0 fichas** pertenecen a un proyecto de otra organización.
+- El dosímetro **21609** es un equipo de **San Martín**. Cerro Verde tiene 1
+  proyecto, 2 fichas y 0 equipos.
+
+**Decisión sobre las 2 fichas de CV: no consta.** El repositorio y esa consulta
+no registran qué se hizo con ellas ni quién lo decidió (OBS-170 del QA de SS-41).
+El resultado verificable es el de arriba, pero no se debe suponer que Cerro Verde
+tiene su propio registro del instrumento. **Pendiente:** el PO registra aquí qué
+se decidió con esas 2 fichas y quién lo decidió.
+
+== 3. Cifras del documento frente a la consulta de producción del 26/11 (produccion_sigma_db_2026-11-26.txt) ==
+migraciones 0116/0117: 0116_catalogo_detectores.sql 0116_gas_archivos_originales.sql 0117_organizaciones_tenant.sql 0117_retencion_legal.sql
+organizaciones: 3 -> Cerro Verde [estandar/activo]; MINSUR [estandar/activo]; San Martín [estandar/activo]
+tablas con tenant_id: 63 | obligatorio: 63 | con indice por tenant: 63 | con programa_id que admite vacio: 0
+relaciones que exigen la misma organizacion: 91
+filas por organizacion: Cerro Verde = proyectos 1, fichas 2, personal 5405, equipos 0; MINSUR = proyectos 0, fichas 0, personal 0, equipos 0; San Martín = proyectos 1, fichas 0, personal 250, equipos 85
+fichas de un proyecto de otra organizacion: 0
+dosimetro 21609: San Martín (equipo)

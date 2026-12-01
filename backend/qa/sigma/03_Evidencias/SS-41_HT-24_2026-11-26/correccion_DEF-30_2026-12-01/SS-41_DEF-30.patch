@@ -1,0 +1,48 @@
+diff --git a/docs/ht-20-organizaciones-tenant.md b/docs/ht-20-organizaciones-tenant.md
+index 8254fae6..f2a15e14 100644
+--- a/docs/ht-20-organizaciones-tenant.md
++++ b/docs/ht-20-organizaciones-tenant.md
+@@ -125,8 +125,9 @@ permisos, importación y análisis.
+ 
+ Comprobación local: esquema desde cero, 14 grupos de integración, 144 pruebas
+ de regresión y verificación de 61 tablas/88 relaciones en PostgreSQL 18 temporal.
+-No se ejecutó la migración
+-en una base compartida o de producción. La dependencia de catálogo HT-29 no
++Esa comprobación no ejecutó la
++migración en una base compartida o de producción (ver «Estado actual en
++producción» al final). La dependencia de catálogo HT-29 no
+ tiene evidencia de cierre en el repositorio inspeccionado; este cambio no
+ declara su cierre ni incorpora RLS.
+ 
+@@ -143,8 +144,26 @@ restituyeron solamente en la copia usando las migraciones 0029 de regímenes,
+ omitida del runner anterior, ahora está incluida y es repetible.
+ 
+ El ensayo detectó una persona sin origen cuyo único proyecto era de CV;
+-el backfill por referencia inequívoca resuelve ese caso. Sigue existiendo un
+-conflicto de negocio: el dosímetro **21609**, registrado en SM, se usa en
+-**dos fichas de CV**. La migración aborta y revierte ante ese cruce. Es necesario
+-decidir si cada organización tendrá su registro del instrumento o si deben
+-corregirse esas fichas; no se ha cambiado su pertenencia por suposición.
++el backfill por referencia inequívoca resuelve ese caso. También detectó un
++conflicto de negocio: el dosímetro **21609**, registrado en SM, se usaba en
++**dos fichas de CV**. En ese ensayo la migración abortaba y revertía ante ese
++cruce, y no se cambió la pertenencia de esas fichas por suposición.
++
++## Estado actual en producción (consulta de solo lectura del 26/11/2026)
++
++El conflicto ya no detiene la migración. Una consulta de solo lectura a
++`sigma_db` en producción (QA de SS-41, SS-266) muestra:
++
++- La migración `0117_organizaciones_tenant.sql` **está aplicada**. Hay 3
++  organizaciones: Cerro Verde, MINSUR y San Martín.
++- 63 de 63 tablas con `tenant_id` obligatorio e indexado, ninguna con
++  `programa_id` que admita vacío y 91 relaciones que exigen la misma organización.
++- **0 fichas** pertenecen a un proyecto de otra organización.
++- El dosímetro **21609** es un equipo de **San Martín**. Cerro Verde tiene 1
++  proyecto, 2 fichas y 0 equipos.
++
++**Decisión sobre las 2 fichas de CV: no consta.** El repositorio y esa consulta
++no registran qué se hizo con ellas ni quién lo decidió (OBS-170 del QA de SS-41).
++El resultado verificable es el de arriba, pero no se debe suponer que Cerro Verde
++tiene su propio registro del instrumento. **Pendiente:** el PO registra aquí qué
++se decidió con esas 2 fichas y quién lo decidió.
