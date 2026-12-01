@@ -16,7 +16,12 @@ const { chromium } = req('playwright');
 const OUT = process.argv[2];
 const leer = (f) => (fs.existsSync(path.join(OUT, f)) ? JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8')) : null);
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-const COMMITS = { rama: 'ss-40-bloqueo @ 8ff95ae9', develop: 'develop @ 2fe4e99d' };
+// Ronda 2: QA_SS40_RAMA=merge lee jest-merge.json, etc.; las etiquetas se pasan por entorno.
+const SUF = process.env.QA_SS40_RAMA ?? 'rama';
+const COMMITS = {
+  rama: process.env.QA_SS40_ETIQUETA_RAMA ?? 'ss-40-bloqueo @ 8ff95ae9',
+  develop: process.env.QA_SS40_ETIQUETA_DEVELOP ?? 'develop @ 2fe4e99d',
+};
 
 const css = `body{font-family:Segoe UI,Arial,sans-serif;margin:18px;color:#1b2a41;font-size:13px}
 h1{font-size:17px;margin:0 0 4px}p.sub{margin:0 0 12px;color:#5a6b85}
@@ -41,9 +46,9 @@ function casos(jest) {
 }
 
 async function main() {
-  const jr = leer('jest-rama.json');
+  const jr = leer(`jest-${SUF}.json`);
   const jd = leer('jest-develop.json');
-  const mr = leer('mediciones-rama.json');
+  const mr = leer(`mediciones-${SUF}.json`);
   const md = leer('mediciones-develop.json');
   const archivos = [];
 
@@ -59,7 +64,7 @@ async function main() {
   const resumen = (j) => `${j.numPassedTests}/${j.numTotalTests}`;
   fs.writeFileSync(path.join(OUT, 'EV-CP-218-232_api.html'), pagina(
     'SS-40 · qa-ss40-bloqueo.spec.ts en los dos commits',
-    `API real por HTTP, PostgreSQL 18 desechable, bcrypt 12 rondas. Rama ${COMMITS.rama}: <b>${resumen(jr)}</b> · ${COMMITS.develop}: <b>${resumen(jd)}</b>. Usuarios desechables restantes: ${mr.usuariosRestantes} y ${md.usuariosRestantes}.`,
+    `API real por HTTP, PostgreSQL 18 desechable, bcrypt 12 rondas. ${COMMITS.rama}: <b>${resumen(jr)}</b> · ${COMMITS.develop}: <b>${resumen(jd)}</b>. Usuarios desechables restantes: ${mr.usuariosRestantes} y ${md.usuariosRestantes}.`,
     `<table><tr><th>Caso · prueba</th><th>${COMMITS.rama}</th><th>${COMMITS.develop}</th></tr>${filas}</table>`));
   archivos.push('EV-CP-218-232_api');
 
@@ -77,7 +82,7 @@ async function main() {
   archivos.push('EV-CP-224_DEF-26_rafaga');
 
   // 3. Regresión con base.
-  const rr = leer('regresion-rama.json');
+  const rr = leer(`regresion-${SUF}.json`);
   const rd = leer('regresion-develop.json');
   if (rr && rd) {
     const fila = (n, j) => `<tr><td>${esc(n)}</td><td>${j.numTotalTests}</td><td class="ok">${j.numPassedTests}</td><td class="${j.numFailedTests ? 'ko' : 'ok'}">${j.numFailedTests}</td><td>${j.numPendingTests}</td><td>${j.numFailedTestSuites}</td></tr>`;
@@ -106,8 +111,8 @@ async function main() {
       'SS-40 · Regresión del backend con base (jest --ci --runInBand)',
       'Mismos pasos que ci.yml: drizzle-kit push, ci-preparar-base.ts, test:ci; PostgreSQL 18, TZ America/Lima.',
       `<table><tr><th>Commit</th><th>Total</th><th>Pasan</th><th>Fallan</th><th>Omitidas</th><th>Suites con fallos</th></tr>${fila(COMMITS.rama, rr)}${fila(COMMITS.develop, rd)}</table>
-       <p><b>Fallos distintos entre commits:</b> solo en la rama <span class="${soloRama ? 'ko' : 'ok'}">${soloRama}</span> · solo en develop ${soloDev}. Los mismos fallos en los dos, ninguno en auth:</p>
-       <table><tr><th>Suite con fallos (ajena a SS-40)</th><th>develop</th><th>rama</th></tr>${suites}</table>
+       <p><b>Fallos distintos entre commits:</b> solo en ${COMMITS.rama} <span class="${soloRama ? 'ko' : 'ok'}">${soloRama}</span> · solo en develop ${soloDev}. Los mismos fallos en los dos, ninguno en auth:</p>
+       <table><tr><th>Suite con fallos (ajena a SS-40)</th><th>develop</th><th>${SUF}</th></tr>${suites}</table>
        <table><tr><th>Suites de auth</th><th>${COMMITS.rama}</th><th>${COMMITS.develop}</th></tr>${filasAuth}</table>
        <p class="sub">qa-ss40-bloqueo y qa-hu19-sesion se omiten sin su API levantada; qa-ss40 se ejecutó aparte (EV-CP-218).</p>`));
     archivos.push('EV-CP-232_regresion');
