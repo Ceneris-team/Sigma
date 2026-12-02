@@ -131,6 +131,8 @@ export const FIXTURES: Record<string, Fixture> = {
     query: () => ({ fecha_inicio: '2026-11-10', fecha_fin: '2026-11-12' }),
   },
   'GET /monitoreo/analisis-datos/flota': { query: () => RANGO },
+  // SS-43: resumen por día o turno (HT-06); exige desde y hasta.
+  'GET /monitoreo/analisis-datos/jornadas/agrupadas': { query: () => RANGO },
   'GET /monitoreo/analisis-datos/serie': {
     query: (j) => ({ equipo: equipoGas(j), gas: 'CO', ...RANGO }),
   },
