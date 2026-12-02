@@ -1,0 +1,277 @@
+<html><head><meta charset="utf-8"/><title>Reporte de ejecución de pruebas - Plataforma San Martín</title><style type="text/css">:root {
+  --text-primary: #111;
+  --text-secondary: #4f4f4f;
+  --success: #006633;
+  --success-bright: #80ffbf;
+  --danger: #cc071e;
+  --danger-bright: #fbdfe0;
+  --warning: #995c00;
+  --warning-bright: #ffeea8;
+  --panel: #eee;
+  --border: #949494;
+  --disabled: #6b6b6b;
+}
+
+html,
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+}
+body {
+  padding: 2rem 1rem;
+}
+.jesthtml-content {
+  margin: 0 auto;
+  max-width: 70rem;
+}
+header {
+  display: flex;
+  align-items: center;
+}
+#title {
+  margin: 0;
+  flex-grow: 1;
+}
+#logo {
+  height: 4rem;
+}
+#timestamp {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+#metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.additional-information-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+/** SUMMARY */
+#summary {
+  color: var(--text-primary);
+  display: flex;
+  font-family: monospace;
+  font-size: 1rem;
+}
+#summary > div {
+  margin-right: 0.5rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 15rem;
+}
+#summary > div:last-child {
+  margin-right: 0;
+}
+@media only screen and (max-width: 720px) {
+  #summary {
+    flex-direction: column;
+  }
+  #summary > div {
+    margin-right: 0;
+    margin-top: 1rem;
+  }
+  #summary > div:first-child {
+    margin-top: 0;
+  }
+}
+
+.summary-total {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.summary-passed {
+  color: var(--success);
+  border-left: 0.4rem solid var(--success);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-failed,
+.summary-obsolete-snapshots {
+  color: var(--danger);
+  border-left: 0.4rem solid var(--danger);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-pending {
+  color: var(--warning);
+  border-left: 0.4rem solid var(--warning);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-empty {
+  color: var(--disabled);
+  border-left: 0.4rem solid var(--disabled);
+  margin-bottom: 0.15rem;
+}
+
+.test-result {
+  padding: 1rem;
+  margin-bottom: 0.25rem;
+}
+.test-result:last-child {
+  border: 0;
+}
+.test-result.passed {
+  background-color: var(--success-bright);
+  color: var(--success);
+}
+.test-result.failed {
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.test-result.pending {
+  background-color: var(--warning-bright);
+  color: var(--warning);
+}
+
+.test-info {
+  display: flex;
+  justify-content: space-between;
+}
+.test-suitename {
+  width: 20%;
+  text-align: left;
+  font-weight: bold;
+  word-break: break-word;
+}
+.test-title {
+  width: 40%;
+  text-align: left;
+  font-style: italic;
+}
+.test-status {
+  width: 20%;
+  text-align: right;
+}
+.test-duration {
+  width: 10%;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.failureMessages {
+  padding: 0 1rem;
+  margin-top: 1rem;
+  border-top: 1px dashed var(--danger);
+}
+.failureMessages.suiteFailure {
+  border-top: none;
+}
+.failureMsg {
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+
+.suite-container {
+  margin-bottom: 1rem;
+}
+.suite-info {
+  padding: 1rem;
+  background-color: var(--panel);
+  color: var(--text-secondary);
+  border: 0.15rem solid;
+  border-color: var(--panel);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.suite-info:hover {
+  border-color: var(--border);
+  cursor: pointer;
+}
+.suite-info .suite-path {
+  word-break: break-all;
+  flex-grow: 1;
+  font-family: monospace;
+  font-size: 1rem;
+}
+.suite-info .suite-time {
+  margin-left: 1rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+}
+.suite-info .suite-time.warn {
+  background-color: var(--danger);
+  color: #fff;
+}
+.suite-info:before {
+  content: "\2303";
+  display: inline-block;
+  margin-right: 1rem;
+  transform: rotate(180deg) translateY(0.15rem);
+}
+.suite-container[open] .suite-info:before {
+  transform: rotate(0deg) translateY(0.15rem);
+}
+
+/* CONSOLE LOGS */
+.suite-consolelog {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--panel);
+}
+.suite-consolelog-header {
+  font-weight: bold;
+}
+.suite-consolelog-item {
+  padding: 0.5rem;
+}
+.suite-consolelog-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-consolelog-item-origin {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+.suite-consolelog-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+/* OBSOLETE SNAPSHOTS */
+.suite-obsolete-snapshots {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.suite-obsolete-snapshots-header {
+  font-weight: bold;
+}
+.suite-obsolete-snapshots-item {
+  padding: 0.5rem;
+}
+.suite-obsolete-snapshots-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-obsolete-snapshots-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+</style></head><body><main class="jesthtml-content"><header><h1 id="title">Reporte de ejecución de pruebas - Plataforma San Martín</h1></header><section id="metadata-container"><div id="timestamp">Started: 02/12/2026 14:53</div><div id="summary"><div id="suite-summary"><div class="summary-total">Suites (6)</div><div class="summary-passed ">6 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div><div id="test-summary"><div class="summary-total">Tests (48)</div><div class="summary-passed ">48 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div></div></section><details id="suite-1" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Users\Elliot\AppData\Local\Temp\sigma-qa-ss26-73912d0e\backend\src\modules\auth\endpoints-publicos.spec.ts</div><div class="suite-time">1.091s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">superficie pública del API</div><div class="test-title">encuentra controladores donde mirar (el test no se apaga solo)</div><div class="test-status">passed</div><div class="test-duration">0.006s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">superficie pública del API</div><div class="test-title">solo los endpoints de la lista blanca responden sin sesión</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">superficie pública del API</div><div class="test-title">ningún controlador vuelve a marcarse @Public() a nivel de clase</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">superficie pública del API</div><div class="test-title">los endpoints públicos que escriben están autenticados de otra forma</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-2" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Users\Elliot\AppData\Local\Temp\sigma-qa-ss26-73912d0e\backend\src\modules\auth\limite-login.spec.ts</div><div class="suite-time">2.88s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">Política del límite por IP (HU-15, CA4)</div><div class="test-title">por defecto: 30 intentos por minuto</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Política del límite por IP (HU-15, CA4)</div><div class="test-title">se configura por entorno y 0 lo apaga</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Política del límite por IP (HU-15, CA4)</div><div class="test-title">ignora valores inválidos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Política del límite por IP (HU-15, CA4)</div><div class="test-title">trust proxy por defecto confía solo en los proxies locales</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)</div><div class="test-title">deja pasar hasta el límite y responde 429 con mensaje claro al pasarlo</div><div class="test-status">passed</div><div class="test-duration">0.159s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)</div><div class="test-title">el límite es por IP: otro usuario no queda afectado</div><div class="test-status">passed</div><div class="test-duration">0.009s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)</div><div class="test-title">no se puede evadir inventando un X-Forwarded-For distinto en cada intento</div><div class="test-status">passed</div><div class="test-duration">0.046s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)</div><div class="test-title">con LOGIN_LIMITE_IP=0 no hay límite (pruebas de carga)</div><div class="test-status">passed</div><div class="test-duration">0.048s</div></div></div></div></details><details id="suite-3" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Users\Elliot\AppData\Local\Temp\sigma-qa-ss26-73912d0e\backend\src\config\cargar-secretos.spec.ts</div><div class="suite-time">0.265s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">sin AWS_SECRET_ID no consulta AWS: en local manda el .env</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">con AWS_SECRET_ID vuelca las claves del secreto y le ganan al .env</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">convierte números y booleanos a texto, como un .env</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">si AWS no responde, falla el arranque en vez de seguir con el .env</div><div class="test-status">passed</div><div class="test-duration">0.005s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">rechaza un secreto vacío, que no sea JSON o que no sea un objeto</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">rechaza claves cuyo valor no es un texto, sin cargar nada a medias</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">nunca devuelve valores, solo los nombres de las claves</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">HT-10: un valor inválido al final no reemplaza ninguna credencial</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">cargarSecretos</div><div class="test-title">HT-10: no refleja mensajes del proveedor que podrían incluir valores</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-4" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Users\Elliot\AppData\Local\Temp\sigma-qa-ss26-73912d0e\backend\src\modules\auth\sesiones.spec.ts</div><div class="suite-time">1.799s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">politicaSesion</div><div class="test-title">por defecto: acceso de 15 min, 7 días de inactividad, 30 de máximo y 30 s de gracia</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">politicaSesion</div><div class="test-title">lee el entorno y descarta valores que no son enteros positivos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">politicaSesion</div><div class="test-title">la vida máxima nunca queda por debajo de la inactividad</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">vencimientoDeslizante</div><div class="test-title">suma la inactividad mientras no pase del tope absoluto</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">vencimientoDeslizante</div><div class="test-title">cerca del tope, vence en el tope</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">emitidoAntesDeRevocar</div><div class="test-title">sin revocación, ningún token se rechaza</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">emitidoAntesDeRevocar</div><div class="test-title">un token anterior a "cerrar todas" se rechaza</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">emitidoAntesDeRevocar</div><div class="test-title">un token del mismo segundo (login justo después de restablecer) sigue valiendo</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">emitidoAntesDeRevocar</div><div class="test-title">sin iat no hay con qué comparar</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">tokens opacos</div><div class="test-title">son distintos en cada llamada y de 43 caracteres base64url (32 bytes)</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">tokens opacos</div><div class="test-title">en la base solo se guarda el SHA-256, nunca el token</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarContrasena</div><div class="test-title">acepta letras y números de 8 o más caracteres</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarContrasena</div><div class="test-title">rechaza menos de 8 caracteres</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarContrasena</div><div class="test-title">rechaza solo letras o solo números</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarContrasena</div><div class="test-title">rechaza la contraseña igual al correo</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarContrasena</div><div class="test-title">rechaza más de 72 bytes, el límite de bcrypt</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-5" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Users\Elliot\AppData\Local\Temp\sigma-qa-ss26-73912d0e\backend\src\config\validar-entorno.spec.ts</div><div class="suite-time">0.135s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarEntorno</div><div class="test-title">en desarrollo no exige nada</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarEntorno</div><div class="test-title">en producción acepta la configuración completa</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarEntorno</div><div class="test-title">en producción no arranca sin DATABASE_URL ni JWT_SECRET</div><div class="test-status">passed</div><div class="test-duration">0.009s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarEntorno</div><div class="test-title">en producción no arranca con un JWT_SECRET corto</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarEntorno</div><div class="test-title">HT-34: REDIS_URL es opcional, pero mal escrita no arranca</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">validarEntorno</div><div class="test-title">un valor solo con espacios cuenta como ausente</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-6" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Users\Elliot\AppData\Local\Temp\sigma-qa-ss26-73912d0e\backend\src\modules\auth\permisos-version.spec.ts</div><div class="suite-time">0.102s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">permisosCaducados</div><div class="test-title">rechaza el token cuando la versión no coincide: es lo que corta el retraso de 8 horas</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">permisosCaducados</div><div class="test-title">acepta el token cuando coincide</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">permisosCaducados</div><div class="test-title">acepta un token de antes de la Fase 1, que no trae la versión</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">permisosCaducados</div><div class="test-title">acepta el token si la base no da versión: no hay con qué comparar</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">permisosCaducados</div><div class="test-title">no confunde un 0 con un ausente</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div></div></details></main></body></html>
