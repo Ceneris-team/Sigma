@@ -59,11 +59,11 @@ async function main() {
   };
   await foto(`<!doctype html><meta charset="utf-8"><style>${css}</style>
     <h1>SS-21 · HU-19 · Jest de QA con PostgreSQL (qa-ss21-identificacion-detector.spec.ts) · ${COMMIT}</h1>
-    <p>Base limpia sigma_qa_ss21 (db:migrate 0001–0147). Cada caso en un programa desechable dentro de una transacción que se deshace; al final 0 programas QA-SS21. ${qa.numPassedTests}/${qa.numTotalTests} en verde, 0 it.failing.</p>
+    <p>Base limpia sigma_qa_ss21 (db:migrate 0001–0147). Cada caso en un programa desechable dentro de una transacción que se deshace; al final 0 programas QA-SS21. ${qa.numPassedTests}/${qa.numTotalTests} en verde; 1 es it.failing (DEF-48): en verde significa que el defecto sigue (marco §6).</p>
     <table><tr><th>Caso</th><th>Prueba</th><th>Resultado</th></tr>
-    ${pruebas.map((a) => `<tr><td>${esc(a.ancestorTitles.at(-1).split(' · ')[0])}</td><td>${esc(a.title)}</td><td class="${clase(a.status)}">${esc(a.status)}</td></tr>`).join('')}
+    ${pruebas.map((a) => `<tr><td>${esc(a.ancestorTitles.at(-1).split(' · ')[0])}</td><td>${esc(a.title)}</td><td class="${/^DEF-48/.test(a.title) ? 'ko' : clase(a.status)}">${esc(a.status)}${/^DEF-48/.test(a.title) ? ' (it.failing: el defecto sigue)' : ''}</td></tr>`).join('')}
     </table>
-    <p>${esc(variantes)}</p>
+    <p>${esc(variantes)}<br>${esc(texto('EV-CP-371-382_jest_r1.log').match(/DEF-48 equipos[^\n]*/)?.[0] ?? '')}</p>
     <h2>CP-381 · suites del dev con base: ${dev.numPassedTests}/${dev.numTotalTests} · ${dev.numPendingTests} omitidas</h2>
     <table><tr><th>Suite</th><th>Pruebas</th><th>Resultado</th></tr>
     ${dev.testResults.map((s) => `<tr><td>${esc(path.basename(s.name))}</td><td>${s.assertionResults.length}</td><td class="${clase(s.status)}">${esc(s.status)}</td></tr>`).join('')}

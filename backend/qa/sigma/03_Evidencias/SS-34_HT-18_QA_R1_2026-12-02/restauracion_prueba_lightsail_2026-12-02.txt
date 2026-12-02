@@ -1,0 +1,23 @@
+SS-111 (HT-18-T03) - Restauración de prueba desde S3 en Lightsail
+Fecha: 2026-12-02 (servidor ip-172-26-4-239, PostgreSQL 14, bucket ceneris-sigma-respaldos-prod, us-east-2)
+Credencial: usuario IAM temporal de solo lectura (política sigma-respaldos-lectura-temporal), perfil [restauracion].
+Comando: sudo -u postgres /opt/sigma-respaldos/restaurar-prueba-s3.sh   (script sha256 9e4c8a20f4f1381e..., 3402 bytes)
+Alcance: clúster temporal en /var/lib/postgresql/restauracion_prueba, puerto 5433 solo por socket, archive_mode=off. No toca producción (5432) ni sube nada a S3.
+
+Salida:
+Respaldo base: base-20261201T220402Z.tar.gz
+Base descargada y extraída: 2493 ms
+=== RESULTADO ===
+Salió de recuperación: t
+Bases restauradas: almacen, eter_db, postgres, sigma_db
+Tablas (esquema public) restauradas en sigma_db: 83
+Tablas en sigma_db en producción:               83
+Usuarios restaurados: 22 · en producción ahora: 22
+Escribe con normalidad: 1
+RTO de la prueba (descargar + restaurar + disponible): 14128 ms
+Carpeta de prueba eliminada.
+
+Notas:
+- "could not change directory to /home/ubuntu" y "A lone zero block" son avisos inofensivos (cwd del usuario ubuntu; fin del flujo tar).
+- Se restauró hasta el último WAL archivado (sin recovery_target_time); el punto en el tiempo se probó en el ensayo local (ensayo-pitr_resultado.txt).
+- RTO medido 14,1 s frente al objetivo de 14400 s (4 h). RPO real aún sin medir (archive_timeout = 300 s; objetivo <= 900 s).

@@ -1,0 +1,11 @@
+SS-34 · HT-18 · Verificacion en produccion, 01/12/2026 (salidas copiadas del servidor; sin claves)
+- PostgreSQL 14.24, archive_mode=off antes. Bases: sigma_db 68 MB, eter_db 16 MB, almacen 12 MB. Disco: 35 GB libres de 78 GB.
+- Respaldo previo pg_dumpall: 1,3 MB, gzip OK, CREATE DATABASE almacen/eter_db/sigma_db, 167 COPY, 57140 lineas.
+- Escritura de prueba: OK s3://ceneris-sigma-respaldos-prod/pruebas/prueba-20261201T215720Z.txt
+- Configuracion leida con pg_reload_conf: archive_mode off pending_restart=t; archive_timeout 300.
+- Reinicio: postgresql@14-main active (running) desde 22:02:24 UTC. Sigma funciona.
+- archive_mode=on; archive_command=/opt/sigma-respaldos/archivar-wal.sh %p %f; pg_switch_wal 0/430001D8.
+- pg_stat_archiver: last_archived_wal=000000010000000000000043, 22:02:57 UTC, failed_count=0.
+- S3 wal/: 000000010000000000000043.gz (16547 bytes), 22:02:58.
+- Respaldo base: s3://ceneris-sigma-respaldos-prod/base/base-20261201T220402Z.tar.gz (18314862 bytes).
+- Cron: 0 8 * * 0 postgres /opt/sigma-respaldos/respaldo-base.sh

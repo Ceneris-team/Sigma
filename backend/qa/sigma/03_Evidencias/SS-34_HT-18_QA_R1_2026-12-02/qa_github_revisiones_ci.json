@@ -1,0 +1,194 @@
+{
+  "source": "https://api.github.com/repos/Ceneris-team/Sigma",
+  "consulted_at": "2026-12-02T21:26:43.2925355Z",
+  "pull_requests": [
+    {
+      "pr": 172,
+      "url": "https://github.com/Ceneris-team/Sigma/pull/172",
+      "merged": true,
+      "target": "develop",
+      "head_sha": "75290608fefde5fc383fc78f3b3b5dd6788b5e0a",
+      "approvals": 0,
+      "results": [
+        {
+          "name": "CI aprobado",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221378/job/143705293779"
+        },
+        {
+          "name": "HT-22 (aislamiento entre organizaciones)",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948220925/job/143702239606"
+        },
+        {
+          "name": "Seguridad (dependencias críticas)",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221378/job/143702227906"
+        },
+        {
+          "name": "Seguridad (análisis estático)",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221378/job/143702227758"
+        },
+        {
+          "name": "Backend (lint, tipos, pruebas y build)",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221378/job/143702227476"
+        },
+        {
+          "name": "Frontend (lint, tipos, pruebas y build)",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221378/job/143702227284"
+        },
+        {
+          "name": "Construcción, secretos y arranque local",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221211/job/143702226782"
+        },
+        {
+          "name": "gitleaks",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221178/job/143702222675"
+        },
+        {
+          "name": "pruebas",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221085/job/143702221705"
+        },
+        {
+          "name": "archivos-operativos",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948221056/job/143702221376"
+        },
+        {
+          "name": "gitleaks",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46947781809/job/143700699690"
+        },
+        {
+          "name": "archivos-operativos",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46947781564/job/143700698078"
+        }
+      ]
+    },
+    {
+      "pr": 173,
+      "url": "https://github.com/Ceneris-team/Sigma/pull/173",
+      "merged": true,
+      "target": "develop",
+      "head_sha": "a6c06c7e1618f2953d310519739266828e276edb",
+      "approvals": 0,
+      "results": [
+        {
+          "name": "CI aprobado",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882481/job/143719509446"
+        },
+        {
+          "name": "Frontend (lint, tipos, pruebas y build)",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882481/job/143715203330"
+        },
+        {
+          "name": "Backend (lint, tipos, pruebas y build)",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882481/job/143715202790"
+        },
+        {
+          "name": "Seguridad (dependencias críticas)",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882481/job/143715202780"
+        },
+        {
+          "name": "Construcción, secretos y arranque local",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882315/job/143715202569"
+        },
+        {
+          "name": "gitleaks",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882736/job/143715202522"
+        },
+        {
+          "name": "Seguridad (análisis estático)",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882481/job/143715202352"
+        },
+        {
+          "name": "pruebas",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882346/job/143715201694"
+        },
+        {
+          "name": "HT-22 (aislamiento entre organizaciones)",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882400/job/143715201606"
+        },
+        {
+          "name": "archivos-operativos",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951882373/job/143715201502"
+        },
+        {
+          "name": "archivos-operativos",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951635919/job/143714279068"
+        },
+        {
+          "name": "gitleaks",
+          "conclusion": "success",
+          "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46951635800/job/143714278720"
+        }
+      ]
+    }
+  ],
+  "merged_sha": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+  "merge_results": [
+    {
+      "name": "CI aprobado",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143723873363"
+    },
+    {
+      "name": "HT-22 (aislamiento entre organizaciones)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140831/job/143719836759"
+    },
+    {
+      "name": "Seguridad (análisis estático)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719836396"
+    },
+    {
+      "name": "Seguridad (dependencias críticas)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719836263"
+    },
+    {
+      "name": "Frontend (lint, tipos, pruebas y build)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719836202"
+    },
+    {
+      "name": "Backend (lint, tipos, pruebas y build)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719835624"
+    },
+    {
+      "name": "archivos-operativos",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953141062/job/143719835313"
+    },
+    {
+      "name": "pruebas",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140637/job/143719834715"
+    },
+    {
+      "name": "gitleaks",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140741/job/143719834111"
+    }
+  ]
+}
