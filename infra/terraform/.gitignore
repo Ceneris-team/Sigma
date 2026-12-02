@@ -1,0 +1,7 @@
+# Terraform: nunca se sube el estado ni las variables locales.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+tfplan
