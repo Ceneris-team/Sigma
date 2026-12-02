@@ -1,0 +1,32 @@
+name: Terraform (HT-19)
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    name: validar (${{ matrix.carpeta }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        carpeta: [bootstrap, envs/dev, envs/staging, envs/prod]
+    defaults:
+      run:
+        working-directory: infra/terraform/${{ matrix.carpeta }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - name: Formato
+        run: terraform fmt -check -recursive
+      - name: Iniciar sin backend (no toca AWS)
+        run: terraform init -backend=false -input=false
+      - name: Validar
+        run: terraform validate
