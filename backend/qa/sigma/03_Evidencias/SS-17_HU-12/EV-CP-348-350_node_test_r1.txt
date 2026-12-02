@@ -1,0 +1,22 @@
+(node:4208) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/analisis-datos/avisos-calidad.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ CP-348 · 0 avisos: nada visible ni agrupado (1.1762ms)
+✔ CP-349 · 1 aviso(s): visibles = min(n,2), agrupados = n-2, sin pérdida ni duplicado (0.2235ms)
+✔ CP-349 · 2 aviso(s): visibles = min(n,2), agrupados = n-2, sin pérdida ni duplicado (0.1176ms)
+✔ CP-349 · 3 aviso(s): visibles = min(n,2), agrupados = n-2, sin pérdida ni duplicado (0.2082ms)
+✔ CP-349 · 5 aviso(s): visibles = min(n,2), agrupados = n-2, sin pérdida ni duplicado (0.1668ms)
+✔ CP-349 · 12 aviso(s): visibles = min(n,2), agrupados = n-2, sin pérdida ni duplicado (0.1065ms)
+✔ CP-349 · no muta el arreglo de entrada (0.1454ms)
+✔ CP-350 · la alarma queda visible aunque llegue última entre muchos ámbar (0.176ms)
+✔ CP-350 · orden total por gravedad: alarma < red < amber < info, estable a igual gravedad (0.158ms)
+✔ CP-350 · dos alarmas y dos rojos: las advertencias quedan plegadas, no se descartan (0.1888ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111.6001

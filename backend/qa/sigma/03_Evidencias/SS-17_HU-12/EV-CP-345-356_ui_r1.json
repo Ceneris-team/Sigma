@@ -1,0 +1,318 @@
+{
+  "sufijo": "66360F",
+  "fecha": "2026-12-02T15:00:35.187Z",
+  "api": "http://localhost:3001",
+  "front": "http://localhost:3000",
+  "resultados": [
+    {
+      "cp": "CP-345",
+      "que": "Ayuda › Glosario sin lecturas: «Siglas y unidades»",
+      "esperado": "5 siglas con nombre y definición no vacía",
+      "obtenido": "sección visible=true; Promedio de la jornada (TWA) | Promedio de 15 minutos (STEL) | Equipo de protección personal (EPP) | Límite inferior de explosividad (LEL) | Partes por millón (PPM); definiciones vacías=0",
+      "resultado": "Aprobado",
+      "extra": {
+        "siglas": [
+          {
+            "sigla": "Promedio de la jornada (TWA)",
+            "definicion": "La concentración media que respiró el trabajador durante su turno, la «dosis» del día. Se compara con un límite escrito para 8 horas; si el turno fue más largo, ese límite baja en proporción."
+          },
+          {
+            "sigla": "Promedio de 15 minutos (STEL)",
+            "definicion": "El promedio más alto en 15 minutos seguidos. Vigila los golpes cortos de gas que irritan o marean aunque el promedio del turno salga bien."
+          },
+          {
+            "sigla": "Equipo de protección personal (EPP)",
+            "definicion": "Lo que lleva puesto el trabajador para protegerse del gas, como el respirador con filtro o el equipo autónomo. Al nivel de evacuación sale del área quien no lo lleva."
+          },
+          {
+            "sigla": "Límite inferior de explosividad (LEL)",
+            "definicion": "La menor cantidad de gas combustible en el aire con la que una chispa ya puede encenderlo. El detector lo da en % de ese límite: 10 %LEL es una décima parte del camino a una mezcla explosiva."
+          },
+          {
+            "sigla": "Partes por millón (PPM)",
+            "definicion": "Unidad de los gases tóxicos: cuántas moléculas del gas hay en cada millón de moléculas de aire. 10 ppm = 0,001 % del aire."
+          }
+        ]
+      }
+    },
+    {
+      "cp": "CP-356",
+      "que": "cambiar de O₂ a COV (PID) en el selector «Gas» con el equipo por defecto",
+      "esperado": "el selector, la serie y los avisos pasan a PID",
+      "obtenido": "selectOption: URL ?gas=PID → «O₂ · 91 lecturas» ; teclado: URL ?gas=PID → «O₂ · 91 lecturas» ; URL con equipo explícito: URL ?gas=PID&equipo=SS17-66360F-A1 → «COV (PID) · 91 lecturas»",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "CP-349",
+      "que": "PID de A con huecos y negativas: total, visibles y plegados",
+      "esperado": "título «Avisos sobre los datos (N)»; 2 visibles; N−2 plegados",
+      "obtenido": "título=«Avisos sobre los datos (3)»; a la vista=2; plegados=1; total=3",
+      "resultado": "Aprobado",
+      "extra": {
+        "avisos": [
+          "Avisos sobre los datos (3)",
+          "Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero.",
+          "El sensor de COV (PID) del equipo SS17-66360F-A1 reporta 19 lecturas negativas (mínimo -0.3 ppm el 24-nov., 07:00): señal de deriva de cero. Conviene calibrarlo antes de usar su dato. Ver la deriva en Configuración",
+          "Cobertura insuficiente: se midieron 94 de 250 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo.",
+          "1 observación de calidad del dato",
+          "Faltan lecturas en parte del periodo: solo el 38% de los intervalos de 5 min del periodo tiene lectura (1 h 34 min de 4 h 10 min). El promedio de 15 minutos (STEL) y el promedio de la jornada (TWA) se calculan sobre el tiempo muestreado y solo son orientativos."
+        ],
+        "nodos": 4
+      }
+    },
+    {
+      "cp": "CP-351",
+      "que": "abrir y cerrar el desplegable con teclado (Enter / Espacio)",
+      "esperado": "aria-expanded true y luego false",
+      "obtenido": "Enter→true; Espacio→false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-352",
+      "que": "avisos de PID: el mismo hueco de lecturas no se avisa dos veces",
+      "esperado": "un solo aviso de falta de lecturas",
+      "obtenido": "«Cobertura insuficiente…» y «Faltan lecturas en parte del periodo…» a la vez = true",
+      "resultado": "Fallido",
+      "extra": {
+        "avisos": [
+          "Avisos sobre los datos (3)",
+          "Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero.",
+          "El sensor de COV (PID) del equipo SS17-66360F-A1 reporta 19 lecturas negativas (mínimo -0.3 ppm el 24-nov., 07:00): señal de deriva de cero. Conviene calibrarlo antes de usar su dato. Ver la deriva en Configuración",
+          "Cobertura insuficiente: se midieron 94 de 250 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo.",
+          "1 observación de calidad del dato",
+          "Faltan lecturas en parte del periodo: solo el 38% de los intervalos de 5 min del periodo tiene lectura (1 h 34 min de 4 h 10 min). El promedio de 15 minutos (STEL) y el promedio de la jornada (TWA) se calculan sobre el tiempo muestreado y solo son orientativos."
+        ]
+      }
+    },
+    {
+      "cp": "CP-350",
+      "que": "el aviso rojo (deriva del sensor) es el primero a la vista; los ámbar después",
+      "esperado": "deriva primero",
+      "obtenido": "a la vista: «El sensor de COV (PID) del equipo SS17-66360F-A1 reporta 19 lecturas n…» | «Cobertura insuficiente: se midieron 94 de 250 min del periodo, menos d…»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-346",
+      "que": "STEL y TWA con nombre completo; definición con foco + Enter",
+      "esperado": "botones «Promedio de 15 minutos (STEL)» y «Promedio de la jornada (TWA)»; definición visible",
+      "obtenido": "STEL=1, TWA=1; definición=«[foco abre] Promedio de la jornada (TWA)La concentración media que res…»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-353",
+      "que": "A · O2 (cubierto por la norma) y PID (no cubierto)",
+      "esperado": "O2 «Norma o fuente aplicada: SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)»; PID sin fuente, sin norma atribuida",
+      "obtenido": "O2=«Norma o fuente aplicada: SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)»; PID=«Sin fuente registrada: verifica los límites usados para evaluar alarmas»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-354",
+      "que": "configurador: límites del equipo (O2 = 30) en Configuración y no en resultados",
+      "esperado": "Configuración › Límites del equipo muestra 30; resultados sin pestaña del equipo ni el 30",
+      "obtenido": "config muestra 30/fuente=true; resultados: pestaña equipo=0, valor 30=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-356",
+      "que": "admin de A abre el módulo del espacio B por URL",
+      "esperado": "sin acceso; no ve gases ni fuente de B",
+      "obtenido": "HTTP 503; ve «Avisos sobre los datos»=false; ve selector de gas=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-351",
+      "que": "móvil 375 px: tocar el desplegable abre y cierra",
+      "esperado": "true → false; sin desborde horizontal",
+      "obtenido": "true → false; desborde=0px",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-355",
+      "que": "supervisor (lector): resultados y glosario sí; Configuración no",
+      "esperado": "sin «Configurar límites», sin aviso de deriva, glosario visible, Configuración negada, PUT 403",
+      "obtenido": "enlace config=0; deriva=false; glosario=true; ve límites del equipo=false; PUT 403",
+      "resultado": "Aprobado",
+      "extra": {
+        "configuracion": "corporate_fare\n\nProyecto QA SS17 A\n\nGESTIÓN OPERATIVA\n\nMÓDULOS\nmonitoring\nAnálisis de gases\nQS\n\nQA sup-a SS17\n\nSupervisor\n\nConfiguración de gases\nAnálisis de gases\n\nLecturas de detectores Blackline y Crowcon, hora a hora.\n\nActualizar\nAyuda y glosario\nPanel\nImportar\nJornadas\nReportes\nConfiguración\nConfiguración de gases\n\nParámetros técnicos del módulo: no se muestran en la vista del cliente.\n\nVolve"
+      }
+    },
+    {
+      "cp": "CP-348",
+      "que": "B · PID completo, sin huecos ni negativas",
+      "esperado": "no se muestra el bloque de avisos",
+      "obtenido": "sin bloque",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-353",
+      "que": "B · O2 sin norma en el espacio",
+      "esperado": "indica fuente pendiente; no muestra la norma de A",
+      "obtenido": "«Sin fuente registrada: verifica los límites usados para evaluar alarmas»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-356",
+      "que": "B ve su propia selección: la fuente y los avisos no vienen de A",
+      "esperado": "sin la fuente de A ni el aviso de deriva de A",
+      "obtenido": "fuente A en B=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-347",
+      "que": "siglas visibles en resultados, ayuda y Configuración vs. «Siglas y unidades»",
+      "esperado": "toda sigla visible tiene definición",
+      "obtenido": "definidas=TWA,STEL,EPP,LEL,PPM; sin definir=ACGIH×1, COV×26, CP×2, D.S.×1, DATA×3, IA×13, O2×4, OBS×2, OK×6, O₂×28, PID×26, PROMEDIO×6, SA×1",
+      "resultado": "Fallido",
+      "extra": {
+        "conteo": {
+          "TWA": 41,
+          "STEL": 43,
+          "EPP": 4,
+          "LEL": 6,
+          "PPM": 3,
+          "DATA": 3,
+          "PROMEDIO": 6,
+          "O₂": 28,
+          "COV": 26,
+          "PID": 26,
+          "OK": 6,
+          "IA": 13,
+          "D.S.": 1,
+          "SA": 1,
+          "ACGIH": 1,
+          "O2": 4,
+          "OBS": 2,
+          "CP": 2
+        },
+        "sinDefinir": [
+          "ACGIH",
+          "COV",
+          "CP",
+          "D.S.",
+          "DATA",
+          "IA",
+          "O2",
+          "OBS",
+          "OK",
+          "O₂",
+          "PID",
+          "PROMEDIO",
+          "SA"
+        ]
+      }
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"programas\":0,\"usuarios\":0,\"umbrales\":0}",
+      "resultado": "Aprobado"
+    }
+  ],
+  "diagnostico": [
+    {
+      "gas": "PID",
+      "valor": "PID",
+      "antes": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 91 lecturas",
+      "via": "selectOption"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 91 lecturas",
+      "via": "teclado"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-A1",
+      "elegido": "COV (PID) · 91 lecturas",
+      "via": "URL con equipo explícito"
+    },
+    {
+      "gas": "PID",
+      "valor": "PID",
+      "antes": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-A1",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-A1",
+      "elegido": "COV (PID) · 91 lecturas",
+      "via": "selectOption"
+    },
+    {
+      "gas": "O2",
+      "valor": "O2",
+      "antes": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-A1",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=O2&equipo=SS17-66360F-A1",
+      "elegido": "O₂ · 91 lecturas",
+      "via": "selectOption"
+    },
+    {
+      "gas": "PID",
+      "valor": "PID",
+      "antes": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 91 lecturas",
+      "via": "selectOption"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 91 lecturas",
+      "via": "teclado"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-A1",
+      "elegido": "COV (PID) · 91 lecturas",
+      "via": "URL con equipo explícito"
+    },
+    {
+      "gas": "PID",
+      "valor": "PID",
+      "antes": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 91 lecturas",
+      "via": "selectOption"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 91 lecturas",
+      "via": "teclado"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-A-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-A1",
+      "elegido": "COV (PID) · 91 lecturas",
+      "via": "URL con equipo explícito"
+    },
+    {
+      "gas": "PID",
+      "valor": "PID",
+      "antes": "http://localhost:3000/espacios/QA-SS17-B-66360F/analisis-datos",
+      "despues": "http://localhost:3000/espacios/QA-SS17-B-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 121 lecturas",
+      "via": "selectOption"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-B-66360F/analisis-datos?gas=PID",
+      "elegido": "O₂ · 121 lecturas",
+      "via": "teclado"
+    },
+    {
+      "gas": "PID",
+      "despues": "http://localhost:3000/espacios/QA-SS17-B-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-B1",
+      "elegido": "COV (PID) · 121 lecturas",
+      "via": "URL con equipo explícito"
+    },
+    {
+      "gas": "O2",
+      "valor": "O2",
+      "antes": "http://localhost:3000/espacios/QA-SS17-B-66360F/analisis-datos?gas=PID&equipo=SS17-66360F-B1",
+      "despues": "http://localhost:3000/espacios/QA-SS17-B-66360F/analisis-datos?gas=O2&equipo=SS17-66360F-B1",
+      "elegido": "O₂ · 121 lecturas",
+      "via": "selectOption"
+    }
+  ]
+}
