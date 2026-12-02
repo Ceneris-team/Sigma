@@ -1,7 +1,7 @@
 # HT-18 · Respaldos con PITR y prueba de restauración
 
 Tarea: SS-34 (HT-18). Subtareas: SS-109 (T01), SS-110 (T02), SS-111 (T03), QA SS-262.
-Fecha: 2026-12-01. Estado: **archivado continuo y respaldo base ACTIVOS en producción desde el 01/12/2026 (22:02 UTC), con autorización de DevSecOps; falta la restauración de prueba desde el bucket (SS-111) y la alerta de archivado.**
+Fecha: 2026-12-01. Estado: **archivado continuo y respaldo base ACTIVOS en producción desde el 01/12/2026 (22:02 UTC), con autorización de DevSecOps; la restauración de prueba desde el bucket se hizo el 02/12/2026 (SS-111); falta la alerta de archivado.**
 
 ## Metas (SAD · Q-03 y Q-04 · RNF-04)
 
@@ -114,4 +114,21 @@ Servidor: Lightsail Ubuntu, **PostgreSQL 14.24**, clúster `postgresql@14-main`,
 - La terminal web de Lightsail rompe los bloques de varias líneas al pegar (mete líneas en blanco, y un `#!` que no es la primera línea invalida el script): se instalan los archivos con `echo '<base64>' | base64 -d | sudo -u postgres tee …`.
 - AWS CLI instalado: 1.22 (v1). Sirve para `aws s3 cp - s3://…` con `--sse AES256`.
 
-**Pendiente:** restauración de prueba desde el bucket (`restaurar-prueba-s3.sh`, con un usuario de lectura temporal que se borra después), alerta si pasan 5 minutos sin WAL nuevo (HT-27) y medir RPO y RTO reales.
+## Restauración de prueba desde S3 (SS-111 · 02/12/2026)
+
+Se restauró en el propio servidor, en una carpeta y un puerto aparte (5433, solo socket, `archive_mode=off`), con `scripts/respaldos/restaurar-prueba-s3.sh` y una credencial de **solo lectura** temporal (política `sigma-respaldos-lectura-temporal`, perfil `[restauracion]`). No toca el clúster de producción ni sube nada al bucket.
+
+| Verificación | Resultado |
+|---|---|
+| Respaldo base usado | `base-20261201T220402Z.tar.gz`, descargado y extraído en 2,5 s |
+| Recuperación | Reprodujo los WAL del bucket, salió de recuperación y quedó disponible |
+| Bases restauradas | `almacen`, `eter_db`, `postgres`, `sigma_db` |
+| `sigma_db` | 83 tablas (iguales a producción) y 22 usuarios (iguales a producción) |
+| Escritura | La copia restaurada escribe con normalidad |
+| **RTO medido** | **14,1 s** (descargar + restaurar + disponible), contra el objetivo de 14400 s (4 h) |
+
+Después de la prueba se eliminaron el perfil `[restauracion]` del servidor, el usuario IAM `sigma-restauracion-temporal` y su política. El archivado siguió sin fallas (`failed_count = 0`).
+
+Alcance de la prueba: se restauró hasta el último WAL archivado, sin elegir un instante; el punto en el tiempo se probó en el ensayo local (`ensayo-pitr.sh`). Los avisos `could not change directory to "/home/ubuntu"` y `A lone zero block` son inofensivos. La restauración se repite cada trimestre (HT-18-T03): se crea otra credencial de lectura temporal y se borra al terminar.
+
+**Pendiente:** alerta de archivado (HT-27) y medir el RPO real. Con la base sin cambios no se genera WAL, así que «5 minutos sin WAL» daría falsas alarmas: conviene alertar por `failed_count > 0` o por un WAL pendiente que no sube.
