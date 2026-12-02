@@ -1,5 +1,7 @@
 # SS-21 / HU-19 — identificar el detector al importar
 
+Actualización 02/12/2026: [Corrección de DEF-47 / SS-302](ss-21-correccion-ronda1.md) añade la resolución de duplicados del inventario desde Importar, dentro de Gases, con autorización, baja lógica y auditoría. La evidencia inicial que sigue es histórica.
+
 Entrega de desarrollo: 01/12/2026. Subtareas SS-81, SS-82 y SS-249.
 Los cambios permanecen en develop local; aceptación de QA y CI pendientes.
 

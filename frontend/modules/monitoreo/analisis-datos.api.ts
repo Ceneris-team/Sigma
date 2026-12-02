@@ -283,6 +283,10 @@ export function revisarDetectoresImportacion(
   });
 }
 
+export function desactivarDetectorDuplicado(id: string): Promise<{ id: string; numeroSerie: string; activo: boolean }> {
+  return apiFetch(`${BASE}/detectores-inventario/${encodeURIComponent(id)}/desactivar-duplicado`, { method: "PUT" });
+}
+
 export function obtenerCobertura(): Promise<Cobertura> {
   return apiFetch<Cobertura>(`${BASE}/cobertura`);
 }

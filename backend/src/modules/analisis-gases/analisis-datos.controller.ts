@@ -77,6 +77,18 @@ export class AnalisisDatosController {
     return this.analisisDatosService.registrarDetector(dto);
   }
 
+  @Put('detectores-inventario/:id/desactivar-duplicado')
+  @RequierePermiso('equipos', 'editar')
+  desactivarDetectorDuplicado(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload | undefined,
+  ) {
+    return this.analisisDatosService.desactivarDetectorDuplicado(
+      id,
+      user?.sub ?? null,
+    );
+  }
+
   @Put('detectores/:id')
   @RequierePermiso('equipos', 'editar')
   editarDetector(

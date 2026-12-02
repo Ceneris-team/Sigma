@@ -4,6 +4,7 @@ import { getErrorMessage } from "@/lib/api";
 import {
   revisarCadenciaImportacion,
   revisarDetectoresImportacion,
+  desactivarDetectorDuplicado,
   type EleccionDetector,
   type RevisionDetectores,
   type RevisionCadencia,
@@ -26,6 +27,7 @@ import { detectarExport } from "./detectar-export";
 import { SelectorMarca } from "./SelectorMarca";
 import { IdentificarDetectores } from "./IdentificarDetectores";
 import { btnEnlace, btnPrimario, btnSecundario } from "./ui";
+import { authService, PERMISOS_ACTUALIZADOS } from "@/modules/auth/services/auth.service";
 
 /**
  * HU-06 (CA2): la importación dejó de ser una ventana emergente
@@ -95,6 +97,18 @@ export function FormularioImportacion({
   const destino = useRef<TipoExport | undefined>(undefined);
   const inicialesUsados = useRef(false);
   const abierto = useRef(true);
+  const [puedeEditarDuplicados, setPuedeEditarDuplicados] = useState(false);
+
+  useEffect(() => {
+    let vigente = true;
+    const actualizar = () => {
+      if (vigente) setPuedeEditarDuplicados(authService.getUsuario()?.rol.nombre === "owner" || authService.tienePermiso("equipos", "editar"));
+    };
+    queueMicrotask(actualizar);
+    window.addEventListener(PERMISOS_ACTUALIZADOS, actualizar);
+    window.addEventListener("storage", actualizar);
+    return () => { vigente = false; window.removeEventListener(PERMISOS_ACTUALIZADOS, actualizar); window.removeEventListener("storage", actualizar); };
+  }, []);
 
   useEffect(() => {
     abierto.current = true;
@@ -278,6 +292,23 @@ export function FormularioImportacion({
     }
   };
 
+  const revisarDuplicados = async (id?: string) => {
+    setVerificandoCadencia(true);
+    setErrorRevision(null);
+    try {
+      if (id) await desactivarDetectorDuplicado(id);
+      const identificacion = await revisarDetectoresImportacion(todos);
+      if (!abierto.current) return;
+      setDetectores(identificacion);
+      setElecciones({});
+      setRevision(null);
+    } catch (e) {
+      if (abierto.current) setErrorRevision(getErrorMessage(e, "No se pudo resolver el detector. Vuelve a revisar antes de importar."));
+    } finally {
+      if (abierto.current) setVerificandoCadencia(false);
+    }
+  };
+
   return (
     <section
       aria-labelledby="subir-archivos-titulo"
@@ -316,6 +347,9 @@ export function FormularioImportacion({
           </div>
         ) : identificando && detectores ? (
           <IdentificarDetectores
+            puedeEditarDuplicados={puedeEditarDuplicados}
+            onDesactivarDuplicado={id => void revisarDuplicados(id)}
+            onRevisarDuplicados={() => void revisarDuplicados()}
             revision={detectores}
             elecciones={elecciones}
             deshabilitado={importando || verificandoCadencia}
