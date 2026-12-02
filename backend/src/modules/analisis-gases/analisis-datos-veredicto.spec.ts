@@ -470,7 +470,8 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
   }
 
   it('devuelve los cuatro estados en el último mes con lecturas', async () => {
-    await jornada('CONF', '2026-10-01');
+    // SS-19: una jornada conforme debe alcanzar también la cobertura del TWA.
+    await jornada('CONF', '2026-10-01', { minutos: 480 });
     await jornada('BAJA', '2026-10-02', { picoEn: '09:00', pico: 11 });
     await jornada('ALTA', '2026-10-03', { picoEn: '09:00', pico: 16 });
     await jornada('CORTA', '2026-10-04', { minutos: 30 });
@@ -520,7 +521,7 @@ describeBase('HU-08 jornadas con PostgreSQL y consulta real (SIG-374)', () => {
   });
 
   it('no mezcla otro programa ni el gas de prueba', async () => {
-    await jornada('MIO', '2026-10-01');
+    await jornada('MIO', '2026-10-01', { minutos: 480 });
     await jornada('AJENO', '2026-10-01', {
       p: otro,
       picoEn: '09:00',

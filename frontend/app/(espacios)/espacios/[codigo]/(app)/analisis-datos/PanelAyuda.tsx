@@ -164,6 +164,9 @@ export function PanelAyuda({
                       </dt>
                       <dd className="mt-1 text-[var(--lg-on-surface-variant)]">
                         {definicion.definicion}
+                        {"original" in definicion && (
+                          <span className="mt-1 block">{definicion.original}</span>
+                        )}
                       </dd>
                     </div>
                   ))}

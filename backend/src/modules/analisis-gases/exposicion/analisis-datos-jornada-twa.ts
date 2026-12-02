@@ -105,6 +105,8 @@ export function mapJornadaExposicion(
     jornadaMin,
     coberturaMin,
     fila.cadencia_min === null ? null : Number(fila.cadencia_min),
+    undefined,
+    aplicaExposicion,
   );
   const twa =
     aplicaExposicion && calidad.indicadoresDisponibles
@@ -141,7 +143,8 @@ export function mapJornadaExposicion(
       : !calidad.indicadoresDisponibles
         ? calidad.motivos[0]
         : !confiable
-          ? 'No confiable: se requieren al menos 6 h medidas y cadencia adecuada.'
+          ? calidad.motivos.join(' ') ||
+            'No confiable: se requieren al menos 6 h medidas y cadencia adecuada.'
           : null,
   };
 }

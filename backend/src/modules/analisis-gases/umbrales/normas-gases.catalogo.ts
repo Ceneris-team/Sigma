@@ -7,7 +7,7 @@ export type UmbralSembrado = Omit<
 >;
 export const REFERENCIA_SSO = 'SSOst0026 6.1.5.A';
 export const FUENTE_O2 =
-  'SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)';
+  'SSOst0026 §6.1.5.A: mínimo de oxígeno; fuente del límite máximo de oxígeno pendiente de validación';
 
 export interface NormaGases {
   clave: string;

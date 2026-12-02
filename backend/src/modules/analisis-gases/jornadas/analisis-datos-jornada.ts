@@ -29,6 +29,7 @@ import {
 } from './analisis-datos-alarmas';
 import { CADENCIA_MIN, iso, num, rangoFechas } from '../analisis-datos-valores';
 import { evaluarCalidad } from '../calidad-medicion';
+import { GASES_SIN_EXPOSICION } from '../exposicion/exposicion.service';
 import { parseFechaLocal } from '../importacion/parsers/analisis-datos-parseo-comun';
 
 /**
@@ -282,6 +283,8 @@ export class AnalisisDatosJornada {
             Number(c.periodo_min),
             Number(c.cobertura_min),
             num(c.cadencia_min),
+            undefined,
+            !GASES_SIN_EXPOSICION.has(c.gas),
           ),
         })),
       gases: d.gases ?? [],

@@ -30,6 +30,7 @@ import {
   type GuardarUmbralInput,
 } from './analisis-datos.service';
 import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
+import { FUENTE_O2 } from './umbrales/normas-gases.catalogo';
 
 dotenv.config({ quiet: true });
 
@@ -168,6 +169,7 @@ interface Entorno {
   tx: Tx;
   programaId: string;
   otroId: string;
+  usuarioId: string;
   umbral: (programa: string, gas: string) => Promise<Fila>;
 }
 interface Fila {
@@ -198,6 +200,17 @@ async function enDosProgramas<T>(
       };
       const programaId = await crear();
       const otroId = await crear();
+      // SS-14 / DEF-39: actor real y auditable; todo se revierte con la fixture.
+      const [rol] = await tx.execute(sql`
+        INSERT INTO roles (nombre, etiqueta)
+        VALUES (${`ss14_${randomUUID().replace(/-/g, '')}`}, 'Actor SS-14') RETURNING id
+      `);
+      const [actor] = await tx.execute(sql`
+        INSERT INTO usuarios (rol_id, programa_id, nombres, apellidos, email, password_hash)
+        VALUES (${rol.id}, ${programaId}, 'Actor', 'SS14', ${`ss14-${randomUUID()}@sigma.test`}, 'inutilizable-prueba')
+        RETURNING id
+      `);
+      const usuarioId = actor.id as string;
       const svc = servicioDe(tx, programaId);
       const otro = servicioDe(tx, otroId);
       if (importar) {
@@ -217,7 +230,7 @@ async function enDosProgramas<T>(
         return f;
       };
       throw new Deshacer(
-        await fn({ svc, otro, tx, programaId, otroId, umbral }),
+        await fn({ svc, otro, tx, programaId, otroId, usuarioId, umbral }),
       );
     });
   } catch (e) {
@@ -258,7 +271,13 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
         umbralCambio: 3,
       };
       const { respuesta, fila } = await enDosProgramas(async (e) => {
-        const respuesta = await e.svc.guardarUmbral('H2S', nuevo);
+        const respuesta = await e.svc.guardarUmbral('H2S', nuevo, e.usuarioId);
+        const [auditoria] = await e.tx.execute(sql`
+          SELECT usuario_id, created_at FROM auditoria_acciones
+          WHERE accion = 'gas_umbral.actualizar' AND usuario_id = ${e.usuarioId}
+        `);
+        expect(auditoria.usuario_id).toBe(e.usuarioId);
+        expect(auditoria.created_at).toBeDefined();
         return { respuesta, fila: await e.umbral(e.programaId, 'H2S') };
       });
       expect(fila).toMatchObject({
@@ -275,7 +294,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('un gas se edita solo en su programa: el otro programa conserva el estándar', async () => {
       const { propio, ajeno } = await enDosProgramas(async (e) => {
-        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 });
+        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 }, e.usuarioId);
         return {
           propio: await e.umbral(e.programaId, 'H2S'),
           ajeno: await e.umbral(e.otroId, 'H2S'),
@@ -288,7 +307,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('un gas se edita solo en su fila: los otros gases del programa no cambian', async () => {
       const { o2, co } = await enDosProgramas(async (e) => {
-        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 });
+        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 }, e.usuarioId);
         return {
           o2: await e.umbral(e.programaId, 'O2'),
           co: await e.umbral(e.programaId, 'CO'),
@@ -303,12 +322,16 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('vaciar un campo opcional (margen de aviso, STEL, TWA) lo guarda como «sin límite»', async () => {
       const fila = await enDosProgramas(async (e) => {
-        await e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA,
-          holgura: null,
-          stel: null,
-          twa: null,
-        });
+        await e.svc.guardarUmbral(
+          'H2S',
+          {
+            ...H2S_NORMA,
+            holgura: null,
+            stel: null,
+            twa: null,
+          },
+          e.usuarioId,
+        );
         return e.umbral(e.programaId, 'H2S');
       });
       expect(fila).toMatchObject({ holgura: null, stel: null, twa: null });
@@ -318,28 +341,44 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
     it('guardar no toca los límites que trae el equipo', async () => {
       const antes = await enDosProgramas(async (e) => {
         const a = await e.umbral(e.programaId, 'H2S');
-        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, limiteSuperior: 9 });
+        await e.svc.guardarUmbral(
+          'H2S',
+          { ...H2S_NORMA, limiteSuperior: 9 },
+          e.usuarioId,
+        );
         const d = await e.umbral(e.programaId, 'H2S');
         return [a.limite_superior_equipo, d.limite_superior_equipo];
       });
       expect(antes[0]).toBe(antes[1]);
     });
 
-    it('un gas que no existe en el programa responde 404 y no escribe nada', async () => {
+    it('un gas nuevo sin unidad responde 400 con un mensaje claro y no escribe nada', async () => {
       await enDosProgramas(async (e) => {
         await expect(
-          e.svc.guardarUmbral('NH3', H2S_NORMA),
-        ).rejects.toMatchObject({ status: 404 });
+          e.svc.guardarUmbral('NH3', H2S_NORMA, e.usuarioId),
+        ).rejects.toMatchObject({
+          status: 400,
+          message: 'Indica la unidad del gas para registrarlo en el catálogo.',
+        });
         const [n] = (await e.tx.execute(
           sql`SELECT COUNT(*)::int AS n FROM gas_umbrales WHERE programa_id = ${e.programaId} AND gas = 'NH3'`,
         )) as unknown as { n: number }[];
         expect(n.n).toBe(0);
+        const [auditoria] = await e.tx.execute(sql`
+          SELECT COUNT(*)::int AS n FROM auditoria_acciones
+          WHERE accion = 'gas_umbral.actualizar' AND usuario_id = ${e.usuarioId}
+        `);
+        expect(auditoria.n).toBe(0);
       });
     });
 
     it('el gas se acepta en minúsculas y con espacios', async () => {
       const fila = await enDosProgramas(async (e) => {
-        await e.svc.guardarUmbral('  h2s ', { ...H2S_NORMA, twa: 6 });
+        await e.svc.guardarUmbral(
+          '  h2s ',
+          { ...H2S_NORMA, twa: 6 },
+          e.usuarioId,
+        );
         return e.umbral(e.programaId, 'H2S');
       });
       expect(fila.twa).toBe(6);
@@ -381,16 +420,20 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
         const base = await e.umbral(e.programaId, 'O2');
         let error: unknown = null;
         try {
-          await e.svc.guardarUmbral('O2', {
-            limiteInferior: 19.5,
-            limiteSuperior: 23.5,
-            evacuacion: null,
-            holgura: null,
-            stel: null,
-            twa: null,
-            umbralCambio: 0.5,
-            ...valores,
-          });
+          await e.svc.guardarUmbral(
+            'O2',
+            {
+              limiteInferior: 19.5,
+              limiteSuperior: 23.5,
+              evacuacion: null,
+              holgura: null,
+              stel: null,
+              twa: null,
+              umbralCambio: 0.5,
+              ...valores,
+            },
+            e.usuarioId,
+          );
         } catch (err) {
           error = err;
         }
@@ -427,7 +470,11 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
       enDosProgramas(async (e) => {
         let error: unknown = null;
         try {
-          await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, ...valores });
+          await e.svc.guardarUmbral(
+            'H2S',
+            { ...H2S_NORMA, ...valores },
+            e.usuarioId,
+          );
         } catch (err) {
           error = err;
         }
@@ -468,7 +515,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
         limite_superior: 23.5,
         evacuacion: null,
         umbral_cambio: 0.5,
-        fuente_norma: 'SSOst0026 6.1.5.A',
+        fuente_norma: FUENTE_O2,
       });
       expect(filas.h2s).toMatchObject({
         limite_inferior: null,
@@ -498,7 +545,7 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('volver a importar no pisa lo que la persona editó', async () => {
       const fila = await enDosProgramas(async (e) => {
-        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 });
+        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 }, e.usuarioId);
         await importarEnPrograma(e.svc, e.programaId, await exportLargo());
         return e.umbral(e.programaId, 'H2S');
       });
@@ -507,12 +554,16 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('editar un valor retira la cita y copiar el estándar permite declararla de nuevo', async () => {
       const { editado, restituido } = await enDosProgramas(async (e) => {
-        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 });
+        await e.svc.guardarUmbral('H2S', { ...H2S_NORMA, twa: 5 }, e.usuarioId);
         const editado = await e.umbral(e.programaId, 'H2S');
-        await e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA,
-          fuenteNorma: 'SSOst0026 6.1.5.A',
-        });
+        await e.svc.guardarUmbral(
+          'H2S',
+          {
+            ...H2S_NORMA,
+            fuenteNorma: 'SSOst0026 6.1.5.A',
+          },
+          e.usuarioId,
+        );
         return { editado, restituido: await e.umbral(e.programaId, 'H2S') };
       });
       expect(editado.fuente_norma).toBeNull();
@@ -521,12 +572,16 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('la respuesta distingue una fuente propia de la referencia SSOst0026', async () => {
       const respuesta = await enDosProgramas((e) =>
-        e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA,
-          twa: 5,
-          evacuacion: 30,
-          fuenteNorma: 'Procedimiento interno',
-        }),
+        e.svc.guardarUmbral(
+          'H2S',
+          {
+            ...H2S_NORMA,
+            twa: 5,
+            evacuacion: 30,
+            fuenteNorma: 'Procedimiento interno',
+          },
+          e.usuarioId,
+        ),
       );
       expect(respuesta.fuenteNorma).toBe('Procedimiento interno');
       expect(respuesta.norma).toBeNull();
@@ -572,11 +627,15 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('subir los límites (20 / 25) apaga las alarmas y la serie lleva los nuevos', async () => {
       const { r, s, est } = await conJornada(async (e) => {
-        await e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA,
-          limiteSuperior: 20,
-          evacuacion: 25,
-        });
+        await e.svc.guardarUmbral(
+          'H2S',
+          {
+            ...H2S_NORMA,
+            limiteSuperior: 20,
+            evacuacion: 25,
+          },
+          e.usuarioId,
+        );
         return {
           r: await e.svc.alarmasRango(rango),
           s: await e.svc.serie(serieDe),
@@ -598,11 +657,15 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('bajar los límites (5 / 8) las alarmas citan los límites nuevos y ninguno de los anteriores', async () => {
       const r = await conJornada(async (e) => {
-        await e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA,
-          limiteSuperior: 5,
-          evacuacion: 8,
-        });
+        await e.svc.guardarUmbral(
+          'H2S',
+          {
+            ...H2S_NORMA,
+            limiteSuperior: 5,
+            evacuacion: 8,
+          },
+          e.usuarioId,
+        );
         return e.svc.alarmasRango(rango);
       });
       const umbrales = r.alarmas.map((a) => a.umbral);
@@ -622,11 +685,15 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
             })
             .then((x) => x.find((g) => g.gas === 'H2S')!.horasFuera);
         const antes = await f();
-        await e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA,
-          limiteSuperior: 20,
-          evacuacion: 25,
-        });
+        await e.svc.guardarUmbral(
+          'H2S',
+          {
+            ...H2S_NORMA,
+            limiteSuperior: 20,
+            evacuacion: 25,
+          },
+          e.usuarioId,
+        );
         return { antes, despues: await f() };
       });
       expect(antes).toBe(1);
@@ -635,11 +702,15 @@ describeBase('QA · HU-16 configurar límites de SIGMA', () => {
 
     it('editar los límites de un programa no mueve las alarmas del otro', async () => {
       const r = await conJornada(async (e) => {
-        await e.svc.guardarUmbral('H2S', {
-          ...H2S_NORMA,
-          limiteSuperior: 20,
-          evacuacion: 25,
-        });
+        await e.svc.guardarUmbral(
+          'H2S',
+          {
+            ...H2S_NORMA,
+            limiteSuperior: 20,
+            evacuacion: 25,
+          },
+          e.usuarioId,
+        );
         return e.otro.alarmasRango(rango);
       });
       expect(r.alarmas.length).toBeGreaterThan(0);

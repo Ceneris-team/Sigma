@@ -301,11 +301,13 @@ export function armarJornadas(
     const gasesIncompletos = filas
       .filter(
         (f) =>
-          !evaluarCalidad(
+          evaluarCalidad(
             Number(f.periodo_min),
             Number(f.cobertura_min),
             num(f.cadencia_min),
-          ).indicadoresDisponibles,
+            undefined,
+            !GASES_SIN_EXPOSICION.has(f.gas),
+          ).motivos.length > 0,
       )
       .map((f) => f.gas)
       .sort();

@@ -66,7 +66,8 @@ export function terminosKpi(serie: Serie): Termino[] {
       titulo: nombreSigla("STEL"),
       que: (
         <>
-          {b("Short-Term Exposure Limit")}: máximo promedio admisible en{" "}
+          El indicador muestra el promedio medido; se compara con el límite STEL.
+          {" "}{b("Short-Term Exposure Limit")}: máximo promedio admisible en{" "}
           {b("15 minutos")} seguidos. Protege de efectos agudos (irritación,
           mareo) y no debe superarse en todo el turno.
         </>
@@ -111,8 +112,8 @@ export function terminosKpi(serie: Serie): Termino[] {
     {
       clave: "cobertura",
       titulo: "Cobertura",
-      que: `Qué parte del periodo tiene dato: intervalos de ${serie.cadenciaMin} min con al menos una lectura.`,
-      como: "100 % = midió sin cortes. Bajo 50 % se avisa «muestreo irregular».",
+      que: "Qué parte de las jornadas consultadas tiene tiempo medido. No incluye el descanso entre días; sí incluye las interrupciones dentro de cada jornada.",
+      como: "100 % significa que el registro está cubierto, no que su duración baste para confiar en el TWA. Para ese promedio se requieren al menos 360 min medidos por jornada y una cadencia adecuada. Bajo 50 % se avisa de la falta de lecturas.",
       para: "Mide la confianza en el resto: con poca cobertura, una excedencia pudo quedar sin registrar.",
     },
     {
@@ -149,10 +150,10 @@ export function terminosKpi(serie: Serie): Termino[] {
       como: (
         <>
           Salen de los límites vigentes de este programa{serie.umbral.fuenteNorma ? ` (${serie.umbral.fuenteNorma})` : ""}. El nivel de
-          acción define el rojo de toda la pantalla. Se editan aquí, para todo
+          acción define el rojo de toda la pantalla. Se editan en Configuración, para todo
           el espacio con «Configurar límites», junto con el STEL, el TWA y el
           umbral de cambio. Los límites que trae grabados el equipo en el export
-          se consultan en Configuración, en «Límites del equipo».
+          los consultan los usuarios autorizados para configurar en Configuración, en «Límites del equipo». Si no tienes acceso, solicita esta información al responsable del espacio.
           {serie.umbral.fuenteNorma === null &&
             " La fuente de estos valores está pendiente de registrar."}
         </>
@@ -749,7 +750,7 @@ export function preguntasFrecuentes(): Pregunta[] {
       clave: "limites",
       pregunta: "¿Por qué no se usan los límites que trae el equipo?",
       respuesta:
-        "El export puede traer límites de configuración del detector que no corresponden al rango de evaluación del programa. La alarma real también se identifica por los eventos registrados por el equipo. Por eso la plataforma evalúa las lecturas con los límites vigentes configurados en este espacio y guarda los del detector aparte para comparar. Debajo de los indicadores puedes alternar entre «Límites vigentes del programa» y «Los que trae el equipo». Los gráficos dibujan el juego elegido; la tabla hora a hora y el informe siempre evalúan con los límites vigentes. En «Configurar límites» puedes registrar los valores y su fuente para este programa; los del equipo se conservan sin cambios.",
+        "El archivo puede traer límites del detector que no corresponden a la evaluación del programa. La plataforma evalúa las lecturas con los límites vigentes configurados en este espacio. Los usuarios autorizados para configurar pueden consultar los valores originales del detector en Configuración, en «Límites del equipo». Si no tienes acceso, solicita esta información al responsable del espacio. Los gráficos, la tabla y el informe usan los límites vigentes del programa. Los usuarios con permiso pueden registrar sus valores y su fuente en Configuración; los valores originales del detector se conservan sin cambios.",
     },
   ];
 }

@@ -225,7 +225,7 @@ export class ExposicionGasesService {
    * Las métricas de la serie. Cada jornada usa su propia dosis, duración y
    * límite; el escalar `twa` es la jornada con mayor proporción de su límite
    * (o, sin TWA, la mejor cubierta) y de ella salen la jornada, el factor del
-   * turno y la calidad que se muestran.
+   * turno que se muestran. Los avisos incluyen todas las jornadas del rango.
    */
   calcular(
     lecturas: LecturaExposicion[],
@@ -253,7 +253,18 @@ export class ExposicionGasesService {
       [...jornadas].sort((a, b) => b.coberturaMin - a.coberturaMin)[0];
     const jornadaMin = referencia?.jornadaMin ?? 0;
     const jornadaHoras = referencia?.jornadaHoras ?? 0;
-    const calidad = referencia?.calidad ?? evaluarCalidad(0, 0, null);
+    const calidadReferencia = referencia?.calidad ?? evaluarCalidad(0, 0, null);
+    const calidad: CalidadMedicion = {
+      ...calidadReferencia,
+      // SS-19 / DEF-46: los escalares siguen siendo de la jornada de referencia;
+      // los motivos no pueden ocultar los problemas de los demás días.
+      motivos:
+        jornadas.length > 1
+          ? jornadas.flatMap((j) =>
+              j.calidad.motivos.map((m) => `${j.fecha}: ${m}`),
+            )
+          : calidadReferencia.motivos,
+    };
 
     const pico = primero(pasos, (a, b) => a.v > b.v);
     const minimo = primero(pasos, (a, b) => a.v < b.v);

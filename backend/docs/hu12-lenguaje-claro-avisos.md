@@ -2,6 +2,8 @@
 
 Entrega de desarrollo: 01/12/2026. Rama local: develop.
 
+Actualización 02/12/2026: [corrección de ronda 1 SS-17 / SS-253](ss-17-correccion-ronda1.md). Resuelve DEF-40 a DEF-44 y aclara OBS-205. Para datos existentes requiere aplicar la migración 0148 en el entorno de pruebas; los resultados históricos de este documento corresponden a la entrega inicial.
+
 ## Implementación por criterio
 
 | Criterio | Comportamiento |
@@ -44,4 +46,4 @@ Los valores del modo simulación siguen identificados por su presentación actua
 No se ejecutó E2E de navegador ni una prueba nueva del despliegue. Antes de pasar
 a QA: publicar la entrega, desplegarla en su entorno y adjuntar PR/revisión y CI.
 La aceptación de QA/PO sigue pendiente. No se generaron veredictos de QA ni se
-modificó su subtarea. Los cambios de esta HU no requieren una migración nueva.
+modificó su subtarea. La entrega inicial no requería migración; la corrección de ronda 1 añade 0148 para actualizar la cita heredada de oxígeno.

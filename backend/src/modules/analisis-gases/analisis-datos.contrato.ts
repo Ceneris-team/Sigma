@@ -441,7 +441,7 @@ export interface FlotaGases {
  *   sobreexposición aunque ninguna lectura hiciera saltar la alarma.
  * - `con_alarmas`: hubo alarmas, todas en el punto de ajuste (`baja`).
  * - `incompleta`: sin alarmas, pero algún gas no tiene medición suficiente
- *   para sus indicadores (`CalidadMedicion.indicadoresDisponibles`): no se
+ *   por disponibilidad, cobertura o cadencia (`CalidadMedicion.motivos`): no se
  *   puede afirmar que fue conforme.
  * - `conforme`: sin alarmas y con todos los gases medidos.
  */
@@ -496,7 +496,7 @@ export interface VeredictoJornada {
   alarmas: number;
   /** Las de nivel `alta`: las que hacen la jornada no conforme. */
   alarmasEvacuacion: number;
-  /** Gases sin medición suficiente para sus indicadores. */
+  /** Gases con avisos de disponibilidad, cobertura o cadencia de la jornada. */
   gasesIncompletos: string[];
   /** Gases con TWA confiable por encima de su límite ajustado a la jornada. */
   gasesTwaExcedido: string[];

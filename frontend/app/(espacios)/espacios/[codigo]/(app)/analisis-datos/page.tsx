@@ -25,6 +25,8 @@ import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Sigla } from "./Sigla";
 import { AvisosAgrupados } from "./AvisosAgrupados";
 import type { AvisoCalidad } from "./avisos-calidad";
+import { mostrarAvisoMuestreo } from "./avisos-calidad";
+import { coberturaDeJornadas } from "./cobertura-jornadas";
 import { Colapsable, Tarjeta, btnEnlace, btnPrimario } from "./ui";
 import {
   BannerPeligro,
@@ -203,10 +205,8 @@ export default function PanelGasesPage() {
   }
 
   const expo = serie?.exposicion ?? null;
-  const cobertura =
-    expo && expo.periodoMin > 0
-      ? Math.min(100, Math.round((expo.coberturaMin / expo.periodoMin) * 100))
-      : null;
+  const coberturaMedida = coberturaDeJornadas(serie?.jornadas ?? [], expo);
+  const cobertura = coberturaMedida.porcentaje;
   const horasConDatos = serie ? serie.horas.filter((h) => h.lecturas > 0) : [];
   const horasFuera = horasConDatos.filter((h) => h.fueraLimite);
   // Las alarmas que grabó el propio detector van arriba, con el aviso de fuera
@@ -321,16 +321,15 @@ export default function PanelGasesPage() {
                   contenido: motivo,
                 }),
               ),
-              cobertura !== null &&
-                cobertura < 50 && {
+              mostrarAvisoMuestreo(cobertura, serie.calidad?.motivos ?? []) && {
                   clave: "muestreo",
                   tono: "amber",
                   contenido: (
                     <>
                       Faltan lecturas en parte del periodo: solo el <b>{cobertura}%</b> de los
                       intervalos de {serie.cadenciaMin} min del periodo tiene
-                      lectura ({fmtMinutos(expo.coberturaMin)} de{" "}
-                      {fmtMinutos(expo.periodoMin)}).
+                      lectura ({fmtMinutos(coberturaMedida.coberturaMin)} de{" "}
+                      {fmtMinutos(coberturaMedida.periodoMin)} de las jornadas).
                       {expo.aplicaExposicion && (
                         <>
                           {" "}

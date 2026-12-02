@@ -13,6 +13,16 @@ export type TonoAviso = "alarma" | "red" | "amber" | "info";
 /** Cuántos avisos se ven sin desplegar nada (criterio 2 de HU-11). */
 export const MAX_AVISOS_VISIBLES = 2;
 
+/** SS-17 / DEF-40: el motivo del backend ya explica la falta de cobertura.
+ * El aviso del panel queda como respaldo para respuestas sin ese diagnóstico.
+ * Los demás motivos (cadencia, sensor, etc.) se conservan.
+ */
+export function mostrarAvisoMuestreo(cobertura: number | null, motivos: readonly string[]): boolean {
+  return cobertura !== null && cobertura < 50 && !motivos.some(m =>
+    /^(?:\d{4}-\d{2}-\d{2}:\s*)?(Cobertura insuficiente(?: para el TWA)?|Indicadores no disponibles):/i.test(m.trim()),
+  );
+}
+
 /** Menor = más grave = más arriba. */
 const GRAVEDAD: Record<TonoAviso, number> = {
   alarma: 0,
