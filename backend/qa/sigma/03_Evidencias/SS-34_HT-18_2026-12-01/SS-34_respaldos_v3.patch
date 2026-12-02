@@ -1,0 +1,448 @@
+diff --git a/docs/runbooks/respaldos-ht18.md b/docs/runbooks/respaldos-ht18.md
+new file mode 100644
+index 00000000..9d06a06a
+--- /dev/null
++++ b/docs/runbooks/respaldos-ht18.md
+@@ -0,0 +1,117 @@
++# HT-18 · Respaldos con PITR y prueba de restauración
++
++Tarea: SS-34 (HT-18). Subtareas: SS-109 (T01), SS-110 (T02), SS-111 (T03), QA SS-262.
++Fecha: 2026-12-01. Estado: **archivado continuo y respaldo base ACTIVOS en producción desde el 01/12/2026 (22:02 UTC), con autorización de DevSecOps; falta la restauración de prueba desde el bucket (SS-111) y la alerta de archivado.**
++
++## Metas (SAD · Q-03 y Q-04 · RNF-04)
++
++| Meta | Valor | Cómo se mide |
++|---|---|---|
++| RPO | **≤ 900 s (15 min)** | `incidente − último commit recuperado` |
++| RTO | **≤ 14 400 s (4 h)** | `servicio restablecido − incidente`, con reloj completo |
++
++El procedimiento de recuperación del servicio completo es el [runbook HT-27](recuperacion-ht27.md).
++Este documento cubre lo que HT-27 pide a HT-18: el respaldo continuo y su prueba.
++
++## Diseño propuesto (HT-18-T01 y T02) — no aplicado
++
++Un `pg_dump` diario **no** cumple un RPO de 15 min. Se usa respaldo físico base + archivado continuo de WAL:
++
++| Parámetro | Valor propuesto | Por qué |
++|---|---|---|
++| `wal_level` | `replica` | Necesario para archivar |
++| `archive_mode` | `on` (**requiere reiniciar PostgreSQL**) | Activa el archivado |
++| `archive_timeout` | `300` (s) | Cierra el segmento cada 5 min aunque haya poco tráfico: acota la pérdida a ~5 min (RPO ≤ 900 s con margen) |
++| `archive_command` | sube el segmento a S3 y falla si no se pudo subir | Un WAL no archivado no cuenta como respaldado |
++| Respaldo base | `pg_basebackup --checkpoint=fast`, semanal (o diario) | Sin `--checkpoint=fast` espera hasta ~4,5 min por un checkpoint repartido |
++| Cifrado | SSE-KMS del bucket (clave propia) | El respaldo está cifrado en reposo; probar el descifrado desde la región de destino |
++| Otra región | Replicación entre regiones del bucket | Pérdida regional: medir el retraso de la copia remota, no solo el éxito local |
++| Retención | 14 días de PITR + 1 base mensual por 6 meses | A confirmar con el PO |
++| Vigilancia | Alerta a los 5 min sin WAL nuevo; escalar a los 10 | Margen operativo de HT-27, no una garantía |
++
++Particularidades del servidor actual (una instancia Lightsail):
++- El PITR es **por clúster**: el mismo respaldo cubre `sigma_db`, `eter_db`, `almacen` y CENERIS v2. Restaurar a un punto en el tiempo los retrocede **todos**.
++- Los archivos (uploads, PDF) **no** están en el respaldo SQL: hay que versionarlos y respaldarlos aparte, con un punto coherente con la base (ver HT-27).
++
++### Lo que falta para aplicarlo (decide Fabio / DevSecOps)
++1. Un bucket en otra región, clave KMS y un usuario o rol IAM con permisos mínimos de escritura en ese bucket.
++2. Una ventana de mantenimiento para reiniciar PostgreSQL (activar `archive_mode`).
++3. Espacio en disco para el WAL mientras no se pueda subir.
++4. Visto bueno para cambiar `postgresql.conf` del servidor de producción.
++
++## Ensayo de recuperación (HT-18-T03) — hecho en un clúster desechable
++
++`bash scripts/respaldos/ensayo-pitr.sh` levanta un PostgreSQL privado con archivado, hace un respaldo base,
++escribe datos antes y después de un momento objetivo, simula la caída del servidor y restaura a ese momento.
++No toca ninguna base existente. Resultado del 01/12/2026 (PostgreSQL 18.4, 200 000 filas, 22 MB):
++
++| Comprobación | Resultado |
++|---|---|
++| Recupera lo anterior al momento objetivo (1 000 de 1 000) | ✅ |
++| **No** aparece lo posterior (0 de 500): es PITR de verdad | ✅ |
++| El servicio restaurado acepta escrituras | ✅ |
++| RTO medido | 8,3 s (≤ 14 400 s) |
++| RPO medido | 0,7 s en el ensayo; **de peor caso ≈ `archive_timeout`** (60 s en el ensayo, 300 s propuestos) |
++
++**Límites:** es un ensayo local y pequeño. El RTO real depende del tamaño de producción, de la descarga desde la otra
++región y del tiempo de aprovisionar un servidor; **hay que repetir la prueba en producción** y cada trimestre.
++Un RPO de 0,7 s no es el RPO de producción: el peor caso lo fija `archive_timeout` más el retraso de la copia remota.
++
++## Restauración (resumen)
++1. Aprovisionar o elegir el destino aislado; no restaurar sobre producción.
++2. Descargar y descifrar el respaldo base y el WAL; copiar el base al directorio de datos.
++3. Crear `recovery.signal` y configurar `restore_command` y `recovery_target_time` (UTC).
++4. Arrancar, esperar a que salga de recuperación y ejecutar las pruebas funcionales.
++5. Registrar UTC de incidente, punto recuperado y servicio restablecido (plantilla de HT-27).
++
++## Infraestructura creada en AWS (01/12/2026)
++
++| Recurso | Valor |
++|---|---|
++| Bucket | `ceneris-sigma-respaldos-prod`, región **us-east-2 (Ohio)**; el servidor está en us-east-1 (Virginia) |
++| Configuración del bucket | Sin acceso público, control de versiones **activado**, cifrado SSE-S3 |
++| Usuario IAM | `sigma-respaldos`, sin acceso a la consola |
++| Política | `sigma-respaldos-escritura`: **solo escribir** (`PutObject`, `AbortMultipartUpload`) y listar en ese bucket. No lee ni borra: si la clave se filtra, las copias no se pueden destruir |
++| Clave de acceso | Guardada en el almacén de secretos de Ceneris. **Nunca en el repositorio** |
++
++Para **restaurar** hace falta una credencial de **lectura** distinta (la de un administrador o una política `GetObject` aparte).
++
++## Pasos en el servidor — requieren autorización y una ventana
++
++Scripts: [`archivar-wal.sh`](../../scripts/respaldos/archivar-wal.sh), [`respaldo-base.sh`](../../scripts/respaldos/respaldo-base.sh), [`probar-s3.sh`](../../scripts/respaldos/probar-s3.sh).
++
++**Antes:** autorización de DevSecOps, un respaldo normal (`pg_dumpall`) guardado aparte, y comprobar el disco (`df -h`; la instancia tiene 80 GB y el WAL se acumula si S3 falla).
++
++1. Instalar AWS CLI v2 si no está (`aws --version`).
++2. Guardar la clave en `/var/lib/postgresql/.aws/credentials` (perfil `default`), propietario `postgres`, permisos `600`.
++3. Copiar los scripts a `/opt/sigma-respaldos/` (propietario `postgres`, `chmod 750`) y crear `respaldos.env` (permisos `600`) con `SIGMA_RESPALDOS_BUCKET=ceneris-sigma-respaldos-prod` y `AWS_SHARED_CREDENTIALS_FILE=/var/lib/postgresql/.aws/credentials`.
++4. **Probar sin reiniciar nada:** `sudo -u postgres /opt/sigma-respaldos/probar-s3.sh`. Debe decir `OK: se escribió s3://…`.
++5. En `postgresql.conf`: `archive_mode = on`, `archive_timeout = 300`, `archive_command = '/opt/sigma-respaldos/archivar-wal.sh %p %f'` (`wal_level` ya es `replica` desde PostgreSQL 10). **Cambiar `archive_mode` exige reiniciar PostgreSQL una vez** (unos segundos): hacerlo en la ventana acordada.
++6. Comprobar que archiva: `SELECT last_archived_wal, failed_count, last_failed_wal FROM pg_stat_archiver;` (`failed_count` no debe crecer) y que aparecen objetos en `wal/`.
++7. Respaldo base inicial: `sudo -u postgres /opt/sigma-respaldos/respaldo-base.sh`, y programarlo en cron (semanal).
++8. Alerta: avisar si `now() - last_archived_time` supera 5 minutos y escalar a los 10 (HT-27).
++9. Prueba de restauración con una credencial de lectura, en un directorio y un puerto aparte, y registrar RPO y RTO.
++
++**Reversa:** `archive_mode = off` y reiniciar. Los objetos ya subidos quedan en el bucket.
++
++
++## Resultado en producción (01/12/2026)
++
++Servidor: Lightsail Ubuntu, **PostgreSQL 14.24**, clúster `postgresql@14-main`, `/etc/postgresql/14/main`. Bases: `sigma_db` 68 MB, `eter_db` 16 MB, `almacen` 12 MB.
++
++| Paso | Resultado |
++|---|---|
++| Respaldo normal previo (`pg_dumpall`) | 1,3 MB, `gzip -t` correcto, 3 bases y 167 tablas con datos |
++| Escritura de prueba a S3 con el usuario de solo escritura | Correcta (`pruebas/…`) |
++| Configuración | `conf.d/archivado-sigma.conf`: `archive_mode=on`, `archive_timeout=300`, `archive_command` al script. Validada con `pg_reload_conf()` (`pending_restart = t`) |
++| Reinicio de `postgresql@14-main` | ~3 s; Sigma sigue funcionando; las conexiones (13) reconectaron |
++| Archivado | `pg_stat_archiver`: `failed_count = 0`; `000000010000000000000043.gz` (16 KB) presente en `s3://ceneris-sigma-respaldos-prod/wal/` (us-east-2) |
++| Respaldo base | 18,3 MB en `base/base-20261201T220402Z.tar.gz` (4 s) |
++| Programación | `/etc/cron.d/sigma-respaldos`: domingo 08:00 UTC (03:00 Lima) |
++
++**Notas de operación:**
++- Los comodines sobre `/opt/sigma-respaldos` deben ir dentro de `sudo bash -c '…'`: la carpeta es de `postgres` y el usuario `ubuntu` no la puede leer.
++- La terminal web de Lightsail rompe los bloques de varias líneas al pegar (mete líneas en blanco, y un `#!` que no es la primera línea invalida el script): se instalan los archivos con `echo '<base64>' | base64 -d | sudo -u postgres tee …`.
++- AWS CLI instalado: 1.22 (v1). Sirve para `aws s3 cp - s3://…` con `--sse AES256`.
++
++**Pendiente:** restauración de prueba desde el bucket (`restaurar-prueba-s3.sh`, con un usuario de lectura temporal que se borra después), alerta si pasan 5 minutos sin WAL nuevo (HT-27) y medir RPO y RTO reales.
+diff --git a/scripts/respaldos/archivar-wal.sh b/scripts/respaldos/archivar-wal.sh
+new file mode 100644
+index 00000000..de6da5e7
+--- /dev/null
++++ b/scripts/respaldos/archivar-wal.sh
+@@ -0,0 +1,27 @@
++#!/usr/bin/env bash
++# HT-18 (SS-34) · archive_command de PostgreSQL: sube un segmento de WAL a S3, cifrado.
++#
++# Uso en postgresql.conf:  archive_command = '/opt/sigma-respaldos/archivar-wal.sh %p %f'
++# PostgreSQL considera el WAL respaldado SOLO si este script sale con 0, y reintenta si falla:
++# por eso ningún error se ignora (set -e, pipefail).
++#
++# Variables (en /opt/sigma-respaldos/respaldos.env, legible solo por postgres):
++#   SIGMA_RESPALDOS_BUCKET   bucket de destino, p. ej. ceneris-sigma-respaldos-prod
++#   SIGMA_RESPALDOS_REGION   región del bucket (por defecto us-east-2)
++#   SIGMA_RESPALDOS_PREFIJO  carpeta del bucket (por defecto wal)
++#   AWS_SHARED_CREDENTIALS_FILE  archivo de credenciales del usuario sigma-respaldos
++# Las credenciales NUNCA van en el repositorio ni en este script.
++set -euo pipefail
++
++[ $# -eq 2 ] || { echo "Uso: $0 <ruta-del-wal> <nombre-del-wal>" >&2; exit 2; }
++RUTA="$1"; NOMBRE="$2"
++ENV_ARCHIVO="${SIGMA_RESPALDOS_ENV:-/opt/sigma-respaldos/respaldos.env}"
++# shellcheck disable=SC1090
++[ -f "$ENV_ARCHIVO" ] && . "$ENV_ARCHIVO"
++BUCKET="${SIGMA_RESPALDOS_BUCKET:?Falta SIGMA_RESPALDOS_BUCKET}"
++REGION="${SIGMA_RESPALDOS_REGION:-us-east-2}"
++PREFIJO="${SIGMA_RESPALDOS_PREFIJO:-wal}"
++
++# Comprimido (un WAL de 16 MB baja mucho) y cifrado en reposo por S3 (SSE-S3).
++gzip -c "$RUTA" | aws s3 cp - "s3://$BUCKET/$PREFIJO/$NOMBRE.gz" \
++  --region "$REGION" --sse AES256 --only-show-errors
+diff --git a/scripts/respaldos/ensayo-pitr.sh b/scripts/respaldos/ensayo-pitr.sh
+new file mode 100644
+index 00000000..76d8a40c
+--- /dev/null
++++ b/scripts/respaldos/ensayo-pitr.sh
+@@ -0,0 +1,183 @@
++#!/usr/bin/env bash
++# HT-18 (SS-34) · Ensayo de recuperación a un punto en el tiempo (PITR).
++#
++# Levanta un clúster PostgreSQL PRIVADO y desechable, con archivado de WAL, y
++# comprueba de punta a punta lo que HT-18 exige de producción:
++#   1. respaldo base + WAL archivado → recuperar a un momento exacto (PITR);
++#   2. cuánto se pierde al caer el servidor sin cerrar el WAL (RPO medido);
++#   3. cuánto tarda en volver a estar disponible (RTO medido, reloj completo).
++#
++# NO toca ninguna base existente ni producción: todo vive en un directorio
++# temporal y en un puerto propio. Sirve para QA (SS-262) y para repetir la
++# prueba cada trimestre (HT-18-T03).
++#
++# Uso:   bash scripts/respaldos/ensayo-pitr.sh [directorio-de-trabajo]
++# Env:   PGBIN   carpeta de binarios de PostgreSQL (initdb, pg_ctl, psql…)
++#        PUERTO  puerto del clúster de ensayo (por defecto 5441; el restaurado usa +1)
++#        FILAS   filas del volumen inicial (por defecto 200000)
++# Salida: 0 si todas las comprobaciones pasan; 1 si alguna falla.
++set -euo pipefail
++
++PGBIN="${PGBIN:-}"
++if [ -z "$PGBIN" ]; then
++  if command -v initdb >/dev/null 2>&1; then PGBIN="$(dirname "$(command -v initdb)")"
++  elif [ -d "/c/Program Files/PostgreSQL/18/bin" ]; then PGBIN="/c/Program Files/PostgreSQL/18/bin"
++  elif [ -d "/usr/lib/postgresql/18/bin" ]; then PGBIN="/usr/lib/postgresql/18/bin"
++  else echo "No encuentro PostgreSQL: define PGBIN." >&2; exit 2; fi
++fi
++PUERTO="${PUERTO:-5441}"
++PUERTO_REST=$((PUERTO + 1))
++FILAS="${FILAS:-200000}"
++TRABAJO="${1:-$(mktemp -d)}"
++mkdir -p "$TRABAJO"
++TRABAJO="$(cd "$TRABAJO" && pwd)"
++
++es_windows() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0 ;; *) return 1 ;; esac; }
++ruta() { if es_windows; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
++ruta_w() { if es_windows; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
++pg() { "$PGBIN/$1" "${@:2}"; }
++sql() { pg psql -h 127.0.0.1 -p "$1" -U ensayo -d "$2" -Atq -c "$3"; }
++ahora_ms() { date +%s%3N; }
++# Cierra el segmento de WAL actual y espera a que el archivador lo haya copiado:
++# un cambio solo cuenta como respaldado cuando su WAL ya salió del servidor.
++cerrar_y_esperar_wal() {
++  local seg
++  seg=$(sql "$PUERTO" sigma_ensayo "SELECT pg_walfile_name(pg_switch_wal() - 1)")
++  for _ in $(seq 1 60); do
++    [ "$(sql "$PUERTO" postgres "SELECT coalesce(last_archived_wal >= '$seg', false) FROM pg_stat_archiver")" = "t" ] && return 0
++    sleep 1
++  done
++  echo "El segmento $seg no se archivó en 60 s." >&2; return 1
++}
++
++DATOS="$TRABAJO/datos"; ARCH="$TRABAJO/wal_archivado"; BASE="$TRABAJO/respaldo_base"; REST="$TRABAJO/restaurado"
++mkdir -p "$ARCH"
++REPORTE="$TRABAJO/resultado.txt"; : > "$REPORTE"
++FALLAS=0
++registrar() { echo "$*" | tee -a "$REPORTE"; }
++comprobar() { # descripcion, condicion(0=ok)
++  if [ "$2" -eq 0 ]; then registrar "OK     $1"; else registrar "FALLA  $1"; FALLAS=$((FALLAS + 1)); fi
++}
++limpiar() {
++  pg pg_ctl -D "$(ruta "$DATOS")" -m immediate stop >/dev/null 2>&1 || true
++  pg pg_ctl -D "$(ruta "$REST")" -m immediate stop >/dev/null 2>&1 || true
++}
++trap limpiar EXIT
++
++registrar "HT-18 · ensayo de PITR · $(date -u +%Y-%m-%dT%H:%M:%SZ) · $(pg postgres --version)"
++registrar "Trabajo: $TRABAJO · puerto $PUERTO / $PUERTO_REST · $FILAS filas"
++
++# ── comandos de archivado y restauración según el sistema ──
++if es_windows; then
++  CMD_ARCH="copy \"%p\" \"$(ruta_w "$ARCH")\\%f\""
++  CMD_REST="copy \"$(ruta_w "$ARCH")\\%f\" \"%p\""
++else
++  CMD_ARCH="test ! -f '$ARCH/%f' && cp '%p' '$ARCH/%f'"
++  CMD_REST="cp '$ARCH/%f' '%p'"
++fi
++# En postgresql.conf la barra invertida es un carácter de escape: en Windows hay que duplicarla.
++CMD_ARCH="$(printf '%s' "$CMD_ARCH" | sed 's/\\/\\\\/g')"
++CMD_REST="$(printf '%s' "$CMD_REST" | sed 's/\\/\\\\/g')"
++
++# ── 1. clúster de ensayo con archivado de WAL ──
++pg initdb -D "$(ruta "$DATOS")" -U ensayo -A trust --encoding=UTF8 >/dev/null
++cat >> "$DATOS/postgresql.conf" <<EOF
++port = $PUERTO
++listen_addresses = '127.0.0.1'
++wal_level = replica
++archive_mode = on
++archive_command = '$CMD_ARCH'
++# En producción: 300 s acota la pérdida a ~5 min (RPO ≤ 900 s). Aquí 60 s para el ensayo.
++archive_timeout = 60
++EOF
++pg pg_ctl -D "$(ruta "$DATOS")" -l "$TRABAJO/servidor.log" -w start >/dev/null
++sql "$PUERTO" postgres "CREATE DATABASE sigma_ensayo" >/dev/null
++sql "$PUERTO" sigma_ensayo "CREATE TABLE datos (id bigserial PRIMARY KEY, fase text NOT NULL, creado timestamptz NOT NULL DEFAULT clock_timestamp())" >/dev/null
++sql "$PUERTO" sigma_ensayo "INSERT INTO datos (fase) SELECT 'inicial' FROM generate_series(1, $FILAS)" >/dev/null
++registrar "Volumen inicial: $(sql "$PUERTO" sigma_ensayo "SELECT pg_size_pretty(pg_database_size('sigma_ensayo'))")"
++
++# ── 2. respaldo base ──
++T0=$(ahora_ms)
++# --checkpoint=fast: sin él espera el checkpoint «repartido» (hasta ~4,5 min con la configuración por defecto).
++pg pg_basebackup -h 127.0.0.1 -p "$PUERTO" -U ensayo -D "$(ruta "$BASE")" -Fp -X stream --checkpoint=fast >/dev/null
++registrar "Respaldo base: $(( $(ahora_ms) - T0 )) ms"
++
++# ── 3. cambios posteriores: A (se debe recuperar), momento objetivo, B (no) ──
++sql "$PUERTO" sigma_ensayo "INSERT INTO datos (fase) SELECT 'A_antes' FROM generate_series(1, 1000)" >/dev/null
++cerrar_y_esperar_wal
++sleep 2
++OBJETIVO=$(sql "$PUERTO" sigma_ensayo "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US')")
++sleep 2
++sql "$PUERTO" sigma_ensayo "INSERT INTO datos (fase) SELECT 'B_despues' FROM generate_series(1, 500)" >/dev/null
++cerrar_y_esperar_wal
++# C: escritura reciente SIN cerrar el segmento de WAL (lo que se perdería en un desastre real)
++sql "$PUERTO" sigma_ensayo "INSERT INTO datos (fase) SELECT 'C_sin_archivar' FROM generate_series(1, 100)" >/dev/null
++ULTIMO_COMMIT=$(sql "$PUERTO" sigma_ensayo "SELECT to_char(max(creado) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') FROM datos")
++registrar "Momento objetivo de la recuperación (UTC): $OBJETIVO"
++
++# ── 4. incidente: el servidor cae de golpe ──
++T_INCIDENTE=$(ahora_ms)
++pg pg_ctl -D "$(ruta "$DATOS")" -m immediate stop >/dev/null
++registrar "Incidente simulado: parada inmediata del servidor"
++
++# ── 5. restaurar a un punto en el tiempo (PITR) ──
++T_REST0=$(ahora_ms)
++cp -r "$BASE" "$REST"
++touch "$REST/recovery.signal"
++cat >> "$REST/postgresql.conf" <<EOF
++port = $PUERTO_REST
++archive_mode = off
++restore_command = '$CMD_REST'
++recovery_target_time = '$OBJETIVO+00'
++recovery_target_action = 'promote'
++EOF
++rm -f "$REST/postmaster.pid"
++pg pg_ctl -D "$(ruta "$REST")" -l "$TRABAJO/restaurado.log" -w -t 300 start >/dev/null
++for _ in $(seq 1 120); do
++  [ "$(sql "$PUERTO_REST" sigma_ensayo "SELECT pg_is_in_recovery()" 2>/dev/null || echo t)" = "f" ] && break
++  sleep 1
++done
++T_REST1=$(ahora_ms)
++RTO_MS=$(( T_REST1 - T_INCIDENTE ))
++REST_MS=$(( T_REST1 - T_REST0 ))
++
++# ── 6. comprobaciones ──
++total() { sql "$PUERTO_REST" sigma_ensayo "SELECT count(*) FROM datos WHERE fase = '$1'"; }
++[ "$(sql "$PUERTO_REST" sigma_ensayo "SELECT pg_is_in_recovery()")" = "f" ]; comprobar "el servicio restaurado acepta escrituras (salió de recuperación)" $?
++[ "$(total inicial)" = "$FILAS" ]; comprobar "los $FILAS registros del respaldo base están completos" $?
++[ "$(total A_antes)" = "1000" ]; comprobar "los cambios anteriores al momento objetivo se recuperaron (A = 1000)" $?
++[ "$(total B_despues)" = "0" ]; comprobar "los cambios posteriores al momento objetivo NO aparecen (B = 0): es PITR de verdad" $?
++sql "$PUERTO_REST" sigma_ensayo "INSERT INTO datos (fase) VALUES ('post_restauracion')" >/dev/null; comprobar "la base restaurada escribe con normalidad" $?
++[ "$RTO_MS" -le 14400000 ]; comprobar "RTO medido ${RTO_MS} ms ≤ 14 400 000 ms (4 h, RNF-04)" $?
++
++# ── 7. RPO de un desastre real: lo que cae sin archivar ──
++# Segunda recuperación al final del archivo, para medir lo perdido frente al último commit.
++pg pg_ctl -D "$(ruta "$REST")" -m fast stop >/dev/null
++rm -rf "$REST"; cp -r "$BASE" "$REST"; touch "$REST/recovery.signal"
++cat >> "$REST/postgresql.conf" <<EOF
++port = $PUERTO_REST
++archive_mode = off
++restore_command = '$CMD_REST'
++recovery_target_timeline = 'latest'
++recovery_target_action = 'promote'
++EOF
++rm -f "$REST/postmaster.pid"
++pg pg_ctl -D "$(ruta "$REST")" -l "$TRABAJO/restaurado_final.log" -w -t 300 start >/dev/null
++for _ in $(seq 1 120); do
++  [ "$(sql "$PUERTO_REST" sigma_ensayo "SELECT pg_is_in_recovery()" 2>/dev/null || echo t)" = "f" ] && break
++  sleep 1
++done
++ULTIMO_RECUPERADO=$(sql "$PUERTO_REST" sigma_ensayo "SELECT to_char(max(creado) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') FROM datos WHERE fase <> 'post_restauracion'")
++RPO_S=$(sql "$PUERTO_REST" sigma_ensayo "SELECT round(extract(epoch FROM ('$ULTIMO_COMMIT'::timestamp - '$ULTIMO_RECUPERADO'::timestamp))::numeric, 3)")
++PERDIDAS=$(sql "$PUERTO_REST" sigma_ensayo "SELECT 100 - count(*) FROM datos WHERE fase = 'C_sin_archivar'")
++registrar "Último commit antes del incidente (UTC): $ULTIMO_COMMIT"
++registrar "Último commit recuperado (UTC):          $ULTIMO_RECUPERADO"
++registrar "Filas perdidas (escritas sin cerrar el WAL): $PERDIDAS de 100"
++registrar "RPO medido: ${RPO_S} s en este ensayo (el incidente llegó casi al cerrar el último segmento)."
++registrar "RPO de peor caso = archive_timeout + retraso de copia: 60 s aquí; con los 300 s propuestos para producción, ~5 min."
++awk "BEGIN{exit !($RPO_S <= 900)}"; comprobar "RPO medido ${RPO_S} s ≤ 900 s (15 min, RNF-04)" $?
++
++registrar ""
++registrar "RESUMEN: RTO ${RTO_MS} ms (restauración ${REST_MS} ms) · RPO ${RPO_S} s · fallas: $FALLAS"
++registrar "Límite: es un ensayo local con $FILAS filas. El RTO de producción depende del tamaño real y de la red de la otra región; hay que repetirlo allí (HT-18-T03)."
++exit $(( FALLAS > 0 ? 1 : 0 ))
+diff --git a/scripts/respaldos/probar-s3.sh b/scripts/respaldos/probar-s3.sh
+new file mode 100644
+index 00000000..1f34ccc0
+--- /dev/null
++++ b/scripts/respaldos/probar-s3.sh
+@@ -0,0 +1,15 @@
++#!/usr/bin/env bash
++# HT-18 (SS-34) · Prueba SIN reiniciar nada: sube un archivo pequeño al bucket con las
++# credenciales de sigma-respaldos y comprueba que se pudo escribir.
++# (El usuario de respaldos solo puede ESCRIBIR: no lee ni borra, así que el archivo
++# de prueba queda en pruebas/ y se borra con otra credencial.)
++set -euo pipefail
++ENV_ARCHIVO="${SIGMA_RESPALDOS_ENV:-/opt/sigma-respaldos/respaldos.env}"
++# shellcheck disable=SC1090
++[ -f "$ENV_ARCHIVO" ] && . "$ENV_ARCHIVO"
++BUCKET="${SIGMA_RESPALDOS_BUCKET:?Falta SIGMA_RESPALDOS_BUCKET}"
++REGION="${SIGMA_RESPALDOS_REGION:-us-east-2}"
++OBJETO="pruebas/prueba-$(date -u +%Y%m%dT%H%M%SZ).txt"
++echo "prueba de escritura $(date -u +%FT%TZ) desde $(hostname)" \
++  | aws s3 cp - "s3://$BUCKET/$OBJETO" --region "$REGION" --sse AES256 --only-show-errors
++echo "OK: se escribió s3://$BUCKET/$OBJETO"
+diff --git a/scripts/respaldos/respaldo-base.sh b/scripts/respaldos/respaldo-base.sh
+new file mode 100644
+index 00000000..cbe6fdc3
+--- /dev/null
++++ b/scripts/respaldos/respaldo-base.sh
+@@ -0,0 +1,18 @@
++#!/usr/bin/env bash
++# HT-18 (SS-34) · Respaldo base físico (pg_basebackup) subido a S3, cifrado.
++# Se programa semanal (o diario) con cron, como el usuario postgres.
++# --checkpoint=fast evita esperar hasta ~4,5 min por un checkpoint repartido.
++set -euo pipefail
++ENV_ARCHIVO="${SIGMA_RESPALDOS_ENV:-/opt/sigma-respaldos/respaldos.env}"
++# shellcheck disable=SC1090
++[ -f "$ENV_ARCHIVO" ] && . "$ENV_ARCHIVO"
++BUCKET="${SIGMA_RESPALDOS_BUCKET:?Falta SIGMA_RESPALDOS_BUCKET}"
++REGION="${SIGMA_RESPALDOS_REGION:-us-east-2}"
++PREFIJO="${SIGMA_RESPALDOS_PREFIJO_BASE:-base}"
++SELLO="$(date -u +%Y%m%dT%H%M%SZ)"
++DESTINO="s3://$BUCKET/$PREFIJO/base-$SELLO.tar.gz"
++
++# tar comprimido a la salida estándar → S3, sin escribir una copia en el disco (80 GB).
++pg_basebackup -D - -Ft -X fetch -z --checkpoint=fast --label="sigma-$SELLO" \
++  | aws s3 cp - "$DESTINO" --region "$REGION" --sse AES256 --only-show-errors
++echo "Respaldo base subido: $DESTINO"
+diff --git a/scripts/respaldos/restaurar-prueba-s3.sh b/scripts/respaldos/restaurar-prueba-s3.sh
+new file mode 100644
+index 00000000..1d77da00
+--- /dev/null
++++ b/scripts/respaldos/restaurar-prueba-s3.sh
+@@ -0,0 +1,52 @@
++#!/usr/bin/env bash
++# HT-18 (SS-34 · SS-111) · Restauración de prueba desde S3 en una carpeta y un puerto APARTE.
++# No toca el clúster en producción (5432) ni sube nada a S3: archive_mode va apagado.
++# Necesita una credencial de LECTURA en el perfil [restauracion] del archivo de credenciales.
++# Uso: sudo -u postgres /opt/sigma-respaldos/restaurar-prueba-s3.sh [AAAA-MM-DD HH:MM:SS+00]   (sin hora = hasta el último WAL)
++set -euo pipefail
++. /opt/sigma-respaldos/respaldos.env
++export AWS_SHARED_CREDENTIALS_FILE
++B="$SIGMA_RESPALDOS_BUCKET"; R="$SIGMA_RESPALDOS_REGION"; P="${PERFIL_LECTURA:-restauracion}"
++PGBIN=/usr/lib/postgresql/14/bin; DEST=/var/lib/postgresql/restauracion_prueba; PUERTO=5433
++OBJETIVO="${1:-}"
++ms() { date +%s%3N; }
++T0=$(ms)
++if [ -d "$DEST/datos" ]; then "$PGBIN/pg_ctl" -D "$DEST/datos" -m immediate stop >/dev/null 2>&1 || true; fi
++rm -rf "$DEST"; mkdir -p "$DEST/datos"; chmod 700 "$DEST/datos"
++BASE=$(aws s3 ls "s3://$B/base/" --region "$R" --profile "$P" | sort | tail -1 | awk '{print $4}')
++[ -n "$BASE" ] || { echo "No hay respaldo base en s3://$B/base/" >&2; exit 1; }
++echo "Respaldo base: $BASE"
++aws s3 cp "s3://$B/base/$BASE" - --region "$R" --profile "$P" --only-show-errors | tar -xz -C "$DEST/datos"
++echo "Base descargada y extraída: $(( $(ms) - T0 )) ms"
++# Debian guarda la configuración en /etc: el respaldo trae solo los datos, así que se arma una mínima.
++cat > "$DEST/datos/postgresql.conf" <<CONF
++port = $PUERTO
++listen_addresses = ''
++unix_socket_directories = '$DEST'
++max_connections = 300
++archive_mode = off
++restore_command = 'env AWS_SHARED_CREDENTIALS_FILE=$AWS_SHARED_CREDENTIALS_FILE aws s3 cp s3://$B/wal/%f.gz - --region $R --profile $P --only-show-errors | gunzip > "%p"'
++recovery_target_action = 'promote'
++recovery_target_timeline = 'latest'
++CONF
++[ -n "$OBJETIVO" ] && echo "recovery_target_time = '$OBJETIVO'" >> "$DEST/datos/postgresql.conf"
++echo "local all all trust" > "$DEST/datos/pg_hba.conf"; : > "$DEST/datos/pg_ident.conf"
++touch "$DEST/datos/recovery.signal"
++"$PGBIN/pg_ctl" -D "$DEST/datos" -l "$DEST/servidor.log" -w -t 600 start >/dev/null
++for _ in $(seq 1 300); do
++  [ "$("$PGBIN/psql" -h "$DEST" -p $PUERTO -d postgres -Atc 'select pg_is_in_recovery()' 2>/dev/null || echo t)" = "f" ] && break
++  sleep 1
++done
++T1=$(ms)
++Q() { "$PGBIN/psql" -h "$DEST" -p $PUERTO -d "$1" -Atc "$2"; }
++echo "=== RESULTADO ==="
++echo "Salió de recuperación: $(Q postgres 'select not pg_is_in_recovery()')"
++echo "Bases restauradas: $(Q postgres "select string_agg(datname, ', ' order by datname) from pg_database where not datistemplate")"
++echo "Tablas (esquema public) restauradas en sigma_db: $(Q sigma_db "select count(*) from information_schema.tables where table_schema='public'")"
++echo "Tablas en sigma_db en producción:               $(psql -p 5432 -d sigma_db -Atc "select count(*) from information_schema.tables where table_schema='public'")"
++echo "Usuarios restaurados: $(Q sigma_db 'select count(*) from usuarios') · en producción ahora: $(psql -p 5432 -d sigma_db -Atc 'select count(*) from usuarios')"
++echo "Escribe con normalidad: $(Q sigma_db 'create temp table t_prueba(x int); insert into t_prueba values (1); select count(*) from t_prueba')"
++echo "RTO de la prueba (descargar + restaurar + disponible): $(( T1 - T0 )) ms"
++"$PGBIN/pg_ctl" -D "$DEST/datos" -m fast stop >/dev/null
++rm -rf "$DEST"
++echo "Carpeta de prueba eliminada."

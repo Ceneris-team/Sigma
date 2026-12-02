@@ -1,0 +1,21 @@
+HT-18 · ensayo de PITR · 2026-12-01T20:55:47Z · postgres (PostgreSQL) 18.4
+Trabajo: /c/Users/ceneris/AppData/Local/Temp/claude/84c2cb2ab2b10edc/ac488f44-707d-464e-a53d-8a3f36c298ec/scratchpad/ss34_final · puerto 5441 / 5442 · 200000 filas
+Volumen inicial: 22 MB
+Respaldo base: 13456 ms
+Momento objetivo de la recuperación (UTC): 2026-12-01 20:56:17.896506
+Incidente simulado: parada inmediata del servidor
+OK     el servicio restaurado acepta escrituras (salió de recuperación)
+OK     los 200000 registros del respaldo base están completos
+OK     los cambios anteriores al momento objetivo se recuperaron (A = 1000)
+OK     los cambios posteriores al momento objetivo NO aparecen (B = 0): es PITR de verdad
+OK     la base restaurada escribe con normalidad
+OK     RTO medido 8254 ms ≤ 14 400 000 ms (4 h, RNF-04)
+Último commit antes del incidente (UTC): 2026-12-01 20:56:20.755684
+Último commit recuperado (UTC):          2026-12-01 20:56:20.085075
+Filas perdidas (escritas sin cerrar el WAL): 100 de 100
+RPO medido: 0.671 s en este ensayo (el incidente llegó casi al cerrar el último segmento).
+RPO de peor caso = archive_timeout + retraso de copia: 60 s aquí; con los 300 s propuestos para producción, ~5 min.
+OK     RPO medido 0.671 s ≤ 900 s (15 min, RNF-04)
+
+RESUMEN: RTO 8254 ms (restauración 7810 ms) · RPO 0.671 s · fallas: 0
+Límite: es un ensayo local con 200000 filas. El RTO de producción depende del tamaño real y de la red de la otra región; hay que repetirlo allí (HT-18-T03).
