@@ -1,5 +1,7 @@
 # HU-15 — cobertura y cadencia insuficiente
 
+Actualización 02/12/2026: [SS-19 — corrección de ronda 1](ss-19-correccion-ronda1.md) documenta DEF-45, DEF-46 y la integración de DEF-40. Añade avisos por cobertura mínima TWA, motivos de todas las jornadas y veredicto de calidad. La evidencia de la entrega inicial que sigue es histórica.
+
 Entrega de desarrollo: 01/12/2026, develop local. Aprobación de QA pendiente.
 
 ## Criterios definidos
@@ -29,8 +31,8 @@ registros de Jornadas (`calidadPorGas`) y en las series del panel.
 
 La nueva advertencia de cobertura relativa queda en `calidad.motivos`, por lo
 que llega a los avisos agrupados del panel y a los motivos del gas seleccionado
-en cada jornada, incluidos los usuarios de consulta. No se otorga permiso de
-configuración al monitorista. Los avisos de importación por cadencia lenta y su
+en cada jornada, para usuarios autorizados a entrar al módulo. El acceso del
+monitorista y de solo lectura queda pendiente de decisión del PO (OBS-208), sin cambios de permisos. Los avisos de importación por cadencia lenta y su
 confirmación explícita se conservan.
 
 No se afirma que un resultado sin avisos pruebe ausencia de riesgo. Tampoco se
@@ -62,7 +64,7 @@ npx.cmd jest --runInBand --runTestsByPath src/modules/analisis-gases/analisis-da
 
 Publicar por PR, revisar CI y desplegar los cambios. En su entorno, QA debe
 comprobar datos completos, registros cortos, cortes prolongados y cadencia lenta;
-verificar el motivo y sus cantidades en Panel y Jornadas con rol monitorista;
+verificar el motivo y sus cantidades en Panel y Jornadas con un rol autorizado, como supervisor;
 repetir al cambiar gas, fecha y espacio para comprobar el contexto. Con varios
 avisos, desplegar las observaciones para comprobar que todos son consultables.
 

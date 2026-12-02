@@ -35,6 +35,7 @@ export function evaluarCalidad(
   coberturaMedidaMin: number,
   cadenciaMin: number | null,
   politica = politicaCalidad(),
+  aplicaExposicion = false,
 ): CalidadMedicion {
   const motivos: string[] = [];
   const indicadoresDisponibles =
@@ -45,13 +46,18 @@ export function evaluarCalidad(
       `Indicadores no disponibles: hay ${Math.round(coberturaMedidaMin * 10) / 10} min medidos en un periodo de ${Math.round(periodoMin * 10) / 10} min; se requieren al menos ${politica.intervaloMin} min medidos.`,
     );
   // Superar el mínimo absoluto no implica haber medido todo el periodo.
+  const faltaCoberturaTwa =
+    aplicaExposicion && !twaConfiable(coberturaMedidaMin);
+  const motivoTwa = `Cobertura insuficiente para el TWA: se midieron ${Math.round(coberturaMedidaMin * 10) / 10} min; se requieren al menos ${TWA_COBERTURA_MIN} min medidos.`;
   if (
     indicadoresDisponibles &&
     coberturaMedidaMin / periodoMin < COBERTURA_AVISO_PORCENTAJE / 100
   ) {
     motivos.push(
-      `Cobertura insuficiente: se midieron ${Math.round(coberturaMedidaMin * 10) / 10} de ${Math.round(periodoMin * 10) / 10} min del periodo, menos del ${COBERTURA_AVISO_PORCENTAJE} %. Faltan lecturas; los resultados no representan todo el periodo.`,
+      `Cobertura insuficiente: se midieron ${Math.round(coberturaMedidaMin * 10) / 10} de ${Math.round(periodoMin * 10) / 10} min del periodo, menos del ${COBERTURA_AVISO_PORCENTAJE} %. Faltan lecturas; los resultados no representan todo el periodo.${faltaCoberturaTwa ? ` Para confiar en el TWA se requieren al menos ${TWA_COBERTURA_MIN} min medidos.` : ''}`,
     );
+  } else if (indicadoresDisponibles && faltaCoberturaTwa) {
+    motivos.push(motivoTwa);
   }
   const cadenciaValida =
     cadenciaMin !== null && Number.isFinite(cadenciaMin) && cadenciaMin > 0;

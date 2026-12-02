@@ -112,8 +112,8 @@ export function terminosKpi(serie: Serie): Termino[] {
     {
       clave: "cobertura",
       titulo: "Cobertura",
-      que: `Qué parte del periodo tiene dato: intervalos de ${serie.cadenciaMin} min con al menos una lectura.`,
-      como: "100 % = midió sin cortes. Bajo 50 % se avisa «muestreo irregular».",
+      que: "Qué parte de las jornadas consultadas tiene tiempo medido. No incluye el descanso entre días; sí incluye las interrupciones dentro de cada jornada.",
+      como: "100 % significa que el registro está cubierto, no que su duración baste para confiar en el TWA. Para ese promedio se requieren al menos 360 min medidos por jornada y una cadencia adecuada. Bajo 50 % se avisa de la falta de lecturas.",
       para: "Mide la confianza en el resto: con poca cobertura, una excedencia pudo quedar sin registrar.",
     },
     {

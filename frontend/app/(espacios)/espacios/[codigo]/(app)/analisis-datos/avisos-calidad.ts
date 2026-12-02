@@ -19,7 +19,7 @@ export const MAX_AVISOS_VISIBLES = 2;
  */
 export function mostrarAvisoMuestreo(cobertura: number | null, motivos: readonly string[]): boolean {
   return cobertura !== null && cobertura < 50 && !motivos.some(m =>
-    /^(Cobertura insuficiente|Indicadores no disponibles):/i.test(m.trim()),
+    /^(?:\d{4}-\d{2}-\d{2}:\s*)?(Cobertura insuficiente(?: para el TWA)?|Indicadores no disponibles):/i.test(m.trim()),
   );
 }
 

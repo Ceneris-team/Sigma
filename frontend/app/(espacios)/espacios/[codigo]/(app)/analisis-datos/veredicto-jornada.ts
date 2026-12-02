@@ -75,7 +75,7 @@ export function fraseVeredicto(j: VeredictoJornada): string {
     }
     case "incompleta": {
       const faltan = j.gasesIncompletos.map(gasLabel).join(", ");
-      return `Sin alarmas, pero la medición de ${faltan} no alcanza para decidir: hace falta al menos una hora medida. Lo más cerca de un límite fue ${nombre}, con ${textoValorLimite(g)}.`;
+      return `Sin alarmas, pero la medición de ${faltan} no alcanza para decidir: revisa los avisos de cobertura y cadencia de la jornada. Para confiar en el promedio de jornada (TWA) se requieren al menos 360 min medidos y una cadencia adecuada; ese criterio no aplica a O₂ ni LEL. Lo más cerca de un límite fue ${nombre}, con ${textoValorLimite(g)}.`;
     }
     case "conforme":
       return g.porcentaje === null
