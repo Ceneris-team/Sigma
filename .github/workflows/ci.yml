@@ -168,11 +168,14 @@ jobs:
         run: semgrep --test --metrics off --config .semgrep/nestjs.yml .semgrep/nestjs.ts
       - name: Semgrep
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # PR: su base. Push: el commit anterior de la rama (un push nuevo trae
+          # solo ceros y se escanea sin bloquear, como workflow_dispatch).
+          BASE_SHA: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
                  --config .semgrep/nestjs.yml --exclude .semgrep                  --metrics off --sarif-output=semgrep.sarif
+          case "$BASE_SHA" in *[!0]*) ;; *) BASE_SHA="" ;; esac
           if [ -n "$BASE_SHA" ]; then
             semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
           else

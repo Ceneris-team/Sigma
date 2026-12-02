@@ -111,7 +111,10 @@ async function verificarRlsActivo(urlApp: string): Promise<void> {
     const [rol] = await sql<{ nombre: string; rls: boolean }[]>`
       SELECT current_user AS nombre, row_security_active('public.proyectos'::regclass) AS rls
     `;
-    if (!rol.rls) throw new Error(`RLS no se aplica al rol «${rol.nombre}». Revisa la conexión de la aplicación.`);
+    if (!rol.rls)
+      throw new Error(
+        `RLS no se aplica al rol «${rol.nombre}». Revisa la conexión de la aplicación.`,
+      );
   } finally {
     await sql.end();
   }
@@ -164,6 +167,8 @@ async function main() {
     require('./ht22/datos-tenants') as typeof import('./ht22/datos-tenants');
   const { Valores } =
     require('./ht22/valores') as typeof import('./ht22/valores');
+  const { EXCEPCIONES } =
+    require('./ht22/fixtures') as typeof import('./ht22/fixtures');
   const { Vigilancia } =
     require('./ht22/vigilancia') as typeof import('./ht22/vigilancia');
   const { MotorCruzado } =
@@ -239,7 +244,20 @@ async function main() {
       console.log(`  sin datos: ${t} — ${m}`);
     if (fuera.length)
       console.log(`  rutas fuera de controladores: ${fuera.join(', ')}`);
-    if (opcion('solo-inventario')) return !endpoints.length || fuera.length ? 2 : 0;
+    // SS-43 (DEF-32): si alguna tabla con tenant no tiene datos de A y de B, sus
+    // endpoints saldrían «AISLADO» sin nada que comparar. Es un fallo, no un aviso.
+    const huecosSiembra = siembra.catalogo.tablas.filter(
+      (t) => !siembra.tablas.includes(t) && !datos.SIEMBRA_JUSTIFICADA[t],
+    );
+    if (huecosSiembra.length) {
+      console.error(
+        `SIEMBRA INCOMPLETA: ${huecosSiembra.length} tablas con tenant sin filas de A y de B (${huecosSiembra.join(', ')}). ` +
+          'Corrige scripts/ht22/datos-tenants.ts (valores que cumplan los CHECK, tablas globales de las FK) o justifícalo en SIEMBRA_JUSTIFICADA.',
+      );
+      return 2;
+    }
+    if (opcion('solo-inventario'))
+      return !endpoints.length || fuera.length ? 2 : 0;
 
     // ── SIG-271 · intentos cruzados ─────────────────────────────────────
     const valores = await Valores.cargar(sql, siembra.catalogo);
@@ -308,6 +326,25 @@ async function main() {
     const llegaron = new Set(
       resultados.filter((r) => r.llegoAlServicio).map((r) => r.firma),
     );
+    // SS-43 (DEF-33): un endpoint cuya petición propia Y la de ataque se cortan en
+    // validación o permisos (400/401/403/422) no se probó. Solo se admite si está
+    // en EXCEPCIONES con su motivo; de lo contrario falla la suite.
+    const sinCobertura = [
+      ...new Set(
+        resultados
+          .filter(
+            (r) =>
+              r.variante === 'B' &&
+              !r.llegoAlServicio &&
+              r.propioLlegoAlServicio === false,
+          )
+          .map((r) => r.firma),
+      ),
+    ].sort();
+    const sinCoberturaJustificada = sinCobertura.filter((f) => EXCEPCIONES[f]);
+    const sinCoberturaInjustificada = sinCobertura.filter(
+      (f) => !EXCEPCIONES[f],
+    );
     const porEstado: Record<string, number> = {};
     for (const r of resultados)
       porEstado[r.estadoB] = (porEstado[r.estadoB] ?? 0) + 1;
@@ -325,6 +362,8 @@ async function main() {
       intentosEscritura: resultados.filter((r) => !r.firma.startsWith('GET'))
         .length,
       endpointsQueLlegaronAlServicio: llegaron.size,
+      endpointsSinCoberturaJustificados: sinCoberturaJustificada.length,
+      endpointsSinCoberturaInjustificados: sinCoberturaInjustificada,
       estadosConB: porEstado,
       fugas: fugas.length,
       // Control positivo: endpoints donde A recibió 2xx con sus propios datos.
@@ -351,7 +390,17 @@ async function main() {
     );
     console.log(`Evidencias en ${salida}`);
     if (!aProbar.length || fuera.length || rutasSinPrueba.length) {
-      console.error('Cobertura incompleta: faltan resultados para rutas registradas.');
+      console.error(
+        'Cobertura incompleta: faltan resultados para rutas registradas.',
+      );
+      return 2;
+    }
+    if (!autoprueba && !fugas.length && sinCoberturaInjustificada.length) {
+      console.error(
+        `COBERTURA INCOMPLETA: ${sinCoberturaInjustificada.length} endpoints no llegan al servicio ni con los recursos de A (400/401/403/422) y no están en EXCEPCIONES:\n` +
+          sinCoberturaInjustificada.map((f) => `  - ${f}`).join('\n') +
+          '\nAgrega su fixture en scripts/ht22/fixtures.ts o justifícalo en EXCEPCIONES.',
+      );
       return 2;
     }
     if (autoprueba) {

@@ -38,6 +38,16 @@ export interface CampoDto {
   esArreglo: boolean;
   /** Clase del DTO anidado (@ValidateNested + @Type). */
   anidado?: Type<unknown>;
+  /** SS-43 (DEF-33): lo que exigen @Matches, @MaxLength, @MinLength, @Min y @Max. */
+  restricciones?: Restricciones;
+}
+
+export interface Restricciones {
+  patrones?: RegExp[];
+  largoMin?: number;
+  largoMax?: number;
+  minimo?: number;
+  maximo?: number;
 }
 
 export interface Endpoint {
@@ -95,8 +105,22 @@ export function camposDto(clase: unknown): CampoDto[] {
       esArreglo: false,
     };
     const regla = m.name ?? m.type;
-    if (regla === 'isOptional' || m.type === 'conditionalValidation')
-      c.opcional = true;
+    if (regla === 'isOptional') c.opcional = true;
+    if (m.type === 'conditionalValidation') {
+      // @IsOptional() y @ValidateIf() comparten tipo. IsOptional da false con el
+      // campo vacío; un @ValidateIf que da true con el campo vacío (como
+      // «DNI si la vinculación es de trabajador») lo vuelve obligatorio.
+      let obligatorio = false;
+      try {
+        const f: unknown = m.constraints?.[0];
+        obligatorio =
+          typeof f === 'function' &&
+          (f as (o: object, v: unknown) => unknown)({}, undefined) === true;
+      } catch {
+        obligatorio = false;
+      }
+      if (!obligatorio) c.opcional = true;
+    }
     if (regla === 'isArray' || m.each) c.esArreglo = true;
     if (regla === 'isEnum' && m.constraints?.[0]) {
       const e = m.constraints[0] as Record<string, unknown>;
@@ -107,6 +131,21 @@ export function camposDto(clase: unknown): CampoDto[] {
     }
     if (regla === 'isIn' && Array.isArray(m.constraints?.[0]))
       c.valores = m.constraints[0] as unknown[];
+    const k0: unknown = m.constraints?.[0];
+    const r = (c.restricciones ??= {});
+    if (regla === 'matches' && k0 instanceof RegExp)
+      (r.patrones ??= []).push(k0);
+    if (regla === 'matches' && typeof k0 === 'string')
+      (r.patrones ??= []).push(new RegExp(k0));
+    if (regla === 'maxLength' && typeof k0 === 'number') r.largoMax = k0;
+    if (regla === 'minLength' && typeof k0 === 'number') r.largoMin = k0;
+    if (regla === 'isLength' && typeof k0 === 'number') {
+      r.largoMin = k0;
+      const k1: unknown = m.constraints?.[1];
+      if (typeof k1 === 'number') r.largoMax = k1;
+    }
+    if (regla === 'min' && typeof k0 === 'number') r.minimo = k0;
+    if (regla === 'max' && typeof k0 === 'number') r.maximo = k0;
     if (m.type === 'nestedValidation') {
       const tipo = Reflect.getMetadata(
         'design:type',

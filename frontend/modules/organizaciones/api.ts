@@ -61,11 +61,18 @@ export const ETIQUETA_ESTADO: Record<string, string> = {
   suspendido: 'Suspendida',
 };
 
+// SS-44 (DEF-28): los códigos de plan van sin tilde; la etiqueta, con ella.
+const ETIQUETAS_PLAN: Record<string, string> = {
+  basico: 'Básico',
+  estandar: 'Estándar',
+  profesional: 'Profesional',
+};
+
 export function etiquetaPlan(plan: string): string {
-  return plan
-    .replace(/_/g, ' ')
-    .replace(/^./, (c) => c.toUpperCase())
-    .replace('Estandar', 'Estándar');
+  return (
+    ETIQUETAS_PLAN[plan] ??
+    plan.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+  );
 }
 
 // ── SIG-595: operaciones del owner ──────────────────────────────────────────
