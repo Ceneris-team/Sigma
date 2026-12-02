@@ -1,0 +1,55 @@
+{
+  "front": "http://localhost:3000",
+  "resultados": [
+    {
+      "id": "UI-01",
+      "que": "Contraseña incorrecta: aviso y sigue en /login",
+      "status": 401,
+      "aviso": "Correo o contraseña incorrectos",
+      "url": "/login",
+      "captura": "EV-CP-231-A_incorrecta.png",
+      "ok": true
+    },
+    {
+      "id": "UI-02",
+      "que": "Al 5.º fallo: cuenta bloqueada con los minutos",
+      "status": 403,
+      "aviso": "Cuenta bloqueada por varios intentos fallidos. Intenta nuevamente en 15 minuto(s).",
+      "url": "/login",
+      "captura": "EV-CP-231-B_bloqueada.png",
+      "ok": true
+    },
+    {
+      "id": "UI-03",
+      "que": "Bloqueada, la contraseña correcta no entra",
+      "status": 403,
+      "aviso": "Cuenta bloqueada por varios intentos fallidos. Intenta nuevamente en 15 minuto(s).",
+      "url": "/login",
+      "ok": true
+    },
+    {
+      "id": "UI-05",
+      "que": "Celular 390 px: aviso de bloqueo visible y sin desborde",
+      "status": 403,
+      "aviso": "Cuenta bloqueada por varios intentos fallidos. Intenta nuevamente en 15 minuto(s).",
+      "url": "/login",
+      "desborde": 0,
+      "captura": "EV-CP-231-C_celular.png",
+      "ok": true
+    },
+    {
+      "id": "UI-04",
+      "que": "Límite por IP: aviso de demasiados intentos, sigue en /login",
+      "status": 429,
+      "aviso": "Demasiados intentos de inicio de sesión desde esta conexión. Espera un minuto e intenta de nuevo.",
+      "url": "/login",
+      "previos": [
+        401,
+        429
+      ],
+      "captura": "EV-CP-231-D_limite_ip.png",
+      "ok": true
+    }
+  ],
+  "usuariosRestantes": 0
+}

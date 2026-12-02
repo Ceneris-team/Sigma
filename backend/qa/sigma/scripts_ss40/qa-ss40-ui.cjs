@@ -21,6 +21,19 @@ const CLAVE = 'Qa-Ss40-Correcta!2026';
 const MAL = 'Qa-Ss40-Incorrecta!0';
 const resultados = [];
 
+
+// Ronda 3: el front de :3000 reenvía /api a otra API; se desvía a la API validada.
+async function desviar(page) {
+  const api = process.env.QA_SS40_API_DIRECTA;
+  if (!api) return page;
+  await page.route(FRONT + '/api/**', async (route) => {
+    const u = new URL(route.request().url());
+    const resp = await route.fetch({ url: api + u.pathname.replace(/^\/api/, '') + u.search });
+    await route.fulfill({ response: resp });
+  });
+  return page;
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const pool = new Pool({ connectionString: DB });
@@ -53,7 +66,7 @@ async function main() {
       return nombre;
     };
 
-    const escritorio = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+    const escritorio = await desviar(await browser.newPage({ viewport: { width: 1366, height: 768 } }));
     const u1 = await nuevo();
     const a = await intentar(escritorio, u1, MAL);
     resultados.push({ id: 'UI-01', que: 'Contraseña incorrecta: aviso y sigue en /login', ...a,
@@ -68,7 +81,7 @@ async function main() {
     resultados.push({ id: 'UI-03', que: 'Bloqueada, la contraseña correcta no entra', ...c,
       ok: c.status === 403 && c.url === '/login' });
 
-    const celular = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const celular = await desviar(await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }));
     const u2 = await nuevo();
     let d;
     for (let i = 0; i < 5; i++) d = await intentar(celular, u2, MAL);
@@ -83,7 +96,7 @@ async function main() {
     // y el 31.º se hace desde el formulario.
     const previos = [];
     for (let i = 0; i < 30; i++) {
-      const r = await escritorio.request.post(`${FRONT}/api/auth/login`, {
+      const r = await escritorio.request.post(process.env.QA_SS40_API_DIRECTA ? `${process.env.QA_SS40_API_DIRECTA}/auth/login` : `${FRONT}/api/auth/login`, {
         data: { email: `qa-ss40-ui-nadie-${i}@sigma.test`, password: MAL },
       });
       previos.push(r.status());

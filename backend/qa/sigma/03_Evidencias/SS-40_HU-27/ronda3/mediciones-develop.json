@@ -1,0 +1,285 @@
+{
+  "api": "http://localhost:3402",
+  "cp219_invalidos": [
+    400,
+    400,
+    400,
+    400,
+    400,
+    400,
+    400
+  ],
+  "cp220": {
+    "estados": [
+      401,
+      401,
+      401,
+      401,
+      403
+    ],
+    "contadores": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "restante_s": 899.988494,
+    "mensaje": "Cuenta bloqueada por varios intentos fallidos. Intenta nuevamente en 15 minuto(s)."
+  },
+  "cp221": {
+    "correcta": 403,
+    "incorrecta": 403,
+    "cookiesCorrecta": 0,
+    "contador": 5,
+    "hastaIgual": true,
+    "sesionAbierta": 200
+  },
+  "cp222": {
+    "bloqueo_s": 57.742398,
+    "dentro": 403,
+    "vencido": 200,
+    "contadorTras": 0,
+    "falloTrasVencer": 401,
+    "contadorB": 1,
+    "bloqueadaB": null
+  },
+  "cp223": {
+    "n401": 4,
+    "n403": 16,
+    "contador": 10,
+    "restante_s": 899.99235
+  },
+  "cp224_variasIp": {
+    "entran": 0,
+    "rondas": [
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 28,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 27,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 26,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 21,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 28,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 24,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 22,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 21,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 25,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 25,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 25,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 13,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 27,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      }
+    ]
+  },
+  "cp224_unaIp": {
+    "entran": 0,
+    "rondas": [
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 29,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      },
+      {
+        "c": 403,
+        "fallosAntes": 25,
+        "f401": 4,
+        "contador": 29,
+        "bloqueada": true
+      }
+    ]
+  },
+  "cp224_secuencia": [
+    401,
+    401,
+    401,
+    401,
+    403,
+    403,
+    403
+  ],
+  "cp226": {
+    "primeras30": [
+      401
+    ],
+    "r31": 429,
+    "mensaje": "Demasiados intentos de inicio de sesión desde esta conexión. Espera un minuto e intenta de nuevo.",
+    "otraIp": 200,
+    "correctaA": 429,
+    "incorrectaA": 429,
+    "contador": 0
+  },
+  "cp227": {
+    "r31": 429,
+    "primeras30": [
+      401
+    ],
+    "trasVentana": 200
+  },
+  "cp228": {
+    "patch": 200,
+    "contadorTras": 0,
+    "bloqueadaTras": null,
+    "conVieja": 401,
+    "conNueva": 200,
+    "sesionVieja": 401,
+    "fugaClave": false,
+    "auditoriaNuevos": 0
+  },
+  "cp229": {
+    "supervisor": 403,
+    "sinSesion": 401,
+    "claveOriginal": 200
+  },
+  "cp230": {
+    "mensajeReal": "Credenciales incorrectas",
+    "mensajeInexistente": "Credenciales incorrectas",
+    "medianaReal_ms": 243,
+    "medianaInexistente_ms": 4
+  },
+  "cp232_flujo": {
+    "login": 200,
+    "refresh": 200,
+    "me": 200,
+    "logout": 200,
+    "despues": 401
+  },
+  "cp232_simultaneos": 25,
+  "obs152": {
+    "instancia1": 429,
+    "instancia2": 401
+  },
+  "usuariosRestantes": 0
+}
