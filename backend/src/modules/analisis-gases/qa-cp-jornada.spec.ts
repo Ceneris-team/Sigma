@@ -94,6 +94,8 @@ interface Umbrales {
  * exactamente la que `UMBRALES_REFERENCIA` pone en `fuenteNorma`, y la que
  * CP-019 espera ver desaparecer.
  */
+let usuarioId: string;
+
 const NORMA_CV = 'SSOst0026 6.1.5.A';
 
 /** Los valores de SSOst0026 §6.1.5.A que usan estos casos. */
@@ -167,6 +169,14 @@ async function enJornadaCon<T>(
         RETURNING id
       `)) as unknown as { id: string }[];
       const programaId = programa.id;
+      // SS-12 / DEF-37: autor real, creado y revertido con la fixture.
+      const [rolActor] = await tx.execute(
+        sql`INSERT INTO roles(nombre, etiqueta) VALUES (${`ss12-${randomUUID()}`}, 'Actor SS-12') RETURNING id`,
+      );
+      const [actor] = await tx.execute(
+        sql`INSERT INTO usuarios(rol_id, programa_id, nombres, apellidos, email, password_hash) VALUES (${rolActor.id}, ${programaId}, 'Actor', 'SS12', ${`ss12-${randomUUID()}@sigma.test`}, 'inutilizable-prueba') RETURNING id`,
+      );
+      usuarioId = actor.id as string;
 
       const [importacion] = (await tx.execute(sql`
         INSERT INTO gas_importaciones (programa_id, nombre_archivo)
@@ -665,7 +675,8 @@ describeBase('CP-019 · un umbral editado deja de citar la norma', () => {
             esDemo: false,
             plantillaCodigo: null,
           },
-          () => servicioDe(tx, programaId).guardarUmbral('CO', input),
+          () =>
+            servicioDe(tx, programaId).guardarUmbral('CO', input, usuarioId),
         );
         // Y lo que quedó escrito, para no creerle solo al valor de retorno.
         const [fila] = (await tx.execute(sql`
@@ -744,7 +755,7 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
         [['2026-08-24 06:00:00', 3]],
         async (tx, _f, programaId) => {
           const error = await servicioDe(tx, programaId)
-            .guardarUmbral('CO', { ...base, limiteInferior: minimo })
+            .guardarUmbral('CO', { ...base, limiteInferior: minimo }, usuarioId)
             .catch((e) => e);
           expect(error).toBeInstanceOf(BadRequestException);
           expect(error.getStatus()).toBe(400);
@@ -771,7 +782,7 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
       [['2026-08-24 06:00:00', 3]],
       async (tx, _f, programaId) => {
         const error = await servicioDe(tx, programaId)
-          .guardarUmbral('CO', { ...base, evacuacion })
+          .guardarUmbral('CO', { ...base, evacuacion }, usuarioId)
           .catch((e) => e);
         expect(error).toBeInstanceOf(BadRequestException);
         expect(error.getStatus()).toBe(400);
@@ -787,10 +798,14 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
       CO_NORMA,
       [['2026-08-24 06:00:00', 3]],
       async (tx, _f, programaId) => {
-        const guardado = await servicioDe(tx, programaId).guardarUmbral('CO', {
-          ...base,
-          limiteSuperior: null,
-        });
+        const guardado = await servicioDe(tx, programaId).guardarUmbral(
+          'CO',
+          {
+            ...base,
+            limiteSuperior: null,
+          },
+          usuarioId,
+        );
         expect(guardado.limiteSuperior).toBeNull();
         expect(guardado.evacuacion).toBe(50);
       },
@@ -813,16 +828,20 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
         SELECT updated_at FROM gas_umbrales WHERE programa_id = ${programaId} AND gas = 'H2S'
       `)) as unknown as { updated_at: Date }[];
 
-        const guardado = await servicio.guardarUmbral('H2S', {
-          limiteInferior: serie.umbral.limiteInferior,
-          limiteSuperior: serie.umbral.limiteSuperior,
-          evacuacion: serie.umbral.evacuacion,
-          holgura: serie.umbral.holgura,
-          stel: serie.umbral.stel,
-          twa: serie.twaNorma,
-          umbralCambio: serie.umbral.umbralCambio,
-          fuenteNorma: serie.umbral.fuenteNorma,
-        });
+        const guardado = await servicio.guardarUmbral(
+          'H2S',
+          {
+            limiteInferior: serie.umbral.limiteInferior,
+            limiteSuperior: serie.umbral.limiteSuperior,
+            evacuacion: serie.umbral.evacuacion,
+            holgura: serie.umbral.holgura,
+            stel: serie.umbral.stel,
+            twa: serie.twaNorma,
+            umbralCambio: serie.umbral.umbralCambio,
+            fuenteNorma: serie.umbral.fuenteNorma,
+          },
+          usuarioId,
+        );
         expect(guardado.twa).toBe(10);
         expect(guardado.fuenteNorma).toBe(NORMA_CV);
 
@@ -863,6 +882,7 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
         const salida = await servicioDe(tx, programaId).guardarUmbral(
           'CO',
           input,
+          usuarioId,
         );
         expect(salida).toMatchObject(input);
         return salida;
@@ -877,12 +897,16 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
       [['2026-08-24 06:00:00', 3]],
       async (tx, _f, programaId) => {
         const servicio = servicioDe(tx, programaId);
-        const guardado = await servicio.guardarUmbral('CO', {
-          ...base,
-          limiteSuperior: 20,
-          evacuacion: 40,
-          fuenteNorma: 'Procedimiento aprobado para este programa',
-        });
+        const guardado = await servicio.guardarUmbral(
+          'CO',
+          {
+            ...base,
+            limiteSuperior: 20,
+            evacuacion: 40,
+            fuenteNorma: 'Procedimiento aprobado para este programa',
+          },
+          usuarioId,
+        );
         expect(guardado.fuenteNorma).toBe(
           'Procedimiento aprobado para este programa',
         );
@@ -909,34 +933,50 @@ describeBase('HU-16 · límites coherentes al configurar un gas', () => {
             plantillaCodigo: null,
           },
           async () => {
-            const configurado = await servicio.guardarUmbral('CO', {
-              ...base,
-              fuenteNorma: 'Procedimiento interno Minsur de prueba',
-            });
+            const configurado = await servicio.guardarUmbral(
+              'CO',
+              {
+                ...base,
+                fuenteNorma: 'Procedimiento interno Minsur de prueba',
+              },
+              usuarioId,
+            );
             expect(configurado.fuenteNorma).toBe(
               'Procedimiento interno Minsur de prueba',
             );
             expect(configurado.norma).toBeNull();
 
-            const ajuste = await servicio.guardarUmbral('CO', {
-              ...base,
-              holgura: 2,
-            });
+            const ajuste = await servicio.guardarUmbral(
+              'CO',
+              {
+                ...base,
+                holgura: 2,
+              },
+              usuarioId,
+            );
             expect(ajuste.fuenteNorma).toBe(
               'Procedimiento interno Minsur de prueba',
             );
 
             await expect(
-              servicio.guardarUmbral('CO', {
+              servicio.guardarUmbral(
+                'CO',
+                {
+                  ...base,
+                  limiteSuperior: 30,
+                  fuenteNorma: 'Procedimiento interno Minsur de prueba',
+                },
+                usuarioId,
+              ),
+            ).rejects.toBeInstanceOf(BadRequestException);
+            const cambiado = await servicio.guardarUmbral(
+              'CO',
+              {
                 ...base,
                 limiteSuperior: 30,
-                fuenteNorma: 'Procedimiento interno Minsur de prueba',
-              }),
-            ).rejects.toBeInstanceOf(BadRequestException);
-            const cambiado = await servicio.guardarUmbral('CO', {
-              ...base,
-              limiteSuperior: 30,
-            });
+              },
+              usuarioId,
+            );
             expect(cambiado.fuenteNorma).toBeNull();
           },
         );

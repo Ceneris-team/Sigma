@@ -181,6 +181,7 @@ export const MIGRACIONES: readonly string[] = [
   '0144_hu03_fuente_o2.sql', // SIG-275: aclarar fuente O2 sin alterar límites
   '0145_visibilidad_catalogos_maestros.sql', // SIG-85: administración de datos maestros
   '0146_lmp_excedencias.sql', // HU-42: normas, configuración y evaluación al aprobar
+  '0147_ss12_retirar_permiso_umbrales_editar.sql', // SS-12 / DEF-36: permiso único de configuración
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

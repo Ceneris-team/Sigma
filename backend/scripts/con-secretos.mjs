@@ -49,9 +49,9 @@ if (secretId) {
     console.error(
       `[con-secretos] ${Object.keys(datos).length} claves de "${secretId}": ${Object.keys(datos).join(', ')}`,
     );
-  } catch (err) {
+  } catch {
     console.error(
-      `[con-secretos] No se pudo leer el secreto "${secretId}": ${err instanceof Error ? err.message : err}`,
+      '[con-secretos] No se pudo cargar el secreto. Revisa el acceso al gestor y el formato JSON de las claves. No se ejecutó el comando.',
     );
     process.exit(1);
   }

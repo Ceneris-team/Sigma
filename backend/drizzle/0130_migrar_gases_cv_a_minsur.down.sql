@@ -66,8 +66,14 @@ BEGIN
     INSERT INTO gas_analisis_ia SELECT (jsonb_populate_record(NULL::gas_analisis_ia, fila_origen)).*
       FROM gas_migracion_espacio WHERE tabla = 'gas_analisis_ia' ON CONFLICT DO NOTHING;
 
-    -- Fuera de MINSUR lo que la migración creó. Las importaciones copiadas se
-    -- llevan por CASCADE sus lecturas y las fuentes que apuntan a ellas.
+    -- Las FK compuestas de tenant no propagan CASCADE. Retirar primero las
+    -- fuentes creadas para importaciones/lecturas copiadas, incluso cuando
+    -- la lectura se fusionó con una ya existente en MINSUR.
+    DELETE FROM gas_lectura_fuentes f USING gas_migracion_espacio t
+     WHERE t.accion = 'copiada'
+       AND ((t.tabla = 'gas_importaciones' AND f.importacion_id::text = t.id_destino)
+         OR (t.tabla = 'gas_lecturas' AND f.lectura_id::text = t.id_destino));
+    -- Fuera de MINSUR únicamente lo que creó la migración.
     DELETE FROM gas_archivos_originales a USING gas_migracion_espacio t
      WHERE t.tabla = 'gas_archivos_originales' AND t.accion = 'copiada' AND a.id::text = t.id_destino;
     DELETE FROM gas_lecturas l USING gas_migracion_espacio t

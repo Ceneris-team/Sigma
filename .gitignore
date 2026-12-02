@@ -112,3 +112,8 @@ backend/qa/**/*.html
 # Python: bytecode generado al correr pytest
 __pycache__/
 *.pyc
+
+# HT-12: datos operativos y evidencias privadas de la purga nunca se versionan.
+**/uploads/**
+!**/uploads/.gitkeep
+/.artifacts/ht12/

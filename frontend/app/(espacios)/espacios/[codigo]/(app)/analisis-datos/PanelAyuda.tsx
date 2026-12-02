@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconHelpCircle, IconX } from "@tabler/icons-react";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
+import { SIGLAS } from "./siglas";
 import {
   GlosarioOrigenes,
   PreguntasFrecuentes,
@@ -151,6 +152,23 @@ export function PanelAyuda({
             />
           ) : (
             <div className="flex flex-col gap-5">
+              <section aria-label="Siglas y unidades">
+                <h3 className="text-sm font-semibold text-[var(--lg-on-surface)]">
+                  Siglas y unidades
+                </h3>
+                <dl className="divide-y divide-[var(--lg-overlay-border)] text-xs">
+                  {Object.entries(SIGLAS).map(([sigla, definicion]) => (
+                    <div key={sigla} className="py-3">
+                      <dt className="font-semibold text-[var(--lg-on-surface)]">
+                        {definicion.nombre} ({sigla})
+                      </dt>
+                      <dd className="mt-1 text-[var(--lg-on-surface-variant)]">
+                        {definicion.definicion}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
               {terminos.length > 0 ? (
                 <dl className="flex flex-col divide-y divide-[var(--lg-overlay-border)] text-[12px] leading-snug">
                   {terminos.map((t) => (
@@ -176,8 +194,9 @@ export function PanelAyuda({
                 </dl>
               ) : (
                 <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                  Importa lecturas y elige un equipo y un gas para ver aquí qué
-                  significa cada indicador con sus valores.
+                  Las siglas se explican arriba. Cuando importes lecturas y
+                  elijas un equipo y un gas, también verás la explicación de
+                  cada indicador con los valores de tu selección.
                 </p>
               )}
               <GlosarioOrigenes abiertoInicial={terminos.length === 0} />

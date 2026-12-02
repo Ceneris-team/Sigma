@@ -2,6 +2,8 @@
 
 Cómo se guardan, se leen y se cambian las credenciales del backend de SIGMA. El inventario (qué credenciales hay y cómo se rota cada una) está en [`docs/seguridad/inventario-secretos.md`](../seguridad/inventario-secretos.md).
 
+Para SS-26 / HT-10, usar además el [procedimiento actualizado y verificador por entorno](../../backend/docs/ss-26-rotacion-secretos.md). Rotar exige cambiar y revocar en el proveedor, actualizar el gestor y recargar el servicio. Las comprobaciones históricas de este documento no equivalen a una verificación actual del despliegue.
+
 > **Nunca** pegues un valor de secreto en un chat, ticket, commit, log o captura. Este documento no contiene valores.
 
 ## Cómo funciona

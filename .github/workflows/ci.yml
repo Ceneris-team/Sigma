@@ -2,10 +2,13 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 # Cancela una ejecución obsoleta del mismo PR para conservar minutos de CI.
 concurrency:
@@ -49,11 +52,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
       - run: npm ci
+      - name: Dependencias frontend usadas por pruebas de integración
+        working-directory: frontend
+        run: npm ci
+      - name: Pruebas de controles del pipeline
+        working-directory: .
+        run: node --test scripts/ci/pipeline.test.mjs
       - name: Lint de archivos modificados
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
           HEAD_SHA: ${{ github.sha }}
         # Solo bloquean los errores NUEVOS de los archivos que cambia el PR
         # (DEF-HT18-01: el filtro anterior buscaba backend/** dentro de backend/
@@ -99,7 +110,7 @@ jobs:
       - run: npm ci
       - name: Lint de archivos modificados
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
           HEAD_SHA: ${{ github.sha }}
         # Igual que en backend: solo los errores nuevos (DEF-HT18-01).
         run: node ../scripts/lint-errores-nuevos.mjs '\.(js|jsx|ts|tsx|mjs)$'
@@ -161,8 +172,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
-                 --config .semgrep/nestjs.yml --exclude .semgrep \
-                 --metrics off --sarif-output=semgrep.sarif
+                 --config .semgrep/nestjs.yml --exclude .semgrep                  --metrics off --sarif-output=semgrep.sarif
           if [ -n "$BASE_SHA" ]; then
             semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
           else
@@ -175,3 +185,20 @@ jobs:
           name: semgrep-sarif
           path: semgrep.sarif
           retention-days: 30
+
+  aprobado:
+    name: CI aprobado
+    if: ${{ always() }}
+    needs: [backend, frontend, dependencias, sast]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Exigir todos los controles y medir duración
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CI_RESULTADOS: ${{ toJSON(needs) }}
+        run: node scripts/ci/verificar-ejecucion.mjs

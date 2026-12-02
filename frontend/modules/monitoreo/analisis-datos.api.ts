@@ -1,4 +1,7 @@
 import { apiFetch } from "@/lib/api";
+import type { ConsultaAgrupacionJornadas, GrupoJornada } from "../../../backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas";
+export type { GrupoJornada };
+
 import { descargar } from "./export.api";
 import type {
   AlarmasRango,
@@ -167,6 +170,14 @@ export type CuotaIA = EstadoCuota;
 export type ModeloIA = EstadoModeloIA;
 
 const BASE = "/monitoreo/analisis-datos";
+
+export function obtenerJornadasAgrupadas(params: ConsultaAgrupacionJornadas) {
+  const q = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(params)) {
+    if (valor !== undefined && valor !== "") q.set(clave, String(valor));
+  }
+  return apiFetch<GrupoJornada[]>(`${BASE}/jornadas/agrupadas?${q.toString()}`);
+}
 
 export function obtenerResumen(): Promise<Resumen> {
   return apiFetch<Resumen>(`${BASE}/resumen`);

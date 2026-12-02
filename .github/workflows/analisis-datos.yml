@@ -10,24 +10,9 @@ name: Análisis de datos
 
 on:
   push:
-    branches: [main, jorge]
-    paths:
-      - 'backend/**'
-      # CP-028 arma el Excel con el código del frontend (exportar-horas.ts).
-      - 'frontend/app/**/analisis-datos/**'
-      # OBS-13: qa-ht03 prueba el proxy de la página contra el código real.
-      - 'frontend/proxy.ts'
-      - 'frontend/lib/modulos-rutas.ts'
-      - 'frontend/package-lock.json'
-      - '.github/workflows/analisis-datos.yml'
+    branches: [main, develop, jorge]
   pull_request:
-    paths:
-      - 'backend/**'
-      - 'frontend/app/**/analisis-datos/**'
-      - 'frontend/proxy.ts'
-      - 'frontend/lib/modulos-rutas.ts'
-      - 'frontend/package-lock.json'
-      - '.github/workflows/analisis-datos.yml'
+    branches: [main, develop, jorge]
   workflow_dispatch:
 
 jobs:

@@ -3,6 +3,13 @@
 # esconder un secreto vigente: un secreto nuevo se rota y se quita del código.
 # Detalle y motivo de cada uno en docs/seguridad/inventario-secretos.md (§3).
 
+# SS-292 / OBS-190: marcador HT-22 "solo pruebas" citado por el reporte de
+# Semgrep (no una credencial nueva); coincide con el uso de fixture ya revisado.
+c2e7a77dbdc427127dab281cbd5f895af002609f:backend/qa/sigma/03_Evidencias/SS-65_HT-37/EV-RG-113-A_semgrep_completo_develop.txt:generic-api-key:352
+# SS-42: marcador "solo pruebas" del harness de concurrencia sobre base
+# desechable, NODE_ENV=test. Solo se exceptúa esta línea de este commit.
+d5fead2f11fa4c7674d4c4f56ebda4f028e358cc:backend/qa/sigma/scripts_ss42/qa-ss42-concurrencia.ts:generic-api-key:35
+
 # HU-19 / SIG-229: el valor marcado es el nombre de una captura PNG de QA.
 7d68dc129957ab8e6ea8b4605f7056266574cf0b:backend/qa/sigma/playwright_sig229/actualizar_registros.py:generic-api-key:83
 

@@ -350,19 +350,19 @@ export function PanelLimites({
         )}
       </div>
 
+      {umbral.limiteInferior == null && umbral.limiteSuperior == null &&
+        umbral.evacuacion == null && umbral.stel == null && umbral.twa == null && (
+          <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+            Sin umbral configurado para este gas.
+          </p>
+        )}
       {origen === "norma" ? (
         <div className="flex flex-col gap-2">
-          {umbral.limiteInferior == null && umbral.limiteSuperior == null &&
-            umbral.evacuacion == null && umbral.stel == null && umbral.twa == null && (
-              <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-                Sin umbral configurado para este gas.
-              </p>
-            )}
           <div className="flex flex-wrap items-center gap-2">
             <Chip tono="verde">Dibujados en los gráficos</Chip>
             <span className="text-[12px] text-[var(--lg-on-surface-variant)]">
               {umbral.fuenteNorma
-                ? `Fuente: ${umbral.fuenteNorma}`
+                ? `Norma o fuente aplicada: ${umbral.fuenteNorma}`
                 : editados
                   ? "Límites ajustados en este programa; fuente pendiente de registrar"
                   : "Sin fuente registrada: verifica los límites usados para evaluar alarmas"}

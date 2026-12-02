@@ -53,9 +53,3 @@ export const ROL_LABEL: Record<string, string> = {
   owner: 'Owner',
   aprobador_firmante: 'Aprobador / Firmante',
 };
-
-/**
- * Temporal, para las capturas del brochure: lo que muestra el menú en lugar del
- * nombre del cliente. Lo definitivo es `Proyecto ${espacio.nombre}`.
- */
-export const NOMBRE_PROYECTO_PUBLICO = 'Proyecto demo';

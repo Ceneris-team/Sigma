@@ -2,6 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../../db/schema';
 import { DB } from '../../../db/tokens';
+import {
+  sqlAgrupacionJornadas,
+  type ConsultaAgrupacionJornadas,
+  type GrupoJornada,
+} from './agrupacion-jornadas';
 import type { ProgramaPeticion } from '../programa-peticion';
 import { AnalisisDatosJornada } from './analisis-datos-jornada';
 import {
@@ -30,6 +35,16 @@ import type {
  */
 @Injectable()
 export class JornadasGasesService {
+  async agrupadas(
+    programa: ProgramaPeticion,
+    params: ConsultaAgrupacionJornadas,
+  ): Promise<GrupoJornada[]> {
+    return [
+      ...(await this.db.execute<GrupoJornada>(
+        sqlAgrupacionJornadas(await programa(), params),
+      )),
+    ];
+  }
   constructor(
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
