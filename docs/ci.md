@@ -36,7 +36,7 @@ El mismo workflow **CI** añade dos jobs de seguridad:
 | Check | Herramienta | Bloquea el PR cuando |
 |---|---|---|
 | `Seguridad (dependencias críticas)` | Trivy sobre los tres `package-lock.json` | Una dependencia de producción tiene una vulnerabilidad **CRITICAL** |
-| `Seguridad (análisis estático)` | Semgrep CE (reglas `p/javascript`, `p/typescript`, `p/nodejsscan`, `p/react`) | El PR **introduce** un hallazgo de severidad ERROR |
+| `Seguridad (análisis estático)` | Semgrep CE (reglas `p/javascript`, `p/typescript`, `p/nodejsscan`, `p/react` y las propias de `.semgrep/nestjs.yml`) | El PR **introduce** un hallazgo de severidad ERROR, o fallan los casos de prueba de las reglas propias |
 
 Las vulnerabilidades HIGH aparecen en el log y en el reporte semanal, pero no
 bloquean. Los hallazgos de Semgrep que ya existían no bloquean, igual que la
@@ -44,6 +44,17 @@ deuda de lint; el SARIF completo queda como artifact `semgrep-sarif`.
 
 Se usa Semgrep en lugar de CodeQL porque, en un repositorio privado, CodeQL
 requiere GitHub Code Security (de pago).
+
+**Reglas propias para NestJS (SS-65).** Los paquetes públicos reconocen la
+entrada del usuario en Express (`req.query`, `req.body`), pero no en un
+controlador de Nest, donde llega por parámetros con `@Query`, `@Body`,
+`@Param` o `@Headers`. Sin estas reglas, un `exec`, un `eval`, un HTML armado
+con texto o un SQL crudo con datos de la petición pasaban sin bloquear.
+`.semgrep/nestjs.yml` sigue ese dato hasta esos usos (comandos, `eval`, HTML y
+SQL crudo con `sql.raw` o `unsafe`). Sus casos de prueba están en
+`.semgrep/nestjs.ts` (líneas marcadas `ruleid` y `ok`) y el job los corre antes
+del escaneo con `semgrep --test`; ese archivo se excluye del escaneo. Para una
+regla nueva, se agrega al `.yml` con al menos un caso `ruleid` y uno `ok`.
 
 Para aceptar una vulnerabilidad sin arreglo disponible, se añade su CVE o GHSA
 a `.trivyignore` con un comentario que indique el motivo, quién la aceptó y

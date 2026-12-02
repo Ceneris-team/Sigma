@@ -1,0 +1,76 @@
+# SS-65 (HT-37): reglas de análisis estático para controladores NestJS.
+# Los paquetes p/javascript, p/typescript y p/nodejsscan reconocen la entrada
+# del usuario en Express (req.query, req.body), pero no en Nest, donde llega
+# por parámetros decorados (@Query, @Body, @Param, @Headers). Estas reglas
+# siguen ese dato hasta los usos peligrosos. Las corre el job «Seguridad
+# (análisis estático)» de ci.yml junto con los paquetes anteriores.
+rules:
+  - id: nest-entrada-a-comando
+    mode: taint
+    languages: [typescript]
+    severity: ERROR
+    message: "Un dato de la petición llega a la ejecución de un comando del sistema (inyección de comandos)."
+    metadata:
+      cwe: "CWE-78"
+      category: security
+    pattern-sources: &fuentes
+      - patterns:
+          - pattern-inside: "function $F(..., @$DEC(...) $X: $T, ...) { ... }"
+          - metavariable-regex:
+              metavariable: $DEC
+              regex: "^(Query|Body|Param|Headers)$"
+          - focus-metavariable: $X
+    pattern-sinks:
+      - pattern-either:
+          - pattern: "exec($CMD, ...)"
+          - pattern: "execSync($CMD, ...)"
+          - pattern: "$CP.exec($CMD, ...)"
+          - pattern: "$CP.execSync($CMD, ...)"
+          - pattern: "spawn($CMD, ..., {..., shell: true, ...})"
+  - id: nest-entrada-a-eval
+    mode: taint
+    languages: [typescript]
+    severity: ERROR
+    message: "Un dato de la petición se evalúa como código (eval o new Function)."
+    metadata:
+      cwe: "CWE-95"
+      category: security
+    pattern-sources: *fuentes
+    pattern-sinks:
+      - pattern-either:
+          - pattern: "eval(...)"
+          - pattern: "new Function(...)"
+          - pattern: "Function(...)"
+  - id: nest-entrada-a-html
+    mode: taint
+    languages: [typescript]
+    severity: ERROR
+    message: "Un dato de la petición se devuelve sin escapar en la respuesta (XSS)."
+    metadata:
+      cwe: "CWE-79"
+      category: security
+    pattern-sources: *fuentes
+    pattern-sinks:
+      # Solo cuando el dato va dentro de un texto armado a mano: enviar un
+      # archivo (PDF, Excel) o un objeto JSON con res.send no es XSS.
+      - patterns:
+          - pattern-either:
+              - pattern: "$RES.send($A + $B)"
+              - pattern: "$RES.send(`...`)"
+              - pattern: "$RES.write($A + $B)"
+              - pattern: "$RES.write(`...`)"
+              - pattern: "$RES.end($A + $B)"
+              - pattern: "$RES.end(`...`)"
+  - id: nest-entrada-a-sql-crudo
+    mode: taint
+    languages: [typescript]
+    severity: ERROR
+    message: "Un dato de la petición entra en SQL sin parámetros (sql.raw, unsafe o consulta armada con texto)."
+    metadata:
+      cwe: "CWE-89"
+      category: security
+    pattern-sources: *fuentes
+    pattern-sinks:
+      - pattern-either:
+          - pattern: "sql.raw(...)"
+          - pattern: "$DB.unsafe(...)"
