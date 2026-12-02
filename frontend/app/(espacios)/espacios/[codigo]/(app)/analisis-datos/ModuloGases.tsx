@@ -38,6 +38,7 @@ import {
   type SerieDisponible,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { useDetalleJornada } from "./useDetalleJornada";
+import { seleccionarSerie, serieDeSeleccion } from "./seleccion-serie";
 import { useEstadoGases } from "./ResumenGases";
 import type { EstadoGas } from "@/modules/monitoreo/analisis-datos.api";
 import { usePuedeConfigurarGases } from "./usePuedeConfigurarGases";
@@ -173,12 +174,7 @@ export function ModuloGasesProvider({ children }: { children: ReactNode }) {
   }, [traerResumen]);
 
   // Mantener la selección predeterminada sin escribir la URL durante el render.
-  const seleccion =
-    resumen?.series.find((s) => s.equipo === equipoUrl && s.gas === gasUrl) ??
-    [...(resumen?.series ?? [])]
-      .filter((s) => s.equipo === equipoUrl)
-      .sort((a, b) => b.lecturas - a.lecturas)[0] ??
-    [...(resumen?.series ?? [])].sort((a, b) => b.lecturas - a.lecturas)[0];
+  const seleccion = seleccionarSerie(resumen?.series ?? [], equipoUrl, gasUrl);
   const equipo = seleccion?.equipo ?? equipoUrl;
   const gas = seleccion?.gas ?? gasUrl;
 
@@ -227,7 +223,8 @@ export function ModuloGasesProvider({ children }: { children: ReactNode }) {
   const [errorSim, setErrorSim] = useState<string | null>(null);
   const serieSimulada =
     simulando && simulada?.clave === claveSerie ? simulada.serie : null;
-  const serie = serieSimulada ?? serieVigente;
+  const vigenteSeleccionada = serieDeSeleccion(serieVigente, claveCargada, claveSerie, !!errorSerie);
+  const serie = serieSimulada ?? vigenteSeleccionada;
 
   const aplicarEscenario = useCallback(
     (escenario: EscenarioSimulado) => {
@@ -346,14 +343,14 @@ export function ModuloGasesProvider({ children }: { children: ReactNode }) {
     setHasta,
     querySeleccion,
     serie,
-    serieVigente,
+    serieVigente: vigenteSeleccionada,
     setSerie,
     serieGrafico,
     cargandoSerie,
     errorSerie,
     cargarSerie,
     claveSerie,
-    serieAlDia: claveSerie !== "" && claveSerie === claveCargada,
+    serieAlDia: vigenteSeleccionada !== null,
     simulando,
     activarSimulacion,
     serieSimulada,

@@ -29,7 +29,7 @@ export const SIGLAS = {
     nombre: "Promedio de 15 minutos",
     original: "Short-Term Exposure Limit",
     definicion:
-      "El promedio más alto en 15 minutos seguidos. Vigila los golpes cortos de gas que irritan o marean aunque el promedio del turno salga bien.",
+      "El valor mostrado es el promedio medido más alto en 15 minutos seguidos; se compara con el límite STEL (límite de exposición de corta duración). STEL designa el límite de referencia, no la medición.",
   },
   EPP: {
     nombre: "Equipo de protección personal",
@@ -46,6 +46,52 @@ export const SIGLAS = {
     nombre: "Partes por millón",
     definicion:
       "Unidad de los gases tóxicos: cuántas moléculas del gas hay en cada millón de moléculas de aire. 10 ppm = 0,001 % del aire.",
+  },
+  COV: {
+    nombre: "Compuestos orgánicos volátiles",
+    definicion: "Grupo de sustancias orgánicas que pueden estar presentes como vapores en el aire. COV es el nombre de un grupo, no de un gas único.",
+  },
+  PID: {
+    nombre: "Detector de fotoionización",
+    original: "Photoionization Detector",
+    definicion: "Tipo de sensor que responde a determinados compuestos orgánicos volátiles (COV). PID identifica el canal del detector, no una sustancia concreta.",
+  },
+  IA: {
+    nombre: "Inteligencia artificial",
+    definicion: "Asistente que ayuda a explicar los datos. Sus respuestas requieren revisión y no sustituyen la norma configurada ni las decisiones del responsable.",
+  },
+  "O₂": {
+    nombre: "Oxígeno",
+    definicion: "Símbolo del oxígeno molecular. En los archivos también aparece como O2; el detector muestra su concentración como porcentaje del aire.",
+  },
+  "H₂S": {
+    nombre: "Sulfuro de hidrógeno",
+    definicion: "Fórmula del sulfuro de hidrógeno, un gas tóxico. En los archivos aparece también como H2S.",
+  },
+  "SO₂": {
+    nombre: "Dióxido de azufre",
+    definicion: "Fórmula del dióxido de azufre, un gas irritante. En los archivos aparece también como SO2.",
+  },
+  CO: {
+    nombre: "Monóxido de carbono",
+    definicion: "Fórmula del monóxido de carbono, un gas tóxico. Es una sustancia distinta del dióxido de carbono (CO₂).",
+  },
+  "CO₂": {
+    nombre: "Dióxido de carbono",
+    definicion: "Fórmula del dióxido de carbono. En los archivos aparece también como CO2; es una sustancia distinta del monóxido de carbono (CO).",
+  },
+  "NO₂": {
+    nombre: "Dióxido de nitrógeno",
+    definicion: "Fórmula del dióxido de nitrógeno, un gas irritante. En los archivos aparece también como NO2.",
+  },
+  "D.S.": {
+    nombre: "Decreto Supremo",
+    definicion: "Tipo de disposición normativa. La referencia aplicada debe indicar su número y la sección que corresponde a la evaluación.",
+  },
+  ACGIH: {
+    nombre: "Organización de higienistas industriales",
+    original: "American Conference of Governmental Industrial Hygienists",
+    definicion: "Organización que publica referencias de higiene ocupacional. Una cita debe identificar la edición y el valor utilizado; su nombre por sí solo no especifica el límite aplicado.",
   },
 } satisfies Record<string, DefinicionSigla>;
 

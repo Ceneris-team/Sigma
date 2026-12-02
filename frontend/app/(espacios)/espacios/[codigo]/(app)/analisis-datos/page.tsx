@@ -25,6 +25,7 @@ import { fmtHora, fmtMinutos, fmtValor, gasLabel } from "./formato";
 import { Sigla } from "./Sigla";
 import { AvisosAgrupados } from "./AvisosAgrupados";
 import type { AvisoCalidad } from "./avisos-calidad";
+import { mostrarAvisoMuestreo } from "./avisos-calidad";
 import { Colapsable, Tarjeta, btnEnlace, btnPrimario } from "./ui";
 import {
   BannerPeligro,
@@ -321,8 +322,7 @@ export default function PanelGasesPage() {
                   contenido: motivo,
                 }),
               ),
-              cobertura !== null &&
-                cobertura < 50 && {
+              mostrarAvisoMuestreo(cobertura, serie.calidad?.motivos ?? []) && {
                   clave: "muestreo",
                   tono: "amber",
                   contenido: (
