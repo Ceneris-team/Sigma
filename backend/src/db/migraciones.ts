@@ -215,7 +215,43 @@ export const RENOMBRADAS: Readonly<Record<string, string>> = {
   '0116_gas_archivos_originales.sql': '0116b_gas_archivos_originales.sql',
   '0117_retencion_legal.sql': '0117b_retencion_legal.sql',
   '0121_plantillas_entregables.sql': '0121b_plantillas_entregables.sql',
+  // SS-33 (DEF-23): renumeradas después de HT-29 sin pasar por esta tabla.
+  // Mismo contenido (en 0132 cambia solo un comentario); una base que las
+  // corrió con el nombre anterior no debe ejecutarlas otra vez.
+  '0111_renombrar_analisis_de_gases.sql':
+    '0118_renombrar_analisis_de_gases.sql',
+  '0122_versiones_agente_ficha.sql': '0131_versiones_agente_ficha.sql',
+  '0129_editor_agentes.sql': '0132_editor_agentes.sql',
 };
+
+/** `0005b_hu09_trigger_descanso.sql` → `hu09_trigger_descanso.sql`. */
+export function descripcionMigracion(archivo: string): string {
+  return archivo.replace(/^\d{4}[a-z]?_/, '');
+}
+
+/**
+ * SS-33 (DEF-23): registros de `_manual_migrations` con un nombre que ya no
+ * está en la cadena ni en RENOMBRADAS, pero cuya descripción coincide con una
+ * migración actual. Casi seguro es una migración renumerada sin registrar:
+ * `db:migrate` la volvería a ejecutar con el nombre nuevo.
+ */
+export function renombradasSinRegistrar(
+  registrados: readonly string[],
+  cadena: readonly string[] = CADENA_MIGRACIONES,
+  renombradas: Readonly<Record<string, string>> = RENOMBRADAS,
+): { registro: string; actual: string }[] {
+  const enCadena = new Set(cadena);
+  const porDescripcion = new Map(
+    cadena.map((f) => [descripcionMigracion(f), f] as const),
+  );
+  return registrados
+    .filter((r) => !enCadena.has(r) && !(r in renombradas))
+    .map((r) => ({
+      registro: r,
+      actual: porDescripcion.get(descripcionMigracion(r)),
+    }))
+    .filter((x): x is { registro: string; actual: string } => !!x.actual);
+}
 
 const NOMBRE = /^(\d{4})([a-z]?)_[a-z0-9_]+\.sql$/;
 
@@ -244,6 +280,15 @@ export function verificarMigraciones(
   renombradas: Readonly<Record<string, string>> = RENOMBRADAS,
 ): string[] {
   const errores: string[] = [];
+  // SS-33 (DEF-24): `.SQL` o `.Sql` no cuentan como migración y db:migrate
+  // nunca las ejecutaría; se rechazan en vez de ignorarlas.
+  for (const archivo of archivos) {
+    if (/\.sql$/i.test(archivo) && !archivo.endsWith('.sql')) {
+      errores.push(
+        `${archivo}: la extensión debe ser .sql en minúsculas; así db:migrate nunca la ejecutaría.`,
+      );
+    }
+  }
   const migraciones = archivos.filter(esMigracion).sort();
   const conLetra = new Set(Object.values(renombradas));
   const porPrefijo = new Map<string, string[]>();
