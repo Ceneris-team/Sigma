@@ -17,8 +17,13 @@
  * el valor que tiene la fila en ese momento: con peticiones simultáneas cada
  * una suma sobre la anterior (el UPDATE bloquea la fila hasta terminar) y no
  * hay lectura-modificación-escritura en JavaScript que se pueda pisar.
+ *
+ * El login correcto se cierra igual (SS-40): su UPDATE solo aplica si la cuenta
+ * no está bloqueada en ese momento. Entre la primera revisión del bloqueo y el
+ * resultado de bcrypt otras peticiones pueden haberla bloqueado; sin esta
+ * condición, una ráfaga simultánea probaba muchas más contraseñas que el máximo.
  */
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { usuarios } from '../../db/schema';
 
@@ -120,19 +125,42 @@ export async function registrarFalloLogin(
   };
 }
 
-/** Login correcto: contador a 0, sin bloqueo y último acceso. */
+/**
+ * Login correcto: contador a 0, sin bloqueo y último acceso.
+ *
+ * Devuelve `null` si quedó registrado. Si otra petición bloqueó la cuenta
+ * mientras se comparaba la contraseña, no cambia nada y devuelve hasta cuándo
+ * dura ese bloqueo: el login debe rechazarse.
+ */
 export async function registrarLoginExitoso(
   dbx: Db,
   usuarioId: string,
-): Promise<void> {
-  await dbx
+): Promise<string | null> {
+  const [registrado] = await dbx
     .update(usuarios)
     .set({
       intentosFallidos: 0,
       bloqueadoHasta: null,
       ultimoAcceso: new Date().toISOString(),
     })
+    .where(
+      and(
+        eq(usuarios.id, usuarioId),
+        or(
+          isNull(usuarios.bloqueadoHasta),
+          lte(usuarios.bloqueadoHasta, sql`now()`),
+        ),
+      ),
+    )
+    .returning({ id: usuarios.id });
+  if (registrado) return null;
+
+  const [fila] = await dbx
+    .select({ bloqueadoHasta: usuarios.bloqueadoHasta })
+    .from(usuarios)
     .where(eq(usuarios.id, usuarioId));
+  // Si alguien la desbloqueó justo ahora, se pide reintentar.
+  return fila?.bloqueadoHasta ?? new Date().toISOString();
 }
 
 export function mensajeCuentaBloqueada(
