@@ -1,0 +1,801 @@
+diff --git a/.github/workflows/terraform.yml b/.github/workflows/terraform.yml
+new file mode 100644
+index 00000000..b2ecc93b
+--- /dev/null
++++ b/.github/workflows/terraform.yml
+@@ -0,0 +1,32 @@
++name: Terraform (HT-19)
++on:
++  pull_request:
++    paths:
++      - "infra/terraform/**"
++      - ".github/workflows/terraform.yml"
++  workflow_dispatch:
++permissions:
++  contents: read
++jobs:
++  validar:
++    name: validar (${{ matrix.carpeta }})
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    strategy:
++      fail-fast: false
++      matrix:
++        carpeta: [bootstrap, envs/dev, envs/staging, envs/prod]
++    defaults:
++      run:
++        working-directory: infra/terraform/${{ matrix.carpeta }}
++    steps:
++      - uses: actions/checkout@v5
++      - uses: hashicorp/setup-terraform@v3
++        with:
++          terraform_version: 1.10.5
++      - name: Formato
++        run: terraform fmt -check -recursive
++      - name: Iniciar sin backend (no toca AWS)
++        run: terraform init -backend=false -input=false
++      - name: Validar
++        run: terraform validate
+diff --git a/infra/terraform/.gitignore b/infra/terraform/.gitignore
+new file mode 100644
+index 00000000..851aa745
+--- /dev/null
++++ b/infra/terraform/.gitignore
+@@ -0,0 +1,7 @@
++# Terraform: nunca se sube el estado ni las variables locales.
++.terraform/
++*.tfstate
++*.tfstate.*
++*.tfvars
++crash.log
++tfplan
+diff --git a/infra/terraform/README.md b/infra/terraform/README.md
+new file mode 100644
+index 00000000..295cd7b9
+--- /dev/null
++++ b/infra/terraform/README.md
+@@ -0,0 +1,78 @@
++# Infraestructura como código (HT-19 · SS-35)
++
++Terraform describe la infraestructura de AWS de Sigma en archivos, para crearla igual cuantas veces haga falta. Esta carpeta es el código de **desarrollo, staging y producción**. **Escribirlo y validarlo no toca AWS**; lo que crea recursos de verdad es `terraform apply`, y solo se corre con la autorización de DevSecOps (ver «Antes de aplicar»).
++
++## Qué define
++
++| Criterio de HT-19 | Dónde |
++|---|---|
++| Tres ambientes con Terraform (T01) | `envs/dev`, `envs/staging`, `envs/prod`: los mismos módulos con otros valores |
++| Red, BD y almacenamiento separados (T02) | Una VPC por ambiente con rango propio (`10.10`, `10.20`, `10.30`), una base de datos y un bucket por ambiente; la BD solo acepta a la aplicación de su propio ambiente |
++| PostgreSQL administrado con alta disponibilidad en producción (T03) | `modules/base_datos`: RDS PostgreSQL 14, cifrado, SSL obligatorio; `multi_az = true` solo en prod |
++| Estado remoto con bloqueo y ambientes reproducibles (T04) | Estado en S3 con `use_lockfile`; `bootstrap/` crea ese bucket |
++
++```
++infra/terraform/
++  bootstrap/            bucket del estado (se aplica una sola vez, con estado local)
++  modules/red/          VPC, subredes públicas y privadas, grupos de seguridad
++  modules/base_datos/   RDS PostgreSQL (alta disponibilidad con multi_az)
++  modules/almacenamiento/  bucket privado, cifrado y con versiones
++  envs/{dev,staging,prod}/ cada ambiente
++```
++
++| | dev | staging | prod |
++|---|---|---|---|
++| Red | 10.10.0.0/16 | 10.20.0.0/16 | 10.30.0.0/16 |
++| Instancia de BD | db.t4g.micro | db.t4g.small | db.t4g.medium |
++| Alta disponibilidad (multi_az) | no | no | **sí** |
++| Protección contra borrado | no | no | **sí** (con copia final) |
++| Respaldos automáticos | 1 día | 7 días | 14 días |
++
++## Resultado de la validación (02/12/2026, sin conectarse a AWS)
++
++- Terraform 1.10.5, proveedor `hashicorp/aws` 5.100.0.
++- `terraform fmt -check` y `terraform validate`: correctos en `bootstrap` y en los tres ambientes.
++- `terraform plan` sin credenciales reales: los tres ambientes planean **los mismos 19 recursos** (reproducibilidad); solo prod con `multi_az = true`, `deletion_protection = true` y 14 días de respaldos.
++- CI: `.github/workflows/terraform.yml` repite `fmt` y `validate` en cada PR que toque `infra/`.
++
++## Antes de aplicar (lo decide DevSecOps)
++
++1. **Costo:** RDS cuesta mientras exista, y Multi-AZ duplica la instancia. Aplicar `staging` y `prod` por completo es un gasto mensual nuevo que hay que aprobar. Este código no estima el precio.
++2. **Permisos:** quien aplica necesita permisos para crear VPC, RDS, S3 y Secrets Manager. El usuario `sigma-respaldos` solo escribe en su bucket y no sirve.
++3. **Producción de hoy no cambia:** Sigma corre en un servidor Lightsail con PostgreSQL dentro. Este código crea la infraestructura nueva **al lado**; mover la aplicación a ella (y migrar los datos) es un trabajo aparte.
++4. La contraseña del administrador de la BD la genera AWS y queda en Secrets Manager (`secreto_contrasena_arn`); nunca en el código.
++
++## Cómo aplicarlo
++
++Una sola vez, el bucket del estado:
++
++```bash
++cd infra/terraform/bootstrap
++terraform init
++terraform apply
++```
++
++Luego cada ambiente (empezar por `dev`):
++
++```bash
++cd infra/terraform/envs/dev
++terraform init
++terraform plan -out tfplan
++terraform apply tfplan
++```
++
++El estado queda en `s3://ceneris-sigma-tfstate/<ambiente>/terraform.tfstate`. Si dos personas lanzan `apply` a la vez, la segunda recibe un error de bloqueo y espera.
++
++## Verificar que un ambiente se reproduce (T04)
++
++1. Aplicar `dev`. 2. Borrarlo con `terraform destroy`. 3. Aplicarlo otra vez. El segundo `apply` debe crear los mismos 19 recursos. No usar `destroy` en `prod`: tiene protección contra borrado.
++
++## Probar la conmutación (failover) en producción
++
++Solo en una ventana autorizada: en la consola de RDS, `sigma-prod` → Acciones → *Reiniciar* con «Reiniciar con conmutación por error». La zona de la base cambia y el endpoint sigue siendo el mismo.
++
++## Qué falta (fuera de este PR)
++
++- Conectar la aplicación a la RDS nueva y migrar los datos desde el PostgreSQL de Lightsail.
++- Alarmas de CloudWatch y aplicar los ambientes (necesitan autorización de costo y permisos).
++- Un VPC peering o una VPN solo si algún día los ambientes deben comunicarse; hoy no se conectan.
+diff --git a/infra/terraform/bootstrap/main.tf b/infra/terraform/bootstrap/main.tf
+new file mode 100644
+index 00000000..7a04f863
+--- /dev/null
++++ b/infra/terraform/bootstrap/main.tf
+@@ -0,0 +1,64 @@
++# Bucket del estado remoto de Terraform (HT-19-T04). Se aplica UNA sola vez, con
++# estado local, antes que cualquier ambiente. Es lo único que Terraform no puede
++# crear con su propio estado remoto (el huevo y la gallina).
++
++terraform {
++  required_version = ">= 1.10.0"
++
++  required_providers {
++    aws = {
++      source  = "hashicorp/aws"
++      version = "~> 5.80"
++    }
++  }
++}
++
++provider "aws" {
++  region = "us-east-1"
++
++  default_tags {
++    tags = {
++      Proyecto = "sigma"
++      Gestion  = "terraform"
++    }
++  }
++}
++
++resource "aws_s3_bucket" "estado" {
++  bucket = "ceneris-sigma-tfstate"
++
++  # El estado describe toda la infraestructura: no se borra por accidente.
++  lifecycle {
++    prevent_destroy = true
++  }
++}
++
++resource "aws_s3_bucket_public_access_block" "estado" {
++  bucket                  = aws_s3_bucket.estado.id
++  block_public_acls       = true
++  block_public_policy     = true
++  ignore_public_acls      = true
++  restrict_public_buckets = true
++}
++
++resource "aws_s3_bucket_versioning" "estado" {
++  bucket = aws_s3_bucket.estado.id
++
++  versioning_configuration {
++    status = "Enabled"
++  }
++}
++
++resource "aws_s3_bucket_server_side_encryption_configuration" "estado" {
++  bucket = aws_s3_bucket.estado.id
++
++  rule {
++    apply_server_side_encryption_by_default {
++      sse_algorithm = "AES256"
++    }
++  }
++}
++
++output "bucket_estado" {
++  value = aws_s3_bucket.estado.bucket
++}
+diff --git a/infra/terraform/envs/dev/main.tf b/infra/terraform/envs/dev/main.tf
+new file mode 100644
+index 00000000..7750a77b
+--- /dev/null
++++ b/infra/terraform/envs/dev/main.tf
+@@ -0,0 +1,74 @@
++# Ambiente dev de Sigma (HT-19). Los tres ambientes usan los mismos módulos
++# y solo cambian los valores de este archivo.
++
++terraform {
++  required_version = ">= 1.10.0"
++
++  required_providers {
++    aws = {
++      source  = "hashicorp/aws"
++      version = "~> 5.80"
++    }
++  }
++
++  # Estado remoto con bloqueo (HT-19-T04). El backend no admite variables, por
++  # eso el bucket va escrito. use_lockfile crea un archivo de bloqueo en S3 y
++  # evita que dos personas apliquen cambios a la vez. El bucket se crea una sola
++  # vez con ../../bootstrap.
++  backend "s3" {
++    bucket       = "ceneris-sigma-tfstate"
++    key          = "dev/terraform.tfstate"
++    region       = "us-east-1"
++    encrypt      = true
++    use_lockfile = true
++  }
++}
++
++provider "aws" {
++  region = "us-east-1"
++
++  default_tags {
++    tags = {
++      Proyecto = "sigma"
++      Ambiente = "dev"
++      Gestion  = "terraform"
++    }
++  }
++}
++
++module "red" {
++  source   = "../../modules/red"
++  ambiente = "dev"
++  # Rango propio: los ambientes nunca comparten red.
++  cidr_vpc = "10.10.0.0/16"
++  zonas    = ["us-east-1a", "us-east-1b"]
++}
++
++module "base_datos" {
++  source                   = "../../modules/base_datos"
++  ambiente                 = "dev"
++  subredes_privadas        = module.red.subredes_privadas
++  sg_bd_id                 = module.red.sg_bd_id
++  multi_az                 = false
++  clase_instancia          = "db.t4g.micro"
++  almacenamiento_gb        = 20
++  retencion_respaldos_dias = 1
++  proteccion_borrado       = false
++}
++
++module "almacenamiento" {
++  source   = "../../modules/almacenamiento"
++  ambiente = "dev"
++}
++
++output "base_datos_endpoint" {
++  value = module.base_datos.endpoint
++}
++
++output "base_datos_multi_az" {
++  value = module.base_datos.multi_az
++}
++
++output "bucket_archivos" {
++  value = module.almacenamiento.bucket
++}
+diff --git a/infra/terraform/envs/prod/main.tf b/infra/terraform/envs/prod/main.tf
+new file mode 100644
+index 00000000..f3ee270d
+--- /dev/null
++++ b/infra/terraform/envs/prod/main.tf
+@@ -0,0 +1,74 @@
++# Ambiente prod de Sigma (HT-19). Los tres ambientes usan los mismos módulos
++# y solo cambian los valores de este archivo.
++
++terraform {
++  required_version = ">= 1.10.0"
++
++  required_providers {
++    aws = {
++      source  = "hashicorp/aws"
++      version = "~> 5.80"
++    }
++  }
++
++  # Estado remoto con bloqueo (HT-19-T04). El backend no admite variables, por
++  # eso el bucket va escrito. use_lockfile crea un archivo de bloqueo en S3 y
++  # evita que dos personas apliquen cambios a la vez. El bucket se crea una sola
++  # vez con ../../bootstrap.
++  backend "s3" {
++    bucket       = "ceneris-sigma-tfstate"
++    key          = "prod/terraform.tfstate"
++    region       = "us-east-1"
++    encrypt      = true
++    use_lockfile = true
++  }
++}
++
++provider "aws" {
++  region = "us-east-1"
++
++  default_tags {
++    tags = {
++      Proyecto = "sigma"
++      Ambiente = "prod"
++      Gestion  = "terraform"
++    }
++  }
++}
++
++module "red" {
++  source   = "../../modules/red"
++  ambiente = "prod"
++  # Rango propio: los ambientes nunca comparten red.
++  cidr_vpc = "10.30.0.0/16"
++  zonas    = ["us-east-1a", "us-east-1b"]
++}
++
++module "base_datos" {
++  source                   = "../../modules/base_datos"
++  ambiente                 = "prod"
++  subredes_privadas        = module.red.subredes_privadas
++  sg_bd_id                 = module.red.sg_bd_id
++  multi_az                 = true
++  clase_instancia          = "db.t4g.medium"
++  almacenamiento_gb        = 50
++  retencion_respaldos_dias = 14
++  proteccion_borrado       = true
++}
++
++module "almacenamiento" {
++  source   = "../../modules/almacenamiento"
++  ambiente = "prod"
++}
++
++output "base_datos_endpoint" {
++  value = module.base_datos.endpoint
++}
++
++output "base_datos_multi_az" {
++  value = module.base_datos.multi_az
++}
++
++output "bucket_archivos" {
++  value = module.almacenamiento.bucket
++}
+diff --git a/infra/terraform/envs/staging/main.tf b/infra/terraform/envs/staging/main.tf
+new file mode 100644
+index 00000000..72437ba5
+--- /dev/null
++++ b/infra/terraform/envs/staging/main.tf
+@@ -0,0 +1,74 @@
++# Ambiente staging de Sigma (HT-19). Los tres ambientes usan los mismos módulos
++# y solo cambian los valores de este archivo.
++
++terraform {
++  required_version = ">= 1.10.0"
++
++  required_providers {
++    aws = {
++      source  = "hashicorp/aws"
++      version = "~> 5.80"
++    }
++  }
++
++  # Estado remoto con bloqueo (HT-19-T04). El backend no admite variables, por
++  # eso el bucket va escrito. use_lockfile crea un archivo de bloqueo en S3 y
++  # evita que dos personas apliquen cambios a la vez. El bucket se crea una sola
++  # vez con ../../bootstrap.
++  backend "s3" {
++    bucket       = "ceneris-sigma-tfstate"
++    key          = "staging/terraform.tfstate"
++    region       = "us-east-1"
++    encrypt      = true
++    use_lockfile = true
++  }
++}
++
++provider "aws" {
++  region = "us-east-1"
++
++  default_tags {
++    tags = {
++      Proyecto = "sigma"
++      Ambiente = "staging"
++      Gestion  = "terraform"
++    }
++  }
++}
++
++module "red" {
++  source   = "../../modules/red"
++  ambiente = "staging"
++  # Rango propio: los ambientes nunca comparten red.
++  cidr_vpc = "10.20.0.0/16"
++  zonas    = ["us-east-1a", "us-east-1b"]
++}
++
++module "base_datos" {
++  source                   = "../../modules/base_datos"
++  ambiente                 = "staging"
++  subredes_privadas        = module.red.subredes_privadas
++  sg_bd_id                 = module.red.sg_bd_id
++  multi_az                 = false
++  clase_instancia          = "db.t4g.small"
++  almacenamiento_gb        = 20
++  retencion_respaldos_dias = 7
++  proteccion_borrado       = false
++}
++
++module "almacenamiento" {
++  source   = "../../modules/almacenamiento"
++  ambiente = "staging"
++}
++
++output "base_datos_endpoint" {
++  value = module.base_datos.endpoint
++}
++
++output "base_datos_multi_az" {
++  value = module.base_datos.multi_az
++}
++
++output "bucket_archivos" {
++  value = module.almacenamiento.bucket
++}
+diff --git a/infra/terraform/modules/almacenamiento/main.tf b/infra/terraform/modules/almacenamiento/main.tf
+new file mode 100644
+index 00000000..ca7825b0
+--- /dev/null
++++ b/infra/terraform/modules/almacenamiento/main.tf
+@@ -0,0 +1,46 @@
++# Almacenamiento de archivos de un ambiente (HT-19-T02): un bucket propio por
++# ambiente, privado, cifrado y con versiones.
++
++resource "aws_s3_bucket" "archivos" {
++  bucket = "${var.prefijo}-${var.ambiente}-archivos"
++}
++
++resource "aws_s3_bucket_public_access_block" "archivos" {
++  bucket                  = aws_s3_bucket.archivos.id
++  block_public_acls       = true
++  block_public_policy     = true
++  ignore_public_acls      = true
++  restrict_public_buckets = true
++}
++
++resource "aws_s3_bucket_versioning" "archivos" {
++  bucket = aws_s3_bucket.archivos.id
++
++  versioning_configuration {
++    status = "Enabled"
++  }
++}
++
++resource "aws_s3_bucket_server_side_encryption_configuration" "archivos" {
++  bucket = aws_s3_bucket.archivos.id
++
++  rule {
++    apply_server_side_encryption_by_default {
++      sse_algorithm = "AES256"
++    }
++  }
++}
++
++resource "aws_s3_bucket_lifecycle_configuration" "archivos" {
++  bucket = aws_s3_bucket.archivos.id
++
++  rule {
++    id     = "versiones-antiguas"
++    status = "Enabled"
++    filter {}
++
++    noncurrent_version_expiration {
++      noncurrent_days = 90
++    }
++  }
++}
+diff --git a/infra/terraform/modules/almacenamiento/outputs.tf b/infra/terraform/modules/almacenamiento/outputs.tf
+new file mode 100644
+index 00000000..49200bf2
+--- /dev/null
++++ b/infra/terraform/modules/almacenamiento/outputs.tf
+@@ -0,0 +1,7 @@
++output "bucket" {
++  value = aws_s3_bucket.archivos.bucket
++}
++
++output "bucket_arn" {
++  value = aws_s3_bucket.archivos.arn
++}
+diff --git a/infra/terraform/modules/almacenamiento/variables.tf b/infra/terraform/modules/almacenamiento/variables.tf
+new file mode 100644
+index 00000000..9fce36e9
+--- /dev/null
++++ b/infra/terraform/modules/almacenamiento/variables.tf
+@@ -0,0 +1,9 @@
++variable "ambiente" {
++  type = string
++}
++
++variable "prefijo" {
++  description = "Prefijo global único para el nombre del bucket."
++  type        = string
++  default     = "ceneris-sigma"
++}
+diff --git a/infra/terraform/modules/base_datos/main.tf b/infra/terraform/modules/base_datos/main.tf
+new file mode 100644
+index 00000000..f62d8c15
+--- /dev/null
++++ b/infra/terraform/modules/base_datos/main.tf
+@@ -0,0 +1,51 @@
++# PostgreSQL administrado (HT-19-T03). En producción multi_az = true crea una
++# réplica de reserva en otra zona y la conmutación es automática (failover).
++# La contraseña la genera y guarda AWS en Secrets Manager: no pasa por el
++# código ni por el estado de Terraform en texto.
++
++resource "aws_db_subnet_group" "esta" {
++  name       = "sigma-${var.ambiente}"
++  subnet_ids = var.subredes_privadas
++}
++
++resource "aws_db_parameter_group" "esta" {
++  name   = "sigma-${var.ambiente}-pg${var.version_motor}"
++  family = "postgres${var.version_motor}"
++
++  parameter {
++    name  = "rds.force_ssl"
++    value = "1"
++  }
++}
++
++resource "aws_db_instance" "esta" {
++  identifier     = "sigma-${var.ambiente}"
++  engine         = "postgres"
++  engine_version = var.version_motor
++  instance_class = var.clase_instancia
++
++  db_name  = "sigma_db"
++  username = "sigma_admin"
++
++  manage_master_user_password = true
++
++  allocated_storage     = var.almacenamiento_gb
++  max_allocated_storage = var.almacenamiento_maximo_gb
++  storage_type          = "gp3"
++  storage_encrypted     = true
++
++  multi_az               = var.multi_az
++  db_subnet_group_name   = aws_db_subnet_group.esta.name
++  vpc_security_group_ids = [var.sg_bd_id]
++  parameter_group_name   = aws_db_parameter_group.esta.name
++  publicly_accessible    = false
++
++  backup_retention_period         = var.retencion_respaldos_dias
++  copy_tags_to_snapshot           = true
++  enabled_cloudwatch_logs_exports = ["postgresql"]
++  auto_minor_version_upgrade      = true
++
++  deletion_protection       = var.proteccion_borrado
++  skip_final_snapshot       = !var.proteccion_borrado
++  final_snapshot_identifier = var.proteccion_borrado ? "sigma-${var.ambiente}-final" : null
++}
+diff --git a/infra/terraform/modules/base_datos/outputs.tf b/infra/terraform/modules/base_datos/outputs.tf
+new file mode 100644
+index 00000000..8be9fc9d
+--- /dev/null
++++ b/infra/terraform/modules/base_datos/outputs.tf
+@@ -0,0 +1,12 @@
++output "endpoint" {
++  value = aws_db_instance.esta.address
++}
++
++output "multi_az" {
++  value = aws_db_instance.esta.multi_az
++}
++
++output "secreto_contrasena_arn" {
++  description = "Secreto de AWS con la contraseña del usuario administrador."
++  value       = aws_db_instance.esta.master_user_secret[0].secret_arn
++}
+diff --git a/infra/terraform/modules/base_datos/variables.tf b/infra/terraform/modules/base_datos/variables.tf
+new file mode 100644
+index 00000000..948e2a5f
+--- /dev/null
++++ b/infra/terraform/modules/base_datos/variables.tf
+@@ -0,0 +1,52 @@
++variable "ambiente" {
++  type = string
++}
++
++variable "subredes_privadas" {
++  description = "Subredes privadas (dos zonas) donde vive la base de datos."
++  type        = list(string)
++}
++
++variable "sg_bd_id" {
++  description = "Grupo de seguridad que solo acepta a la aplicacion."
++  type        = string
++}
++
++variable "multi_az" {
++  description = "Alta disponibilidad: una copia de reserva en otra zona que toma el control sola (solo producción)."
++  type        = bool
++  default     = false
++}
++
++variable "clase_instancia" {
++  type    = string
++  default = "db.t4g.micro"
++}
++
++variable "almacenamiento_gb" {
++  type    = number
++  default = 20
++}
++
++variable "almacenamiento_maximo_gb" {
++  description = "Tope al que puede crecer solo el disco."
++  type        = number
++  default     = 100
++}
++
++variable "retencion_respaldos_dias" {
++  type    = number
++  default = 7
++}
++
++variable "proteccion_borrado" {
++  description = "Impide borrar la base por error (y obliga a una copia final)."
++  type        = bool
++  default     = false
++}
++
++variable "version_motor" {
++  description = "Versión mayor de PostgreSQL. Producción hoy usa la 14."
++  type        = string
++  default     = "14"
++}
+diff --git a/infra/terraform/modules/red/main.tf b/infra/terraform/modules/red/main.tf
+new file mode 100644
+index 00000000..b1847c60
+--- /dev/null
++++ b/infra/terraform/modules/red/main.tf
+@@ -0,0 +1,87 @@
++# Red de un ambiente (HT-19-T02): una VPC propia, subredes públicas para la
++# aplicación y subredes privadas para la base de datos. No hay NAT ni
++# conexiones entre ambientes: cada VPC es independiente.
++
++resource "aws_vpc" "esta" {
++  cidr_block           = var.cidr_vpc
++  enable_dns_support   = true
++  enable_dns_hostnames = true
++  tags                 = { Name = "sigma-${var.ambiente}" }
++}
++
++resource "aws_internet_gateway" "esta" {
++  vpc_id = aws_vpc.esta.id
++  tags   = { Name = "sigma-${var.ambiente}" }
++}
++
++resource "aws_subnet" "publica" {
++  count                   = 2
++  vpc_id                  = aws_vpc.esta.id
++  availability_zone       = var.zonas[count.index]
++  cidr_block              = cidrsubnet(var.cidr_vpc, 8, count.index)
++  map_public_ip_on_launch = true
++  tags                    = { Name = "sigma-${var.ambiente}-publica-${count.index + 1}" }
++}
++
++resource "aws_subnet" "privada" {
++  count             = 2
++  vpc_id            = aws_vpc.esta.id
++  availability_zone = var.zonas[count.index]
++  cidr_block        = cidrsubnet(var.cidr_vpc, 8, count.index + 10)
++  tags              = { Name = "sigma-${var.ambiente}-privada-${count.index + 1}" }
++}
++
++resource "aws_route_table" "publica" {
++  vpc_id = aws_vpc.esta.id
++  tags   = { Name = "sigma-${var.ambiente}-publica" }
++
++  route {
++    cidr_block = "0.0.0.0/0"
++    gateway_id = aws_internet_gateway.esta.id
++  }
++}
++
++resource "aws_route_table_association" "publica" {
++  count          = 2
++  subnet_id      = aws_subnet.publica[count.index].id
++  route_table_id = aws_route_table.publica.id
++}
++
++# La subred privada usa la tabla de rutas principal de la VPC, que solo enruta
++# dentro de la propia red: no sale a internet.
++
++resource "aws_security_group" "app" {
++  name        = "sigma-${var.ambiente}-app"
++  description = "Servidores de la aplicacion de ${var.ambiente}"
++  vpc_id      = aws_vpc.esta.id
++
++  ingress {
++    description = "HTTPS"
++    from_port   = 443
++    to_port     = 443
++    protocol    = "tcp"
++    cidr_blocks = ["0.0.0.0/0"]
++  }
++
++  egress {
++    description = "Salida libre"
++    from_port   = 0
++    to_port     = 0
++    protocol    = "-1"
++    cidr_blocks = ["0.0.0.0/0"]
++  }
++}
++
++resource "aws_security_group" "bd" {
++  name        = "sigma-${var.ambiente}-bd"
++  description = "PostgreSQL de ${var.ambiente}: solo acepta a la aplicacion de su ambiente"
++  vpc_id      = aws_vpc.esta.id
++
++  ingress {
++    description     = "PostgreSQL desde la aplicacion"
++    from_port       = 5432
++    to_port         = 5432
++    protocol        = "tcp"
++    security_groups = [aws_security_group.app.id]
++  }
++}
+diff --git a/infra/terraform/modules/red/outputs.tf b/infra/terraform/modules/red/outputs.tf
+new file mode 100644
+index 00000000..117db752
+--- /dev/null
++++ b/infra/terraform/modules/red/outputs.tf
+@@ -0,0 +1,19 @@
++output "vpc_id" {
++  value = aws_vpc.esta.id
++}
++
++output "subredes_privadas" {
++  value = aws_subnet.privada[*].id
++}
++
++output "subredes_publicas" {
++  value = aws_subnet.publica[*].id
++}
++
++output "sg_app_id" {
++  value = aws_security_group.app.id
++}
++
++output "sg_bd_id" {
++  value = aws_security_group.bd.id
++}
+diff --git a/infra/terraform/modules/red/variables.tf b/infra/terraform/modules/red/variables.tf
+new file mode 100644
+index 00000000..2a938d9b
+--- /dev/null
++++ b/infra/terraform/modules/red/variables.tf
+@@ -0,0 +1,19 @@
++variable "ambiente" {
++  description = "Nombre del ambiente: dev, staging o prod."
++  type        = string
++}
++
++variable "cidr_vpc" {
++  description = "Rango de la red del ambiente. Debe ser distinto en cada ambiente para que nunca se solapen."
++  type        = string
++}
++
++variable "zonas" {
++  description = "Dos zonas de disponibilidad. La base de datos con alta disponibilidad necesita dos."
++  type        = list(string)
++
++  validation {
++    condition     = length(var.zonas) == 2
++    error_message = "Se necesitan exactamente dos zonas de disponibilidad."
++  }
++}

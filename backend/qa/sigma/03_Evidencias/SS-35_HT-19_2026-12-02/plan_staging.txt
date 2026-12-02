@@ -1,0 +1,506 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # module.almacenamiento.aws_s3_bucket.archivos will be created
+  + resource "aws_s3_bucket" "archivos" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = "ceneris-sigma-staging-archivos"
+      + bucket_domain_name          = (known after apply)
+      + bucket_prefix               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = (known after apply)
+      + request_payer               = (known after apply)
+      + tags_all                    = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Proyecto" = "sigma"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # module.almacenamiento.aws_s3_bucket_lifecycle_configuration.archivos will be created
+  + resource "aws_s3_bucket_lifecycle_configuration" "archivos" {
+      + bucket                                 = (known after apply)
+      + expected_bucket_owner                  = (known after apply)
+      + id                                     = (known after apply)
+      + transition_default_minimum_object_size = "all_storage_classes_128K"
+
+      + rule {
+          + id     = "versiones-antiguas"
+          + status = "Enabled"
+            # (1 unchanged attribute hidden)
+
+          + filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          + noncurrent_version_expiration {
+              + noncurrent_days = 90
+            }
+        }
+    }
+
+  # module.almacenamiento.aws_s3_bucket_public_access_block.archivos will be created
+  + resource "aws_s3_bucket_public_access_block" "archivos" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + restrict_public_buckets = true
+    }
+
+  # module.almacenamiento.aws_s3_bucket_server_side_encryption_configuration.archivos will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "archivos" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + rule {
+          + apply_server_side_encryption_by_default {
+              + sse_algorithm     = "AES256"
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # module.almacenamiento.aws_s3_bucket_versioning.archivos will be created
+  + resource "aws_s3_bucket_versioning" "archivos" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+  # module.base_datos.aws_db_instance.esta will be created
+  + resource "aws_db_instance" "esta" {
+      + address                               = (known after apply)
+      + allocated_storage                     = 20
+      + apply_immediately                     = false
+      + arn                                   = (known after apply)
+      + auto_minor_version_upgrade            = true
+      + availability_zone                     = (known after apply)
+      + backup_retention_period               = 7
+      + backup_target                         = (known after apply)
+      + backup_window                         = (known after apply)
+      + ca_cert_identifier                    = (known after apply)
+      + character_set_name                    = (known after apply)
+      + copy_tags_to_snapshot                 = true
+      + database_insights_mode                = (known after apply)
+      + db_name                               = "sigma_db"
+      + db_subnet_group_name                  = "sigma-staging"
+      + dedicated_log_volume                  = false
+      + delete_automated_backups              = true
+      + deletion_protection                   = false
+      + domain_fqdn                           = (known after apply)
+      + enabled_cloudwatch_logs_exports       = [
+          + "postgresql",
+        ]
+      + endpoint                              = (known after apply)
+      + engine                                = "postgres"
+      + engine_lifecycle_support              = (known after apply)
+      + engine_version                        = "14"
+      + engine_version_actual                 = (known after apply)
+      + hosted_zone_id                        = (known after apply)
+      + id                                    = (known after apply)
+      + identifier                            = "sigma-staging"
+      + identifier_prefix                     = (known after apply)
+      + instance_class                        = "db.t4g.small"
+      + iops                                  = (known after apply)
+      + kms_key_id                            = (known after apply)
+      + latest_restorable_time                = (known after apply)
+      + license_model                         = (known after apply)
+      + listener_endpoint                     = (known after apply)
+      + maintenance_window                    = (known after apply)
+      + manage_master_user_password           = true
+      + master_user_secret                    = (known after apply)
+      + master_user_secret_kms_key_id         = (known after apply)
+      + max_allocated_storage                 = 100
+      + monitoring_interval                   = 0
+      + monitoring_role_arn                   = (known after apply)
+      + multi_az                              = false
+      + nchar_character_set_name              = (known after apply)
+      + network_type                          = (known after apply)
+      + option_group_name                     = (known after apply)
+      + parameter_group_name                  = "sigma-staging-pg14"
+      + performance_insights_enabled          = false
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = (known after apply)
+      + port                                  = (known after apply)
+      + publicly_accessible                   = false
+      + replica_mode                          = (known after apply)
+      + replicas                              = (known after apply)
+      + resource_id                           = (known after apply)
+      + skip_final_snapshot                   = true
+      + snapshot_identifier                   = (known after apply)
+      + status                                = (known after apply)
+      + storage_encrypted                     = true
+      + storage_throughput                    = (known after apply)
+      + storage_type                          = "gp3"
+      + tags_all                              = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Proyecto" = "sigma"
+        }
+      + timezone                              = (known after apply)
+      + username                              = "sigma_admin"
+      + vpc_security_group_ids                = (known after apply)
+    }
+
+  # module.base_datos.aws_db_parameter_group.esta will be created
+  + resource "aws_db_parameter_group" "esta" {
+      + arn          = (known after apply)
+      + description  = "Managed by Terraform"
+      + family       = "postgres14"
+      + id           = (known after apply)
+      + name         = "sigma-staging-pg14"
+      + name_prefix  = (known after apply)
+      + skip_destroy = false
+      + tags_all     = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Proyecto" = "sigma"
+        }
+
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "rds.force_ssl"
+          + value        = "1"
+        }
+    }
+
+  # module.base_datos.aws_db_subnet_group.esta will be created
+  + resource "aws_db_subnet_group" "esta" {
+      + arn                     = (known after apply)
+      + description             = "Managed by Terraform"
+      + id                      = (known after apply)
+      + name                    = "sigma-staging"
+      + name_prefix             = (known after apply)
+      + subnet_ids              = (known after apply)
+      + supported_network_types = (known after apply)
+      + tags_all                = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id                  = (known after apply)
+    }
+
+  # module.red.aws_internet_gateway.esta will be created
+  + resource "aws_internet_gateway" "esta" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + tags     = {
+          + "Name" = "sigma-staging"
+        }
+      + tags_all = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Name"     = "sigma-staging"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # module.red.aws_route_table.publica will be created
+  + resource "aws_route_table" "publica" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Name" = "sigma-staging-publica"
+        }
+      + tags_all         = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Name"     = "sigma-staging-publica"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.red.aws_route_table_association.publica[0] will be created
+  + resource "aws_route_table_association" "publica" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.red.aws_route_table_association.publica[1] will be created
+  + resource "aws_route_table_association" "publica" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.red.aws_security_group.app will be created
+  + resource "aws_security_group" "app" {
+      + arn                    = (known after apply)
+      + description            = "Servidores de la aplicacion de staging"
+      + egress                 = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + description      = "Salida libre"
+              + from_port        = 0
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "-1"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 0
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + description      = "HTTPS"
+              + from_port        = 443
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 443
+            },
+        ]
+      + name                   = "sigma-staging-app"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.red.aws_security_group.bd will be created
+  + resource "aws_security_group" "bd" {
+      + arn                    = (known after apply)
+      + description            = "PostgreSQL de staging: solo acepta a la aplicacion de su ambiente"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = []
+              + description      = "PostgreSQL desde la aplicacion"
+              + from_port        = 5432
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = (known after apply)
+              + self             = false
+              + to_port          = 5432
+            },
+        ]
+      + name                   = "sigma-staging-bd"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.red.aws_subnet.privada[0] will be created
+  + resource "aws_subnet" "privada" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.10.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "sigma-staging-privada-1"
+        }
+      + tags_all                                       = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Name"     = "sigma-staging-privada-1"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.red.aws_subnet.privada[1] will be created
+  + resource "aws_subnet" "privada" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.11.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "sigma-staging-privada-2"
+        }
+      + tags_all                                       = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Name"     = "sigma-staging-privada-2"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.red.aws_subnet.publica[0] will be created
+  + resource "aws_subnet" "publica" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.0.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = true
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "sigma-staging-publica-1"
+        }
+      + tags_all                                       = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Name"     = "sigma-staging-publica-1"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.red.aws_subnet.publica[1] will be created
+  + resource "aws_subnet" "publica" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.1.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = true
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "sigma-staging-publica-2"
+        }
+      + tags_all                                       = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Name"     = "sigma-staging-publica-2"
+          + "Proyecto" = "sigma"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.red.aws_vpc.esta will be created
+  + resource "aws_vpc" "esta" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.20.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + owner_id                             = (known after apply)
+      + tags                                 = {
+          + "Name" = "sigma-staging"
+        }
+      + tags_all                             = {
+          + "Ambiente" = "staging"
+          + "Gestion"  = "terraform"
+          + "Name"     = "sigma-staging"
+          + "Proyecto" = "sigma"
+        }
+    }
+
+Plan: 19 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + base_datos_endpoint = (known after apply)
+  + base_datos_multi_az = false
+  + bucket_archivos     = "ceneris-sigma-staging-archivos"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
