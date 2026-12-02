@@ -1,0 +1,1 @@
+FALLA HT-10: revisa la instalación de gitleaks y .gitleaks.toml. El escaneo debe detectar el control sintético, redactar sus valores y aceptar el control limpio.

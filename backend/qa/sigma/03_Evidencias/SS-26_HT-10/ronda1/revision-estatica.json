@@ -1,0 +1,97 @@
+{
+  "sha": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+  "referencias": {
+    "implementacion": "af03f387008c99b6b8c647e0faafd7320069e55a",
+    "main": "9cee498fb217450e03eafd15c750c77823c74b31"
+  },
+  "inventario": {
+    "JWT": {
+      "docs/seguridad/inventario-secretos.md": [
+        "JWT_SECRET"
+      ],
+      "backend/docs/ss-26-rotacion-secretos.md": [
+        "JWT_SECRET"
+      ],
+      "docs/runbooks/secretos-aws.md": [
+        "JWT_SECRET"
+      ]
+    },
+    "PostgreSQL": {
+      "docs/seguridad/inventario-secretos.md": [
+        "DATABASE_URL"
+      ],
+      "backend/docs/ss-26-rotacion-secretos.md": [
+        "DATABASE_URL"
+      ],
+      "docs/runbooks/secretos-aws.md": [
+        "DATABASE_URL"
+      ]
+    },
+    "SMTP": {
+      "docs/seguridad/inventario-secretos.md": [
+        "SMTP_USER",
+        "SMTP_PASS"
+      ],
+      "backend/docs/ss-26-rotacion-secretos.md": [
+        "SMTP_USER",
+        "SMTP_PASS"
+      ],
+      "docs/runbooks/secretos-aws.md": [
+        "SMTP_USER",
+        "SMTP_PASS"
+      ]
+    },
+    "EMOs histórico": {
+      "docs/seguridad/inventario-secretos.md": [
+        "CENERIS_DB_URL"
+      ],
+      "backend/docs/ss-26-rotacion-secretos.md": [
+        "CENERIS_DB_URL"
+      ],
+      "docs/runbooks/secretos-aws.md": [
+        "CENERIS_DB_URL"
+      ]
+    }
+  },
+  "proveedor_EMOs": {
+    "integracion_historica_identificada": true,
+    "identificacion_vigente_pendiente_segun_guia": true
+  },
+  "cargador": {
+    "ruta": "backend/src/config/cargar-secretos.ts",
+    "usa_SDK_Secrets_Manager": true,
+    "lee_AWS_en_codificacion": true
+  },
+  "escaneo": {
+    "develop": {
+      "triggers": [
+        "push",
+        "pull_request",
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "redactado": true,
+      "historial_completo": true
+    },
+    "main": {
+      "triggers": [
+        "push",
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "redactado": true,
+      "historial_completo": true
+    }
+  },
+  "documentacion": {
+    "archivos_versionados": [
+      "docs/seguridad/inventario-secretos.md",
+      "backend/docs/ss-26-rotacion-secretos.md",
+      "docs/runbooks/secretos-aws.md"
+    ],
+    "guia_declara_no_cerrado_operativamente": true,
+    "archivos_del_ticket_en_el_corte": [
+      "backend/docs/ss-26-rotacion-secretos.md"
+    ]
+  }
+}

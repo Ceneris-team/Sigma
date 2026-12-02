@@ -1,0 +1,32 @@
+{
+  "commit": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+  "node": "v24.22.3",
+  "results": [
+    {
+      "name": "node-test",
+      "status": 0,
+      "args": [
+        "--test",
+        "--test-reporter=tap",
+        "scripts/verificar-rotacion-secretos.test.mjs"
+      ]
+    },
+    {
+      "name": "jest",
+      "status": 0,
+      "args": [
+        "node_modules/jest/bin/jest.js",
+        "--runInBand",
+        "--runTestsByPath",
+        "src/config/cargar-secretos.spec.ts",
+        "src/config/validar-entorno.spec.ts",
+        "src/modules/auth/sesiones.spec.ts",
+        "src/modules/auth/permisos-version.spec.ts",
+        "src/modules/auth/endpoints-publicos.spec.ts",
+        "src/modules/auth/limite-login.spec.ts",
+        "--json",
+        "--outputFile=C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-26_HT-10\\ronda1\\jest-resultados.json"
+      ]
+    }
+  ]
+}

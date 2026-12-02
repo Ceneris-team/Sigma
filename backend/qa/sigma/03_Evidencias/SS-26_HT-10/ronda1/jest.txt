@@ -1,0 +1,13 @@
+PASS src/modules/auth/endpoints-publicos.spec.ts
+PASS src/modules/auth/limite-login.spec.ts
+PASS src/config/cargar-secretos.spec.ts
+PASS src/modules/auth/sesiones.spec.ts
+PASS src/config/validar-entorno.spec.ts
+PASS src/modules/auth/permisos-version.spec.ts
+
+Test Suites: 6 passed, 6 total
+Tests:       48 passed, 48 total
+Snapshots:   0 total
+Time:        7.249 s
+Ran all test suites within paths "src/config/cargar-secretos.spec.ts", "src/config/validar-entorno.spec.ts", "src/modules/auth/sesiones.spec.ts", "src/modules/auth/permisos-version.spec.ts", "src/modules/auth/endpoints-publicos.spec.ts", "src/modules/auth/limite-login.spec.ts".
+Test results written to: ..\..\..\..\..\..\..\Proyectos\SIGMA\backend\qa\sigma\03_Evidencias\SS-26_HT-10\ronda1\jest-resultados.json

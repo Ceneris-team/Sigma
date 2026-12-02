@@ -1,0 +1,21 @@
+{
+  "clave": "SS-26",
+  "fecha": "2026-12-02",
+  "ronda": 1,
+  "version_informe": "1.1",
+  "fuente": "Aclaración del usuario en el chat de validación QA",
+  "observaciones": [
+    {
+      "id": "OBS-216",
+      "hecho_informado": "El despliegue se hará el último día del sprint.",
+      "caso": "CP-394",
+      "estado_caso": "Pendiente"
+    },
+    {
+      "id": "OBS-217",
+      "hecho_informado": "DevSecOps todavía no ha habilitado un ambiente de staging.",
+      "caso": "CP-393",
+      "estado_caso": "Pendiente"
+    }
+  ]
+}

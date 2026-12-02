@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="48" failures="0" errors="0" time="7.236">
+  <testsuite name="superficie pública del API" errors="0" failures="0" skipped="0" timestamp="2026-12-02T19:53:16" time="1.091" tests="4">
+    <testcase classname="superficie pública del API" name="encuentra controladores donde mirar (el test no se apaga solo)" time="0.006">
+    </testcase>
+    <testcase classname="superficie pública del API" name="solo los endpoints de la lista blanca responden sin sesión" time="0.003">
+    </testcase>
+    <testcase classname="superficie pública del API" name="ningún controlador vuelve a marcarse @Public() a nivel de clase" time="0.002">
+    </testcase>
+    <testcase classname="superficie pública del API" name="los endpoints públicos que escriben están autenticados de otra forma" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="Política del límite por IP (HU-15, CA4)" errors="0" failures="0" skipped="0" timestamp="2026-12-02T19:53:17" time="2.88" tests="8">
+    <testcase classname="Política del límite por IP (HU-15, CA4)" name="por defecto: 30 intentos por minuto" time="0.001">
+    </testcase>
+    <testcase classname="Política del límite por IP (HU-15, CA4)" name="se configura por entorno y 0 lo apaga" time="0">
+    </testcase>
+    <testcase classname="Política del límite por IP (HU-15, CA4)" name="ignora valores inválidos" time="0">
+    </testcase>
+    <testcase classname="Política del límite por IP (HU-15, CA4)" name="trust proxy por defecto confía solo en los proxies locales" time="0.001">
+    </testcase>
+    <testcase classname="Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)" name="deja pasar hasta el límite y responde 429 con mensaje claro al pasarlo" time="0.159">
+    </testcase>
+    <testcase classname="Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)" name="el límite es por IP: otro usuario no queda afectado" time="0.009">
+    </testcase>
+    <testcase classname="Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)" name="no se puede evadir inventando un X-Forwarded-For distinto en cada intento" time="0.046">
+    </testcase>
+    <testcase classname="Límite por IP con la cadena nginx → apache → backend (HU-15, CA4)" name="con LOGIN_LIMITE_IP=0 no hay límite (pruebas de carga)" time="0.048">
+    </testcase>
+  </testsuite>
+  <testsuite name="cargarSecretos" errors="0" failures="0" skipped="0" timestamp="2026-12-02T19:53:20" time="0.265" tests="9">
+    <testcase classname="cargarSecretos" name="sin AWS_SECRET_ID no consulta AWS: en local manda el .env" time="0.004">
+    </testcase>
+    <testcase classname="cargarSecretos" name="con AWS_SECRET_ID vuelca las claves del secreto y le ganan al .env" time="0.002">
+    </testcase>
+    <testcase classname="cargarSecretos" name="convierte números y booleanos a texto, como un .env" time="0">
+    </testcase>
+    <testcase classname="cargarSecretos" name="si AWS no responde, falla el arranque en vez de seguir con el .env" time="0.005">
+    </testcase>
+    <testcase classname="cargarSecretos" name="rechaza un secreto vacío, que no sea JSON o que no sea un objeto" time="0.002">
+    </testcase>
+    <testcase classname="cargarSecretos" name="rechaza claves cuyo valor no es un texto, sin cargar nada a medias" time="0.002">
+    </testcase>
+    <testcase classname="cargarSecretos" name="nunca devuelve valores, solo los nombres de las claves" time="0.001">
+    </testcase>
+    <testcase classname="cargarSecretos" name="HT-10: un valor inválido al final no reemplaza ninguna credencial" time="0.001">
+    </testcase>
+    <testcase classname="cargarSecretos" name="HT-10: no refleja mensajes del proveedor que podrían incluir valores" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="politicaSesion" errors="0" failures="0" skipped="0" timestamp="2026-12-02T19:53:20" time="1.799" tests="16">
+    <testcase classname="politicaSesion" name="por defecto: acceso de 15 min, 7 días de inactividad, 30 de máximo y 30 s de gracia" time="0.002">
+    </testcase>
+    <testcase classname="politicaSesion" name="lee el entorno y descarta valores que no son enteros positivos" time="0">
+    </testcase>
+    <testcase classname="politicaSesion" name="la vida máxima nunca queda por debajo de la inactividad" time="0">
+    </testcase>
+    <testcase classname="vencimientoDeslizante" name="suma la inactividad mientras no pase del tope absoluto" time="0">
+    </testcase>
+    <testcase classname="vencimientoDeslizante" name="cerca del tope, vence en el tope" time="0">
+    </testcase>
+    <testcase classname="emitidoAntesDeRevocar" name="sin revocación, ningún token se rechaza" time="0.001">
+    </testcase>
+    <testcase classname="emitidoAntesDeRevocar" name="un token anterior a &quot;cerrar todas&quot; se rechaza" time="0.001">
+    </testcase>
+    <testcase classname="emitidoAntesDeRevocar" name="un token del mismo segundo (login justo después de restablecer) sigue valiendo" time="0">
+    </testcase>
+    <testcase classname="emitidoAntesDeRevocar" name="sin iat no hay con qué comparar" time="0">
+    </testcase>
+    <testcase classname="tokens opacos" name="son distintos en cada llamada y de 43 caracteres base64url (32 bytes)" time="0.003">
+    </testcase>
+    <testcase classname="tokens opacos" name="en la base solo se guarda el SHA-256, nunca el token" time="0.002">
+    </testcase>
+    <testcase classname="validarContrasena" name="acepta letras y números de 8 o más caracteres" time="0.002">
+    </testcase>
+    <testcase classname="validarContrasena" name="rechaza menos de 8 caracteres" time="0">
+    </testcase>
+    <testcase classname="validarContrasena" name="rechaza solo letras o solo números" time="0.001">
+    </testcase>
+    <testcase classname="validarContrasena" name="rechaza la contraseña igual al correo" time="0">
+    </testcase>
+    <testcase classname="validarContrasena" name="rechaza más de 72 bytes, el límite de bcrypt" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="validarEntorno" errors="0" failures="0" skipped="0" timestamp="2026-12-02T19:53:22" time="0.135" tests="6">
+    <testcase classname="validarEntorno" name="en desarrollo no exige nada" time="0.002">
+    </testcase>
+    <testcase classname="validarEntorno" name="en producción acepta la configuración completa" time="0.001">
+    </testcase>
+    <testcase classname="validarEntorno" name="en producción no arranca sin DATABASE_URL ni JWT_SECRET" time="0.009">
+    </testcase>
+    <testcase classname="validarEntorno" name="en producción no arranca con un JWT_SECRET corto" time="0.002">
+    </testcase>
+    <testcase classname="validarEntorno" name="HT-34: REDIS_URL es opcional, pero mal escrita no arranca" time="0.003">
+    </testcase>
+    <testcase classname="validarEntorno" name="un valor solo con espacios cuenta como ausente" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="permisosCaducados" errors="0" failures="0" skipped="0" timestamp="2026-12-02T19:53:22" time="0.102" tests="5">
+    <testcase classname="permisosCaducados" name="rechaza el token cuando la versión no coincide: es lo que corta el retraso de 8 horas" time="0.003">
+    </testcase>
+    <testcase classname="permisosCaducados" name="acepta el token cuando coincide" time="0.001">
+    </testcase>
+    <testcase classname="permisosCaducados" name="acepta un token de antes de la Fase 1, que no trae la versión" time="0.001">
+    </testcase>
+    <testcase classname="permisosCaducados" name="acepta el token si la base no da versión: no hay con qué comparar" time="0.002">
+    </testcase>
+    <testcase classname="permisosCaducados" name="no confunde un 0 con un ausente" time="0.002">
+    </testcase>
+  </testsuite>
+</testsuites>

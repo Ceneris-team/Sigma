@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: detecta el cambio de cada credencial y nunca devuelve sus valores
+ok 1 - detecta el cambio de cada credencial y nunca devuelve sus valores
+  ---
+  duration_ms: 5.6989
+  type: 'test'
+  ...
+# Subtest: rechaza una rotación que solo cambia la versión o una sola credencial
+ok 2 - rechaza una rotación que solo cambia la versión o una sola credencial
+  ---
+  duration_ms: 1.482
+  type: 'test'
+  ...
+# Subtest: cambiar el host, el usuario o la codificación sin cambiar la contraseña no cuenta
+ok 3 - cambiar el host, el usuario o la codificación sin cambiar la contraseña no cuenta
+  ---
+  duration_ms: 0.5351
+  type: 'test'
+  ...
+# Subtest: una URL inválida o sin contraseña no demuestra rotación
+ok 4 - una URL inválida o sin contraseña no demuestra rotación
+  ---
+  duration_ms: 1.4463
+  type: 'test'
+  ...
+# Subtest: rechaza JWT cortos y secretos vacíos o sin versión base comparable
+ok 5 - rechaza JWT cortos y secretos vacíos o sin versión base comparable
+  ---
+  duration_ms: 1.0724
+  type: 'test'
+  ...
+# Subtest: SMTP inactivo en ambas versiones no se presenta como rotado
+ok 6 - SMTP inactivo en ambas versiones no se presenta como rotado
+  ---
+  duration_ms: 0.5539
+  type: 'test'
+  ...
+# Subtest: SMTP retirado, sin usuario o sin contraseña exige resolver la configuración
+ok 7 - SMTP retirado, sin usuario o sin contraseña exige resolver la configuración
+  ---
+  duration_ms: 0.7613
+  type: 'test'
+  ...
+# Subtest: captura el identificador de la base sin revelar ni aplicar valores
+ok 8 - captura el identificador de la base sin revelar ni aplicar valores
+  ---
+  duration_ms: 4.267
+  type: 'test'
+  ...
+# Subtest: compara contra la base explícita y mantiene pendientes revocación y continuidad
+ok 9 - compara contra la base explícita y mantiene pendientes revocación y continuidad
+  ---
+  duration_ms: 1.0858
+  type: 'test'
+  ...
+# Subtest: devuelve código 1 con credenciales sin cambios aunque exista una versión nueva
+ok 10 - devuelve código 1 con credenciales sin cambios aunque exista una versión nueva
+  ---
+  duration_ms: 0.8453
+  type: 'test'
+  ...
+# Subtest: rechaza versión sin cambiar y versión base distinta de la solicitada
+ok 11 - rechaza versión sin cambiar y versión base distinta de la solicitada
+  ---
+  duration_ms: 0.7725
+  type: 'test'
+  ...
+# Subtest: no consulta AWS con entorno/argumentos inválidos, secreto ausente o entornos compartidos
+ok 12 - no consulta AWS con entorno/argumentos inválidos, secreto ausente o entornos compartidos
+  ---
+  duration_ms: 0.7952
+  type: 'test'
+  ...
+# Subtest: rechaza SecretString ausente y JSON malformado sin reflejar el contenido
+ok 13 - rechaza SecretString ausente y JSON malformado sin reflejar el contenido
+  ---
+  duration_ms: 1.1553
+  type: 'test'
+  ...
+# Subtest: la CLI falla sin credenciales y sin mostrar entorno sensible ni stack trace
+ok 14 - la CLI falla sin credenciales y sin mostrar entorno sensible ni stack trace
+  ---
+  duration_ms: 114.226
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 345.376

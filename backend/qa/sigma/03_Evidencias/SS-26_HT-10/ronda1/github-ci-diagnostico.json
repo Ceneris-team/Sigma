@@ -1,0 +1,42 @@
+[
+  {
+    "job": "backend",
+    "link": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719835624",
+    "suites_fallidas": [
+      "modules/analisis-gases/detectores.spec.ts",
+      "modules/analisis-gases/hu03-norma-cliente-sql.integration.spec.ts",
+      "modules/analisis-gases/qa-cp-ejecucion.spec.ts",
+      "modules/analisis-gases/qa-cp-importacion.spec.ts",
+      "modules/analisis-gases/qa-cp-registro.spec.ts",
+      "modules/analisis-gases/qa-cp-sprint2.spec.ts",
+      "modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts",
+      "modules/analisis-gases/qa-hu05-auditoria.spec.ts",
+      "modules/analisis-gases/qa-hu16-limites.spec.ts",
+      "modules/configuracion-espacio/politica-modulos.integration.spec.ts",
+      "src/modules/analisis-gases/detectores.spec.ts",
+      "src/modules/analisis-gases/hu03-norma-cliente-sql.integration.spec.ts",
+      "src/modules/analisis-gases/qa-cp-ejecucion.spec.ts",
+      "src/modules/analisis-gases/qa-cp-importacion.spec.ts",
+      "src/modules/analisis-gases/qa-cp-registro.spec.ts",
+      "src/modules/analisis-gases/qa-cp-sprint2.spec.ts",
+      "src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts",
+      "src/modules/analisis-gases/qa-hu05-auditoria.spec.ts",
+      "src/modules/analisis-gases/qa-hu16-limites.spec.ts",
+      "src/modules/configuracion-espacio/politica-modulos.integration.spec.ts"
+    ],
+    "errores_tipos": [],
+    "resumen": [
+      "Test Suites: 10 failed, 5 skipped, 131 passed, ",
+      "Tests:       94 failed, 36 skipped, "
+    ]
+  },
+  {
+    "job": "frontend",
+    "link": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719836202",
+    "suites_fallidas": [],
+    "errores_tipos": [
+      "[error]../backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts TS2307"
+    ],
+    "resumen": []
+  }
+]

@@ -1,0 +1,139 @@
+{
+  "workflow": {
+    "id": 393288490,
+    "name": "Escaneo de secretos",
+    "state": "active",
+    "path": ".github/workflows/secretos.yml",
+    "html_url": "https://github.com/Ceneris-team/Sigma/blob/main/.github/workflows/secretos.yml"
+  },
+  "sha_auditado": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+  "exacto": {
+    "total": 1,
+    "corridas": [
+      {
+        "id": 46953140741,
+        "name": "Escaneo de secretos",
+        "head_branch": "develop",
+        "head_sha": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-02T19:32:49Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140741"
+      }
+    ]
+  },
+  "develop": {
+    "total": 76,
+    "corridas": [
+      {
+        "id": 46953140741,
+        "name": "Escaneo de secretos",
+        "head_branch": "develop",
+        "head_sha": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-02T19:32:49Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140741"
+      },
+      {
+        "id": 46948917955,
+        "name": "Escaneo de secretos",
+        "head_branch": "develop",
+        "head_sha": "7720239707b0776506e88b2f0e74dee716b0c093",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-02T19:13:07Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46948917955"
+      },
+      {
+        "id": 46947825923,
+        "name": "Escaneo de secretos",
+        "head_branch": "develop",
+        "head_sha": "31d87ed3a793b0797d1329490f7ce0db5aa900fc",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-02T19:08:13Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46947825923"
+      },
+      {
+        "id": 46947231392,
+        "name": "Escaneo de secretos",
+        "head_branch": "develop",
+        "head_sha": "d2a8ee6a1304a4293cc5f2ba49e0c69be2cc6910",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-02T19:05:33Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46947231392"
+      },
+      {
+        "id": 46947133761,
+        "name": "Escaneo de secretos",
+        "head_branch": "develop",
+        "head_sha": "ba346d9988301ce40c4fc430f8ec2b6cdb2efad5",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-02T19:05:06Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46947133761"
+      }
+    ]
+  },
+  "main": {
+    "total": 5,
+    "corridas": [
+      {
+        "id": 43463567358,
+        "name": "Escaneo de secretos",
+        "head_branch": "main",
+        "head_sha": "9cee498fb217450e03eafd15c750c77823c74b31",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-13T16:31:34Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/43463567358"
+      },
+      {
+        "id": 42666353092,
+        "name": "Escaneo de secretos",
+        "head_branch": "main",
+        "head_sha": "078b5c6c9e5d0db91110dfc94b35a727f70806c8",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-09T17:36:58Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/42666353092"
+      },
+      {
+        "id": 42284115881,
+        "name": "Escaneo de secretos",
+        "head_branch": "main",
+        "head_sha": "583ac2457c9021aed4038d8e90763e446923e69e",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-06T19:57:11Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/42284115881"
+      },
+      {
+        "id": 42265860243,
+        "name": "Escaneo de secretos",
+        "head_branch": "main",
+        "head_sha": "ab088a1e177f4b960cb473676861677953ddd61b",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-06T17:54:15Z",
+        "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/42265860243"
+      }
+    ]
+  },
+  "programados": {
+    "total": 0,
+    "corridas": []
+  }
+}

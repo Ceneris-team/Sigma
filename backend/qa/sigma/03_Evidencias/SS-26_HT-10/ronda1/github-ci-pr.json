@@ -1,0 +1,314 @@
+{
+  "run": {
+    "id": 46953140655,
+    "name": "CI",
+    "head_sha": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+    "status": "completed",
+    "conclusion": "failure",
+    "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655"
+  },
+  "jobs": [
+    {
+      "name": "Backend (lint, tipos, pruebas y build)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719835624",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Initialize containers",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm ci",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Dependencias frontend usadas por pruebas de integración",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Pruebas de controles del pipeline",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Lint de archivos modificados",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Numeración de migraciones",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run typecheck",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preparar PostgreSQL para las pruebas",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run test:ci",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Migrar una base vacía desde cero",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run npm run build",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/setup-node@v5",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stop containers",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "Frontend (lint, tipos, pruebas y build)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719836202",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm ci",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Lint de archivos modificados",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run typecheck",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Run npm run test",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run npm run build",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/setup-node@v5",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "Seguridad (dependencias críticas)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719836263",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Instalar Trivy",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Listar vulnerabilidades HIGH y CRITICAL (informativo)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Fallar ante vulnerabilidades CRITICAL",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "Seguridad (análisis estático)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143719836396",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Initialize containers",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Probar las reglas propias",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Semgrep",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Guardar resultados (SARIF)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stop containers",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "CI aprobado",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Ceneris-team/Sigma/actions/runs/46953140655/job/143723873363",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Exigir todos los controles y medir duración",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run actions/setup-node@v5",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "implementation_sha": "af03f387008c99b6b8c647e0faafd7320069e55a",
+  "pull_requests_associated": []
+}

@@ -1,0 +1,22 @@
+{
+  "fecha": "2026-12-02",
+  "sha": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+  "fuentes_disponibles": [
+    "captura Jira aportada",
+    "repositorio al SHA",
+    "GitHub Actions y PR por REST"
+  ],
+  "fuentes_operativas": {
+    "staging": {
+      "url_y_cuenta_QA_autorizadas": "Sin datos verificados para esta ronda",
+      "despliegue_y_version_cargada": "Sin evidencia aportada"
+    },
+    "produccion": {
+      "metodo_acordado": "Evidencia sanitizada del responsable",
+      "despliegue_y_version_cargada": "Sin evidencia aportada"
+    }
+  },
+  "rotacion": "Sin acta o evidencia sanitizada por ambiente de la versión base y actual, autenticación nueva y revocación anterior",
+  "EMOs": "La guía identifica una integración histórica retirada y pide confirmar el proveedor vigente",
+  "nota": "La revisión local empleó datos sintéticos y no incluyó accesos a AWS Secrets Manager ni a los proveedores operativos."
+}
