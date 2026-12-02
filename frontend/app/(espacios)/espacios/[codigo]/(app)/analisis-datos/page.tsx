@@ -327,7 +327,7 @@ export default function PanelGasesPage() {
                   tono: "amber",
                   contenido: (
                     <>
-                      Muestreo irregular: solo el <b>{cobertura}%</b> de los
+                      Faltan lecturas en parte del periodo: solo el <b>{cobertura}%</b> de los
                       intervalos de {serie.cadenciaMin} min del periodo tiene
                       lectura ({fmtMinutos(expo.coberturaMin)} de{" "}
                       {fmtMinutos(expo.periodoMin)}).
@@ -348,7 +348,7 @@ export default function PanelGasesPage() {
                 contenido: (
                   <>
                     {gasLabel(gas)} se evalúa por mínimo y máximo instantáneo,
-                    no por media de exposición: el <Sigla s="TWA" enFrase /> y
+                    no por el promedio del turno: el <Sigla s="TWA" enFrase /> y
                     el <Sigla s="STEL" enFrase /> no aplican.
                   </>
                 ),

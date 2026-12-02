@@ -59,10 +59,9 @@ export async function cargarSecretos(
   let texto: string | undefined;
   try {
     texto = await lector(secretId);
-  } catch (err) {
-    const motivo = err instanceof Error ? err.message : String(err);
+  } catch {
     throw new Error(
-      `No se pudo leer el secreto "${secretId}" de AWS Secrets Manager: ${motivo}`,
+      `No se pudo leer el secreto "${secretId}" de AWS Secrets Manager. Comprueba los permisos y la configuración del gestor.`,
     );
   }
   if (!texto) {
@@ -85,10 +84,10 @@ export async function cargarSecretos(
     );
   }
 
-  const cargadas: string[] = [];
-  for (const [clave, valor] of Object.entries(
-    datos as Record<string, unknown>,
-  )) {
+  const entradas = Object.entries(datos as Record<string, unknown>);
+  // HT-10: validar todo antes de reemplazar credenciales, para evitar mezclas
+  // parciales si una versión recién publicada tiene un valor inválido.
+  for (const [clave, valor] of entradas) {
     // Texto, número o booleano, como en un .env; nada anidado.
     if (
       typeof valor !== 'string' &&
@@ -99,8 +98,7 @@ export async function cargarSecretos(
         `La clave "${clave}" del secreto "${secretId}" no es un texto.`,
       );
     }
-    entorno[clave] = String(valor);
-    cargadas.push(clave);
   }
-  return cargadas;
+  for (const [clave, valor] of entradas) entorno[clave] = String(valor);
+  return entradas.map(([clave]) => clave);
 }

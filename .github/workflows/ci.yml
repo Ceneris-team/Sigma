@@ -2,15 +2,13 @@ name: CI
 
 on:
   pull_request:
-  # SS-65 (OBS-183): lo que entra a develop o main sin PR también se escanea. La
-  # protección de rama (docs/ci.md) debería impedirlo; esto deja el resultado
-  # visible si alguien llega a empujar directo.
   push:
-    branches: [develop, main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 # Cancela una ejecución obsoleta del mismo PR para conservar minutos de CI.
 concurrency:
@@ -54,11 +52,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
       - run: npm ci
+      - name: Dependencias frontend usadas por pruebas de integración
+        working-directory: frontend
+        run: npm ci
+      - name: Pruebas de controles del pipeline
+        working-directory: .
+        run: node --test scripts/ci/pipeline.test.mjs
       - name: Lint de archivos modificados
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
           HEAD_SHA: ${{ github.sha }}
         # Solo bloquean los errores NUEVOS de los archivos que cambia el PR
         # (DEF-HT18-01: el filtro anterior buscaba backend/** dentro de backend/
@@ -104,7 +110,7 @@ jobs:
       - run: npm ci
       - name: Lint de archivos modificados
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
           HEAD_SHA: ${{ github.sha }}
         # Igual que en backend: solo los errores nuevos (DEF-HT18-01).
         run: node ../scripts/lint-errores-nuevos.mjs '\.(js|jsx|ts|tsx|mjs)$'
@@ -144,6 +150,10 @@ jobs:
   # un repositorio privado requiere GitHub Code Security (de pago). En un PR
   # solo bloquean los hallazgos de severidad ERROR que el PR introduce
   # (--baseline-commit); los existentes quedan en el SARIF como deuda.
+  # SS-65: los paquetes públicos no reconocen la entrada de un controlador
+  # NestJS (@Query, @Body, @Param, @Headers); .semgrep/nestjs.yml la sigue
+  # hasta comandos, eval, HTML y SQL crudo. Sus casos de prueba
+  # (.semgrep/nestjs.ts) corren primero y no se escanean como código.
   sast:
     name: Seguridad (análisis estático)
     runs-on: ubuntu-latest
@@ -154,6 +164,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: Probar las reglas propias
+        run: semgrep --test --metrics off --config .semgrep/nestjs.yml .semgrep/nestjs.ts
       - name: Semgrep
         env:
           # PR: su base. Push: el commit anterior de la rama (un push nuevo trae
@@ -162,7 +174,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
-                 --metrics off --sarif-output=semgrep.sarif
+                 --config .semgrep/nestjs.yml --exclude .semgrep                  --metrics off --sarif-output=semgrep.sarif
           case "$BASE_SHA" in *[!0]*) ;; *) BASE_SHA="" ;; esac
           if [ -n "$BASE_SHA" ]; then
             semgrep scan "$@" --severity ERROR --error --baseline-commit "$BASE_SHA"
@@ -176,3 +188,20 @@ jobs:
           name: semgrep-sarif
           path: semgrep.sarif
           retention-days: 30
+
+  aprobado:
+    name: CI aprobado
+    if: ${{ always() }}
+    needs: [backend, frontend, dependencias, sast]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Exigir todos los controles y medir duración
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CI_RESULTADOS: ${{ toJSON(needs) }}
+        run: node scripts/ci/verificar-ejecucion.mjs

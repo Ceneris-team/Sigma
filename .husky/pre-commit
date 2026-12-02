@@ -1,5 +1,8 @@
 #!/usr/bin/env sh
 
+# HT-12: obligatorio incluso sin Gitleaks y aunque se use git add -f.
+node scripts/seguridad/ht12.mjs --staged || exit 1
+
 # Secretos (HT-16): revisa lo que se va a commitear con gitleaks si está
 # instalado (winget install gitleaks / brew install gitleaks). Sin el binario
 # solo avisa: el control obligatorio es el workflow "Escaneo de secretos".

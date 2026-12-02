@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+import { appendFileSync } from "node:fs";
+import { evaluarEjecucion, leerGithub, repoGithub } from "./controles.mjs";
+
+try {
+  const repo = repoGithub(process.env.GITHUB_REPOSITORY);
+  const run = process.env.GITHUB_RUN_ID,
+    intento = process.env.GITHUB_RUN_ATTEMPT;
+  if (!/^\d+$/.test(run ?? "") || !/^\d+$/.test(intento ?? ""))
+    throw new Error("Falta la ejecución/intento actual de Actions.");
+  const jobs = [];
+  for (let pagina = 1; ; pagina++) {
+    const datos = await leerGithub(
+      `/repos/${repo}/actions/runs/${run}/attempts/${intento}/jobs?per_page=100&page=${pagina}`,
+    );
+    if (!Array.isArray(datos.jobs))
+      throw new Error("Respuesta de jobs inválida.");
+    jobs.push(...datos.jobs);
+    if (datos.jobs.length < 100) break;
+    if (pagina >= 20) throw new Error("Listado de jobs incompleto.");
+  }
+  const informe = evaluarEjecucion(
+    jobs,
+    JSON.parse(process.env.CI_RESULTADOS ?? "{}"),
+  );
+  const salida = {
+    ticket: "SS-32",
+    ...informe,
+    ejecucion: `https://github.com/${repo}/actions/runs/${run}/attempts/${intento}`,
+  };
+  console.log(JSON.stringify(salida, null, 2));
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      `### SS-32 · CI\n\nEstado: **${informe.estado}**. Duración medida: ${informe.duracionSegundos} s (límite: menos de ${informe.limiteSegundos} s). Medición: ${informe.medicion}.\n\n[Ver ejecución](${salida.ejecucion})\n`,
+    );
+  process.exitCode = informe.estado === "PASA" ? 0 : 1;
+} catch {
+  console.error(
+    "CI no aprobado: falta un control correcto, una medición válida o acceso a los metadatos de esta ejecución. Revisa los jobs anteriores y los permisos Actions: read. No se registraron tokens.",
+  );
+  process.exitCode = 1;
+}

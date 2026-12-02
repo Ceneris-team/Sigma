@@ -53,7 +53,13 @@ export function IdentificarDetectores({
               <p className="break-words text-[12px] text-[var(--lg-on-surface-variant)]">
                 {p.archivos.join(", ")}
               </p>
-              {p.origen === "crowcon" ? (
+              {p.motivo === "ambiguo" ? (
+                <p role="alert" className="text-red-600 dark:text-red-400">
+                  Hay varios detectores activos con la serie {p.numeroSerie}.
+                  No se puede elegir uno automáticamente. Solicita corregir las
+                  series duplicadas en el catálogo y vuelve a revisar los archivos.
+                </p>
+              ) : p.origen === "crowcon" ? (
                 <>
                   <label className="grid gap-1">
                     Detector del catálogo

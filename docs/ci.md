@@ -1,8 +1,10 @@
 # Integración continua
 
-El workflow **CI** se ejecuta en toda pull request y exige, en paralelo, lint,
+El workflow **CI** se ejecuta en toda pull request, push a main/develop y ejecución manual; exige, en paralelo, lint,
 typecheck, pruebas y build de `backend` y `frontend`. El backend levanta
 PostgreSQL efímero y prepara su esquema antes de sus pruebas.
+
+**SS-32 / HT-15 (01/12/2026):** el check final `CI aprobado` depende de los dos jobs funcionales y los dos de seguridad. No aprueba si alguno falla, se cancela, se omite o no proporciona metadatos válidos. El backend instala también las dependencias frontend que necesitan sus pruebas de integración. La configuración revisable y la comprobación de la protección real están en [el runbook SS-32](runbooks/ci-main-ss32.md).
 
 La base actual contiene hallazgos de lint heredados. Para permitir una adopción
 gradual sin ocultar el problema ni bloquear todo el repositorio, el paso **Lint
@@ -86,14 +88,14 @@ reescritura de historia. No exige los checks de backend y frontend mientras
   `Frontend (lint, tipos, pruebas y build)`,
   `Seguridad (dependencias críticas)` y `Seguridad (análisis estático)` del
   workflow **CI**.
+- Exigir también `CI aprobado`, que reúne el resultado de los controles y la medición de duración.
 - Require branches to be up to date before merging.
 
 La configuración requiere permisos de administración del repositorio y no se
-puede versionar únicamente desde el checkout. En el plan Free de GitHub, el
-ruleset de un repositorio privado se puede configurar, pero no se aplica.
+puede activar únicamente desde el checkout. La evidencia histórica registró una limitación del plan del repositorio privado. Su estado actual no se ha verificado: el administrador debe comprobar que la regla está efectivamente aplicada, además de guardada. Un impedimento del plan no se registra como CA cumplido.
 
 ## Duración
 
-Cada job tiene un límite de 9 minutos y se ejecutan en paralelo; por ello, el
-tiempo máximo del pipeline es menor a 10 minutos. Las dependencias de npm se
-cachean y las ejecuciones obsoletas de un mismo PR se cancelan.
+La meta documentada es **menos de 10 minutos**. Backend y frontend mantienen timeouts de 9 minutos; dependencias, 5; SAST, 8; y la comprobación final, 2. Esos timeouts individuales no demuestran por sí solos la duración total: los jobs pueden esperar runner o comenzar en momentos diferentes.
+
+`CI aprobado` mide desde el primer inicio de los cuatro jobs hasta su decisión y falla si llega a 600 segundos. Incluye las esperas intermedias, pero no la cola anterior al primer inicio. El resumen identifica esa medición como provisional (`HASTA_DECISION_CI`); QA debe contrastar las marcas finales de Actions tras terminar el job, incluyendo su cierre. Cache de npm y cancelación de ejecuciones obsoletas reducen trabajo repetido. No hay una duración real aprobada en GitHub adjunta desde el desarrollo local.
