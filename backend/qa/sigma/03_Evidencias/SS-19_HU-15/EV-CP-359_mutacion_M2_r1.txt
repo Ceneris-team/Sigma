@@ -1,0 +1,5 @@
+      × cadencia 0 → no adecuada y «No hay suficientes lecturas…», sin NaN en el texto (1 ms)
+      × cadencia -2 → no adecuada y «No hay suficientes lecturas…», sin NaN en el texto
+      × cadencia NaN → no adecuada y «No hay suficientes lecturas…», sin NaN en el texto
+      × cadencia Infinity → no adecuada y «No hay suficientes lecturas…», sin NaN en el texto
+Tests:       4 failed, 41 passed, 45 total
