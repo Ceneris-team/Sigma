@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import { fechasCalendarioDeJornadas } from "./rango-agrupacion";
 import type { ConsultaAgrupacionJornadas, GrupoJornada } from "../../../backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas";
 export type { GrupoJornada };
 
@@ -173,7 +174,7 @@ const BASE = "/monitoreo/analisis-datos";
 
 export function obtenerJornadasAgrupadas(params: ConsultaAgrupacionJornadas) {
   const q = new URLSearchParams();
-  for (const [clave, valor] of Object.entries(params)) {
+  for (const [clave, valor] of Object.entries(fechasCalendarioDeJornadas(params))) {
     if (valor !== undefined && valor !== "") q.set(clave, String(valor));
   }
   return apiFetch<GrupoJornada[]>(`${BASE}/jornadas/agrupadas?${q.toString()}`);

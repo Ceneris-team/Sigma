@@ -77,7 +77,8 @@ export function JornadasAgrupadas({
       <h2 className="text-base font-semibold">Registros por jornada</h2>
       <p className="mt-1 text-sm text-[var(--lg-on-surface-variant)]">
         El rango selecciona fechas de inicio de jornada (hasta 93 días). Cada
-        lectura pertenece a una sola jornada del detector.
+        lectura pertenece a una sola jornada del detector. En este resumen se usa
+        la fecha del rango; la hora del filtro no recorta la jornada ni su turno nocturno.
       </p>
       <div className="my-3 flex flex-wrap gap-3">
         <label className={labelCls}>
