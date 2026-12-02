@@ -1,5 +1,7 @@
 # SS-14 / HU-07 — entrega de desarrollo
 
+Actualización 02/12/2026: la corrección de DEF-39 y la evidencia de las pruebas con base se documentan en [SS-14 — corrección de ronda 1](ss-14-correccion-ronda1.md). Las comprobaciones de la entrega inicial que siguen son históricas.
+
 Fecha: 27/11/2026. Rama: `jos_cambios`. Alcance: SS-78, SS-79 y SS-80.
 
 ## Funcionalidades reutilizadas

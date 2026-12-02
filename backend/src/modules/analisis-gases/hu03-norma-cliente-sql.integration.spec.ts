@@ -123,8 +123,8 @@ describeLocal('HU-03: catálogo propio en PostgreSQL aislado', () => {
         Promise.resolve(randomUUID()),
       );
       await expect(
-        svc.guardarUmbral('H2S', { ...base, limiteSuperior: -1 }),
-      ).rejects.toThrow();
+        svc.guardarUmbral('H2S', { ...base, limiteSuperior: -1 }, randomUUID()),
+      ).rejects.toThrow('mayores o iguales a cero');
       expect(await db.select().from(schema.gasUmbrales)).toEqual([]);
       expect(await db.select().from(schema.auditoriaAcciones)).toEqual([]);
     });
@@ -135,14 +135,19 @@ describeLocal('HU-03: catálogo propio en PostgreSQL aislado', () => {
       const svc = new AnalisisDatosUmbrales(db, () =>
         Promise.resolve(randomUUID()),
       );
-      const respuesta = await svc.guardarUmbral('XYZ', {
-        ...base,
-        limiteSuperior: null,
-        evacuacion: null,
-        stel: null,
-        twa: null,
-        fuenteNorma: null,
-      });
+      const actor = randomUUID();
+      const respuesta = await svc.guardarUmbral(
+        'XYZ',
+        {
+          ...base,
+          limiteSuperior: null,
+          evacuacion: null,
+          stel: null,
+          twa: null,
+          fuenteNorma: null,
+        },
+        actor,
+      );
       expect(respuesta).toMatchObject({
         limiteInferior: null,
         limiteSuperior: null,
@@ -152,6 +157,9 @@ describeLocal('HU-03: catálogo propio en PostgreSQL aislado', () => {
         fuenteNorma: null,
         norma: null,
       });
+      const eventos = await db.select().from(schema.auditoriaAcciones);
+      expect(eventos).toHaveLength(1);
+      expect(eventos[0].usuarioId).toBe(actor);
     });
   });
 
@@ -184,6 +192,16 @@ describeLocal('HU-03: catálogo propio en PostgreSQL aislado', () => {
       );
       await db.execute(sql.raw(migracion));
       await db.execute(sql.raw(migracion));
+      // SS-17 cambió la cita pública sin reescribir la migración histórica.
+      const aclaracion = readFileSync(
+        join(
+          __dirname,
+          '../../../drizzle/0148_ss17_fuente_o2_lenguaje_claro.sql',
+        ),
+        'utf8',
+      );
+      await db.execute(sql.raw(aclaracion));
+      await db.execute(sql.raw(aclaracion));
       const [u] = await db
         .select()
         .from(schema.gasUmbrales)
@@ -198,7 +216,7 @@ describeLocal('HU-03: catálogo propio en PostgreSQL aislado', () => {
         .from(schema.gasUmbrales)
         .where(eq(schema.gasUmbrales.id, propia.id));
       expect(p.fuenteNorma).toBe('Norma propia');
-      expect(await db.select().from(schema.auditoriaAcciones)).toHaveLength(1);
+      expect(await db.select().from(schema.auditoriaAcciones)).toHaveLength(2);
     });
   });
 });
