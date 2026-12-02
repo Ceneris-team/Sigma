@@ -1,0 +1,33 @@
+{
+  "drizzle": 0,
+  "preparar": 0,
+  "jest": {
+    "exit": 1,
+    "html": true,
+    "counts": {
+      "numFailedTestSuites": 11,
+      "numFailedTests": 95,
+      "numPassedTestSuites": 130,
+      "numPassedTests": 1968,
+      "numPendingTestSuites": 5,
+      "numPendingTests": 36,
+      "numRuntimeErrorTestSuites": 1,
+      "numTodoTests": 1,
+      "numTotalTestSuites": 146,
+      "numTotalTests": 2100
+    },
+    "fallos": [
+      "qa-cp-registro.spec.ts",
+      "qa-cp-importacion.spec.ts",
+      "qa-hu23-flota.spec.ts",
+      "qa-ht03-acceso-espacio.spec.ts",
+      "qa-hu16-limites.spec.ts",
+      "qa-cp-ejecucion.spec.ts",
+      "qa-cp-sprint2.spec.ts",
+      "detectores.spec.ts",
+      "qa-hu05-auditoria.spec.ts",
+      "politica-modulos.integration.spec.ts",
+      "hu03-norma-cliente-sql.integration.spec.ts"
+    ]
+  }
+}

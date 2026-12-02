@@ -1,0 +1,23 @@
+{
+  "base": {
+    "rama": "develop",
+    "commit": "9d83395a409c5ff8dbe69dc3e92fee10c2e3d461",
+    "fecha": "2026-11-26",
+    "archivo": "03_Evidencias/HT-16/SS-33_2026-11-26_R1/15_suite_ci.json",
+    "sha256": "38f04440b77ec59fcf8e4852098874990b663257dd0592aeebf4aadf0c74b110",
+    "fallos": 74
+  },
+  "ronda_4": {
+    "rama": "develop",
+    "commit": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+    "fecha": "2026-12-02",
+    "archivo": "03_Evidencias/SS-33_HT-16/ronda4_2026-12-02/jest_regresion_ci.json",
+    "sha256": "ccf52636a7245972db3b9dc0265372cb0ec66dfe6d492bb5d520d6085f6c57f4",
+    "fallos": 95
+  },
+  "metodo": "Coincidencia de aserciones fallidas por ruta de suite relativa a src y nombre completo de la prueba. Ambas corridas son locales con la preparación PostgreSQL del workflow.",
+  "coinciden": 74,
+  "suites_coincidentes": 7,
+  "fallos_r4_sin_coincidencia": 21,
+  "conclusion": "Los fallos coincidentes ya constaban en develop. Esta comparación no determina el origen de los fallos sin coincidencia."
+}

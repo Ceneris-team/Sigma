@@ -1,0 +1,154 @@
+[
+  {
+    "id": "01",
+    "descripcion": "Duplicado reciente fuera del manifiesto",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_01_retest.log"
+  },
+  {
+    "id": "02",
+    "descripcion": "Duplicado reciente incluido en manifiesto",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_02_retest.log"
+  },
+  {
+    "id": "03",
+    "descripcion": "Duplicado antiguo incluido en manifiesto",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_03_retest.log"
+  },
+  {
+    "id": "04",
+    "descripcion": "Nuevo sufijo con letra",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_04_retest.log"
+  },
+  {
+    "id": "05",
+    "descripcion": "Prefijo de tres dígitos",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_05_retest.log"
+  },
+  {
+    "id": "06",
+    "descripcion": "Nombre con mayúsculas",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_06_retest.log"
+  },
+  {
+    "id": "07",
+    "descripcion": "Archivo omitido en lista",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_07_retest.log"
+  },
+  {
+    "id": "08",
+    "descripcion": "Migración borrada",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_08_retest.log"
+  },
+  {
+    "id": "09",
+    "descripcion": "Migración anterior renombrada",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_09_retest.log"
+  },
+  {
+    "id": "10",
+    "descripcion": "Entrada duplicada en lista",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_10_retest.log"
+  },
+  {
+    "id": "11",
+    "descripcion": "Reversión huérfana",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_11_retest.log"
+  },
+  {
+    "id": "12",
+    "descripcion": "Control válido siguiente número",
+    "esperado": 0,
+    "salida": 0,
+    "coincide": true,
+    "archivo": "control_12_retest.log"
+  },
+  {
+    "id": "13",
+    "descripcion": "Lista fuera de orden",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_13_retest.log"
+  },
+  {
+    "id": "14",
+    "descripcion": "Control válido con salto",
+    "esperado": 0,
+    "salida": 0,
+    "coincide": true,
+    "archivo": "control_14_retest.log"
+  },
+  {
+    "id": "15",
+    "descripcion": "Extensión .SQL",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_15_retest.log"
+  },
+  {
+    "id": "16",
+    "descripcion": "Duplicado con extensión .SQL",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_16_retest.log"
+  },
+  {
+    "id": "17",
+    "descripcion": "Extensión .Sql incluida en lista",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_17_retest.log"
+  },
+  {
+    "id": "18",
+    "descripcion": "Extensión .DOWN.SQL",
+    "esperado": 1,
+    "salida": 1,
+    "coincide": true,
+    "archivo": "control_18_retest.log"
+  },
+  {
+    "id": "00",
+    "descripcion": "Inventario limpio",
+    "esperado": 0,
+    "salida": 0,
+    "coincide": true,
+    "archivo": "control_00_retest.log"
+  }
+]

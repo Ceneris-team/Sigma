@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="18" failures="0" errors="0" time="3.219">
+  <testsuite name="HT-29 numeración de migraciones" errors="0" failures="0" skipped="0" timestamp="2026-12-02T20:50:26" time="1.368" tests="13">
+    <testcase classname="HT-29 numeración de migraciones" name="el directorio real no tiene prefijos repetidos y coincide con la lista" time="0.02">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="la cadena empieza por el esquema base y sigue el orden alfabético" time="0.008">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="cada renombrada existe con su nombre nuevo y ya no con el anterior" time="0.022">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="SS-33: cada migración de la cadena tiene una descripción única" time="0.002">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="SS-33 (DEF-23): detecta un registro renumerado sin pasar por RENOMBRADAS" time="0.003">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="SS-33 (DEF-23): con la tabla actual, ningún nombre anterior queda sin registrar" time="0.001">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="falla si se agrega una migración con un número ya usado" time="0.003">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="falla aunque la repetida no se haya añadido a la lista" time="0.005">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="rechaza un prefijo con letra que no sea de los renombrados" time="0.004">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="rechaza nombres fuera de la convención y listas desordenadas" time="0.002">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="ignora semillas y reversiones, pero exige que la reversión tenga su migración" time="0.003">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="con los nombres de antes de HT-29 detecta los prefijos repetidos" time="0.007">
+    </testcase>
+    <testcase classname="HT-29 numeración de migraciones" name="SS-33 (DEF-24): rechaza una migración con la extensión en mayúsculas" time="0.008">
+    </testcase>
+  </testsuite>
+  <testsuite name="SS-33 · 0025b no se repite" errors="0" failures="0" skipped="0" timestamp="2026-12-02T20:50:27" time="0.797" tests="5">
+    <testcase classname="SS-33 · 0025b no se repite" name="actúa cuando le toca en la cadena" time="0.183">
+    </testcase>
+    <testcase classname="SS-33 · 0025b no se repite" name="no mueve proyectos si ya está aplicada la siguiente de la cadena" time="0.09">
+    </testcase>
+    <testcase classname="SS-33 · 0025b no se repite" name="no mueve proyectos si ya está aplicada una reciente" time="0.097">
+    </testcase>
+    <testcase classname="SS-33 · 0025b no se repite" name="no mueve proyectos si ya está aplicada una que este código no conoce" time="0.094">
+    </testcase>
+    <testcase classname="SS-33 · 0025b no se repite" name="con el registro vacío actúa como en una base nueva" time="0.105">
+    </testcase>
+  </testsuite>
+</testsuites>

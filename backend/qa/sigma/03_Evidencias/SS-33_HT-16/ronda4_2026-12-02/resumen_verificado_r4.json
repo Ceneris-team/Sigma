@@ -1,0 +1,169 @@
+{
+  "commit": "73912d0e8ea3afffe5518d9c9052ff1012e90a8d",
+  "prefijos_historicos_duplicados": [
+    "0004",
+    "0005",
+    "0006",
+    "0007",
+    "0025",
+    "0027",
+    "0028",
+    "0029",
+    "0033",
+    "0049",
+    "0052",
+    "0063",
+    "0066",
+    "0067",
+    "0068",
+    "0111",
+    "0116",
+    "0117",
+    "0121"
+  ],
+  "manifiesto": 158,
+  "renombres": 17,
+  "bases_vacias": {
+    "precondicion": {
+      "r4_a": "0",
+      "r4_b": "0"
+    },
+    "salidas": [
+      0,
+      0
+    ],
+    "aplicadas": {
+      "r4_a": 158,
+      "r4_b": 158
+    },
+    "mismo_orden": true,
+    "esquemas_sha256": [
+      "7a4820dffb909b798e7f1acc65859ae0a8eb1564e77a0a538423ef1c1d480ed8",
+      "7a4820dffb909b798e7f1acc65859ae0a8eb1564e77a0a538423ef1c1d480ed8"
+    ],
+    "esquema_identico": true,
+    "reejecucion_salida": 0,
+    "reejecucion_omitidas": 158,
+    "historial_identico": true
+  },
+  "bases_existentes": {
+    "pre_ht29": {
+      "salida": 0,
+      "sede_preservada": true,
+      "muestra_antes": "018f94c0-c816-49ef-9235-fedc564efc62|QA-SS33-1|cc97030e-b766-43b4-a01c-06cd07b2afdc|dd816d3a-9e28-4ba4-995b-6de6d96a934d|QA SS-33 sede original|b3f1d3dd-aa98-49d0-b4b3-fd1cc1981504|b3f1d3dd-aa98-49d0-b4b3-fd1cc1981504|2026-12-02 20:50:35.403527+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_despues": "018f94c0-c816-49ef-9235-fedc564efc62|QA-SS33-1|cc97030e-b766-43b4-a01c-06cd07b2afdc|dd816d3a-9e28-4ba4-995b-6de6d96a934d|QA SS-33 sede original|b3f1d3dd-aa98-49d0-b4b3-fd1cc1981504|b3f1d3dd-aa98-49d0-b4b3-fd1cc1981504|2026-12-02 20:50:35.403527+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_identica": true,
+      "historial_identico": false,
+      "cadena_final_completa": true,
+      "renombres_vigentes": true,
+      "aviso_0025b": false,
+      "aviso_rama_descartada": false,
+      "historial_antes_sha256": "c92a76f03ecebac88fe389c9f4faf77cb054d50739ebbf2b6499615e2ec0d68b",
+      "historial_despues_sha256": "2fd882079528240b18aaa04910346f7385de98721d7c93ea8b8f8379dcf7367f",
+      "entradas_sql_registradas": 19
+    },
+    "hu28": {
+      "salida": 0,
+      "sede_preservada": true,
+      "muestra_antes": "bee5eb21-bd74-4102-8571-16c59b696d8e|QA-SS33-1|ea6f6305-20cc-4826-93aa-38b7720ae2bf|c6ab1bc3-c3bd-44b6-bfc6-5a5f7998282a|QA SS-33 sede original|2cf8a763-b1b0-4194-ba9b-daef9c8f0bd0|2cf8a763-b1b0-4194-ba9b-daef9c8f0bd0|2026-12-02 20:51:00.733615+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_despues": "bee5eb21-bd74-4102-8571-16c59b696d8e|QA-SS33-1|ea6f6305-20cc-4826-93aa-38b7720ae2bf|c6ab1bc3-c3bd-44b6-bfc6-5a5f7998282a|QA SS-33 sede original|2cf8a763-b1b0-4194-ba9b-daef9c8f0bd0|2cf8a763-b1b0-4194-ba9b-daef9c8f0bd0|2026-12-02 20:51:00.733615+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_identica": true,
+      "historial_identico": false,
+      "cadena_final_completa": true,
+      "renombres_vigentes": true,
+      "aviso_0025b": false,
+      "aviso_rama_descartada": false,
+      "historial_antes_sha256": "4e85500bbe814d4771e7b8b5236cb697a4df180b0cf104bceed2c9d459f15868",
+      "historial_despues_sha256": "51dfd634a9b9d0f72193732d15bbb74dfb30a30df335813ac8f0fb5dbad53f33",
+      "entradas_sql_registradas": 20
+    },
+    "doble": {
+      "salida": 0,
+      "sede_preservada": true,
+      "muestra_antes": "53fa7b5b-2492-4367-a0af-88f66751639f|QA-SS33-1|506297de-29c0-4ab5-b88a-4b0da0354ecf|a752db45-c5d1-4da9-81c5-af010ac6aa23|QA SS-33 sede original|33a38edf-869b-43ab-8ca5-3421249d45a2|33a38edf-869b-43ab-8ca5-3421249d45a2|2026-12-02 20:50:26.21202+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_despues": "53fa7b5b-2492-4367-a0af-88f66751639f|QA-SS33-1|506297de-29c0-4ab5-b88a-4b0da0354ecf|a752db45-c5d1-4da9-81c5-af010ac6aa23|QA SS-33 sede original|33a38edf-869b-43ab-8ca5-3421249d45a2|33a38edf-869b-43ab-8ca5-3421249d45a2|2026-12-02 20:50:26.21202+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_identica": true,
+      "historial_identico": false,
+      "cadena_final_completa": true,
+      "renombres_vigentes": true,
+      "aviso_0025b": false,
+      "aviso_rama_descartada": false,
+      "historial_antes_sha256": "c39473902740567a2faa999e369f6c86fee1f0983c135963770d0eb25d290310",
+      "historial_despues_sha256": "54e87a55b8812e03a6a969bbaa1f903e10809640930fafb86db26b5e0d0a1e71",
+      "entradas_sql_registradas": 0
+    },
+    "sin_0025b": {
+      "salida": 0,
+      "sede_preservada": true,
+      "muestra_antes": "53fa7b5b-2492-4367-a0af-88f66751639f|QA-SS33-1|506297de-29c0-4ab5-b88a-4b0da0354ecf|a752db45-c5d1-4da9-81c5-af010ac6aa23|QA SS-33 sede original|33a38edf-869b-43ab-8ca5-3421249d45a2|33a38edf-869b-43ab-8ca5-3421249d45a2|2026-12-02 20:50:26.21202+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_despues": "53fa7b5b-2492-4367-a0af-88f66751639f|QA-SS33-1|506297de-29c0-4ab5-b88a-4b0da0354ecf|a752db45-c5d1-4da9-81c5-af010ac6aa23|QA SS-33 sede original|33a38edf-869b-43ab-8ca5-3421249d45a2|33a38edf-869b-43ab-8ca5-3421249d45a2|2026-12-02 20:50:26.21202+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_identica": true,
+      "historial_identico": false,
+      "cadena_final_completa": true,
+      "renombres_vigentes": true,
+      "aviso_0025b": true,
+      "aviso_rama_descartada": false,
+      "historial_antes_sha256": "2cbcb811997cde01634d0da4b49ef2cb2ea0d573ff8b9927084c3dc95ab1e12f",
+      "historial_despues_sha256": "b3a6bdefd3367166f6d38089a3bf869fec8b1a3d39632d9af6f9e3c2eec84247",
+      "entradas_sql_registradas": 1
+    },
+    "rama_descartada": {
+      "salida": 1,
+      "sede_preservada": true,
+      "muestra_antes": "53fa7b5b-2492-4367-a0af-88f66751639f|QA-SS33-1|506297de-29c0-4ab5-b88a-4b0da0354ecf|a752db45-c5d1-4da9-81c5-af010ac6aa23|QA SS-33 sede original|33a38edf-869b-43ab-8ca5-3421249d45a2|33a38edf-869b-43ab-8ca5-3421249d45a2|2026-12-02 20:50:26.21202+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_despues": "53fa7b5b-2492-4367-a0af-88f66751639f|QA-SS33-1|506297de-29c0-4ab5-b88a-4b0da0354ecf|a752db45-c5d1-4da9-81c5-af010ac6aa23|QA SS-33 sede original|33a38edf-869b-43ab-8ca5-3421249d45a2|33a38edf-869b-43ab-8ca5-3421249d45a2|2026-12-02 20:50:26.21202+00\nclientes|1\nproyectos|1\nsedes|2\n",
+      "muestra_identica": true,
+      "historial_identico": true,
+      "cadena_final_completa": false,
+      "renombres_vigentes": false,
+      "aviso_0025b": false,
+      "aviso_rama_descartada": true,
+      "historial_antes_sha256": "8f34cca2f6732f5b743253debf4625444332baf775bb9ca61e9dd3714ffd9d85",
+      "historial_despues_sha256": "8f34cca2f6732f5b743253debf4625444332baf775bb9ca61e9dd3714ffd9d85",
+      "entradas_sql_registradas": 0
+    }
+  },
+  "controles": 19,
+  "aislamiento": {
+    "ht22_final_migrar.log": 0,
+    "ht22_final_rol.log": 0,
+    "ht22_final_aislamiento.log": 0
+  },
+  "jest_regresion": {
+    "numFailedTestSuites": 11,
+    "numFailedTests": 95,
+    "numPassedTestSuites": 130,
+    "numPassedTests": 1968,
+    "numPendingTestSuites": 5,
+    "numPendingTests": 36,
+    "numRuntimeErrorTestSuites": 1,
+    "numTodoTests": 1,
+    "numTotalTestSuites": 146,
+    "numTotalTests": 2100
+  },
+  "suites_local": [
+    "detectores.spec.ts",
+    "hu03-norma-cliente-sql.integration.spec.ts",
+    "politica-modulos.integration.spec.ts",
+    "qa-cp-ejecucion.spec.ts",
+    "qa-cp-importacion.spec.ts",
+    "qa-cp-registro.spec.ts",
+    "qa-cp-sprint2.spec.ts",
+    "qa-ht03-acceso-espacio.spec.ts",
+    "qa-hu05-auditoria.spec.ts",
+    "qa-hu16-limites.spec.ts",
+    "qa-hu23-flota.spec.ts"
+  ],
+  "suites_github": [
+    "detectores.spec.ts",
+    "hu03-norma-cliente-sql.integration.spec.ts",
+    "politica-modulos.integration.spec.ts",
+    "qa-cp-ejecucion.spec.ts",
+    "qa-cp-importacion.spec.ts",
+    "qa-cp-registro.spec.ts",
+    "qa-cp-sprint2.spec.ts",
+    "qa-ht03-acceso-espacio.spec.ts",
+    "qa-hu05-auditoria.spec.ts",
+    "qa-hu16-limites.spec.ts"
+  ]
+}

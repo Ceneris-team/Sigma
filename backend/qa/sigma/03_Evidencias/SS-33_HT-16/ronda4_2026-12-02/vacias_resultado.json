@@ -1,0 +1,23 @@
+{
+  "precondicion": {
+    "r4_a": "0",
+    "r4_b": "0"
+  },
+  "salidas": [
+    0,
+    0
+  ],
+  "aplicadas": {
+    "r4_a": 158,
+    "r4_b": 158
+  },
+  "mismo_orden": true,
+  "esquemas_sha256": [
+    "7a4820dffb909b798e7f1acc65859ae0a8eb1564e77a0a538423ef1c1d480ed8",
+    "7a4820dffb909b798e7f1acc65859ae0a8eb1564e77a0a538423ef1c1d480ed8"
+  ],
+  "esquema_identico": true,
+  "reejecucion_salida": 0,
+  "reejecucion_omitidas": 158,
+  "historial_identico": true
+}
